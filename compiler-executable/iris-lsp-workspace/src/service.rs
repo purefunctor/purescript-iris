@@ -32,7 +32,7 @@ use crate::capabilities::{
 use crate::diagnostics::{self, DiagnosticTicket};
 use crate::handlers::{DocumentContext, DocumentNotification, analysis_job, apply_document};
 use crate::preparation::{self, Attempt, Preparation, PreparationError};
-use crate::settings::{Settings, SettingsUpdate};
+use crate::settings::Settings;
 use crate::state::{PreparedWorkspace, ReadyWorkspace, WorkspaceEffects, WorkspaceState};
 
 /// Completed background work, reported to the workspace actor.
@@ -254,6 +254,7 @@ impl Actor {
             }
             OrderedMessage::Initialized => {
                 tracing::info!("The editor finished initialization");
+                self.start_preparation();
             }
             OrderedMessage::Settings(response) => self.apply_settings(response),
             OrderedMessage::Notification { method, params } => {
@@ -298,6 +299,20 @@ impl Actor {
             .expect("invariant violated: InitializeResult must serialize"))
     }
 
+    fn start_preparation(&mut self) {
+        if self.shutdown {
+            return;
+        }
+        let WorkspaceState::Loading { attempt: attempt @ None, .. } = &mut self.state else {
+            return;
+        };
+        let Some(root) = self.session.root.clone() else {
+            tracing::error!("Invalid or missing workspace root");
+            return;
+        };
+        *attempt = Some(self.preparation.start(root));
+    }
+
     fn shut_down(&mut self) {
         if mem::replace(&mut self.shutdown, true) {
             return;
@@ -310,63 +325,23 @@ impl Actor {
 
     fn apply_settings(&mut self, response: SettingsResponse) {
         match self.settings.update(response) {
-            SettingsUpdate::Defaults => {
-                if let Err(error) = self.apply_configuration(Arc::clone(&self.settings.default)) {
-                    tracing::error!("{error}");
-                }
+            Ok(configuration) => self.apply_configuration(Arc::new(configuration)),
+            Err(error) => {
+                tracing::error!("{error}");
+                let message = self.settings.error_message(&error);
+                self.events.send(WorkspaceEvent::Error { message });
             }
-            SettingsUpdate::Resolved(Ok(configuration)) => {
-                match self.apply_configuration(Arc::new(configuration)) {
-                    Ok(()) => self.settings.initialized = true,
-                    Err(error) => {
-                        self.report_settings_error(&format!(
-                            "Failed to apply Iris settings: {error}"
-                        ));
-                        self.fall_back_to_defaults();
-                    }
-                }
-            }
-            SettingsUpdate::Resolved(Err(error)) => {
-                self.report_settings_error(&error);
-                self.fall_back_to_defaults();
-            }
-        }
-    }
-
-    /// Applies the default settings if no settings were applied yet; otherwise the previous
-    /// settings stay active.
-    fn fall_back_to_defaults(&mut self) {
-        if self.settings.initialized {
-            return;
-        }
-        if let Err(error) = self.apply_configuration(Arc::clone(&self.settings.default)) {
-            tracing::error!("{error}");
         }
         self.settings.initialized = true;
     }
 
-    fn report_settings_error(&self, error: &str) {
-        tracing::error!("{error}");
-        let message = self.settings.error_message(error);
-        self.events.send(WorkspaceEvent::Error { message });
-    }
-
-    /// Makes `configuration` active, or stages it and starts preparation while loading.
-    fn apply_configuration(&mut self, configuration: Arc<Configuration>) -> Result<(), String> {
-        if let WorkspaceState::Ready(workspace) = &mut self.state {
-            workspace.configuration = configuration;
-            return Ok(());
+    /// Makes `configuration` active, or stages it while loading.
+    fn apply_configuration(&mut self, configuration: Arc<Configuration>) {
+        match &mut self.state {
+            WorkspaceState::Ready(workspace) => workspace.configuration = configuration,
+            WorkspaceState::Loading { configuration: staged, .. } => *staged = configuration,
+            WorkspaceState::Failed => {}
         }
-        let root = self.session.root.clone().ok_or("Invalid or missing workspace root")?;
-        // A configuration received while preparation runs replaces the staged value; it never
-        // starts a second preparation.
-        if let WorkspaceState::Loading { configuration: staged, attempt, .. } = &mut self.state {
-            *staged = configuration;
-            if attempt.is_none() && !self.shutdown {
-                *attempt = Some(self.preparation.start(root));
-            }
-        }
-        Ok(())
     }
 
     async fn document(&mut self, notification: DocumentNotification, control: &mut Control) {

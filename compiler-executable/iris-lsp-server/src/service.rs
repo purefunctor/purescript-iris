@@ -49,8 +49,6 @@ pub enum OrderedMessage {
 /// The outcome of retrieving the `iris.server` settings from the editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingsResponse {
-    /// The editor does not support `workspace/configuration`. Sent once, after `initialized`.
-    Unsupported,
     /// The undecoded `result` of a `workspace/configuration` request for section `iris.server`.
     Received(Value),
     /// The `workspace/configuration` request failed or timed out.

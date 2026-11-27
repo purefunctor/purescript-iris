@@ -22,8 +22,8 @@ use crate::outgoing::{EditorConnection, Outcome, OutgoingPurpose, Registration};
 use crate::parent;
 use crate::progress::{Progress, creation_result};
 use crate::service::{
-    Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceFailure, WorkspaceSenders,
+    Answer, ControlMessage, OrderedMessage, Rejection, WorkspaceEvent, WorkspaceFailure,
+    WorkspaceSenders,
 };
 use crate::settings::{CONFIGURATION_DEADLINE, Settings, to_value};
 use crate::transport::{Transport, TransportError};
@@ -302,11 +302,7 @@ impl Server {
             let method = RegistrationRequest::METHOD.as_str();
             self.editor.request(method, to_value(parameters), purpose, None);
         }
-        if self.session.settings.supports_workspace_configuration() {
-            self.request_settings();
-        } else {
-            self.workspace.send(OrderedMessage::Settings(SettingsResponse::Unsupported));
-        }
+        self.request_settings();
     }
 
     fn request_settings(&mut self) {

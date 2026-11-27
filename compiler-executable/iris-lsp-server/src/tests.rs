@@ -69,19 +69,14 @@ impl ServerHarness {
         ServerHarness::running_with(json!({})).await
     }
 
-    /// Starts a server with the given `initialize` parameters. Without `workspace/configuration`
-    /// support, the settings message that follows `initialized` is consumed too.
+    /// Starts a server with the given `initialize` parameters.
     async fn running_with(initialize: Value) -> ServerHarness {
-        let configuration = initialize["capabilities"]["workspace"]["configuration"] == true;
         let mut harness = ServerHarness::start();
         harness.initialize(initialize).await;
         harness.editor.notify("initialized", json!({}));
         let OrderedMessage::Initialized = harness.workspace.ordered().await else {
             panic!("expected initialized to reach the workspace actor");
         };
-        if !configuration {
-            assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
-        }
         harness
     }
 
@@ -465,7 +460,6 @@ async fn notifications_are_dropped_before_initialize_is_answered_and_after_shutd
     let OrderedMessage::Initialized = harness.workspace.ordered().await else {
         panic!("expected initialized");
     };
-    assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
     harness.shutdown(1).await;
     harness.editor.notify("textDocument/didOpen", json!({"shutdown": true}));
     harness.editor.exit();
@@ -483,7 +477,6 @@ async fn unexpected_and_repeated_initialized_notifications_are_ignored() {
     let OrderedMessage::Initialized = harness.workspace.ordered().await else {
         panic!("expected initialized");
     };
-    assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
     harness.editor.notify("initialized", json!({}));
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (method, reply) = harness.workspace.request().await;
@@ -798,13 +791,10 @@ async fn settings_requests_time_out_after_ten_seconds() {
 }
 
 #[tokio::test]
-async fn clients_without_workspace_configuration_get_unsupported_settings_once() {
-    // `running` consumes the one `SettingsResponse::Unsupported`.
+async fn clients_without_workspace_configuration_are_never_asked_for_settings() {
     let mut harness = ServerHarness::running().await;
     harness.editor.notify("workspace/didChangeConfiguration", json!({"settings": {}}));
-    harness.editor.request(1, "textDocument/hover", json!({}));
-    let (method, _) = harness.workspace.request().await;
-    assert_eq!(method, "textDocument/hover");
+    harness.answers_requests(1).await;
     harness
         .editor
         .assert_no_message("configuration request", |message| {

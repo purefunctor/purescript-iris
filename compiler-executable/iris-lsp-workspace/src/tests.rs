@@ -229,6 +229,10 @@ impl WorkspaceHarness {
         );
     }
 
+    fn initialized(&self) {
+        self.senders.send(OrderedMessage::Initialized);
+    }
+
     fn settings(&self, response: SettingsResponse) {
         self.senders.send(OrderedMessage::Settings(response));
     }
@@ -488,7 +492,7 @@ async fn a_change_does_not_delay_control_messages() {
 #[tokio::test]
 async fn a_request_waiting_for_preparation_is_answered_and_later_settings_apply() {
     let mut harness = WorkspaceHarness::loading().await;
-    harness.settings(SettingsResponse::Unsupported);
+    harness.initialized();
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
 
     let uri = harness.uri("Main.purs");
@@ -527,7 +531,7 @@ async fn requests_before_preparation_starts_are_told_the_workspace_is_loading() 
 #[tokio::test]
 async fn failed_preparation_is_reported_and_rejects_analysis() {
     let mut harness = WorkspaceHarness::loading().await;
-    harness.settings(SettingsResponse::Unsupported);
+    harness.initialized();
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
     let waiting = harness.request("workspace/symbol", json!({"query": ""}));
     let gate = harness.preparation_gate();
@@ -561,7 +565,7 @@ async fn failed_preparation_is_reported_and_rejects_analysis() {
 #[tokio::test]
 async fn shutdown_rejects_requests_waiting_for_preparation() {
     let mut harness = WorkspaceHarness::loading().await;
-    harness.settings(SettingsResponse::Unsupported);
+    harness.initialized();
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
     let waiting = harness.request("workspace/symbol", json!({"query": ""}));
     tokio::time::sleep(Duration::from_millis(50)).await;
@@ -590,8 +594,6 @@ async fn invalid_settings_report_an_error_and_fall_back() {
                     .to_string()
         }
     );
-    // The defaults start preparation.
-    assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
 
     harness.settings(SettingsResponse::Failed("workspace/configuration request timed out".into()));
     assert_eq!(
@@ -610,6 +612,7 @@ async fn invalid_settings_report_an_error_and_fall_back() {
 #[tokio::test]
 async fn invalid_settings_while_preparing_keep_the_staged_settings() {
     let mut harness = WorkspaceHarness::loading().await;
+    harness.initialized();
     harness.diagnostic_settings(false, false, true);
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
     harness.settings(SettingsResponse::Received(json!([{"diagnostics": {"onChange": "invalid"}}])));
@@ -767,7 +770,7 @@ async fn cleanup_stops_running_analysis() {
 #[tokio::test]
 async fn cleanup_cancels_a_running_preparation_attempt() {
     let mut harness = WorkspaceHarness::loading().await;
-    harness.settings(SettingsResponse::Unsupported);
+    harness.initialized();
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
     harness.stop().await.unwrap();
 }
