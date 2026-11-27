@@ -99,8 +99,13 @@ enum Lifecycle {
 struct Requests {
     next_sequence: u64,
     waiting: HashMap<RequestId, WaitingRequest>,
-    by_sequence: HashMap<u64, RequestId>,
-    answers: JoinSet<(u64, Result<Answer, oneshot::error::RecvError>)>,
+    answers: JoinSet<AnsweredRequest>,
+}
+
+struct AnsweredRequest {
+    id: RequestId,
+    sequence: u64,
+    answer: Result<Answer, oneshot::error::RecvError>,
 }
 
 struct WaitingRequest {
@@ -371,17 +376,14 @@ impl Server {
         }
     }
 
-    fn deliver(
-        &mut self,
-        answer: Result<(u64, Result<Answer, oneshot::error::RecvError>), JoinError>,
-    ) {
-        let (sequence, answer) = match answer {
-            Ok(answer) => answer,
+    fn deliver(&mut self, answered: Result<AnsweredRequest, JoinError>) {
+        let AnsweredRequest { id, sequence, answer } = match answered {
+            Ok(answered) => answered,
             // Cancelling a request removes its record before aborting its task.
             Err(error) if error.is_cancelled() => return,
             Err(error) => std::panic::resume_unwind(error.into_panic()),
         };
-        let Some((id, request)) = self.requests.finish(sequence) else {
+        let Some(request) = self.requests.finish(&id, sequence) else {
             return;
         };
         let answer = answer.unwrap_or_else(|_| {
@@ -558,12 +560,7 @@ impl Session {
 
 impl Default for Requests {
     fn default() -> Requests {
-        Requests {
-            next_sequence: 0,
-            waiting: HashMap::new(),
-            by_sequence: HashMap::new(),
-            answers: JoinSet::new(),
-        }
+        Requests { next_sequence: 0, waiting: HashMap::new(), answers: JoinSet::new() }
     }
 }
 
@@ -571,28 +568,30 @@ impl Requests {
     fn wait(&mut self, id: RequestId, method: String, answer: oneshot::Receiver<Answer>) {
         let sequence = self.next_sequence;
         self.next_sequence += 1;
-        let abort = self.answers.spawn(async move { (sequence, answer.await) });
-        self.by_sequence.insert(sequence, RequestId::clone(&id));
+        let answered = RequestId::clone(&id);
+        let abort = self
+            .answers
+            .spawn(async move { AnsweredRequest { id: answered, sequence, answer: answer.await } });
         self.waiting.insert(id, WaitingRequest { sequence, method, abort });
     }
 
-    /// Removes the record for `sequence`, or returns `None` if the request was cancelled.
-    fn finish(&mut self, sequence: u64) -> Option<(RequestId, WaitingRequest)> {
-        let id = self.by_sequence.remove(&sequence)?;
-        let request = self.waiting.remove(&id)?;
-        Some((id, request))
+    /// Removes the record for `id`, or returns `None` if the request `sequence` was cancelled.
+    fn finish(&mut self, id: &RequestId, sequence: u64) -> Option<WaitingRequest> {
+        let request = self.waiting.get(id)?;
+        if request.sequence != sequence {
+            return None;
+        }
+        self.waiting.remove(id)
     }
 
     /// Removes the record for `id` and drops the receiving end of its reply channel.
     fn cancel(&mut self, id: &RequestId) -> Option<WaitingRequest> {
         let request = self.waiting.remove(id)?;
-        self.by_sequence.remove(&request.sequence);
         request.abort.abort();
         Some(request)
     }
 
     fn drain(&mut self) -> Vec<(RequestId, WaitingRequest)> {
-        self.by_sequence.clear();
         self.waiting.drain().collect()
     }
 }
