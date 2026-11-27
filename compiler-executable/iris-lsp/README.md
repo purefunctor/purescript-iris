@@ -30,8 +30,8 @@ The message types live in `iris-lsp-server` (`service.rs`):
 - `OrderedMessage`: `initialize`, `initialized`, settings, document notifications, and analysis
   requests. Parameters and results of analysis requests pass through `iris-lsp-server` as
   JSON keyed by LSP method name; the workspace actor decodes them.
-- `ControlMessage`: cancelling a preparation attempt from its progress token, and `shutdown`.
-  They travel on their own channel, so they never wait behind ordered messages.
+- `ControlMessage`: `shutdown`. It travels on its own channel, so it never waits behind ordered
+  messages.
 - `WorkspaceEvent`: what happened, in the workspace actor's terms: diagnostics for a file,
   preparation stages, and errors. `iris-lsp-server` turns them into `textDocument/publishDiagnostics`,
   `$/progress`, and `window/showMessage`.

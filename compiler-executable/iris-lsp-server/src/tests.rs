@@ -827,7 +827,7 @@ async fn progress_accepted_immediately_reports_in_order() {
         json!({
             "kind": "begin",
             "title": "Preparing Iris workspace",
-            "cancellable": true,
+            "cancellable": false,
             "message": "Discovering Spago workspace",
             "percentage": 0
         })
@@ -837,7 +837,7 @@ async fn progress_accepted_immediately_reports_in_order() {
         harness.editor.progress("iris/startup/1").await,
         json!({
             "kind": "report",
-            "cancellable": true,
+            "cancellable": false,
             "message": "Compiling packages (0/2 completed)",
             "percentage": 0
         })
@@ -849,11 +849,6 @@ async fn progress_accepted_immediately_reports_in_order() {
     );
     harness.workspace.emit(reported(1, "after the end", 100));
     harness.editor.assert_no_message("progress after the end", is_progress).await;
-
-    // Cancelling the progress of a finished attempt cancels nothing.
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/1"}));
-    harness.answers_requests(1).await;
-    harness.workspace.assert_no_control_message();
 }
 
 #[tokio::test]
@@ -877,7 +872,7 @@ async fn progress_accepted_late_sends_begin_the_latest_report_and_end() {
     assert_eq!(values[0]["kind"], "begin");
     assert_eq!(
         values[1],
-        json!({"kind": "report", "cancellable": true, "message": "latest", "percentage": 20})
+        json!({"kind": "report", "cancellable": false, "message": "latest", "percentage": 20})
     );
     assert_eq!(values[2], json!({"kind": "end", "message": "Workspace preparation finished"}));
     harness.editor.assert_no_message("more progress", is_progress).await;
@@ -929,49 +924,23 @@ async fn progress_is_omitted_without_client_support() {
 }
 
 #[tokio::test]
-async fn cancelling_the_current_progress_token_cancels_preparation_ahead_of_ordered_messages() {
+async fn progress_cancellation_from_the_editor_is_ignored() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
     harness.workspace.emit(started(1));
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "begin");
-    harness.workspace.emit(ended(1, "Workspace preparation cancelled"));
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "end");
+    assert_eq!(harness.editor.progress("iris/startup/1").await["cancellable"], false);
 
-    harness.workspace.emit(started(2));
-    let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/2").await["kind"], "begin");
-
-    // Ordered messages that the workspace actor has not reached yet.
-    harness.editor.notify("textDocument/didOpen", json!({"queued": 1}));
-    harness.editor.notify("textDocument/didChange", json!({"queued": 2}));
-    for token in [json!("iris/startup/1"), json!("unknown"), json!(2)] {
-        harness.editor.notify("window/workDoneProgress/cancel", json!({"token": token}));
-    }
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/2"}));
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/2"}));
-    assert_eq!(
-        harness.workspace.control().await,
-        ControlMessage::CancelPreparation { generation: 2 }
-    );
-
-    let OrderedMessage::Notification { params, .. } = harness.workspace.ordered().await else {
-        panic!("expected the first queued notification");
-    };
-    assert_eq!(params, json!({"queued": 1}));
-    let OrderedMessage::Notification { params, .. } = harness.workspace.ordered().await else {
-        panic!("expected the second queued notification");
-    };
-    assert_eq!(params, json!({"queued": 2}));
+    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/1"}));
+    harness.editor.notify("window/workDoneProgress/cancel", json!({}));
+    harness.answers_requests(1).await;
     harness.workspace.assert_no_control_message();
 
-    harness.workspace.emit(ended(2, "Workspace preparation cancelled"));
+    harness.workspace.emit(ended(1, "Workspace preparation finished"));
     assert_eq!(
-        harness.editor.progress("iris/startup/2").await,
-        json!({"kind": "end", "message": "Workspace preparation cancelled"})
+        harness.editor.progress("iris/startup/1").await,
+        json!({"kind": "end", "message": "Workspace preparation finished"})
     );
-    harness.editor.assert_no_message("a second end", is_progress).await;
 }
 
 #[tokio::test]

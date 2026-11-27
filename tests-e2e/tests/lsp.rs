@@ -373,63 +373,27 @@ fn gated_workspace() -> (TestWorkspace, SpagoControl) {
 }
 
 #[test]
-fn cancels_workspace_preparation_for_the_active_progress_token() {
+fn ignores_cancellation_of_workspace_preparation_progress() {
     let (workspace, control) = gated_workspace();
-    workspace.set_env("IRIS_E2E_SPAGO_DESCENDANT", "1");
     let mut server = LanguageServer::start_with_progress(&workspace);
-
     let begin = server.wait_for_progress("begin");
     let token: ProgressToken = serde_json::from_value(begin["params"]["token"].clone()).unwrap();
     let mut spago = control.wait_for_start("spago");
-    let mut descendant = control.wait_for_start("descendant");
-    let request = server.request_async("workspace/symbol", json!({"query": "fromDisk"}));
 
-    server.cancel_progress(token.clone());
-    server.cancel_progress(token);
-    let end = server.wait_for_progress("end");
-    snapshot_json(
-        "cancelled_workspace_preparation_progress",
-        &json!([begin["params"]["value"], end["params"]["value"]]),
-    );
-    let error = request
-        .recv_timeout(Duration::from_secs(10))
-        .expect("timed out waiting for the cancelled preparation request")
-        .expect_err("cancelled preparation unexpectedly answered its waiting request");
-    let Error::Response(response) = error else {
-        panic!("expected a response error after cancellation, got {error:?}");
-    };
-    snapshot_json("workspace_request_while_preparing", &serde_json::to_value(response).unwrap());
-
-    spago.wait_for_exit();
-    descendant.wait_for_exit();
-    server.collect_notifications();
-    assert!(!server.notifications.iter().any(|notification| {
-        notification["method"] == "$/progress" && notification["params"]["value"]["kind"] == "end"
-    }));
-    server.shutdown();
-}
-
-#[test]
-fn ignores_cancellation_of_unknown_progress_tokens() {
-    let (workspace, control) = gated_workspace();
-    let mut server = LanguageServer::start_with_progress(&workspace);
-    server.wait_for_progress("begin");
-    let mut spago = control.wait_for_start("spago");
-
-    for token in [ProgressToken::Int(99), ProgressToken::String("unknown".to_string())] {
+    for token in [token, ProgressToken::Int(99), ProgressToken::String("unknown".to_string())] {
         server.cancel_progress(token);
     }
     let request = server.request_async("workspace/symbol", json!({"query": "fromDisk"}));
     spago.release();
 
     let end = server.wait_for_progress("end");
-    snapshot_json("unknown_token_cancellation_progress", &end["params"]["value"]);
+    snapshot_json("ignored_cancellation_progress", &end["params"]["value"]);
     let symbols = request
         .recv_timeout(Duration::from_secs(30))
         .expect("timed out waiting for the workspace request")
-        .expect("workspace request failed after cancelling unknown tokens");
+        .expect("workspace request failed after an ignored cancellation");
     snapshot_workspace_json(
-        "workspace_symbol_after_unknown_cancellation",
+        "workspace_symbol_after_ignored_cancellation",
         &symbols,
         workspace.path(),
     );
@@ -438,33 +402,31 @@ fn ignores_cancellation_of_unknown_progress_tokens() {
 
 #[cfg(unix)]
 #[test]
-fn cancellation_retires_a_pipe_holding_descendant_after_the_spago_leader_exits() {
+fn shutdown_retires_a_pipe_holding_descendant_after_the_spago_leader_exits() {
     let (workspace, control) = gated_workspace();
     workspace.set_env("IRIS_E2E_SPAGO_DESCENDANT", "1");
     workspace.set_env("IRIS_E2E_SPAGO_EXIT_AFTER_DESCENDANT", "1");
     let mut server = LanguageServer::start_with_progress(&workspace);
 
-    let begin = server.wait_for_progress("begin");
+    server.wait_for_progress("begin");
     let mut spago = control.wait_for_start("spago");
     let mut descendant = control.wait_for_start("descendant");
     spago.wait_for_exit();
     assert!(descendant.is_running());
 
-    server.cancel_progress(serde_json::from_value(begin["params"]["token"].clone()).unwrap());
+    server.request_shutdown();
     server.wait_for_progress("end");
     descendant.wait_for_exit();
-    server.shutdown();
+    server.finish_shutdown();
 }
 
 #[test]
-fn analysis_request_restarts_cancelled_preparation_and_waits_for_the_workspace() {
+fn analysis_requests_wait_for_preparation_and_see_buffered_documents() {
     let (workspace, control) = gated_workspace();
     let mut server = LanguageServer::start_with_progress(&workspace);
 
-    let first_begin = server.wait_for_progress("begin");
-    let first_token: ProgressToken =
-        serde_json::from_value(first_begin["params"]["token"].clone()).unwrap();
-    let first_spago = control.wait_for_start("spago");
+    let begin = server.wait_for_progress("begin");
+    let mut spago = control.wait_for_start("spago");
 
     let source = dunce::canonicalize(workspace.path().join("src/Library.purs")).unwrap();
     let uri = Url::from_file_path(source).unwrap();
@@ -479,8 +441,6 @@ fn analysis_request_restarts_cancelled_preparation_and_waits_for_the_workspace()
             }
         }),
     );
-    server.cancel_progress(first_token);
-    let first_end = server.wait_for_progress("end");
 
     let request_count = std::thread::available_parallelism().map_or(2, |count| count.get() + 1);
     let mut responses = (0..request_count)
@@ -490,54 +450,36 @@ fn analysis_request_restarts_cancelled_preparation_and_waits_for_the_workspace()
         })
         .collect::<Vec<_>>();
 
-    let second_begin = server.wait_for_progress("begin");
-    let mut second_spago = control.wait_for_start("spago");
-    assert!(!first_spago.is_running(), "first Spago fetch overlapped its retry");
-
-    second_spago.release();
+    spago.release();
     let symbols = responses
         .remove(0)
         .recv_timeout(Duration::from_secs(30))
-        .expect("timed out waiting for the original workspace request")
-        .expect("original workspace request failed after retry");
+        .expect("timed out waiting for the first workspace request")
+        .expect("first workspace request failed after preparation");
     for response in responses {
         let symbols = response
             .recv_timeout(Duration::from_secs(30))
-            .expect("timed out waiting for a coalesced workspace request")
-            .expect("coalesced workspace request failed after retry");
+            .expect("timed out waiting for a queued workspace request")
+            .expect("queued workspace request failed after preparation");
         assert!(symbols.as_array().unwrap().is_empty());
     }
-    snapshot_workspace_json("workspace_symbol_after_preparation_retry", &symbols, workspace.path());
-    let second_end = server.wait_for_progress("end");
+    snapshot_workspace_json("workspace_symbol_after_preparation", &symbols, workspace.path());
+    let end = server.wait_for_progress("end");
     let created = server.client.progress_tokens.lock().unwrap().clone();
     snapshot_json(
-        "workspace_preparation_retry_progress",
-        &json!({
-            "created": created,
-            "progress": [
-                first_begin["params"],
-                first_end["params"],
-                second_begin["params"],
-                second_end["params"],
-            ],
-        }),
+        "workspace_preparation_progress",
+        &json!({"created": created, "progress": [begin["params"], end["params"]]}),
     );
-    insta::assert_snapshot!(workspace.spago_calls(), @r#"
-    .: spago "fetch" "-p" "application"
-    .: spago "fetch" "-p" "application"
-    "#);
+    insta::assert_snapshot!(workspace.spago_calls(), @r#".: spago "fetch" "-p" "application""#);
 
-    // One progress token per attempt, and the reports of the real preparation stay cancellable
-    // with percentages of at most 100.
-    let tokens = [&first_begin, &second_begin].map(|begin| begin["params"]["token"].clone());
     server.collect_notifications();
     let progress =
         server.notifications.iter().filter(|notification| notification["method"] == "$/progress");
     for notification in progress {
-        assert!(tokens.contains(&notification["params"]["token"]), "{notification}");
+        assert_eq!(notification["params"]["token"], begin["params"]["token"], "{notification}");
         let value = &notification["params"]["value"];
         if value["kind"] == "report" {
-            assert_eq!(value["cancellable"], true);
+            assert_eq!(value["cancellable"], false);
             assert!(value["percentage"].as_u64().unwrap() <= 100);
         }
     }

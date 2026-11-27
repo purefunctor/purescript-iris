@@ -33,7 +33,7 @@ use crate::capabilities::{
 };
 use crate::diagnostics::{self, DiagnosticTicket};
 use crate::handlers::{DocumentContext, DocumentNotification, analysis_job, apply_document};
-use crate::preparation::{self, Disposition, Outcome, Preparation, PreparationError};
+use crate::preparation::{self, Preparation, PreparationError};
 use crate::settings::{Settings, SettingsUpdate};
 use crate::state::{PreparedWorkspace, ReadyWorkspace, WorkspaceEffects, WorkspaceState};
 
@@ -82,7 +82,6 @@ struct InitializeParams {
 
 const WORKSPACE_LOADING: &str = "Workspace is loading";
 const WORKSPACE_FAILED: &str = "Workspace preparation failed";
-const WORKSPACE_CANCELLED: &str = "Workspace preparation cancelled";
 
 impl Actor {
     pub(crate) fn new(config: WorkspaceConfig, events: WorkspaceEventSender) -> Actor {
@@ -444,7 +443,6 @@ impl Actor {
         &mut self,
         reply: &mut oneshot::Sender<Answer>,
     ) -> Result<(), Option<Rejection>> {
-        let mut generation = None;
         loop {
             match &self.state {
                 WorkspaceState::Ready(_) => return Ok(()),
@@ -453,26 +451,8 @@ impl Actor {
                 }
                 WorkspaceState::Loading { .. } => {}
             }
-            let waiting = match generation {
-                Some(generation) => generation,
-                None => {
-                    let Some(demanded) = self.preparation.demand() else {
-                        return Err(Some(Rejection::ContentModified(
-                            WORKSPACE_LOADING.to_string(),
-                        )));
-                    };
-                    generation = Some(demanded);
-                    demanded
-                }
-            };
-            match self.preparation.outcome(waiting) {
-                Outcome::Pending => {}
-                Outcome::Cancelled => {
-                    return Err(Some(Rejection::RequestFailed(WORKSPACE_CANCELLED.to_string())));
-                }
-                Outcome::ShuttingDown => {
-                    return Err(Some(Rejection::ContentModified(WORKSPACE_LOADING.to_string())));
-                }
+            if !self.preparation.is_running() {
+                return Err(Some(Rejection::ContentModified(WORKSPACE_LOADING.to_string())));
             }
             tokio::select! {
                 biased;
@@ -499,9 +479,8 @@ impl Actor {
         generation: u64,
         result: Result<Box<PreparedWorkspace>, PreparationError>,
     ) {
-        match self.preparation.finish(generation, result.is_ok()) {
-            Some(Disposition::Apply) => {}
-            Some(Disposition::Discard) | None => return,
+        if !self.preparation.finish(generation, result.is_ok()) {
+            return;
         }
         let WorkspaceState::Loading { pending, configuration } =
             mem::replace(&mut self.state, WorkspaceState::Failed)
@@ -617,16 +596,9 @@ async fn control_loop(
     shutdown: Arc<AtomicBool>,
     background: mpsc::UnboundedSender<Background>,
 ) {
-    while let Some(message) = control.recv().await {
-        match message {
-            ControlMessage::CancelPreparation { generation } => {
-                preparation.cancel(generation);
-            }
-            ControlMessage::Shutdown => {
-                shutdown.store(true, Ordering::SeqCst);
-                preparation.shut_down();
-            }
-        }
+    while let Some(ControlMessage::Shutdown) = control.recv().await {
+        shutdown.store(true, Ordering::SeqCst);
+        preparation.shut_down();
         let _ = background.send(Background::Control);
     }
 }

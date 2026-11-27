@@ -60,10 +60,6 @@ pub enum SettingsResponse {
 /// Messages that must not wait behind [`OrderedMessage`]s.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlMessage {
-    /// Sent when the editor cancels the progress of this preparation attempt.
-    CancelPreparation {
-        generation: u64,
-    },
     Shutdown,
 }
 

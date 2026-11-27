@@ -523,69 +523,6 @@ async fn a_request_waiting_for_preparation_is_answered_and_later_settings_apply(
 }
 
 #[tokio::test]
-async fn cancelling_preparation_rejects_waiting_requests_and_the_next_request_retries() {
-    let mut harness = WorkspaceHarness::loading().await;
-    harness.settings(SettingsResponse::Unsupported);
-    assert!(matches!(
-        harness.event().await,
-        WorkspaceEvent::PreparationStarted { generation: 1, .. }
-    ));
-    let waiting = harness.request("workspace/symbol", json!({"query": ""}));
-    // Make sure the request is waiting before cancelling.
-    tokio::time::sleep(Duration::from_millis(50)).await;
-
-    harness.senders.control(ControlMessage::CancelPreparation { generation: 1 });
-    assert_eq!(
-        answer(waiting).await,
-        Err(Rejection::RequestFailed("Workspace preparation cancelled".to_string()))
-    );
-    assert_eq!(
-        harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 1,
-            message: "Workspace preparation cancelled".to_string()
-        }
-    );
-    // Cancelling an attempt that is not running does nothing.
-    harness.senders.control(ControlMessage::CancelPreparation { generation: 1 });
-
-    // Cancelling the retry rejects its waiter too.
-    let retrying = harness.request("workspace/symbol", json!({"query": "Prim"}));
-    assert!(matches!(
-        harness.event().await,
-        WorkspaceEvent::PreparationStarted { generation: 2, .. }
-    ));
-    harness.senders.control(ControlMessage::CancelPreparation { generation: 2 });
-    assert_eq!(
-        answer(retrying).await,
-        Err(Rejection::RequestFailed("Workspace preparation cancelled".to_string()))
-    );
-    assert_eq!(
-        harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 2,
-            message: "Workspace preparation cancelled".to_string()
-        }
-    );
-
-    let retrying = harness.request("workspace/symbol", json!({"query": "Prim"}));
-    assert!(matches!(
-        harness.event().await,
-        WorkspaceEvent::PreparationStarted { generation: 3, .. }
-    ));
-    harness.preparation_gate().release.notify_one();
-    assert!(answer(retrying).await.is_ok());
-    assert_eq!(
-        harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 3,
-            message: "Workspace preparation finished".to_string()
-        }
-    );
-    harness.stop().await.unwrap();
-}
-
-#[tokio::test]
 async fn requests_before_preparation_starts_are_told_the_workspace_is_loading() {
     let harness = WorkspaceHarness::loading().await;
     let early = harness.request("workspace/symbol", json!({"query": ""}));

@@ -10,8 +10,7 @@ use lsp_types::{
     DidChangeConfigurationNotification, DidChangeConfigurationParams, ExitNotification, Id,
     InitializedNotification, LspNotificationMethod, MessageType, Notification as _,
     PublishDiagnosticsNotification, RegistrationRequest, Request as _, ShowMessageNotification,
-    ShowMessageParams, WorkDoneProgressCancelNotification, WorkDoneProgressCancelParams,
-    WorkspaceFolder,
+    ShowMessageParams, WorkDoneProgressCancelNotification, WorkspaceFolder,
 };
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -280,14 +279,7 @@ impl Server {
                 self.request_settings();
             }
             WorkDoneProgressCancelNotification::METHOD => {
-                let parameters =
-                    match serde_json::from_value::<WorkDoneProgressCancelParams>(params) {
-                        Ok(parameters) => parameters,
-                        Err(error) => return Some(Stop::InvalidNotification { method, error }),
-                    };
-                if let Some(generation) = self.session.progress.cancel(&parameters.token) {
-                    self.workspace.control(ControlMessage::CancelPreparation { generation });
-                }
+                tracing::debug!("Ignored {method}: workspace preparation cannot be cancelled");
             }
             _ if method.starts_with("$/") => {}
             _ => self.workspace.send(OrderedMessage::Notification { method, params }),

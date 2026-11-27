@@ -2,9 +2,8 @@
 //!
 //! Each preparation attempt discovers the Spago workspace, runs `spago fetch` in its root, then
 //! runs the `iris-build` discovery and initial compilation. Attempts run as background tasks and
-//! report completion to the workspace actor. The control task can cancel the current attempt, or
-//! stop preparation for shutdown, while the workspace actor is busy. A cancelled attempt is retired
-//! before a request can start its replacement, so two Spago processes never overlap.
+//! report completion to the workspace actor. The control task can stop preparation for shutdown
+//! while the workspace actor is busy.
 
 use std::future::Future;
 use std::path::PathBuf;
@@ -79,16 +78,6 @@ struct Inner {
 enum PreparationState {
     NotStarted,
     Running(Attempt),
-    /// The attempt was cancelled and has not returned yet. `retry` is the generation a request
-    /// reserved while waiting; it starts once the cancelled attempt returns.
-    Cancelling {
-        attempt: Attempt,
-        retry: Option<u64>,
-    },
-    /// The attempt `generation` was cancelled and returned; a request starts the next one.
-    Paused {
-        generation: u64,
-    },
     Finished,
     Failed,
     ShuttingDown,
@@ -98,23 +87,6 @@ struct Attempt {
     generation: u64,
     cancel: watch::Sender<bool>,
     task: task::JoinHandle<()>,
-}
-
-/// How a request that waits for attempt `generation` should proceed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
-    Pending,
-    Cancelled,
-    ShuttingDown,
-}
-
-/// What the workspace actor does with the result of a finished attempt.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Disposition {
-    /// The attempt is current: install its result, or record its failure.
-    Apply,
-    /// The attempt was cancelled; its result is dropped.
-    Discard,
 }
 
 impl Preparation {
@@ -160,112 +132,36 @@ impl Preparation {
         true
     }
 
-    /// Returns the attempt a request should wait for, starting a retry after a cancellation.
-    ///
-    /// Returns `None` when no attempt can make the workspace ready: before preparation started,
-    /// and after it finished, failed, or stopped for shutdown.
-    pub(crate) fn demand(&self) -> Option<u64> {
-        let mut inner = self.inner.lock();
-        let state = mem::replace(&mut inner.state, PreparationState::NotStarted);
-        let (state, generation) = match state {
-            PreparationState::Running(attempt) => {
-                let generation = attempt.generation;
-                (PreparationState::Running(attempt), Some(generation))
-            }
-            PreparationState::Cancelling { attempt, retry } => {
-                let retry = retry.unwrap_or(attempt.generation + 1);
-                (PreparationState::Cancelling { attempt, retry: Some(retry) }, Some(retry))
-            }
-            PreparationState::Paused { generation } => {
-                let attempt = self.start_attempt(&inner, generation + 1);
-                let generation = attempt.generation;
-                (PreparationState::Running(attempt), Some(generation))
-            }
-            state => (state, None),
-        };
-        inner.state = state;
-        generation
+    pub(crate) fn is_running(&self) -> bool {
+        matches!(self.inner.lock().state, PreparationState::Running(_))
     }
 
-    pub(crate) fn outcome(&self, generation: u64) -> Outcome {
-        let inner = self.inner.lock();
-        match &inner.state {
-            PreparationState::ShuttingDown => Outcome::ShuttingDown,
-            PreparationState::Running(attempt) if attempt.generation == generation => {
-                Outcome::Pending
-            }
-            PreparationState::Cancelling { retry: Some(retry), .. } if *retry == generation => {
-                Outcome::Pending
-            }
-            // The workspace actor installs or fails the workspace in the same step that commits
-            // the attempt, so waiting requests read the result from the workspace state.
-            PreparationState::Finished | PreparationState::Failed => Outcome::Pending,
-            PreparationState::NotStarted
-            | PreparationState::Running(_)
-            | PreparationState::Cancelling { .. }
-            | PreparationState::Paused { .. } => Outcome::Cancelled,
-        }
-    }
-
-    /// Commits the result of attempt `generation`, or returns `None` if the attempt is stale.
-    ///
-    /// Committing a current attempt records whether it succeeded, so a later cancellation of
-    /// its progress no longer affects it. Committing a cancelled attempt retires it and starts a
-    /// retry a request reserved.
-    pub(crate) fn finish(&self, generation: u64, succeeded: bool) -> Option<Disposition> {
+    /// Commits the result of attempt `generation`, or returns `false` if the attempt is stale.
+    pub(crate) fn finish(&self, generation: u64, succeeded: bool) -> bool {
         let mut inner = self.inner.lock();
         let state = mem::replace(&mut inner.state, PreparationState::NotStarted);
-        let (state, disposition) = match state {
+        let (state, committed) = match state {
             PreparationState::Running(attempt) if attempt.generation == generation => {
                 inner.retired.push(attempt.task);
                 let state =
                     if succeeded { PreparationState::Finished } else { PreparationState::Failed };
-                (state, Some(Disposition::Apply))
-            }
-            PreparationState::Cancelling { attempt, retry } if attempt.generation == generation => {
-                inner.retired.push(attempt.task);
-                let state = match retry {
-                    Some(retry) => PreparationState::Running(self.start_attempt(&inner, retry)),
-                    None => PreparationState::Paused { generation },
-                };
-                (state, Some(Disposition::Discard))
-            }
-            state => (state, None),
-        };
-        inner.state = state;
-        inner.retired.retain(|task| !task.is_finished());
-        disposition
-    }
-
-    /// Cancels attempt `generation` for the editor. Returns `false` if it is not running.
-    pub(crate) fn cancel(&self, generation: u64) -> bool {
-        let mut inner = self.inner.lock();
-        let state = mem::replace(&mut inner.state, PreparationState::NotStarted);
-        let (state, cancelled) = match state {
-            PreparationState::Running(attempt) if attempt.generation == generation => {
-                let _ = attempt.cancel.send(true);
-                self.ended(generation, CANCELLED);
-                (PreparationState::Cancelling { attempt, retry: None }, true)
+                (state, true)
             }
             state => (state, false),
         };
         inner.state = state;
-        cancelled
+        inner.retired.retain(|task| !task.is_finished());
+        committed
     }
 
     /// Cancels the running attempt and stops preparation for the rest of the session.
     pub(crate) fn shut_down(&self) {
         let mut inner = self.inner.lock();
         let state = mem::replace(&mut inner.state, PreparationState::ShuttingDown);
-        match state {
-            PreparationState::Running(attempt) => {
-                let _ = attempt.cancel.send(true);
-                self.ended(attempt.generation, CANCELLED);
-                inner.retired.push(attempt.task);
-            }
-            // Its progress already ended when it was cancelled.
-            PreparationState::Cancelling { attempt, .. } => inner.retired.push(attempt.task),
-            _ => {}
+        if let PreparationState::Running(attempt) = state {
+            let _ = attempt.cancel.send(true);
+            self.ended(attempt.generation, CANCELLED);
+            inner.retired.push(attempt.task);
         }
     }
 
@@ -275,12 +171,9 @@ impl Preparation {
         let mut inner = self.inner.lock();
         let state = mem::replace(&mut inner.state, PreparationState::ShuttingDown);
         let mut tasks = mem::take(&mut inner.retired);
-        match state {
-            PreparationState::Running(attempt) | PreparationState::Cancelling { attempt, .. } => {
-                let _ = attempt.cancel.send(true);
-                tasks.push(attempt.task);
-            }
-            _ => {}
+        if let PreparationState::Running(attempt) = state {
+            let _ = attempt.cancel.send(true);
+            tasks.push(attempt.task);
         }
         tasks
     }

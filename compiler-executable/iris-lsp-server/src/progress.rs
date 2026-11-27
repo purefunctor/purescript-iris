@@ -1,5 +1,4 @@
-//! Preparation progress: tokens, `window/workDoneProgress/create`, late acceptance, and
-//! cancellation.
+//! Preparation progress: tokens, `window/workDoneProgress/create`, and late acceptance.
 //!
 //! Each preparation attempt gets the token `iris/startup/<generation>`. Its creation request is
 //! sent without waiting for the editor's answer. Until the editor accepts it, only the latest
@@ -22,15 +21,12 @@ use crate::settings::to_value;
 #[derive(Default)]
 pub(crate) struct Progress {
     supported: bool,
-    /// The latest attempt; only its token can be cancelled.
-    current: Option<u64>,
     attempts: HashMap<u64, Attempt>,
 }
 
 struct Attempt {
     token: ProgressToken,
     state: AttemptState,
-    cancel_requested: bool,
 }
 
 enum AttemptState {
@@ -44,7 +40,7 @@ enum AttemptState {
 
 impl Progress {
     pub(crate) fn new(supported: bool) -> Progress {
-        Progress { supported, current: None, attempts: HashMap::new() }
+        Progress { supported, attempts: HashMap::new() }
     }
 
     pub(crate) fn started(
@@ -60,14 +56,13 @@ impl Progress {
         let token = ProgressToken::String(format!("iris/startup/{generation}"));
         let begin = WorkDoneProgressBegin {
             title,
-            cancellable: Some(true),
+            cancellable: Some(false),
             message: Some(message),
             percentage: Some(0),
         };
         let state = AttemptState::Creating { begin, latest: None, end: None };
         let parameters = WorkDoneProgressCreateParams { token: ProgressToken::clone(&token) };
-        self.current = Some(generation);
-        self.attempts.insert(generation, Attempt { token, state, cancel_requested: false });
+        self.attempts.insert(generation, Attempt { token, state });
         let purpose = OutgoingPurpose::ProgressCreation { generation };
         let method = WorkDoneProgressCreateRequest::METHOD.as_str();
         editor.request(method, to_value(parameters), purpose, None);
@@ -82,7 +77,7 @@ impl Progress {
     ) {
         let Some(attempt) = self.attempts.get_mut(&generation) else { return };
         let report =
-            WorkDoneProgressReport { cancellable: Some(true), message: Some(message), percentage };
+            WorkDoneProgressReport { cancellable: Some(false), message: Some(message), percentage };
         match &mut attempt.state {
             AttemptState::Creating { latest, end: None, .. } => *latest = Some(report),
             AttemptState::Creating { end: Some(_), .. } => {}
@@ -131,19 +126,6 @@ impl Progress {
             return;
         }
         attempt.state = AttemptState::Active;
-    }
-
-    /// Returns the attempt to cancel for a `window/workDoneProgress/cancel` of `token`: only the
-    /// current attempt's token, only while its progress has not ended, and only once.
-    pub(crate) fn cancel(&mut self, token: &ProgressToken) -> Option<u64> {
-        let generation = self.current?;
-        let attempt = self.attempts.get_mut(&generation)?;
-        let ended = matches!(attempt.state, AttemptState::Creating { end: Some(_), .. });
-        if attempt.token != *token || ended || attempt.cancel_requested {
-            return None;
-        }
-        attempt.cancel_requested = true;
-        Some(generation)
     }
 }
 
