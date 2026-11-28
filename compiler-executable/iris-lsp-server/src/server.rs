@@ -359,11 +359,11 @@ impl Server {
                     self.workspace.send(OrderedMessage::Settings(response));
                 }
             }
-            OutgoingPurpose::ProgressCreation { generation } => {
+            OutgoingPurpose::ProgressCreation => {
                 let Outcome::Response(result) = outcome else {
                     unreachable!("invariant violated: progress creation has no deadline")
                 };
-                self.session.progress.created(&self.editor, generation, creation_result(result));
+                self.session.progress.created(&self.editor, creation_result(result));
             }
         }
     }
@@ -405,14 +405,14 @@ impl Server {
                 }
                 self.editor.notify(PublishDiagnosticsNotification::METHOD.as_str(), parameters);
             }
-            WorkspaceEvent::PreparationStarted { generation, title, message } => {
-                self.session.progress.started(&mut self.editor, generation, title, message);
+            WorkspaceEvent::PreparationStarted { title, message } => {
+                self.session.progress.started(&mut self.editor, title, message);
             }
-            WorkspaceEvent::PreparationProgress { generation, message, percentage } => {
-                self.session.progress.report(&self.editor, generation, message, percentage);
+            WorkspaceEvent::PreparationProgress { message, percentage } => {
+                self.session.progress.report(&self.editor, message, percentage);
             }
-            WorkspaceEvent::PreparationEnded { generation, message } => {
-                self.session.progress.ended(&self.editor, generation, message);
+            WorkspaceEvent::PreparationEnded { message } => {
+                self.session.progress.ended(&self.editor, message);
             }
             WorkspaceEvent::Error { message } => {
                 let parameters = ShowMessageParams { kind: MessageType::Error, message };

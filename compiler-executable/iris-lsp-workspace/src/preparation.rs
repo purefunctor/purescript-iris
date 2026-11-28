@@ -84,7 +84,6 @@ enum PreparationState {
 }
 
 struct Attempt {
-    generation: u64,
     cancel: watch::Sender<bool>,
     task: task::JoinHandle<()>,
 }
@@ -127,7 +126,7 @@ impl Preparation {
         }
         tracing::info!("Preparing the Spago workspace at {}.", root.display());
         inner.root = Some(root);
-        let attempt = self.start_attempt(&inner, 1);
+        let attempt = self.start_attempt(&inner);
         inner.state = PreparationState::Running(attempt);
         true
     }
@@ -136,12 +135,12 @@ impl Preparation {
         matches!(self.inner.lock().state, PreparationState::Running(_))
     }
 
-    /// Commits the result of attempt `generation`, or returns `false` if the attempt is stale.
-    pub(crate) fn finish(&self, generation: u64, succeeded: bool) -> bool {
+    /// Commits the result of the running attempt, or returns `false` if preparation stopped.
+    pub(crate) fn finish(&self, succeeded: bool) -> bool {
         let mut inner = self.inner.lock();
         let state = mem::replace(&mut inner.state, PreparationState::NotStarted);
         let (state, committed) = match state {
-            PreparationState::Running(attempt) if attempt.generation == generation => {
+            PreparationState::Running(attempt) => {
                 inner.retired.push(attempt.task);
                 let state =
                     if succeeded { PreparationState::Finished } else { PreparationState::Failed };
@@ -160,7 +159,7 @@ impl Preparation {
         let state = mem::replace(&mut inner.state, PreparationState::ShuttingDown);
         if let PreparationState::Running(attempt) = state {
             let _ = attempt.cancel.send(true);
-            self.ended(attempt.generation, CANCELLED);
+            self.ended(CANCELLED);
             inner.retired.push(attempt.task);
         }
     }
@@ -178,16 +177,14 @@ impl Preparation {
         tasks
     }
 
-    pub(crate) fn ended(&self, generation: u64, message: &str) {
-        self.events
-            .send(WorkspaceEvent::PreparationEnded { generation, message: message.to_string() });
+    pub(crate) fn ended(&self, message: &str) {
+        self.events.send(WorkspaceEvent::PreparationEnded { message: message.to_string() });
     }
 
-    fn start_attempt(&self, inner: &Inner, generation: u64) -> Attempt {
+    fn start_attempt(&self, inner: &Inner) -> Attempt {
         let root = PathBuf::clone(inner.root.as_ref().expect("invariant violated: no root"));
         let (cancel, cancelled) = watch::channel(false);
         self.events.send(WorkspaceEvent::PreparationStarted {
-            generation,
             title: TITLE.to_string(),
             message: DISCOVERING.to_string(),
         });
@@ -195,11 +192,11 @@ impl Preparation {
         let background = mpsc::UnboundedSender::clone(&self.background);
         let prepare = self.prepare;
         let task = task::spawn(async move {
-            let progress = ProgressSink::new(generation, events);
+            let progress = ProgressSink::new(events);
             let result = prepare(root, cancelled, progress).await.map(Box::new);
-            let _ = background.send(Background::PreparationFinished { generation, result });
+            let _ = background.send(Background::PreparationFinished { result });
         });
-        Attempt { generation, cancel, task }
+        Attempt { cancel, task }
     }
 }
 
@@ -313,7 +310,6 @@ where
 
 /// Reports the stages of one attempt as `WorkspaceEvent::PreparationProgress`.
 pub(crate) struct ProgressSink {
-    generation: u64,
     events: WorkspaceEventSender,
     build: Mutex<BuildProgress>,
 }
@@ -327,8 +323,8 @@ struct BuildProgress {
 }
 
 impl ProgressSink {
-    fn new(generation: u64, events: WorkspaceEventSender) -> ProgressSink {
-        ProgressSink { generation, events, build: Mutex::new(BuildProgress::default()) }
+    fn new(events: WorkspaceEventSender) -> ProgressSink {
+        ProgressSink { events, build: Mutex::new(BuildProgress::default()) }
     }
 
     fn report(&self, message: &str) {
@@ -336,11 +332,8 @@ impl ProgressSink {
     }
 
     fn send(&self, message: String, percentage: u32) {
-        self.events.send(WorkspaceEvent::PreparationProgress {
-            generation: self.generation,
-            message,
-            percentage: Some(percentage),
-        });
+        self.events
+            .send(WorkspaceEvent::PreparationProgress { message, percentage: Some(percentage) });
     }
 }
 

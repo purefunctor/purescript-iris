@@ -489,10 +489,7 @@ async fn a_change_does_not_delay_control_messages() {
 async fn a_request_waiting_for_preparation_is_answered_and_later_settings_apply() {
     let mut harness = WorkspaceHarness::loading().await;
     harness.settings(SettingsResponse::Unsupported);
-    assert!(matches!(
-        harness.event().await,
-        WorkspaceEvent::PreparationStarted { generation: 1, .. }
-    ));
+    assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
 
     let uri = harness.uri("Main.purs");
     harness.open(&uri, 1, &module("Main", "opened"));
@@ -509,10 +506,7 @@ async fn a_request_waiting_for_preparation_is_answered_and_later_settings_apply(
     assert_eq!(symbol_names(&answer(after).await.unwrap()), ["value"]);
     assert_eq!(
         harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 1,
-            message: "Workspace preparation finished".to_string()
-        }
+        WorkspaceEvent::PreparationEnded { message: "Workspace preparation finished".to_string() }
     );
     // The settings sent after the waiting request enabled diagnostics on change.
     let WorkspaceEvent::Diagnostics { version, .. } = harness.event().await else {
@@ -557,10 +551,7 @@ async fn failed_preparation_is_reported_and_rejects_analysis() {
     );
     assert_eq!(
         harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 1,
-            message: "Workspace preparation failed".to_string()
-        }
+        WorkspaceEvent::PreparationEnded { message: "Workspace preparation failed".to_string() }
     );
     let later = harness.request("workspace/symbol", json!({"query": ""}));
     assert_eq!(answer(later).await, failed);
@@ -581,10 +572,7 @@ async fn shutdown_rejects_requests_waiting_for_preparation() {
     );
     assert_eq!(
         harness.event().await,
-        WorkspaceEvent::PreparationEnded {
-            generation: 1,
-            message: "Workspace preparation cancelled".to_string()
-        }
+        WorkspaceEvent::PreparationEnded { message: "Workspace preparation cancelled".to_string() }
     );
     harness.stop().await.unwrap();
 }
@@ -603,10 +591,7 @@ async fn invalid_settings_report_an_error_and_fall_back() {
         }
     );
     // The defaults start preparation.
-    assert!(matches!(
-        harness.event().await,
-        WorkspaceEvent::PreparationStarted { generation: 1, .. }
-    ));
+    assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
 
     harness.settings(SettingsResponse::Failed("workspace/configuration request timed out".into()));
     assert_eq!(

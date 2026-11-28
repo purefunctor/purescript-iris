@@ -3,11 +3,11 @@ source: tests-e2e/tests/lsp.rs
 ---
 {
   "created": [
-    "iris/startup/1"
+    "iris/startup"
   ],
   "progress": [
     {
-      "token": "iris/startup/1",
+      "token": "iris/startup",
       "value": {
         "cancellable": false,
         "kind": "begin",
@@ -17,7 +17,7 @@ source: tests-e2e/tests/lsp.rs
       }
     },
     {
-      "token": "iris/startup/1",
+      "token": "iris/startup",
       "value": {
         "kind": "end",
         "message": "Workspace preparation finished"

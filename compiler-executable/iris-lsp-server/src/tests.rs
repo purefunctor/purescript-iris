@@ -316,24 +316,22 @@ fn progress_capabilities() -> Value {
     json!({"capabilities": {"window": {"workDoneProgress": true}}})
 }
 
-fn started(generation: u64) -> WorkspaceEvent {
+fn started() -> WorkspaceEvent {
     WorkspaceEvent::PreparationStarted {
-        generation,
         title: "Preparing Iris workspace".to_string(),
         message: "Discovering Spago workspace".to_string(),
     }
 }
 
-fn reported(generation: u64, message: &str, percentage: u32) -> WorkspaceEvent {
+fn reported(message: &str, percentage: u32) -> WorkspaceEvent {
     WorkspaceEvent::PreparationProgress {
-        generation,
         message: message.to_string(),
         percentage: Some(percentage),
     }
 }
 
-fn ended(generation: u64, message: &str) -> WorkspaceEvent {
-    WorkspaceEvent::PreparationEnded { generation, message: message.to_string() }
+fn ended(message: &str) -> WorkspaceEvent {
+    WorkspaceEvent::PreparationEnded { message: message.to_string() }
 }
 
 fn progress_value(notification: &Message) -> Option<Value> {
@@ -350,10 +348,10 @@ fn is_progress(message: &Message) -> bool {
 }
 
 impl Editor {
-    /// Waits for the next `$/progress` value for `token`.
-    async fn progress(&mut self, token: &str) -> Value {
+    /// Waits for the next `$/progress` value.
+    async fn progress(&mut self) -> Value {
         let params = self.notification("$/progress").await;
-        assert_eq!(params["token"], token);
+        assert_eq!(params["token"], "iris/startup");
         Value::clone(&params["value"])
     }
 }
@@ -818,12 +816,12 @@ async fn clients_without_workspace_configuration_get_unsupported_settings_once()
 #[tokio::test]
 async fn progress_accepted_immediately_reports_in_order() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    assert_eq!(create.params, json!({"token": "iris/startup/1"}));
+    assert_eq!(create.params, json!({"token": "iris/startup"}));
     harness.editor.reply(&create, Value::Null);
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({
             "kind": "begin",
             "title": "Preparing Iris workspace",
@@ -832,9 +830,9 @@ async fn progress_accepted_immediately_reports_in_order() {
             "percentage": 0
         })
     );
-    harness.workspace.emit(reported(1, "Compiling packages (0/2 completed)", 0));
+    harness.workspace.emit(reported("Compiling packages (0/2 completed)", 0));
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({
             "kind": "report",
             "cancellable": false,
@@ -842,32 +840,32 @@ async fn progress_accepted_immediately_reports_in_order() {
             "percentage": 0
         })
     );
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({"kind": "end", "message": "Workspace preparation finished"})
     );
-    harness.workspace.emit(reported(1, "after the end", 100));
+    harness.workspace.emit(reported("after the end", 100));
     harness.editor.assert_no_message("progress after the end", is_progress).await;
 }
 
 #[tokio::test]
 async fn progress_accepted_late_sends_begin_the_latest_report_and_end() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    harness.workspace.emit(reported(1, "first", 10));
-    harness.workspace.emit(reported(1, "latest", 20));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(reported("first", 10));
+    harness.workspace.emit(reported("latest", 20));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness.editor.assert_no_message("progress before acceptance", is_progress).await;
     // Requests are answered while progress creation waits for the editor.
     harness.answers_requests(1).await;
 
     harness.editor.reply(&create, Value::Null);
     let values = [
-        harness.editor.progress("iris/startup/1").await,
-        harness.editor.progress("iris/startup/1").await,
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
+        harness.editor.progress().await,
+        harness.editor.progress().await,
     ];
     assert_eq!(values[0]["kind"], "begin");
     assert_eq!(
@@ -881,16 +879,16 @@ async fn progress_accepted_late_sends_begin_the_latest_report_and_end() {
 #[tokio::test]
 async fn progress_accepted_after_shutdown_is_still_balanced() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.shutdown(1).await;
-    harness.workspace.emit(ended(1, "Workspace preparation cancelled"));
+    harness.workspace.emit(ended("Workspace preparation cancelled"));
     harness.editor.assert_no_message("progress before acceptance", is_progress).await;
 
     harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "begin");
+    assert_eq!(harness.editor.progress().await["kind"], "begin");
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({"kind": "end", "message": "Workspace preparation cancelled"})
     );
     harness.editor.exit();
@@ -900,11 +898,11 @@ async fn progress_accepted_after_shutdown_is_still_balanced() {
 #[tokio::test]
 async fn rejected_progress_creation_sends_no_progress() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.editor.reply_error(&create, "rejected");
-    harness.workspace.emit(reported(1, "report", 50));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(reported("report", 50));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness.editor.assert_no_message("progress after rejection", is_progress).await;
     harness.answers_requests(1).await;
 }
@@ -912,8 +910,8 @@ async fn rejected_progress_creation_sends_no_progress() {
 #[tokio::test]
 async fn progress_is_omitted_without_client_support() {
     let mut harness = ServerHarness::running().await;
-    harness.workspace.emit(started(1));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(started());
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness
         .editor
         .assert_no_message("progress", |message| {
@@ -926,19 +924,19 @@ async fn progress_is_omitted_without_client_support() {
 #[tokio::test]
 async fn progress_cancellation_from_the_editor_is_ignored() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/1").await["cancellable"], false);
+    assert_eq!(harness.editor.progress().await["cancellable"], false);
 
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/1"}));
+    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup"}));
     harness.editor.notify("window/workDoneProgress/cancel", json!({}));
     harness.answers_requests(1).await;
     harness.workspace.assert_no_control_message();
 
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({"kind": "end", "message": "Workspace preparation finished"})
     );
 }

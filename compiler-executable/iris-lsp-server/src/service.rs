@@ -68,12 +68,12 @@ pub enum ControlMessage {
 pub enum WorkspaceEvent {
     /// Becomes `textDocument/publishDiagnostics`. `diagnostics` is the list `iris-analysis` produced.
     Diagnostics { uri: Url, version: Option<i32>, diagnostics: Value },
-    /// Preparation attempt `generation` started.
-    PreparationStarted { generation: u64, title: String, message: String },
-    /// Preparation attempt `generation` reached a new stage.
-    PreparationProgress { generation: u64, message: String, percentage: Option<u32> },
-    /// Preparation attempt `generation` finished, failed, or was cancelled.
-    PreparationEnded { generation: u64, message: String },
+    /// Preparation started.
+    PreparationStarted { title: String, message: String },
+    /// Preparation reached a new stage.
+    PreparationProgress { message: String, percentage: Option<u32> },
+    /// Preparation finished, failed, or was cancelled.
+    PreparationEnded { message: String },
     /// Becomes `window/showMessage` with type Error.
     Error { message: String },
 }

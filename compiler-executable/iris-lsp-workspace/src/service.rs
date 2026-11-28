@@ -40,7 +40,6 @@ use crate::state::{PreparedWorkspace, ReadyWorkspace, WorkspaceEffects, Workspac
 /// Completed background work, reported to the workspace actor.
 pub(crate) enum Background {
     PreparationFinished {
-        generation: u64,
         result: Result<Box<PreparedWorkspace>, PreparationError>,
     },
     DiagnosticsFinished {
@@ -464,8 +463,8 @@ impl Actor {
 
     async fn finish(&mut self, work: Background) {
         match work {
-            Background::PreparationFinished { generation, result } => {
-                self.finish_preparation(generation, result).await;
+            Background::PreparationFinished { result } => {
+                self.finish_preparation(result).await;
             }
             Background::DiagnosticsFinished { ticket, collected } => {
                 self.finish_diagnostics(ticket, collected);
@@ -476,10 +475,9 @@ impl Actor {
 
     async fn finish_preparation(
         &mut self,
-        generation: u64,
         result: Result<Box<PreparedWorkspace>, PreparationError>,
     ) {
-        if !self.preparation.finish(generation, result.is_ok()) {
+        if !self.preparation.finish(result.is_ok()) {
             return;
         }
         let WorkspaceState::Loading { pending, configuration } =
@@ -494,11 +492,11 @@ impl Actor {
                 for notification in pending {
                     self.document(notification).await;
                 }
-                self.preparation.ended(generation, preparation::FINISHED);
+                self.preparation.ended(preparation::FINISHED);
             }
             Err(error) => {
                 self.report_preparation_error(&error);
-                self.preparation.ended(generation, preparation::FAILED);
+                self.preparation.ended(preparation::FAILED);
             }
         }
     }
