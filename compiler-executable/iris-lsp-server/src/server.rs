@@ -7,10 +7,10 @@ use std::time::Duration;
 use lsp_server::{ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
     CancelNotification, CancelParams, ClientCapabilities, ConfigurationRequest,
-    DidChangeConfigurationNotification, DidChangeConfigurationParams, ExitNotification, Id,
-    InitializedNotification, LspNotificationMethod, MessageType, Notification as _,
-    PublishDiagnosticsNotification, RegistrationRequest, Request as _, ShowMessageNotification,
-    ShowMessageParams, WorkDoneProgressCancelNotification, WorkspaceFolder,
+    DidChangeConfigurationNotification, ExitNotification, Id, InitializedNotification,
+    LspNotificationMethod, MessageType, Notification as _, PublishDiagnosticsNotification,
+    RegistrationRequest, Request as _, ShowMessageNotification, ShowMessageParams,
+    WorkDoneProgressCancelNotification, WorkspaceFolder,
 };
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -60,8 +60,6 @@ pub enum ServerError {
     EndOfInput,
     #[error("Client process exited")]
     EditorExited,
-    #[error("invalid {method} notification: {error}")]
-    InvalidNotification { method: String, error: serde_json::Error },
     #[error("Workspace service stopped: {0}")]
     WorkspaceStopped(String),
     #[error("stdio transport failed: {0}")]
@@ -75,7 +73,6 @@ enum Stop {
     Exit,
     EndOfInput,
     EditorExited,
-    InvalidNotification { method: String, error: serde_json::Error },
     WorkspaceStopped(String),
 }
 
@@ -270,14 +267,9 @@ impl Server {
         }
         match LspNotificationMethod::from(method.as_str()) {
             InitializedNotification::METHOD => self.initialized(),
-            DidChangeConfigurationNotification::METHOD => {
-                // The payload is ignored: settings are always requested with
-                // `workspace/configuration`, but the parameters must still be well-formed.
-                if let Err(error) = serde_json::from_value::<DidChangeConfigurationParams>(params) {
-                    return Some(Stop::InvalidNotification { method, error });
-                }
-                self.request_settings();
-            }
+            // The payload is ignored: settings are always requested with
+            // `workspace/configuration`.
+            DidChangeConfigurationNotification::METHOD => self.request_settings(),
             WorkDoneProgressCancelNotification::METHOD => {
                 tracing::debug!("Ignored {method}: workspace preparation cannot be cancelled");
             }
@@ -510,9 +502,6 @@ impl Server {
             Stop::Exit => Err(ServerError::ExitBeforeShutdown),
             Stop::EndOfInput => Err(ServerError::EndOfInput),
             Stop::EditorExited => Err(ServerError::EditorExited),
-            Stop::InvalidNotification { method, error } => {
-                Err(ServerError::InvalidNotification { method, error })
-            }
             Stop::WorkspaceStopped(reason) => Err(ServerError::WorkspaceStopped(reason)),
         };
         stop.and(cleanup)

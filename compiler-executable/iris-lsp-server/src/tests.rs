@@ -979,14 +979,15 @@ async fn workspace_events_become_editor_notifications() {
 }
 
 #[tokio::test]
-async fn malformed_notifications_that_the_server_decodes_stop_it() {
-    let harness = ServerHarness::running().await;
+async fn a_malformed_configuration_change_still_requests_settings() {
+    let mut harness = ServerHarness::running_with(configuration_capabilities()).await;
+    let first = harness.editor.server_request("workspace/configuration").await;
     harness.editor.notify("workspace/didChangeConfiguration", json!(42));
-    let error = harness.stopped().await.unwrap_err();
-    assert!(
-        matches!(&error, ServerError::InvalidNotification { method, .. } if method == "workspace/didChangeConfiguration"),
-        "{error}"
-    );
+    let second = harness.editor.server_request("workspace/configuration").await;
+    assert_ne!(first.id, second.id);
+
+    harness.editor.reply(&second, json!([null]));
+    assert_eq!(harness.workspace.settings().await, SettingsResponse::Received(json!([null])));
 }
 
 #[tokio::test]
