@@ -19,6 +19,6 @@ mod tests;
 pub use server::{Server, ServerError};
 pub use service::{
     Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers, WorkspaceSenders,
+    WorkspaceEventSender, WorkspaceReceivers, WorkspaceSenders,
 };
 pub use transport::{Transport, TransportError};

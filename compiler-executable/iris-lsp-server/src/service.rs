@@ -5,7 +5,6 @@
 //! `iris-lsp-server` turns into LSP messages.
 
 use serde_json::Value;
-use thiserror::Error;
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 
@@ -49,8 +48,6 @@ pub enum OrderedMessage {
 /// The outcome of retrieving the `iris.server` settings from the editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SettingsResponse {
-    /// The editor does not support `workspace/configuration`. Sent once, after `initialized`.
-    Unsupported,
     /// The undecoded `result` of a `workspace/configuration` request for section `iris.server`.
     Received(Value),
     /// The `workspace/configuration` request failed or timed out.
@@ -60,10 +57,6 @@ pub enum SettingsResponse {
 /// Messages that must not wait behind [`OrderedMessage`]s.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlMessage {
-    /// Sent when the editor cancels the progress of this preparation attempt.
-    CancelPreparation {
-        generation: u64,
-    },
     Shutdown,
 }
 
@@ -72,20 +65,15 @@ pub enum ControlMessage {
 pub enum WorkspaceEvent {
     /// Becomes `textDocument/publishDiagnostics`. `diagnostics` is the list `iris-analysis` produced.
     Diagnostics { uri: Url, version: Option<i32>, diagnostics: Value },
-    /// Preparation attempt `generation` started.
-    PreparationStarted { generation: u64, title: String, message: String },
-    /// Preparation attempt `generation` reached a new stage.
-    PreparationProgress { generation: u64, message: String, percentage: Option<u32> },
-    /// Preparation attempt `generation` finished, failed, or was cancelled.
-    PreparationEnded { generation: u64, message: String },
+    /// Preparation started.
+    PreparationStarted { title: String, message: String },
+    /// Preparation reached a new stage.
+    PreparationProgress { message: String, percentage: Option<u32> },
+    /// Preparation finished, failed, or was cancelled.
+    PreparationEnded { message: String },
     /// Becomes `window/showMessage` with type Error.
     Error { message: String },
 }
-
-/// Why the workspace actor stopped before its channels were closed.
-#[derive(Debug, Error)]
-#[error("{0}")]
-pub struct WorkspaceFailure(pub String);
 
 /// Sending ends of the [`OrderedMessage`] and [`ControlMessage`] channels, held by
 /// `iris-lsp-server`.

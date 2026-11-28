@@ -14,7 +14,7 @@ use crate::transport::{Transport, TransportError};
 pub(crate) enum OutgoingPurpose {
     Registration(Registration),
     Configuration { generation: u64 },
-    ProgressCreation { generation: u64 },
+    ProgressCreation,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

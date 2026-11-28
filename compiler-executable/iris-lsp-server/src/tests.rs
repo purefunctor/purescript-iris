@@ -10,7 +10,7 @@ use tokio::task::JoinHandle;
 
 use crate::service::{
     ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers, WorkspaceSenders,
+    WorkspaceEventSender, WorkspaceReceivers, WorkspaceSenders,
 };
 use crate::{Server, ServerError, Transport};
 
@@ -35,7 +35,7 @@ struct Editor {
 struct FakeWorkspace {
     receivers: WorkspaceReceivers,
     events: WorkspaceEventSender,
-    stop: Option<oneshot::Sender<Result<(), WorkspaceFailure>>>,
+    stop: Option<oneshot::Sender<()>>,
 }
 
 impl ServerHarness {
@@ -69,19 +69,14 @@ impl ServerHarness {
         ServerHarness::running_with(json!({})).await
     }
 
-    /// Starts a server with the given `initialize` parameters. Without `workspace/configuration`
-    /// support, the settings message that follows `initialized` is consumed too.
+    /// Starts a server with the given `initialize` parameters.
     async fn running_with(initialize: Value) -> ServerHarness {
-        let configuration = initialize["capabilities"]["workspace"]["configuration"] == true;
         let mut harness = ServerHarness::start();
         harness.initialize(initialize).await;
         harness.editor.notify("initialized", json!({}));
         let OrderedMessage::Initialized = harness.workspace.ordered().await else {
             panic!("expected initialized to reach the workspace actor");
         };
-        if !configuration {
-            assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
-        }
         harness
     }
 
@@ -118,14 +113,14 @@ impl ServerHarness {
 async fn relay(
     mut receivers: WorkspaceReceivers,
     senders: WorkspaceSenders,
-    mut stopped: oneshot::Receiver<Result<(), WorkspaceFailure>>,
-) -> Result<(), WorkspaceFailure> {
+    mut stopped: oneshot::Receiver<()>,
+) {
     loop {
         tokio::select! {
-            result = &mut stopped => return result.unwrap_or(Ok(())),
+            _ = &mut stopped => return,
             message = receivers.ordered.recv() => match message {
                 Some(message) => senders.send(message),
-                None => return Ok(()),
+                None => return,
             },
             Some(message) = receivers.control.recv() => senders.control(message),
         }
@@ -279,8 +274,8 @@ impl FakeWorkspace {
         self.events.send(event);
     }
 
-    fn stop(&mut self, result: Result<(), WorkspaceFailure>) {
-        let _ = self.stop.take().expect("the fake workspace already stopped").send(result);
+    fn stop(&mut self) {
+        let _ = self.stop.take().expect("the fake workspace already stopped").send(());
     }
 
     fn assert_no_ordered_message(&mut self) {
@@ -316,24 +311,22 @@ fn progress_capabilities() -> Value {
     json!({"capabilities": {"window": {"workDoneProgress": true}}})
 }
 
-fn started(generation: u64) -> WorkspaceEvent {
+fn started() -> WorkspaceEvent {
     WorkspaceEvent::PreparationStarted {
-        generation,
         title: "Preparing Iris workspace".to_string(),
         message: "Discovering Spago workspace".to_string(),
     }
 }
 
-fn reported(generation: u64, message: &str, percentage: u32) -> WorkspaceEvent {
+fn reported(message: &str, percentage: u32) -> WorkspaceEvent {
     WorkspaceEvent::PreparationProgress {
-        generation,
         message: message.to_string(),
         percentage: Some(percentage),
     }
 }
 
-fn ended(generation: u64, message: &str) -> WorkspaceEvent {
-    WorkspaceEvent::PreparationEnded { generation, message: message.to_string() }
+fn ended(message: &str) -> WorkspaceEvent {
+    WorkspaceEvent::PreparationEnded { message: message.to_string() }
 }
 
 fn progress_value(notification: &Message) -> Option<Value> {
@@ -350,10 +343,10 @@ fn is_progress(message: &Message) -> bool {
 }
 
 impl Editor {
-    /// Waits for the next `$/progress` value for `token`.
-    async fn progress(&mut self, token: &str) -> Value {
+    /// Waits for the next `$/progress` value.
+    async fn progress(&mut self) -> Value {
         let params = self.notification("$/progress").await;
-        assert_eq!(params["token"], token);
+        assert_eq!(params["token"], "iris/startup");
         Value::clone(&params["value"])
     }
 }
@@ -467,7 +460,6 @@ async fn notifications_are_dropped_before_initialize_is_answered_and_after_shutd
     let OrderedMessage::Initialized = harness.workspace.ordered().await else {
         panic!("expected initialized");
     };
-    assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
     harness.shutdown(1).await;
     harness.editor.notify("textDocument/didOpen", json!({"shutdown": true}));
     harness.editor.exit();
@@ -485,7 +477,6 @@ async fn unexpected_and_repeated_initialized_notifications_are_ignored() {
     let OrderedMessage::Initialized = harness.workspace.ordered().await else {
         panic!("expected initialized");
     };
-    assert_eq!(harness.workspace.settings().await, SettingsResponse::Unsupported);
     harness.editor.notify("initialized", json!({}));
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (method, reply) = harness.workspace.request().await;
@@ -575,19 +566,39 @@ async fn the_server_stops_when_the_workspace_actor_stops_while_a_request_waits()
     let mut harness = ServerHarness::running().await;
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (_, _reply) = harness.workspace.request().await;
-    harness.workspace.stop(Err(WorkspaceFailure("the actor failed".to_string())));
+    harness.workspace.stop();
     assert_eq!(
         harness.editor.error(1).await,
         (ErrorCode::InternalError as i32, "Workspace service stopped".to_string())
     );
     let error = harness.stopped().await.unwrap_err();
-    assert!(matches!(error, ServerError::WorkspaceStopped(reason) if reason == "the actor failed"));
+    assert!(
+        matches!(error, ServerError::WorkspaceStopped(reason) if reason == "the workspace actor returned")
+    );
 }
 
 #[tokio::test]
 async fn shutdown_and_exit_stop_the_server_successfully() {
     let mut harness = ServerHarness::running().await;
     harness.shutdown(1).await;
+    harness.editor.exit();
+    harness.stopped().await.unwrap();
+}
+
+#[tokio::test]
+async fn shutdown_before_initialized_stops_the_server_successfully() {
+    let mut harness = ServerHarness::start();
+    harness.initialize(json!({})).await;
+    harness.shutdown(1).await;
+
+    harness.editor.notify("initialized", json!({}));
+    harness.editor.request(2, "textDocument/hover", json!({}));
+    assert_eq!(
+        harness.editor.error(2).await,
+        (ErrorCode::InvalidRequest as i32, "Server is shutting down".to_string())
+    );
+    harness.workspace.assert_no_ordered_message();
+
     harness.editor.exit();
     harness.stopped().await.unwrap();
 }
@@ -800,13 +811,10 @@ async fn settings_requests_time_out_after_ten_seconds() {
 }
 
 #[tokio::test]
-async fn clients_without_workspace_configuration_get_unsupported_settings_once() {
-    // `running` consumes the one `SettingsResponse::Unsupported`.
+async fn clients_without_workspace_configuration_are_never_asked_for_settings() {
     let mut harness = ServerHarness::running().await;
     harness.editor.notify("workspace/didChangeConfiguration", json!({"settings": {}}));
-    harness.editor.request(1, "textDocument/hover", json!({}));
-    let (method, _) = harness.workspace.request().await;
-    assert_eq!(method, "textDocument/hover");
+    harness.answers_requests(1).await;
     harness
         .editor
         .assert_no_message("configuration request", |message| {
@@ -818,66 +826,61 @@ async fn clients_without_workspace_configuration_get_unsupported_settings_once()
 #[tokio::test]
 async fn progress_accepted_immediately_reports_in_order() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    assert_eq!(create.params, json!({"token": "iris/startup/1"}));
+    assert_eq!(create.params, json!({"token": "iris/startup"}));
     harness.editor.reply(&create, Value::Null);
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({
             "kind": "begin",
             "title": "Preparing Iris workspace",
-            "cancellable": true,
+            "cancellable": false,
             "message": "Discovering Spago workspace",
             "percentage": 0
         })
     );
-    harness.workspace.emit(reported(1, "Compiling packages (0/2 completed)", 0));
+    harness.workspace.emit(reported("Compiling packages (0/2 completed)", 0));
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({
             "kind": "report",
-            "cancellable": true,
+            "cancellable": false,
             "message": "Compiling packages (0/2 completed)",
             "percentage": 0
         })
     );
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({"kind": "end", "message": "Workspace preparation finished"})
     );
-    harness.workspace.emit(reported(1, "after the end", 100));
+    harness.workspace.emit(reported("after the end", 100));
     harness.editor.assert_no_message("progress after the end", is_progress).await;
-
-    // Cancelling the progress of a finished attempt cancels nothing.
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/1"}));
-    harness.answers_requests(1).await;
-    harness.workspace.assert_no_control_message();
 }
 
 #[tokio::test]
 async fn progress_accepted_late_sends_begin_the_latest_report_and_end() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    harness.workspace.emit(reported(1, "first", 10));
-    harness.workspace.emit(reported(1, "latest", 20));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(reported("first", 10));
+    harness.workspace.emit(reported("latest", 20));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness.editor.assert_no_message("progress before acceptance", is_progress).await;
     // Requests are answered while progress creation waits for the editor.
     harness.answers_requests(1).await;
 
     harness.editor.reply(&create, Value::Null);
     let values = [
-        harness.editor.progress("iris/startup/1").await,
-        harness.editor.progress("iris/startup/1").await,
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
+        harness.editor.progress().await,
+        harness.editor.progress().await,
     ];
     assert_eq!(values[0]["kind"], "begin");
     assert_eq!(
         values[1],
-        json!({"kind": "report", "cancellable": true, "message": "latest", "percentage": 20})
+        json!({"kind": "report", "cancellable": false, "message": "latest", "percentage": 20})
     );
     assert_eq!(values[2], json!({"kind": "end", "message": "Workspace preparation finished"}));
     harness.editor.assert_no_message("more progress", is_progress).await;
@@ -886,16 +889,16 @@ async fn progress_accepted_late_sends_begin_the_latest_report_and_end() {
 #[tokio::test]
 async fn progress_accepted_after_shutdown_is_still_balanced() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.shutdown(1).await;
-    harness.workspace.emit(ended(1, "Workspace preparation cancelled"));
+    harness.workspace.emit(ended("Workspace preparation cancelled"));
     harness.editor.assert_no_message("progress before acceptance", is_progress).await;
 
     harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "begin");
+    assert_eq!(harness.editor.progress().await["kind"], "begin");
     assert_eq!(
-        harness.editor.progress("iris/startup/1").await,
+        harness.editor.progress().await,
         json!({"kind": "end", "message": "Workspace preparation cancelled"})
     );
     harness.editor.exit();
@@ -905,11 +908,11 @@ async fn progress_accepted_after_shutdown_is_still_balanced() {
 #[tokio::test]
 async fn rejected_progress_creation_sends_no_progress() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.editor.reply_error(&create, "rejected");
-    harness.workspace.emit(reported(1, "report", 50));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(reported("report", 50));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness.editor.assert_no_message("progress after rejection", is_progress).await;
     harness.answers_requests(1).await;
 }
@@ -917,8 +920,8 @@ async fn rejected_progress_creation_sends_no_progress() {
 #[tokio::test]
 async fn progress_is_omitted_without_client_support() {
     let mut harness = ServerHarness::running().await;
-    harness.workspace.emit(started(1));
-    harness.workspace.emit(ended(1, "Workspace preparation finished"));
+    harness.workspace.emit(started());
+    harness.workspace.emit(ended("Workspace preparation finished"));
     harness
         .editor
         .assert_no_message("progress", |message| {
@@ -929,49 +932,23 @@ async fn progress_is_omitted_without_client_support() {
 }
 
 #[tokio::test]
-async fn cancelling_the_current_progress_token_cancels_preparation_ahead_of_ordered_messages() {
+async fn progress_cancellation_from_the_editor_is_ignored() {
     let mut harness = ServerHarness::running_with(progress_capabilities()).await;
-    harness.workspace.emit(started(1));
+    harness.workspace.emit(started());
     let create = harness.editor.server_request("window/workDoneProgress/create").await;
     harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "begin");
-    harness.workspace.emit(ended(1, "Workspace preparation cancelled"));
-    assert_eq!(harness.editor.progress("iris/startup/1").await["kind"], "end");
+    assert_eq!(harness.editor.progress().await["cancellable"], false);
 
-    harness.workspace.emit(started(2));
-    let create = harness.editor.server_request("window/workDoneProgress/create").await;
-    harness.editor.reply(&create, Value::Null);
-    assert_eq!(harness.editor.progress("iris/startup/2").await["kind"], "begin");
-
-    // Ordered messages that the workspace actor has not reached yet.
-    harness.editor.notify("textDocument/didOpen", json!({"queued": 1}));
-    harness.editor.notify("textDocument/didChange", json!({"queued": 2}));
-    for token in [json!("iris/startup/1"), json!("unknown"), json!(2)] {
-        harness.editor.notify("window/workDoneProgress/cancel", json!({"token": token}));
-    }
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/2"}));
-    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup/2"}));
-    assert_eq!(
-        harness.workspace.control().await,
-        ControlMessage::CancelPreparation { generation: 2 }
-    );
-
-    let OrderedMessage::Notification { params, .. } = harness.workspace.ordered().await else {
-        panic!("expected the first queued notification");
-    };
-    assert_eq!(params, json!({"queued": 1}));
-    let OrderedMessage::Notification { params, .. } = harness.workspace.ordered().await else {
-        panic!("expected the second queued notification");
-    };
-    assert_eq!(params, json!({"queued": 2}));
+    harness.editor.notify("window/workDoneProgress/cancel", json!({"token": "iris/startup"}));
+    harness.editor.notify("window/workDoneProgress/cancel", json!({}));
+    harness.answers_requests(1).await;
     harness.workspace.assert_no_control_message();
 
-    harness.workspace.emit(ended(2, "Workspace preparation cancelled"));
+    harness.workspace.emit(ended("Workspace preparation finished"));
     assert_eq!(
-        harness.editor.progress("iris/startup/2").await,
-        json!({"kind": "end", "message": "Workspace preparation cancelled"})
+        harness.editor.progress().await,
+        json!({"kind": "end", "message": "Workspace preparation finished"})
     );
-    harness.editor.assert_no_message("a second end", is_progress).await;
 }
 
 #[tokio::test]
@@ -1004,14 +981,15 @@ async fn workspace_events_become_editor_notifications() {
 }
 
 #[tokio::test]
-async fn malformed_notifications_that_the_server_decodes_stop_it() {
-    let harness = ServerHarness::running().await;
+async fn a_malformed_configuration_change_still_requests_settings() {
+    let mut harness = ServerHarness::running_with(configuration_capabilities()).await;
+    let first = harness.editor.server_request("workspace/configuration").await;
     harness.editor.notify("workspace/didChangeConfiguration", json!(42));
-    let error = harness.stopped().await.unwrap_err();
-    assert!(
-        matches!(&error, ServerError::InvalidNotification { method, .. } if method == "workspace/didChangeConfiguration"),
-        "{error}"
-    );
+    let second = harness.editor.server_request("workspace/configuration").await;
+    assert_ne!(first.id, second.id);
+
+    harness.editor.reply(&second, json!([null]));
+    assert_eq!(harness.workspace.settings().await, SettingsResponse::Received(json!([null])));
 }
 
 #[tokio::test]
