@@ -584,6 +584,24 @@ async fn shutdown_and_exit_stop_the_server_successfully() {
 }
 
 #[tokio::test]
+async fn shutdown_before_initialized_stops_the_server_successfully() {
+    let mut harness = ServerHarness::start();
+    harness.initialize(json!({})).await;
+    harness.shutdown(1).await;
+
+    harness.editor.notify("initialized", json!({}));
+    harness.editor.request(2, "textDocument/hover", json!({}));
+    assert_eq!(
+        harness.editor.error(2).await,
+        (ErrorCode::InvalidRequest as i32, "Server is shutting down".to_string())
+    );
+    harness.workspace.assert_no_ordered_message();
+
+    harness.editor.exit();
+    harness.stopped().await.unwrap();
+}
+
+#[tokio::test]
 async fn exit_without_shutdown_is_an_error() {
     let harness = ServerHarness::running().await;
     harness.editor.exit();

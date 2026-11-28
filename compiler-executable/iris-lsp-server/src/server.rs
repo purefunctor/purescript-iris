@@ -208,6 +208,14 @@ impl Server {
                 let answer = self.workspace.initialize(params);
                 self.requests.wait(id, method, answer);
             }
+            (Lifecycle::Initialized | Lifecycle::Ready, "shutdown") => {
+                if self.reject_duplicate(&id) {
+                    return;
+                }
+                self.lifecycle = Lifecycle::ShuttingDown;
+                self.workspace.control(ControlMessage::Shutdown);
+                self.editor.respond(Response::new_ok(id, Value::Null));
+            }
             (Lifecycle::Uninitialized | Lifecycle::Initializing | Lifecycle::Initialized, _) => {
                 let message = "Server is not initialized yet".to_string();
                 self.respond_error(id, ErrorCode::ServerNotInitialized, message);
@@ -215,14 +223,6 @@ impl Server {
             (_, "initialize") => {
                 let message = "Server is already initialized".to_string();
                 self.respond_error(id, ErrorCode::InvalidRequest, message);
-            }
-            (Lifecycle::Ready, "shutdown") => {
-                if self.reject_duplicate(&id) {
-                    return;
-                }
-                self.lifecycle = Lifecycle::ShuttingDown;
-                self.workspace.control(ControlMessage::Shutdown);
-                self.editor.respond(Response::new_ok(id, Value::Null));
             }
             (Lifecycle::Ready, _) => {
                 if self.reject_duplicate(&id) {
