@@ -10,7 +10,7 @@ use tokio::task::JoinHandle;
 
 use crate::service::{
     ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers, WorkspaceSenders,
+    WorkspaceEventSender, WorkspaceReceivers, WorkspaceSenders,
 };
 use crate::{Server, ServerError, Transport};
 
@@ -35,7 +35,7 @@ struct Editor {
 struct FakeWorkspace {
     receivers: WorkspaceReceivers,
     events: WorkspaceEventSender,
-    stop: Option<oneshot::Sender<Result<(), WorkspaceFailure>>>,
+    stop: Option<oneshot::Sender<()>>,
 }
 
 impl ServerHarness {
@@ -113,14 +113,14 @@ impl ServerHarness {
 async fn relay(
     mut receivers: WorkspaceReceivers,
     senders: WorkspaceSenders,
-    mut stopped: oneshot::Receiver<Result<(), WorkspaceFailure>>,
-) -> Result<(), WorkspaceFailure> {
+    mut stopped: oneshot::Receiver<()>,
+) {
     loop {
         tokio::select! {
-            result = &mut stopped => return result.unwrap_or(Ok(())),
+            _ = &mut stopped => return,
             message = receivers.ordered.recv() => match message {
                 Some(message) => senders.send(message),
-                None => return Ok(()),
+                None => return,
             },
             Some(message) = receivers.control.recv() => senders.control(message),
         }
@@ -274,8 +274,8 @@ impl FakeWorkspace {
         self.events.send(event);
     }
 
-    fn stop(&mut self, result: Result<(), WorkspaceFailure>) {
-        let _ = self.stop.take().expect("the fake workspace already stopped").send(result);
+    fn stop(&mut self) {
+        let _ = self.stop.take().expect("the fake workspace already stopped").send(());
     }
 
     fn assert_no_ordered_message(&mut self) {
@@ -566,13 +566,15 @@ async fn the_server_stops_when_the_workspace_actor_stops_while_a_request_waits()
     let mut harness = ServerHarness::running().await;
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (_, _reply) = harness.workspace.request().await;
-    harness.workspace.stop(Err(WorkspaceFailure("the actor failed".to_string())));
+    harness.workspace.stop();
     assert_eq!(
         harness.editor.error(1).await,
         (ErrorCode::InternalError as i32, "Workspace service stopped".to_string())
     );
     let error = harness.stopped().await.unwrap_err();
-    assert!(matches!(error, ServerError::WorkspaceStopped(reason) if reason == "the actor failed"));
+    assert!(
+        matches!(error, ServerError::WorkspaceStopped(reason) if reason == "the workspace actor returned")
+    );
 }
 
 #[tokio::test]

@@ -16,7 +16,7 @@ use iris_analysis::position::PositionEncoding;
 use iris_configuration::Configuration;
 use iris_lsp_server::{
     Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers,
+    WorkspaceEventSender, WorkspaceReceivers,
 };
 use lsp_types::{ClientCapabilities, Uri, WorkspaceFolders};
 use serde::Deserialize;
@@ -210,44 +210,36 @@ impl Actor {
         }
     }
 
-    pub(crate) async fn run(
-        mut self,
-        receivers: WorkspaceReceivers,
-    ) -> Result<(), WorkspaceFailure> {
+    pub(crate) async fn run(mut self, receivers: WorkspaceReceivers) {
         let WorkspaceReceivers { mut ordered, mut control } = receivers;
-        let result = self.serve(&mut ordered, &mut control).await;
+        self.serve(&mut ordered, &mut control).await;
         self.cleanup().await;
-        result
     }
 
     async fn serve(
         &mut self,
         ordered: &mut mpsc::UnboundedReceiver<OrderedMessage>,
         control: &mut Control,
-    ) -> Result<(), WorkspaceFailure> {
+    ) {
         loop {
             tokio::select! {
                 biased;
                 Some(ControlMessage::Shutdown) = control.recv() => self.shut_down(),
                 Some(work) = self.background.recv() => self.finish(work, control).await,
                 message = ordered.recv() => {
-                    let Some(message) = message else { return Ok(()) };
+                    let Some(message) = message else { return };
                     // Once `iris-lsp-server` dropped its senders, the messages still queued
                     // belong to a session that ended.
                     if ordered.is_closed() {
-                        return Ok(());
+                        return;
                     }
-                    self.handle(message, control).await?;
+                    self.handle(message, control).await;
                 }
             }
         }
     }
 
-    async fn handle(
-        &mut self,
-        message: OrderedMessage,
-        control: &mut Control,
-    ) -> Result<(), WorkspaceFailure> {
+    async fn handle(&mut self, message: OrderedMessage, control: &mut Control) {
         match message {
             OrderedMessage::Initialize { params, reply } => {
                 let _ = reply.send(self.initialize(params));
@@ -261,18 +253,13 @@ impl Actor {
                 match DocumentNotification::decode(&method, params) {
                     Ok(Some(notification)) => self.document(notification, control).await,
                     Ok(None) => tracing::warn!("Ignored unhandled notification {method}"),
-                    Err(error) => {
-                        return Err(WorkspaceFailure(format!(
-                            "invalid {method} notification: {error}"
-                        )));
-                    }
+                    Err(error) => tracing::error!("Dropped invalid {method} notification: {error}"),
                 }
             }
             OrderedMessage::Request { method, params, reply } => {
                 self.request(method, params, reply, control).await;
             }
         }
-        Ok(())
     }
 
     fn initialize(&mut self, params: Value) -> Answer {

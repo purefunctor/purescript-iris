@@ -22,8 +22,7 @@ use crate::outgoing::{EditorConnection, Outcome, OutgoingPurpose, Registration};
 use crate::parent;
 use crate::progress::{Progress, creation_result};
 use crate::service::{
-    Answer, ControlMessage, OrderedMessage, Rejection, WorkspaceEvent, WorkspaceFailure,
-    WorkspaceSenders,
+    Answer, ControlMessage, OrderedMessage, Rejection, WorkspaceEvent, WorkspaceSenders,
 };
 use crate::settings::{CONFIGURATION_DEADLINE, Settings, to_value};
 use crate::transport::{Transport, TransportError};
@@ -36,7 +35,7 @@ pub struct Server {
     editor: EditorConnection,
     workspace: WorkspaceSenders,
     workspace_events: mpsc::UnboundedReceiver<WorkspaceEvent>,
-    workspace_task: Option<JoinHandle<Result<(), WorkspaceFailure>>>,
+    workspace_task: Option<JoinHandle<()>>,
     lifecycle: Lifecycle,
     requests: Requests,
     /// What the latest `initialize` negotiated; replaced if that `initialize` is rejected and
@@ -115,7 +114,7 @@ impl Server {
         transport: Transport,
         workspace: WorkspaceSenders,
         workspace_events: mpsc::UnboundedReceiver<WorkspaceEvent>,
-        workspace_task: JoinHandle<Result<(), WorkspaceFailure>>,
+        workspace_task: JoinHandle<()>,
     ) -> Server {
         Server {
             editor: EditorConnection::new(transport),
@@ -409,13 +408,9 @@ impl Server {
         }
     }
 
-    fn workspace_stopped(
-        &mut self,
-        result: Result<Result<(), WorkspaceFailure>, JoinError>,
-    ) -> Stop {
+    fn workspace_stopped(&mut self, result: Result<(), JoinError>) -> Stop {
         let reason = match result {
-            Ok(Ok(())) => "the workspace actor returned".to_string(),
-            Ok(Err(failure)) => failure.to_string(),
+            Ok(()) => "the workspace actor returned".to_string(),
             Err(error) => error.to_string(),
         };
         tracing::error!("Workspace service stopped: {reason}");
@@ -478,8 +473,7 @@ impl Server {
         let mut cleanup = Ok(());
         if let Some(workspace_task) = workspace_task {
             match timeout_at(deadline, workspace_task).await {
-                Ok(Ok(Ok(()))) => {}
-                Ok(Ok(Err(failure))) => tracing::error!("Workspace service failed: {failure}"),
+                Ok(Ok(())) => {}
                 Ok(Err(error)) => tracing::error!("Workspace service failed: {error}"),
                 Err(_) => cleanup = Err(ServerError::CleanupTimeout),
             }

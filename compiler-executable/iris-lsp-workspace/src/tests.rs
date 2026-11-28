@@ -23,7 +23,7 @@ use iris_analysis::position::PositionEncoding;
 use iris_build::compilation::{CompilationState, MaterializedPrim};
 use iris_lsp_server::{
     Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceSenders,
+    WorkspaceEventSender, WorkspaceSenders,
 };
 use lsp_types::{InitializeResult, Position, PositionEncodingKind, Range, Uri};
 use parking_lot::Mutex;
@@ -136,7 +136,7 @@ struct WorkspaceHarness {
     files:
         Option<Arc<parking_lot::RwLock<building::lifecycle::FileLifecycle<i32, SourceMetadata>>>>,
     diagnostic_permits: Arc<Semaphore>,
-    task: JoinHandle<Result<(), WorkspaceFailure>>,
+    task: JoinHandle<()>,
     root: TempDir,
 }
 
@@ -272,12 +272,12 @@ impl WorkspaceHarness {
         }
     }
 
-    async fn stop(self) -> Result<(), WorkspaceFailure> {
+    async fn stop(self) {
         drop(self.senders);
         tokio::time::timeout(PATIENCE, self.task)
             .await
             .expect("timed out waiting for the workspace actor to stop")
-            .unwrap()
+            .unwrap();
     }
 }
 
@@ -329,7 +329,7 @@ async fn an_out_of_range_process_id_does_not_prevent_initialization() {
     assert_eq!(result.server_info.unwrap().name, "iris");
 
     drop(senders);
-    tokio::time::timeout(PATIENCE, task).await.unwrap().unwrap().unwrap();
+    tokio::time::timeout(PATIENCE, task).await.unwrap().unwrap();
 }
 
 #[tokio::test]
@@ -351,7 +351,7 @@ async fn a_change_wins_over_running_and_waiting_analysis() {
     assert_eq!(answer(running).await, content_modified());
     assert_eq!(answer(waiting).await, content_modified());
     assert_eq!(symbol_names(&answer(after).await.unwrap()), ["after"]);
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -364,7 +364,7 @@ async fn a_request_that_finished_before_a_change_answers_from_the_old_document()
     harness.change(&uri, 2, &module("Main", "after"));
     let after = harness.document_symbols(&uri);
     assert_eq!(symbol_names(&answer(after).await.unwrap()), ["after"]);
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -385,7 +385,7 @@ async fn requests_never_answer_from_state_sent_after_them() {
         }
     }
     assert_eq!(symbol_names(&answer(last).await.unwrap()), ["value20"]);
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -400,7 +400,7 @@ async fn a_request_waiting_for_a_permit_does_not_delay_later_messages() {
     release("permit-does-not-delay");
     assert_eq!(answer(running).await, Ok(json!("released")));
     assert!(answer(waiting).await.is_ok());
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -428,7 +428,7 @@ async fn a_diagnostic_task_waiting_for_a_permit_yields_to_a_change() {
     assert_eq!(version, Some(2));
     assert_eq!(diagnostics.as_array().unwrap().len(), 1);
     harness.assert_no_event(Duration::from_millis(300)).await;
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -447,7 +447,7 @@ async fn settings_and_did_save_do_not_cancel_running_analysis() {
 
     release("settings-and-save");
     assert_eq!(answer(running).await, Ok(json!("released")));
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -464,7 +464,7 @@ async fn dropping_a_queued_request_drops_its_snapshot() {
     release("dropped-request");
     assert_eq!(answer(running).await, Ok(json!("released")));
     harness.wait_for_snapshots(0).await;
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -486,7 +486,7 @@ async fn a_change_does_not_delay_control_messages() {
     let symbols = harness.document_symbols(&uri);
     assert_eq!(symbol_names(&answer(symbols).await.unwrap()), ["changed"]);
     harness.assert_no_event(Duration::from_millis(300)).await;
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -517,7 +517,7 @@ async fn a_request_waiting_for_preparation_is_answered_and_later_settings_apply(
         panic!("expected diagnostics");
     };
     assert_eq!(version, Some(2));
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -525,7 +525,7 @@ async fn requests_before_preparation_starts_are_told_the_workspace_is_loading() 
     let harness = WorkspaceHarness::loading().await;
     let early = harness.request("workspace/symbol", json!({"query": ""}));
     assert_eq!(answer(early).await, Err(Rejection::ContentModified("Workspace is loading".into())));
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -559,7 +559,7 @@ async fn failed_preparation_is_reported_and_rejects_analysis() {
     );
     let later = harness.request("workspace/symbol", json!({"query": ""}));
     assert_eq!(answer(later).await, failed);
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -578,7 +578,7 @@ async fn shutdown_rejects_requests_waiting_for_preparation() {
         harness.event().await,
         WorkspaceEvent::PreparationEnded { message: "Workspace preparation cancelled".to_string() }
     );
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -606,7 +606,7 @@ async fn invalid_settings_report_an_error_and_fall_back() {
         }
     );
     harness.assert_no_event(Duration::from_millis(100)).await;
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -640,7 +640,7 @@ async fn invalid_settings_while_preparing_keep_the_staged_settings() {
     let symbols = harness.document_symbols(&uri);
     assert_eq!(symbol_names(&answer(symbols).await.unwrap()), ["value"]);
     harness.assert_no_event(Duration::from_millis(300)).await;
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -653,7 +653,7 @@ async fn unknown_methods_and_invalid_parameters_are_rejected() {
         panic!("expected invalid parameters");
     };
     assert!(message.starts_with("Failed to deserialize parameters: "), "{message}");
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -668,16 +668,19 @@ async fn a_panicking_handler_is_answered_with_an_internal_error() {
     );
     let after = harness.request("workspace/symbol", json!({"query": ""}));
     assert!(answer(after).await.is_ok());
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
-async fn a_malformed_document_notification_stops_the_actor() {
+async fn a_malformed_document_notification_is_dropped() {
     let harness = WorkspaceHarness::builtin(1).await;
     harness.notify("textDocument/didOpen", json!({"textDocument": 42}));
-    let result = tokio::time::timeout(PATIENCE, harness.task).await.unwrap().unwrap();
-    let failure = result.unwrap_err();
-    assert!(failure.0.starts_with("invalid textDocument/didOpen notification: "), "{failure}");
+
+    let uri = harness.uri("Main.purs");
+    harness.open(&uri, 1, &module("Main", "opened"));
+    let symbols = harness.document_symbols(&uri);
+    assert_eq!(symbol_names(&answer(symbols).await.unwrap()), ["opened"]);
+    harness.stop().await;
 }
 
 #[test]
@@ -753,7 +756,7 @@ async fn unknown_notifications_are_ignored() {
     harness.notify("custom/notification", json!({"anything": true}));
     let after = harness.request("workspace/symbol", json!({"query": ""}));
     assert!(answer(after).await.is_ok());
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -764,7 +767,7 @@ async fn cleanup_stops_running_analysis() {
     let waiting = harness.request("workspace/symbol", json!({"query": ""}));
     drop(running);
     drop(waiting);
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 #[tokio::test]
@@ -772,7 +775,7 @@ async fn cleanup_cancels_a_running_preparation_attempt() {
     let mut harness = WorkspaceHarness::loading().await;
     harness.initialized();
     assert!(matches!(harness.event().await, WorkspaceEvent::PreparationStarted { .. }));
-    harness.stop().await.unwrap();
+    harness.stop().await;
 }
 
 fn ready_workspace() -> ReadyWorkspace {

@@ -5,7 +5,6 @@
 //! `iris-lsp-server` turns into LSP messages.
 
 use serde_json::Value;
-use thiserror::Error;
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 
@@ -75,11 +74,6 @@ pub enum WorkspaceEvent {
     /// Becomes `window/showMessage` with type Error.
     Error { message: String },
 }
-
-/// Why the workspace actor stopped before its channels were closed.
-#[derive(Debug, Error)]
-#[error("{0}")]
-pub struct WorkspaceFailure(pub String);
 
 /// Sending ends of the [`OrderedMessage`] and [`ControlMessage`] channels, held by
 /// `iris-lsp-server`.
