@@ -17,6 +17,7 @@ use lsp_types::Uri;
 use crate::analysis::{Analysis, ChangeSignal};
 use crate::diagnostics::DiagnosticScheduler;
 use crate::handlers::{DocumentError, DocumentNotification};
+use crate::preparation::Attempt;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum SourceMetadata {
@@ -53,6 +54,7 @@ pub(crate) enum WorkspaceState {
     Loading {
         pending: Vec<DocumentNotification>,
         configuration: Arc<Configuration>,
+        attempt: Option<Attempt>,
     },
     Ready(Box<ReadyWorkspace>),
     /// Preparation failed; analysis is rejected for the rest of the session.

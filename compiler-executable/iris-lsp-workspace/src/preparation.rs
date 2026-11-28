@@ -2,13 +2,12 @@
 //!
 //! Each preparation attempt discovers the Spago workspace, runs `spago fetch` in its root, then
 //! runs the `iris-build` discovery and initial compilation. Attempts run as background tasks and
-//! report completion to the workspace actor. The control task can stop preparation for shutdown
-//! while the workspace actor is busy.
+//! report completion to the workspace actor.
 
 use std::future::Future;
+use std::io;
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::{io, mem};
 
 use iris_build::compile::CompileError;
 use iris_build::events::{BuildEvent, BuildEventSink};
@@ -32,7 +31,7 @@ const FETCHING: &str = "Fetching dependencies with spago fetch";
 const COMPILING: &str = "Discovering packages and preparing compilation";
 pub(crate) const FINISHED: &str = "Workspace preparation finished";
 pub(crate) const FAILED: &str = "Workspace preparation failed";
-const CANCELLED: &str = "Workspace preparation cancelled";
+pub(crate) const CANCELLED: &str = "Workspace preparation cancelled";
 
 #[derive(Error, Debug)]
 pub(crate) enum PreparationError {
@@ -52,9 +51,7 @@ pub(crate) enum PreparationError {
     JoinError(#[from] task::JoinError),
 }
 
-/// The state of preparation, shared by the workspace actor and the control task.
 pub(crate) struct Preparation {
-    inner: Mutex<Inner>,
     events: WorkspaceEventSender,
     background: mpsc::UnboundedSender<Background>,
     prepare: Prepare,
@@ -68,22 +65,7 @@ pub(crate) type Prepare =
         ProgressSink,
     ) -> Pin<Box<dyn Future<Output = Result<PreparedWorkspace, PreparationError>> + Send>>;
 
-struct Inner {
-    state: PreparationState,
-    root: Option<PathBuf>,
-    /// Tasks of attempts that no longer affect the workspace but may still be running.
-    retired: Vec<task::JoinHandle<()>>,
-}
-
-enum PreparationState {
-    NotStarted,
-    Running(Attempt),
-    Finished,
-    Failed,
-    ShuttingDown,
-}
-
-struct Attempt {
+pub(crate) struct Attempt {
     cancel: watch::Sender<bool>,
     task: task::JoinHandle<()>,
 }
@@ -103,86 +85,11 @@ impl Preparation {
         background: mpsc::UnboundedSender<Background>,
         prepare: Prepare,
     ) -> Preparation {
-        let inner = Inner { state: PreparationState::NotStarted, root: None, retired: Vec::new() };
-        Preparation { inner: Mutex::new(inner), events, background, prepare }
+        Preparation { events, background, prepare }
     }
 
-    /// Records a workspace that needs no preparation.
-    #[cfg(any(test, feature = "test-support"))]
-    pub(crate) fn finished(
-        events: WorkspaceEventSender,
-        background: mpsc::UnboundedSender<Background>,
-    ) -> Preparation {
-        let preparation = Preparation::new(events, background);
-        preparation.inner.lock().state = PreparationState::Finished;
-        preparation
-    }
-
-    /// Starts the first attempt, or does nothing if preparation already started.
-    pub(crate) fn start(&self, root: PathBuf) -> bool {
-        let mut inner = self.inner.lock();
-        if !matches!(inner.state, PreparationState::NotStarted) {
-            return false;
-        }
+    pub(crate) fn start(&self, root: PathBuf) -> Attempt {
         tracing::info!("Preparing the Spago workspace at {}.", root.display());
-        inner.root = Some(root);
-        let attempt = self.start_attempt(&inner);
-        inner.state = PreparationState::Running(attempt);
-        true
-    }
-
-    pub(crate) fn is_running(&self) -> bool {
-        matches!(self.inner.lock().state, PreparationState::Running(_))
-    }
-
-    /// Commits the result of the running attempt, or returns `false` if preparation stopped.
-    pub(crate) fn finish(&self, succeeded: bool) -> bool {
-        let mut inner = self.inner.lock();
-        let state = mem::replace(&mut inner.state, PreparationState::NotStarted);
-        let (state, committed) = match state {
-            PreparationState::Running(attempt) => {
-                inner.retired.push(attempt.task);
-                let state =
-                    if succeeded { PreparationState::Finished } else { PreparationState::Failed };
-                (state, true)
-            }
-            state => (state, false),
-        };
-        inner.state = state;
-        inner.retired.retain(|task| !task.is_finished());
-        committed
-    }
-
-    /// Cancels the running attempt and stops preparation for the rest of the session.
-    pub(crate) fn shut_down(&self) {
-        let mut inner = self.inner.lock();
-        let state = mem::replace(&mut inner.state, PreparationState::ShuttingDown);
-        if let PreparationState::Running(attempt) = state {
-            let _ = attempt.cancel.send(true);
-            self.ended(CANCELLED);
-            inner.retired.push(attempt.task);
-        }
-    }
-
-    /// Stops preparation and returns every attempt task that may still be running, so cleanup
-    /// can wait for Spago process trees to be reaped and for blocking work to return.
-    pub(crate) fn close(&self) -> Vec<task::JoinHandle<()>> {
-        let mut inner = self.inner.lock();
-        let state = mem::replace(&mut inner.state, PreparationState::ShuttingDown);
-        let mut tasks = mem::take(&mut inner.retired);
-        if let PreparationState::Running(attempt) = state {
-            let _ = attempt.cancel.send(true);
-            tasks.push(attempt.task);
-        }
-        tasks
-    }
-
-    pub(crate) fn ended(&self, message: &str) {
-        self.events.send(WorkspaceEvent::PreparationEnded { message: message.to_string() });
-    }
-
-    fn start_attempt(&self, inner: &Inner) -> Attempt {
-        let root = PathBuf::clone(inner.root.as_ref().expect("invariant violated: no root"));
         let (cancel, cancelled) = watch::channel(false);
         self.events.send(WorkspaceEvent::PreparationStarted {
             title: TITLE.to_string(),
@@ -197,6 +104,21 @@ impl Preparation {
             let _ = background.send(Background::PreparationFinished { result });
         });
         Attempt { cancel, task }
+    }
+
+    pub(crate) fn ended(&self, message: &str) {
+        self.events.send(WorkspaceEvent::PreparationEnded { message: message.to_string() });
+    }
+}
+
+impl Attempt {
+    pub(crate) fn cancel(&self) {
+        let _ = self.cancel.send(true);
+    }
+
+    pub(crate) fn stop(self) -> task::JoinHandle<()> {
+        self.cancel();
+        self.task
     }
 }
 
