@@ -35,7 +35,7 @@ pub enum BinderRecordItem {
 #[derive(Debug, PartialEq, Eq)]
 pub enum BinderKind {
     Typed { binder: Option<BinderId>, type_: Option<TypeId> },
-    OperatorChain { head: Option<BinderId>, tail: Arc<[OperatorPair<BinderId>]> },
+    OperatorChain { head: Option<BinderId>, tail: SmallVec<[OperatorPair<BinderId>; 1]> },
     Integer { value: Option<i32> },
     Number { negative: bool, value: Option<SmolStr> },
     Constructor { resolution: Option<(FileId, TermItemId)>, arguments: Arc<[BinderId]> },
@@ -96,7 +96,7 @@ pub enum ExpressionKind {
     },
     OperatorChain {
         head: Option<ExpressionId>,
-        tail: Arc<[OperatorPair<ExpressionId>]>,
+        tail: SmallVec<[OperatorPair<ExpressionId>; 1]>,
     },
     InfixChain {
         head: Option<ExpressionId>,
@@ -218,7 +218,7 @@ pub enum TypeKind {
     Integer { value: Option<BigInt> },
     Kinded { type_: Option<TypeId>, kind: Option<TypeId> },
     Operator { resolution: Option<(FileId, TypeItemId)> },
-    OperatorChain { head: Option<TypeId>, tail: Arc<[OperatorPair<TypeId>]> },
+    OperatorChain { head: Option<TypeId>, tail: SmallVec<[OperatorPair<TypeId>; 1]> },
     String { kind: StringKind, value: Option<StringLiteral> },
     Variable { name: Option<SmolStr>, resolution: Option<TypeVariableResolution> },
     Wildcard,
@@ -463,6 +463,10 @@ pub enum Domain {
 /// to source nodes directly.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct LoweredTree {
+    pub operator_binders: SmallVec<[BinderId; 2]>,
+    pub operator_expressions: SmallVec<[ExpressionId; 4]>,
+    pub operator_types: SmallVec<[TypeId; 2]>,
+    pub section_parents: SmallVec<[ExpressionId; 2]>,
     pub(crate) binders: FxHashMap<BinderId, BinderKind>,
     pub(crate) expressions: AstIdMap<ExpressionId, ExpressionKind>,
     pub(crate) types: AstIdMap<TypeId, TypeKind>,

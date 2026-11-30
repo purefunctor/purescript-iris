@@ -221,9 +221,9 @@ where
             (type_id, binder_kind)
         }
 
-        lowering::BinderKind::OperatorChain { .. } => {
+        lowering::BinderKind::OperatorChain { head, tail } => {
             let (elaborated, inferred_type) =
-                operator::infer_operator_chain(state, context, binder_id)?;
+                operator::infer_operator_chain(state, context, binder_id, *head, tail)?;
 
             if let BinderMode::Check { expected_type, elaborating } = mode {
                 subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;

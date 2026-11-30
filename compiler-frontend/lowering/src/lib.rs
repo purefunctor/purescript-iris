@@ -22,9 +22,7 @@ pub use source::*;
 pub use tree::*;
 
 use files::FileId;
-use indexing::{
-    DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
-};
+use indexing::{IndexedModule, TermItemId, TypeItemId};
 use la_arena::{Idx, RawIdx};
 use petgraph::algo::TarjanScc;
 use petgraph::prelude::{DiGraph, DiGraphMap, NodeIndex};
@@ -36,6 +34,8 @@ use syntax::cst;
 #[derive(Debug, PartialEq, Eq)]
 pub struct LoweredModule {
     pub tree: LoweredTree,
+    term_count: u32,
+    type_count: u32,
     references: ReferenceIndex,
     pub graph: LoweringGraph,
     pub nodes: LoweringGraphNodes,
@@ -50,9 +50,6 @@ pub struct LoweredModule {
 pub struct GroupedModule {
     pub term_scc: Vec<Scc<TermItemId>>,
     pub type_scc: Vec<Scc<TypeItemId>>,
-    pub instance_items: Vec<InstanceItemId>,
-    pub derive_items: Vec<DeriveItemId>,
-    pub instance_sources: Vec<InstanceSourceItemId>,
     pub cycle_errors: Vec<LoweringError>,
 }
 
@@ -103,6 +100,8 @@ pub fn lower_module(
 
     LoweredModule {
         tree,
+        term_count: indexed.items.iter_terms().count() as u32,
+        type_count: indexed.items.iter_types().count() as u32,
         references,
         graph,
         nodes,
@@ -114,15 +113,12 @@ pub fn lower_module(
     }
 }
 
-pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> GroupedModule {
-    let term_nodes = || indexed.items.iter_terms().map(|(id, _)| id);
-    let type_nodes = || indexed.items.iter_types().map(|(id, _)| id);
+pub fn group_module(lowered: &LoweredModule) -> GroupedModule {
+    let term_nodes = || (0..lowered.term_count).map(item_id);
+    let type_nodes = || (0..lowered.type_count).map(item_id);
 
     let term_scc = compute_scc(term_nodes(), &lowered.term_edges);
     let type_scc = compute_scc(type_nodes(), &lowered.type_edges);
-    let instance_items = indexed.items.iter_instances().map(|(id, _)| id).collect();
-    let derive_items = indexed.items.iter_derives().map(|(id, _)| id).collect();
-    let instance_sources = indexed.items.instance_sources().to_vec();
 
     let kind_cycles = find_cycles(type_nodes(), &lowered.kind_edges);
     let synonym_cycles = find_cycles(type_nodes(), &lowered.synonym_edges);
@@ -136,21 +132,14 @@ pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> Grouped
         .map(|group| LoweringError::RecursiveSynonym(RecursiveGroup { group }));
 
     let cycle_errors = kind_cycles.chain(synonym_cycles).collect();
-    GroupedModule {
-        term_scc,
-        type_scc,
-        instance_items,
-        derive_items,
-        instance_sources,
-        cycle_errors,
-    }
+    GroupedModule { term_scc, type_scc, cycle_errors }
 }
 
 fn compute_scc<T>(
     nodes: impl Iterator<Item = Idx<T>>,
     edges: &FxHashSet<(Idx<T>, Idx<T>)>,
 ) -> Vec<Scc<Idx<T>>> {
-    if edges.is_empty() {
+    if edges.iter().all(|(from, to)| from > to) {
         return nodes.map(Scc::Base).collect();
     }
     let count = nodes.count();
@@ -172,7 +161,7 @@ fn find_cycles<T>(
     nodes: impl Iterator<Item = Idx<T>>,
     edges: &FxHashSet<(Idx<T>, Idx<T>)>,
 ) -> Vec<Arc<[Idx<T>]>> {
-    if edges.is_empty() {
+    if edges.iter().all(|(from, to)| from > to) || edges.iter().all(|(from, to)| from < to) {
         return Vec::new();
     }
     let graph = item_graph(nodes.count(), edges);

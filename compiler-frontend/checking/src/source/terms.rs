@@ -290,9 +290,9 @@ where
         lowering::ExpressionKind::CaseOf { trunk, branches } => {
             forms::check_case_of(state, context, trunk, branches, expected)
         }
-        lowering::ExpressionKind::OperatorChain { .. } => {
+        lowering::ExpressionKind::OperatorChain { head, tail } => {
             let (checked, checked_type) =
-                operator::check_operator_chain(state, context, expression, expected)?;
+                operator::check_operator_chain(state, context, expression, *head, tail, expected)?;
             Ok(checked.unwrap_or_else(|| allocate_error_expression(state, checked_type)))
         }
         lowering::ExpressionKind::LetIn { bindings, expression } => {
@@ -411,9 +411,9 @@ where
             Ok(ElaboratedExpression { type_id: t, expression })
         }
 
-        lowering::ExpressionKind::OperatorChain { .. } => {
+        lowering::ExpressionKind::OperatorChain { head, tail } => {
             let (inferred, inferred_type) =
-                operator::infer_operator_chain(state, context, expression)?;
+                operator::infer_operator_chain(state, context, expression, *head, tail)?;
             Ok(inferred.unwrap_or_else(|| allocate_error_expression(state, inferred_type)))
         }
 

@@ -38,8 +38,8 @@ where
             Some(id) => convert_binder(state, context, *id),
             None => Ok(state.allocate_wildcard(t)),
         },
-        lowering::BinderKind::OperatorChain { .. } => {
-            convert_operator_chain_binder(state, context, id, t)
+        lowering::BinderKind::OperatorChain { head, tail } => {
+            convert_operator_chain_binder(state, context, id, *head, tail, t)
         }
         lowering::BinderKind::Integer { value } => match value {
             Some(v) => {
@@ -240,20 +240,20 @@ fn convert_operator_chain_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: BinderId,
+    head: Option<BinderId>,
+    tail: &[lowering::OperatorPair<BinderId>],
     t: TypeId,
 ) -> QueryResult<PatternId>
 where
     Q: ExternalQueries,
 {
-    let Some(tree) = context.bracketed.binders.get(&id) else {
+    let Some(tree) =
+        sugar::bracketing::operator_tree(head, tail, || context.bracketed.binders.get(&id))
+    else {
         return Ok(state.allocate_wildcard(t));
     };
 
-    let Ok(tree) = tree else {
-        return Ok(state.allocate_wildcard(t));
-    };
-
-    convert_operator_tree(state, context, tree, t)
+    convert_operator_tree(state, context, &tree, t)
 }
 
 fn convert_operator_tree<Q>(
@@ -268,6 +268,13 @@ where
     match tree {
         OperatorTree::Leaf(None) => Ok(state.allocate_wildcard(t)),
         OperatorTree::Leaf(Some(binder_id)) => convert_binder(state, context, *binder_id),
+        OperatorTree::Pair(operator_id, children) => convert_operator_branch(
+            state,
+            context,
+            *operator_id,
+            &children.map(OperatorTree::Leaf),
+            t,
+        ),
         OperatorTree::Branch(operator_id, children) => {
             convert_operator_branch(state, context, *operator_id, children, t)
         }

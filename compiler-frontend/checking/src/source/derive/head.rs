@@ -26,7 +26,7 @@ where
 {
     let mut results = Vec::new();
 
-    for &item_id in &context.grouped.derive_items {
+    for (item_id, _) in context.indexed.items.iter_derives() {
         let Some(item) = context.lowered.tree.get_derive_item(item_id) else { continue };
         let Some((class_file, class_id)) = item.resolution else { continue };
         let item = CheckDeriveDeclaration {

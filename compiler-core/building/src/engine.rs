@@ -1407,8 +1407,7 @@ impl QueryEngine {
             |derived| &derived.grouped,
             |this| {
                 let lowered = this.lowered(id)?;
-                let indexed = this.indexed(id)?;
-                let groups = lowering::group_module(&indexed, &lowered);
+                let groups = lowering::group_module(&lowered);
                 Ok(Arc::new(groups))
             },
         )

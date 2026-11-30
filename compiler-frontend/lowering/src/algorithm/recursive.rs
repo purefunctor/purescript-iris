@@ -6,7 +6,7 @@ use num_bigint::BigInt;
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, StrExt};
 use stabilizing::ExpectId;
-use syntax::ast::{AstNode, support};
+use syntax::ast::{AstNode, AstPtr, support};
 use syntax::{SyntaxKind, SyntaxToken, cst};
 
 use crate::literal::{StringLiteral, decode_normal_string, decode_raw_string};
@@ -131,7 +131,7 @@ fn lower_binder_kind(
         }
         cst::Binder::BinderOperatorChain(cst) => {
             let head = cst.binder().map(|cst| lower_binder(state, context, &cst));
-            let tail = cst
+            let tail: smallvec::SmallVec<[_; 1]> = cst
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -139,7 +139,10 @@ fn lower_binder_kind(
                     let element = cst.binder().map(|cst| lower_binder(state, context, &cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                state.tree.operator_binders.push(id);
+            }
             BinderKind::OperatorChain { head, tail }
         }
         cst::Binder::BinderInteger(cst) => {
@@ -265,9 +268,9 @@ fn lower_expression_kind(
             let type_ = cst.signature().map(|cst| lower_type(state, context, &cst));
             ExpressionKind::Typed { expression, type_ }
         }
-        cst::Expression::ExpressionOperatorChain(cst) => {
-            let head = cst.expression().map(|cst| lower_expression(state, context, &cst));
-            let tail = cst
+        cst::Expression::ExpressionOperatorChain(chain) => {
+            let head = chain.expression().map(|cst| lower_expression(state, context, &cst));
+            let tail: smallvec::SmallVec<[_; 1]> = chain
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -276,7 +279,11 @@ fn lower_expression_kind(
                     let element = expression.map(|cst| lower_expression(state, context, &cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                let id = context.stabilized.lookup_ptr(&AstPtr::new(cst)).expect_id();
+                state.tree.operator_expressions.push(id);
+            }
             ExpressionKind::OperatorChain { head, tail }
         }
         cst::Expression::ExpressionInfixChain(cst) => {
@@ -545,7 +552,15 @@ fn lower_expression_kind(
             }
             ExpressionKind::OperatorName { resolution }
         }
-        cst::Expression::ExpressionSection(_) => ExpressionKind::Section,
+        cst::Expression::ExpressionSection(section) => {
+            if let Some(parent) =
+                section.syntax().parent_ancestors().find_map(cst::Expression::cast)
+            {
+                let id = context.stabilized.lookup_ptr(&AstPtr::new(&parent)).expect_id();
+                state.tree.section_parents.push(id);
+            }
+            ExpressionKind::Section
+        }
         cst::Expression::ExpressionHole(_) => ExpressionKind::Hole,
         cst::Expression::ExpressionString(cst) => {
             let string = support::token(cst.syntax(), SyntaxKind::STRING);
@@ -1124,7 +1139,7 @@ fn lower_type_kind(
         }
         cst::Type::TypeOperatorChain(cst) => {
             let head = cst.type_().map(|cst| lower_type(state, context, &cst));
-            let tail = cst
+            let tail: smallvec::SmallVec<[_; 1]> = cst
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -1132,7 +1147,10 @@ fn lower_type_kind(
                     let element = cst.type_().as_ref().map(|cst| lower_type(state, context, cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                state.tree.operator_types.push(id);
+            }
             TypeKind::OperatorChain { head, tail }
         }
         cst::Type::TypeString(cst) => {

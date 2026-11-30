@@ -39,6 +39,8 @@ pub fn infer_operator_chain<Q, E>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: E,
+    head: Option<E>,
+    tail: &[lowering::OperatorPair<E>],
 ) -> QueryResult<(E::Elaborated, TypeId)>
 where
     Q: ExternalQueries,
@@ -46,21 +48,21 @@ where
 {
     let unknown = || (E::unknown_elaborated(context), context.unknown("invalid operator chain"));
 
-    let Some(operator_tree) = E::lookup_tree(context, id) else {
+    let Some(operator_tree) =
+        sugar::bracketing::operator_tree(head, tail, || E::lookup_tree(context, id))
+    else {
         return Ok(unknown());
     };
 
-    let Ok(operator_tree) = operator_tree else {
-        return Ok(unknown());
-    };
-
-    traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Infer)
+    traverse_operator_tree(state, context, &operator_tree, OperatorKindMode::Infer)
 }
 
 pub fn check_operator_chain<Q, E>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: E,
+    head: Option<E>,
+    tail: &[lowering::OperatorPair<E>],
     expected_type: TypeId,
 ) -> QueryResult<(E::Elaborated, TypeId)>
 where
@@ -69,15 +71,18 @@ where
 {
     let unknown = || (E::unknown_elaborated(context), expected_type);
 
-    let Some(operator_tree) = E::lookup_tree(context, id) else {
+    let Some(operator_tree) =
+        sugar::bracketing::operator_tree(head, tail, || E::lookup_tree(context, id))
+    else {
         return Ok(unknown());
     };
 
-    let Ok(operator_tree) = operator_tree else {
-        return Ok(unknown());
-    };
-
-    traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Check { expected_type })
+    traverse_operator_tree(
+        state,
+        context,
+        &operator_tree,
+        OperatorKindMode::Check { expected_type },
+    )
 }
 
 fn traverse_operator_tree<Q, E>(
@@ -116,50 +121,58 @@ where
 {
     let unknown_elaborated = || E::unknown_elaborated(context);
 
-    match operator_tree {
-        OperatorTree::Leaf(None) => match mode {
+    let leaves;
+    let (operator_id, children) = match operator_tree {
+        OperatorTree::Leaf(None) => {
+            return match mode {
+                OperatorKindMode::Infer => {
+                    Ok((unknown_elaborated(), context.unknown("missing operator leaf")))
+                }
+                OperatorKindMode::Check { expected_type } => {
+                    Ok((unknown_elaborated(), expected_type))
+                }
+            };
+        }
+
+        OperatorTree::Leaf(Some(type_id)) => {
+            return match mode {
+                OperatorKindMode::Infer => E::infer_surface(state, context, *type_id),
+                OperatorKindMode::Check { expected_type } => {
+                    // Peel constraints from the expected type as givens,
+                    // so operator arguments like `unsafePartial $ expr`
+                    // can discharge constraints like Partial properly.
+                    let expected_type = toolkit::collect_givens(state, context, expected_type)?;
+                    E::check_surface(state, context, *type_id, expected_type)
+                }
+            };
+        }
+
+        OperatorTree::Branch(operator_id, children) => (*operator_id, children.as_ref()),
+        OperatorTree::Pair(operator_id, operands) => {
+            leaves = operands.map(OperatorTree::Leaf);
+            (*operator_id, &leaves)
+        }
+    };
+    let Some((file_id, item_id)) = E::lookup_operator(context, operator_id) else {
+        return match mode {
             OperatorKindMode::Infer => {
-                Ok((unknown_elaborated(), context.unknown("missing operator leaf")))
+                Ok((unknown_elaborated(), context.unknown("missing operator resolution")))
             }
             OperatorKindMode::Check { expected_type } => Ok((unknown_elaborated(), expected_type)),
-        },
+        };
+    };
 
-        OperatorTree::Leaf(Some(type_id)) => match mode {
-            OperatorKindMode::Infer => E::infer_surface(state, context, *type_id),
-            OperatorKindMode::Check { expected_type } => {
-                // Peel constraints from the expected type as givens,
-                // so operator arguments like `unsafePartial $ expr`
-                // can discharge constraints like Partial properly.
-                let expected_type = toolkit::collect_givens(state, context, expected_type)?;
-                E::check_surface(state, context, *type_id, expected_type)
-            }
-        },
+    let operator_type = E::lookup_item(state, context, file_id, item_id)?;
 
-        OperatorTree::Branch(operator_id, children) => {
-            let Some((file_id, item_id)) = E::lookup_operator(context, *operator_id) else {
-                return match mode {
-                    OperatorKindMode::Infer => {
-                        Ok((unknown_elaborated(), context.unknown("missing operator resolution")))
-                    }
-                    OperatorKindMode::Check { expected_type } => {
-                        Ok((unknown_elaborated(), expected_type))
-                    }
-                };
-            };
-
-            let operator_type = E::lookup_item(state, context, file_id, item_id)?;
-
-            traverse_operator_branch(
-                state,
-                context,
-                *operator_id,
-                (file_id, item_id),
-                operator_type,
-                children,
-                mode,
-            )
-        }
-    }
+    traverse_operator_branch(
+        state,
+        context,
+        operator_id,
+        (file_id, item_id),
+        operator_type,
+        children,
+        mode,
+    )
 }
 
 fn traverse_operator_branch<Q, E>(

@@ -19,6 +19,7 @@
 //!
 //! [pratt parser]: https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html
 
+use std::borrow::Cow;
 use std::collections::hash_map::Entry;
 use std::iter::Peekable;
 use std::sync::Arc;
@@ -149,19 +150,8 @@ where
     Id: IsElement,
     Id::OperatorId: ForOperatorId,
 {
-    match items {
-        [OperatorPair { id, element }] => {
-            let Some(id) = id else {
-                return Ok(Err(BracketingError::InvalidOperator));
-            };
-            let leaves = [OperatorTree::Leaf(item), OperatorTree::Leaf(*element)];
-            Ok(Ok(OperatorTree::Branch(*id, Box::new(leaves))))
-        }
-        _ => {
-            let mut items = items.iter().copied().peekable();
-            bracket_loop(context, item, &mut items, 0, None)
-        }
-    }
+    let mut items = items.iter().copied().peekable();
+    bracket_loop(context, item, &mut items, 0, None)
 }
 
 /// Core pratt parsing loop for bracketing.
@@ -228,9 +218,10 @@ where
 // section: types
 
 /// An operator tree, the result of bracketing.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OperatorTree<Id: IsElement> {
     Branch(Id::OperatorId, Box<[OperatorTree<Id>; 2]>),
+    Pair(Id::OperatorId, [Option<Id>; 2]),
     Leaf(Option<Id>),
 }
 
@@ -271,6 +262,17 @@ pub type BracketingResult<Id> =
     Result<OperatorTree<Id>, BracketingError<<Id as IsElement>::OperatorId>>;
 
 pub type BracketingMap<Id> = FxHashMap<Id, BracketingResult<Id>>;
+
+pub fn operator_tree<'a, Id: IsElement + 'a>(
+    head: Option<Id>,
+    tail: &[OperatorPair<Id>],
+    bracketed: impl FnOnce() -> Option<&'a BracketingResult<Id>>,
+) -> Option<Cow<'a, OperatorTree<Id>>> {
+    if let [pair] = tail {
+        return Some(Cow::Owned(OperatorTree::Pair(pair.id?, [head, pair.element])));
+    }
+    bracketed()?.as_ref().ok().map(Cow::Borrowed)
+}
 
 // section: top-level
 
@@ -321,26 +323,37 @@ pub fn bracketed(
     let mut context = BracketingContext::new(queries, lowered);
 
     let mut binders = FxHashMap::default();
-    for (id, kind) in lowered.tree.iter_binder() {
-        if let BinderKind::OperatorChain { head, tail } = kind {
+    binders.reserve(lowered.tree.operator_binders.len());
+    for &id in &lowered.tree.operator_binders {
+        if let Some(BinderKind::OperatorChain { head, tail }) = lowered.tree.get_binder_kind(id) {
             binders.insert(id, bracket(&mut context, *head, tail)?);
         }
     }
 
     let mut expressions = FxHashMap::default();
-    for (id, kind) in lowered.tree.iter_expression() {
-        if let ExpressionKind::OperatorChain { head, tail } = kind {
+    expressions.reserve(lowered.tree.operator_expressions.len());
+    for &id in &lowered.tree.operator_expressions {
+        if let Some(ExpressionKind::OperatorChain { head, tail }) =
+            lowered.tree.get_expression_kind(id)
+        {
             expressions.insert(id, bracket(&mut context, *head, tail)?);
         }
     }
 
     let mut types = FxHashMap::default();
-    for (id, kind) in lowered.tree.iter_type() {
-        if let TypeKind::OperatorChain { head, tail } = kind {
+    types.reserve(lowered.tree.operator_types.len());
+    for &id in &lowered.tree.operator_types {
+        if let Some(TypeKind::OperatorChain { head, tail }) = lowered.tree.get_type_kind(id) {
             types.insert(id, bracket(&mut context, *head, tail)?);
         }
     }
 
+    debug_assert!(lowered.tree.iter_expression().all(|(id, kind)| expressions.contains_key(&id)
+        == matches!(kind, ExpressionKind::OperatorChain {tail, ..} if tail.len()!=1)));
+    debug_assert!(lowered.tree.iter_type().all(|(id, kind)| types.contains_key(&id)
+        == matches!(kind, TypeKind::OperatorChain {tail, ..} if tail.len()!=1)));
+    debug_assert!(lowered.tree.iter_binder().all(|(id, kind)| binders.contains_key(&id)
+        == matches!(kind, BinderKind::OperatorChain {tail, ..} if tail.len()!=1)));
     Ok(Bracketed { binders, expressions, types })
 }
 
