@@ -1,3 +1,4 @@
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::{fs, io, process};
@@ -6,6 +7,7 @@ use files::FileId;
 use prim_constants::MODULE_MAP;
 use rayon::prelude::*;
 use serde::Serialize;
+use smol_str::SmolStr;
 use thiserror::Error;
 use url::Url;
 
@@ -53,6 +55,233 @@ pub(crate) struct BuildOutput {
 pub(crate) struct GeneratedModule {
     pub(crate) javascript: Arc<javascript::Module>,
     pub(crate) source_map: javascript::SourceMap,
+}
+
+#[derive(Default)]
+pub(crate) struct PublishedOutput {
+    modules: HashMap<SmolStr, PublishedModule>,
+    builtins: Vec<FileId>,
+    changed_inputs: HashSet<FileId>,
+    sources: usize,
+    runtime: bool,
+    complete: bool,
+}
+
+pub(crate) struct PublishedModule {
+    generated: GeneratedModule,
+    foreign: Option<Arc<str>>,
+    metadata: bool,
+}
+
+impl PublishedModule {
+    fn new(compilation: &ProjectCompilation, generated: GeneratedModule) -> PublishedModule {
+        let module = &generated.javascript;
+        let foreign = module
+            .files()
+            .foreign_kind()
+            .and_then(|_| compilation.source_foreign_content(module.file_id()));
+        let metadata =
+            matches!(compilation.source_metadata(module.file_id()), Some(SourceOwner::Package(_)));
+        PublishedModule { generated, foreign, metadata }
+    }
+
+    fn matches(&self, other: &PublishedModule) -> bool {
+        Arc::ptr_eq(&self.generated.javascript, &other.generated.javascript)
+            && self.generated.source_map == other.generated.source_map
+            && self.foreign == other.foreign
+            && self.metadata == other.metadata
+    }
+
+    fn retire(&self, directory: &Path, next: Option<&PublishedModule>) -> Result<(), OutputError> {
+        let module = &self.generated.javascript;
+        let name = module.name();
+        let next_files = next.map(|module| module.generated.javascript.files());
+        if let Some(kind) = module.files().foreign_kind()
+            && next_files.and_then(javascript::ModuleFiles::foreign_kind) != Some(kind)
+        {
+            remove_file(directory.join(javascript::foreign_module_filename(name, kind)))?;
+        }
+        if module.files().stylex_theme_source().is_some()
+            && next_files.and_then(javascript::ModuleFiles::stylex_theme_source).is_none()
+        {
+            remove_file(directory.join(javascript::stylex_theme_module_filename(name)))?;
+        }
+        if self.metadata && !next.is_some_and(|next| next.metadata) {
+            remove_file(directory.join(name).join(METADATA_FILENAME))?;
+        }
+        if next.is_none() {
+            remove_file(directory.join(module.filename()))?;
+            remove_file(directory.join(javascript::source_map_module_filename(name)))?;
+            let path = directory.join(name);
+            match fs::remove_dir(&path) {
+                Ok(()) => {}
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::DirectoryNotEmpty
+                    ) => {}
+                Err(source) => return Err(OutputError::Write { path, source }),
+            }
+        }
+        Ok(())
+    }
+}
+
+fn remove_file(path: PathBuf) -> Result<(), OutputError> {
+    match fs::remove_file(&path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(source) => Err(OutputError::Write { path, source }),
+    }
+}
+
+impl PublishedOutput {
+    pub(crate) fn observe(&mut self, change: Option<&building::LifecycleChange>) {
+        if let Some(change) = change {
+            self.changed_inputs.extend(change.changed_sources());
+        } else {
+            self.complete = false;
+        }
+    }
+
+    pub(crate) fn select(
+        &self,
+        compilation: &ProjectCompilation,
+        mut modules: Vec<Option<Arc<javascript::Module>>>,
+    ) -> Result<Option<Vec<PublishedModule>>, building::QueryError> {
+        if !self.complete || self.sources != modules.len() {
+            return Ok(None);
+        }
+        let engine = compilation.snapshot();
+        for &id in &self.builtins {
+            modules.push(engine.javascript(id)?.ok());
+        }
+        let mut selected = Vec::new();
+        for module in modules {
+            let Some(module) = module else { return Ok(None) };
+            let Some(published) = self.modules.get(module.name()) else { return Ok(None) };
+            let previous = &published.generated.javascript;
+            if Arc::ptr_eq(previous, &module) {
+                if !self.changed_inputs.contains(&module.file_id()) {
+                    continue;
+                }
+            } else if previous.file_id() != module.file_id()
+                || previous.dependencies() != module.dependencies()
+                || previous.requires_runtime() != module.requires_runtime()
+                || previous.files().foreign_kind() != module.files().foreign_kind()
+                || previous.files().stylex_theme_source().is_some()
+                    != module.files().stylex_theme_source().is_some()
+            {
+                return Ok(None);
+            }
+            selected.push((module, published));
+        }
+        let changed = selected.into_par_iter().map_init(
+            || engine.snapshot(),
+            |engine, (javascript, previous)| {
+                let source_map = engine
+                    .source_map(javascript.file_id())?
+                    .expect("invariant violated: a generated module has no source map");
+                let module =
+                    PublishedModule::new(compilation, GeneratedModule { javascript, source_map });
+                Ok::<_, building::QueryError>((!previous.matches(&module)).then_some(module))
+            },
+        );
+        let changed = changed.filter_map(Result::transpose).collect::<Result<Vec<_>, _>>()?;
+        Ok(Some(changed))
+    }
+
+    pub(crate) fn update(
+        &mut self,
+        output: &BuildOutput,
+        compilation: &ProjectCompilation,
+        modules: Vec<PublishedModule>,
+    ) -> Result<(), OutputError> {
+        self.complete = false;
+        modules.par_iter().try_for_each(|module| {
+            output.write_module(compilation, &module.generated, false, output.directory())
+        })?;
+        for module in modules {
+            self.modules.insert(SmolStr::new(module.generated.javascript.name()), module);
+        }
+        self.changed_inputs.clear();
+        self.complete = true;
+        Ok(())
+    }
+
+    pub(crate) fn publish(
+        &mut self,
+        output: &BuildOutput,
+        compilation: &ProjectCompilation,
+        modules: Vec<GeneratedModule>,
+    ) -> Result<(), OutputError> {
+        let runtime = modules.iter().any(|module| module.javascript.requires_runtime());
+        let next = modules.into_iter().map(|generated| {
+            let name = SmolStr::new(generated.javascript.name());
+            (name, PublishedModule::new(compilation, generated))
+        });
+        let next = next.collect::<HashMap<_, _>>();
+        let complete = std::mem::take(&mut self.complete);
+        let directory = output.directory();
+        if self.runtime && !runtime {
+            remove_file(directory.join(javascript::runtime_filename()))?;
+        }
+        for (name, previous) in &self.modules {
+            let current = next.get(name);
+            if !current.is_some_and(|current| {
+                Arc::ptr_eq(&previous.generated.javascript, &current.generated.javascript)
+            }) {
+                previous.retire(directory, current)?;
+            }
+        }
+        let previous = std::mem::replace(&mut self.modules, next);
+        let write_root = !complete || self.runtime != runtime;
+        self.runtime = runtime;
+        let fresh = !complete && fs::create_dir(directory).is_ok();
+        if write_root {
+            output.write_root_files(directory, runtime, fresh)?;
+        }
+        let changed = self.modules.iter().filter(|(name, module)| {
+            !complete || !previous.get(*name).is_some_and(|old| old.matches(module))
+        });
+        let changed = changed.map(|(_, module)| &module.generated).collect::<Vec<_>>();
+        changed
+            .par_iter()
+            .try_for_each(|module| output.write_module(compilation, module, fresh, directory))?;
+        self.builtins = self
+            .modules
+            .values()
+            .filter(|m| !m.metadata)
+            .map(|m| m.generated.javascript.file_id())
+            .collect();
+        self.sources = compilation.source_ids().count();
+        self.changed_inputs.clear();
+        self.complete = true;
+        Ok(())
+    }
+
+    #[cfg(debug_assertions)]
+    pub(crate) fn check_selection(
+        &self,
+        compilation: &ProjectCompilation,
+        modules: Vec<GeneratedModule>,
+        changed: &[PublishedModule],
+    ) {
+        debug_assert_eq!(modules.len(), self.modules.len());
+        let mut selected = changed
+            .iter()
+            .map(|module| (module.generated.javascript.name(), module))
+            .collect::<HashMap<_, _>>();
+        for generated in modules {
+            let name = generated.javascript.name();
+            let previous = &self.modules[name];
+            let selected = selected.remove(name);
+            let actual = PublishedModule::new(compilation, generated);
+            debug_assert_eq!(selected.is_some(), !previous.matches(&actual));
+            debug_assert!(selected.unwrap_or(previous).matches(&actual));
+        }
+        debug_assert!(selected.is_empty());
+    }
 }
 
 pub(crate) struct StagedOutput<'a> {
@@ -140,7 +369,20 @@ impl BuildOutput {
         modules: &[GeneratedModule],
         fresh: bool,
     ) -> Result<(), OutputError> {
-        if modules.iter().any(|module| module.javascript.requires_runtime()) {
+        self.write_root_files(
+            directory,
+            modules.iter().any(|module| module.javascript.requires_runtime()),
+            fresh,
+        )
+    }
+
+    fn write_root_files(
+        &self,
+        directory: &Path,
+        runtime: bool,
+        fresh: bool,
+    ) -> Result<(), OutputError> {
+        if runtime {
             let runtime = directory.join(javascript::runtime_filename());
             write_if_changed(&runtime, javascript::runtime_source().as_bytes(), fresh)?;
         }

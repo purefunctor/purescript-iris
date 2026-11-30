@@ -17,7 +17,9 @@ use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
 use super::events::{BuildEvent, BuildEventSink, BuildOutcome};
-use super::output::{BuildOutput, GeneratedModule, OutputError, StagedOutput};
+use super::output::{
+    BuildOutput, GeneratedModule, OutputError, PublishedModule, PublishedOutput, StagedOutput,
+};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
@@ -65,6 +67,7 @@ pub(crate) type ProjectCompilation = CompilationState<(), SourceOwner>;
 pub(crate) enum Compiled {
     NoInputs,
     Diagnostics,
+    Changed(Vec<PublishedModule>),
     Succeeded(Vec<GeneratedModule>),
 }
 
@@ -361,19 +364,41 @@ fn finish_build(
 
 pub(crate) fn rebuild(
     compilation: &ProjectCompilation,
+    published: &PublishedOutput,
     root: &Path,
     color: bool,
     diagnostics: bool,
 ) -> Result<Compiled, CompileError> {
     let sources = compilation.source_ids().collect_vec();
-    let engine = compilation.query_engine();
-    query_package(engine, &sources)?;
-    let (diagnostic_collections, has_errors) = collect_diagnostics(compilation, &sources)?;
+    let results = sources.par_iter().map_init(
+        || compilation.snapshot(),
+        |engine, &id| {
+            let javascript = engine.javascript(id)?;
+            let module = javascript.as_ref().ok().cloned();
+            let collection = iris_diagnostics::collect_file_diagnostics(engine, id, javascript)?;
+            Ok::<_, QueryError>((collection, module))
+        },
+    );
+    let results = results.collect::<Result<Vec<_>, _>>()?;
+    let (diagnostic_collections, modules): (Vec<_>, Vec<_>) = results.into_iter().unzip();
+    let has_errors = diagnostic_collections
+        .iter()
+        .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
+        .any(|diagnostic| diagnostic.severity == Severity::Error);
     if diagnostics {
         report_diagnostics(compilation, diagnostic_collections, root, color);
     }
     if has_errors {
         return Ok(Compiled::Diagnostics);
+    }
+    if let Some(changed) = published.select(compilation, modules)? {
+        #[cfg(debug_assertions)]
+        published.check_selection(
+            compilation,
+            collect_modules(compilation, &sources, Vec::new())?,
+            &changed,
+        );
+        return Ok(Compiled::Changed(changed));
     }
     Ok(Compiled::Succeeded(collect_modules(compilation, &sources, Vec::new())?))
 }
@@ -445,22 +470,6 @@ fn read_source_unit(path: &Path) -> Result<SourceUnitRead, CompileError> {
     });
     let foreign = foreign.collect::<Result<Vec<_>, _>>()?;
     Ok(SourceUnitRead { unit, source, foreign })
-}
-
-fn query_package(engine: &building::QueryEngine, sources: &[FileId]) -> Result<(), CompileError> {
-    sources.par_iter().try_for_each_init(
-        || engine.snapshot(),
-        |engine, &file_id| {
-            engine.stabilized(file_id)?;
-            engine.indexed(file_id)?;
-            engine.resolved(file_id)?;
-            engine.lowered(file_id)?;
-            engine.checked(file_id)?;
-            engine.foreign_validation(file_id)?;
-            let _ = engine.javascript(file_id)?;
-            Ok::<_, CompileError>(())
-        },
-    )
 }
 
 fn collect_diagnostics<Version, Metadata>(

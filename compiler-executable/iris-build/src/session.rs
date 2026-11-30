@@ -13,7 +13,7 @@ use thiserror::Error;
 use url::Url;
 
 use super::compile::{self, CompileError, Compiled, InitialBuildReport, ProjectCompilation};
-use super::output::{BuildOutput, OutputError};
+use super::output::{BuildOutput, OutputError, PublishedOutput};
 use super::ownership::{SourceOwner, SourceOwnership, SourcePackage};
 use super::packages::PackagesError;
 use super::project::InitializedProject;
@@ -102,6 +102,7 @@ pub struct SessionError(SessionFailure);
 pub struct BuildSession {
     root: PathBuf,
     output: BuildOutput,
+    published: PublishedOutput,
     inputs: Vec<PathBuf>,
     source_roots: Vec<PathBuf>,
     ownership: SourceOwnership,
@@ -142,6 +143,7 @@ impl BuildSession {
         Ok(BuildSession {
             root: project.root,
             output: BuildOutput::new(project.output, config.version),
+            published: PublishedOutput::default(),
             inputs: project.source_globs,
             source_roots,
             ownership,
@@ -168,23 +170,28 @@ impl BuildSession {
     }
 
     pub fn snapshot(&self) -> SessionSnapshot {
+        debug_assert_eq!(Some(self.files.as_ref()), source_files(&self.compilation).as_ref().ok());
         SessionSnapshot { engine: self.compilation.snapshot(), files: Arc::clone(&self.files) }
     }
 
     pub fn synchronize_paths(&mut self, paths: &[PathBuf]) -> Result<InputChanges, SessionError> {
-        let change = self.synchronize(paths).map_err(SessionError)?;
+        let change = self.synchronize(paths);
         self.finish_change(change).map_err(SessionError)
     }
 
     pub fn rescan(&mut self) -> Result<InputChanges, SessionError> {
-        let change = self.rescan_inputs().map_err(SessionError)?;
+        let change = self.rescan_inputs();
         self.finish_change(change).map_err(SessionError)
     }
 
-    fn finish_change(&mut self, change: SessionChange) -> Result<InputChanges, SessionFailure> {
+    fn finish_change(
+        &mut self,
+        change: Result<SessionChange, SessionFailure>,
+    ) -> Result<InputChanges, SessionFailure> {
+        self.published.observe(change.as_ref().ok().map(|change| &change.lifecycle));
+        let change = change?;
         if !change.inputs.is_empty() {
             self.initial_report = None;
-            self.files = Arc::new(source_files(&self.compilation)?);
         }
         Ok(change.into_public())
     }
@@ -218,7 +225,12 @@ impl BuildSession {
 
         let mut change = SessionChange::default();
         for (path, package) in source_paths {
-            change.combine(observe_source_unit(&mut self.compilation, &path, package)?);
+            change.combine(observe_source_unit(
+                &mut self.compilation,
+                &mut self.files,
+                &path,
+                package,
+            )?);
             if path.exists() {
                 self.source_paths.insert(path);
             } else {
@@ -243,7 +255,12 @@ impl BuildSession {
 
         let mut change = SessionChange::default();
         for (path, package) in affected_sources {
-            change.combine(observe_source_unit(&mut self.compilation, &path, package)?);
+            change.combine(observe_source_unit(
+                &mut self.compilation,
+                &mut self.files,
+                &path,
+                package,
+            )?);
         }
         self.source_paths = current_paths;
         Ok(change)
@@ -274,11 +291,21 @@ impl BuildSession {
         } else if self.compilation.source_ids().next().is_none() {
             Compiled::NoInputs
         } else {
-            compile::rebuild(&self.compilation, &self.root, self.color, self.diagnostics)?
+            compile::rebuild(
+                &self.compilation,
+                &self.published,
+                &self.root,
+                self.color,
+                self.diagnostics,
+            )?
         };
         match compiled {
+            Compiled::Changed(modules) => {
+                self.published.update(&self.output, &self.compilation, modules)?;
+                Ok(RebuildOutcome::Succeeded)
+            }
             Compiled::Succeeded(modules) => {
-                self.output.write(&self.compilation, &modules)?;
+                self.published.publish(&self.output, &self.compilation, modules)?;
                 Ok(RebuildOutcome::Succeeded)
             }
             Compiled::Diagnostics => Ok(RebuildOutcome::Diagnostics),
@@ -308,6 +335,7 @@ impl SessionChange {
 
 fn observe_source_unit(
     compilation: &mut ProjectCompilation,
+    files: &mut Arc<BTreeMap<FileId, SourceFile>>,
     source_path: &Path,
     package: SourcePackage,
 ) -> Result<SessionChange, SessionFailure> {
@@ -323,6 +351,15 @@ fn observe_source_unit(
         source,
         SourceOwner::Package(package),
     );
+    if previous_source.is_none() {
+        for file_id in lifecycle.changed_sources() {
+            let file = source_file(compilation, file_id, SourceKind::Project)?;
+            Arc::make_mut(files).insert(file_id, file);
+        }
+    }
+    for removed in lifecycle.removed_sources() {
+        Arc::make_mut(files).remove(&removed.file_id);
+    }
     for kind in ForeignSourceKind::ALL {
         let foreign = observe_disk(&source_path.with_extension(kind.extension()));
         lifecycle.combine(compilation.observe_foreign(SourceUnitKey::clone(&unit), kind, foreign));
@@ -377,21 +414,29 @@ fn source_files(
     let builtin = MODULE_MAP.iter().filter_map(|(name, _)| engine.module_file(name));
     let builtin = builtin.map(|file_id| (file_id, SourceKind::Builtin));
     let project = compilation.source_ids().map(|file_id| (file_id, SourceKind::Project));
-    let files = project.chain(builtin).map(|(file_id, kind)| {
-        let locator = compilation
-            .source_path(file_id)
-            .expect("invariant violated: a source file has no lifecycle path");
-        let path = Url::parse(&locator)
-            .ok()
-            .and_then(|url| url.to_file_path().ok())
-            .ok_or_else(|| SessionFailure::InvalidPath(PathBuf::from(&*locator)))?;
-        let editable = match compilation.source_metadata(file_id) {
-            Some(SourceOwner::Package(package)) => package.editable,
-            Some(SourceOwner::Builtin) | None => false,
-        };
-        Ok((file_id, SourceFile { path, kind, editable }))
-    });
+    let files = project
+        .chain(builtin)
+        .map(|(file_id, kind)| Ok((file_id, source_file(compilation, file_id, kind)?)));
     files.collect()
+}
+
+fn source_file(
+    compilation: &ProjectCompilation,
+    file_id: FileId,
+    kind: SourceKind,
+) -> Result<SourceFile, SessionFailure> {
+    let locator = compilation
+        .source_path(file_id)
+        .expect("invariant violated: a source file has no lifecycle path");
+    let path = Url::parse(&locator)
+        .ok()
+        .and_then(|url| url.to_file_path().ok())
+        .ok_or_else(|| SessionFailure::InvalidPath(PathBuf::from(&*locator)))?;
+    let editable = match compilation.source_metadata(file_id) {
+        Some(SourceOwner::Package(package)) => package.editable,
+        Some(SourceOwner::Builtin) | None => false,
+    };
+    Ok(SourceFile { path, kind, editable })
 }
 
 fn observe_disk(path: &Path) -> DiskObservation {

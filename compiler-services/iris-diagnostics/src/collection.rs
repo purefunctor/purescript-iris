@@ -108,7 +108,7 @@ where
     collections.collect()
 }
 
-fn collect_file_diagnostics<Q>(
+pub fn collect_file_diagnostics<Q>(
     queries: &Q,
     file_id: FileId,
     javascript: javascript::ModuleResult<Arc<javascript::Module>>,
