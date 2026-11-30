@@ -39,7 +39,6 @@ impl ModuleTask {
     }
 
     fn execute(self, engine: &QueryEngine) -> Result<(), CompileError> {
-        let engine = engine.snapshot();
         match self {
             ModuleTask::CheckedCore => {
                 engine.checked_core()?;
@@ -73,7 +72,6 @@ struct SurveyedModule {
 }
 
 fn survey_module(engine: &QueryEngine, file_id: FileId) -> Result<SurveyedModule, CompileError> {
-    let engine = engine.snapshot();
     let content = engine.content(file_id)?;
     let indexed = engine.indexed(file_id)?;
     let imports = indexed
@@ -89,7 +87,9 @@ fn survey_modules(
     engine: &QueryEngine,
     file_ids: &[FileId],
 ) -> Result<Vec<SurveyedModule>, CompileError> {
-    let surveyed = file_ids.par_iter().map(|&file_id| survey_module(engine, file_id));
+    let surveyed = file_ids
+        .par_iter()
+        .map_init(|| engine.snapshot(), |snapshot, &file_id| survey_module(snapshot, file_id));
     surveyed.collect()
 }
 
@@ -232,11 +232,16 @@ pub(crate) fn execute(
     let source_ids = package_sources.iter().flatten().copied().collect_vec();
     let module_tasks = ModuleTasks::new(engine, &source_ids)?;
     let progress = PackagesProgress::new(plan, &package_sources, events);
-    schedule::execute_prioritized(&module_tasks.graph, &|task: TaskId| {
-        let task = module_tasks.tasks[task.index()];
-        let started = Instant::now();
-        task.execute(engine)?;
-        progress.record(task, started.elapsed());
-        Ok(())
+    let tasks = &module_tasks.tasks;
+    let progress = &progress;
+    schedule::execute_prioritized(&module_tasks.graph, &|| {
+        let snapshot = engine.snapshot();
+        move |task: TaskId| {
+            let task = tasks[task.index()];
+            let started = Instant::now();
+            task.execute(&snapshot)?;
+            progress.record(task, started.elapsed());
+            Ok(())
+        }
     })
 }

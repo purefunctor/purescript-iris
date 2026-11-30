@@ -386,17 +386,19 @@ fn read_source_unit(path: &Path) -> Result<SourceUnitRead, CompileError> {
 }
 
 fn query_package(engine: &building::QueryEngine, sources: &[FileId]) -> Result<(), CompileError> {
-    sources.par_iter().try_for_each(|&file_id| {
-        let engine = engine.snapshot();
-        engine.stabilized(file_id)?;
-        engine.indexed(file_id)?;
-        engine.resolved(file_id)?;
-        engine.lowered(file_id)?;
-        engine.checked(file_id)?;
-        engine.foreign_validation(file_id)?;
-        let _ = engine.javascript(file_id)?;
-        Ok::<_, CompileError>(())
-    })
+    sources.par_iter().try_for_each_init(
+        || engine.snapshot(),
+        |engine, &file_id| {
+            engine.stabilized(file_id)?;
+            engine.indexed(file_id)?;
+            engine.resolved(file_id)?;
+            engine.lowered(file_id)?;
+            engine.checked(file_id)?;
+            engine.foreign_validation(file_id)?;
+            let _ = engine.javascript(file_id)?;
+            Ok::<_, CompileError>(())
+        },
+    )
 }
 
 fn collect_diagnostics<Version, Metadata>(
@@ -467,7 +469,10 @@ fn collect_modules(
     while !pending.is_empty() {
         let frontier = pending.drain(..).filter(|file_id| visited.insert(*file_id));
         let frontier = frontier.collect_vec();
-        let generated = frontier.par_iter().map(|&file_id| generated_module(compilation, file_id));
+        let generated = frontier.par_iter().map_init(
+            || compilation.snapshot(),
+            |engine, &file_id| generated_module(engine, file_id),
+        );
         let generated = generated.collect::<Result<Vec<_>, _>>()?;
         for module in generated.into_iter().flatten() {
             pending.extend(module.javascript.dependencies().iter().copied());
@@ -478,10 +483,9 @@ fn collect_modules(
 }
 
 fn generated_module(
-    compilation: &ProjectCompilation,
+    engine: &building::QueryEngine,
     file_id: FileId,
 ) -> Result<Option<GeneratedModule>, CompileError> {
-    let engine = compilation.snapshot();
     let Ok(javascript) = engine.javascript(file_id)? else {
         return Ok(None);
     };

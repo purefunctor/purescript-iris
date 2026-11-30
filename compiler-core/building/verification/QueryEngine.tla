@@ -14,7 +14,8 @@ ASSUME Mutation \in {"None", "TwoOwners", "CleanupIgnoresOwnership", "EdgeAlways
                      "AddEdgeChecksOneHop", "EagerCycle", "EdgeNotRemoved", "WaitersNotWoken",
                      "ChangedAlwaysPrevious", "VerifyIgnoresInputs", "PanicSkipsCleanup",
                      "UnverifiablePropagates", "VerifyingDemandBlocks", "CleanupDropsWaiters",
-                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled"}
+                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled",
+                     "FrontierAcceptsStale", "FrontierSpansWrites", "WriterIgnoresIdleBatch"}
 
 VARIABLES
     content,
@@ -194,6 +195,15 @@ CreateFuture(s, frame, owner) ==
 
 Claim(s, frame) == state' = [state EXCEPT ![frame.q] = InProgress(s)]
 
+FrontierCovers(entry) ==
+    /\ entry.built + 1 = revision \/ Mutation = "FrontierSpansWrites"
+    /\ \A dep \in Range(entry.deps) :
+          IF dep.kind = "input" THEN inputChanged[dep.q] < revision
+          ELSE LET child == state[dep.q]
+               IN /\ child.kind = "Computed"
+                  /\ child.built = revision \/ Mutation = "FrontierAcceptsStale"
+                  /\ child.changed < revision
+
 QueryCoreReadPath(s) ==
     LET frame == Top(s)
         current == state[frame.q]
@@ -206,10 +216,14 @@ QueryCoreReadPath(s) ==
                  [] current.kind = "InProgress" ->
                         CreateFuture(s, frame, current.owner)
                  [] current.kind = "Computed" /\ current.built # revision ->
-                        /\ SetTop(s, [frame EXCEPT
-                              !.pc = "verify", !.verifying = TRUE,
-                              !.previousBuilt = current.built, !.todo = current.deps])
-                        /\ UNCHANGED <<engine, ret, alive, outcome>>
+                        \/ /\ FrontierCovers(current)
+                           /\ state' = [state EXCEPT ![frame.q].built = revision]
+                           /\ Return(s, Ok(current.value))
+                           /\ UNCHANGED <<graph, promise>>
+                        \/ /\ SetTop(s, [frame EXCEPT
+                                 !.pc = "verify", !.verifying = TRUE,
+                                 !.previousBuilt = current.built, !.todo = current.deps])
+                           /\ UNCHANGED <<engine, ret, alive, outcome>>
                  [] OTHER ->
                         /\ SetTop(s, [frame EXCEPT !.pc = "write"])
                         /\ UNCHANGED <<engine, ret, alive, outcome>>

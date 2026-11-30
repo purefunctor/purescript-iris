@@ -174,10 +174,10 @@ impl Workload {
                 }
             }
             Some(pool) => pool.install(|| {
-                self.files.par_iter().for_each(|&id| {
-                    let snapshot = self.engine.snapshot();
-                    query.execute(&snapshot, id);
-                })
+                self.files.par_iter().for_each_init(
+                    || self.engine.snapshot(),
+                    |snapshot, &id| query.execute(snapshot, id),
+                )
             }),
         }
     }

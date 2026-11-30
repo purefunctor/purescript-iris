@@ -25,7 +25,7 @@
 mod graph;
 mod promise;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::hash::{BuildHasher, Hash};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
@@ -61,6 +61,18 @@ struct Trace {
     changed: usize,
 }
 
+#[derive(Debug)]
+struct StoredTrace {
+    built: AtomicUsize,
+    changed: usize,
+}
+
+impl StoredTrace {
+    fn read(&self) -> Trace {
+        Trace { built: self.built.load(Ordering::Relaxed), changed: self.changed }
+    }
+}
+
 #[derive(Debug, Default)]
 enum DerivedState<T> {
     #[default]
@@ -71,7 +83,7 @@ enum DerivedState<T> {
     },
     Computed {
         computed: T,
-        trace: Trace,
+        trace: StoredTrace,
         dependencies: Arc<[QueryKey]>,
     },
 }
@@ -236,6 +248,125 @@ impl<V> DerivedEntries<(), V> for DerivedState<V> {
     }
 }
 
+struct FileTable<V> {
+    inner: [RwLock<FileEntries<V>>; SHARDS],
+}
+
+impl<V> Default for FileTable<V> {
+    fn default() -> FileTable<V> {
+        FileTable {
+            inner: std::array::from_fn(|_| {
+                RwLock::new(FileEntries { dense: Vec::new(), sparse: FxHashMap::default() })
+            }),
+        }
+    }
+}
+
+impl<V> FileTable<V> {
+    fn shard(&self, file: &FileId) -> &RwLock<FileEntries<V>> {
+        &self.inner[file.into_raw() as usize & SHARD_MASK]
+    }
+
+    fn drop_in(&mut self, scope: &rayon::Scope<'_>)
+    where
+        V: Send + 'static,
+    {
+        for shard in &mut self.inner {
+            let entries = shard.get_mut();
+            let dense = std::mem::take(&mut entries.dense);
+            let sparse = std::mem::take(&mut entries.sparse);
+            scope.spawn(move |_| drop((dense, sparse)));
+        }
+    }
+
+    fn discard(&self, mut remove: impl FnMut(FileId, &mut DerivedState<V>) -> bool) {
+        for (shard_index, shard) in self.inner.iter().enumerate() {
+            let mut entries = shard.write();
+            for (index, state) in entries.dense.iter_mut().enumerate() {
+                let id = FileId::new((index * SHARDS + shard_index) as u32);
+                if remove(id, state) {
+                    *state = DerivedState::NotComputed;
+                }
+            }
+            entries.sparse.retain(|id, state| !remove(*id, state));
+        }
+    }
+}
+
+impl<V> DerivedTable<FileId, V> for FileTable<V> {
+    type Entries = FileEntries<V>;
+
+    fn entries(&self, key: &FileId) -> &RwLock<FileEntries<V>> {
+        self.shard(key)
+    }
+}
+
+struct FileEntries<V> {
+    dense: Vec<DerivedState<V>>,
+    sparse: FxHashMap<FileId, DerivedState<V>>,
+}
+
+impl<V> DerivedEntries<FileId, V> for FileEntries<V> {
+    fn get(&self, key: &FileId) -> Option<&DerivedState<V>> {
+        match self.dense.get(key.into_raw() as usize / SHARDS) {
+            Some(DerivedState::NotComputed) => None,
+            Some(state) => Some(state),
+            None => self.sparse.get(key),
+        }
+    }
+
+    fn get_mut(&mut self, key: &FileId) -> Option<&mut DerivedState<V>> {
+        match self.dense.get_mut(key.into_raw() as usize / SHARDS) {
+            Some(DerivedState::NotComputed) => None,
+            Some(state) => Some(state),
+            None => self.sparse.get_mut(key),
+        }
+    }
+
+    fn insert(&mut self, key: FileId, state: DerivedState<V>) {
+        let index = key.into_raw() as usize / SHARDS;
+        if index >= self.dense.len() {
+            let start = self.dense.len();
+            let end = start + 8;
+            if index >= end {
+                self.sparse.insert(key, state);
+                return;
+            }
+            self.dense.resize_with(end, || DerivedState::NotComputed);
+            if !self.sparse.is_empty() {
+                for slot in start..end {
+                    let file = FileId::new(
+                        (slot * SHARDS + (key.into_raw() as usize & SHARD_MASK)) as u32,
+                    );
+                    if let Some(state) = self.sparse.remove(&file) {
+                        self.dense[slot] = state;
+                    }
+                }
+            }
+        }
+        self.dense[index] = state;
+    }
+
+    fn remove(&mut self, key: &FileId) -> Option<DerivedState<V>> {
+        match self.dense.get_mut(key.into_raw() as usize / SHARDS) {
+            Some(DerivedState::NotComputed) => None,
+            Some(state) => Some(std::mem::take(state)),
+            None => self.sparse.remove(key),
+        }
+    }
+}
+
+#[cfg(test)]
+impl<V> FileEntries<V> {
+    fn contains_key(&self, key: &FileId) -> bool {
+        self.get(key).is_some()
+    }
+    fn len(&self) -> usize {
+        self.dense.iter().filter(|entry| !matches!(entry, DerivedState::NotComputed)).count()
+            + self.sparse.len()
+    }
+}
+
 #[derive(Default)]
 struct InputStorage {
     content: Shards<FileId, InputState<Arc<str>>>,
@@ -246,26 +377,25 @@ struct InputStorage {
 
 #[derive(Default)]
 struct DerivedStorage {
-    line_index: Shards<FileId, DerivedState<Arc<LineIndex>>>,
+    line_index: FileTable<Arc<LineIndex>>,
     foreign_module: Shards<ForeignFileId, DerivedState<Option<Arc<ForeignModule>>>>,
-    foreign_validation: Shards<FileId, DerivedState<Arc<ForeignValidation>>>,
-    parsed: Shards<FileId, DerivedState<FullParsedModule>>,
-    stabilized: Shards<FileId, DerivedState<Arc<StabilizedModule>>>,
-    indexed: Shards<FileId, DerivedState<Arc<IndexedModule>>>,
-    lowered: Shards<FileId, DerivedState<Arc<LoweredModule>>>,
-    grouped: Shards<FileId, DerivedState<Arc<GroupedModule>>>,
-    resolved: Shards<FileId, DerivedState<Arc<ResolvedModule>>>,
-    exported: Shards<FileId, DerivedState<Arc<ExportedModule>>>,
-    bracketed: Shards<FileId, DerivedState<Arc<sugar::Bracketed>>>,
-    sectioned: Shards<FileId, DerivedState<Arc<sugar::Sectioned>>>,
+    foreign_validation: FileTable<Arc<ForeignValidation>>,
+    parsed: FileTable<FullParsedModule>,
+    stabilized: FileTable<Arc<StabilizedModule>>,
+    indexed: FileTable<Arc<IndexedModule>>,
+    lowered: FileTable<Arc<LoweredModule>>,
+    grouped: FileTable<Arc<GroupedModule>>,
+    resolved: FileTable<Arc<ResolvedModule>>,
+    exported: FileTable<Arc<ExportedModule>>,
+    bracketed: FileTable<Arc<sugar::Bracketed>>,
+    sectioned: FileTable<Arc<sugar::Sectioned>>,
     checked_core: Slot<DerivedState<Arc<checking::CheckedCore>>>,
-    checked: Shards<FileId, DerivedState<Arc<CheckedModule>>>,
-    documented: Shards<FileId, DerivedState<Arc<DocumentedModule>>>,
+    checked: FileTable<Arc<CheckedModule>>,
+    documented: FileTable<Arc<DocumentedModule>>,
     functional_core: Slot<DerivedState<Arc<functional::FunctionalCore>>>,
-    functional:
-        Shards<FileId, DerivedState<functional::ModuleResult<Arc<functional::tree::Module>>>>,
-    javascript: Shards<FileId, DerivedState<javascript::ModuleResult<Arc<javascript::Module>>>>,
-    source_map: Shards<FileId, DerivedState<javascript::ModuleResult<javascript::SourceMap>>>,
+    functional: FileTable<functional::ModuleResult<Arc<functional::tree::Module>>>,
+    javascript: FileTable<javascript::ModuleResult<Arc<javascript::Module>>>,
+    source_map: FileTable<javascript::ModuleResult<javascript::SourceMap>>,
 }
 
 impl Drop for DerivedStorage {
@@ -357,18 +487,98 @@ where
 {
     let entries = table.entries(key).read();
     match entries.get(key) {
-        Some(DerivedState::Computed { trace, .. }) => Some(*trace),
+        Some(DerivedState::Computed { trace, .. }) => Some(trace.read()),
         _ => None,
     }
 }
 
-struct VerifiedTraces {
-    slots: Box<[Cell<Option<(FileId, Trace)>>; 64]>,
+#[derive(Default)]
+struct VerifiedFrontier {
+    revision: usize,
+    cores: u8,
+    pages: Vec<FrontierPage>,
 }
 
-impl Default for VerifiedTraces {
-    fn default() -> VerifiedTraces {
-        VerifiedTraces { slots: Box::new(std::array::from_fn(|_| Cell::new(None))) }
+struct FrontierPage {
+    group: u32,
+    stages: [u16; 64],
+}
+
+impl VerifiedFrontier {
+    fn coordinate(key: QueryKey) -> Option<(u32, usize, u16)> {
+        let (file, stage) = match key {
+            QueryKey::LineIndex(id) => (id, 0),
+            QueryKey::ForeignValidation(id) => (id, 1),
+            QueryKey::Parsed(id) => (id, 2),
+            QueryKey::Stabilized(id) => (id, 3),
+            QueryKey::Indexed(id) => (id, 4),
+            QueryKey::Lowered(id) => (id, 5),
+            QueryKey::Grouped(id) => (id, 6),
+            QueryKey::Resolved(id) => (id, 7),
+            QueryKey::Exported(id) => (id, 8),
+            QueryKey::Bracketed(id) => (id, 9),
+            QueryKey::Sectioned(id) => (id, 10),
+            QueryKey::Checked(id) => (id, 11),
+            QueryKey::Documented(id) => (id, 12),
+            QueryKey::Functional(id) => (id, 13),
+            QueryKey::JavaScript(id) => (id, 14),
+            QueryKey::SourceMap(id) => (id, 15),
+            _ => return None,
+        };
+        let file = file.into_raw();
+        Some((file / 64, (file % 64) as usize, 1 << stage))
+    }
+
+    fn contains(&self, key: QueryKey, last_write: usize) -> bool {
+        if matches!(
+            key,
+            QueryKey::Content(_)
+                | QueryKey::Foreign(_)
+                | QueryKey::ForeignContent(_)
+                | QueryKey::Module(_)
+        ) {
+            return last_write != 0 && last_write != FxBuildHasher.hash_one(key) as usize;
+        }
+        match key {
+            QueryKey::CheckedCore => self.cores & 1 != 0,
+            QueryKey::FunctionalCore => self.cores & 2 != 0,
+            _ => VerifiedFrontier::coordinate(key).is_some_and(|(group, file, bit)| {
+                self.pages
+                    .get(group as usize % 256)
+                    .is_some_and(|page| page.group == group && page.stages[file] & bit != 0)
+            }),
+        }
+    }
+
+    fn reset(&mut self, revision: usize) {
+        if self.revision != revision {
+            self.pages.clear();
+            self.cores = 0;
+            self.revision = revision;
+        }
+    }
+
+    fn insert(&mut self, key: QueryKey) {
+        match key {
+            QueryKey::CheckedCore => self.cores |= 1,
+            QueryKey::FunctionalCore => self.cores |= 2,
+            _ => {
+                if let Some((group, file, bit)) = VerifiedFrontier::coordinate(key) {
+                    let slot = group as usize % 256;
+                    if slot >= self.pages.len() {
+                        self.pages.resize_with(slot + 1, || FrontierPage {
+                            group: u32::MAX,
+                            stages: [0; 64],
+                        });
+                    }
+                    let page = &mut self.pages[slot];
+                    if page.group != group {
+                        *page = FrontierPage { group, stages: [0; 64] };
+                    }
+                    page.stages[file] |= bit;
+                }
+            }
+        }
     }
 }
 
@@ -395,7 +605,8 @@ struct GlobalState {
     input: InputStorage,
     derived: DerivedStorage,
     interned: InternedStorage,
-    verified_indexes: ThreadLocal<VerifiedTraces>,
+    verified: ThreadLocal<RefCell<VerifiedFrontier>>,
+    last_write: AtomicUsize,
     /// An atomic token that determines if query execution had been cancelled.
     cancelled: AtomicBool,
     /// A global read-write lock for enforcing the order of reads and writes.
@@ -666,10 +877,23 @@ impl QueryEngine {
         let revision = self.global.revision.load(Ordering::Relaxed);
         let guard = table(&self.global.derived).entries(&key).read();
         let state = RwLockReadGuard::try_map(guard, |entries| entries.get(&key)).ok();
-        if let Some(DerivedState::Computed { trace, computed, .. }) = state.as_deref()
-            && trace.built == revision
-        {
-            return Ok(V::clone(computed));
+        if let Some(DerivedState::Computed { trace, computed, dependencies }) = state.as_deref() {
+            let built = trace.built.load(Ordering::Relaxed);
+            if built == revision {
+                return Ok(V::clone(computed));
+            }
+            if built == revision - 1
+                && !cfg!(debug_assertions)
+                && self.frontier_covers(dependencies, revision)
+            {
+                if self.global.cancelled.load(Ordering::Relaxed) {
+                    self.with_unavailable_dependency(&QueryError::Cancelled);
+                    return Err(QueryError::Cancelled);
+                }
+                trace.built.store(revision, Ordering::Relaxed);
+                self.global.verified.get_or_default().borrow_mut().insert(query);
+                return Ok(V::clone(computed));
+            }
         }
 
         let result = self.with_query(query, |local| {
@@ -729,6 +953,7 @@ impl QueryEngine {
         for waiter in waiters {
             waiter.promise.fulfill(V::clone(&computed));
         }
+        let trace = StoredTrace { built: AtomicUsize::new(trace.built), changed: trace.changed };
         *state = DerivedState::Computed { computed, trace, dependencies };
     }
 
@@ -805,11 +1030,26 @@ impl QueryEngine {
         }
     }
 
+    fn frontier_covers(&self, dependencies: &[QueryKey], revision: usize) -> bool {
+        let last_write = self.global.last_write.load(Ordering::Relaxed);
+        let mut frontier = self.global.verified.get_or_default().borrow_mut();
+        frontier.reset(revision);
+        dependencies.iter().all(|&dependency| frontier.contains(dependency, last_write))
+    }
+
     /// Verifies the given dependencies, returning the timestamp of the latest
     /// change. Dependencies already verified in the current revision are read
     /// from their traces, and the others are executed.
-    fn verify_core(&self, dependencies: &[QueryKey], revision: usize) -> QueryResult<usize> {
+    fn verify_core(
+        &self,
+        dependencies: &[QueryKey],
+        built: usize,
+        revision: usize,
+    ) -> QueryResult<usize> {
         let mut latest = 0;
+        let frontier = self.global.verified.get_or_default();
+        frontier.borrow_mut().reset(revision);
+        let last_write = self.global.last_write.load(Ordering::Relaxed);
         macro_rules! input_changed {
             ($field:ident, $key:expr) => {{
                 let shard = self.global.input.$field.shard($key).read();
@@ -837,6 +1077,11 @@ impl QueryEngine {
         }
 
         for dependency in dependencies {
+            let known =
+                built == revision - 1 && frontier.borrow().contains(*dependency, last_write);
+            if known && !cfg!(debug_assertions) {
+                continue;
+            }
             let changed = match dependency {
                 QueryKey::Content(k) => input_changed!(content, k),
                 QueryKey::LineIndex(k) => derived_changed!(line_index, k),
@@ -847,24 +1092,7 @@ impl QueryEngine {
                 QueryKey::Module(k) => input_changed!(module, k),
                 QueryKey::Parsed(k) => derived_changed!(parsed, k),
                 QueryKey::Stabilized(k) => derived_changed!(stabilized, k),
-                QueryKey::Indexed(k) => {
-                    let verified = self.global.verified_indexes.get_or_default();
-                    let slot = &verified.slots[k.into_raw() as usize % verified.slots.len()];
-                    if let Some((file, trace)) = slot.get()
-                        && file == *k
-                        && trace.built == revision
-                    {
-                        debug_assert_eq!(
-                            computed_trace(&self.global.derived.indexed, k),
-                            Some(trace)
-                        );
-                        trace.changed
-                    } else {
-                        let changed = derived_changed!(indexed, k);
-                        slot.set(Some((*k, Trace { changed, built: revision })));
-                        changed
-                    }
-                }
+                QueryKey::Indexed(k) => derived_changed!(indexed, k),
                 QueryKey::Lowered(k) => derived_changed!(lowered, k),
                 QueryKey::Grouped(k) => derived_changed!(grouped, k),
                 QueryKey::Resolved(k) => derived_changed!(resolved, k),
@@ -879,6 +1107,10 @@ impl QueryEngine {
                 QueryKey::JavaScript(k) => derived_changed!(javascript, k),
                 QueryKey::SourceMap(k) => derived_changed!(source_map, k),
             };
+            debug_assert!(!known || changed <= built);
+            if !known && changed < revision {
+                frontier.borrow_mut().insert(*dependency);
+            }
             latest = latest.max(changed);
         }
         Ok(latest)
@@ -957,7 +1189,7 @@ impl QueryEngine {
                 return self.wait_core(key, table, compute, revision, future, local);
             }
             Some(DerivedState::Computed { trace, dependencies, .. }) => {
-                Some((trace.built, Arc::clone(dependencies)))
+                Some((trace.built.load(Ordering::Relaxed), Arc::clone(dependencies)))
             }
             Some(DerivedState::NotComputed) | None => None,
         };
@@ -965,9 +1197,16 @@ impl QueryEngine {
 
         let unchanged = match stale {
             Some((built, dependencies)) => {
-                let verify = || self.verify_core(&dependencies, revision);
+                #[cfg(debug_assertions)]
+                let covered =
+                    built == revision - 1 && self.frontier_covers(&dependencies, revision);
+                let verify = || self.verify_core(&dependencies, built, revision);
                 match LocalState::with_verifying(local, verify) {
-                    Ok(latest) => built >= latest,
+                    Ok(latest) => {
+                        #[cfg(debug_assertions)]
+                        debug_assert!(!covered || built >= latest);
+                        built >= latest
+                    }
                     Err(QueryError::Unverifiable) if !LocalState::is_verifying(local) => false,
                     Err(error) => return Err(error),
                 }
@@ -983,17 +1222,24 @@ impl QueryEngine {
                 return self.wait_core(key, table, compute, revision, future, local);
             }
             Some(DerivedState::Computed { computed, trace, .. }) => {
-                if trace.built == revision {
+                if trace.built.load(Ordering::Relaxed) == revision {
                     return Ok(V::clone(computed));
                 }
                 if unchanged {
                     if self.global.cancelled.load(Ordering::Relaxed) {
                         return Err(QueryError::Cancelled);
                     }
-                    trace.built = revision;
+                    trace.built.store(revision, Ordering::Relaxed);
+                    let query = local
+                        .borrow()
+                        .frames
+                        .last()
+                        .expect("invariant violated: expected query frame")
+                        .query;
+                    self.global.verified.get_or_default().borrow_mut().insert(query);
                     return Ok(V::clone(computed));
                 }
-                Some((V::clone(computed), *trace))
+                Some((V::clone(computed), trace.read()))
             }
             Some(DerivedState::NotComputed) | None => None,
         };
@@ -1003,7 +1249,7 @@ impl QueryEngine {
         self.compute_core(key, table, compute, revision, previous, local)
     }
 
-    fn set_input<K, V, F>(&self, key: K, shards: F, value: V)
+    fn set_input<K, V, F>(&self, query: QueryKey, key: K, shards: F, value: V)
     where
         K: Hash + Eq + Copy,
         F: FnOnce(&InputStorage) -> &Shards<K, InputState<V>>,
@@ -1017,11 +1263,12 @@ impl QueryEngine {
             }
         }
 
-        self.set_input_transaction(key, shard, value);
+        self.set_input_transaction(query, key, shard, value);
     }
 
     fn set_input_transaction<K, V>(
         &self,
+        query: QueryKey,
         key: K,
         shard: &RwLock<FxHashMap<K, InputState<V>>>,
         value: V,
@@ -1039,6 +1286,7 @@ impl QueryEngine {
         }
 
         let changed = self.global.revision.fetch_add(1, Ordering::Relaxed);
+        self.global.last_write.store(FxBuildHasher.hash_one(query) as usize, Ordering::Relaxed);
         let state = InputState { value, changed: changed + 1 };
         guard.insert(key, state);
 
@@ -1074,7 +1322,7 @@ impl QueryEngine {
 
 impl QueryEngine {
     pub fn set_content(&self, id: FileId, content: impl Into<Arc<str>>) {
-        self.set_input(id, |input| &input.content, content.into());
+        self.set_input(QueryKey::Content(id), id, |input| &input.content, content.into());
     }
 
     pub fn content(&self, id: FileId) -> QueryResult<Arc<str>> {
@@ -1098,24 +1346,16 @@ impl QueryEngine {
         &self,
         file_id: FileId,
         removed_modules: &FxHashSet<ModuleNameId>,
-        queries: &Shards<FileId, DerivedState<T>>,
+        queries: &FileTable<T>,
     ) {
-        for shard in &queries.inner {
-            let mut queries = shard.write();
-            let removed_query_file_ids = queries.iter().filter_map(|(query_file_id, state)| {
-                let remove = matches!(state, DerivedState::InProgress { .. })
-                    || *query_file_id == file_id
-                    || state_references_removed_file(state, file_id, removed_modules);
-                remove.then_some(*query_file_id)
-            });
-            let removed_query_file_ids = removed_query_file_ids.collect::<Vec<_>>();
-            for query_file_id in removed_query_file_ids {
-                let state = queries
-                    .remove(&query_file_id)
-                    .expect("invariant violated: expected removable query state");
-                self.discard_query_state(state);
+        queries.discard(|query_file_id, state| {
+            if matches!(state, DerivedState::InProgress { .. }) {
+                self.discard_query_state(std::mem::take(state));
+                return true;
             }
-        }
+            query_file_id == file_id
+                || state_references_removed_file(state, file_id, removed_modules)
+        });
     }
 
     fn remove_core_query<T>(
@@ -1145,6 +1385,7 @@ impl QueryEngine {
         let _query_lock = self.global.query_lock.write();
 
         let changed = self.global.revision.fetch_add(1, Ordering::Relaxed) + 1;
+        self.global.last_write.store(0, Ordering::Relaxed);
         self.global.input.content.remove(&file_id);
         self.global.input.foreign.remove(&file_id);
 
@@ -1195,7 +1436,12 @@ impl QueryEngine {
     }
 
     pub fn set_foreign_content(&self, id: ForeignFileId, content: impl Into<Arc<str>>) {
-        self.set_input(id, |input| &input.foreign_content, content.into());
+        self.set_input(
+            QueryKey::ForeignContent(id),
+            id,
+            |input| &input.foreign_content,
+            content.into(),
+        );
     }
 
     pub fn foreign_content(&self, id: ForeignFileId) -> Option<Arc<str>> {
@@ -1205,7 +1451,7 @@ impl QueryEngine {
     pub fn set_foreign_file(&self, source_id: FileId, foreign_id: ForeignFileId) {
         let mut candidates = self.foreign_files(source_id);
         candidates.insert(foreign_id);
-        self.set_input(source_id, |input| &input.foreign, candidates);
+        self.set_input(QueryKey::Foreign(source_id), source_id, |input| &input.foreign, candidates);
     }
 
     pub fn remove_foreign_file(&self, foreign_id: ForeignFileId) {
@@ -1213,6 +1459,7 @@ impl QueryEngine {
         let _query_lock = self.global.query_lock.write();
 
         let changed = self.global.revision.fetch_add(1, Ordering::Relaxed) + 1;
+        self.global.last_write.store(0, Ordering::Relaxed);
         for shard in &self.global.input.foreign.inner {
             let mut associations = shard.write();
             for state in associations.values_mut() {
@@ -1225,15 +1472,9 @@ impl QueryEngine {
         self.global.input.foreign_content.remove(&foreign_id);
         self.global.derived.foreign_module.remove(&foreign_id);
         let dependency = QueryKey::ForeignModule(foreign_id);
-        for shard in &self.global.derived.foreign_validation.inner {
-            let mut validations = shard.write();
-            validations.retain(|_, state| {
-                let DerivedState::Computed { dependencies, .. } = state else {
-                    return true;
-                };
-                !dependencies.contains(&dependency)
-            });
-        }
+        self.global.derived.foreign_validation.discard(|_, state| {
+            matches!(state, DerivedState::Computed { dependencies, .. } if dependencies.contains(&dependency))
+        });
 
         self.global.cancelled.store(false, Ordering::Relaxed);
     }
@@ -1287,7 +1528,7 @@ impl QueryEngine {
         let id = self.global.interned.module.intern(name);
         let mut files = self.module_files_input(id);
         files.insert(file_id);
-        self.set_input(id, |input| &input.module, files);
+        self.set_input(QueryKey::Module(id), id, |input| &input.module, files);
     }
 
     pub fn remove_module_file(&self, name: &str, file_id: FileId) {
@@ -1296,7 +1537,7 @@ impl QueryEngine {
         };
         let mut files = self.module_files_input(id);
         if files.remove(file_id) {
-            self.set_input(id, |input| &input.module, files);
+            self.set_input(QueryKey::Module(id), id, |input| &input.module, files);
         }
     }
 
@@ -1804,7 +2045,9 @@ mod tests {
     use crate::prim;
 
     use super::promise::Future;
-    use super::{DerivedState, QueryEngine, QueryKey, SnapshotId, Waiter, computed_trace};
+    use super::{
+        DerivedEntries, DerivedState, QueryEngine, QueryKey, SnapshotId, Waiter, computed_trace,
+    };
 
     #[derive(Debug)]
     struct Trace<'a> {
@@ -1836,7 +2079,7 @@ mod tests {
                 DerivedState::NotComputed => false,
                 DerivedState::InProgress { .. } => false,
                 DerivedState::Computed { trace, dependencies, .. } => {
-                    trace.built == other.built
+                    trace.built.load(Ordering::Relaxed) == other.built
                         && trace.changed == other.changed
                         && dependencies.len() == other.dependencies.len()
                         && dependencies
@@ -1917,6 +2160,28 @@ mod tests {
     }
 
     #[test]
+    fn test_batch_snapshot_pins_revision_between_queries() {
+        let engine = QueryEngine::default();
+        let file = FileId::new(0);
+        engine.set_content(file, "module Main where");
+        let snapshot = engine.snapshot();
+        let original = snapshot.parsed(file).unwrap();
+        std::thread::scope(|scope| {
+            let writer = scope.spawn(|| engine.set_content(file, "module Main where\n\nx = 1"));
+            while !engine.global.cancelled.load(Ordering::Relaxed) {
+                std::thread::yield_now();
+            }
+            assert_eq!(snapshot.content(file).unwrap().as_ref(), "module Main where");
+            assert_eq!(snapshot.parsed(file), Err(QueryError::Cancelled));
+            drop(snapshot);
+            writer.join().unwrap();
+        });
+
+        engine.set_content(FileId::new(1), "module Other where");
+        assert_ne!(engine.snapshot().parsed(file).unwrap(), original);
+    }
+
+    #[test]
     fn test_concurrent_input_writes_advance_revision_once() {
         const SOURCE: FileId = FileId::new(0);
 
@@ -1941,7 +2206,7 @@ mod tests {
                 }
                 barrier.wait();
                 let shard = engine.global.input.content.shard(&SOURCE);
-                engine.set_input_transaction(SOURCE, shard, updated_a);
+                engine.set_input_transaction(QueryKey::Content(SOURCE), SOURCE, shard, updated_a);
             });
             let setter_b = scope.spawn(|| {
                 {
@@ -1953,7 +2218,7 @@ mod tests {
                 }
                 barrier.wait();
                 let shard = engine.global.input.content.shard(&SOURCE);
-                engine.set_input_transaction(SOURCE, shard, updated_b);
+                engine.set_input_transaction(QueryKey::Content(SOURCE), SOURCE, shard, updated_b);
             });
 
             barrier.wait();
@@ -2573,7 +2838,7 @@ mod tests {
                 unreachable!("invariant violated: expected computed query");
             };
             assert!(dependencies.contains(&QueryKey::CheckedCore));
-            *trace
+            trace.read()
         };
 
         engine.set_content(
@@ -2587,7 +2852,7 @@ mod tests {
             let DerivedState::Computed { computed, trace, .. } = &*state else {
                 unreachable!("invariant violated: expected computed query");
             };
-            (Arc::clone(computed), *trace)
+            (Arc::clone(computed), trace.read())
         };
         let revision = engine.global.revision.load(Ordering::Relaxed);
         assert_eq!(core_trace_with_eq1.built, revision);
@@ -2604,7 +2869,7 @@ mod tests {
             let DerivedState::Computed { trace, .. } = shard.get(&main).unwrap() else {
                 unreachable!("invariant violated: expected computed query");
             };
-            *trace
+            trace.read()
         };
         assert!(checked_trace_with_eq1.built > checked_trace_with_eq.built);
         assert_eq!(checked_trace_with_eq1.changed, checked_trace_with_eq.changed);
