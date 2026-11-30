@@ -88,7 +88,7 @@ fn class_member_selector(
     let record = context.expression(ExpressionKind::Local { parameter: dictionary.clone() });
     let field = context.member_field((context.file_id, term_id))?;
     let body = context.expression(ExpressionKind::Project { record, field });
-    Ok(context.parameter_abstraction([dictionary], body))
+    Ok(context.evidence_abstraction([dictionary], body))
 }
 
 pub(super) fn instance_declaration(
@@ -164,6 +164,7 @@ fn instance_dictionary(
                 let expression = context.expression(ExpressionKind::Abstraction {
                     parameters: Arc::from([]),
                     body: expression,
+                    implicit: false,
                 });
                 let field = context.superclass_field(superclass.id)?;
                 fields.push(RecordField { field, expression });
@@ -176,7 +177,7 @@ fn instance_dictionary(
             Ok(context.expression(ExpressionKind::Record { fields: fields.into() }))
         }
     })?;
-    Ok(context.parameter_abstraction(parameters, body))
+    Ok(context.evidence_abstraction(parameters, body))
 }
 
 fn member_declaration(
@@ -312,7 +313,7 @@ fn declaration_abstraction(
     });
     let mut parameter_groups = Vec::new();
     let mut service_parameters = Vec::new();
-    for (_, group) in &groups {
+    for (evidence, group) in &groups {
         let mut parameters = Vec::new();
         for abstraction in group {
             match abstraction {
@@ -329,7 +330,7 @@ fn declaration_abstraction(
                     parameters.push(context.pattern(PatternKind::Variable(parameter)));
                 }
                 checking_tree::DeclarationAbstraction::Argument => {
-                    let ExpressionKind::Abstraction { parameters: arguments, body: inner } =
+                    let ExpressionKind::Abstraction { parameters: arguments, body: inner, .. } =
                         &context.storage[body].kind
                     else {
                         unreachable!("invariant violated: declaration argument has no lambda")
@@ -343,10 +344,10 @@ fn declaration_abstraction(
                 checking_tree::DeclarationAbstraction::Type { .. } => unreachable!(),
             }
         }
-        parameter_groups.push(parameters);
+        parameter_groups.push((parameters, evidence));
     }
-    for parameters in parameter_groups.into_iter().rev() {
-        body = context.abstraction(parameters, body);
+    for (parameters, evidence) in parameter_groups.into_iter().rev() {
+        body = context.abstraction_with_implicit(parameters, body, evidence);
     }
     Ok(body)
 }

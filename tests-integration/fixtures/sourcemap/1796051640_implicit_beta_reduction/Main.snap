@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+1 | import * as Data_Show from "../Data.Show/index.js";
+  | ^ 3:1 import Prelude
+2 | export function open(showADict) {
+  | ^ 14:1 open value =
+  |        ^ (open) 14:1 open value =
+  |                                 ^ 14:1 open value =
+3 |   return (value) => {
+  |   ^ 14:1 open value =
+  |           ^ (open) 14:1 open value =
+  |                     ^ 14:1 open value =
+4 |     const showBDict = /* @__PURE__ */ Data_Show.showArray(showADict);
+  |     ^ 19:5 twice [ value ]
+5 |     const $result = (other) => /* @__PURE__ */ Data_Show.show(showBDict)(other) + /* @__PURE__ */ Data_Show.show(showBDict)(other);
+  |     ^ 19:5 twice [ value ]
+  |                      ^ 17:5 twice other = show other <> show other
+  |                                ^ 17:19 show other <> show other
+  |                                                                          ^ 17:24 other <> show other
+  |                                                                               ^ 17:19 show other <> show other
+  |                                                                                   ^ 17:33 show other
+  |                                                                                                                             ^ 17:38 other
+  |                                                                                                                                  ^ 17:33 show other
+6 |     return /* @__PURE__ */ $result([value]);
+  |     ^ 19:5 twice [ value ]
+  |                                    ^ 19:11 [ value ]
+  |                                     ^ 19:13 value ]
+  |                                          ^ 19:11 [ value ]
+  |                                           ^ 19:5 twice [ value ]
+7 |   };
+  |   ^ 14:1 open value =
+8 | }
+  | ^ 14:1 open value =
+9 | export const once = /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(1 | 0);
+  | ^ 6:1 once =
+  |                     ^ 11:5 render 1
+  |                                     ^ 9:14 show
+  |                                                    ^ 11:5 render 1
+  |                                                                     ^ 9:14 show
+  |                                                                       ^ 11:12 1
+  |                                                                            ^ 11:5 render 1

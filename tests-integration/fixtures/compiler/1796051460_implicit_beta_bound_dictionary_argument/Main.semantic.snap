@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+open :: forall a. Data.Show.Show a => a -> Prim.String
+open = \{showDict} -> \value ->
+  let
+    twice :: forall b. Data.Show.Show b => b -> Prim.String
+    twice = \{showDict1} -> \other ->
+      append {semigroupString} (show {showDict1} other) (show {showDict1} other)
+  in
+    twice {showArray {showDict}} [value]
+
+superclass :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+superclass = \{ordDict} -> \left -> \right ->
+  let
+    same :: forall b. Data.Eq.Eq b => b -> b -> Prim.Boolean
+    same = \{eqDict} -> \x -> \y -> eq {eqDict} x y
+  in
+    same {ordDict.eqDict} left right

@@ -4,15 +4,13 @@ export const Blob = "Blob";
 export const ArrayBuffer = "ArrayBuffer";
 export function test(source) {
   return /* @__PURE__ */ Data_Functor.mapFlipped(Effect.functorEffect)(source)((section48) => {
-    return /* @__PURE__ */ ((partialDict) => {
-      if (section48 === "blob") {
-        return "Blob";
-      }
-      if (section48 === "arraybuffer") {
-        return "ArrayBuffer";
-      }
-      throw new Error("Pattern match failure");
-    })({});
+    if (section48 === "blob") {
+      return "Blob";
+    }
+    if (section48 === "arraybuffer") {
+      return "ArrayBuffer";
+    }
+    throw new Error("Pattern match failure");
   });
 }
 function test_(partialDict) {
@@ -51,14 +49,12 @@ export function test5(source) {
   });
 }
 export function test6(value) {
-  return /* @__PURE__ */ ((partialDict) => {
-    return ($binaryType) => {
-      if ($binaryType === "Blob") {
-        return 23 | 0;
-      } else {
-        throw new Error("Pattern match failure");
-      }
-    };
-  })({})(value);
+  return /* @__PURE__ */ (($binaryType) => {
+    if ($binaryType === "Blob") {
+      return 23 | 0;
+    } else {
+      throw new Error("Pattern match failure");
+    }
+  })(value);
 }
 export { test_ as "test'" };

@@ -902,7 +902,7 @@ fn render_let(
             let _origin = tree.enter_origin(generator.binding_origin(binding));
             let source_name = binding_source_name(binding);
             match &generator.module.storage[binding.expression].kind {
-                ExpressionKind::Abstraction { parameters, body } => {
+                ExpressionKind::Abstraction { parameters, body, .. } => {
                     generator.render_abstraction_binding(
                         tree,
                         writer,
@@ -953,7 +953,7 @@ fn render_let(
             value = *body;
         }
         match &generator.module.storage[value].kind {
-            ExpressionKind::Abstraction { parameters, body } => {
+            ExpressionKind::Abstraction { parameters, body, .. } => {
                 context.bind_direct(&binding.parameter, name.clone());
                 generator.render_abstraction_binding(
                     tree,

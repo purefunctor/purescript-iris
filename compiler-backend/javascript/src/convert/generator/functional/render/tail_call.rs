@@ -212,6 +212,7 @@ fn function_profile(
             while let ExpressionKind::Abstraction {
                 parameters: abstraction_parameters,
                 body: abstraction_body,
+                ..
             } = &module.storage[body].kind
             {
                 parameters.extend(abstraction_parameters.iter().copied());

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export closed = (let
+  showBDict%3 = showArray showBoolean
+in \a%2 b%4 -> string.append (show showInt a%2) (show showBDict%3 b%4))
+  1
+  [true]
+
+@export open = \showADict%5 ->
+  \value%7 ->
+    (let
+      showBDict%8 = showArray showADict%5
+    in \b%9 c%11 ->
+      string.append (show showBDict%8 b%9) (string.append (show showBoolean c%11) (show showBDict%8
+        b%9)))
+      [value%7]
+      true

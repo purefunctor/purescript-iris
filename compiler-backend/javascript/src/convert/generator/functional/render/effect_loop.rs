@@ -75,7 +75,7 @@ fn capture_function(
     preferred_name: &str,
 ) -> ModuleResult<CapturedFunction> {
     let storage = &renderer.generator.module.storage;
-    if let ExpressionKind::Abstraction { parameters, body } = &storage[expression].kind
+    if let ExpressionKind::Abstraction { parameters, body, .. } = &storage[expression].kind
         && let [pattern] = parameters.as_ref()
     {
         let parameter = match &storage[*pattern].kind {

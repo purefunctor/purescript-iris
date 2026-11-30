@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+closed :: Prim.String
+open :: forall a. Data.Show.Show a => a -> Prim.String
+
+Types

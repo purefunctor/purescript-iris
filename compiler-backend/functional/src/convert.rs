@@ -566,11 +566,32 @@ where
         self.abstraction(patterns, body)
     }
 
+    fn evidence_abstraction(
+        &mut self,
+        parameters: impl IntoIterator<Item = Parameter>,
+        body: ExpressionId,
+    ) -> ExpressionId {
+        let patterns =
+            parameters.into_iter().map(|parameter| self.pattern(PatternKind::Variable(parameter)));
+        let patterns = patterns.collect_vec();
+        self.abstraction_with_implicit(patterns, body, true)
+    }
+
     fn abstraction(&mut self, parameters: Vec<PatternId>, body: ExpressionId) -> ExpressionId {
+        self.abstraction_with_implicit(parameters, body, false)
+    }
+
+    fn abstraction_with_implicit(
+        &mut self,
+        parameters: Vec<PatternId>,
+        body: ExpressionId,
+        implicit: bool,
+    ) -> ExpressionId {
         if parameters.is_empty() {
             body
         } else {
-            self.expression(ExpressionKind::Abstraction { parameters: parameters.into(), body })
+            let parameters = parameters.into();
+            self.expression(ExpressionKind::Abstraction { parameters, body, implicit })
         }
     }
 

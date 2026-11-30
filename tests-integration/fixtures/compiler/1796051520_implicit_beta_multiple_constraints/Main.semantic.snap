@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+closed :: Prim.String
+closed =
+  let
+    pair :: forall a b. Data.Show.Show a => Data.Show.Show b => a -> b -> Prim.String
+    pair = \{showDict} -> \{showDict1} -> \a -> \b ->
+      append {semigroupString} (show {showDict} a) (show {showDict1} b)
+  in
+    pair {showInt} {showArray {showBoolean}} 1 [true]
+
+open :: forall a. Data.Show.Show a => a -> Prim.String
+open = \{showDict} -> \value ->
+  let
+    pair :: forall b c. Data.Show.Show b => Data.Show.Show c => b -> c -> Prim.String
+    pair = \{showDict1} -> \{showDict2} -> \b -> \c ->
+      append {semigroupString} (show {showDict1} b)
+        (append {semigroupString} (show {showDict2} c) (show {showDict1} b))
+  in
+    pair {showArray {showDict}} {showBoolean} [value] true

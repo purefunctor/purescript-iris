@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+record :: forall a. Data.Show.Show a => a -> Effect.Effect Prim.String
+record = \{showDict} -> \value ->
+  bind {bindEffect} (new "") \log ->
+    let
+      write :: forall b. Data.Show.Show b => b -> Effect.Effect Data.Unit.Unit
+      write = \{showDict1} -> \entry ->
+        modify_ (\v68 -> append {semigroupString} v68 (show {showDict1} entry)) log
+      announce :: Data.Show.Show Prim.Int => Effect.Effect Data.Unit.Unit
+      announce = \{showDict2} ->
+        modify_ (\v94 -> append {semigroupString} v94 (show {showDict2} 1)) log
+    in
+      discard {discardUnit} {bindEffect} (write {showArray {showDict}} [value]) \_ ->
+        discard {discardUnit} {bindEffect} (announce {showInt}) \_ -> read log

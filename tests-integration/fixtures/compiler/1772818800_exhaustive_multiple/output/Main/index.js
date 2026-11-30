@@ -23,72 +23,64 @@ export function complete(section15) {
 export function incomplete1(partialDict) {
   return (section55) => {
     return (section56) => {
-      return /* @__PURE__ */ ((partialDict$1) => {
-        if (section55.tag === "Just" && section56 === "Nothing") {
-          return 2 | 0;
-        }
-        if (section55 === "Nothing" && section56.tag === "Just") {
-          return 3 | 0;
-        }
-        if (section55 === "Nothing" && section56 === "Nothing") {
-          return 4 | 0;
-        }
-        throw new Error("Pattern match failure");
-      })(partialDict);
+      if (section55.tag === "Just" && section56 === "Nothing") {
+        return 2 | 0;
+      }
+      if (section55 === "Nothing" && section56.tag === "Just") {
+        return 3 | 0;
+      }
+      if (section55 === "Nothing" && section56 === "Nothing") {
+        return 4 | 0;
+      }
+      throw new Error("Pattern match failure");
     };
   };
 }
 export function incomplete2(partialDict) {
   return (section86) => {
     return (section87) => {
-      return /* @__PURE__ */ ((partialDict$1) => {
-        if (section86.tag === "Just" && section87.tag === "Just") {
-          return 1 | 0;
-        }
-        if (section86 === "Nothing" && section87.tag === "Just") {
-          return 3 | 0;
-        }
-        if (section86 === "Nothing" && section87 === "Nothing") {
-          return 4 | 0;
-        }
-        throw new Error("Pattern match failure");
-      })(partialDict);
+      if (section86.tag === "Just" && section87.tag === "Just") {
+        return 1 | 0;
+      }
+      if (section86 === "Nothing" && section87.tag === "Just") {
+        return 3 | 0;
+      }
+      if (section86 === "Nothing" && section87 === "Nothing") {
+        return 4 | 0;
+      }
+      throw new Error("Pattern match failure");
     };
   };
 }
 export function incomplete3(partialDict) {
   return (section118) => {
     return (section119) => {
-      return /* @__PURE__ */ ((partialDict$1) => {
-        if (section118.tag === "Just" && section119.tag === "Just") {
-          return 1 | 0;
-        }
-        if (section118.tag === "Just" && section119 === "Nothing") {
-          return 2 | 0;
-        }
-        if (section118 === "Nothing" && section119 === "Nothing") {
-          return 4 | 0;
-        }
-        throw new Error("Pattern match failure");
-      })(partialDict);
+      if (section118.tag === "Just" && section119.tag === "Just") {
+        return 1 | 0;
+      }
+      if (section118.tag === "Just" && section119 === "Nothing") {
+        return 2 | 0;
+      }
+      if (section118 === "Nothing" && section119 === "Nothing") {
+        return 4 | 0;
+      }
+      throw new Error("Pattern match failure");
     };
   };
 }
 export function incomplete4(partialDict) {
   return (section150) => {
     return (section151) => {
-      return /* @__PURE__ */ ((partialDict$1) => {
-        if (section150.tag === "Just" && section151.tag === "Just") {
-          return 1 | 0;
-        }
-        if (section150.tag === "Just" && section151 === "Nothing") {
-          return 2 | 0;
-        }
-        if (section150 === "Nothing" && section151.tag === "Just") {
-          return 3 | 0;
-        }
-        throw new Error("Pattern match failure");
-      })(partialDict);
+      if (section150.tag === "Just" && section151.tag === "Just") {
+        return 1 | 0;
+      }
+      if (section150.tag === "Just" && section151 === "Nothing") {
+        return 2 | 0;
+      }
+      if (section150 === "Nothing" && section151.tag === "Just") {
+        return 3 | 0;
+      }
+      throw new Error("Pattern match failure");
     };
   };
 }

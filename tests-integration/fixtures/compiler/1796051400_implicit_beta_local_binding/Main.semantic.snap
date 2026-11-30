@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+once :: Prim.String
+once =
+  let
+    render :: forall a. Data.Show.Show a => a -> Prim.String
+    render = \{showDict} -> show {showDict}
+  in
+    render {showInt} 1
+
+twice :: Prim.String
+twice =
+  let
+    render :: forall a. Data.Show.Show a => a -> Prim.String
+    render = \{showDict} -> show {showDict}
+  in
+    append {semigroupString} (render {showInt} 1) (render {showBoolean} true)
+
+explicit :: Prim.Int
+explicit = (\value -> add {semiringInt} value 1) 2
