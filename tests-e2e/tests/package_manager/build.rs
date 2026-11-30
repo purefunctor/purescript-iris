@@ -251,6 +251,30 @@ broken = missing
 }
 
 #[test]
+fn reports_foreign_module_errors_without_publishing_output() {
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace.write("src/Other.purs", "module Other where\n\nvalue = 42\n");
+    workspace.write("src/Main.purs", "module Main where\n\nforeign import value :: Int\n");
+
+    let check = |case: &str| {
+        insta::allow_duplicates! {
+            for workers in ["1", "8"] {
+                workspace.set_env("RAYON_NUM_THREADS", workers);
+                let output = workspace.command(&["build", "--quiet"]);
+                insta::assert_snapshot!(case, workspace.report(&output));
+                assert!(!workspace.path().join("output").exists());
+            }
+        }
+    };
+    check("missing_foreign_module");
+    workspace.write("src/Main.js", "export const value = 1;\n");
+    workspace.write("src/Main.jsx", "export const value = 2;\n");
+    check("ambiguous_foreign_module");
+}
+
+#[test]
 fn reports_parse_errors_as_build_failures() {
     let workspace = TestWorkspace::empty();
     workspace.write(
@@ -638,6 +662,13 @@ value = 2
     assert!(workspace.module_metadata("Extra").is_some());
     let modified = fs::metadata(&metadata_path).unwrap().modified().unwrap();
     assert_eq!(modified, old, "a build that kept the metadata of Main rewrote it");
+
+    let source_map = workspace.read("output/Main/index.js.map");
+    workspace.write("output/Main/index.js.map", &" ".repeat(source_map.len()));
+    fs::remove_file(workspace.path().join("output/Extra/metadata.json")).unwrap();
+    assert_success(&workspace.command(&["build", "--quiet"]));
+    assert_eq!(workspace.read("output/Main/index.js.map"), source_map);
+    assert!(workspace.module_metadata("Extra").is_some());
 
     let previous = fs::read_to_string(&metadata_path).unwrap();
     let mut reader = File::open(&metadata_path).unwrap();

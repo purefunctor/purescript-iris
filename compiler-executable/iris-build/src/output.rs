@@ -31,6 +31,8 @@ pub enum OutputError {
         #[source]
         source: serde_json::Error,
     },
+    #[error("no unique foreign file for module {module}")]
+    UnavailableForeignModule { module: String },
 }
 
 #[derive(Serialize)]
@@ -53,6 +55,40 @@ pub(crate) struct GeneratedModule {
     pub(crate) source_map: javascript::SourceMap,
 }
 
+pub(crate) struct StagedOutput<'a> {
+    output: &'a BuildOutput,
+    _temporary: tempfile::TempDir,
+    directory: PathBuf,
+    written: parking_lot::Mutex<Vec<GeneratedModule>>,
+}
+
+impl StagedOutput<'_> {
+    pub(crate) fn write(&self, compilation: &ProjectCompilation, module: GeneratedModule) {
+        if self.output.write_module(compilation, &module, true, &self.directory).is_ok() {
+            self.written.lock().push(module);
+        }
+    }
+
+    pub(crate) fn take_written(&mut self) -> Vec<GeneratedModule> {
+        std::mem::take(self.written.get_mut())
+    }
+
+    pub(crate) fn publish(
+        self,
+        compilation: &ProjectCompilation,
+        modules: &[GeneratedModule],
+        staged: usize,
+    ) -> bool {
+        let missing = modules[staged..].par_iter();
+        self.output.write_root(&self.directory, modules, true).is_ok()
+            && missing
+                .map(|module| self.output.write_module(compilation, module, true, &self.directory))
+                .all(|result| result.is_ok())
+            && !self.output.directory.exists()
+            && fs::rename(&self.directory, &self.output.directory).is_ok()
+    }
+}
+
 impl BuildOutput {
     pub(crate) fn new(directory: PathBuf, iris: String) -> BuildOutput {
         BuildOutput { directory, iris }
@@ -62,21 +98,54 @@ impl BuildOutput {
         &self.directory
     }
 
+    pub(crate) fn stage(&self) -> Option<StagedOutput<'_>> {
+        if rayon::current_num_threads() == 1 {
+            return None;
+        }
+        let mut builder = tempfile::Builder::new();
+        builder.prefix(".iris-output-");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            builder.permissions(fs::Permissions::from_mode(0o700));
+        }
+        let temporary = builder.tempdir_in(self.directory.parent()?).ok()?;
+        let directory = temporary.path().join("output");
+        fs::create_dir(&directory).ok()?;
+        Some(StagedOutput {
+            output: self,
+            _temporary: temporary,
+            directory,
+            written: Default::default(),
+        })
+    }
+
     pub(crate) fn write(
         &self,
         compilation: &ProjectCompilation,
         modules: &[GeneratedModule],
     ) -> Result<(), OutputError> {
         let fresh = fs::create_dir(&self.directory).is_ok();
-        if modules.iter().any(|module| module.javascript.requires_runtime()) {
-            let runtime = self.directory.join(javascript::runtime_filename());
-            write_if_changed(&runtime, javascript::runtime_source().as_bytes(), fresh)?;
-        }
-        let package = self.directory.join(PACKAGE_FILENAME);
-        write_if_changed(&package, PACKAGE_SOURCE.as_bytes(), fresh)?;
-        let write_module = |module: &GeneratedModule| self.write_module(compilation, module, fresh);
+        self.write_root(&self.directory, modules, fresh)?;
+        let write_module = |module: &GeneratedModule| {
+            self.write_module(compilation, module, fresh, &self.directory)
+        };
         let module_writes = modules.par_iter().map(write_module).collect::<Vec<_>>();
         module_writes.into_iter().collect()
+    }
+
+    fn write_root(
+        &self,
+        directory: &Path,
+        modules: &[GeneratedModule],
+        fresh: bool,
+    ) -> Result<(), OutputError> {
+        if modules.iter().any(|module| module.javascript.requires_runtime()) {
+            let runtime = directory.join(javascript::runtime_filename());
+            write_if_changed(&runtime, javascript::runtime_source().as_bytes(), fresh)?;
+        }
+        let package = directory.join(PACKAGE_FILENAME);
+        write_if_changed(&package, PACKAGE_SOURCE.as_bytes(), fresh)
     }
 
     fn write_module(
@@ -84,12 +153,13 @@ impl BuildOutput {
         compilation: &ProjectCompilation,
         generated: &GeneratedModule,
         fresh: bool,
+        directory: &Path,
     ) -> Result<(), OutputError> {
         let GeneratedModule { javascript: module, source_map } = generated;
         let name = module.name();
         let files = module.files();
         let source = source_path(compilation, module.file_id());
-        let index = self.directory.join(module.filename());
+        let index = directory.join(module.filename());
         if fresh {
             let parent = index.parent().expect("invariant violated: an output file has no parent");
             fs::create_dir_all(parent)
@@ -101,7 +171,8 @@ impl BuildOutput {
         let owner = compilation
             .source_metadata(module.file_id())
             .expect("invariant violated: a generated module has no source owner");
-        let source_map_path = self.directory.join(javascript::source_map_module_filename(name));
+        let source_map_filename = javascript::source_map_module_filename(name);
+        let source_map_path = self.directory.join(&source_map_filename);
         let source_map = match owner {
             SourceOwner::Builtin => {
                 let builtin = MODULE_MAP.iter().find(|(builtin, _)| *builtin == name);
@@ -112,16 +183,17 @@ impl BuildOutput {
                 source_map.to_json(&source_map_source_url(&source_map_path, &source), None)
             }
         };
-        write_if_changed(&source_map_path, source_map.as_bytes(), fresh)?;
+        write_if_changed(&directory.join(source_map_filename), source_map.as_bytes(), fresh)?;
         if let Some(source) = files.stylex_theme_source() {
-            let path = self.directory.join(javascript::stylex_theme_module_filename(name));
+            let path = directory.join(javascript::stylex_theme_module_filename(name));
             write_if_changed(&path, source.as_bytes(), fresh)?;
         }
         if let Some(kind) = files.foreign_kind() {
-            let path = self.directory.join(javascript::foreign_module_filename(name, kind));
-            let foreign = compilation
-                .source_foreign_content(module.file_id())
-                .expect("invariant violated: generated module requires missing foreign content");
+            let path = directory.join(javascript::foreign_module_filename(name, kind));
+            let foreign =
+                compilation.source_foreign_content(module.file_id()).ok_or_else(|| {
+                    OutputError::UnavailableForeignModule { module: name.to_string() }
+                })?;
             write_if_changed(&path, foreign.as_bytes(), fresh)?;
         }
         let SourceOwner::Package(package) = owner else {
@@ -132,7 +204,11 @@ impl BuildOutput {
         let mut content = serde_json::to_vec_pretty(&metadata)
             .map_err(|source| OutputError::Serialize { path: PathBuf::clone(&path), source })?;
         content.push(b'\n');
-        write_changed_with(&path, &content, fresh, replace)
+        if directory == self.directory {
+            write_changed_with(&path, &content, fresh, replace)
+        } else {
+            write_if_changed(&path, &content, true)
+        }
     }
 
     fn module_metadata<'a>(

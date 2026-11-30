@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
@@ -38,7 +39,11 @@ impl ModuleTask {
         }
     }
 
-    fn execute(self, engine: &QueryEngine) -> Result<(), CompileError> {
+    fn execute(
+        self,
+        engine: &QueryEngine,
+        generated: &(dyn Fn(&QueryEngine, Arc<javascript::Module>) + Sync),
+    ) -> Result<(), CompileError> {
         match self {
             ModuleTask::CheckedCore => {
                 engine.checked_core()?;
@@ -58,7 +63,9 @@ impl ModuleTask {
             }
             ModuleTask::Generate(file_id) => {
                 engine.foreign_validation(file_id)?;
-                let _ = engine.javascript(file_id)?;
+                if let Ok(module) = engine.javascript(file_id)? {
+                    generated(engine, module);
+                }
             }
         }
         Ok(())
@@ -223,6 +230,7 @@ pub(crate) fn execute(
     plan: &BuildPlan,
     sources: &HashMap<PathBuf, FileId>,
     events: &dyn BuildEventSink,
+    generated: &(dyn Fn(&QueryEngine, Arc<javascript::Module>) + Sync),
 ) -> Result<(), CompileError> {
     let package_sources = plan.packages().map(|package| {
         let package_sources = package.source_paths.iter().map(|path| sources[path]);
@@ -239,7 +247,7 @@ pub(crate) fn execute(
         move |task: TaskId| {
             let task = tasks[task.index()];
             let started = Instant::now();
-            task.execute(&snapshot)?;
+            task.execute(&snapshot, generated)?;
             progress.record(task, started.elapsed());
             Ok(())
         }

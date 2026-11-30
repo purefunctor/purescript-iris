@@ -17,7 +17,7 @@ use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
 use super::events::{BuildEvent, BuildEventSink, BuildOutcome};
-use super::output::{BuildOutput, GeneratedModule, OutputError};
+use super::output::{BuildOutput, GeneratedModule, OutputError, StagedOutput};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
@@ -137,6 +137,26 @@ where
     Metadata: Clone,
     SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
 {
+    build_initial_with(config, None, |compilation, plan, sources, events| {
+        modules::execute(compilation.query_engine(), plan, sources, events, &|_, _| {})
+    })
+}
+
+fn build_initial_with<Version, Metadata, SourceMetadata>(
+    config: InitialBuildConfig<'_, Metadata, SourceMetadata>,
+    selected_paths: Option<Vec<PathBuf>>,
+    execute: impl FnOnce(
+        &CompilationState<Version, Metadata>,
+        &BuildPlan,
+        &HashMap<PathBuf, FileId>,
+        &dyn BuildEventSink,
+    ) -> Result<(), CompileError>,
+) -> Result<InitialBuild<Version, Metadata>, CompileError>
+where
+    Version: Clone + Ord,
+    Metadata: Clone,
+    SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
+{
     let InitialBuildConfig {
         root,
         source_globs,
@@ -147,7 +167,10 @@ where
         events,
     } = config;
     let started = Instant::now();
-    let selected_paths = walk::walk_filtered(root, source_globs, excluded)?.files;
+    let selected_paths = match selected_paths {
+        Some(paths) => paths,
+        None => walk::walk_filtered(root, source_globs, excluded)?.files,
+    };
     let selected_sources = selected_paths.into_par_iter().map(|path| {
         let identity = dunce::canonicalize(&path)?;
         Ok::<_, io::Error>(SelectedSource { path, identity })
@@ -195,8 +218,7 @@ where
     });
     let sources = sources.collect::<HashMap<_, _>>();
 
-    let engine = compilation.query_engine();
-    let execution = modules::execute(engine, &plan, &sources, events);
+    let execution = execute(&compilation, &plan, &sources, events);
 
     let duration = started.elapsed();
     events.send(BuildEvent::Finalizing { duration });
@@ -220,6 +242,8 @@ pub(crate) fn build_initial_packages(
     output: &Path,
     packages: &[DiscoveredPackage],
     events: &dyn BuildEventSink,
+    staged: Option<&StagedOutput<'_>>,
+    selected_paths: Option<Vec<PathBuf>>,
 ) -> Result<InitialBuild<(), SourceOwner>, CompileError> {
     let owners = packages
         .iter()
@@ -230,7 +254,7 @@ pub(crate) fn build_initial_packages(
         source_identities: Vec::clone(&package.files),
     });
     let excluded = [output.to_path_buf()];
-    build_initial(InitialBuildConfig {
+    let config = InitialBuildConfig {
         root,
         source_globs,
         excluded: &excluded,
@@ -242,6 +266,16 @@ pub(crate) fn build_initial_packages(
             SourceOwner::Package(SourcePackage::new(package))
         },
         events,
+    };
+    build_initial_with(config, selected_paths, |compilation, plan, sources, events| {
+        let generated = |engine: &building::QueryEngine, javascript: Arc<javascript::Module>| {
+            if let Some(staged) = staged
+                && let Ok(Ok(source_map)) = engine.source_map(javascript.file_id())
+            {
+                staged.write(compilation, GeneratedModule { javascript, source_map });
+            }
+        };
+        modules::execute(compilation.query_engine(), plan, sources, events, &generated)
     })
 }
 
@@ -249,10 +283,33 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
     let started = Instant::now();
     let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
         config;
-    let initial =
-        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+    let directory = output.directory();
+    let fresh =
+        fs::symlink_metadata(directory).is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
+    let selected_paths = directory
+        .to_str()
+        .filter(|path| fresh && !path.chars().any(walk::glob_syntax_character))
+        .map(|_| {
+            packages
+                .iter()
+                .flat_map(|package| package.files.iter().cloned())
+                .sorted_unstable()
+                .dedup()
+                .collect()
+        });
+    let staged = if fresh { output.stage() } else { None };
+    let initial = build_initial_packages(
+        &root,
+        &source_globs,
+        directory,
+        &packages,
+        events,
+        staged.as_ref(),
+        selected_paths,
+    )?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
-    let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
+    let finished =
+        Finish { started, root: &root, output: &output, staged, color, diagnostics, events };
     let built = finish_build(&compilation, &mut report, finished);
     if teardown == Teardown::Forget {
         compilation.forget();
@@ -264,6 +321,7 @@ struct Finish<'a> {
     started: Instant,
     root: &'a Path,
     output: &'a BuildOutput,
+    staged: Option<StagedOutput<'a>>,
     color: bool,
     diagnostics: bool,
     events: &'a dyn BuildEventSink,
@@ -274,7 +332,7 @@ fn finish_build(
     report: &mut InitialBuildReport,
     finish: Finish<'_>,
 ) -> Result<BTreeSet<String>, CompileError> {
-    let Finish { started, root, output, color, diagnostics, events } = finish;
+    let Finish { started, root, output, mut staged, color, diagnostics, events } = finish;
     if report.no_inputs {
         return Err(CompileError::NoInputs);
     }
@@ -285,8 +343,12 @@ fn finish_build(
     let compiled = if has_errors {
         None
     } else {
-        let modules = collect_modules(compilation, &report.sources)?;
-        output.write(compilation, &modules)?;
+        let written = staged.as_mut().map(StagedOutput::take_written).unwrap_or_default();
+        let count = written.len();
+        let modules = collect_modules(compilation, &report.sources, written)?;
+        if !staged.is_some_and(|staged| staged.publish(compilation, &modules, count)) {
+            output.write(compilation, &modules)?;
+        }
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
     let outcome = if has_errors { BuildOutcome::Diagnostics } else { BuildOutcome::Succeeded };
@@ -313,7 +375,7 @@ pub(crate) fn rebuild(
     if has_errors {
         return Ok(Compiled::Diagnostics);
     }
-    Ok(Compiled::Succeeded(collect_modules(compilation, &sources)?))
+    Ok(Compiled::Succeeded(collect_modules(compilation, &sources, Vec::new())?))
 }
 
 pub(crate) fn finish_initial(
@@ -336,7 +398,7 @@ pub(crate) fn finish_initial(
     if report.has_errors {
         return Ok(Compiled::Diagnostics);
     }
-    Ok(Compiled::Succeeded(collect_modules(compilation, &report.sources)?))
+    Ok(Compiled::Succeeded(collect_modules(compilation, &report.sources, Vec::new())?))
 }
 
 struct SourceUnitRead {
@@ -462,10 +524,14 @@ fn display_source_path(source_path: &str, root: &Path) -> String {
 fn collect_modules(
     compilation: &ProjectCompilation,
     sources: &[FileId],
+    mut modules: Vec<GeneratedModule>,
 ) -> Result<Vec<GeneratedModule>, CompileError> {
     let mut pending = sources.to_vec();
     let mut visited = HashSet::new();
-    let mut modules = Vec::new();
+    for module in &modules {
+        visited.insert(module.javascript.file_id());
+        pending.extend(module.javascript.dependencies());
+    }
     while !pending.is_empty() {
         let frontier = pending.drain(..).filter(|file_id| visited.insert(*file_id));
         let frontier = frontier.collect_vec();
