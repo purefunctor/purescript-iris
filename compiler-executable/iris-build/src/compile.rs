@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use std::{fs, io, iter, slice};
+use std::{fs, io, iter};
 
 use building::{
     DiskObservation, ForeignEvent, LifecycleEvent, QueryError, SourceEvent, SourceUnitKey,
@@ -483,10 +483,15 @@ where
     let engine = compilation.query_engine();
     let diagnostics = sources.par_iter().map_init(
         || engine.snapshot(),
-        |engine, file_id| iris_diagnostics::collect_diagnostics(engine, slice::from_ref(file_id)),
+        |engine, &file_id| {
+            let javascript = engine.javascript(file_id)?;
+            iris_diagnostics::collect_file_diagnostics(engine, file_id, javascript)
+        },
     );
-    let diagnostics = diagnostics.collect::<Vec<_>>();
-    let diagnostics = diagnostics.into_iter().flatten_ok().collect::<Result<Vec<_>, _>>()?;
+    let diagnostics = diagnostics.filter(|result| {
+        !result.as_ref().is_ok_and(|collection| collection.diagnostics().is_empty())
+    });
+    let diagnostics = diagnostics.collect::<Vec<_>>().into_iter().collect::<Result<Vec<_>, _>>()?;
     let has_errors = diagnostics
         .iter()
         .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
@@ -501,9 +506,6 @@ fn report_diagnostics(
     color: bool,
 ) {
     for collected in diagnostics {
-        if collected.diagnostics().is_empty() {
-            continue;
-        }
         let source_path = compilation
             .source_path(collected.file_id)
             .expect("invariant violated: input source has no lifecycle path");

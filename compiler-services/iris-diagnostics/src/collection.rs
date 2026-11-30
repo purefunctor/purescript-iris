@@ -118,8 +118,6 @@ where
 {
     let content = queries.content(file_id)?;
     let (parsed, parse_errors) = queries.parsed(file_id)?;
-    let root = parsed.syntax_node();
-    let stabilized = queries.stabilized(file_id)?;
     let indexed = queries.indexed(file_id)?;
     let resolved = queries.resolved(file_id)?;
     let lowered = queries.lowered(file_id)?;
@@ -128,6 +126,27 @@ where
     let checked = queries.checked(file_id)?;
     let foreign_validation = queries.foreign_validation(file_id)?;
 
+    let mut bracketing_errors = bracketed.errors().peekable();
+    if parse_errors.is_empty()
+        && indexed.errors.is_empty()
+        && resolved.errors.is_empty()
+        && lowered.errors.is_empty()
+        && grouped.cycle_errors.is_empty()
+        && checked.errors.is_empty()
+        && foreign_validation.errors.is_empty()
+        && javascript.as_ref().is_ok_and(|module| module.diagnostics().is_empty())
+        && bracketing_errors.peek().is_none()
+    {
+        return Ok(DiagnosticCollection {
+            file_id,
+            content,
+            diagnostics: Vec::new(),
+            foreign_start: 0,
+            backend_start: 0,
+        });
+    }
+    let root = parsed.syntax_node();
+    let stabilized = queries.stabilized(file_id)?;
     let context = DiagnosticsContext::new(
         queries,
         &content,
@@ -151,7 +170,7 @@ where
     for error in &grouped.cycle_errors {
         diagnostics.extend(error.to_diagnostics(&context)?);
     }
-    let bracketing_errors = bracketed.errors().sorted_by_key(|error| match error {
+    let bracketing_errors = bracketing_errors.sorted_by_key(|error| match error {
         OperatorChainError::Term(error) => error.operator.id.into_raw(),
         OperatorChainError::Type(error) => error.operator.id.into_raw(),
     });
