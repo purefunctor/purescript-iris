@@ -107,7 +107,11 @@ pub struct SubstituteName<'a> {
     recent: [Option<(TypeId, TypeId)>; 16],
 }
 
-impl SubstituteName<'_> {
+impl<'a> SubstituteName<'a> {
+    pub(crate) fn new(bindings: &'a NameToType) -> SubstituteName<'a> {
+        SubstituteName { bindings: &bindings.bindings, recent: [None; 16] }
+    }
+
     pub(super) fn none<Q: ExternalQueries>(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -149,7 +153,7 @@ impl SubstituteName<'_> {
         bindings: &NameToType,
         mut types: [TypeId; N],
     ) -> QueryResult<[TypeId; N]> {
-        let mut folder = SubstituteName { bindings: &bindings.bindings, recent: [None; 16] };
+        let mut folder = SubstituteName::new(bindings);
         for id in &mut types {
             *id = fold_type(state, context, *id, &mut folder)?;
         }

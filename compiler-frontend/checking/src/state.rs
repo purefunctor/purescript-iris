@@ -63,6 +63,8 @@ pub struct Unifications {
     entries: Vec<UnificationEntry>,
     unique: u32,
     frozen: bool,
+    solved: usize,
+    recent_solutions: [u32; 8],
 }
 
 impl Unifications {
@@ -91,7 +93,22 @@ impl Unifications {
             !frozen || matches!(state, UnificationState::Solved(_)),
             "invariant violated: unification solved while frozen"
         );
+        if state == UnificationState::Unsolved {
+            self.recent_solutions[self.solved % self.recent_solutions.len()] = index;
+            self.solved += 1;
+        }
         self.get_mut(index).state = UnificationState::Solved(solution);
+    }
+
+    pub(crate) fn solution_count(&self) -> usize {
+        self.solved
+    }
+
+    pub(crate) fn solved_since(&self, previous: usize) -> Option<impl Iterator<Item = u32> + '_> {
+        (self.solved - previous <= self.recent_solutions.len()).then(|| {
+            (previous..self.solved)
+                .map(|index| self.recent_solutions[index % self.recent_solutions.len()])
+        })
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &UnificationEntry> {
@@ -171,6 +188,7 @@ pub struct CheckState {
     pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
     pub(crate) known_types: FxHashSet<TypeId>,
     pub(crate) referenced_files: FxHashMap<TypeId, SmallVec<[FileId; 4]>>,
+    pub(crate) unary_dispatch: constraint::instances::UnaryDispatch,
     pub(crate) judgments: ArenaMap<tree::ExpressionId, ()>,
     pub(crate) instance_heads_complete: bool,
     pub(crate) constant_instances: FxHashMap<InstanceCandidateOrigin, EvidenceId>,
@@ -206,6 +224,7 @@ impl CheckState {
             instantiated_synonyms: Default::default(),
             known_types: Default::default(),
             referenced_files: Default::default(),
+            unary_dispatch: Default::default(),
             judgments: Default::default(),
             instance_heads_complete: false,
             constant_instances: Default::default(),

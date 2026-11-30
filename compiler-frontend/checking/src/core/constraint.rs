@@ -95,7 +95,9 @@ impl Work {
         Q: ExternalQueries,
     {
         while let Some(constraint) = self.unclassified.pop_front() {
-            if is_improving_constraint(state, context, constraint.key.wanted)? {
+            if (self.constraints.is_empty() && self.unclassified.is_empty())
+                || is_improving_constraint(state, context, constraint.key.wanted)?
+            {
                 return Ok(Some(constraint));
             }
 
@@ -274,6 +276,8 @@ where
     let mut skolem = Skolem::default();
     let mut residuals = Vec::new();
     let mut search = instances::InstanceChains::default();
+    let mut last_wake = state.unifications.solution_count();
+    let mut already_solved = false;
 
     'work: loop {
         let mut has_unification = false;
@@ -282,7 +286,25 @@ where
         }
 
         if has_unification {
-            wake_constraints(&mut work, &mut stuck, state);
+            if !stuck.is_empty() {
+                let changed = already_solved
+                    || state
+                        .unifications
+                        .solved_since(last_wake)
+                        .is_none_or(|mut changes| changes.any(|id| stuck.contains_key(&id)));
+                if changed {
+                    wake_constraints(&mut work, &mut stuck, state);
+                } else {
+                    debug_assert!(
+                        stuck
+                            .keys()
+                            .all(|&id| state.unifications.get(id).state
+                                == UnificationState::Unsolved)
+                    );
+                }
+            }
+            already_solved = false;
+            last_wake = state.unifications.solution_count();
             work.extend_constraints(mem::take(&mut skolem));
         }
 
@@ -414,6 +436,7 @@ where
             }
         } else {
             for id in blocked {
+                already_solved |= state.unifications.get(id).state != UnificationState::Unsolved;
                 let constraint = ConstraintInScope::clone(&constraint);
                 stuck.entry(id).or_default().push(constraint);
             }

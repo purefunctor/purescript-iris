@@ -14,6 +14,7 @@ use crate::core::fd::{
     Fd, Positions, compute_closure, get_all_determined, get_functional_dependencies,
     positions_cover_all,
 };
+use crate::core::fold::fold_type;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
@@ -459,6 +460,32 @@ where
         };
     }
     let determined = get_all_determined(functional_dependencies);
+    if let [dependency] = functional_dependencies
+        && !dependency.determined.is_empty()
+    {
+        let mut known = Positions::default();
+        let mut bindings = SmallVec::new();
+        let mut matched = true;
+        for (position, (&wanted, &given)) in pairs.clone().enumerate() {
+            if determined.contains(position) {
+                continue;
+            }
+            match types_match(state, context, patterns, wanted, given)? {
+                MatchType::Match { bindings: found } => {
+                    known.insert(position);
+                    bindings.extend(found);
+                }
+                MatchType::Apart => return Ok(MatchType::Apart),
+                MatchType::Stuck { .. } => {
+                    matched = false;
+                    break;
+                }
+            }
+        }
+        if matched && dependency.determiners.is_subset(&known) {
+            return verify_substitution(state, context, bindings);
+        }
+    }
     let mut arguments = Vec::new();
 
     for (index, (&wanted, &given)) in pairs.enumerate() {
@@ -751,15 +778,16 @@ where
                 unifications.push((actual_kind, expected_kind));
             }
 
+            let mut folder = SubstituteName::new(&substitution);
             for (&wanted, &declared) in iter::zip(&wanted.type_arguments, declared_arguments) {
-                let wanted = SubstituteName::many(state, context, &substitution, wanted)?;
-                let declared = SubstituteName::many(state, context, &substitution, declared)?;
+                let wanted = fold_type(state, context, wanted, &mut folder)?;
+                let declared = fold_type(state, context, declared, &mut folder)?;
                 unifications.push((wanted, declared));
             }
 
             let mut constraints = Vec::with_capacity(declared.constraints.len());
             for &constraint in &declared.constraints {
-                let constraint = SubstituteName::many(state, context, &substitution, constraint)?;
+                let constraint = fold_type(state, context, constraint, &mut folder)?;
                 if let Some(constraint) = canonical::canonicalise(state, context, constraint)? {
                     constraints.push(constraint);
                 }

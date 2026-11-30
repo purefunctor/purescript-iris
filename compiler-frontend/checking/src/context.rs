@@ -17,7 +17,7 @@ use smol_str::SmolStr;
 use stabilizing::StabilizedModule;
 use sugar::{Bracketed, Sectioned};
 
-use crate::core::constraint::instances::{InstanceCandidate, InstanceCandidateOrigin};
+use crate::core::constraint::instances::{CandidateIndex, InstanceCandidateOrigin};
 use crate::core::{
     CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId, Type,
     TypeFlags, TypeId,
@@ -47,7 +47,7 @@ where
 
     pub(crate) instance_positions: FxHashMap<InstanceCandidateOrigin, usize>,
     pub(crate) instance_candidates:
-        RefCell<FxHashMap<(FileId, FileId, TypeItemId), Vec<InstanceCandidate>>>,
+        RefCell<FxHashMap<(FileId, FileId, TypeItemId), CandidateIndex>>,
     checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
     checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
     pub(crate) type_references: RefCell<FxHashMap<(FileId, TypeItemId), TypeId>>,
