@@ -160,32 +160,6 @@ fn integer_binary_expression(
     integer_coercion_expression(tree, value)
 }
 
-pub(super) fn curried_call_expression(
-    tree: &mut Tree,
-    function: ExpressionId,
-    arguments: Vec<ExpressionId>,
-    synthetic: bool,
-) -> ExpressionId {
-    if arguments.is_empty() {
-        return if synthetic {
-            tree.pure_call(function, Vec::new())
-        } else {
-            tree.call(function, Vec::new())
-        };
-    }
-    let arguments = arguments.into_iter();
-    let mut arguments = arguments.peekable();
-    let mut expression = function;
-    while let Some(argument) = arguments.next() {
-        expression = if synthetic && arguments.peek().is_none() {
-            tree.pure_call(expression, vec![argument])
-        } else {
-            tree.call(expression, vec![argument])
-        };
-    }
-    expression
-}
-
 pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) -> ExpressionId {
     if arity == 0 {
         return tree.string(name);
@@ -201,7 +175,7 @@ pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) 
     }
     let mut expression = tree.object(properties);
     for argument in arguments.into_iter().rev() {
-        expression = tree.arrow(None, vec![argument], expression);
+        expression = tree.arrow(None, &[argument], expression);
     }
     expression
 }
@@ -213,7 +187,7 @@ pub(super) fn synthesized_evidence_expression(
     match evidence {
         SynthesizedEvidence::IsSymbol(symbol) => {
             let symbol = tree.string_utf16(symbol.as_utf16());
-            let reflect = tree.arrow(None, vec![SmolStr::new_static("$proxy")], symbol);
+            let reflect = tree.arrow(None, &[SmolStr::new_static("$proxy")], symbol);
             tree.object(vec![ObjectProperty::Field {
                 name: SmolStr::new_static("reflectSymbol"),
                 value: reflect,
@@ -233,7 +207,7 @@ pub(super) fn synthesized_evidence_expression(
                     tree.string(tag)
                 }
             };
-            let reflect = tree.arrow(None, vec![SmolStr::new_static("$proxy")], value);
+            let reflect = tree.arrow(None, &[SmolStr::new_static("$proxy")], value);
             tree.object(vec![ObjectProperty::Field {
                 name: SmolStr::new_static("reflectType"),
                 value: reflect,

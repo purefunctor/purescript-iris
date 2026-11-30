@@ -12,8 +12,7 @@ use crate::tree::{ArrayElement, ExpressionId, ObjectProperty, Tree};
 
 use super::expression::local_expression;
 use super::syntax::{
-    binary_expression, curried_call_expression, literal_expression,
-    synthesized_evidence_expression, unary_expression,
+    binary_expression, literal_expression, synthesized_evidence_expression, unary_expression,
 };
 use super::{FunctionContext, Generator};
 
@@ -133,27 +132,32 @@ impl Generator<'_> {
                 expression
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
-                let Some(function) = self.inline_expression(tree, *function, context)? else {
+                let Some(mut function) = self.inline_expression(tree, *function, context)? else {
                     return Ok(None);
                 };
                 if *synthetic {
-                    tree.clear_call_purity(&function);
+                    function.clear_call_purity();
                 }
-                let Some(arguments) = arguments
-                    .iter()
-                    .map(|argument| self.inline_expression(tree, *argument, context))
-                    .collect::<ModuleResult<Option<Vec<_>>>>()?
-                else {
-                    return Ok(None);
-                };
-                curried_call_expression(tree, function, arguments, *synthetic)
+                if arguments.is_empty() {
+                    tree.call_with_purity(function, [], *synthetic)
+                } else {
+                    for (index, argument) in arguments.iter().enumerate() {
+                        let Some(argument) = self.inline_expression(tree, *argument, context)?
+                        else {
+                            return Ok(None);
+                        };
+                        let pure = *synthetic && index + 1 == arguments.len();
+                        function = tree.call_with_purity(function, [argument], pure);
+                    }
+                    function
+                }
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let Some(function) = self.inline_expression(tree, *function, context)? else {
+                let Some(mut function) = self.inline_expression(tree, *function, context)? else {
                     return Ok(None);
                 };
                 if *synthetic {
-                    tree.clear_call_purity(&function);
+                    function.clear_call_purity();
                 }
                 let Some(arguments) = arguments
                     .iter()
@@ -300,17 +304,14 @@ impl Generator<'_> {
         let Some(mut body) = self.inline_expression(tree, body, context)? else {
             return Ok(None);
         };
-        if uncurried {
-            body = tree.arrow(source_name, arguments, body);
-        } else if arguments.is_empty() {
-            body = tree.arrow(source_name, Vec::new(), body);
-        } else {
-            let outermost = arguments.remove(0);
-            for (pattern, argument) in parameters[1..].iter().zip(arguments).rev() {
+        if !uncurried && let Some((first, remaining)) = arguments.split_first() {
+            for (pattern, argument) in parameters[1..].iter().zip(remaining).rev() {
                 let _origin = tree.enter_origin(self.module.storage[*pattern].origin);
-                body = tree.arrow(source_name, vec![argument], body);
+                body = tree.arrow(source_name, std::slice::from_ref(argument), body);
             }
-            body = tree.arrow(source_name, vec![outermost], body);
+            body = tree.arrow(source_name, std::slice::from_ref(first), body);
+        } else {
+            body = tree.arrow(source_name, &arguments, body);
         }
         Ok(Some(body))
     }

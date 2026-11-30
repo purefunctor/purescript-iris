@@ -23,7 +23,7 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let name = generator.global_name(declaration.global.id);
         let exported = file.declaration_is_inline_exported(generator, declaration);
         let expression = constructor_expression(tree, &declaration.global.item_name, arity);
-        writer.constant(tree, name, expression, exported);
+        writer.constant(name, expression, exported);
         rendered = true;
     }
     if rendered {
@@ -90,7 +90,7 @@ pub(super) fn render_foreign_declarations(renderer: &mut ModuleRenderer<'_, '_, 
         let object = tree.identifier(&foreign_import.namespace);
         let index = tree.string(declaration.global.item_name.as_str());
         let access = tree.index(object, index);
-        writer.constant(tree, name, access, exported);
+        writer.constant(name, access, exported);
         rendered = true;
     }
     if rendered {
@@ -116,8 +116,6 @@ pub(super) fn render_lazy_initializers(
         let name = tree.string(declaration.global.item_name.as_str());
         let runtime = tree.identifier(runtime);
         let binding = tree.member(runtime, "binding");
-        let binding = tree.expression(binding);
-        let name = tree.expression(name);
         let mut context = FunctionContext::new(&generator.reserved_module_names);
         writer.binding_call(BindingCallTarget::Constant(lazy_name), binding, name, |writer| {
             generator.render_expression(tree, writer, expression, Destination::Return, &mut context)
@@ -167,7 +165,7 @@ pub(super) fn render_value_declarations(
         if let Some(lazy_name) = generator.lazy_global_names.get(&declaration.global.id) {
             let lazy = tree.identifier(lazy_name);
             let value = tree.call(lazy, Vec::new());
-            writer.constant(tree, name, value, exported);
+            writer.constant(name, value, exported);
             rendered = true;
             previous_was_generated = generated;
             continue;
@@ -175,7 +173,7 @@ pub(super) fn render_value_declarations(
 
         let mut context = FunctionContext::new(&generator.reserved_module_names);
         if let Some(value) = generator.try_inline_expression(tree, expression, &mut context)? {
-            writer.constant(tree, name, value, exported);
+            writer.constant(name, value, exported);
         } else {
             let source_name = declaration_source_name(writer, declaration);
             writer.constant_iife(name, source_name, exported, |writer| {

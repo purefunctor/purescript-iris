@@ -342,6 +342,22 @@ impl SyntaxNode {
         Some(SyntaxToken { owner: Arc::clone(&self.owner), id })
     }
 
+    pub fn first_unannotated_token_start(&self) -> Option<TextSize> {
+        let end = self.owner.at(self.id).subtree_end;
+        let mut id = self.id + 1;
+        while id < end {
+            let element = self.owner.at(id);
+            if element.kind == SyntaxKind::Annotation {
+                id = element.subtree_end;
+            } else if element.category == ElementCategory::Token && !element.range.is_empty() {
+                return Some(element.range.start());
+            } else {
+                id += 1;
+            }
+        }
+        None
+    }
+
     pub fn next_sibling_or_token(&self) -> Option<SyntaxElement> {
         let id = self.owner.next_sibling(self.id)?;
         Some(element(&self.owner, id))

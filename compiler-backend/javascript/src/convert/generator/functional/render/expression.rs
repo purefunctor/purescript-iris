@@ -144,33 +144,33 @@ impl Generator<'_> {
         destination: Destination<'_>,
     ) {
         match destination {
-            Destination::Return => writer.return_expression(tree, value),
+            Destination::Return => writer.return_expression(value),
             Destination::TailEffectReturn => {
                 let complete = tree.boolean(false);
                 let result = tree.array(vec![complete, value]);
-                writer.return_expression(tree, result);
+                writer.return_expression(result);
             }
             Destination::Assign(name) => {
-                writer.assign(tree, name, value);
+                writer.assign(name, value);
             }
             Destination::AssignAndBreak { name, label } => {
-                writer.assign(tree, name, value);
+                writer.assign(name, value);
                 writer.break_label(label);
             }
             Destination::Discard => {
                 if !tree.expression_is_atomic(&value) {
-                    writer.expression_statement(tree, value);
+                    writer.expression_statement(value);
                 }
             }
             Destination::DiscardAndBreak { label } => {
                 if !tree.expression_is_atomic(&value) {
-                    writer.expression_statement(tree, value);
+                    writer.expression_statement(value);
                 }
                 writer.break_label(label);
             }
             Destination::Continue => {
                 if !tree.expression_is_atomic(&value) {
-                    writer.expression_statement(tree, value);
+                    writer.expression_statement(value);
                 }
                 writer.continue_loop();
             }
@@ -314,7 +314,7 @@ impl Generator<'_> {
             ExpressionKind::Application { function, arguments, synthetic } => {
                 let mut function = self.rendered_expression(tree, writer, *function, context)?;
                 if *synthetic {
-                    tree.clear_call_purity(&function.value);
+                    function.value.clear_call_purity();
                 }
                 if arguments.is_empty() {
                     let value = if *synthetic {
@@ -341,12 +341,8 @@ impl Generator<'_> {
                         }
                         self.render_non_inline_expression(tree, writer, *argument, context)?
                     };
-                    let outermost = index + 1 == arguments.len();
-                    let value = if *synthetic && outermost {
-                        tree.pure_call(function.value, vec![argument.value])
-                    } else {
-                        tree.call(function.value, vec![argument.value])
-                    };
+                    let pure = *synthetic && index + 1 == arguments.len();
+                    let value = tree.call_with_purity(function.value, [argument.value], pure);
                     function = RenderedExpression { value, pending_evaluation: true };
                 }
                 Ok(function)
@@ -354,7 +350,7 @@ impl Generator<'_> {
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
                 let mut function = self.rendered_expression(tree, writer, *function, context)?;
                 if *synthetic {
-                    tree.clear_call_purity(&function.value);
+                    function.value.clear_call_purity();
                 }
                 let mut values = Vec::with_capacity(arguments.len());
                 for argument in arguments.iter() {
@@ -418,7 +414,7 @@ impl Generator<'_> {
                 let mut renderer = self.renderer(tree, writer, context);
                 render_let(&mut renderer, false, bindings)?;
                 let value = self.expression_value(tree, writer, *body, context)?;
-                writer.constant(tree, &name, value, false);
+                writer.constant(&name, value, false);
                 let value = tree.identifier(name);
                 Ok(RenderedExpression { value, pending_evaluation: false })
             }
@@ -526,7 +522,7 @@ impl Generator<'_> {
         let short_circuit =
             |tree: &mut Tree<'t>, writer: &mut Writer<'t>, _: &mut FunctionContext| {
                 let value = tree.boolean(operator == FunctionalBinaryOperator::BooleanOr);
-                writer.assign(tree, &name, value);
+                writer.assign(&name, value);
                 Ok(())
             };
         if operator == FunctionalBinaryOperator::BooleanAnd {
@@ -695,7 +691,7 @@ impl Generator<'_> {
         let name = context.allocate(preferred);
         let identifier = tree.identifier(&name);
         let value = std::mem::replace(&mut expression.value, identifier);
-        writer.constant(tree, &name, value, false);
+        writer.constant(&name, value, false);
         expression.pending_evaluation = false;
     }
 
@@ -721,7 +717,7 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ExpressionId {
         let name = context.allocate(preferred);
-        writer.constant(tree, &name, value, false);
+        writer.constant(&name, value, false);
         tree.identifier(name)
     }
 
@@ -868,7 +864,7 @@ fn render_let(
                 writer.constant_arrow(
                     &group.dispatcher_name,
                     None,
-                    dispatcher_parameters,
+                    &dispatcher_parameters,
                     |writer| generator.render_tail_call_dispatcher(tree, writer, group, context),
                 )?;
                 context.tail_calls = outer_tail_calls;
@@ -985,7 +981,7 @@ fn render_let(
             }
             _ => {
                 let value = generator.expression_value(tree, writer, value, context)?;
-                writer.constant(tree, &name, value, false);
+                writer.constant(&name, value, false);
                 context.bind_direct(&binding.parameter, name);
             }
         }
@@ -1018,8 +1014,6 @@ fn render_lazy_let(
         let runtime = tree.identifier(runtime);
         let binding_function = tree.member(runtime, "binding");
         let source_name = tree.string(binding.parameter.name.as_str());
-        let binding_function = tree.expression(binding_function);
-        let source_name = tree.expression(source_name);
         writer.binding_call(
             BindingCallTarget::Assignment(accessor),
             binding_function,
@@ -1039,7 +1033,7 @@ fn render_lazy_let(
         let _origin = tree.enter_origin(generator.binding_origin(binding));
         let accessor_expression = tree.identifier(accessor);
         let value = tree.call(accessor_expression, Vec::new());
-        writer.constant(tree, name, value, false);
+        writer.constant(name, value, false);
         context.bind_direct(&binding.parameter, name.clone());
     }
     Ok(())

@@ -103,7 +103,7 @@ impl Generator<'_> {
             let condition = combine_conditions(tree, std::mem::take(&mut plan.conditions));
             if let Some(condition) = condition {
                 writer.if_block(tree, condition, |tree, writer| {
-                    self.render_pattern_bindings(tree, writer, plan.bindings);
+                    self.render_pattern_bindings(writer, plan.bindings);
                     self.render_case_alternative_expression(
                         tree,
                         writer,
@@ -117,7 +117,7 @@ impl Generator<'_> {
                 ExpressionKind::Guarded { .. }
             ) {
                 writer.block(|writer| {
-                    self.render_pattern_bindings(tree, writer, plan.bindings);
+                    self.render_pattern_bindings(writer, plan.bindings);
                     self.render_case_alternative_expression(
                         tree,
                         writer,
@@ -127,7 +127,7 @@ impl Generator<'_> {
                     )
                 })?;
             } else {
-                self.render_pattern_bindings(tree, writer, plan.bindings);
+                self.render_pattern_bindings(writer, plan.bindings);
                 self.render_expression(tree, writer, alternative.expression, destination, context)?;
                 return Ok(());
             }
@@ -261,7 +261,7 @@ impl Generator<'_> {
                 let condition = combine_conditions(tree, std::mem::take(&mut plan.conditions));
                 if let Some(condition) = condition {
                     writer.if_block(tree, condition, |tree, writer| {
-                        self.render_pattern_bindings(tree, writer, plan.bindings);
+                        self.render_pattern_bindings(writer, plan.bindings);
                         self.render_guards(
                             tree,
                             writer,
@@ -275,7 +275,7 @@ impl Generator<'_> {
                         )
                     })
                 } else {
-                    self.render_pattern_bindings(tree, writer, plan.bindings);
+                    self.render_pattern_bindings(writer, plan.bindings);
                     self.render_guards(
                         tree,
                         writer,

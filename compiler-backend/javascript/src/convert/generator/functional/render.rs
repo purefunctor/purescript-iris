@@ -37,6 +37,7 @@ use self::tail_call::{TailCallContext, TailCallGroup, TailCallProfile};
 
 pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
+    ordered_values: Vec<(&'m Declaration, bool)>,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
