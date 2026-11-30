@@ -109,7 +109,7 @@ fn glob_literal_base(pattern: &str) -> PathBuf {
     base
 }
 
-fn glob_syntax_character(character: char) -> bool {
+pub(crate) fn glob_syntax_character(character: char) -> bool {
     matches!(character, '*' | '?' | '[' | '{')
         || (character == '\\' && !std::path::is_separator('\\'))
 }

@@ -47,8 +47,10 @@ pub(super) fn prepare_packages(
         && regular_directory(&cache)
         && fs::symlink_metadata(&receipt).is_ok_and(|info| info.is_file() && info.len() == 32)
         && fs::read(&receipt).is_ok_and(|stored| stored == before.digest)
-        && before.lock.matches_installation(&cache.join("p"))
-        && let Ok(discovered) = discover_packages(workspace)
+        && let (true, Ok(discovered)) = rayon::join(
+            || before.lock.matches_installation(&cache.join("p")),
+            || discover_packages(workspace),
+        )
     {
         return Ok(discovered);
     }
@@ -181,9 +183,10 @@ fn verify_archive(archive: &Path, integrity: &str, package: &Path) -> Option<()>
         }
         files.insert(entry.path().strip_prefix(parent).ok()?.to_path_buf());
     }
-    let mut contents = Vec::new();
-    let mut buffer = [0; 8192];
-    let mut archive = tar::Archive::new(BufReader::new(GzDecoder::new(bytes.as_slice())));
+    let mut contents = [0; 8192];
+    let mut expected = [0; 8192];
+    let decoder = GzDecoder::new(bytes.as_slice());
+    let mut archive = tar::Archive::new(BufReader::with_capacity(65536, decoder));
     for entry in archive.entries().ok()? {
         let mut entry = entry.ok()?;
         let path = parent.join(files.take(entry.path().ok()?.as_ref())?);
@@ -195,17 +198,19 @@ fn verify_archive(archive: &Path, integrity: &str, package: &Path) -> Option<()>
         if !kind.is_file() || !installed.is_file() || entry.size() != installed.len() {
             return None;
         }
-        contents.clear();
-        fs::File::open(path).ok()?.read_to_end(&mut contents).ok()?;
-        if contents.len() as u64 != entry.size() {
-            return None;
-        }
-        for chunk in contents.chunks(buffer.len()) {
-            let buffer = &mut buffer[..chunk.len()];
-            entry.read_exact(buffer).ok()?;
-            if buffer != chunk {
+        let mut installed = fs::File::open(path).ok()?;
+        let mut remaining = entry.size();
+        while remaining != 0 {
+            let count = remaining.min(contents.len() as u64) as usize;
+            installed.read_exact(&mut contents[..count]).ok()?;
+            entry.read_exact(&mut expected[..count]).ok()?;
+            if contents[..count] != expected[..count] {
                 return None;
             }
+            remaining -= count as u64;
+        }
+        if installed.read(&mut contents[..1]).ok()? != 0 {
+            return None;
         }
     }
     files.is_empty().then_some(())
