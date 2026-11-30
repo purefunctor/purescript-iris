@@ -672,21 +672,16 @@ impl QueryEngine {
     {
         let entries = table(&self.global.derived).entries(&key);
         let mut guard = entries.write();
-        if let Some(state) = guard.remove(&key) {
-            if let DerivedState::InProgress { id, waiters } = state {
-                let waiters = waiters.into_inner();
-                self.remove_waiter_edges(id, &waiters);
-                waiters.into_iter().for_each(|waiter| {
-                    let computed = V::clone(&computed);
-                    waiter.promise.fulfill(computed);
-                });
-            } else {
-                unreachable!("invariant violated: expected InProgress");
-            }
+        let state = guard.get_mut(&key).expect("invariant violated: missing claimed query");
+        let DerivedState::InProgress { id, waiters } = state else {
+            unreachable!("invariant violated: expected InProgress");
+        };
+        let waiters = std::mem::take(waiters.get_mut());
+        self.remove_waiter_edges(*id, &waiters);
+        for waiter in waiters {
+            waiter.promise.fulfill(V::clone(&computed));
         }
-
-        let state = DerivedState::Computed { computed, trace, dependencies };
-        guard.insert(key, state);
+        *state = DerivedState::Computed { computed, trace, dependencies };
     }
 
     fn remove_waiter_edges<T>(&self, to_id: SnapshotId, waiters: &[Waiter<T>]) {

@@ -153,8 +153,20 @@ where
         Ok::<_, io::Error>(SelectedSource { path, identity })
     });
     let selected_sources = selected_sources.collect::<Result<Vec<_>, _>>()?;
+    let selected_identities = selected_sources
+        .iter()
+        .map(|selected| (selected.path.as_os_str(), &selected.identity))
+        .collect::<HashMap<_, _>>();
     let package_inputs = packages.into_par_iter().map(|package| {
-        let source_identities = package.source_identities.into_par_iter().map(dunce::canonicalize);
+        let source_identities = package.source_identities.into_par_iter().map(|path| {
+            match selected_identities.get(path.as_os_str()) {
+                Some(&identity) => {
+                    debug_assert_eq!(&dunce::canonicalize(&path)?, identity);
+                    Ok(PathBuf::clone(identity))
+                }
+                None => dunce::canonicalize(path),
+            }
+        });
         let source_identities = source_identities.collect::<Result<Vec<_>, _>>()?;
         Ok::<_, io::Error>(PackageInput { source_identities, ..package })
     });

@@ -30,14 +30,24 @@ pub fn walk_filtered(
 ) -> Result<Walk, Error> {
     let mut files = Vec::new();
 
-    let mut roots: BTreeMap<PathBuf, GlobSetBuilder> = BTreeMap::default();
+    let mut roots = BTreeMap::new();
 
     for path in includes {
         if let Some(glob) = absolute_glob(root, path.as_ref()) {
-            roots
-                .entry(glob_literal_base(glob.glob()))
-                .or_insert_with(GlobSetBuilder::new)
-                .add(glob);
+            let pattern = Path::new(glob.glob());
+            let base = glob_literal_base(glob.glob());
+            let suffix = pattern.strip_prefix(&base).expect("literal glob base is a prefix");
+            let suffix = suffix.to_str().expect("glob is UTF-8");
+            let relative = base.parent().is_some();
+            let (include_root, patterns) =
+                roots.entry(base).or_insert_with(|| (false, GlobSetBuilder::new()));
+            if !relative {
+                patterns.add(glob);
+            } else if suffix.is_empty() {
+                *include_root = true;
+            } else {
+                patterns.add(Glob::new(suffix)?);
+            }
         } else {
             files.push(dunce::simplified(root).join(path));
         }
@@ -45,7 +55,7 @@ pub fn walk_filtered(
 
     let excludes = build_excludes(root, excludes)?;
     files.retain(|path| !excludes.is_match(path));
-    let files_from_glob = roots.par_iter().map(|(root, root_globs)| {
+    let files_from_glob = roots.par_iter().map(|(root, (include_root, root_globs))| {
         let mut files = Vec::new();
         if !root.exists() {
             return Ok(files);
@@ -57,9 +67,17 @@ pub fn walk_filtered(
             .into_iter()
             .filter_entry(|entry| !excludes.is_match(entry.path()));
         for entry in entries {
-            let path = entry?.into_path();
-            if root_globs.is_match(&path) {
-                files.push(path);
+            let entry = entry?;
+            let matches = if root.parent().is_none() {
+                root_globs.is_match(entry.path())
+            } else if entry.depth() == 0 {
+                *include_root
+            } else {
+                let suffix = entry.path().strip_prefix(root).expect("walk stays within its root");
+                root_globs.is_match(suffix)
+            };
+            if matches {
+                files.push(entry.into_path());
             }
         }
         Ok(files)
@@ -187,6 +205,23 @@ mod tests {
             vec!["package/src/Main.purs", "package/src/nested/Test.purs"]
         );
         assert_eq!(walk.roots, BTreeSet::from([root.join("package"), root.join("package/src")]));
+    }
+
+    #[test]
+    fn recursive_source_globs_match_only_below_the_literal_base() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        touch(&root.join("base.purs/.purs"));
+        touch(&root.join("base.purs/nested/Main.purs"));
+        touch(&root.join("base.purs/Main.txt"));
+
+        let walk =
+            walk_filtered(root, ["base.purs/**/*.purs"], std::iter::empty::<&Path>()).unwrap();
+
+        assert_eq!(
+            relative_files(root, walk.files),
+            ["base.purs/.purs", "base.purs/nested/Main.purs"]
+        );
     }
 
     #[test]
