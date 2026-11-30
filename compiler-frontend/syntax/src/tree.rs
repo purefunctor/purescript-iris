@@ -131,6 +131,12 @@ impl TreeOwner {
         id..self.at(id).subtree_end
     }
 
+    #[inline]
+    fn leading_annotation(&self, id: u32) -> Option<TextRange> {
+        let child = self.at(self.first_child(id)?);
+        (child.kind == SyntaxKind::Annotation).then_some(child.range)
+    }
+
     fn first_unannotated_token_start(&self, node: u32) -> Option<TextSize> {
         let root = self.at(node);
         if matches!(root.category, ElementCategory::Single(_)) {
@@ -682,6 +688,15 @@ impl SelectedNodes {
             Some(SyntaxNode { owner: root.owner(), id })
         } else {
             SyntaxNodePtr::from_element(id, self.owner.at(id)).try_to_node(root)
+        }
+    }
+
+    #[inline]
+    pub fn leading_annotation(&self, index: usize, root: &SyntaxNode) -> Option<TextRange> {
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            self.owner.leading_annotation(*self.indices.get(index)?)
+        } else {
+            self.node(index, root)?.split_leading_annotation().0
         }
     }
 

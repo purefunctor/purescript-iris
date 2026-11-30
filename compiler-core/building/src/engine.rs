@@ -1557,9 +1557,12 @@ impl QueryEngine {
             |derived| &derived.documented,
             |this| {
                 let content = this.content(id)?;
+                let indexed = this.indexed(id)?;
+                if let Some(documented) = documenting::unannotated_module(&content, &indexed) {
+                    return Ok(documented);
+                }
                 let (parsed, _) = this.parsed(id)?;
                 let stabilized = this.stabilized(id)?;
-                let indexed = this.indexed(id)?;
                 Ok(documenting::document_module(&content, &parsed, &stabilized, &indexed))
             },
         )

@@ -823,9 +823,10 @@ dependencies = [
  "criterion",
  "indexing",
  "insta",
+ "la-arena",
  "lexing",
+ "memchr",
  "parsing",
- "rustc-hash",
  "stabilizing",
  "syntax",
 ]

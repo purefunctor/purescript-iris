@@ -199,19 +199,23 @@ pub struct IndexedItems {
 }
 
 impl IndexedItems {
-    pub fn iter_terms(&self) -> impl Iterator<Item = (TermItemId, &IndexedTermItem)> {
+    pub fn iter_terms(&self) -> impl ExactSizeIterator<Item = (TermItemId, &IndexedTermItem)> {
         self.terms.iter()
     }
 
-    pub fn iter_types(&self) -> impl Iterator<Item = (TypeItemId, &IndexedTypeItem)> {
+    pub fn iter_types(&self) -> impl ExactSizeIterator<Item = (TypeItemId, &IndexedTypeItem)> {
         self.types.iter()
     }
 
-    pub fn iter_instances(&self) -> impl Iterator<Item = (InstanceItemId, &IndexedInstanceItem)> {
+    pub fn iter_instances(
+        &self,
+    ) -> impl ExactSizeIterator<Item = (InstanceItemId, &IndexedInstanceItem)> {
         self.instances.iter()
     }
 
-    pub fn iter_derives(&self) -> impl Iterator<Item = (DeriveItemId, &IndexedDeriveItem)> {
+    pub fn iter_derives(
+        &self,
+    ) -> impl ExactSizeIterator<Item = (DeriveItemId, &IndexedDeriveItem)> {
         self.derives.iter()
     }
 

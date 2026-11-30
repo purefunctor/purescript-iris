@@ -2,7 +2,7 @@ use std::any;
 use std::num::NonZeroU32;
 
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, TextSize, cst};
+use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, TextRange, TextSize, cst};
 
 use crate::{AstId, SyntaxId};
 
@@ -100,6 +100,18 @@ impl StabilizedModule {
             return selected.node(index, root);
         }
         self.additional.get(index - self.selected_len())?.try_to_node(root)
+    }
+
+    #[inline]
+    pub fn leading_annotation(&self, id: SyntaxId, root: &SyntaxNode) -> Option<TextRange> {
+        let index = id.0.get() as usize - 1;
+        if let Some(selected) = &self.selected
+            && index < selected.len()
+        {
+            selected.leading_annotation(index, root)
+        } else {
+            self.syntax_node(id, root)?.split_leading_annotation().0
+        }
     }
 
     #[inline]

@@ -25,8 +25,8 @@ impl<'a> Annotations<'a> {
         stabilized: &StabilizedModule,
         id: AstId<N>,
     ) -> Option<String> {
-        let node = stabilized.syntax_node(id, self.root)?;
-        first_child_documentation(self.source, &node)
+        let annotation = stabilized.leading_annotation(id.into(), self.root)?;
+        extract_annotation(&self.source[annotation])
     }
 
     fn item_documentation<N: AstNode>(
@@ -174,9 +174,9 @@ fn annotation_documentation(source: &str, node: &SyntaxNode) -> Option<String> {
 
 fn documentation_line_content(line: &str) -> Option<&str> {
     let line = line.trim_start();
-    let line = line.strip_prefix("--")?;
-    let line = line.trim_start_matches(' ');
-    let line = line.strip_prefix('|')?;
+    let line = line
+        .strip_prefix("-- |")
+        .or_else(|| line.strip_prefix("--")?.trim_start_matches(' ').strip_prefix('|'))?;
     let line = line.strip_prefix(' ').unwrap_or(line);
     let line = line.trim_end();
     Some(line)
@@ -186,14 +186,23 @@ fn extract_annotation(text: &str) -> Option<String> {
     if !text.as_bytes().contains(&b'|') {
         return None;
     }
-    let mut lines = text.lines().filter_map(documentation_line_content);
-    let mut annotation = lines.next()?.to_owned();
-    lines.for_each(|line| {
-        annotation.push('\n');
-        annotation.push_str(line);
-    });
-
-    Some(annotation)
+    let text = text.trim();
+    let mut start = 0;
+    let mut annotation: Option<String> = None;
+    for end in memchr::memchr_iter(b'\n', text.as_bytes()).chain(std::iter::once(text.len())) {
+        if let Some(line) = documentation_line_content(&text[start..end]) {
+            let output: &mut String = match &mut annotation {
+                Some(output) => {
+                    output.push('\n');
+                    output
+                }
+                None => annotation.insert(String::with_capacity(text.len())),
+            };
+            output.push_str(line);
+        }
+        start = end + 1;
+    }
+    annotation
 }
 
 #[cfg(test)]
