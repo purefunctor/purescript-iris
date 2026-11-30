@@ -50,6 +50,7 @@ where
         RefCell<FxHashMap<(FileId, FileId, TypeItemId), Vec<InstanceCandidate>>>,
     checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
     checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
+    pub(crate) type_references: RefCell<FxHashMap<(FileId, TypeItemId), TypeId>>,
 }
 
 impl<'q, Q> Deref for CheckContext<'q, Q>
@@ -105,6 +106,7 @@ where
             dependency_instance_candidates: RefCell::default(),
             checked_dependencies: RefCell::default(),
             checked_synonyms: RefCell::default(),
+            type_references: RefCell::default(),
         })
     }
 

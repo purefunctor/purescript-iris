@@ -834,6 +834,24 @@ pub fn intern_type_reference<Q>(
 where
     Q: ExternalQueries,
 {
+    let key = (file_id, item_id);
+    if let Some(&id) = context.type_references.borrow().get(&key) {
+        debug_assert_eq!(id, intern_declared_reference(context, file_id, item_id)?);
+        return Ok(id);
+    }
+    let id = intern_declared_reference(context, file_id, item_id)?;
+    context.type_references.borrow_mut().insert(key, id);
+    Ok(id)
+}
+
+fn intern_declared_reference<Q>(
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    item_id: TypeItemId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
     let is_synonym = |lowered: &lowering::LoweredModule| {
         matches!(lowered.tree.get_type_item_kind(item_id), Some(TypeItemKind::Synonym { .. }))
     };

@@ -1,89 +1,36 @@
 //! Implements normalisation algorithms for the core representation.
 
 use building_types::QueryResult;
-use itertools::Itertools;
 use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ApplicationArgument, Type, TypeId, toolkit};
+use crate::core::{ApplicationArgument, RowTypeId, Type, TypeId, toolkit};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, safe_loop};
 
-struct ReductionContext<'a, 'q, Q>
+#[inline(never)]
+fn flatten_concrete_tail<Q>(context: &CheckContext<Q>, mut row_id: RowTypeId) -> Option<TypeId>
 where
     Q: ExternalQueries,
 {
-    state: &'a mut CheckState,
-    context: &'a CheckContext<'q, Q>,
-    pruned: u32,
-    last_solution: Option<TypeId>,
-}
-
-impl<'a, 'q, Q> ReductionContext<'a, 'q, Q>
-where
-    Q: ExternalQueries,
-{
-    fn new(state: &'a mut CheckState, context: &'a CheckContext<'q, Q>) -> Self {
-        ReductionContext { state, context, pruned: 0, last_solution: None }
-    }
-
-    fn reduce_once(&mut self, id: TypeId) -> Option<TypeId> {
-        let t = self.context.lookup_type(id);
-
-        if let Some(next) = self.rule_prune_unifications(t) {
-            return Some(next);
+    let mut fields = Vec::new();
+    let mut flattened = false;
+    safe_loop! {
+        let row = context.lookup_row_type(row_id);
+        if let Some(tail) = row.tail
+            && let Type::Row(inner) = *context.lookup_type(tail)
+            && inner != row_id
+        {
+            fields.extend_from_slice(&row.fields);
+            row_id = inner;
+            flattened = true;
+        } else {
+            return flattened.then(|| {
+                fields.extend_from_slice(&row.fields);
+                context.intern_row(fields, row.tail)
+            });
         }
-        if let Some(next) = self.rule_simplify_rows(t) {
-            return Some(next);
-        }
-
-        None
-    }
-
-    fn rule_prune_unifications(&mut self, t: &Type) -> Option<TypeId> {
-        let Type::Unification(unification_id) = *t else {
-            return None;
-        };
-
-        let UnificationState::Solved(solution_id) =
-            self.state.unifications.get(unification_id).state
-        else {
-            return None;
-        };
-
-        self.pruned += 1;
-        self.last_solution = Some(solution_id);
-        Some(solution_id)
-    }
-
-    fn rule_simplify_rows(&self, t: &Type) -> Option<TypeId> {
-        let Type::Row(row_id) = *t else {
-            return None;
-        };
-
-        let row = self.context.lookup_row_type(row_id);
-
-        let tail_id = row.tail?;
-        let tail_t = self.context.lookup_type(tail_id);
-
-        let Type::Row(inner_row_id) = *tail_t else {
-            return None;
-        };
-
-        if inner_row_id == row_id {
-            return None;
-        }
-
-        let inner = self.context.lookup_row_type(inner_row_id);
-
-        let merged_fields = {
-            let left = row.fields.iter().cloned();
-            let right = inner.fields.iter().cloned();
-            left.merge_by(right, |left, right| left.label <= right.label)
-        };
-
-        Some(self.context.intern_row(merged_fields, inner.tail))
     }
 }
 
@@ -101,10 +48,34 @@ pub fn normalise<Q>(state: &mut CheckState, context: &CheckContext<Q>, id: TypeI
 where
     Q: ExternalQueries,
 {
-    if !context.lookup_type_flags(id).may_normalise() {
-        return id;
+    match *context.lookup_type(id) {
+        Type::Unification(index) => normalise_variable(state, context, id, index),
+        Type::Row(_) if context.lookup_type_flags(id).may_normalise() => {
+            normalise_head(state, context, id)
+        }
+        _ => id,
     }
-    normalise_head(state, context, id)
+}
+
+#[inline]
+fn normalise_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    index: u32,
+) -> TypeId
+where
+    Q: ExternalQueries,
+{
+    let UnificationState::Solved(solution) = state.unifications.get(index).state else { return id };
+    if !context.lookup_type_flags(solution).may_normalise() {
+        return solution;
+    }
+    let normalised = normalise_head(state, context, solution);
+    if normalised != solution {
+        state.unifications.solve(index, normalised);
+    }
+    normalised
 }
 
 // Most types cannot normalise, so keeping the reduction loop out of line lets
@@ -113,27 +84,34 @@ where
 pub(crate) fn normalise_head<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> TypeId
 where
     Q: ExternalQueries,
 {
-    let original_id = id;
-    let mut reduction = ReductionContext::new(state, context);
-
-    let id = safe_loop! {
-        if let Some(reduced_id) = reduction.reduce_once(id) {
-            id = reduced_id;
-        } else {
-            break id;
+    let mut current = id;
+    let mut first_solution = None;
+    safe_loop! {
+        match *context.lookup_type(current) {
+            Type::Unification(index) => match state.unifications.get(index).state {
+                UnificationState::Solved(solution) => {
+                    first_solution.get_or_insert(solution);
+                    current = solution;
+                }
+                UnificationState::Unsolved => break,
+            },
+            Type::Row(row) => match flatten_concrete_tail(context, row) {
+                Some(flattened) => current = flattened,
+                None => break,
+            },
+            _ => break,
         }
-    };
-
-    if reduction.pruned > 1 || reduction.last_solution.is_some_and(|solution| solution != id) {
-        compress_unifications(state, context, original_id, id);
     }
 
-    id
+    if first_solution.is_some_and(|solution| solution != current) {
+        compress_unifications(state, context, id, current);
+    }
+    current
 }
 
 fn compress_unifications<Q>(
@@ -188,92 +166,49 @@ fn expand_core<Q>(
 where
     Q: ExternalQueries,
 {
-    // Keeping the reduction head normalised avoids repeating the same
-    // unification pruning while discovering synonym application spines.
-    id = normalise(state, context, id);
-
     safe_loop! {
-        let expanded = match context.lookup_type(id) {
-            Type::ConstraintOrigin(constraint, _) => {
-                id = normalise(state, context, *constraint);
-                continue;
-            }
-            Type::Synonym(..) => expand_synonym(state, context, id)?,
-            Type::Application(..) | Type::KindApplication(..)
-                if context.lookup_type_flags(id).may_expand() =>
-            {
+        let expanded = match *context.lookup_type(id) {
+            Type::Unification(index) => normalise_variable(state, context, id, index),
+            Type::ConstraintOrigin(constraint, _) => constraint,
+            Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
                 expand_synonym(state, context, id)?
             }
-            Type::Row(_) if context.lookup_type_flags(id).may_expand() => {
-                expand_row_tail(state, context, id)?
+            Type::Row(row) if context.lookup_type_flags(id).may_normalise() => {
+                flatten_concrete_tail(context, row).unwrap_or(id)
             }
+            Type::Row(row) => expand_row_tail(state, context, id, row)?,
             _ => return Ok(id),
         };
 
-        if expanded == id {
-            return Ok(id);
+        if expanded == id || !context.lookup_type_flags(expanded).may_expand() {
+            return Ok(expanded);
         }
-        id = normalise(state, context, expanded);
+        id = expanded;
     }
 }
 
+#[inline(never)]
 fn expand_row_tail<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: TypeId,
+    row_id: RowTypeId,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
-    let Type::Row(_) = context.lookup_type(id) else {
-        return Ok(id);
-    };
-
-    let mut current_id = id;
-    let mut row_fields = Vec::new();
-
-    // This flag tracks that we've flattened at least one row tail.
-    // If we have, we will build a row from the collected fields;
-    // otherwise, we need to return the original row type.
-    let mut flattened_once = false;
-
-    let row_tail = safe_loop! {
-        let Type::Row(row_id) = *context.lookup_type(current_id) else {
-            if flattened_once {
-                break Some(current_id);
-            } else {
-                return Ok(id);
-            }
-        };
-
-        let row = context.lookup_row_type(row_id);
-
-        let Some(original_tail) = row.tail else {
-            if flattened_once {
-                row_fields.extend(row.fields.iter().cloned());
-                break None;
-            } else {
-                return Ok(id);
-            }
-        };
-
-        let normalised_tail = expand(state, context, original_tail)?;
-
-        if original_tail == normalised_tail {
-            if flattened_once {
-                row_fields.extend(row.fields.iter().cloned());
-                break Some(original_tail);
-            } else {
-                return Ok(id);
-            }
-        }
-
-        row_fields.extend(row.fields.iter().cloned());
-        current_id = normalised_tail;
-        flattened_once = true;
-    };
-
-    Ok(context.intern_row(row_fields, row_tail))
+    let row = context.lookup_row_type(row_id);
+    let Some(tail) = row.tail else { return Ok(id) };
+    let expanded = expand(state, context, tail)?;
+    if expanded == tail {
+        Ok(id)
+    } else if let Type::Row(inner) = *context.lookup_type(expanded) {
+        let inner = context.lookup_row_type(inner);
+        let fields = row.fields.iter().chain(inner.fields.iter()).cloned();
+        Ok(context.intern_row(fields, inner.tail))
+    } else {
+        Ok(context.intern_row(row.fields.iter().cloned(), Some(expanded)))
+    }
 }
 
 /// Expands synonym constructor applications with respect to oversaturation.
@@ -306,11 +241,28 @@ fn expand_synonym<Q>(
 where
     Q: ExternalQueries,
 {
+    if let Some(&instantiated) = state.instantiated_synonyms.get(&id) {
+        debug_assert_eq!(instantiate_synonym(state, context, id)?, instantiated);
+        return Ok(instantiated);
+    }
+    instantiate_synonym(state, context, id)
+}
+
+#[inline(never)]
+fn instantiate_synonym<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
     // Collect the application spine in a single pass, preserving normalisation
     // along the spine. Most application heads are not synonyms, in which case
     // the collected spine is discarded without further work.
     let mut arguments: SmallVec<[ApplicationArgument; 4]> = SmallVec::new();
     let mut current = id;
+    let mut static_spine = true;
     let head = safe_loop! {
         let (function, argument) = match *context.lookup_type(current) {
             Type::Application(function, argument) => (function, ApplicationArgument::Type(argument)),
@@ -321,6 +273,7 @@ where
         };
         arguments.push(argument);
         current = normalise(state, context, function);
+        static_spine &= current == function;
     };
 
     let Type::Synonym(file_id, type_id) = *head else {
@@ -371,7 +324,7 @@ where
     }
 
     // Create substitutions for type arguments.
-    for parameter in &checked_synonym.parameters {
+    for parameter in checked_synonym.parameters.iter() {
         let Some(ApplicationArgument::Type(argument)) = arguments.next() else {
             return Ok(id);
         };
@@ -397,5 +350,11 @@ where
         };
     }
 
+    if static_spine
+        && !context.lookup_type_flags(checked_synonym.kind).has_unification()
+        && !context.lookup_type_flags(checked_synonym.expansion).has_unification()
+    {
+        state.instantiated_synonyms.insert(id, substituted);
+    }
     Ok(substituted)
 }

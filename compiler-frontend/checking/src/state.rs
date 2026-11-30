@@ -165,6 +165,7 @@ pub struct CheckState {
     pub patterns: PatternInterner,
 
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
+    pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
 
     pub unifications: Unifications,
@@ -193,6 +194,7 @@ impl CheckState {
             bindings: Default::default(),
             patterns: Default::default(),
             zonk_cache: None,
+            instantiated_synonyms: Default::default(),
             judgments: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),

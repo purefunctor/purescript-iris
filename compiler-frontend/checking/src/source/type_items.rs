@@ -19,7 +19,7 @@ use crate::core::{
 };
 use crate::error::ErrorCrumb;
 use crate::evidence::SuperclassId;
-use crate::source::types;
+use crate::source::{synonym, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, safe_loop, tree};
 
@@ -762,7 +762,9 @@ where
             continue;
         };
         let synonym = zonk::zonk(state, context, synonym)?;
-        let synonym = CheckedSynonym { kind, parameters, expansion: synonym };
+        let parameters = Arc::from(parameters);
+        let recursive = synonym::is_recursive_synonym(context, context.id, item_id)?;
+        let synonym = CheckedSynonym { kind, parameters, expansion: synonym, recursive };
         state.checked.synonyms.insert(item_id, synonym);
     }
     Ok(())

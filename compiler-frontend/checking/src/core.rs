@@ -118,8 +118,9 @@ pub struct CheckedDataDeclaration {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedSynonym {
     pub kind: TypeId,
-    pub parameters: Vec<ForallBinder>,
+    pub parameters: Arc<[ForallBinder]>,
     pub expansion: TypeId,
+    pub(crate) recursive: bool,
 }
 
 /// Represents a checked class declaration.
@@ -308,14 +309,14 @@ impl TypeFlags {
     pub(crate) const HAS_NESTED_ROW: u8 = 1 << 3;
     pub(crate) const MAY_EXPAND: u8 = 1 << 4;
     pub(crate) const HAS_UNKNOWN: u8 = 1 << 5;
-    pub(crate) const HAS_SYNONYM: u8 = 1 << 6;
+    pub(crate) const HAS_SYNONYM_OR_ORIGIN: u8 = 1 << 6;
     pub(crate) const HAS_SCOPED_RIGID: u8 = 1 << 7;
 
     const TRANSITIVE: u8 = TypeFlags::HAS_UNIFICATION
         | TypeFlags::HAS_RIGID
         | TypeFlags::HAS_NESTED_ROW
         | TypeFlags::HAS_UNKNOWN
-        | TypeFlags::HAS_SYNONYM
+        | TypeFlags::HAS_SYNONYM_OR_ORIGIN
         | TypeFlags::HAS_SCOPED_RIGID;
 
     pub(crate) fn from_bits(bits: u8) -> TypeFlags {
@@ -336,8 +337,20 @@ impl TypeFlags {
         self.0 & (TypeFlags::MAY_NORMALISE | TypeFlags::MAY_EXPAND) != 0
     }
 
+    pub(crate) fn may_expand_recursively(self) -> bool {
+        self.0
+            & (TypeFlags::HAS_UNIFICATION
+                | TypeFlags::HAS_NESTED_ROW
+                | TypeFlags::HAS_SYNONYM_OR_ORIGIN)
+            != 0
+    }
+
     pub fn may_contain_unknown(self) -> bool {
-        self.0 & (TypeFlags::HAS_UNKNOWN | TypeFlags::HAS_SYNONYM | TypeFlags::HAS_UNIFICATION) != 0
+        self.0
+            & (TypeFlags::HAS_UNKNOWN
+                | TypeFlags::HAS_SYNONYM_OR_ORIGIN
+                | TypeFlags::HAS_UNIFICATION)
+            != 0
     }
 
     /// Whether zonking may change this type.

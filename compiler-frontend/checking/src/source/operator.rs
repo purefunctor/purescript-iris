@@ -596,7 +596,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             state,
             context,
             function,
-            &arguments,
+            arguments,
             application::Options::OPERATOR,
         )?;
 
