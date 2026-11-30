@@ -18,7 +18,7 @@ use crate::core::exhaustive::{
 use crate::core::substitute::RigidRenaming;
 use crate::core::{Depth, Name, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
-use crate::evidence::{EvidenceBinderId, EvidenceVarId};
+use crate::evidence::{EvidenceBinderId, EvidenceId, EvidenceVarId, InstanceCandidateOrigin};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
 use crate::{CheckedModule, ExternalQueries, tree};
 
@@ -173,6 +173,7 @@ pub struct CheckState {
     pub(crate) referenced_files: FxHashMap<TypeId, SmallVec<[FileId; 4]>>,
     pub(crate) judgments: ArenaMap<tree::ExpressionId, ()>,
     pub(crate) instance_heads_complete: bool,
+    pub(crate) constant_instances: FxHashMap<InstanceCandidateOrigin, EvidenceId>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -207,6 +208,7 @@ impl CheckState {
             referenced_files: Default::default(),
             judgments: Default::default(),
             instance_heads_complete: false,
+            constant_instances: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),

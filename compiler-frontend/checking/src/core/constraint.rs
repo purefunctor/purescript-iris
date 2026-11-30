@@ -372,10 +372,23 @@ where
                                 subgoals.push(constraint.evidence.wanted);
                             }),
                         );
-                        let evidence = state
-                            .checked
-                            .evidence
-                            .allocate(Evidence::Instance { origin: candidate.origin, subgoals });
+                        let origin = candidate.origin;
+                        let evidence = if subgoals.is_empty() {
+                            let evidence =
+                                *state.constant_instances.entry(origin).or_insert_with(|| {
+                                    state
+                                        .checked
+                                        .evidence
+                                        .allocate(Evidence::Instance { origin, subgoals })
+                                });
+                            debug_assert_eq!(
+                                state.checked.evidence[evidence],
+                                Evidence::Instance { origin, subgoals: Vec::new() }
+                            );
+                            evidence
+                        } else {
+                            state.checked.evidence.allocate(Evidence::Instance { origin, subgoals })
+                        };
                         state.checked.evidence.solve(constraint.evidence.wanted, evidence);
                         continue 'work;
                     }
