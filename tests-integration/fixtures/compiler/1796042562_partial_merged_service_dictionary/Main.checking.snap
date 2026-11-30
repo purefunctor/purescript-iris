@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Clock :: Prim.Int -> Main.Clock
+Logger :: Prim.Int -> Main.Logger
+readBoth ::
+  Iris.Effect.Has Main.Logger Main.Services =>
+  (forall @a. Iris.Effect.Has Main.Clock Main.Services => a -> Prim.Int)
+partial :: Prim.Int
+full :: Prim.Int
+
+Types
+Clock :: Prim.Type
+Logger :: Prim.Type
+Services :: Prim.Row Prim.Type
+
+Synonyms
+type Services = ( clock :: Main.Clock, logger :: Main.Logger )
+
+Roles
+Clock = []
+Logger = []

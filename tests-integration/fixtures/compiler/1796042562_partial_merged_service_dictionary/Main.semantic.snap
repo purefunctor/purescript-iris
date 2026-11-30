@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Clock :: Prim.Type
+newtype Clock
+  | Clock :: Prim.Int -> Main.Clock
+
+newtype Logger :: Prim.Type
+newtype Logger
+  | Logger :: Prim.Int -> Main.Logger
+
+readBoth :: Iris.Effect.Has Main.Logger Main.Services =>
+(forall @a. Iris.Effect.Has Main.Clock Main.Services => a -> Prim.Int)
+readBoth = \{hasDict} -> \{hasDict1} -> \_ ->
+  case getService {hasDict} env, getService {hasDict1} env of
+    (Logger logger), (Clock clock) -> sub {ringInt} logger clock
+  where
+  env :: { clock :: Main.Clock, logger :: Main.Logger }
+  env = { logger: Logger 31, clock: Clock 7 }
+
+partial :: Prim.Int
+partial =
+  let
+    readClock :: Iris.Effect.Has Main.Clock Main.Services => Prim.Boolean -> Prim.Int
+    readClock = readBoth {service("logger")}
+  in
+    readClock {service("clock")} true
+
+full :: Prim.Int
+full = readBoth {service("logger")} {service("clock")} 0

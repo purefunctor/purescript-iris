@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Logger :: Prim.Int -> Main.Logger
+f ::
+  Data.Show.Show Prim.Int =>
+  (forall (@r :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Logger (r :: Prim.Row Prim.Type) => Prim.Int -> Prim.Int)
+discard :: Prim.Int
+unused :: Prim.Int
+used :: Prim.Int
+reverse ::
+  Iris.Effect.Has Main.Logger ( logger :: Main.Logger ) => (forall a. Data.Show.Show a => a -> a)
+nested :: Prim.Int
+
+Types
+Logger :: Prim.Type
+
+Roles
+Logger = []
