@@ -285,9 +285,11 @@ fn execution_build_config(project: ProjectConfig, color: bool, version: String) 
 
 fn prepare_project_inner(config: ProjectConfig) -> Result<PreparedProject, ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
-    let output = project_output(&workspace.root, config.output.as_deref())?;
-    prepare_workspace(&workspace, &current_directory, config.quiet, output)
+    fetch::prepare(&current_directory, config.quiet, || {
+        let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
+        let output = project_output(&workspace.root, config.output.as_deref())?;
+        Ok((workspace, output))
+    })
 }
 
 fn resolve_output_inner(output: Option<&Path>) -> Result<PathBuf, ProjectFailure> {
@@ -305,13 +307,7 @@ fn prepare_workspace(
     quiet: bool,
     output: PathBuf,
 ) -> Result<PreparedProject, ProjectFailure> {
-    let discovered = fetch::prepare_packages(workspace, current_directory, quiet)?;
-    Ok(PreparedProject {
-        root: PathBuf::clone(&workspace.root),
-        output,
-        source_globs: discovered.source_globs,
-        packages: discovered.packages,
-    })
+    fetch::prepare(current_directory, quiet, || Ok((workspace, output)))
 }
 
 fn project_output(root: &Path, configured: Option<&Path>) -> Result<PathBuf, ProjectFailure> {

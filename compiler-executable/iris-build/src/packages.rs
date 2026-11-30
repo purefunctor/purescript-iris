@@ -6,7 +6,7 @@
 //! globs Spago itself reads. Workspace package dependencies come from their
 //! manifests; external package dependencies come from Spago's resolution.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
 
@@ -124,52 +124,69 @@ pub fn discover_packages(workspace: &Workspace) -> Result<DiscoveredPackages, Pa
         discovered.insert(SmolStr::clone(&name), resolved);
     }
 
-    let walked = discovered.par_iter().map(|(_, resolved)| {
+    let walked = discovered.into_par_iter().map(|(_, resolved)| {
         let globs = resolved.source_directories.iter().map(|directory| {
             let relative = directory.strip_prefix(&workspace.root).unwrap_or(directory);
             relative.join(iris_spago::PURS_GLOB)
         });
         let globs = globs.collect_vec();
-        let walked = super::walk::walk_filtered(&workspace.root, &globs, Vec::<PathBuf>::new());
-        (resolved, globs, walked)
-    });
-    let walked = walked.collect::<Vec<_>>();
-
-    let mut source_globs = Vec::new();
-    let mut package_globs: BTreeMap<SmolStr, Vec<PathBuf>> = BTreeMap::new();
-    let mut owners: BTreeMap<PathBuf, SmolStr> = BTreeMap::new();
-    let mut files: BTreeMap<SmolStr, Vec<PathBuf>> = BTreeMap::new();
-    for (resolved, globs, walked) in walked {
-        let walked = walked?;
-        source_globs.extend(globs.iter().cloned());
-        package_globs.insert(SmolStr::clone(&resolved.name), globs);
-        for file in walked.files {
-            if let Some(owner) =
-                owners.insert(PathBuf::clone(&file), SmolStr::clone(&resolved.name))
-                && owner != resolved.name
-            {
-                return Err(PackagesError::ConflictingSource {
-                    path: file,
-                    first: owner,
-                    second: SmolStr::clone(&resolved.name),
-                });
-            }
-            files.entry(SmolStr::clone(&resolved.name)).or_default().push(file);
-        }
-    }
-
-    let packages = discovered
-        .into_values()
-        .map(|resolved| DiscoveredPackage {
-            files: files.remove(&resolved.name).unwrap_or_default(),
+        let files = walk_source_directories(&workspace.root, &resolved.source_directories, &globs)?;
+        Ok(DiscoveredPackage {
+            files,
             dependencies: resolved.dependencies,
-            source_globs: package_globs.remove(&resolved.name).unwrap_or_default(),
+            source_globs: globs,
             editable: resolved.editable,
             roots: vec![resolved.relative],
             name: resolved.name,
         })
-        .collect_vec();
+    });
+    let walked = walked.collect::<Vec<_>>();
+    let packages = walked.into_iter().collect::<Result<Vec<_>, PackagesError>>()?;
+
+    let mut source_globs = Vec::new();
+    let mut owners = HashMap::new();
+    for package in &packages {
+        source_globs.extend(package.source_globs.iter().cloned());
+        for file in &package.files {
+            if let Some(owner) = owners.insert(file, &package.name)
+                && owner != &package.name
+            {
+                return Err(PackagesError::ConflictingSource {
+                    path: file.clone(),
+                    first: owner.clone(),
+                    second: package.name.clone(),
+                });
+            }
+        }
+    }
     Ok(DiscoveredPackages { source_globs, packages })
+}
+
+fn walk_source_directories(
+    root: &Path,
+    directories: &[PathBuf],
+    globs: &[PathBuf],
+) -> Result<Vec<PathBuf>, super::walk::Error> {
+    if !directories.iter().all(|path| {
+        path.to_str().is_some_and(|path| !path.chars().any(super::walk::glob_syntax_character))
+            && !path.components().any(|part| part == Component::ParentDir)
+            && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str()
+            && dunce::simplified(path).as_os_str() == path.as_os_str()
+    }) {
+        return Ok(super::walk::walk_filtered(root, globs, Vec::<PathBuf>::new())?.files);
+    }
+    let mut files = Vec::new();
+    for directory in directories.iter().filter(|directory| directory.exists()) {
+        for entry in walkdir::WalkDir::new(directory).min_depth(1) {
+            let entry = entry?;
+            if entry.file_name().as_encoded_bytes().ends_with(b".purs") {
+                files.push(entry.into_path());
+            }
+        }
+    }
+    files.sort_unstable();
+    files.dedup();
+    Ok(files)
 }
 
 struct ResolvedPackage {

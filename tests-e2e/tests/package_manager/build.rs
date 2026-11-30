@@ -170,6 +170,12 @@ fn skips_fetch_only_for_an_unchanged_registry_installation() {
     };
     workspace.write("app/src/App.purs", "module App where\nimport Prelude\nvalue = unit\n");
     check_fetch(false);
+    let receipt = workspace.path().join(".spago/iris-fetch-v1");
+    fs::write(&receipt, [0; 32]).unwrap();
+    check_fetch(true);
+    fs::remove_file(&receipt).unwrap();
+    check_fetch(true);
+    check_fetch(false);
     for path in ["spago.yaml", "app/spago.yaml", "spago.lock"] {
         workspace.write(path, &format!("{}\n", workspace.read(path)));
         check_fetch(true);
