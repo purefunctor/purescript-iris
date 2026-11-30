@@ -4,11 +4,12 @@ use checking::evidence::{
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::{SmolStr, format_smolstr};
+use smallvec::SmallVec;
+use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 
 use crate::error::UnsupportedState;
 use crate::initializers::cyclic_initializers;
-use crate::optimize::{ExpressionReachability, reachable_expressions};
+use crate::optimize::ExpressionReachability;
 use crate::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
     InstanceIdentity, Parameter, ReflectableEvidence, ReflectableOrdering, Storage,
@@ -636,7 +637,8 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
         });
-        let reachable = reachable_expressions(&self.storage, roots);
+        let mut reachable = ExpressionReachability::new(&self.storage);
+        reachable.visit(&self.storage, roots, |_, _| {});
         let unsafe_instances = std::cell::OnceCell::new();
         let unsafe_instance = |identity| {
             let (InstanceIdentity::Declared(file_id, _) | InstanceIdentity::Derived(file_id, _)) =
@@ -653,7 +655,7 @@ where
             seen.clear();
             occurrences
                 .expressions
-                .retain(|expression| reachable.contains(expression) && seen.insert(*expression));
+                .retain(|&expression| reachable.contains(expression) && seen.insert(expression));
 
             // Evidence construction is shareable by compiler contract, but forcing
             // a local recursive initializer during module initialization is not.
@@ -928,7 +930,7 @@ where
 
     fn evidence_parameter_name(&self, constraint: checking::TypeId) -> QueryResult<SmolStr> {
         let mut current = constraint;
-        let mut arguments = Vec::new();
+        let mut arguments = SmallVec::<[_; 4]>::new();
         loop {
             match *self.queries.lookup_type(current) {
                 checking::Type::Application(function, argument) => {
@@ -950,7 +952,7 @@ where
                         self.append_evidence_type_name(&mut name, argument, &mut fragments)?;
                     }
                     name.push_str("Dict");
-                    return Ok(SmolStr::new(name));
+                    return Ok(name.finish());
                 }
                 _ => return Ok(SmolStr::new("dictionary")),
             }
@@ -959,7 +961,7 @@ where
 
     fn append_evidence_type_name(
         &self,
-        name: &mut String,
+        name: &mut SmolStrBuilder,
         type_id: checking::TypeId,
         fragments: &mut usize,
     ) -> QueryResult<()> {
@@ -1004,13 +1006,15 @@ where
     }
 }
 
-fn append_evidence_name_fragment(name: &mut String, fragment: &str, fragments: &mut usize) {
+fn append_evidence_name_fragment(name: &mut SmolStrBuilder, fragment: &str, fragments: &mut usize) {
     if *fragments >= MAX_EVIDENCE_NAME_FRAGMENTS {
         return;
     }
     let mut characters = fragment.chars();
     let Some(first) = characters.next() else { return };
-    name.extend(first.to_uppercase());
+    for character in first.to_uppercase() {
+        name.push(character);
+    }
     name.push_str(characters.as_str());
     *fragments += 1;
 }
@@ -1074,7 +1078,7 @@ fn unsafe_local_instances(
     let mut dependencies = vec![Vec::new(); values.len()];
     let mut reachability = ExpressionReachability::new(storage);
     for (position, (_, _, expression)) in values.iter().enumerate() {
-        reachability.visit(storage, [*expression], |kind| {
+        reachability.visit(storage, [*expression], |_, kind| {
             if let ExpressionKind::Constructor { global } | ExpressionKind::Global { global } = kind
                 && let Some(&dependency) = positions.get(&global.id)
             {

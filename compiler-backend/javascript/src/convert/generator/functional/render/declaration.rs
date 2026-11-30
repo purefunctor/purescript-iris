@@ -36,6 +36,7 @@ pub(super) fn render_source_functions(
 ) -> ModuleResult<()> {
     let ModuleRenderer { generator, tree, writer, file } = renderer;
     let mut rendered_groups = FxHashSet::default();
+    let mut context = FunctionContext::new(&generator.reserved_module_names);
     for declaration in generator.module.declarations.iter() {
         let DeclarationKind::Value(expression) = declaration.kind else {
             continue;
@@ -66,7 +67,7 @@ pub(super) fn render_source_functions(
         let name = generator.global_name(declaration.global.id);
         let source_name = declaration_source_name(writer, declaration);
         let exported = file.declaration_is_inline_exported(generator, declaration);
-        let mut context = FunctionContext::new(&generator.reserved_module_names);
+        context.clear();
         let mut function_renderer = generator.renderer(tree, writer, &mut context);
         render_named_function(&mut function_renderer, name, source_name, expression, exported)?;
         writer.blank();
@@ -105,6 +106,7 @@ pub(super) fn render_lazy_initializers(
     let Some(runtime) = &generator.runtime_namespace else {
         return Ok(());
     };
+    let mut context = FunctionContext::new(&generator.reserved_module_names);
     for declaration in generator.module.declarations.iter() {
         let Some(lazy_name) = generator.lazy_global_names.get(&declaration.global.id) else {
             continue;
@@ -116,7 +118,7 @@ pub(super) fn render_lazy_initializers(
         let name = tree.string(declaration.global.item_name.as_str());
         let runtime = tree.identifier(runtime);
         let binding = tree.member(runtime, "binding");
-        let mut context = FunctionContext::new(&generator.reserved_module_names);
+        context.clear();
         writer.binding_call(BindingCallTarget::Constant(lazy_name), binding, name, |writer| {
             generator.render_expression(tree, writer, expression, Destination::Return, &mut context)
         })?;
@@ -133,6 +135,7 @@ pub(super) fn render_value_declarations(
     let mut rendered = false;
     let mut previous_was_generated = false;
     let mut initializer_cycle = Vec::new();
+    let mut context = FunctionContext::new(&generator.reserved_module_names);
     for &(declaration, cyclic) in declarations {
         let DeclarationKind::Value(expression) = declaration.kind else {
             unreachable!("invariant violated: sorted JavaScript declaration is not a value")
@@ -171,7 +174,7 @@ pub(super) fn render_value_declarations(
             continue;
         }
 
-        let mut context = FunctionContext::new(&generator.reserved_module_names);
+        context.clear();
         if let Some(value) = generator.try_inline_expression(tree, expression, &mut context)? {
             writer.constant(name, value, exported);
         } else {

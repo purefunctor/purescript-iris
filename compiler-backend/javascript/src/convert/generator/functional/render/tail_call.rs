@@ -529,7 +529,7 @@ impl Generator<'_> {
                 .expect("invariant violated: mutual tail-call dispatcher has no state");
             let current_state = tree.identifier(state_name);
             let cases = group.profiles.iter().enumerate().map(|(state, profile)| {
-                let state = tree.number(state.to_string());
+                let state = tree.number(state as f64);
                 let name = self.tail_call_profile_name(profile, context);
                 (state, name)
             });
@@ -731,7 +731,7 @@ impl Generator<'_> {
         }
 
         let dispatcher = tree.identifier(&group.dispatcher_name);
-        let state = tree.number(state.to_string());
+        let state = tree.number(state as f64);
         let mut values = vec![state];
         values.extend(arguments.iter().map(|argument| tree.identifier(argument)));
         for _ in arguments.len()..group.maximum_arity {
@@ -820,12 +820,12 @@ impl Generator<'_> {
             let result = tree.call(step, Vec::new());
             writer.constant(&result_name, result, false);
             let result = tree.identifier(&result_name);
-            let marker_index = tree.number("0");
+            let marker_index = tree.number(0.0);
             let marker = tree.index(result, marker_index);
             let complete = tree.unary(UnaryOperator::LogicalNot, marker);
             writer.if_block(tree, complete, |tree, writer| {
                 let result = tree.identifier(&result_name);
-                let value_index = tree.number("1");
+                let value_index = tree.number(1.0);
                 let value = tree.index(result, value_index);
                 writer.return_expression(value);
             });
@@ -833,7 +833,7 @@ impl Generator<'_> {
             let dispatcher = tree.identifier(&group.dispatcher_name);
             let values = (0..=group.maximum_arity).map(|position| {
                 let result = tree.identifier(&result_name);
-                let index = tree.number((position + 1).to_string());
+                let index = tree.number((position + 1) as f64);
                 tree.index(result, index)
             });
             let values = values.collect_vec();
@@ -861,7 +861,7 @@ impl Generator<'_> {
 
         if matches!(destination, Destination::EffectTailEffectReturn) {
             let marker = tree.boolean(true);
-            let state = tree.number(target.state.to_string());
+            let state = tree.number(target.state as f64);
             let mut values = vec![marker, state];
             for argument in tail_call.arguments {
                 let value = self.expression_value(tree, writer, argument, context)?;
@@ -892,7 +892,7 @@ impl Generator<'_> {
             writer.assign(name, null);
         }
         if let Some(state_name) = state_name {
-            let state = tree.number(target.state.to_string());
+            let state = tree.number(target.state as f64);
             writer.assign(&state_name, state);
         }
         writer.continue_loop();

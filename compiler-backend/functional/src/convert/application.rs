@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -140,6 +139,7 @@ where
         }
         let mut synthetic = synthetic || self.application_is_synthetic(function);
         let (head, applied) = self.application_head(function);
+        let mut flattened = CallArguments::new();
         match &self.storage[head].kind {
             ExpressionKind::Constructor { global } => {
                 let GlobalId::Term(file_id, term_id) = global.id else {
@@ -147,7 +147,8 @@ where
                 };
                 if applied + arguments.len() == self.constructor_arity(file_id, term_id)? {
                     let name = global.item_name.clone();
-                    let arguments = self.application_arguments(function, applied, arguments);
+                    let arguments =
+                        self.application_arguments(function, applied, arguments, &mut flattened);
                     return Ok(self.constructor_value(&name, arguments.iter().copied()));
                 }
                 synthetic = true;
@@ -156,17 +157,27 @@ where
                 if let GlobalId::Term(file_id, term_id) = global.id {
                     if let Some(&known) = self.functional_core.known_terms.get(&(file_id, term_id))
                     {
-                        let arguments = self.application_arguments(function, applied, arguments);
+                        let arguments = self.application_arguments(
+                            function,
+                            applied,
+                            arguments,
+                            &mut flattened,
+                        );
                         if let Some(expression) =
-                            self.known_application(head, known, &arguments, synthetic, result_type)?
+                            self.known_application(head, known, arguments, synthetic, result_type)?
                         {
                             return Ok(expression);
                         }
                     } else if let Some(intrinsic) = self.stylex_intrinsic_identity(file_id, term_id)
                     {
-                        let arguments = self.application_arguments(function, applied, arguments);
+                        let arguments = self.application_arguments(
+                            function,
+                            applied,
+                            arguments,
+                            &mut flattened,
+                        );
                         if let Some(expression) =
-                            self.stylex_intrinsic(intrinsic, &arguments, result_type)?
+                            self.stylex_intrinsic(intrinsic, arguments, result_type)?
                         {
                             return Ok(expression);
                         }
@@ -566,7 +577,8 @@ where
         if applied != 3 || self.known_term(function) != Some(KnownTerm::DataOrdCompare) {
             return Ok(None);
         }
-        let arguments = self.application_arguments(*scrutinee, applied, &[]);
+        let mut flattened = CallArguments::new();
+        let arguments = self.application_arguments(*scrutinee, applied, &[], &mut flattened);
         let [record, left, right] = *arguments else { return Ok(None) };
         let Some(operand) = self.known_primitive_instance(record, ORD_INSTANCES) else {
             return Ok(None);
@@ -1042,21 +1054,24 @@ where
         mut function: ExpressionId,
         applied: usize,
         arguments: &'a [ExpressionId],
-    ) -> Cow<'a, [ExpressionId]> {
+        flattened: &'a mut CallArguments,
+    ) -> &'a [ExpressionId] {
         if applied == 0 {
-            return Cow::Borrowed(arguments);
+            return arguments;
         }
-        let mut flattened = Vec::with_capacity(applied + arguments.len());
+        flattened.resize(applied + arguments.len(), function);
+        flattened[applied..].copy_from_slice(arguments);
+        let mut end = applied;
         while let ExpressionKind::Application {
             function: inner, arguments: inner_arguments, ..
         } = &self.storage[function].kind
         {
+            let start = end - inner_arguments.len();
+            flattened[start..end].copy_from_slice(inner_arguments);
+            end = start;
             function = *inner;
-            flattened.extend(inner_arguments.iter().rev().copied());
         }
-        flattened.reverse();
-        flattened.extend_from_slice(arguments);
-        Cow::Owned(flattened)
+        flattened
     }
 
     fn application_is_synthetic(&self, expression: ExpressionId) -> bool {

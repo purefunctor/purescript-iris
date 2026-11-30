@@ -4,7 +4,7 @@ use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
-use crate::optimize::{local_uses, reachable_expressions};
+use crate::optimize::{ExpressionReachability, local_uses};
 use crate::tree::{
     AsyncExpression, Binding, Declaration, DeclarationKind, EffectExpression, ExpressionId,
     ExpressionKind, Origin, Parameter,
@@ -339,14 +339,17 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
         });
-        let reachable = reachable_expressions(&self.storage, roots);
-        let programs = reachable.into_members().into_iter().filter(|expression| {
-            matches!(
-                self.storage[*expression].kind,
-                ExpressionKind::Async(AsyncExpression::Program { .. })
-            )
-        });
-        let programs = programs.sorted_unstable().collect_vec();
+        let mut programs = Vec::new();
+        ExpressionReachability::new(&self.storage).visit(
+            &self.storage,
+            roots,
+            |expression, kind| {
+                if matches!(kind, ExpressionKind::Async(AsyncExpression::Program { .. })) {
+                    programs.push(expression);
+                }
+            },
+        );
+        programs.sort_unstable();
         let mut effects = FxHashMap::default();
         for program in programs {
             let ExpressionKind::Async(AsyncExpression::Program { environment, body }) =

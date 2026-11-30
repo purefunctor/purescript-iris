@@ -159,6 +159,12 @@ impl FunctionContext {
         }
     }
 
+    fn clear(&mut self) {
+        self.allocator.clear();
+        self.locals.clear();
+        self.tail_calls = None;
+    }
+
     fn allocate(&mut self, preferred: impl AsRef<str>) -> SmolStr {
         self.allocator.allocate(preferred)
     }

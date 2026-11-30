@@ -22,7 +22,7 @@ use indexing::{
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 use thiserror::Error;
 
 use crate::error::{ModuleError, ModuleResult, UnsupportedState};
@@ -159,7 +159,7 @@ where
 
         let expressions = lowered.tree.expression_count() + checked.evidence.variables().count();
         let patterns = lowered.tree.iter_binder().size_hint().0;
-        let storage = Storage::with_capacity(expressions, patterns);
+        let storage = Storage::with_capacity(2 * expressions, patterns);
         Ok(Context {
             queries,
             file_id,
@@ -248,9 +248,9 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
     Ok(Module {
         file_id: context.file_id,
         name: context.module_name,
-        dependencies: dependencies.into(),
+        dependencies,
         surface,
-        declarations: declarations.into(),
+        declarations,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
@@ -275,6 +275,29 @@ fn import_statements(
 
     let mut reexporting = FxHashMap::default();
     for import in imports {
+        if matches!(import.kind, ImportKind::Explicit) {
+            for file_id in import.listed_files() {
+                insert_earliest_import(&mut reexporting, file_id, import.id);
+            }
+            let indexed = &context.indexed.imports[&import.id];
+            for name in indexed.terms.keys() {
+                if lexing::is_operator_name(name)
+                    && let Some((file, term, _)) = import.lookup_term(name)
+                    && let Some((target, _)) = context.term_operator_target(file, term)?
+                {
+                    insert_earliest_import(&mut reexporting, target, import.id);
+                }
+            }
+            for name in indexed.types.keys() {
+                if lexing::is_operator_name(name)
+                    && let Some((file, type_id, _)) = import.lookup_type(name)
+                    && let Some((target, _)) = context.type_operator_target(file, type_id)?
+                {
+                    insert_earliest_import(&mut reexporting, target, import.id);
+                }
+            }
+            continue;
+        }
         for (name, file_id, term_id, kind) in import.iter_terms() {
             if matches!(kind, ImportKind::Hidden) {
                 continue;
@@ -410,8 +433,11 @@ fn validate_runtime_exports(
     let indirect = surface.indirect.iter().flat_map(|exports| exports.globals.iter());
     let globals = local.chain(indirect);
     let mut names = FxHashMap::default();
+    let local_count = declarations.iter().filter(|declaration| declaration.exported).count();
+    let indirect_count: usize = surface.indirect.iter().map(|exports| exports.globals.len()).sum();
+    names.reserve(local_count + indirect_count);
     for global in globals {
-        if let Some(existing) = names.insert(SmolStr::clone(&global.item_name), global.id)
+        if let Some(existing) = names.insert(global.item_name.as_str(), global.id)
             && existing != global.id
         {
             let state = UnsupportedState::ConflictingRuntimeExport {
@@ -500,7 +526,7 @@ where
             checking::Type::Constructor(file_id, type_id)
             | checking::Type::Synonym(file_id, type_id) => self
                 .type_item_name(file_id, type_id)?
-                .and_then(|name| lowercase_initial(&name).map(SmolStr::new)),
+                .and_then(|name| lowercase_initial(&name).map(|name| name.finish())),
             checking::Type::Row(_) => Some(SmolStr::new("record")),
             checking::Type::Rigid(rigid, _, _) => self.rigid_type_name(rigid)?,
             checking::Type::Integer(_)
@@ -842,9 +868,25 @@ where
     fn instance_name(&self, identity: InstanceIdentity) -> QueryResult<SmolStr> {
         let origin = match identity {
             InstanceIdentity::Declared(file_id, id) => {
+                let name = self.with_indexed(file_id, |indexed| {
+                    let item = indexed.pairs.instance_to_item(id)?;
+                    indexed.items[item].name.clone()
+                })?;
+                if let Some(name) = name {
+                    return Ok(name);
+                }
                 InstanceCandidateOrigin::Instance(file_id, id)
             }
-            InstanceIdentity::Derived(file_id, id) => InstanceCandidateOrigin::Derive(file_id, id),
+            InstanceIdentity::Derived(file_id, id) => {
+                let name = self.with_indexed(file_id, |indexed| {
+                    let item = indexed.pairs.derive_to_item(id)?;
+                    indexed.items[item].name.clone()
+                })?;
+                if let Some(name) = name {
+                    return Ok(name);
+                }
+                InstanceCandidateOrigin::Derive(file_id, id)
+            }
         };
         let pretty = checking::tree::pretty::Pretty::new(self.queries, self.checked);
         pretty.render_instance_name_with_cache(
@@ -891,9 +933,13 @@ where
     }
 }
 
-fn lowercase_initial(name: &str) -> Option<String> {
+fn lowercase_initial(name: &str) -> Option<SmolStrBuilder> {
     let mut characters = name.chars();
     let first = characters.next()?;
-    let first = first.to_lowercase().collect::<String>();
-    Some(format!("{first}{}", characters.as_str()))
+    let mut result = SmolStrBuilder::new();
+    for character in first.to_lowercase() {
+        result.push(character);
+    }
+    result.push_str(characters.as_str());
+    Some(result)
 }

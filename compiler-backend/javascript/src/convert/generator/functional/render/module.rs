@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use crate::convert::generator::names::NameAllocator;
 use crate::error::{ModuleDiagnostic, ModuleResult};
 use crate::module::{
-    Module, ModuleFiles, STYLEX_THEME_FILENAME, foreign_filename, module_filename,
+    INDEX_FILENAME, Module, ModuleFiles, STYLEX_THEME_FILENAME, foreign_filename, module_filename,
     runtime_filename, stylex_theme_module_filename,
 };
 use crate::program_text::ProgramText;
@@ -252,9 +252,9 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         .collect_vec();
     dependencies.sort_by_key(|(_, dependency)| dependency.module_name.as_str());
     for (file_id, dependency) in dependencies {
-        let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
+        let _origin = tree.enter_origin(dependency.import.map(Origin::from));
         let namespace = &generator.external_module_namespaces[&file_id];
-        let path = format!("../{}", module_filename(&dependency.module_name));
+        let path = format!("../{}/{INDEX_FILENAME}", dependency.module_name);
         writer.import_namespace(namespace, &path);
     }
     render_named_imports(generator, tree, writer, generator.external_named_imports.keys().copied());
@@ -304,7 +304,7 @@ fn render_stylex_import(generator: &Generator<'_>, tree: &mut Tree<'_>, writer: 
     let Some(namespace) = &generator.stylex_namespace else {
         return;
     };
-    let _origin = tree.enter_origin(generator.module.stylex_import.map(Origin::Import));
+    let _origin = tree.enter_origin(generator.module.stylex_import.map(Origin::from));
     writer.import_namespace(namespace, "@stylexjs/stylex");
 }
 
@@ -332,7 +332,7 @@ fn render_named_imports(
     });
     for ((file_id, theme), mut bindings) in groups {
         let dependency = generator.module_dependency(file_id);
-        let _origin = tree.enter_origin(dependency.import.map(Origin::Import));
+        let _origin = tree.enter_origin(dependency.import.map(Origin::from));
         let filename = if theme {
             stylex_theme_module_filename(&dependency.module_name)
         } else {
@@ -448,7 +448,7 @@ fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         for exports in generator.module.surface.indirect.iter() {
             let specifiers = exports.globals.iter().map(|global| global.item_name.to_string());
             let dependency = generator.module_dependency(exports.file_id);
-            let path = format!("../{}", module_filename(&dependency.module_name));
+            let path = format!("../{}/{INDEX_FILENAME}", dependency.module_name);
             writer.export_from(specifiers.collect_vec(), &path);
             rendered = true;
         }

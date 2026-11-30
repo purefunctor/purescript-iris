@@ -38,18 +38,18 @@ pub(super) fn literal_expression(
                     state: UnsupportedState::InvalidNumber { value: value.to_string() },
                 });
             }
-            Ok(tree.number(number.to_string()))
+            Ok(tree.number(number))
         }
     }
 }
 
 fn integer_expression(tree: &mut Tree, value: i32) -> ExpressionId {
-    let value = tree.number(value.to_string());
+    let value = tree.number(f64::from(value));
     integer_coercion_expression(tree, value)
 }
 
 pub(super) fn integer_coercion_expression(tree: &mut Tree, value: ExpressionId) -> ExpressionId {
-    let zero = tree.number("0");
+    let zero = tree.number(0.0);
     tree.binary(BinaryOperator::BitwiseOr, value, zero)
 }
 

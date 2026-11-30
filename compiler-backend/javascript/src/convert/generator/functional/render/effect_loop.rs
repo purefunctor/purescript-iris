@@ -128,7 +128,7 @@ pub(super) fn execute_loop(
             let array_length = tree.member(array_length, "length");
             writer.constant(&length, array_length, false);
             let index = context.allocate("$index");
-            let start = tree.number("0");
+            let start = tree.number(0.0);
             let end = tree.identifier(&length);
             writer.for_loop(tree, &index, start, end, |tree, writer| {
                 let mut renderer = generator.renderer(tree, writer, context);

@@ -456,8 +456,7 @@ impl<'a> Writer<'a> {
                 tape.op(Op::Indent);
                 tape.literal("// ");
                 tape.dynamic(&comment);
-                tape.op(Op::Line);
-                tape.op(Op::Indent);
+                tape.op(Op::LineIndent);
                 tape.literal("case ");
                 tape.expression(&test, Precedence::Lowest);
                 tape.literal(": ");

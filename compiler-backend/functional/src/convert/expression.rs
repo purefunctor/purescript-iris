@@ -21,8 +21,8 @@ pub(super) fn convert_expression(
 
 fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
     match source {
-        checking_tree::ExpressionSource::Expression(id) => Origin::Expression(id),
-        checking_tree::ExpressionSource::DoStatement(id) => Origin::DoStatement(id),
+        checking_tree::ExpressionSource::Expression(id) => id.into(),
+        checking_tree::ExpressionSource::DoStatement(id) => id.into(),
     }
 }
 
@@ -177,7 +177,7 @@ fn case_alternative(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     alternative: &checking_tree::CaseAlternative,
 ) -> ConversionResult<CaseAlternative> {
-    let origin = alternative.source.map(Origin::CaseBranch);
+    let origin = alternative.source.map(Origin::from);
     let origin = origin.or(context.origin);
     context.with_origin(origin, |context| {
         let patterns = patterns(context, &alternative.binders)?;

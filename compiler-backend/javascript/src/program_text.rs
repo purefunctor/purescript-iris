@@ -78,6 +78,7 @@ impl ProgramText {
         if tape.ops.capacity() * size_of::<Op>()
             + tape.text.capacity()
             + tape.marks.capacity() * size_of::<(Option<Origin>, Option<NameIndex>)>()
+            + tape.mappings.capacity() * size_of::<OriginMapping>()
             > 4 * 1024 * 1024
         {
             *tape = Tape::default();
@@ -102,11 +103,15 @@ pub(crate) struct Mark(u32);
 #[derive(Clone, Copy)]
 pub(crate) enum Op {
     Literal(&'static str),
+    Byte(u8),
+    Pair([u8; 2]),
     Text(Fragment),
+    Identifier(Mark, Fragment),
     Include(Fragment),
     Map(Mark),
     Postfix(Mark),
     Line,
+    LineIndent,
     Indent,
     Deeper,
     Shallower,
@@ -121,6 +126,7 @@ pub(crate) enum Op {
 #[derive(Default)]
 pub(crate) struct Tape {
     ops: Vec<Op>,
+    mappings: Vec<OriginMapping>,
     text: String,
     origin: Option<Origin>,
     marks: Vec<(Option<Origin>, Option<NameIndex>)>,
@@ -138,17 +144,24 @@ impl Tape {
         self.ops.push(op);
     }
     pub(crate) fn literal(&mut self, value: &'static str) {
-        self.op(Op::Literal(value));
+        self.op(match value.as_bytes() {
+            [byte] => Op::Byte(*byte),
+            [a, b] => Op::Pair([*a, *b]),
+            _ => Op::Literal(value),
+        });
     }
-    pub(crate) fn dynamic(&mut self, value: &str) -> Fragment {
+    pub(crate) fn store_text(&mut self, value: &str) -> Fragment {
         let start = self.text.len() as u32;
         self.text.push_str(value);
-        self.text_since(start)
+        Fragment { start, end: self.text.len() as u32 }
     }
-    fn text_since(&mut self, start: u32) -> Fragment {
+    pub(crate) fn dynamic(&mut self, value: &str) {
+        let range = self.store_text(value);
+        self.op(Op::Text(range));
+    }
+    fn text_since(&mut self, start: u32) {
         let range = Fragment { start, end: self.text.len() as u32 };
         self.op(Op::Text(range));
-        range
     }
     pub(crate) fn get_text(&self, range: Fragment) -> &str {
         &self.text[range.start as usize..range.end as usize]
@@ -182,42 +195,63 @@ impl Tape {
         self.text_since(start);
     }
     fn finish(&mut self, body: &[Fragment], mapped: bool) -> (String, OriginMappings) {
+        let plain = self.text.is_ascii() && !self.text.as_bytes().contains(&b'\r');
         let mut output = Output {
-            code: String::with_capacity(self.text.len() + self.ops.len()),
-            mappings: Vec::with_capacity(if mapped { self.marks.len() / 2 } else { 0 }),
+            code: Vec::with_capacity(self.text.len() + self.ops.len()),
+            mappings: std::mem::take(&mut self.mappings),
             ..Output::default()
         };
-        let mut stack = SmallVec::<[Fragment; 32]>::new();
+        output.mappings.clear();
+        if mapped {
+            output.mappings.reserve(self.marks.len() / 2);
+        }
+        let ops = |range: Fragment| &self.ops[range.start as usize..range.end as usize];
+        let mut stack = SmallVec::<[&[Op]; 32]>::new();
         for &fragment in body {
-            let mut run = fragment;
+            let mut run = ops(fragment);
             loop {
-                if run.start == run.end {
+                let Some((&op, remaining)) = run.split_first() else {
                     let Some(next) = stack.pop() else { break };
                     run = next;
                     continue;
-                }
-                let op = self.ops[run.start as usize];
-                run.start += 1;
+                };
+                run = remaining;
                 match op {
-                    Op::Literal(text) => output.code.push_str(text),
-                    Op::Text(range) => output.text(self.get_text(range)),
+                    Op::Literal(text) => output.code.extend_from_slice(text.as_bytes()),
+                    Op::Byte(byte) => output.code.push(byte),
+                    Op::Pair(pair) => output.code.extend_from_slice(&pair),
+                    Op::Text(range) | Op::Identifier(_, range) => {
+                        if mapped && let Op::Identifier(mark, _) = op {
+                            output.map(self, mark);
+                        }
+                        if !plain {
+                            output.advance(self.get_text(range));
+                        }
+                        let bytes = &self.text.as_bytes()[range.start as usize..range.end as usize];
+                        output.code.extend_from_slice(bytes);
+                    }
                     Op::Include(fragment) => {
-                        if run.start != run.end {
+                        if !run.is_empty() {
                             stack.push(run);
                         }
-                        run = fragment;
+                        run = ops(fragment);
                     }
                     Op::Map(mark) if mapped => output.map(self, mark),
-                    Op::Postfix(mark) if mapped && output.code.ends_with([')', ']']) => {
+                    Op::Postfix(mark)
+                        if mapped && matches!(output.code.last(), Some(b')' | b']')) =>
+                    {
                         output.map(self, Mark(mark.0 + 1))
                     }
-                    Op::Line => {
-                        output.code.push('\n');
+                    Op::Line | Op::LineIndent => {
+                        output.code.push(b'\n');
                         output.line += 1;
                         output.column_base = output.code.len() as u32;
+                        if matches!(op, Op::LineIndent) {
+                            output.code.resize(output.code.len() + output.indent, b' ');
+                        }
                     }
                     Op::Indent => {
-                        output.code.extend(std::iter::repeat_n(' ', output.indent));
+                        output.code.resize(output.code.len() + output.indent, b' ');
                     }
                     Op::Deeper => output.indent += 2,
                     Op::Shallower => output.indent -= 2,
@@ -233,41 +267,44 @@ impl Tape {
                             || output.arrow_start == Some(output.code.len());
                         output.objects.push(wrap);
                         if wrap {
-                            output.code.push('(');
+                            output.code.push(b'(');
                         }
                     }
                     Op::ObjectEnd => {
                         if output.objects.pop().unwrap() {
-                            output.code.push(')');
+                            output.code.push(b')');
                         }
                     }
                     Op::Pure { mark, parenthesized } => {
                         let statement = !output.code.is_empty()
                             && output.statement_start == Some(output.code.len());
                         if parenthesized {
-                            output.code.push('(');
+                            output.code.push(b'(');
                         }
                         if mapped {
                             output.map(self, mark);
                         }
-                        output.code.push_str("/* @__PURE__ */ ");
+                        output.code.extend_from_slice(b"/* @__PURE__ */ ");
                         if statement {
                             output.statement_start = Some(output.code.len());
                         }
                     }
-                    Op::MinusSpace if output.code.ends_with('-') => output.code.push(' '),
+                    Op::MinusSpace if output.code.last() == Some(&b'-') => output.code.push(b' '),
                     Op::Map(_) | Op::Postfix(_) | Op::MinusSpace => {}
                 }
             }
         }
+        self.mappings = output.mappings;
         let names = std::mem::take(&mut self.names).into_boxed_slice();
-        (output.code, OriginMappings { mappings: output.mappings.into_boxed_slice(), names })
+        let mappings = Box::from(self.mappings.as_slice());
+        let code = String::from_utf8(output.code).expect("invalid JavaScript UTF-8");
+        (code, OriginMappings { mappings, names })
     }
 }
 
 #[derive(Default)]
 struct Output {
-    code: String,
+    code: Vec<u8>,
     mappings: Vec<OriginMapping>,
     last: Option<Mark>,
     line: u32,
@@ -279,7 +316,7 @@ struct Output {
 }
 
 impl Output {
-    fn text(&mut self, text: &str) {
+    fn advance(&mut self, text: &str) {
         if !text.is_ascii() || text.as_bytes().contains(&b'\r') {
             for (i, c) in text.char_indices() {
                 if matches!(c, '\r' | '\u{2028}' | '\u{2029}') {
@@ -290,7 +327,6 @@ impl Output {
                 }
             }
         }
-        self.code.push_str(text);
     }
     fn map(&mut self, tape: &Tape, mark: Mark) {
         if self.last.replace(mark) == Some(mark) {

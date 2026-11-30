@@ -10,7 +10,7 @@ use smol_str::SmolStr;
 
 use crate::error::UnsupportedState;
 use crate::optimize::{
-    inline_simple_bindings, reachable_expressions, try_for_each_expression_child,
+    ExpressionReachability, inline_simple_bindings, try_for_each_expression_child,
 };
 use crate::stylex::{
     StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXIntrinsic,
@@ -329,15 +329,13 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             _ => None,
         });
-        for expression in reachable_expressions(&self.storage, roots).into_members() {
-            if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
-                &self.storage[expression].kind
-            {
+        ExpressionReachability::new(&self.storage).visit(&self.storage, roots, |_, kind| {
+            if let ExpressionKind::Let { recursive: false, bindings: locals, .. } = kind {
                 for binding in locals.iter() {
                     bindings.locals.insert(binding.parameter.id, binding.expression);
                 }
             }
-        }
+        });
         for declaration in declarations {
             let DeclarationKind::Value(expression) = declaration.kind else { continue };
             self.validate_stylex_expression(

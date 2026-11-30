@@ -544,6 +544,12 @@ impl ResolvedImport {
             .any(|(_, f, t, kind)| f == file && t == term && !matches!(kind, ImportKind::Hidden))
     }
 
+    pub fn listed_files(&self) -> impl Iterator<Item = FileId> {
+        let terms = self.listed_terms.iter().map(|&(file, _)| file);
+        let types = self.listed_types.iter().chain(&self.listed_classes).map(|&(file, _)| file);
+        terms.chain(types)
+    }
+
     pub fn iter_terms(&self) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId, ImportKind)> {
         let terms = self.exports.iter_terms();
         terms.map(|(name, f, i)| (name, f, i, self.item_kind(&self.listed_terms, (f, i))))

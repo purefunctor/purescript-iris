@@ -65,9 +65,9 @@ impl Module {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleFiles {
-    index_source: Arc<str>,
+    index_source: String,
     index_mappings: Arc<OriginMappings>,
-    stylex_theme_source: Option<Arc<str>>,
+    stylex_theme_source: Option<String>,
     foreign_kind: Option<ForeignSourceKind>,
 }
 
@@ -79,9 +79,9 @@ impl ModuleFiles {
         foreign_kind: Option<ForeignSourceKind>,
     ) -> ModuleFiles {
         ModuleFiles {
-            index_source: index_source.into(),
+            index_source,
             index_mappings: index_mappings.into(),
-            stylex_theme_source: stylex_theme_source.map(Arc::from),
+            stylex_theme_source,
             foreign_kind,
         }
     }

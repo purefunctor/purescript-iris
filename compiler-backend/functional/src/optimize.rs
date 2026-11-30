@@ -112,73 +112,45 @@ pub fn inline_simple_bindings(
     }
 }
 
-pub(crate) struct ExpressionSet {
-    present: Vec<bool>,
-    members: Vec<ExpressionId>,
-}
-
-impl ExpressionSet {
-    fn new(storage: &Storage) -> ExpressionSet {
-        ExpressionSet { present: vec![false; storage.expression_count()], members: Vec::new() }
-    }
-
-    fn insert(&mut self, expression: ExpressionId) -> bool {
-        let index = expression.into_raw().into_u32() as usize;
-        if std::mem::replace(&mut self.present[index], true) {
-            return false;
-        }
-        self.members.push(expression);
-        true
-    }
-
-    fn clear(&mut self) {
-        for expression in self.members.drain(..) {
-            self.present[expression.into_raw().into_u32() as usize] = false;
-        }
-    }
-
-    pub(crate) fn contains(&self, expression: &ExpressionId) -> bool {
-        self.present[expression.into_raw().into_u32() as usize]
-    }
-
-    pub(crate) fn into_members(self) -> Vec<ExpressionId> {
-        self.members
-    }
-}
-
-pub(crate) fn reachable_expressions(
-    storage: &Storage,
-    roots: impl IntoIterator<Item = ExpressionId>,
-) -> ExpressionSet {
-    let mut reachability = ExpressionReachability::new(storage);
-    reachability.visit(storage, roots, |_| {});
-    reachability.visited
-}
-
 pub(crate) struct ExpressionReachability {
-    visited: ExpressionSet,
+    visited: Vec<u8>,
+    generation: u8,
     pending: Vec<ExpressionId>,
 }
 
 impl ExpressionReachability {
     pub(crate) fn new(storage: &Storage) -> ExpressionReachability {
-        ExpressionReachability { visited: ExpressionSet::new(storage), pending: Vec::new() }
+        ExpressionReachability {
+            visited: vec![0; storage.expression_count()],
+            generation: 0,
+            pending: Vec::new(),
+        }
+    }
+
+    pub(crate) fn contains(&self, expression: ExpressionId) -> bool {
+        self.generation != 0
+            && self.visited[expression.into_raw().into_u32() as usize] == self.generation
     }
 
     pub(crate) fn visit(
         &mut self,
         storage: &Storage,
         roots: impl IntoIterator<Item = ExpressionId>,
-        mut visit: impl FnMut(&ExpressionKind),
+        mut visit: impl FnMut(ExpressionId, &ExpressionKind),
     ) {
-        self.visited.clear();
+        if self.generation == u8::MAX {
+            self.visited.fill(0);
+            self.generation = 0;
+        }
+        self.generation += 1;
         self.pending.extend(roots);
         while let Some(expression) = self.pending.pop() {
-            if !self.visited.insert(expression) {
+            let index = expression.into_raw().into_u32() as usize;
+            if std::mem::replace(&mut self.visited[index], self.generation) == self.generation {
                 continue;
             }
             let kind = &storage[expression].kind;
-            visit(kind);
+            visit(expression, kind);
             for_each_expression_child(kind, |child| self.pending.push(child));
         }
     }
@@ -1185,7 +1157,7 @@ mod tests {
 
         let mut reachability = ExpressionReachability::new(&storage);
         let mut reached = Vec::new();
-        reachability.visit(&storage, [root], |kind| reached.push(kind.clone()));
+        reachability.visit(&storage, [root], |_, kind| reached.push(kind.clone()));
         assert_eq!(reached, [cycle, storage[leaf].kind.clone()]);
         inline_simple_bindings(&mut storage, [root], &FxHashSet::default());
     }

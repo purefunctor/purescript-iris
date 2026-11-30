@@ -4,17 +4,13 @@ use std::ops::Index;
 use std::sync::Arc;
 
 use files::FileId;
-use indexing::{
-    ClassMemberId, DataConstructorId, DeriveId, EquationSourceId, ForeignValueId, ImportId,
-    InstanceId, TermItemId, TypeItemId,
-};
+use indexing::{DeriveId, ImportId, InstanceId, TermItemId, TypeItemId};
 use la_arena::{Arena, Idx};
 use lowering::TypeId as SourceTypeId;
 use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 use smol_str::SmolStr;
-use stabilizing::StabilizedModule;
-use syntax::SyntaxNode;
+pub use stabilizing::SyntaxId as Origin;
 
 use crate::stylex::StyleXExpression;
 
@@ -26,9 +22,9 @@ pub type CallArguments = SmallVec<[ExpressionId; 4]>;
 pub struct Module {
     pub file_id: FileId,
     pub name: SmolStr,
-    pub dependencies: Arc<[ModuleDependency]>,
+    pub dependencies: Vec<ModuleDependency>,
     pub surface: ModuleSurface,
-    pub declarations: Arc<[Declaration]>,
+    pub declarations: Vec<Declaration>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,
@@ -175,48 +171,6 @@ pub enum InstanceIdentity {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GeneratedGlobalId(pub u32);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Origin {
-    Expression(lowering::ExpressionId),
-    CaseBranch(lowering::CaseBranchId),
-    PatternGuard(lowering::PatternGuardId),
-    DoStatement(lowering::DoStatementId),
-    Equation(EquationSourceId),
-    LocalEquation(lowering::LetBindingEquationId),
-    LetPattern(lowering::LetBindingId),
-    Constructor(DataConstructorId),
-    Foreign(ForeignValueId),
-    ClassMember(ClassMemberId),
-    Instance(InstanceId),
-    Derive(DeriveId),
-    Import(ImportId),
-}
-
-impl Origin {
-    pub fn syntax_node(
-        self,
-        stabilized: &StabilizedModule,
-        root: &SyntaxNode,
-    ) -> Option<SyntaxNode> {
-        match self {
-            Origin::Expression(id) => stabilized.syntax_node(id, root),
-            Origin::CaseBranch(id) => stabilized.syntax_node(id, root),
-            Origin::PatternGuard(id) => stabilized.syntax_node(id, root),
-            Origin::DoStatement(id) => stabilized.syntax_node(id, root),
-            Origin::Equation(EquationSourceId::Value(id)) => stabilized.syntax_node(id, root),
-            Origin::Equation(EquationSourceId::Instance(id)) => stabilized.syntax_node(id, root),
-            Origin::LocalEquation(id) => stabilized.syntax_node(id, root),
-            Origin::LetPattern(id) => stabilized.syntax_node(id, root),
-            Origin::Constructor(id) => stabilized.syntax_node(id, root),
-            Origin::Foreign(id) => stabilized.syntax_node(id, root),
-            Origin::ClassMember(id) => stabilized.syntax_node(id, root),
-            Origin::Instance(id) => stabilized.syntax_node(id, root),
-            Origin::Derive(id) => stabilized.syntax_node(id, root),
-            Origin::Import(id) => stabilized.syntax_node(id, root),
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RecursiveGroupId(pub u32);

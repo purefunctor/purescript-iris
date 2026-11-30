@@ -3,8 +3,8 @@ use smol_str::SmolStr;
 use crate::convert::known::{KnownInstance, KnownTerm};
 use crate::convert::{Context, ConversionResult};
 use crate::tree::{
-    Binding, ExpressionId, ExpressionKind, Field, PatternKind, RecordField, RecordUpdate,
-    SynthesizedEvidence,
+    Binding, CallArguments, ExpressionId, ExpressionKind, Field, PatternKind, RecordField,
+    RecordUpdate, SynthesizedEvidence,
 };
 
 enum BuilderStep {
@@ -121,11 +121,12 @@ where
         };
         let (head, applied) = self.application_head(*function);
         let Some(known) = self.known_term(head) else { return Ok(None) };
-        let arguments = self.application_arguments(*function, applied, arguments);
+        let mut flattened = CallArguments::new();
+        let arguments = self.application_arguments(*function, applied, arguments, &mut flattened);
 
         let composition = if let Some(&[outer, inner]) = self.known_instance_member_arguments(
             known,
-            &arguments,
+            arguments,
             KnownTerm::ControlSemigroupoidCompose,
             KnownInstance::SemigroupoidBuilder,
         ) {
@@ -152,7 +153,7 @@ where
 
         if let Some([]) = self.known_instance_member_arguments(
             known,
-            &arguments,
+            arguments,
             KnownTerm::ControlCategoryIdentity,
             KnownInstance::CategoryBuilder,
         ) {
@@ -193,7 +194,7 @@ where
             && let Some(to) = self.known_record_label(to_symbol, &[], to)
         {
             BuilderStep::Rename { from, to }
-        } else if let Some(record) = self.known_record_builder_merge(known, &arguments)
+        } else if let Some(record) = self.known_record_builder_merge(known, arguments)
             && let Some(fields) = self.literal_record_fields(record)
         {
             let fields = fields.iter().map(|field| {

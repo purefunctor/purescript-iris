@@ -7,7 +7,7 @@ use crate::program_text::{Fragment, Mark, NameIndex, Op, ProgramText, Scope, Tap
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Shape {
-    Identifier(Fragment),
+    Identifier,
     String,
     Number { negative: bool, integer: bool },
     Atom,
@@ -97,6 +97,10 @@ impl Tape {
     }
 
     fn operand(&mut self, value: &ExpressionId, level: u8, flatten_logical: bool) {
+        if value.shape == Shape::Identifier {
+            self.op(Op::Identifier(value.mark, value.run));
+            return;
+        }
         let wrap = match value.shape {
             Shape::Expression(p) => level >= p as u8,
             Shape::Logical(p) => level > p as u8 || (!flatten_logical && level == p as u8),
@@ -156,13 +160,13 @@ impl<'a> Tree<'a> {
         expression.clone()
     }
     pub(crate) fn expression_identifier(&self, expression: &ExpressionId) -> Option<SmolStr> {
-        let Shape::Identifier(text) = expression.shape else { return None };
-        Some(self.0.record(|tape| SmolStr::new(tape.get_text(text))))
+        let Shape::Identifier = expression.shape else { return None };
+        Some(self.0.record(|tape| SmolStr::new(tape.get_text(expression.run))))
     }
     pub(crate) fn expression_is_atomic(&self, expression: &ExpressionId) -> bool {
         matches!(
             expression.shape,
-            Shape::Identifier(_) | Shape::Atom | Shape::String | Shape::Number { .. }
+            Shape::Identifier | Shape::Atom | Shape::String | Shape::Number { .. }
         )
     }
 
@@ -180,9 +184,10 @@ impl<'a> Tree<'a> {
     }
 
     pub(crate) fn identifier(&self, name: impl AsRef<str>) -> ExpressionId {
-        self.build(None, |tape, mark| {
-            tape.op(Op::Map(mark));
-            Shape::Identifier(tape.dynamic(name.as_ref()))
+        self.0.record(|tape| ExpressionId {
+            run: tape.store_text(name.as_ref()),
+            mark: tape.mark(None),
+            shape: Shape::Identifier,
         })
     }
     pub(crate) fn string(&self, value: impl AsRef<str>) -> ExpressionId {
@@ -199,8 +204,7 @@ impl<'a> Tree<'a> {
             Shape::String
         })
     }
-    pub(crate) fn number(&self, value: impl AsRef<str>) -> ExpressionId {
-        let number: f64 = value.as_ref().parse().expect("invalid JavaScript number");
+    pub(crate) fn number(&self, number: f64) -> ExpressionId {
         self.build(None, |tape, mark| {
             let negative = number.is_sign_negative() && !number.is_nan();
             if negative {
@@ -255,8 +259,7 @@ impl<'a> Tree<'a> {
                     tape.literal(if multiline { "," } else { ", " });
                 }
                 if multiline {
-                    tape.op(Op::Line);
-                    tape.op(Op::Indent);
+                    tape.op(Op::LineIndent);
                 }
                 let value = match element {
                     ArrayElement::Value(value) => value,
@@ -270,8 +273,7 @@ impl<'a> Tree<'a> {
             }
             if multiline {
                 tape.op(Op::Shallower);
-                tape.op(Op::Line);
-                tape.op(Op::Indent);
+                tape.op(Op::LineIndent);
             }
             tape.op(Op::Map(mark));
             tape.literal("]");
@@ -293,8 +295,7 @@ impl<'a> Tree<'a> {
                     tape.literal(",");
                 }
                 if multiline {
-                    tape.op(Op::Line);
-                    tape.op(Op::Indent);
+                    tape.op(Op::LineIndent);
                 } else {
                     tape.literal(" ");
                 }
@@ -302,10 +303,8 @@ impl<'a> Tree<'a> {
                     ObjectProperty::Field { name, value } => {
                         let computed = name == "__proto__";
                         let shorthand = !computed
-                            && match value.shape {
-                                Shape::Identifier(range) => tape.get_text(range) == name.as_str(),
-                                _ => false,
-                            };
+                            && value.shape == Shape::Identifier
+                            && tape.get_text(value.run) == name.as_str();
                         if !shorthand {
                             if computed {
                                 tape.literal("[");
@@ -336,8 +335,7 @@ impl<'a> Tree<'a> {
             }
             if multiline {
                 tape.op(Op::Shallower);
-                tape.op(Op::Line);
-                tape.op(Op::Indent);
+                tape.op(Op::LineIndent);
             } else if count != 0 {
                 tape.literal(" ");
             }

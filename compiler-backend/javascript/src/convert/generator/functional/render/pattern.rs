@@ -123,10 +123,10 @@ impl Generator<'_> {
                 plan.conditions.push(is_array);
                 let source = tree.duplicate(&value);
                 let length = tree.member(source, "length");
-                let expected = tree.number(patterns.len().to_string());
+                let expected = tree.number(patterns.len() as f64);
                 plan.conditions.push(tree.binary(BinaryOperator::StrictEqual, length, expected));
                 for (index, pattern) in patterns.iter().enumerate() {
-                    let index = tree.number(index.to_string());
+                    let index = tree.number(index as f64);
                     let source = tree.duplicate(&value);
                     let element = tree.index(source, index);
                     self.extend_pattern_plan(tree, *pattern, element, None, context, plan)?;
@@ -172,6 +172,14 @@ impl Generator<'_> {
                 for (index, (pattern, name)) in
                     arguments.iter().zip(argument_names.iter()).enumerate()
                 {
+                    match (&self.module.storage[*pattern].kind, name) {
+                        (PatternKind::Wildcard, _) => continue,
+                        (PatternKind::Variable(parameter), Some(name)) => {
+                            context.bind_direct(parameter, name.clone());
+                            continue;
+                        }
+                        _ => {}
+                    }
                     let field = format!("_{}", index + 1);
                     let source = tree.duplicate(&value);
                     let argument = tree.member(source, field);

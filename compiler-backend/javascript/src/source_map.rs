@@ -69,7 +69,6 @@ struct ResolvedPosition(u64);
 
 impl ResolvedPosition {
     const UNMAPPED: ResolvedPosition = ResolvedPosition(0);
-    const REPEATED: ResolvedPosition = ResolvedPosition(1);
 
     fn new(line: u32, column: u32) -> ResolvedPosition {
         ResolvedPosition((u64::from(line + 1) << 32) | u64::from(column))
@@ -83,12 +82,19 @@ impl ResolvedPosition {
 
 impl CompactMappings {
     fn entries(&self) -> impl Iterator<Item = (Position, Option<Position>, Option<&SmolStr>)> {
-        self.origins.mappings.iter().zip(&self.positions).filter_map(|(mapping, &position)| {
-            if position == ResolvedPosition::REPEATED {
+        let mut previous = None;
+        self.origins.mappings.iter().zip(&self.positions).filter_map(move |(mapping, &position)| {
+            let source = position.position();
+            let name = source.and(mapping.name);
+            if let Some((line, previous_position, previous_name)) = previous
+                && line == mapping.generated.line
+                && previous_position == position
+                && NameIndex::equal(previous_name, name, &self.origins.names)
+            {
                 return None;
             }
-            let source = position.position();
-            let name = source.and(mapping.name).map(|id| id.resolve(&self.origins.names));
+            previous = Some((mapping.generated.line, position, name));
+            let name = name.map(|id| id.resolve(&self.origins.names));
             Some((mapping.generated, source, name))
         })
     }
@@ -162,8 +168,10 @@ impl SourceMap {
                 push_vlq(&mut segments, column);
             }
         }
-        let mut json =
-            Vec::with_capacity(segments.len() + content.map_or(0, str::len) + source.len() + 128);
+        let names_len: usize = names.iter().map(|name| name.len() + 3).sum();
+        let capacity =
+            segments.len() + names_len + content.map_or(0, str::len) + source.len() + 128;
+        let mut json = Vec::with_capacity(capacity);
         json.extend_from_slice(br#"{"version":3,"file":"#);
         json_escape_simd::escape_into(INDEX_FILENAME, &mut json);
         json.extend_from_slice(b",\"names\":[");
@@ -209,10 +217,8 @@ pub fn source_map(
     let index_mappings = module.files().index_mappings();
     let mut cached_positions = [None; 64];
     let mut last_line = (0, TextRange::default());
-    let mut previous_mapping = None;
     let positions = index_mappings.mappings.iter().map(|mapping| {
-        let OriginMapping { generated, origin, name } = *mapping;
-        let source = origin.map_or(ResolvedPosition::UNMAPPED, |origin| {
+        mapping.origin.map_or(ResolvedPosition::UNMAPPED, |origin| {
             let mut resolve = || {
                 origin_position(origin, root, stabilized, line_index, &mut last_line)
                     .unwrap_or(ResolvedPosition::UNMAPPED)
@@ -227,17 +233,7 @@ pub fn source_map(
             let position = resolve();
             cached_positions[index] = Some((origin, position));
             position
-        });
-        let name = if source == ResolvedPosition::UNMAPPED { None } else { name };
-        if let Some((line, previous_source, previous_name)) = previous_mapping
-            && line == generated.line
-            && previous_source == source
-            && NameIndex::equal(previous_name, name, &index_mappings.names)
-        {
-            return ResolvedPosition::REPEATED;
-        }
-        previous_mapping = Some((generated.line, source, name));
-        source
+        })
     });
     SourceMap {
         mappings: Arc::new(CompactMappings {
@@ -255,7 +251,7 @@ fn origin_position(
     line_index: &LineIndex,
     last_line: &mut (u32, TextRange),
 ) -> Option<ResolvedPosition> {
-    let node = origin.syntax_node(stabilized, root)?;
+    let node = stabilized.syntax_node(origin, root)?;
     let offset = node.first_unannotated_token_start()?;
     let line_col = if last_line.1.contains(offset) {
         let col = (offset - last_line.1.start()).into();

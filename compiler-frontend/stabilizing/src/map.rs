@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, cst};
 
-use crate::AstId;
+use crate::{AstId, SyntaxId};
 
 #[derive(Default)]
 pub struct StabilizedModule {
@@ -92,8 +92,8 @@ impl StabilizedModule {
         self.pointer(id.id.get() as usize - 1)
     }
 
-    pub fn syntax_node<N: AstNode>(&self, id: AstId<N>, root: &SyntaxNode) -> Option<SyntaxNode> {
-        let index = id.id.get() as usize - 1;
+    pub fn syntax_node(&self, id: impl Into<SyntaxId>, root: &SyntaxNode) -> Option<SyntaxNode> {
+        let index = id.into().0.get() as usize - 1;
         if let Some(selected) = &self.selected
             && index < selected.len()
         {

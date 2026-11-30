@@ -49,6 +49,11 @@ impl NameAllocator {
         !self.reserved.contains(candidate) && self.names.insert(candidate.clone())
     }
 
+    pub(super) fn clear(&mut self) {
+        self.names.clear();
+        self.next_suffixes.clear();
+    }
+
     pub(super) fn into_reserved(mut self) -> Rc<FxHashSet<SmolStr>> {
         self.names.extend(self.reserved.iter().cloned());
         Rc::new(self.names)
