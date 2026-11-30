@@ -14,4 +14,11 @@ export function readBoth(showIntDict) {
     };
   };
 }
-export const aliased = /* @__PURE__ */ readBoth(Data_Show.showInt)({ getService: (environment) => environment.logger })({ getService: (environment$1) => environment$1.clock })(true);
+export const aliased = /* @__PURE__ */ (() => {
+  const dictionary = { getService: (environment) => environment.logger };
+  const $result = /* @__PURE__ */ readBoth(Data_Show.showInt)({
+    "Main.Logger": dictionary.getService,
+    "Main.Clock": (environment$1) => environment$1.clock
+  });
+  return /* @__PURE__ */ $result(true);
+})();

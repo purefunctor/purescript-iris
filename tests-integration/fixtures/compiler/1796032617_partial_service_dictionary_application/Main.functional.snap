@@ -8,15 +8,15 @@ source: tests-integration/src/fixtures.rs
 in 17
 
 @export unused = let
-  h%4 = f
+  h%4 = \dictionary%5 dictionary%6 -> f dictionary%5 { "Main.Logger": dictionary%6.getService }
 in 19
 
-@export used = f showInt { "Main.Logger": \environment%5 -> environment%5.logger } 23
+@export used = f showInt { "Main.Logger": \environment%7 -> environment%7.logger } 23
 
-@export reverse = \services%8 showADict%10 -> \x%9 -> x%9
+@export reverse = \services%10 showADict%12 -> \x%11 -> x%11
 
 @export nested = let
-  result%11 = let
-    _ = reverse { "Main.Logger": \environment%12 -> environment%12.logger }
+  result%13 = let
+    _ = reverse { "Main.Logger": \environment%14 -> environment%14.logger }
   in 29
-in result%11
+in result%13

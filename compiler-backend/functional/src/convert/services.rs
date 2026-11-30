@@ -11,7 +11,7 @@ use crate::error::UnsupportedState;
 use crate::tree::{ExpressionId, ExpressionKind, Parameter, RecordField};
 
 use super::evidence::evidence_variable;
-use super::expression::convert_expression;
+use super::expression::{expression_origin, variable};
 use super::{Context, ConversionResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -234,7 +234,8 @@ where
             }
         }
 
-        let mut function = convert_expression(self, base)?;
+        let origin = checked.tree[base].source.map(expression_origin);
+        let mut function = self.with_origin(origin, |context| variable(context, resolution))?;
         let mut emitted = Vec::new();
         for (position, (slot, &argument)) in plan.iter().zip(&arguments).enumerate() {
             let dictionary = match slot {

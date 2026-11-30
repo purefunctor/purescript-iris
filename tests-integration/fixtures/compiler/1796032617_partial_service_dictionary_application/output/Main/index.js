@@ -14,7 +14,11 @@ export const discard = /* @__PURE__ */ (() => {
   return 17 | 0;
 })();
 export const unused = /* @__PURE__ */ (() => {
-  const h = f;
+  const h = (dictionary) => {
+    return (dictionary$1) => {
+      return /* @__PURE__ */ f(dictionary)({ "Main.Logger": dictionary$1.getService });
+    };
+  };
   return 19 | 0;
 })();
 export const used = /* @__PURE__ */ f(Data_Show.showInt)({ "Main.Logger": (environment) => environment.logger })(23 | 0);

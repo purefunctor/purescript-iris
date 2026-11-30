@@ -9,6 +9,8 @@ source: tests-integration/src/fixtures.rs
       logger%2, clock%3 ->
         integer.subtract logger%2 clock%3
 
-@export aliased = readBoth showInt { getService: \environment%7 -> environment%7.logger }
-  { getService: \environment%6 -> environment%6.clock }
+@export aliased = (let
+  dictionary%10 = { getService: \environment%7 -> environment%7.logger }
+in readBoth showInt
+  { "Main.Logger": dictionary%10.getService, "Main.Clock": \environment%6 -> environment%6.clock })
   true
