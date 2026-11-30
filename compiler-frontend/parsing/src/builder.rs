@@ -215,11 +215,12 @@ fn expected_syntax_kind(kind: SyntaxKind) -> Option<&'static str> {
 }
 
 pub(crate) fn build(lexed: &Lexed<'_>, output: Output) -> (ParsedModule, Vec<ParseError>) {
-    let capacity = output.elements + 2 * lexed.prefix_count();
+    let capacity = output.elements + lexed.len();
     let mut builder = Builder::new(lexed, capacity);
     let mut errors = output.errors.into_iter();
 
-    for event in output.events {
+    let mut events = output.events;
+    for event in events.drain(..) {
         match event {
             Event::Element(kind) if kind < SyntaxKind::Node => builder.token(kind),
             Event::Element(kind) => builder.builder.open(kind),
@@ -251,6 +252,6 @@ pub(crate) fn build(lexed: &Lexed<'_>, output: Output) -> (ParsedModule, Vec<Par
         }
     }
     assert!(errors.next().is_none(), "invariant violated: unconsumed parser error");
-
+    crate::EVENTS.set(events);
     builder.build()
 }

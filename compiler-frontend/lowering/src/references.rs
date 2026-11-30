@@ -1,15 +1,12 @@
 use std::sync::OnceLock;
 
 use files::FileId;
-use indexing::{
-    DeriveId, IndexedModule, IndexedTermItemKind, IndexedTypeItemKind, InfixId, InstanceId,
-    InstanceSourceItemId, TermItemId, TypeItemId,
-};
+use indexing::{DeriveId, InfixId, InstanceId, TermItemId, TypeItemId};
 use la_arena::Idx;
 
 use crate::{
-    BinderId, BinderKind, ExpressionId, ExpressionKind, LoweredTree, RecordPunId, TermItemKind,
-    TermOperatorId, TermVariableResolution, TypeId, TypeItemKind, TypeKind, TypeOperatorId,
+    BinderId, BinderKind, ExpressionId, ExpressionKind, LoweredModule, LoweredTree, RecordPunId,
+    TermOperatorId, TermVariableResolution, TypeId, TypeKind, TypeOperatorId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -30,40 +27,69 @@ pub enum TypeReference {
     Derive(DeriveId),
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct ReferenceIndex {
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ReferenceIndex {
     terms: ReferenceList<TermItemId, TermReference>,
     types: ReferenceList<TypeItemId, TypeReference>,
 }
 
 impl ReferenceIndex {
-    pub fn of_term(&self, file_id: FileId, term_id: TermItemId) -> &[TermReference] {
-        self.terms.sorted().of((file_id, term_id))
+    pub(crate) fn term(&mut self, item: (FileId, TermItemId), reference: TermReference) {
+        self.terms.declarations.push((item, reference));
     }
 
-    pub fn of_type(&self, file_id: FileId, type_id: TypeItemId) -> &[TypeReference] {
-        self.types.sorted().of((file_id, type_id))
+    pub(crate) fn type_(&mut self, item: (FileId, TypeItemId), reference: TypeReference) {
+        self.types.declarations.push((item, reference));
+    }
+}
+
+impl LoweredModule {
+    pub fn references_of_term(&self, file_id: FileId, term_id: TermItemId) -> &[TermReference] {
+        self.references
+            .terms
+            .sorted(|entries| collect_term_references(&self.tree, entries))
+            .of((file_id, term_id))
+    }
+
+    pub fn references_of_type(&self, file_id: FileId, type_id: TypeItemId) -> &[TypeReference] {
+        self.references
+            .types
+            .sorted(|entries| collect_type_references(&self.tree, entries))
+            .of((file_id, type_id))
     }
 }
 
 #[derive(Debug)]
 struct ReferenceList<Id, Reference> {
-    entries: Vec<((FileId, Id), Reference)>,
+    declarations: Vec<((FileId, Id), Reference)>,
     index: OnceLock<ItemReferences<(FileId, Id), Reference>>,
 }
 
+impl<Id, R> Default for ReferenceList<Id, R> {
+    fn default() -> Self {
+        ReferenceList { declarations: Vec::new(), index: OnceLock::new() }
+    }
+}
+
 impl<I, R: Copy + Ord> ReferenceList<Idx<I>, R> {
-    fn sorted(&self) -> &ItemReferences<(FileId, Idx<I>), R> {
-        let sorted = self.index.get_or_init(|| ItemReferences::new(self.entries.clone()));
-        debug_assert!(*sorted == ItemReferences::new(self.entries.clone()));
+    fn sorted(
+        &self,
+        collect: impl Fn(&mut Vec<((FileId, Idx<I>), R)>),
+    ) -> &ItemReferences<(FileId, Idx<I>), R> {
+        let build = || {
+            let mut entries = self.declarations.clone();
+            collect(&mut entries);
+            ItemReferences::new(entries)
+        };
+        let sorted = self.index.get_or_init(&build);
+        debug_assert!(*sorted == build());
         sorted
     }
 }
 
 impl<I, R: Copy + Ord> PartialEq for ReferenceList<Idx<I>, R> {
     fn eq(&self, other: &ReferenceList<Idx<I>, R>) -> bool {
-        self.entries.len() == other.entries.len()
-            && (self.entries == other.entries || self.sorted() == other.sorted())
+        self.declarations == other.declarations
     }
 }
 
@@ -108,10 +134,10 @@ where
     }
 }
 
-pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> ReferenceIndex {
-    let mut terms = Vec::new();
-    let mut types = Vec::new();
-
+fn collect_term_references(
+    tree: &LoweredTree,
+    terms: &mut Vec<((FileId, TermItemId), TermReference)>,
+) {
     for (id, kind) in tree.iter_expression() {
         let resolution = match kind {
             ExpressionKind::Constructor { resolution }
@@ -141,15 +167,12 @@ pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> R
     for (id, file_id, term_id) in tree.iter_term_operator() {
         terms.push(((file_id, term_id), TermReference::Operator(id)));
     }
+}
 
-    for (term_id, indexed_item) in indexed.items.iter_terms() {
-        let IndexedTermItemKind::Operator { id } = indexed_item.kind else { continue };
-        let kind = tree.get_term_item_kind(term_id);
-        if let Some(TermItemKind::Operator { resolution: Some(item), .. }) = kind {
-            terms.push((*item, TermReference::Infix(id)));
-        }
-    }
-
+fn collect_type_references(
+    tree: &LoweredTree,
+    types: &mut Vec<((FileId, TypeItemId), TypeReference)>,
+) {
     for (id, kind) in tree.iter_type() {
         if let TypeKind::Constructor { resolution: Some(item) }
         | TypeKind::Operator { resolution: Some(item) } = kind
@@ -160,35 +183,5 @@ pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> R
 
     for (id, file_id, type_id) in tree.iter_type_operator() {
         types.push(((file_id, type_id), TypeReference::Operator(id)));
-    }
-
-    for (type_id, indexed_item) in indexed.items.iter_types() {
-        let IndexedTypeItemKind::Operator { id } = indexed_item.kind else { continue };
-        let kind = tree.get_type_item_kind(type_id);
-        if let Some(TypeItemKind::Operator { resolution: Some(item), .. }) = kind {
-            types.push((*item, TypeReference::Infix(id)));
-        }
-    }
-
-    for &item_id in indexed.items.instance_sources() {
-        match item_id {
-            InstanceSourceItemId::Instance(id) => {
-                let resolution = tree.get_instance_item(id).and_then(|item| item.resolution);
-                if let Some(item) = resolution {
-                    types.push((item, TypeReference::Instance(indexed.items[id].id)));
-                }
-            }
-            InstanceSourceItemId::Derive(id) => {
-                let resolution = tree.get_derive_item(id).and_then(|item| item.resolution);
-                if let Some(item) = resolution {
-                    types.push((item, TypeReference::Derive(indexed.items[id].id)));
-                }
-            }
-        }
-    }
-
-    ReferenceIndex {
-        terms: ReferenceList { entries: terms, index: OnceLock::new() },
-        types: ReferenceList { entries: types, index: OnceLock::new() },
     }
 }

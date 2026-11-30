@@ -36,7 +36,8 @@ struct Snapshot {
 impl<'t> Parser<'t> {
     pub(crate) fn new(tokens: &'t [SyntaxKind]) -> Parser<'t> {
         let index = 0;
-        let output = Vec::with_capacity(tokens.len() * EVENTS_PER_TOKEN);
+        let mut output = crate::EVENTS.take();
+        output.reserve(tokens.len() * EVENTS_PER_TOKEN);
         let errors = Vec::new();
         let fuel = Cell::new(u16::MAX);
         Parser { index, tokens, output, errors, nodes: 0, fuel }

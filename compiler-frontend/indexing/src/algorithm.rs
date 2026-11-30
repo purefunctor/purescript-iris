@@ -723,13 +723,16 @@ fn validate_items(state: &mut State) {
         }
     }
 
-    state.names.types.reserve(state.items.types.len());
     for (id, item) in state.items.types.iter() {
         let Some(name) = &item.name else { continue };
-        if let Some(existing_id) = state.names.types.insert(SmolStr::clone(name), id) {
+        if let Some(existing_id) = state.names.types.lookup(name) {
             let kind = ItemKind::Type(id);
             let existing = ExistingKind::Type(existing_id);
             state.errors.push(IndexingError::DuplicateItem { kind, existing });
+        } else if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
+            state.names.types.classes.first.insert(SmolStr::clone(name), id);
+        } else {
+            state.names.types.types.first.insert(SmolStr::clone(name), id);
         }
     }
 }

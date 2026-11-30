@@ -21,6 +21,7 @@ use syntax::ast::AstNode;
 use syntax::cst;
 
 use crate::error::*;
+use crate::references::*;
 use crate::scope::*;
 use crate::source::*;
 use crate::tree::*;
@@ -28,6 +29,8 @@ use crate::tree::*;
 #[derive(Default)]
 pub(crate) struct State {
     pub(crate) tree: LoweredTree,
+    empty_binder_root: Option<GraphNodeId>,
+    pub(crate) references: ReferenceIndex,
     pub(crate) graph: LoweringGraph,
     pub(crate) nodes: LoweringGraphNodes,
     pub(crate) graph_scope: Option<GraphNodeId>,
@@ -158,19 +161,19 @@ impl State {
     fn associate_binder_kind(&mut self, id: BinderId, kind: BinderKind) {
         self.tree.binders.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.associate(id, SyntaxScope::Binder(node));
+        self.nodes.associate(id, node, SyntaxScope::Binder);
     }
 
     fn associate_expression_kind(&mut self, id: ExpressionId, kind: ExpressionKind) {
         self.tree.expressions.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.associate(id, SyntaxScope::Expression(node));
+        self.nodes.associate(id, node, SyntaxScope::Expression);
     }
 
     fn associate_type_kind(&mut self, id: TypeId, kind: TypeKind) {
         self.tree.types.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.associate(id, SyntaxScope::Type(node));
+        self.nodes.associate(id, node, SyntaxScope::Type);
     }
 
     fn associate_record_pun(
@@ -182,7 +185,7 @@ impl State {
             self.tree.expression_puns.insert(id, resolution);
         }
         let Some(node) = self.graph_scope else { return };
-        self.nodes.associate(id, SyntaxScope::RecordPun(node));
+        self.nodes.associate(id, node, SyntaxScope::RecordPun);
     }
 
     fn associate_do_statement(&mut self, id: DoStatementId, statement: DoStatement) {
@@ -210,7 +213,7 @@ impl State {
             }
             BinderNameSource::RecordPun(id) => {
                 puns.insert(SmolStr::clone(name), id);
-                self.nodes.associate(id, SyntaxScope::RecordPun(node));
+                self.nodes.associate(id, node, SyntaxScope::RecordPun);
             }
         }
 
@@ -226,7 +229,7 @@ impl State {
         let GraphNode::Forall { bindings, .. } = &mut self.graph.inner[node] else { return };
 
         bindings.insert(SmolStr::clone(name), id);
-        self.nodes.associate(id, SyntaxScope::TypeVariableBinding(node));
+        self.nodes.associate(id, node, SyntaxScope::TypeVariableBinding);
     }
 
     fn push_binder_scope(&mut self) -> Option<GraphNodeId> {
@@ -577,7 +580,9 @@ fn lower_term_item(
                 state.resolve_term_reference(context, qualifier, name)
             });
 
-            if resolution.is_none() {
+            if let Some(item) = resolution {
+                state.references.term(item, TermReference::Infix(*id));
+            } else {
                 state
                     .errors
                     .push(LoweringError::NotInScope(NotInScope::TermOperatorTarget { id: *id }));
@@ -650,6 +655,9 @@ fn lower_instance_item(
         lower_instance_statements(state, context, &statements, resolution)
     };
 
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Instance(item.id));
+    }
     let item = InstanceItem { constraints, resolution, arguments, members };
     state.tree.instance_items.insert(item_id, item);
 }
@@ -694,6 +702,9 @@ fn lower_derive_item(
     state.finish_implicit_scope();
 
     let kind = DeriveItemKind::Declaration { newtype, constraints, arguments };
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Derive(item.id));
+    }
     let item = DeriveItem { resolution, kind };
     state.tree.derive_items.insert(item_id, item);
 }
@@ -724,6 +735,9 @@ fn lower_derive_clause_item(
     }
 
     let kind = DeriveItemKind::Clause { type_id };
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Derive(context.indexed.items[item_id].id));
+    }
     let item = DeriveItem { resolution, kind };
     state.tree.derive_items.insert(item_id, item);
 }
@@ -936,7 +950,9 @@ fn lower_type_item(
                 state.resolve_type_reference(context, qualifier, name)
             });
 
-            if resolution.is_none() {
+            if let Some(item) = resolution {
+                state.references.type_(item, TypeReference::Infix(*id));
+            } else {
                 state
                     .errors
                     .push(LoweringError::NotInScope(NotInScope::TypeOperatorTarget { id: *id }));

@@ -6,13 +6,11 @@ use indexing::{
 };
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
-use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use crate::{
     ExportSource, ExternalQueries, ResolvedClassMembers, ResolvedExports, ResolvedImport,
-    ResolvedImportsQualified, ResolvedImportsUnqualified, ResolvedLocals, ResolvedModule,
-    ResolvingError,
+    ResolvedImportsQualified, ResolvedImportsUnqualified, ResolvedModule, ResolvingError,
 };
 
 #[derive(Default)]
@@ -20,19 +18,20 @@ pub(super) struct State {
     pub(super) unqualified: ResolvedImportsUnqualified,
     pub(super) qualified: ResolvedImportsQualified,
     pub(super) exports: ResolvedExports,
-    pub(super) locals: ResolvedLocals,
     pub(super) class: ResolvedClassMembers,
     pub(super) errors: Vec<ResolvingError>,
 }
 
-pub(super) fn resolve_module(queries: &impl ExternalQueries, file: FileId) -> QueryResult<State> {
-    let indexed = queries.indexed(file)?;
-
+pub(super) fn resolve_module(
+    queries: &impl ExternalQueries,
+    file: FileId,
+    indexed: &IndexedModule,
+) -> QueryResult<State> {
     let mut state = State::default();
-    validate_module_name(queries, &mut state, &indexed);
-    validate_instance_names(&mut state, &indexed);
-    resolve_imports(queries, &mut state, &indexed)?;
-    resolve_exports(&mut state, &indexed, file);
+    validate_module_name(queries, &mut state, indexed);
+    validate_instance_names(&mut state, indexed);
+    resolve_imports(queries, &mut state, indexed)?;
+    resolve_exports(&mut state, indexed, file);
 
     Ok(state)
 }
@@ -267,33 +266,29 @@ fn export_class_members(state: &mut State, indexed: &IndexedModule, file: FileId
 fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId) {
     let export_all = !matches!(indexed.kind, ExportKind::Explicit);
     let terms = indexed.names.terms.iter();
-    state.locals.terms.reserve(terms.size_hint().0);
     if export_all {
         state.exports.terms.reserve(terms.size_hint().0);
     }
-    for (name, id) in terms {
-        if let Entry::Vacant(entry) = state.locals.terms.entry(SmolStr::clone(name)) {
-            entry.insert((file, id));
-            if export_all || indexed.items[id].exported {
-                state.exports.terms.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
-            }
+    for (id, item) in indexed.items.iter_terms() {
+        if (export_all || item.exported)
+            && let Some(name) = &item.name
+            && indexed.names.terms.lookup(name) == Some(id)
+        {
+            state.exports.terms.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
         }
     }
 
-    for (name, id) in indexed.names.types.iter() {
-        if indexed.names.types.lookup(name) != Some(id) {
+    for (id, item) in indexed.items.iter_types() {
+        let Some(name) = &item.name else { continue };
+        if (!export_all && !item.exported) || indexed.names.types.lookup(name) != Some(id) {
             continue;
         }
-        let item = &indexed.items[id];
-        let (locals, exports) = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
-            (&mut state.locals.classes, &mut state.exports.classes)
+        let exports = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
+            &mut state.exports.classes
         } else {
-            (&mut state.locals.types, &mut state.exports.types)
+            &mut state.exports.types
         };
-        locals.insert(SmolStr::clone(name), (file, id));
-        if export_all || item.exported {
-            exports.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
-        }
+        exports.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
     }
 }
 

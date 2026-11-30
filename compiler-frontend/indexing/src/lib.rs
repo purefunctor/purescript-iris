@@ -11,6 +11,7 @@ pub use source::*;
 
 use std::collections::hash_map::Entry;
 use std::ops;
+use std::sync::Arc;
 
 use la_arena::Arena;
 use rustc_hash::FxHashMap;
@@ -23,7 +24,7 @@ pub struct IndexedModule {
     /// The module name declared in the header.
     pub name: Option<SmolStr>,
     pub kind: ExportKind,
-    pub names: IndexedNames,
+    pub names: Arc<IndexedNames>,
     pub exports: IndexedExports,
     pub items: IndexedItems,
     pub imports: IndexedImports,
@@ -91,18 +92,33 @@ impl IndexedModule {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct IndexedNames {
     pub terms: NameIndex<TermItemId>,
+    pub types: TypeNames,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct TypeNames {
     pub types: NameIndex<TypeItemId>,
+    pub classes: NameIndex<TypeItemId>,
+}
+
+impl TypeNames {
+    pub fn lookup(&self, name: &str) -> Option<TypeItemId> {
+        self.types.lookup(name).or_else(|| self.classes.lookup(name))
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, TypeItemId)> {
+        self.types.iter().chain(self.classes.iter())
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct NameIndex<ItemId> {
     first: FxHashMap<SmolStr, ItemId>,
-    entries: Vec<(SmolStr, ItemId)>,
 }
 
 impl<ItemId> Default for NameIndex<ItemId> {
     fn default() -> Self {
-        NameIndex { first: FxHashMap::default(), entries: Vec::default() }
+        NameIndex { first: FxHashMap::default() }
     }
 }
 
@@ -115,16 +131,15 @@ where
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, ItemId)> {
-        self.entries.iter().map(|(name, id)| (name, *id))
+        self.first.iter().map(|(name, id)| (name, *id))
     }
 
     fn reserve(&mut self, additional: usize) {
         self.first.reserve(additional);
-        self.entries.reserve_exact(additional);
     }
 
     pub(crate) fn insert(&mut self, name: SmolStr, id: ItemId) -> Option<ItemId> {
-        let existing = match self.first.entry(SmolStr::clone(&name)) {
+        let existing = match self.first.entry(name) {
             Entry::Occupied(entry) => {
                 let id = entry.get();
                 Some(*id)
@@ -135,7 +150,6 @@ where
             }
         };
 
-        self.entries.push((name, id));
         existing.filter(|existing| *existing != id)
     }
 }
@@ -397,5 +411,5 @@ pub fn index_module(
             && pairs.declaration_to_type.is_sorted_by_key(|(_, item)| *item),
         "invariant violated: source associations are not in item order"
     );
-    IndexedModule { name, kind, names, exports, items, imports, pairs, errors }
+    IndexedModule { name, kind, names: Arc::new(names), exports, items, imports, pairs, errors }
 }

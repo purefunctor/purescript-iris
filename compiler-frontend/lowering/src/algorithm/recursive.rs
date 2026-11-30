@@ -890,9 +890,18 @@ pub(crate) fn lower_equation_like<T: AstNode>(
     guarded: impl Fn(&T) -> Option<cst::GuardedExpression>,
 ) -> Equation {
     state.with_scope(|state| {
-        state.push_binder_scope();
+        let patterns = binders(&equation);
+        if patterns.is_none() && state.graph_scope.is_none() {
+            if state.empty_binder_root.is_none() {
+                state.push_binder_scope();
+                state.empty_binder_root = state.graph_scope;
+            }
+            state.graph_scope = state.empty_binder_root;
+        } else {
+            state.push_binder_scope();
+        }
         let binders = recover! {
-            binders(&equation)?
+            patterns?
                 .children()
                 .map(|cst| lower_binder(state, context, &cst))
                 .collect_arc()

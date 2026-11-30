@@ -26,9 +26,8 @@ use indexing::{
     DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
 };
 use la_arena::{Idx, RawIdx};
-use petgraph::adj::UnweightedList;
 use petgraph::algo::TarjanScc;
-use petgraph::prelude::DiGraphMap;
+use petgraph::prelude::{DiGraph, DiGraphMap, NodeIndex};
 use resolving::ResolvedModule;
 use rustc_hash::{FxBuildHasher, FxHashSet};
 use stabilizing::StabilizedModule;
@@ -37,7 +36,7 @@ use syntax::cst;
 #[derive(Debug, PartialEq, Eq)]
 pub struct LoweredModule {
     pub tree: LoweredTree,
-    pub references: ReferenceIndex,
+    references: ReferenceIndex,
     pub graph: LoweringGraph,
     pub nodes: LoweringGraphNodes,
     pub term_edges: FxHashSet<(TermItemId, TermItemId)>,
@@ -91,6 +90,7 @@ pub fn lower_module(
 ) -> LoweredModule {
     let algorithm::State {
         tree,
+        references,
         graph,
         nodes,
         term_edges,
@@ -100,8 +100,6 @@ pub fn lower_module(
         errors,
         ..
     } = algorithm::lower_module(file_id, source, module, prim, stabilized, indexed, resolved);
-
-    let references = references::index_references(indexed, &tree);
 
     LoweredModule {
         tree,
@@ -160,9 +158,11 @@ fn compute_scc<T>(
     let mut groups = Vec::with_capacity(count);
     TarjanScc::new().run(&graph, |component| {
         groups.push(match component {
-            &[single] if graph.contains_edge(single, single) => Scc::Recursive(item_id(single)),
-            &[single] => Scc::Base(item_id(single)),
-            group => Scc::Mutual(group.iter().copied().map(item_id).collect()),
+            &[single] if graph.contains_edge(single, single) => {
+                Scc::Recursive(item_id(single.index() as u32))
+            }
+            &[single] => Scc::Base(item_id(single.index() as u32)),
+            group => Scc::Mutual(group.iter().map(|index| item_id(index.index() as u32)).collect()),
         });
     });
     groups
@@ -179,7 +179,7 @@ fn find_cycles<T>(
     let mut cycles = Vec::new();
     TarjanScc::new().run(&graph, |component| {
         if !matches!(component, [single] if !graph.contains_edge(*single, *single)) {
-            cycles.push(component.iter().copied().map(item_id).collect());
+            cycles.push(component.iter().map(|index| item_id(index.index() as u32)).collect());
         }
     });
     cycles
@@ -189,13 +189,18 @@ fn item_id<T>(index: u32) -> Idx<T> {
     Idx::from_raw(RawIdx::from_u32(index))
 }
 
-fn item_graph<T>(count: usize, edges: &FxHashSet<(Idx<T>, Idx<T>)>) -> UnweightedList<u32> {
-    let mut graph = UnweightedList::with_capacity(count);
+fn item_graph<T>(count: usize, edges: &FxHashSet<(Idx<T>, Idx<T>)>) -> DiGraph<(), ()> {
+    let mut graph = DiGraph::with_capacity(count, edges.len());
     for _ in 0..count {
-        graph.add_node();
+        graph.add_node(());
     }
-    for &(from, to) in edges {
-        graph.add_edge(from.into_raw().into_u32(), to.into_raw().into_u32(), ());
+    let edges: Vec<_> = edges.iter().copied().collect();
+    for (from, to) in edges.into_iter().rev() {
+        graph.add_edge(
+            NodeIndex::from(from.into_raw().into_u32()),
+            NodeIndex::from(to.into_raw().into_u32()),
+            (),
+        );
     }
     graph
 }

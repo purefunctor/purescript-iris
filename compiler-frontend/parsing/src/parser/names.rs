@@ -7,9 +7,9 @@ use super::{Event, Parser, ParserError};
 const UPPER: TokenSet = TokenSet::new(&[SyntaxKind::UPPER]);
 
 fn name(p: &mut Parser, set: TokenSet, event: Event, error: ParserError) {
-    p.nodes += 1;
     let module = matches!(event, Event::ModuleName);
     if !p.eat_event(set, event) {
+        p.nodes += 1;
         p.errors.push(error);
         p.output.push(if module { Event::MissingModuleName } else { Event::MissingQualifiedName });
     }

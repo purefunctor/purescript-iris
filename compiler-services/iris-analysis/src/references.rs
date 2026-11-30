@@ -435,7 +435,7 @@ pub(crate) fn references_file_term(
         context,
         current_file,
         file_id,
-        |lowered| lowered.references.of_term(file_id, term_id),
+        |lowered| lowered.references_of_term(file_id, term_id),
         |import| {
             let imported = name.and_then(|name| import.lookup_term(name));
             imported.is_some_and(|(f_id, t_id, kind)| {
@@ -457,7 +457,7 @@ pub(crate) fn references_file_type(
         context,
         current_file,
         file_id,
-        |lowered| lowered.references.of_type(file_id, type_id),
+        |lowered| lowered.references_of_type(file_id, type_id),
         |import| {
             let Some(name) = name else { return false };
             let types = import.lookup_type(name).into_iter();
