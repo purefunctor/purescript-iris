@@ -10,6 +10,7 @@ use indexing::TypeItemId;
 use interner::{Id, Interner};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
@@ -130,13 +131,16 @@ fn decompose<Q: ExternalQueries>(
     context: &CheckContext<Q>,
     id: TypeId,
 ) -> QueryResult<Option<CanonicalConstraintId>> {
-    let (class, arguments) = toolkit::extract_all_applications(state, context, id)?;
+    let mut arguments = SmallVec::<[_; 4]>::new();
+    let class =
+        toolkit::peel_applications(state, context, id, |argument| arguments.push(argument))?;
 
     let Type::Constructor(file_id, type_id) = *context.lookup_type(class) else {
         return Ok(None);
     };
 
-    let arguments = Rc::from(arguments); // TODO: extract_all_applications
+    arguments.reverse();
+    let arguments = Rc::from(arguments.as_slice());
     let canonical = CanonicalConstraint { file_id, type_id, arguments };
     let canonical_id = state.canonicals.intern(canonical);
 

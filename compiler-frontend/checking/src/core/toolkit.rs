@@ -77,30 +77,37 @@ where
 pub fn extract_all_applications<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<(TypeId, Vec<ApplicationArgument>)>
 where
     Q: ExternalQueries,
 {
     let mut arguments = Vec::new();
+    let head = peel_applications(state, context, id, |argument| arguments.push(argument))?;
+    arguments.reverse();
+    Ok((head, arguments))
+}
 
+pub(super) fn peel_applications<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut id: TypeId,
+    mut visit: impl FnMut(ApplicationArgument),
+) -> QueryResult<TypeId> {
     safe_loop! {
         id = normalise::expand(state, context, id)?;
         match *context.lookup_type(id) {
             Type::Application(function, argument) => {
-                arguments.push(crate::core::ApplicationArgument::Type(argument));
+                visit(ApplicationArgument::Type(argument));
                 id = function;
             }
             Type::KindApplication(function, argument) => {
-                arguments.push(crate::core::ApplicationArgument::Kind(argument));
+                visit(ApplicationArgument::Kind(argument));
                 id = function;
             }
-            _ => break,
+            _ => return Ok(id),
         }
     }
-
-    arguments.reverse();
-    Ok((id, arguments))
 }
 
 pub fn lookup_file_type<Q>(

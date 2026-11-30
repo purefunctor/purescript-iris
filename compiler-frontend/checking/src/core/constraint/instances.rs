@@ -50,6 +50,7 @@ pub struct InstanceCandidate {
 /// When `blocking` is non-empty, the candidate set may be incomplete. The
 /// constraint solver would need to wait for these unification variables to
 /// be truly solved before constraint solving is abandoned.
+#[derive(Default)]
 pub struct InstanceChains {
     candidates: Vec<InstanceCandidate>,
     pub blocking: Vec<u32>,
@@ -309,7 +310,8 @@ where
     let functional_dependencies = get_functional_dependencies(state, context, file_id, type_id)?;
     let determined = functional_dependencies.iter().any(|fd| fd.determined.contains(0));
     let constructor = if determined { None } else { head.first_constructor };
-    let search = collect_candidates(state, context, wanted, constructor)?;
+    let mut search = InstanceChains::default();
+    collect_candidates(state, context, wanted, constructor, &mut search)?;
 
     fn is_chain_sibling(
         candidate: &InstanceCandidate,
@@ -383,18 +385,21 @@ pub fn collect_instance_chains<Q>(
 where
     Q: ExternalQueries,
 {
-    collect_candidates(state, context, constraint, None)
+    let mut search = InstanceChains::default();
+    collect_candidates(state, context, constraint, None, &mut search)?;
+    Ok(search)
 }
 
 pub(super) fn matching_chains<Q: ExternalQueries>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     wanted: &constraint::matching::Wanted,
-) -> QueryResult<InstanceChains> {
+    search: &mut InstanceChains,
+) -> QueryResult<()> {
     let determined = wanted.functional_dependencies.iter().any(|fd| fd.determined.contains(0));
     let constructor =
         if determined { None } else { first_constructor(context, &wanted.type_arguments) };
-    collect_candidates(state, context, wanted.id, constructor)
+    collect_candidates(state, context, wanted.id, constructor, search)
 }
 
 fn collect_candidates<Q: ExternalQueries>(
@@ -402,7 +407,8 @@ fn collect_candidates<Q: ExternalQueries>(
     context: &CheckContext<Q>,
     constraint: CanonicalConstraintId,
     constructor: Option<TypeId>,
-) -> QueryResult<InstanceChains> {
+    search: &mut InstanceChains,
+) -> QueryResult<()> {
     let constraint = state.canonicals[constraint].clone(); // TODO: FIXME
 
     let mut files = FxHashSet::default();
@@ -414,15 +420,22 @@ fn collect_candidates<Q: ExternalQueries>(
             files.insert(file_id);
         }
     };
-    let mut blocking = Vec::new();
+    search.blocking.clear();
     for &argument in constraint.arguments.iter() {
         let argument = match argument {
             ApplicationArgument::Kind(id) | ApplicationArgument::Type(id) => id,
         };
-        CollectFileReferences::collect(state, context, argument, &mut include_file, &mut blocking)?;
+        CollectFileReferences::collect(
+            state,
+            context,
+            argument,
+            &mut include_file,
+            &mut search.blocking,
+        )?;
     }
 
-    let mut instances = Vec::new();
+    let instances = &mut search.candidates;
+    instances.clear();
     let mut needs_sort = false;
     let mut append = |candidates: &[InstanceCandidate]| {
         let before = instances.len();
@@ -491,9 +504,9 @@ fn collect_candidates<Q: ExternalQueries>(
     }
 
     if needs_sort {
-        InstanceChains::sort(&mut instances);
+        InstanceChains::sort(instances);
     }
-    Ok(InstanceChains { candidates: instances, blocking })
+    Ok(())
 }
 
 fn without_unknown_chains<Q>(

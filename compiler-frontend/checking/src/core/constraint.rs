@@ -18,12 +18,12 @@ pub use canonical::{CanonicalConstraint, CanonicalConstraintId, Canonicals};
 
 use std::collections::VecDeque;
 use std::mem;
-use std::num::NonZeroU32;
 use std::rc::Rc;
 
 use building_types::QueryResult;
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use smallvec::{SmallVec, smallvec};
 
 use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
@@ -67,15 +67,15 @@ impl Work {
         Work { unifications: Vec::new(), unclassified, constraints: VecDeque::default() }
     }
 
-    fn extend_from_parts<Unifications, Constraints>(
+    fn schedule_match<Constraints>(
         &mut self,
-        unifications: Unifications,
+        unifications: Vec<(TypeId, TypeId)>,
         constraints: Constraints,
     ) where
-        Unifications: IntoIterator<Item = (TypeId, TypeId)>,
         Constraints: IntoIterator<Item = ConstraintInScope>,
     {
-        self.unifications.extend(unifications);
+        debug_assert!(self.unifications.is_empty());
+        self.unifications = unifications;
         self.extend_constraints(constraints);
     }
 
@@ -114,8 +114,8 @@ fn fresh_scoped_constraints(
     state: &mut CheckState,
     parent: &ConstraintInScope,
     constraints: Vec<CanonicalConstraintId>,
-) -> Vec<ConstraintInScope> {
-    let constraints = constraints.into_iter().map(|wanted| {
+) -> impl ExactSizeIterator<Item = ConstraintInScope> {
+    constraints.into_iter().map(move |wanted| {
         let wanted_evidence = state.checked.evidence.fresh_variable();
         let given = Rc::clone(&parent.key.given);
         let given_evidence = Rc::clone(&parent.evidence.given);
@@ -128,8 +128,7 @@ fn fresh_scoped_constraints(
             wanted_evidence,
             crumbs,
         )
-    });
-    constraints.collect()
+    })
 }
 
 fn insert_unique_constraint(
@@ -274,6 +273,7 @@ where
     let mut stuck = Stuck::default();
     let mut skolem = Skolem::default();
     let mut residuals = Vec::new();
+    let mut search = instances::InstanceChains::default();
 
     'work: loop {
         let mut has_unification = false;
@@ -304,7 +304,7 @@ where
                 matching::MatchInstance::Match { unifications, constraints } => {
                     state.checked.evidence.solve(constraint.evidence.wanted, provided_evidence);
                     let constraints = fresh_scoped_constraints(state, &constraint, constraints);
-                    work.extend_from_parts(unifications, constraints);
+                    work.schedule_match(unifications, constraints);
                     continue 'work;
                 }
                 matching::MatchInstance::Stuck { stuck, skolem } => {
@@ -349,7 +349,7 @@ where
                 }
 
                 let constraints = fresh_scoped_constraints(state, &constraint, constraints);
-                work.extend_from_parts(unifications, constraints);
+                work.schedule_match(unifications, constraints);
                 continue 'work;
             }
             Some(compiler::CompilerMatch::Stuck { stuck, skolem }) => {
@@ -359,22 +359,24 @@ where
             Some(compiler::CompilerMatch::Apart) | None => (),
         }
 
-        let search = instances::matching_chains(state, context, &wanted)?;
+        instances::matching_chains(state, context, &wanted, &mut search)?;
         'chain: for chain in search.chains() {
             for candidate in chain {
                 match matching::match_declared(state, context, &wanted, candidate)? {
                     matching::MatchInstance::Match { unifications, constraints } => {
                         let constraints = fresh_scoped_constraints(state, &constraint, constraints);
-                        let subgoals = constraints
-                            .iter()
-                            .map(|constraint| constraint.evidence.wanted)
-                            .collect();
+                        let mut subgoals = Vec::with_capacity(constraints.len());
+                        work.schedule_match(
+                            unifications,
+                            constraints.inspect(|constraint| {
+                                subgoals.push(constraint.evidence.wanted);
+                            }),
+                        );
                         let evidence = state
                             .checked
                             .evidence
                             .allocate(Evidence::Instance { origin: candidate.origin, subgoals });
                         state.checked.evidence.solve(constraint.evidence.wanted, evidence);
-                        work.extend_from_parts(unifications, constraints);
                         continue 'work;
                     }
                     matching::MatchInstance::Stuck { stuck, skolem } => {
@@ -389,7 +391,7 @@ where
 
         // If no candidate matched, the candidate search itself may also be incomplete
         // due to unsolved unification variables; we will wait for them to be solved.
-        blocked.extend(search.blocking);
+        blocked.extend(search.blocking.drain(..));
 
         if blocked.is_empty() {
             if blocked_on_skolem {
@@ -437,47 +439,19 @@ where
 
 #[derive(Clone)]
 struct EvidenceInScope {
-    constraints: Vec<(CanonicalConstraintId, EvidenceId)>,
-    seen: IndexSet<CanonicalConstraintId, FxBuildHasher>,
-    evidence_scope: Option<NonZeroU32>,
+    constraints: SmallVec<[(CanonicalConstraintId, EvidenceId); 4]>,
+    scope: ImplicationId,
 }
 
 impl EvidenceInScope {
-    fn new(root: ImplicationId) -> EvidenceInScope {
-        let mut evidence = EvidenceInScope {
-            constraints: Vec::new(),
-            seen: IndexSet::default(),
-            evidence_scope: None,
-        };
-        evidence.assign_scope(root);
-        evidence
-    }
-
-    fn assign_scope(&mut self, scope: ImplicationId) {
-        let scope = scope
-            .checked_add(1)
-            .and_then(NonZeroU32::new)
-            .expect("invariant violated: evidence scope overflow");
-        self.evidence_scope = Some(scope);
-    }
-
-    fn scope(&self) -> ImplicationId {
-        let scope = self.evidence_scope.expect("invariant violated: evidence scope not assigned");
-        scope.get() - 1
-    }
-
     fn insert(&mut self, constraint: CanonicalConstraintId, evidence: EvidenceId) {
-        if self.seen.insert(constraint) {
-            self.constraints.push((constraint, evidence));
-        } else if let Some((_, current)) =
+        if let Some((_, current)) =
             self.constraints.iter_mut().find(|(given, _)| *given == constraint)
         {
             *current = evidence;
+        } else {
+            self.constraints.push((constraint, evidence));
         }
-    }
-
-    fn contains(&self, constraint: CanonicalConstraintId) -> bool {
-        self.seen.contains(&constraint)
     }
 }
 
@@ -615,7 +589,8 @@ where
     let partial = canonical::canonicalise(state, context, context.prim.partial)?;
 
     let mut constraints = VecDeque::default();
-    let mut stack = vec![(root, EvidenceInScope::new(root))];
+    let evidence = EvidenceInScope { constraints: SmallVec::new(), scope: root };
+    let mut stack: SmallVec<[_; 1]> = smallvec![(root, evidence)];
 
     while let Some((implication_id, mut evidence_in_scope)) = stack.pop() {
         let (given, wanted, children, patterns) = {
@@ -628,7 +603,7 @@ where
             )
         };
 
-        let mut introduced_binders = Vec::new();
+        let mut introduced_binders = SmallVec::<[_; 4]>::new();
         for GivenConstraint { constraint, evidence } in given {
             if let Some(given) = canonical::canonicalise(state, context, constraint)? {
                 let canonical = state.canonicals.type_id(context, given);
@@ -647,11 +622,13 @@ where
         }
 
         if !introduced_binders.is_empty() {
-            evidence_in_scope.assign_scope(implication_id);
+            evidence_in_scope.scope = implication_id;
         }
 
-        let elide_missing_patterns =
-            partial.is_some_and(|partial| evidence_in_scope.contains(partial));
+        let elide_missing_patterns = !patterns.is_empty()
+            && partial.is_some_and(|partial| {
+                evidence_in_scope.constraints.iter().any(|&(given, _)| given == partial)
+            });
 
         if !elide_missing_patterns {
             for Patterns { patterns, crumbs } in patterns {
@@ -682,9 +659,14 @@ where
                 }
             }
 
-            let (given, given_evidence): (Vec<_>, Vec<_>) = given.into_iter().unzip();
-            let given: Rc<[CanonicalConstraintId]> = Rc::from(given);
-            let given_evidence: Rc<[EvidenceId]> = Rc::from(given_evidence);
+            let (given, given_evidence): (Rc<[_]>, Rc<[_]>) = if given.is_empty() {
+                (Rc::default(), Rc::default())
+            } else {
+                (
+                    given.iter().map(|pair| pair.0).collect(),
+                    given.iter().map(|pair| pair.1).collect(),
+                )
+            };
 
             for WantedConstraint { mut constraint, evidence: wanted_evidence, mut crumbs } in wanted
             {
@@ -699,7 +681,7 @@ where
                     let wanted =
                         canonical::substitute_canonical(state, context, &substitution, wanted)?;
                     constraints.push_back(ConstraintInScope::new(
-                        evidence_in_scope.scope(),
+                        evidence_in_scope.scope,
                         given,
                         wanted,
                         given_evidence,
@@ -712,12 +694,11 @@ where
             }
         }
 
-        let children = children
-            .into_iter()
-            .rev()
-            .map(|child| (child, EvidenceInScope::clone(&evidence_in_scope)));
-
-        stack.extend(children)
+        let mut children = children.into_iter();
+        if let Some(first) = children.next() {
+            stack.extend(children.rev().map(|child| (child, evidence_in_scope.clone())));
+            stack.push((first, evidence_in_scope));
+        }
     }
 
     Ok(constraints)
