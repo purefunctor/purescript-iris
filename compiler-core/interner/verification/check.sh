@@ -96,7 +96,7 @@ check_baseline() {
     expect_pass "baseline-$name" "$config"
   done
   local model=TreeInterner.tla
-  expect_pass tree "$(tree_config none Canonical ReturnsOwnValue)"
+  expect_pass tree "$(tree_config none Canonical ReturnsOwnValue ClaimsHaveOwners)"
   model=TypePages.tla
   expect_pass pages "$(tree_config none PublishedPrefix IdsAddressBothColumns ReadsHavePublication)"
   model=ChunkArena.tla
@@ -115,12 +115,13 @@ check_mutants() {
   local model=TreeInterner.tla
   expect_violation tree-recheck "$(tree_config skip_recheck Canonical)" '^Error: Invariant Canonical is violated'
   expect_violation tree-equality "$(tree_config trust_link ReturnsOwnValue)" '^Error: Invariant ReturnsOwnValue is violated'
+  expect_violation tree-abandon "$(tree_config leak_claim ClaimsHaveOwners)" '^Error: Invariant ClaimsHaveOwners is violated'
   model=TypePages.tla
-  for mutant in reuse_page wrong_column wrong_slot expose_capacity relaxed_publish relaxed_read skip_prefix_check; do
+  for mutant in reuse_page wrong_column wrong_slot omit_marker expose_capacity relaxed_publish relaxed_read skip_slot_check; do
     local expected
     case "$mutant" in
       expose_capacity) expected=PublishedPrefix ;;
-      relaxed_publish|relaxed_read|skip_prefix_check) expected=ReadsHavePublication ;;
+      relaxed_publish|relaxed_read|skip_slot_check) expected=ReadsHavePublication ;;
       *) expected=IdsAddressBothColumns ;;
     esac
     expect_violation "pages-$mutant" "$(tree_config "$mutant" "$expected")" "^Error: Invariant $expected is violated"

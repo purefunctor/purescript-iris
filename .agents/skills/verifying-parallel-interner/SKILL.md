@@ -3,7 +3,7 @@ name: verifying-parallel-interner
 description:
   "Model-checks the parallel interner (compiler-core/interner/src/parallel.rs) with
   TLA+/TLC. Use when changing intern_with_metadata, get, probe, Shard::table, Shard::grow,
-  Location::of, arena_value, intern_in_shards, TreeInterner, arena.rs, parallel/pages.rs, or the boxcar, thread_local or parking_lot
+  Location::of, arena_value, intern_in_shards, TreeInterner, arena.rs, parallel/pages.rs, or the boxcar, once_cell, thread_local or parking_lot
   dependencies of the interner crate, or when a type checker interner shows duplicate Ids, missed
   lookups, or an 'is not a valid index' panic."
 ---
@@ -66,9 +66,9 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/intern
 Compare the covered files with the sync commit:
 
 ```bash
-sync=3023642b62232bf75d72a75cf7072519594c8abf
+sync=3d8ecee16b5e358ee0637247ec32a87976c88ad0
 git diff "$sync" -- compiler-core/interner/{src,Cargo.toml}
-git diff "$sync" -- Cargo.lock | rg -A3 'name = "(boxcar|parking_lot|thread_local)"'
+git diff "$sync" -- Cargo.lock | rg -A3 'name = "(boxcar|once_cell|parking_lot|thread_local)"'
 ```
 
 If the diff touches a function in the coverage table, the model may no longer describe the code.
@@ -76,7 +76,7 @@ Update the model first, then run the check.
 
 ## Coverage record
 
-Sync commit: `3023642b62232bf75d72a75cf7072519594c8abf`. At this commit, the model describes the
+Sync commit: `3d8ecee16b5e358ee0637247ec32a87976c88ad0`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
@@ -96,11 +96,15 @@ code at the new commit.
 
 `ChunkArena.tla` models the flat arena for non-type interners. Two workers reserve two-slot chunks from five slots, so the final reservation is short. `Claim` advances the worker cursor; `Write` initializes the slot; `Publish` releases it; `Return` counts one published value. `stale_reserve`, `early_publish`, `relaxed_publish`, and `count_chunk` must each violate its listed invariant. The model assumes exclusive access to each cursor, including after `thread_local` reuses a thread ID. Run `partially_filled_chunks_only_expose_and_drop_interned_values` under Miri when the slot representation, its acquire load, or its destructor changes.
 
-`ParallelInterner.tla` abstracts the locked recheck as a full probe. When the table did not grow, Rust resumes at the first observed vacancy: entries before it were occupied and never change. `TreeInterner.tla` covers the two child-link attempts and fallback. `TypePages.tla` refines the tree arena's append:
+`ParallelInterner.tla` abstracts the locked recheck as a full probe. When the table did not grow, Rust resumes at the first observed vacancy: entries before it were occupied and never change.
+
+`TreeInterner.tla` covers the two child-link attempts and fallback. `Follow` claims a vacant link with compare-exchange. Other workers cannot follow the claim until `Publish` stores the new ID or `Abandon` clears the link on unwind. `leak_claim` skips the clear and must violate `ClaimsHaveOwners`. The claimed word, 1, cannot be a type ID: page zero is reserved.
+
+`TypePages.tla` abstracts `OnceBox::set` and `get` as publication of the initialized page directory entry. It checks slot publication separately:
 
 - `Reserve` gives one of two writers a fresh page. The first page holds one node; the next holds two. `reuse_page` breaks ownership.
-- `Write` initializes matching value and flag slots before readers can access the value. `Publish` releases the new prefix length and returns the page/offset ID. `wrong_column`, `wrong_slot`, and `expose_capacity` break value lookup or metadata iteration.
-- `ReadsHavePublication` checks every index admitted by the reader's prefix guard, including a fabricated ID. Without other synchronization, only an acquire of the release guarantees the reader sees the initialized slot. `relaxed_publish`, `relaxed_read`, and `skip_prefix_check` break this guarantee.
+- `Write` initializes the value. `Publish` release-stores the metadata with a publication bit into the same slot and returns the page/offset ID. `omit_marker` loses slots whose metadata is zero; `wrong_column`, `wrong_slot`, and `expose_capacity` break value lookup or metadata iteration.
+- `ReadsHavePublication` checks every slot whose flag word admits a read, including a fabricated ID. The value read requires an acquire of that slot's release. `relaxed_publish`, `relaxed_read`, and `skip_slot_check` break this guarantee.
 
 The page model assumes a single writer per page, including after `thread_local` recycles a thread ID. It checks the encoded IDs and the release/acquire obligation, not the Rust aliasing rules, destructor, or `thread_local` implementation.
 

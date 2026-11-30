@@ -41,7 +41,7 @@ use std::hash::{BuildHasher, Hash};
 use std::marker::PhantomData;
 use std::num::NonZeroU32;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use parking_lot::Mutex;
 use rustc_hash::FxBuildHasher;
@@ -298,25 +298,33 @@ pub trait TreeNode: Sized {
     fn index_child(&self) -> Option<Id<Self>>;
 }
 
+struct LinkClaim<'a>(&'a AtomicU32);
+
+impl Drop for LinkClaim<'_> {
+    fn drop(&mut self) {
+        self.0.store(0, Ordering::Release);
+    }
+}
+
 pub struct TreeInterner<T: Send + Sync + 'static> {
-    pages: pages::Pages<(T, OnceLock<Id<T>>)>,
+    pages: pages::Pages<(T, AtomicU32)>,
     shards: Box<[Shard]>,
 }
 
 impl<T: Send + Sync + 'static> TreeInterner<T> {
     #[inline]
-    fn entry(&self, id: NonZeroU32) -> &(T, OnceLock<Id<T>>) {
+    fn entry(&self, id: NonZeroU32) -> &(T, AtomicU32) {
         self.pages.get(id)
     }
 
     fn push(&self, value: T, flags: u16) -> NonZeroU32 {
-        self.pages.push((value, OnceLock::new()), flags)
+        self.pages.push((value, AtomicU32::new(0)), flags)
     }
 }
 
 impl<T> TreeInterner<T>
 where
-    T: TreeNode + Clone + Eq + Hash + Send + Sync + 'static,
+    T: TreeNode + Eq + Hash + Send + Sync + 'static,
 {
     pub fn with_capacity(capacity: usize) -> TreeInterner<T> {
         let capacity = capacity.div_ceil(SHARDS);
@@ -330,23 +338,29 @@ where
         if let Some(child) = value.index_child() {
             let mut entry = self.entry(child.id);
             for _ in 0..2 {
-                let next = if let Some(id) = entry.1.get() {
-                    *id
-                } else {
-                    let flags = make_metadata(&value);
-                    let mut installed = false;
-                    let next = *entry.1.get_or_init(|| {
-                        installed = true;
-                        Id::new(self.push(value.clone(), flags))
-                    });
-                    if installed {
-                        return next;
+                let mut word = entry.1.load(Ordering::Acquire);
+                while word <= 1 {
+                    if word == 0 {
+                        let flags = make_metadata(&value);
+                        match entry.1.compare_exchange(0, 1, Ordering::Acquire, Ordering::Acquire) {
+                            Ok(_) => {
+                                let claim = LinkClaim(&entry.1);
+                                let id = self.push(value, flags);
+                                entry.1.store(id.get(), Ordering::Release);
+                                std::mem::forget(claim);
+                                return Id::new(id);
+                            }
+                            Err(observed) => word = observed,
+                        }
+                    } else {
+                        std::thread::yield_now();
+                        word = entry.1.load(Ordering::Acquire);
                     }
-                    next
-                };
-                entry = self.entry(next.id);
+                }
+                let cursor = NonZeroU32::new(word).unwrap();
+                entry = self.entry(cursor);
                 if entry.0 == value {
-                    return next;
+                    return Id::new(cursor);
                 }
             }
         }
