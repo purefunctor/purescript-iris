@@ -298,10 +298,13 @@ where
         }
         if known == KnownTerm::PartialUnsafeUnsafePartial
             && let [function, arguments @ ..] = known_arguments
-            && let Some(body) = self.discharged_partial_abstraction(*function)
+            && let ExpressionKind::Abstraction { implicit: true, .. } = self.storage[*function].kind
         {
+            let evidence = self.expression(ExpressionKind::TrivialEvidence);
+            let discharged = self.synthetic_application(*function, [evidence])?;
+
             let application = self.application_with_synthetic(
-                body,
+                discharged,
                 arguments.iter().copied(),
                 synthetic,
                 result_type,
@@ -992,39 +995,6 @@ where
         let body = self.application(continuation, [value])?;
 
         Ok(Some((parameter, body)))
-    }
-
-    fn discharged_partial_abstraction(&mut self, function: ExpressionId) -> Option<ExpressionId> {
-        let ExpressionKind::Abstraction { parameters, body, implicit } =
-            self.storage[function].kind.clone()
-        else {
-            return None;
-        };
-        let (&dictionary, parameters) = parameters.split_first()?;
-        let parameters = parameters.to_vec();
-        let dictionary = match &self.storage[dictionary].kind {
-            PatternKind::Variable(parameter) => Some(Parameter::clone(parameter)),
-            PatternKind::Wildcard => None,
-            PatternKind::Named { .. }
-            | PatternKind::Literal(_)
-            | PatternKind::Array(_)
-            | PatternKind::Record(_)
-            | PatternKind::Constructor { .. } => return None,
-        };
-        let body = self.abstraction_with_implicit(parameters, body, implicit);
-        let Some(dictionary) =
-            dictionary.filter(|dictionary| local_uses(&self.storage, body, dictionary.id) > 0)
-        else {
-            return Some(body);
-        };
-        let evidence = self.expression(ExpressionKind::TrivialEvidence);
-        let binding =
-            Binding { parameter: dictionary, expression: evidence, source_order: 0, origin: None };
-        Some(self.expression(ExpressionKind::Let {
-            recursive: false,
-            bindings: [binding].into(),
-            body,
-        }))
     }
 
     fn uncurried_parameters(

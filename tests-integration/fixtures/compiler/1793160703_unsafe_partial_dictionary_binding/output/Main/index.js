@@ -17,4 +17,4 @@ export function forwardedDictionary(value) {
 export function forwardedCrash(value) {
   return /* @__PURE__ */ Partial.crashWith({})("crashed with " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value));
 }
-export const extraArguments = ((left) => (right) => /* @__PURE__ */ positive({})(left) + right | 0)(10 | 0);
+export const extraArguments = /* @__PURE__ */ ((left) => (right) => /* @__PURE__ */ positive({})(left) + right | 0)(10 | 0);

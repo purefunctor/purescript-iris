@@ -17,11 +17,9 @@ source: tests-integration/src/fixtures.rs
       unsafePartial
         ((\section54%3 ->
           \partialDict%4 ->
-            (\partialDict%5 ->
-              case section54%3 of
-                Sentence content%6 ->
-                  content%6)
-              partialDict%4)
+            case section54%3 of
+              Sentence content%6 ->
+                content%6)
           composeArgument%8),
   fromContentPartialLambda:
     \content%10 ->
@@ -41,11 +39,9 @@ source: tests-integration/src/fixtures.rs
       unsafePartial
         ((\section120%15 ->
           \partialDict%16 ->
-            (\partialDict%17 ->
-              case section120%15 of
-                Paragraph content%18 ->
-                  content%18)
-              partialDict%16)
+            case section120%15 of
+              Paragraph content%18 ->
+                content%18)
           composeArgument%20),
   fromContentPartialLambda:
     \content%22 ->

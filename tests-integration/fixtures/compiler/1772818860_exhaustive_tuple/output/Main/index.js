@@ -25,65 +25,57 @@ export function complete(section21) {
 }
 export function incomplete1(partialDict) {
   return (section68) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section68.tag === "Tuple" && section68._1.tag === "Just" && section68._2 === "Nothing") {
-        return 2 | 0;
-      }
-      if (section68.tag === "Tuple" && section68._1 === "Nothing" && section68._2.tag === "Just") {
-        return 3 | 0;
-      }
-      if (section68.tag === "Tuple" && section68._1 === "Nothing" && section68._2 === "Nothing") {
-        return 4 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    if (section68.tag === "Tuple" && section68._1.tag === "Just" && section68._2 === "Nothing") {
+      return 2 | 0;
+    }
+    if (section68.tag === "Tuple" && section68._1 === "Nothing" && section68._2.tag === "Just") {
+      return 3 | 0;
+    }
+    if (section68.tag === "Tuple" && section68._1 === "Nothing" && section68._2 === "Nothing") {
+      return 4 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }
 export function incomplete2(partialDict) {
   return (section103) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section103.tag === "Tuple" && section103._1.tag === "Just" && section103._2.tag === "Just") {
-        return 1 | 0;
-      }
-      if (section103.tag === "Tuple" && section103._1 === "Nothing" && section103._2.tag === "Just") {
-        return 3 | 0;
-      }
-      if (section103.tag === "Tuple" && section103._1 === "Nothing" && section103._2 === "Nothing") {
-        return 4 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    if (section103.tag === "Tuple" && section103._1.tag === "Just" && section103._2.tag === "Just") {
+      return 1 | 0;
+    }
+    if (section103.tag === "Tuple" && section103._1 === "Nothing" && section103._2.tag === "Just") {
+      return 3 | 0;
+    }
+    if (section103.tag === "Tuple" && section103._1 === "Nothing" && section103._2 === "Nothing") {
+      return 4 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }
 export function incomplete3(partialDict) {
   return (section140) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section140.tag === "Tuple" && section140._1.tag === "Just" && section140._2.tag === "Just") {
-        return 1 | 0;
-      }
-      if (section140.tag === "Tuple" && section140._1.tag === "Just" && section140._2 === "Nothing") {
-        return 2 | 0;
-      }
-      if (section140.tag === "Tuple" && section140._1 === "Nothing" && section140._2 === "Nothing") {
-        return 4 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    if (section140.tag === "Tuple" && section140._1.tag === "Just" && section140._2.tag === "Just") {
+      return 1 | 0;
+    }
+    if (section140.tag === "Tuple" && section140._1.tag === "Just" && section140._2 === "Nothing") {
+      return 2 | 0;
+    }
+    if (section140.tag === "Tuple" && section140._1 === "Nothing" && section140._2 === "Nothing") {
+      return 4 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }
 export function incomplete4(partialDict) {
   return (section177) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section177.tag === "Tuple" && section177._1.tag === "Just" && section177._2.tag === "Just") {
-        return 1 | 0;
-      }
-      if (section177.tag === "Tuple" && section177._1.tag === "Just" && section177._2 === "Nothing") {
-        return 2 | 0;
-      }
-      if (section177.tag === "Tuple" && section177._1 === "Nothing" && section177._2.tag === "Just") {
-        return 3 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    if (section177.tag === "Tuple" && section177._1.tag === "Just" && section177._2.tag === "Just") {
+      return 1 | 0;
+    }
+    if (section177.tag === "Tuple" && section177._1.tag === "Just" && section177._2 === "Nothing") {
+      return 2 | 0;
+    }
+    if (section177.tag === "Tuple" && section177._1 === "Nothing" && section177._2.tag === "Just") {
+      return 3 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }

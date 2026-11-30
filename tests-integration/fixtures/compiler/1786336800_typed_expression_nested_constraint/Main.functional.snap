@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constrainedIdentity = \valueADict%1 -> \value%0 -> value%0
 
-@export test = \valueADict%2 -> (\valueBDict%3 -> constrainedIdentity valueBDict%3) valueADict%2
+@export test = \valueADict%2 -> constrainedIdentity valueADict%2

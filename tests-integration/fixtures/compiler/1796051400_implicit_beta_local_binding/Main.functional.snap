@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export once = show showInt 1
+
+@export twice = let
+  render%2 = \showADict%3 -> show showADict%3
+in string.append (render%2 showInt 1) (render%2 showBoolean true)
+
+@export explicit = (\value%4 -> integer.add value%4 1) 2

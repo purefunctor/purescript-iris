@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+once :: Prim.String
+twice :: Prim.String
+explicit :: Prim.Int
+
+Types

@@ -7,8 +7,6 @@ source: tests-integration/src/fixtures.rs
 
 @export test = \partialDict%1 ->
   \section15%0 ->
-    (\partialDict%2 ->
-      case section15%0 of
-        Just _ ->
-          1)
-      partialDict%1
+    case section15%0 of
+      Just _ ->
+        1

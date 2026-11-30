@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+record :: forall a. Data.Show.Show a => a -> Effect.Effect Prim.String
+
+Types
