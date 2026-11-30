@@ -103,7 +103,7 @@ fn origin_position(
     stabilized: &StabilizedModule,
     line_index: &LineIndex,
 ) -> Option<Position> {
-    let node = origin.syntax_ptr(stabilized)?.try_to_node(root)?;
+    let node = origin.syntax_node(stabilized, root)?;
     let offset = first_token_start(&node)?;
     let position = line_index.to_wide(WideEncoding::Utf16, line_index.line_col(offset))?;
     Some(Position { line: position.line, column: position.col })

@@ -2,11 +2,11 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::{
     ExportKind, ImplicitItems, ImportItemId, ImportKind, IndexedImport, IndexedModule,
-    IndexedTypeItemKind, InstanceSourceItemId, NameIndex, OrderedTermItemId, TermItemId,
-    TypeItemId,
+    IndexedTypeItemKind, InstanceSourceItemId, OrderedTermItemId, TermItemId, TypeItemId,
 };
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
+use std::collections::hash_map::Entry;
 use std::sync::Arc;
 
 use crate::{
@@ -145,6 +145,7 @@ fn resolve_import(
 ) -> QueryResult<()> {
     // Adjust import kinds for explicit/hidden imports BEFORE copying class members
     if !matches!(indexed_import.kind, ImportKind::Implicit) {
+        resolved.listed_terms.reserve(indexed_import.terms.len());
         for (name, &id) in &indexed_import.terms {
             if let Some(item) = resolved.exports.lookup_term(name) {
                 resolved.listed_terms.insert(item);
@@ -168,13 +169,18 @@ fn resolve_import(
     }
 
     // Copy class members AFTER kind adjustments so hidden types are properly filtered
-    for (_, class_file, type_id, import_kind) in resolved.iter_classes() {
-        if matches!(import_kind, ImportKind::Hidden) {
-            continue;
-        }
-        let class = (class_file, type_id);
+    let mut include_class = |class| {
         if let Some(members) = import_resolved.class.classes.get(&class) {
-            class_members.classes.insert(class, Arc::clone(members));
+            class_members.classes.entry(class).or_insert_with(|| Arc::clone(members));
+        }
+    };
+    if matches!(resolved.kind, ImportKind::Explicit) {
+        resolved.listed_classes.iter().copied().for_each(include_class);
+    } else {
+        for (_, class_file, type_id, import_kind) in resolved.iter_classes() {
+            if !matches!(import_kind, ImportKind::Hidden) {
+                include_class((class_file, type_id));
+            }
         }
     }
 
@@ -258,84 +264,37 @@ fn export_class_members(state: &mut State, indexed: &IndexedModule, file: FileId
     }
 }
 
-fn add_local_terms<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TermItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.terms.extend(iterator);
-}
-
-fn add_local_types<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TypeItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.types.extend(iterator);
-}
-
-fn add_local_classes<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TypeItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.classes.extend(iterator);
-}
-
-fn first_entries<ItemId>(names: &NameIndex<ItemId>) -> impl Iterator<Item = (&SmolStr, ItemId)>
-where
-    ItemId: Copy + Eq,
-{
-    names.iter().filter(|&(name, id)| names.lookup(name) == Some(id))
-}
-
 fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId) {
-    let local_terms = first_entries(&indexed.names.terms).map(|(name, id)| (name, file, id));
-
-    let local_types = first_entries(&indexed.names.types).map(|(name, id)| {
-        let item = &indexed.items[id];
-        (name, file, id, &item.kind)
-    });
-
-    let (local_class_items, local_type_items): (Vec<_>, Vec<_>) =
-        local_types.partition(|(_, _, _, kind)| matches!(kind, IndexedTypeItemKind::Class { .. }));
-
-    let local_types = local_type_items.into_iter().map(|(name, file, id, _)| (name, file, id));
-    let local_classes = local_class_items.into_iter().map(|(name, file, id, _)| (name, file, id));
-
-    add_local_terms(&mut state.locals, local_terms);
-    add_local_types(&mut state.locals, local_types);
-    add_local_classes(&mut state.locals, local_classes);
-
-    let exported_terms = first_entries(&indexed.names.terms).filter_map(|(name, id)| {
-        let item = &indexed.items[id];
-        if matches!(indexed.kind, ExportKind::Explicit) && !item.exported {
-            return None;
+    let export_all = !matches!(indexed.kind, ExportKind::Explicit);
+    let terms = indexed.names.terms.iter();
+    state.locals.terms.reserve(terms.size_hint().0);
+    if export_all {
+        state.exports.terms.reserve(terms.size_hint().0);
+    }
+    for (name, id) in terms {
+        if let Entry::Vacant(entry) = state.locals.terms.entry(SmolStr::clone(name)) {
+            entry.insert((file, id));
+            if export_all || indexed.items[id].exported {
+                state.exports.terms.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
+            }
         }
-        Some((name, file, id, ExportSource::Local))
-    });
+    }
 
-    let exported_types = first_entries(&indexed.names.types).filter_map(|(name, id)| {
-        let item = &indexed.items[id];
-        if matches!(indexed.kind, ExportKind::Explicit) && !item.exported {
-            return None;
+    for (name, id) in indexed.names.types.iter() {
+        if indexed.names.types.lookup(name) != Some(id) {
+            continue;
         }
-        Some((name, file, id, ExportSource::Local, &item.kind))
-    });
-
-    let (exported_class_items, exported_type_items): (Vec<_>, Vec<_>) = exported_types
-        .partition(|(_, _, _, _, kind)| matches!(kind, IndexedTypeItemKind::Class { .. }));
-
-    let exported_types =
-        exported_type_items.into_iter().map(|(name, file, id, source, _)| (name, file, id, source));
-
-    let exported_classes = exported_class_items
-        .into_iter()
-        .map(|(name, file, id, source, _)| (name, file, id, source));
-
-    add_export_terms(&mut state.exports, &mut state.errors, exported_terms);
-    add_export_types(&mut state.exports, &mut state.errors, exported_types);
-    add_export_classes(&mut state.exports, &mut state.errors, exported_classes);
+        let item = &indexed.items[id];
+        let (locals, exports) = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
+            (&mut state.locals.classes, &mut state.exports.classes)
+        } else {
+            (&mut state.locals.types, &mut state.exports.types)
+        };
+        locals.insert(SmolStr::clone(name), (file, id));
+        if export_all || item.exported {
+            exports.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
+        }
+    }
 }
 
 fn export_module_imports(state: &mut State, indexed: &IndexedModule) {
@@ -399,18 +358,14 @@ fn add_export_term(
     id: TermItemId,
     source: ExportSource,
 ) {
-    if let Some(&existing) = items.terms.get(name) {
-        let duplicate = (file, id, source);
-        if !same_term_export(existing, duplicate) {
-            errors.push(ResolvingError::TermExportConflict {
-                name: SmolStr::clone(name),
-                existing,
-                duplicate,
-            });
-        }
-    } else {
-        let name = SmolStr::clone(name);
-        items.terms.insert(name, (file, id, source));
+    let duplicate = (file, id, source);
+    let existing = *items.terms.entry(SmolStr::clone(name)).or_insert(duplicate);
+    if !same_term_export(existing, duplicate) {
+        errors.push(ResolvingError::TermExportConflict {
+            name: SmolStr::clone(name),
+            existing,
+            duplicate,
+        });
     }
 }
 
@@ -434,18 +389,14 @@ fn add_export_type(
     id: TypeItemId,
     source: ExportSource,
 ) {
-    if let Some(&existing) = items.types.get(name) {
-        let duplicate = (file, id, source);
-        if !same_type_export(existing, duplicate) {
-            errors.push(ResolvingError::TypeExportConflict {
-                name: SmolStr::clone(name),
-                existing,
-                duplicate,
-            });
-        }
-    } else {
-        let name = SmolStr::clone(name);
-        items.types.insert(name, (file, id, source));
+    let duplicate = (file, id, source);
+    let existing = *items.types.entry(SmolStr::clone(name)).or_insert(duplicate);
+    if !same_type_export(existing, duplicate) {
+        errors.push(ResolvingError::TypeExportConflict {
+            name: SmolStr::clone(name),
+            existing,
+            duplicate,
+        });
     }
 }
 
@@ -469,18 +420,14 @@ fn add_export_class(
     id: TypeItemId,
     source: ExportSource,
 ) {
-    if let Some(&existing) = items.classes.get(name) {
-        let duplicate = (file, id, source);
-        if !same_type_export(existing, duplicate) {
-            errors.push(ResolvingError::TypeExportConflict {
-                name: SmolStr::clone(name),
-                existing,
-                duplicate,
-            });
-        }
-    } else {
-        let name = SmolStr::clone(name);
-        items.classes.insert(name, (file, id, source));
+    let duplicate = (file, id, source);
+    let existing = *items.classes.entry(SmolStr::clone(name)).or_insert(duplicate);
+    if !same_type_export(existing, duplicate) {
+        errors.push(ResolvingError::TypeExportConflict {
+            name: SmolStr::clone(name),
+            existing,
+            duplicate,
+        });
     }
 }
 

@@ -1,6 +1,6 @@
 use stabilizing::StabilizedModule;
 use syntax::ast::AstNode;
-use syntax::{SyntaxElement, SyntaxKind, SyntaxNode, SyntaxNodePtr};
+use syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use indexing::{
     DataConstructorId, IndexedTermItem, IndexedTermItemKind, IndexedTypeItem, IndexedTypeItemKind,
@@ -20,14 +20,21 @@ impl<'a> Annotations<'a> {
         Annotations { source, root }
     }
 
-    fn documentation(&self, ptr: SyntaxNodePtr) -> Option<String> {
-        let node = ptr.try_to_node(self.root)?;
+    fn documentation<N: AstNode>(
+        &self,
+        stabilized: &StabilizedModule,
+        id: AstId<N>,
+    ) -> Option<String> {
+        let node = stabilized.syntax_node(id, self.root)?;
         first_child_documentation(self.source, &node)
     }
 
-    fn data_constructor_documentation(&self, ptr: SyntaxNodePtr) -> Option<String> {
-        let node = ptr.try_to_node(self.root)?;
-        data_constructor_documentation(self.source, &node)
+    fn item_documentation<N: AstNode>(
+        &self,
+        stabilized: &StabilizedModule,
+        id: AstId<N>,
+    ) -> String {
+        self.documentation(stabilized, id).unwrap_or_default()
     }
 }
 
@@ -47,17 +54,13 @@ pub fn term_documentation(
 ) -> String {
     match &item.kind {
         IndexedTermItemKind::ClassMember { id, .. } => {
-            signature_equation_documentation(stabilized, annotations, &Some(*id), &Some(*id))
+            annotations.item_documentation(stabilized, *id)
         }
         IndexedTermItemKind::Constructor { id, .. } => {
             data_constructor_item_documentation(stabilized, annotations, *id)
         }
-        IndexedTermItemKind::Foreign { id } => {
-            signature_equation_documentation(stabilized, annotations, &Some(*id), &Some(*id))
-        }
-        IndexedTermItemKind::Operator { id } => {
-            signature_equation_documentation(stabilized, annotations, &Some(*id), &Some(*id))
-        }
+        IndexedTermItemKind::Foreign { id } => annotations.item_documentation(stabilized, *id),
+        IndexedTermItemKind::Operator { id } => annotations.item_documentation(stabilized, *id),
         IndexedTermItemKind::Value { signature, equations } => {
             let equation = equations.first().copied();
             signature_equation_documentation(stabilized, annotations, signature, &equation)
@@ -70,7 +73,7 @@ pub fn instance_documentation(
     annotations: &Annotations,
     id: indexing::InstanceId,
 ) -> String {
-    signature_equation_documentation(stabilized, annotations, &Some(id), &Some(id))
+    annotations.item_documentation(stabilized, id)
 }
 
 pub fn derive_documentation(
@@ -78,7 +81,7 @@ pub fn derive_documentation(
     annotations: &Annotations,
     id: indexing::DeriveId,
 ) -> String {
-    signature_equation_documentation(stabilized, annotations, &Some(id), &Some(id))
+    annotations.item_documentation(stabilized, id)
 }
 
 pub fn type_documentation(
@@ -99,12 +102,8 @@ pub fn type_documentation(
         IndexedTypeItemKind::Class { signature, declaration, .. } => {
             signature_equation_documentation(stabilized, annotations, signature, declaration)
         }
-        IndexedTypeItemKind::Foreign { id, .. } => {
-            signature_equation_documentation(stabilized, annotations, &Some(*id), &Some(*id))
-        }
-        IndexedTypeItemKind::Operator { id } => {
-            signature_equation_documentation(stabilized, annotations, &Some(*id), &Some(*id))
-        }
+        IndexedTypeItemKind::Foreign { id, .. } => annotations.item_documentation(stabilized, *id),
+        IndexedTypeItemKind::Operator { id } => annotations.item_documentation(stabilized, *id),
     }
 }
 
@@ -119,20 +118,13 @@ where
     E: AstNode,
 {
     if let Some(id) = signature
-        && let Some(ptr) = stabilized.syntax_ptr(*id)
-        && let Some(documentation) = annotations.documentation(ptr)
+        && let Some(documentation) = annotations.documentation(stabilized, *id)
         && !documentation.is_empty()
     {
         return documentation;
     }
 
-    if let Some(id) = equation
-        && let Some(ptr) = stabilized.syntax_ptr(*id)
-    {
-        return annotations.documentation(ptr).unwrap_or_default();
-    }
-
-    String::default()
+    equation.and_then(|id| annotations.documentation(stabilized, id)).unwrap_or_default()
 }
 
 fn data_constructor_item_documentation(
@@ -141,8 +133,8 @@ fn data_constructor_item_documentation(
     id: DataConstructorId,
 ) -> String {
     stabilized
-        .syntax_ptr(id)
-        .and_then(|ptr| annotations.data_constructor_documentation(ptr))
+        .syntax_node(id, annotations.root)
+        .and_then(|node| data_constructor_documentation(annotations.source, &node))
         .unwrap_or_default()
 }
 
@@ -167,11 +159,8 @@ fn data_constructor_documentation(source: &str, node: &SyntaxNode) -> Option<Str
 }
 
 fn first_child_documentation(source: &str, node: &SyntaxNode) -> Option<String> {
-    let first_child = node.first_child_or_token()?;
-    match first_child {
-        SyntaxElement::Node(node) => annotation_documentation(source, &node),
-        SyntaxElement::Token(_) => None,
-    }
+    let (annotation, _) = node.split_leading_annotation();
+    extract_annotation(&source[annotation?])
 }
 
 fn annotation_documentation(source: &str, node: &SyntaxNode) -> Option<String> {
@@ -194,16 +183,11 @@ fn documentation_line_content(line: &str) -> Option<&str> {
 }
 
 fn extract_annotation(text: &str) -> Option<String> {
-    let mut annotation = String::default();
-
-    let lines = text.lines().filter_map(documentation_line_content);
-
-    let mut lines = lines.peekable();
-    {
-        let line = lines.next()?;
-        annotation.push_str(line);
+    if !text.as_bytes().contains(&b'|') {
+        return None;
     }
-
+    let mut lines = text.lines().filter_map(documentation_line_content);
+    let mut annotation = lines.next()?.to_owned();
     lines.for_each(|line| {
         annotation.push('\n');
         annotation.push_str(line);

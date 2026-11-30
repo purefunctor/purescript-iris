@@ -1,5 +1,6 @@
 mod annotation;
 
+use std::hash::Hash;
 use std::sync::Arc;
 
 use rustc_hash::FxHashMap;
@@ -24,31 +25,37 @@ pub fn document_module(
     let root = parsed.syntax_node();
 
     let annotations = annotation::Annotations::new(source, &root);
-    let documentation = annotation::module_documentation(source, parsed);
+    let has_comments = source.contains("--");
+    let documentation =
+        if has_comments { annotation::module_documentation(source, parsed) } else { String::new() };
 
-    let terms = indexed.items.iter_terms().map(|(id, item)| {
-        let documentation = annotation::term_documentation(stabilized, &annotations, item);
-        (id, documentation)
+    let terms = document_items(indexed.items.iter_terms(), has_comments, |item| {
+        annotation::term_documentation(stabilized, &annotations, item)
     });
-    let terms = terms.collect();
 
-    let types = indexed.items.iter_types().map(|(id, item)| {
-        let documentation = annotation::type_documentation(stabilized, &annotations, item);
-        (id, documentation)
+    let types = document_items(indexed.items.iter_types(), has_comments, |item| {
+        annotation::type_documentation(stabilized, &annotations, item)
     });
-    let types = types.collect();
 
-    let instances = indexed.items.iter_instances().map(|(id, item)| {
-        let documentation = annotation::instance_documentation(stabilized, &annotations, item.id);
-        (id, documentation)
+    let instances = document_items(indexed.items.iter_instances(), has_comments, |item| {
+        annotation::instance_documentation(stabilized, &annotations, item.id)
     });
-    let instances = instances.collect();
 
-    let derives = indexed.items.iter_derives().map(|(id, item)| {
-        let documentation = annotation::derive_documentation(stabilized, &annotations, item.id);
-        (id, documentation)
+    let derives = document_items(indexed.items.iter_derives(), has_comments, |item| {
+        annotation::derive_documentation(stabilized, &annotations, item.id)
     });
-    let derives = derives.collect();
 
     Arc::new(DocumentedModule { documentation, terms, types, instances, derives })
+}
+
+fn document_items<Id: Eq + Hash, Item>(
+    items: impl Iterator<Item = (Id, Item)>,
+    has_comments: bool,
+    document: impl Fn(Item) -> String,
+) -> FxHashMap<Id, String> {
+    if has_comments {
+        items.map(|(id, item)| (id, document(item))).collect()
+    } else {
+        items.map(|(id, _)| (id, String::new())).collect()
+    }
 }

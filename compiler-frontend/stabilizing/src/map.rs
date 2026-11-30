@@ -1,17 +1,15 @@
 use std::any;
-use std::hash::BuildHasher;
 use std::num::NonZeroU32;
 
-use hashbrown::HashTable;
-use rustc_hash::FxBuildHasher;
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SyntaxNode, SyntaxNodePtr, cst};
+use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, cst};
 
 use crate::AstId;
 
+#[derive(Default)]
 pub struct StabilizedModule {
-    arena: Vec<SyntaxNodePtr>,
-    table: HashTable<NonZeroU32>,
+    selected: Option<SelectedNodes>,
+    additional: Vec<SyntaxNodePtr>,
     counts: NodeCounts,
 }
 
@@ -23,76 +21,67 @@ struct NodeCounts {
 
 impl NodeCounts {
     #[inline]
-    fn record(&mut self, ptr: SyntaxNodePtr) {
-        if cst::Expression::can_cast(ptr.kind()) {
+    fn record(&mut self, kind: SyntaxKind) {
+        if cst::Expression::can_cast(kind) {
             self.expressions += 1;
-        } else if cst::Type::can_cast(ptr.kind()) {
+        } else if cst::Type::can_cast(kind) {
             self.types += 1;
         }
     }
 }
 
-impl Default for StabilizedModule {
-    fn default() -> StabilizedModule {
-        let arena = Vec::new();
-        let table = HashTable::default();
-        let counts = NodeCounts::default();
-        StabilizedModule { arena, table, counts }
-    }
-}
-
 impl StabilizedModule {
-    pub(crate) fn from_arena(mut arena: Vec<SyntaxNodePtr>) -> StabilizedModule {
-        arena.shrink_to_fit();
-        let mut table = HashTable::with_capacity(arena.len());
+    pub(crate) fn from_tree(node: &SyntaxNode) -> StabilizedModule {
         let mut counts = NodeCounts::default();
-
-        for (index, &ptr) in arena.iter().enumerate() {
-            counts.record(ptr);
-            let id = NonZeroU32::MIN.saturating_add(index as u32);
-            let hash = FxBuildHasher.hash_one(ptr);
-            table.insert_unique(hash, id, |&id| arena_hasher(&arena, id));
+        let included = |kind| {
+            !matches!(
+                kind,
+                SyntaxKind::Annotation | SyntaxKind::QualifiedName | SyntaxKind::LabelName
+            )
+        };
+        let selected = node.select_nodes(|kind| {
+            if !included(kind) {
+                return false;
+            }
+            counts.record(kind);
+            true
+        });
+        #[cfg(debug_assertions)]
+        {
+            let mut count = 0;
+            for ptr in node.preorder_pointers().filter(|ptr| included(ptr.kind())) {
+                debug_assert_eq!(selected.get(count), Some(ptr));
+                debug_assert_eq!(selected.index(ptr), Some(count));
+                count += 1;
+            }
+            debug_assert_eq!(selected.len(), count);
         }
-
-        StabilizedModule { arena, table, counts }
+        StabilizedModule { selected: Some(selected), additional: Vec::new(), counts }
     }
 
     pub fn allocate(&mut self, node: &SyntaxNode) {
         let ptr = SyntaxNodePtr::new(node);
-        self.allocate_ptr(ptr);
-    }
-
-    pub(crate) fn allocate_ptr(&mut self, ptr: SyntaxNodePtr) {
-        let hash = FxBuildHasher.hash_one(ptr);
-        self.counts.record(ptr);
-
-        let id = {
-            self.arena.push(ptr);
-            let index = self.arena.len();
-            // SAFETY: Vec::push ensures that the subsequent Vec::len
-            // returns a non-zero value to be used as a 1-based index.
-            unsafe { NonZeroU32::new_unchecked(index as u32) }
-        };
-
-        self.table.insert_unique(hash, id, |&id| arena_hasher(&self.arena, id));
+        self.counts.record(ptr.kind());
+        self.additional.push(ptr);
     }
 
     pub fn lookup_cst<N: AstNode>(&self, cst: &N) -> Option<AstId<N>> {
+        if let Some(nodes) = &self.selected
+            && let Some(index) = nodes.index_of_node(cst.syntax())
+        {
+            return NonZeroU32::new(index as u32 + 1).map(AstId::new);
+        }
         let ptr = AstPtr::new(cst);
         self.lookup_ptr(&ptr)
     }
 
     pub fn lookup_ptr<N: AstNode>(&self, ptr: &AstPtr<N>) -> Option<AstId<N>> {
         let ptr = ptr.syntax_node_ptr();
-        let hash = FxBuildHasher.hash_one(ptr);
-        self.table
-            .find(hash, |&id| {
-                let inner_ptr = arena_index(&self.arena, id).unwrap_or_else(|| {
-                    unreachable!("invariant violated: {id} is not a valid index");
-                });
-                inner_ptr == ptr
-            })
-            .map(|&id| AstId::new(id))
+        let index = self.selected.as_ref().and_then(|nodes| nodes.index(ptr)).or_else(|| {
+            let extra = self.additional.iter().position(|candidate| *candidate == ptr)?;
+            Some(self.selected_len() + extra)
+        })?;
+        NonZeroU32::new(index as u32 + 1).map(AstId::new)
     }
 
     pub fn ast_ptr<N: AstNode>(&self, id: AstId<N>) -> Option<AstPtr<N>> {
@@ -100,11 +89,34 @@ impl StabilizedModule {
     }
 
     pub fn syntax_ptr<N: AstNode>(&self, id: AstId<N>) -> Option<SyntaxNodePtr> {
-        arena_index(&self.arena, id.id)
+        self.pointer(id.id.get() as usize - 1)
+    }
+
+    pub fn syntax_node<N: AstNode>(&self, id: AstId<N>, root: &SyntaxNode) -> Option<SyntaxNode> {
+        let index = id.id.get() as usize - 1;
+        if let Some(selected) = &self.selected
+            && index < selected.len()
+        {
+            return selected.node(index, root);
+        }
+        self.additional.get(index - self.selected_len())?.try_to_node(root)
+    }
+
+    fn pointer(&self, index: usize) -> Option<SyntaxNodePtr> {
+        if let Some(selected) = &self.selected
+            && index < selected.len()
+        {
+            return selected.get(index);
+        }
+        self.additional.get(index - self.selected_len()).copied()
+    }
+
+    fn selected_len(&self) -> usize {
+        self.selected.as_ref().map_or(0, SelectedNodes::len)
     }
 
     pub(crate) fn len(&self) -> usize {
-        self.arena.len()
+        self.selected_len() + self.additional.len()
     }
 
     pub fn expression_count(&self) -> usize {
@@ -116,14 +128,13 @@ impl StabilizedModule {
     }
 
     pub fn shrink_to_fit(&mut self) {
-        self.arena.shrink_to_fit();
-        self.table.shrink_to_fit(|&id| arena_hasher(&self.arena, id));
+        self.additional.shrink_to_fit();
     }
 }
 
 impl PartialEq for StabilizedModule {
     fn eq(&self, other: &StabilizedModule) -> bool {
-        self.arena == other.arena
+        self.len() == other.len() && (0..self.len()).all(|i| self.pointer(i) == other.pointer(i))
     }
 }
 
@@ -143,23 +154,9 @@ impl<N: AstNode> ExpectId<N> for Option<AstId<N>> {
     }
 }
 
-#[inline]
-fn arena_index(arena: &[SyntaxNodePtr], id: NonZeroU32) -> Option<SyntaxNodePtr> {
-    let index = id.get() as usize;
-    arena.get(index - 1).copied()
-}
-
-#[inline]
-fn arena_hasher(arena: &[SyntaxNodePtr], id: NonZeroU32) -> u64 {
-    let ptr = arena_index(arena, id).unwrap_or_else(|| {
-        unreachable!("invariant violated: {id} is not a valid index");
-    });
-    FxBuildHasher.hash_one(ptr)
-}
-
 #[cfg(test)]
 mod tests {
-    use syntax::ast::AstPtr;
+    use syntax::ast::{AstNode, AstPtr};
     use syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr, TreeBuilder, cst};
 
     use super::StabilizedModule;
@@ -170,6 +167,25 @@ mod tests {
         builder.token(SyntaxKind::TEXT, text_length.try_into().unwrap());
         builder.close();
         SyntaxNode::new_root(builder.build())
+    }
+
+    #[test]
+    fn resolve_stable_id_in_replacement_tree() {
+        let module = |kind, length: u32| {
+            let mut builder = TreeBuilder::with_capacity(2);
+            builder.open(SyntaxKind::Module);
+            builder.token(kind, length);
+            builder.close();
+            cst::Module::cast(SyntaxNode::new_root(builder.build())).unwrap()
+        };
+        let original = module(SyntaxKind::LOWER, 1);
+        let replacement = module(SyntaxKind::UPPER, 1);
+        let longer = module(SyntaxKind::UPPER, 2);
+        let stable = crate::stabilize_module(original.syntax());
+        let id = stable.lookup_cst(&original).unwrap();
+        let resolved = stable.syntax_node(id, replacement.syntax()).unwrap();
+        assert_eq!(resolved.first_token().unwrap().kind(), SyntaxKind::UPPER);
+        assert!(stable.syntax_node(id, longer.syntax()).is_none());
     }
 
     #[test]

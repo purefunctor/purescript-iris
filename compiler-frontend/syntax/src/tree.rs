@@ -358,6 +358,26 @@ impl SyntaxNode {
         PreorderPointers { owner: Arc::clone(&self.owner), ids: self.owner.subtree(self.id) }
     }
 
+    pub fn select_nodes(&self, mut include: impl FnMut(SyntaxKind) -> bool) -> SelectedNodes {
+        let start = self.id;
+        let end = self.owner.at(start).subtree_end;
+        let elements = &self.owner.elements[start as usize..end as usize];
+        let mut indices = Vec::with_capacity(elements.len() / 4);
+        let mut blocks = Vec::with_capacity(elements.len().div_ceil(32));
+        for (block, elements) in elements.chunks(32).enumerate() {
+            let first = indices.len() as u32;
+            let mut mask = 0u32;
+            for (offset, element) in elements.iter().enumerate() {
+                if element.category == ElementCategory::Node && include(element.kind) {
+                    mask |= 1 << offset;
+                    indices.push(start + (block * 32 + offset) as u32);
+                }
+            }
+            blocks.push((first, mask));
+        }
+        SelectedNodes { owner: self.owner(), start, indices, blocks }
+    }
+
     pub fn preorder_with_tokens(&self) -> PreorderWithTokens {
         PreorderWithTokens(Walk::new(self))
     }
@@ -569,6 +589,61 @@ impl Iterator for Preorder {
 pub struct PreorderPointers {
     owner: Arc<TreeOwner>,
     ids: Range<u32>,
+}
+
+pub struct SelectedNodes {
+    owner: Arc<TreeOwner>,
+    start: u32,
+    indices: Vec<u32>,
+    blocks: Vec<(u32, u32)>,
+}
+
+impl SelectedNodes {
+    pub fn len(&self) -> usize {
+        self.indices.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.indices.is_empty()
+    }
+
+    #[inline]
+    pub fn get(&self, index: usize) -> Option<SyntaxNodePtr> {
+        let &id = self.indices.get(index)?;
+        Some(SyntaxNodePtr::from_element(id, self.owner.at(id)))
+    }
+
+    #[inline]
+    pub fn node(&self, index: usize, root: &SyntaxNode) -> Option<SyntaxNode> {
+        let &id = self.indices.get(index)?;
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            Some(SyntaxNode { owner: root.owner(), id })
+        } else {
+            SyntaxNodePtr::from_element(id, self.owner.at(id)).try_to_node(root)
+        }
+    }
+
+    #[inline]
+    pub fn index(&self, ptr: SyntaxNodePtr) -> Option<usize> {
+        let rank = self.rank(ptr.id)?;
+        (SyntaxNodePtr::from_element(ptr.id, self.owner.at(ptr.id)) == ptr).then_some(rank)
+    }
+
+    #[inline]
+    pub fn index_of_node(&self, node: &SyntaxNode) -> Option<usize> {
+        if Arc::ptr_eq(&self.owner, &node.owner) {
+            self.rank(node.id)
+        } else {
+            self.index(SyntaxNodePtr::new(node))
+        }
+    }
+
+    fn rank(&self, id: u32) -> Option<usize> {
+        let relative = id.checked_sub(self.start)?;
+        let &(first, mask) = self.blocks.get((relative / 32) as usize)?;
+        let bit = 1u32 << (relative % 32);
+        (mask & bit != 0).then(|| (first + (mask & (bit - 1)).count_ones()) as usize)
+    }
 }
 
 impl Iterator for PreorderPointers {

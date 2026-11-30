@@ -118,6 +118,11 @@ where
         self.entries.iter().map(|(name, id)| (name, *id))
     }
 
+    fn reserve(&mut self, additional: usize) {
+        self.first.reserve(additional);
+        self.entries.reserve_exact(additional);
+    }
+
     pub(crate) fn insert(&mut self, name: SmolStr, id: ItemId) -> Option<ItemId> {
         let existing = match self.first.entry(SmolStr::clone(&name)) {
             Entry::Occupied(entry) => {
@@ -279,12 +284,6 @@ pub struct IndexedImport {
 }
 
 pub type IndexedImports = FxHashMap<ImportId, IndexedImport>;
-
-impl IndexedImport {
-    pub(crate) fn new(name: Option<SmolStr>, alias: Option<SmolStr>) -> IndexedImport {
-        IndexedImport { name, alias, ..Default::default() }
-    }
-}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct IndexedPairs {

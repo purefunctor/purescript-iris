@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::{SmolStr, ToSmolStr};
 use stabilizing::{AstId, ExpectId, StabilizedModule};
 use syntax::ast::AstNode;
-use syntax::{SyntaxToken, cst};
+use syntax::{SyntaxKind, SyntaxToken, cst};
 
 use crate::items::*;
 use crate::source::*;
@@ -713,6 +713,7 @@ fn index_derive_clauses(
 }
 
 fn validate_items(state: &mut State) {
+    state.names.terms.reserve(state.items.terms.len());
     for (id, item) in state.items.terms.iter() {
         let Some(name) = &item.name else { continue };
         if let Some(existing_id) = state.names.terms.insert(SmolStr::clone(name), id) {
@@ -722,6 +723,7 @@ fn validate_items(state: &mut State) {
         }
     }
 
+    state.names.types.reserve(state.items.types.len());
     for (id, item) in state.items.types.iter() {
         let Some(name) = &item.name else { continue };
         if let Some(existing_id) = state.names.types.insert(SmolStr::clone(name), id) {
@@ -736,20 +738,23 @@ fn validate_items(state: &mut State) {
 
 fn index_import(state: &mut State, stabilized: &StabilizedModule, cst: &cst::ImportStatement) {
     let id = stabilized.lookup_cst(cst).expect_id();
-
-    let name = extract_name(state.source, cst);
-    let alias = extract_alias(state.source, cst);
-
-    let mut import = IndexedImport::new(name, alias);
-
-    if let Some(cst) = cst.import_list() {
-        if cst.hiding().is_some() {
-            import.kind = ImportKind::Hidden;
-        } else {
-            import.kind = ImportKind::Explicit;
-        }
-        for cst in cst.children() {
-            index_import_items(state, stabilized, &mut import, &cst);
+    let mut import = IndexedImport::default();
+    for child in cst.syntax().children() {
+        match child.kind() {
+            SyntaxKind::ModuleName => import.name = Some(child.text(state.source).to_smolstr()),
+            SyntaxKind::ImportAlias => {
+                let name = child.children().find_map(cst::ModuleName::cast);
+                import.alias = name.map(|name| name.syntax().text(state.source).to_smolstr());
+            }
+            SyntaxKind::ImportList => {
+                let list = cst::ImportList::cast(child).unwrap();
+                import.kind =
+                    if list.hiding().is_some() { ImportKind::Hidden } else { ImportKind::Explicit };
+                for item in list.children() {
+                    index_import_items(state, stabilized, &mut import, &item);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -796,10 +801,14 @@ fn index_import_items(
 
 fn index_term_import(state: &mut State, import: &mut IndexedImport, name: &str, id: ImportItemId) {
     let name = SmolStr::from(name);
-    if let Some(&existing) = import.terms.get(&name) {
-        state.errors.push(IndexingError::DuplicateImport { duplicate: id, existing });
-    } else {
-        import.terms.insert(name, id);
+    match import.terms.entry(name) {
+        Entry::Occupied(entry) => {
+            let existing = *entry.get();
+            state.errors.push(IndexingError::DuplicateImport { duplicate: id, existing });
+        }
+        Entry::Vacant(entry) => {
+            entry.insert(id);
+        }
     }
 }
 
@@ -812,12 +821,17 @@ fn index_type_import(
 ) {
     let name = SmolStr::from(name);
     let items = items.map(|items| index_type_items(state, id, items));
-    if let Some((existing_id, existing_items)) = import.types.get_mut(&name) {
-        let existing = *existing_id;
-        *existing_items = merge_implicit_items(existing_items.take(), items);
-        state.errors.push(IndexingError::DuplicateImport { duplicate: id, existing });
-    } else {
-        import.types.insert(name, (id, items));
+    match import.types.entry(name) {
+        Entry::Occupied(mut entry) => {
+            let (existing, existing_items) = entry.get_mut();
+            *existing_items = merge_implicit_items(existing_items.take(), items);
+            state
+                .errors
+                .push(IndexingError::DuplicateImport { duplicate: id, existing: *existing });
+        }
+        Entry::Vacant(entry) => {
+            entry.insert((id, items));
+        }
     }
 }
 
@@ -856,17 +870,6 @@ fn index_type_items(state: &mut State, id: ImportItemId, items: cst::TypeItems) 
             ImplicitItems::Enumerated(enumerated)
         }
     }
-}
-
-fn extract_name(source: &str, cst: &cst::ImportStatement) -> Option<SmolStr> {
-    let cst = cst.module_name()?;
-    Some(cst.syntax().text(source).to_smolstr())
-}
-
-fn extract_alias(source: &str, cst: &cst::ImportStatement) -> Option<SmolStr> {
-    let cst = cst.import_alias()?;
-    let cst = cst.module_name()?;
-    Some(cst.syntax().text(source).to_smolstr())
 }
 
 // Exports

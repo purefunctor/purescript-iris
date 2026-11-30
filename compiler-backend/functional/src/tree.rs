@@ -13,7 +13,7 @@ use lowering::TypeId as SourceTypeId;
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 use stabilizing::StabilizedModule;
-use syntax::SyntaxNodePtr;
+use syntax::SyntaxNode;
 
 use crate::stylex::StyleXExpression;
 
@@ -181,22 +181,26 @@ pub enum Origin {
 }
 
 impl Origin {
-    pub fn syntax_ptr(self, stabilized: &StabilizedModule) -> Option<SyntaxNodePtr> {
+    pub fn syntax_node(
+        self,
+        stabilized: &StabilizedModule,
+        root: &SyntaxNode,
+    ) -> Option<SyntaxNode> {
         match self {
-            Origin::Expression(id) => stabilized.syntax_ptr(id),
-            Origin::CaseBranch(id) => stabilized.syntax_ptr(id),
-            Origin::PatternGuard(id) => stabilized.syntax_ptr(id),
-            Origin::DoStatement(id) => stabilized.syntax_ptr(id),
-            Origin::Equation(EquationSourceId::Value(id)) => stabilized.syntax_ptr(id),
-            Origin::Equation(EquationSourceId::Instance(id)) => stabilized.syntax_ptr(id),
-            Origin::LocalEquation(id) => stabilized.syntax_ptr(id),
-            Origin::LetPattern(id) => stabilized.syntax_ptr(id),
-            Origin::Constructor(id) => stabilized.syntax_ptr(id),
-            Origin::Foreign(id) => stabilized.syntax_ptr(id),
-            Origin::ClassMember(id) => stabilized.syntax_ptr(id),
-            Origin::Instance(id) => stabilized.syntax_ptr(id),
-            Origin::Derive(id) => stabilized.syntax_ptr(id),
-            Origin::Import(id) => stabilized.syntax_ptr(id),
+            Origin::Expression(id) => stabilized.syntax_node(id, root),
+            Origin::CaseBranch(id) => stabilized.syntax_node(id, root),
+            Origin::PatternGuard(id) => stabilized.syntax_node(id, root),
+            Origin::DoStatement(id) => stabilized.syntax_node(id, root),
+            Origin::Equation(EquationSourceId::Value(id)) => stabilized.syntax_node(id, root),
+            Origin::Equation(EquationSourceId::Instance(id)) => stabilized.syntax_node(id, root),
+            Origin::LocalEquation(id) => stabilized.syntax_node(id, root),
+            Origin::LetPattern(id) => stabilized.syntax_node(id, root),
+            Origin::Constructor(id) => stabilized.syntax_node(id, root),
+            Origin::Foreign(id) => stabilized.syntax_node(id, root),
+            Origin::ClassMember(id) => stabilized.syntax_node(id, root),
+            Origin::Instance(id) => stabilized.syntax_node(id, root),
+            Origin::Derive(id) => stabilized.syntax_node(id, root),
+            Origin::Import(id) => stabilized.syntax_node(id, root),
         }
     }
 }
