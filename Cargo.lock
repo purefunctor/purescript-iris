@@ -1674,9 +1674,11 @@ dependencies = [
 name = "iris-build"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "building",
  "dunce",
  "files",
+ "flate2",
  "globset",
  "ignore",
  "iris-diagnostics",
@@ -1692,7 +1694,9 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
  "smol_str",
+ "tar",
  "tempfile",
  "thiserror",
  "unicode-case-mapping",

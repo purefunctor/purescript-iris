@@ -16,6 +16,8 @@ use super::ownership::SourceOwner;
 use super::packages::DiscoveredPackage;
 use super::workspace::{Workspace, WorkspaceError};
 
+mod fetch;
+
 const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
 
 pub struct BuildConfig {
@@ -303,9 +305,7 @@ fn prepare_workspace(
     quiet: bool,
     output: PathBuf,
 ) -> Result<PreparedProject, ProjectFailure> {
-    let spago = iris_spago::SpagoCommand::with_workspace_root(current_directory, &workspace.root)?;
-    spago.fetch(workspace.selected.as_deref(), !quiet)?;
-    let discovered = super::packages::discover_packages(workspace)?;
+    let discovered = fetch::prepare_packages(workspace, current_directory, quiet)?;
     Ok(PreparedProject {
         root: PathBuf::clone(&workspace.root),
         output,
