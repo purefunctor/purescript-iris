@@ -18,8 +18,10 @@ use indexing::TermItemId;
 use indexmap::IndexMap;
 use la_arena::{Arena, Idx, RawIdx};
 use rustc_hash::{FxBuildHasher, FxHashMap};
+use smallvec::SmallVec;
 use smol_str::SmolStr;
-use stabilizing::{AstIdMap, StabilizedModule};
+use stabilizing::{AstId, StabilizedModule};
+use syntax::ast::AstNode;
 
 use crate::source::*;
 use crate::tree::LetBindingNameGroupId;
@@ -79,7 +81,7 @@ pub struct ImplicitTypeVariable {
 /// See documentation for [`ImplicitTypeVariable`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ImplicitBindings {
-    inner: IndexMap<SmolStr, Vec<TypeId>, FxBuildHasher>,
+    inner: IndexMap<SmolStr, SmallVec<[TypeId; 1]>, FxBuildHasher>,
 }
 
 pub type ImplicitBindingId = Idx<SmolStr>;
@@ -199,41 +201,69 @@ impl ops::Index<GraphNodeId> for LoweringGraph {
     }
 }
 
+const SCOPES_PER_PAGE: usize = 128;
+type ScopePage = Box<[Option<SyntaxScope>; SCOPES_PER_PAGE]>;
+
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct LoweringGraphNodes {
-    pub(crate) binder_node: FxHashMap<BinderId, GraphNodeId>,
-    pub(crate) expression_node: AstIdMap<ExpressionId, GraphNodeId>,
-    pub(crate) record_pun_node: FxHashMap<RecordPunId, GraphNodeId>,
-    pub(crate) type_node: AstIdMap<TypeId, GraphNodeId>,
-    pub(crate) type_variable_binding_node: FxHashMap<TypeVariableBindingId, GraphNodeId>,
+    syntax: Vec<Option<ScopePage>>,
     pub(crate) let_node: FxHashMap<LetBindingNameGroupId, GraphNodeId>,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum SyntaxScope {
+    Binder(GraphNodeId),
+    Expression(GraphNodeId),
+    RecordPun(GraphNodeId),
+    Type(GraphNodeId),
+    TypeVariableBinding(GraphNodeId),
 }
 
 impl LoweringGraphNodes {
     pub(crate) fn new(stabilized: &StabilizedModule) -> LoweringGraphNodes {
-        let expression_node = AstIdMap::with_capacity(stabilized, stabilized.expression_count());
-        let type_node = AstIdMap::with_capacity(stabilized, stabilized.type_count());
-        LoweringGraphNodes { expression_node, type_node, ..LoweringGraphNodes::default() }
+        let count = stabilized.expression_count() + stabilized.type_count();
+        let syntax = Vec::with_capacity(count.div_ceil(SCOPES_PER_PAGE));
+        LoweringGraphNodes { syntax, ..LoweringGraphNodes::default() }
+    }
+
+    pub(crate) fn associate<N: AstNode>(&mut self, id: AstId<N>, scope: SyntaxScope) {
+        let index = id.into_raw().get() as usize - 1;
+        let block = index / SCOPES_PER_PAGE;
+        if block >= self.syntax.len() {
+            self.syntax.resize_with(block + 1, || None);
+        }
+        let page = self.syntax[block].get_or_insert_with(|| Box::new([None; SCOPES_PER_PAGE]));
+        page[index % SCOPES_PER_PAGE] = Some(scope);
+    }
+
+    fn get<N: AstNode>(&self, id: AstId<N>) -> Option<SyntaxScope> {
+        let index = id.into_raw().get() as usize - 1;
+        self.syntax.get(index / SCOPES_PER_PAGE)?.as_ref()?[index % SCOPES_PER_PAGE]
     }
 
     pub fn binder_node(&self, id: BinderId) -> Option<GraphNodeId> {
-        self.binder_node.get(&id).copied()
+        let SyntaxScope::Binder(node) = self.get(id)? else { return None };
+        Some(node)
     }
 
     pub fn expression_node(&self, id: ExpressionId) -> Option<GraphNodeId> {
-        self.expression_node.get(id).copied()
+        let SyntaxScope::Expression(node) = self.get(id)? else { return None };
+        Some(node)
     }
 
     pub fn record_pun_node(&self, id: RecordPunId) -> Option<GraphNodeId> {
-        self.record_pun_node.get(&id).copied()
+        let SyntaxScope::RecordPun(node) = self.get(id)? else { return None };
+        Some(node)
     }
 
     pub fn type_node(&self, id: TypeId) -> Option<GraphNodeId> {
-        self.type_node.get(id).copied()
+        let SyntaxScope::Type(node) = self.get(id)? else { return None };
+        Some(node)
     }
 
     pub fn type_variable_binding_node(&self, id: TypeVariableBindingId) -> Option<GraphNodeId> {
-        self.type_variable_binding_node.get(&id).copied()
+        let SyntaxScope::TypeVariableBinding(node) = self.get(id)? else { return None };
+        Some(node)
     }
 
     pub fn let_node(&self, id: LetBindingNameGroupId) -> Option<GraphNodeId> {

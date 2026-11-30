@@ -155,7 +155,7 @@ where
                 return Ok(Err(BracketingError::InvalidOperator));
             };
             let leaves = [OperatorTree::Leaf(item), OperatorTree::Leaf(*element)];
-            Ok(Ok(OperatorTree::Branch(*id, leaves.into())))
+            Ok(Ok(OperatorTree::Branch(*id, Box::new(leaves))))
         }
         _ => {
             let mut items = items.iter().copied().peekable();
@@ -219,7 +219,7 @@ where
             Err(error) => return Ok(Err(error)),
         };
 
-        left = OperatorTree::Branch(id, [left, right].into());
+        left = OperatorTree::Branch(id, Box::new([left, right]));
     }
 
     Ok(Ok(left))
@@ -230,7 +230,7 @@ where
 /// An operator tree, the result of bracketing.
 #[derive(Debug, PartialEq, Eq)]
 pub enum OperatorTree<Id: IsElement> {
-    Branch(Id::OperatorId, Arc<[OperatorTree<Id>; 2]>),
+    Branch(Id::OperatorId, Box<[OperatorTree<Id>; 2]>),
     Leaf(Option<Id>),
 }
 

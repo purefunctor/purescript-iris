@@ -25,7 +25,7 @@ use files::FileId;
 use indexing::{
     DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
 };
-use petgraph::algo::tarjan_scc;
+use petgraph::algo::TarjanScc;
 use petgraph::prelude::DiGraphMap;
 use resolving::ResolvedModule;
 use rustc_hash::{FxBuildHasher, FxHashSet};
@@ -150,22 +150,27 @@ fn compute_scc<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> 
 where
     N: Copy + Ord + Hash,
 {
-    let graph = build_graph(nodes, edges);
-    tarjan_scc(&graph).into_iter().map(|scc| into_scc(&graph, scc)).collect()
+    if edges.is_empty() {
+        return nodes.map(Scc::Base).collect();
+    }
+    graph_components(&build_graph(nodes, edges))
 }
 
 fn find_cycles<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Arc<[N]>>
 where
     N: Copy + Ord + Hash,
 {
+    if edges.is_empty() {
+        return Vec::new();
+    }
     let graph = build_graph(nodes, edges);
-
-    let components = tarjan_scc(&graph).into_iter().filter_map(|scc| match scc.as_slice() {
-        [single] if !graph.contains_edge(*single, *single) => None,
-        _ => Some(Arc::from(scc)),
+    let mut cycles = Vec::new();
+    TarjanScc::new().run(&graph, |component| {
+        if !matches!(component, [single] if !graph.contains_edge(*single, *single)) {
+            cycles.push(Arc::from(component));
+        }
     });
-
-    components.collect()
+    cycles
 }
 
 fn build_graph<N>(
@@ -175,7 +180,7 @@ fn build_graph<N>(
 where
     N: Copy + Ord + Hash,
 {
-    let mut graph = DiGraphMap::default();
+    let mut graph = DiGraphMap::with_capacity(nodes.size_hint().0, edges.len());
     for node in nodes {
         graph.add_node(node);
     }
@@ -185,13 +190,17 @@ where
     graph
 }
 
-fn into_scc<N>(graph: &DiGraphMap<N, (), FxBuildHasher>, scc: Vec<N>) -> Scc<N>
+fn graph_components<N>(graph: &DiGraphMap<N, (), FxBuildHasher>) -> Vec<Scc<N>>
 where
     N: Copy + Ord + Hash,
 {
-    match scc[..] {
-        [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-        [single] => Scc::Recursive(single),
-        _ => Scc::Mutual(scc),
-    }
+    let mut components = Vec::with_capacity(graph.node_count());
+    TarjanScc::new().run(graph, |component| {
+        components.push(match component {
+            [single] if !graph.contains_edge(*single, *single) => Scc::Base(*single),
+            [single] => Scc::Recursive(*single),
+            _ => Scc::Mutual(component.to_vec()),
+        });
+    });
+    components
 }

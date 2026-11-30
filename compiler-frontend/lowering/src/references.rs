@@ -1,10 +1,9 @@
-use std::ops::Range;
-
 use files::FileId;
 use indexing::{
     DeriveId, IndexedModule, IndexedTermItemKind, IndexedTypeItemKind, InfixId, InstanceId,
     InstanceSourceItemId, TermItemId, TypeItemId,
 };
+use la_arena::Idx;
 
 use crate::{
     BinderId, BinderKind, ExpressionId, ExpressionKind, LoweredTree, RecordPunId, TermItemKind,
@@ -47,35 +46,38 @@ impl ReferenceIndex {
 
 #[derive(Debug, PartialEq, Eq)]
 struct ItemReferences<Item, Reference> {
-    items: Vec<(Item, Range<usize>)>,
+    items: Vec<(Item, usize)>,
     references: Vec<Reference>,
 }
 
-impl<Item, Reference> ItemReferences<Item, Reference>
+impl<I, Reference> ItemReferences<(FileId, Idx<I>), Reference>
 where
-    Item: Copy + Ord,
     Reference: Copy + Ord,
 {
-    fn new(mut entries: Vec<(Item, Reference)>) -> ItemReferences<Item, Reference> {
-        entries.sort_unstable();
-
-        let mut items: Vec<(Item, Range<usize>)> = Vec::new();
+    fn new(
+        mut entries: Vec<((FileId, Idx<I>), Reference)>,
+    ) -> ItemReferences<(FileId, Idx<I>), Reference> {
+        entries.sort_unstable_by_key(|&((file, item), _)| {
+            (u64::from(file.into_raw()) << 32) | u64::from(item.into_raw().into_u32())
+        });
+        let mut items = Vec::new();
         let mut references = Vec::with_capacity(entries.len());
-        for (item, reference) in entries {
-            let index = references.len();
-            match items.last_mut() {
-                Some((last, range)) if *last == item => range.end = index + 1,
-                _ => items.push((item, index..index + 1)),
-            }
-            references.push(reference);
+        for group in entries.chunk_by(|a, b| a.0 == b.0) {
+            let start = references.len();
+            references.extend(group.iter().map(|&(_, reference)| reference));
+            references[start..].sort_unstable();
+            items.push((group[0].0, references.len()));
         }
 
         ItemReferences { items, references }
     }
 
-    fn of(&self, item: Item) -> &[Reference] {
+    fn of(&self, item: (FileId, Idx<I>)) -> &[Reference] {
         match self.items.binary_search_by_key(&item, |(item, _)| *item) {
-            Ok(index) => &self.references[self.items[index].1.clone()],
+            Ok(index) => {
+                let start = index.checked_sub(1).map_or(0, |prev| self.items[prev].1);
+                &self.references[start..self.items[index].1]
+            }
             Err(_) => &[],
         }
     }

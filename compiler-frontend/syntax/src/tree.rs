@@ -279,6 +279,17 @@ impl SyntaxNode {
         }
     }
 
+    pub(crate) fn child_matching(
+        &self,
+        matches: impl Fn(SyntaxKind) -> bool,
+    ) -> Option<SyntaxNode> {
+        let id = self.owner.children(self.id).find(|&id| {
+            let child = self.owner.at(id);
+            child.category == ElementCategory::Node && matches(child.kind)
+        })?;
+        Some(SyntaxNode { owner: Arc::clone(&self.owner), id })
+    }
+
     pub(crate) fn token(&self, kind: SyntaxKind) -> Option<SyntaxToken> {
         let id = self.owner.children(self.id).find(|&id| {
             let child = self.owner.at(id);
@@ -491,17 +502,27 @@ pub struct SyntaxNodeChildren {
     subtree_end: u32,
 }
 
-impl Iterator for SyntaxNodeChildren {
-    type Item = SyntaxNode;
-
-    fn next(&mut self) -> Option<Self::Item> {
+impl SyntaxNodeChildren {
+    pub(crate) fn next_matching(
+        &mut self,
+        matches: impl Fn(SyntaxKind) -> bool,
+    ) -> Option<SyntaxNode> {
         while let Some(id) = self.next {
-            self.next = self.owner.next_sibling_within(id, self.subtree_end);
-            if self.owner.at(id).category == ElementCategory::Node {
+            let child = self.owner.at(id);
+            self.next = (child.subtree_end < self.subtree_end).then_some(child.subtree_end);
+            if child.category == ElementCategory::Node && matches(child.kind) {
                 return Some(SyntaxNode { owner: Arc::clone(&self.owner), id });
             }
         }
         None
+    }
+}
+
+impl Iterator for SyntaxNodeChildren {
+    type Item = SyntaxNode;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_matching(|_| true)
     }
 }
 

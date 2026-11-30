@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use itertools::Itertools;
 use num_bigint::BigInt;
-use petgraph::algo::tarjan_scc;
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, StrExt};
 use stabilizing::ExpectId;
@@ -16,11 +15,14 @@ use crate::*;
 use super::{CollectArc, Context, ItemGraph, LetBindingContext, State};
 
 fn string_text(source: &str, token: SyntaxToken) -> Option<SmolStr> {
-    string_literal_text(source, token)?.to_utf8().ok().map(SmolStr::from)
+    let text = token.text(source);
+    if !text.starts_with('"') {
+        return Some(SmolStr::from(text));
+    }
+    string_literal_text(text)?.to_utf8().ok().map(SmolStr::from)
 }
 
-fn string_literal_text(source: &str, token: SyntaxToken) -> Option<StringLiteral> {
-    let text = token.text(source);
+fn string_literal_text(text: &str) -> Option<StringLiteral> {
     if text.starts_with("\"\"\"") {
         if text.len() >= 6 && text.ends_with("\"\"\"") {
             decode_raw_string(text)
@@ -46,13 +48,13 @@ fn string_literal(
     raw_string: Option<SyntaxToken>,
 ) -> (StringKind, Option<StringLiteral>) {
     if let Some(value) = string {
-        let value = string_literal_text(source, value);
+        let value = string_literal_text(value.text(source));
         if value.is_none() {
             state.errors.push(LoweringError::InvalidStringEscape { source: literal_source });
         }
         (StringKind::String, value)
     } else if let Some(value) = raw_string {
-        (StringKind::RawString, string_literal_text(source, value))
+        (StringKind::RawString, string_literal_text(value.text(source)))
     } else {
         (StringKind::String, None)
     }
@@ -759,12 +761,6 @@ fn lower_pattern_chunk(
     LetBindingChunk::Pattern { source, binder, where_expression }
 }
 
-struct PendingLetBinding {
-    name: Option<SmolStr>,
-    signature: Option<LetBindingSignatureId>,
-    equations: Arc<[LetBindingEquationId]>,
-}
-
 fn lower_equation_chunk(
     state: &mut State,
     context: &Context,
@@ -774,55 +770,35 @@ fn lower_equation_chunk(
         cst::LetBinding::LetBindingPattern(_) => {
             unreachable!("invariant violated: expected LetBindingSignature / LetBindingEquation");
         }
-        cst::LetBinding::LetBindingSignature(cst) => cst.name_token().map(|cst| {
-            let text = cst.text(context.source);
-            SmolStr::from(text)
-        }),
-        cst::LetBinding::LetBindingEquation(cst) => cst.name_token().map(|cst| {
-            let text = cst.text(context.source);
-            SmolStr::from(text)
-        }),
-    });
-
-    let mut pending = Vec::new();
-
-    for (name, mut children) in children.into_iter() {
-        let mut signature = None;
-        let mut equations = Vec::new();
-
-        if let Some(cst) = children.next() {
-            match cst {
-                cst::LetBinding::LetBindingPattern(_) => {
-                    unreachable!(
-                        "invariant violated: expected LetBindingSignature / LetBindingEquation"
-                    );
-                }
-                cst::LetBinding::LetBindingSignature(cst) => {
-                    let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(ast_id);
-                }
-                cst::LetBinding::LetBindingEquation(cst) => {
-                    let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                    equations.push(ast_id);
-                }
-            }
+        cst::LetBinding::LetBindingSignature(cst) => {
+            cst.name_token().map(|cst| cst.text(context.source))
         }
-
-        children.for_each(|cst| {
-            if let cst::LetBinding::LetBindingEquation(cst) = cst {
-                let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(ast_id);
-            }
-        });
-
-        let equations = equations.into();
-        pending.push(PendingLetBinding { name, signature, equations });
-    }
+        cst::LetBinding::LetBindingEquation(cst) => {
+            cst.name_token().map(|cst| cst.text(context.source))
+        }
+    });
 
     let mut let_bound = FxHashMap::default();
     let mut groups = Vec::new();
 
-    for PendingLetBinding { name, signature, equations } in pending {
+    for (name, children) in children.into_iter() {
+        let mut signature = None;
+        let equations = children.enumerate().filter_map(|(index, cst)| match cst {
+            cst::LetBinding::LetBindingSignature(cst) => {
+                if index == 0 {
+                    signature = Some(context.stabilized.lookup_cst(&cst).expect_id());
+                }
+                None
+            }
+            cst::LetBinding::LetBindingEquation(cst) => {
+                Some(context.stabilized.lookup_cst(&cst).expect_id())
+            }
+            cst::LetBinding::LetBindingPattern(_) => {
+                unreachable!("invariant violated: expected named let binding")
+            }
+        });
+        let equations = equations.collect_arc();
+        let name = name.map(SmolStr::from);
         let group = LetBindingNameGroup { name: name.clone(), signature, equations };
 
         let id = state.alloc_let_binding(group);
@@ -857,13 +833,13 @@ fn lower_equation_chunk(
 
         state.with_scope(|state| {
             let signature = signature.and_then(|id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                let cst = context.node(id)?;
                 let cst = cst.type_()?;
                 Some(lower_forall(state, context, &cst))
             });
 
             let equations = equations.iter().filter_map(|&id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                let cst = context.node(id)?;
                 Some(lower_equation_like(
                     state,
                     context,
@@ -893,19 +869,14 @@ fn lower_equation_chunk(
         .pop()
         .expect("invariant violated: expected let binding dependency context");
     let mut graph = dependency_context.dependencies;
-    for &id in &groups {
-        graph.add_node(id);
-    }
-
-    let sccs = tarjan_scc(&graph);
-    let scc = sccs
-        .into_iter()
-        .map(|scc| match scc[..] {
-            [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-            [single] => Scc::Recursive(single),
-            _ => Scc::Mutual(scc),
-        })
-        .collect();
+    let scc = if graph.edge_count() == 0 {
+        groups.iter().copied().map(Scc::Base).collect()
+    } else {
+        for &id in &groups {
+            graph.add_node(id);
+        }
+        graph_components(&graph)
+    };
 
     LetBindingChunk::Names { bindings: groups.into(), scc }
 }

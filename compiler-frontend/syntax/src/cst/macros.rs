@@ -136,7 +136,7 @@ macro_rules! has_child {
         impl $kind {
             $(
                 pub fn $name(&self) -> Option<crate::cst::$child> {
-                    crate::ast::support::child(self.syntax())
+                    self.syntax().child_matching($child::can_cast).and_then($child::cast)
                 }
             )+
         }
@@ -148,7 +148,7 @@ macro_rules! has_children {
         impl $kind {
             $(
                 pub fn $name(&self) -> crate::ast::AstChildren<crate::cst::$child> {
-                    crate::ast::support::children(self.syntax())
+                    crate::ast::AstChildren::for_cst(self.syntax())
                 }
             )+
         }
