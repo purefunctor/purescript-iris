@@ -69,7 +69,8 @@ pub fn inline_simple_bindings(
                     pending[children_start..].reverse();
                 }
                 Pending::Fold { expression, effect_position } => {
-                    if !fold_negation(storage, expression) {
+                    if !fold_negation(storage, expression) && is_implicit_redex(storage, expression)
+                    {
                         reduce_implicit_application(
                             storage,
                             expression,
@@ -197,9 +198,12 @@ fn reduce_implicit_application(
 ) {
     let mut reductions = Vec::new();
     let mut application = expression;
-    while let ExpressionKind::Application { function, arguments, synthetic } =
-        storage[application].kind.clone()
-    {
+    while is_implicit_redex(storage, application) {
+        let ExpressionKind::Application { function, arguments, synthetic } =
+            storage[application].kind.clone()
+        else {
+            unreachable!("invariant violated: implicit redex is not an application")
+        };
         let origin = storage[application].origin;
 
         if let ExpressionKind::Let { recursive: false, bindings, body } =
@@ -267,6 +271,17 @@ fn reduce_implicit_application(
         let scope = LetScope { bindings: &bindings, body, effect_position };
         inline_bindings(storage, expression, scope, recursive_globals);
     }
+}
+
+fn is_implicit_redex(storage: &Storage, expression: ExpressionId) -> bool {
+    let ExpressionKind::Application { function, .. } = storage[expression].kind else {
+        return false;
+    };
+    let function = match storage[function].kind {
+        ExpressionKind::Let { recursive: false, body, .. } => body,
+        _ => function,
+    };
+    matches!(storage[function].kind, ExpressionKind::Abstraction { implicit: true, .. })
 }
 
 fn local_applications(
