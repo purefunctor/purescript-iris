@@ -25,7 +25,7 @@
 mod graph;
 mod promise;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::hash::{BuildHasher, Hash};
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
@@ -49,10 +49,11 @@ use parsing::FullParsedModule;
 use promise::{Future, Promise, Resolution};
 use resolving::{ExportedModule, ResolvedModule};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 use stabilizing::StabilizedModule;
 use thread_local::ThreadLocal;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Trace {
     /// Timestamp of when the query was last called.
     built: usize,
@@ -113,7 +114,7 @@ where
 {
     fn shard(&self, key: &K) -> &RwLock<FxHashMap<K, V>> {
         let hash = FxBuildHasher.hash_one(key);
-        &self.inner[(hash as usize) & SHARD_MASK]
+        &self.inner[((hash as usize) >> (usize::BITS / 2)) & SHARD_MASK]
     }
 
     fn remove(&self, key: &K) -> Option<V>
@@ -361,6 +362,16 @@ where
     }
 }
 
+struct VerifiedTraces {
+    slots: Box<[Cell<Option<(FileId, Trace)>>; 64]>,
+}
+
+impl Default for VerifiedTraces {
+    fn default() -> VerifiedTraces {
+        VerifiedTraces { slots: Box::new(std::array::from_fn(|_| Cell::new(None))) }
+    }
+}
+
 fn state_references_removed_file<T>(
     state: &DerivedState<T>,
     file_id: FileId,
@@ -384,6 +395,7 @@ struct GlobalState {
     input: InputStorage,
     derived: DerivedStorage,
     interned: InternedStorage,
+    verified_indexes: ThreadLocal<VerifiedTraces>,
     /// An atomic token that determines if query execution had been cancelled.
     cancelled: AtomicBool,
     /// A global read-write lock for enforcing the order of reads and writes.
@@ -402,123 +414,150 @@ impl GlobalState {
     }
 }
 
-#[derive(Default)]
-struct LocalState {
-    inner: ThreadLocal<RefCell<LocalStateInner>>,
+thread_local! {
+    static QUERY_STACK: RefCell<LocalState> = const { RefCell::new(LocalState { frames: Vec::new(), spare_dependencies: Vec::new() }) };
 }
 
-impl LocalState {
-    fn with_query<T>(&self, query: QueryKey, f: impl FnOnce(&RefCell<LocalStateInner>) -> T) -> T {
-        let local = self.inner.get_or_default();
-        local.borrow_mut().frames.push(QueryFrame::new(query));
-        let result = f(local);
-        {
+impl QueryEngine {
+    fn with_query<T>(&self, query: QueryKey, f: impl FnOnce(&RefCell<LocalState>) -> T) -> T {
+        QUERY_STACK.with(|local| {
+            local.borrow_mut().frames.push(QueryFrame::new(self, query));
+            let result = f(local);
             let mut inner = local.borrow_mut();
             let frame = inner.frames.pop().expect("invariant violated: expected query frame");
             debug_assert_eq!(frame.query, query);
-        }
-        result
+            if let Dependencies::Hashed(mut keys) = frame.dependencies
+                && keys.capacity() <= 128
+            {
+                keys.clear();
+                inner.spare_dependencies.push(keys);
+            }
+            result
+        })
     }
 
     fn with_dependency(&self, dependency: QueryKey) {
-        if let Some(local) = self.inner.get()
-            && let Some(frame) = local.borrow_mut().frames.last_mut()
-        {
-            frame.record(dependency);
-        }
+        QUERY_STACK.with_borrow_mut(|inner| {
+            let LocalState { frames, spare_dependencies } = inner;
+            if let Some(frame) =
+                frames.iter_mut().rev().find(|frame| std::ptr::eq(frame.snapshot, self))
+            {
+                frame.record(dependency, spare_dependencies);
+            }
+        });
     }
 
     fn with_unavailable_dependency(&self, error: &QueryError) {
-        let mut inner = self.inner.get_or_default().borrow_mut();
-        if let Some(frame) = inner.frames.last_mut() {
-            frame.record_unavailable(error);
-        }
+        QUERY_STACK.with_borrow_mut(|inner| {
+            if let Some(frame) =
+                inner.frames.iter_mut().rev().find(|f| std::ptr::eq(f.snapshot, self))
+            {
+                frame.record_unavailable(error);
+            }
+        });
     }
 
-    fn take_unavailable_dependency(local: &RefCell<LocalStateInner>) -> Option<QueryError> {
+    #[cfg(test)]
+    fn contains_in_progress(&self, query: QueryKey) -> bool {
+        QUERY_STACK.with_borrow(|inner| {
+            inner.frames.iter().any(|frame| {
+                std::ptr::eq(frame.snapshot, self) && frame.query == query && frame.in_progress
+            })
+        })
+    }
+}
+
+#[derive(Debug, Default)]
+struct LocalState {
+    frames: Vec<QueryFrame>,
+    spare_dependencies: Vec<FxHashSet<QueryKey>>,
+}
+
+impl LocalState {
+    fn take_unavailable_dependency(local: &RefCell<LocalState>) -> Option<QueryError> {
         let mut inner = local.borrow_mut();
         let frame = inner.frames.last_mut().expect("invariant violated: expected query frame");
         frame.unavailable_dependency.take()
     }
 
-    fn dependencies(local: &RefCell<LocalStateInner>) -> Arc<[QueryKey]> {
+    fn dependencies(local: &RefCell<LocalState>) -> Arc<[QueryKey]> {
         let inner = local.borrow();
-        let dependencies = inner
-            .frames
-            .last()
-            .expect("invariant violated: expected query frame")
-            .dependencies
-            .iter()
-            .copied();
-        dependencies.collect()
+        let frame = inner.frames.last().expect("invariant violated: expected query frame");
+        match &frame.dependencies {
+            Dependencies::Inline(keys) => Arc::from(keys.as_slice()),
+            Dependencies::Hashed(keys) => keys.iter().copied().collect(),
+        }
     }
 
-    fn with_verifying<T>(local: &RefCell<LocalStateInner>, verify: impl FnOnce() -> T) -> T {
+    fn with_verifying<T>(local: &RefCell<LocalState>, verify: impl FnOnce() -> T) -> T {
         LocalState::set_verifying(local, true);
         let result = verify();
         LocalState::set_verifying(local, false);
         result
     }
 
-    fn set_verifying(local: &RefCell<LocalStateInner>, verifying: bool) {
+    fn set_verifying(local: &RefCell<LocalState>, verifying: bool) {
         let mut inner = local.borrow_mut();
         let frame = inner.frames.last_mut().expect("invariant violated: expected query frame");
         frame.verifying = verifying;
     }
 
-    fn is_verifying(local: &RefCell<LocalStateInner>) -> bool {
-        local.borrow().frames.iter().any(|frame| frame.verifying)
+    fn is_verifying(local: &RefCell<LocalState>) -> bool {
+        local.borrow().snapshot_frames().any(|frame| frame.verifying)
     }
 
-    fn verification_could_block_owner(local: &RefCell<LocalStateInner>) -> bool {
+    fn verification_could_block_owner(local: &RefCell<LocalState>) -> bool {
         let inner = local.borrow();
-        inner.frames.iter().any(|frame| frame.verifying)
-            && inner.frames.iter().any(|frame| frame.in_progress)
+        inner.snapshot_frames().any(|frame| frame.verifying)
+            && inner.snapshot_frames().any(|frame| frame.in_progress)
     }
 
-    fn stack(local: &RefCell<LocalStateInner>) -> Arc<[QueryKey]> {
+    fn stack(local: &RefCell<LocalState>) -> Arc<[QueryKey]> {
         let inner = local.borrow();
-        let stack = inner.frames.iter().map(|frame| frame.query);
+        let stack = inner.snapshot_frames().map(|frame| frame.query);
         stack.collect()
     }
 
-    fn mark_in_progress(local: &RefCell<LocalStateInner>) {
+    fn mark_in_progress(local: &RefCell<LocalState>) {
         let mut inner = local.borrow_mut();
         let frame = inner.frames.last_mut().expect("invariant violated: expected query frame");
         frame.in_progress = true;
     }
 
-    fn is_in_progress(local: &RefCell<LocalStateInner>) -> bool {
+    fn is_in_progress(local: &RefCell<LocalState>) -> bool {
         let inner = local.borrow();
         let frame = inner.frames.last().expect("invariant violated: expected query frame");
         frame.in_progress
     }
 
-    #[cfg(test)]
-    fn contains_in_progress(&self, query: QueryKey) -> bool {
-        let inner = self.inner.get_or_default().borrow();
-        inner.frames.iter().any(|frame| frame.query == query && frame.in_progress)
+    fn snapshot_frames(&self) -> impl Iterator<Item = &QueryFrame> {
+        let snapshot =
+            self.frames.last().expect("invariant violated: expected query frame").snapshot;
+        self.frames.iter().filter(move |frame| frame.snapshot == snapshot)
     }
-}
-
-#[derive(Debug, Default)]
-struct LocalStateInner {
-    frames: Vec<QueryFrame>,
 }
 
 #[derive(Debug)]
 struct QueryFrame {
+    snapshot: *const QueryEngine,
     query: QueryKey,
     in_progress: bool,
     verifying: bool,
-    dependencies: FxHashSet<QueryKey>,
+    dependencies: Dependencies,
     unavailable_dependency: Option<QueryError>,
 }
 
+#[derive(Debug)]
+enum Dependencies {
+    Inline(SmallVec<[QueryKey; 4]>),
+    Hashed(FxHashSet<QueryKey>),
+}
+
 impl QueryFrame {
-    fn new(query: QueryKey) -> QueryFrame {
-        let dependencies = FxHashSet::default();
+    fn new(snapshot: &QueryEngine, query: QueryKey) -> QueryFrame {
+        let dependencies = Dependencies::Inline(SmallVec::new());
         QueryFrame {
+            snapshot,
             query,
             in_progress: false,
             verifying: false,
@@ -527,9 +566,21 @@ impl QueryFrame {
         }
     }
 
-    fn record(&mut self, dependency: QueryKey) {
-        if !self.verifying {
-            self.dependencies.insert(dependency);
+    fn record(&mut self, dependency: QueryKey, spare: &mut Vec<FxHashSet<QueryKey>>) {
+        if self.verifying {
+            return;
+        }
+        match &mut self.dependencies {
+            Dependencies::Inline(keys) if keys.contains(&dependency) => {}
+            Dependencies::Inline(keys) if keys.len() < keys.inline_size() => keys.push(dependency),
+            Dependencies::Inline(keys) => {
+                let mut set = spare.pop().unwrap_or_default();
+                set.extend(keys.iter().copied().chain([dependency]));
+                self.dependencies = Dependencies::Hashed(set);
+            }
+            Dependencies::Hashed(keys) => {
+                keys.insert(dependency);
+            }
         }
     }
 
@@ -548,17 +599,15 @@ impl QueryFrame {
 pub struct QueryEngine {
     _guard: Option<ArcRwLockReadGuard<RawRwLock, ()>>,
     id: SnapshotId,
-    local: LocalState,
     global: Arc<GlobalState>,
 }
 
 impl Default for QueryEngine {
     fn default() -> QueryEngine {
         let _guard = None;
-        let local = LocalState::default();
         let global = Arc::new(GlobalState::default());
         let id = global.next_snapshot();
-        QueryEngine { _guard, id, local, global }
+        QueryEngine { _guard, id, global }
     }
 }
 
@@ -575,10 +624,9 @@ impl QueryEngine {
     /// [cancellation request]: QueryEngine::request_cancel
     pub fn snapshot(&self) -> QueryEngine {
         let _guard = Some(self.global.query_lock.read_arc_recursive());
-        let local = LocalState::default();
         let global = Arc::clone(&self.global);
         let id = global.next_snapshot();
-        QueryEngine { _guard, id, local, global }
+        QueryEngine { _guard, id, global }
     }
 
     /// Creates a cancellation request for queries.
@@ -609,9 +657,9 @@ impl QueryEngine {
         ComputeFn: Fn(&QueryEngine) -> QueryResult<V>,
         V: Eq + Clone,
     {
-        self.local.with_dependency(query);
+        self.with_dependency(query);
         if self.global.cancelled.load(Ordering::Relaxed) {
-            self.local.with_unavailable_dependency(&QueryError::Cancelled);
+            self.with_unavailable_dependency(&QueryError::Cancelled);
             return Err(QueryError::Cancelled);
         }
 
@@ -624,7 +672,7 @@ impl QueryEngine {
             return Ok(V::clone(computed));
         }
 
-        let result = self.local.with_query(query, |local| {
+        let result = self.with_query(query, |local| {
             let result = panic::catch_unwind(AssertUnwindSafe(|| {
                 self.query_core(key, &table, &compute, local, state, revision)
             }));
@@ -650,7 +698,7 @@ impl QueryEngine {
             result
         });
         if let Ok(Err(error)) = &result {
-            self.local.with_unavailable_dependency(error);
+            self.with_unavailable_dependency(error);
         }
         result.unwrap_or_else(|payload| panic::resume_unwind(payload))
     }
@@ -717,7 +765,7 @@ impl QueryEngine {
         compute: &ComputeFn,
         revision: usize,
         previous: Option<(V, Trace)>,
-        local: &RefCell<LocalStateInner>,
+        local: &RefCell<LocalState>,
     ) -> QueryResult<V>
     where
         K: Copy,
@@ -762,13 +810,10 @@ impl QueryEngine {
     /// from their traces, and the others are executed.
     fn verify_core(&self, dependencies: &[QueryKey], revision: usize) -> QueryResult<usize> {
         let mut latest = 0;
-
         macro_rules! input_changed {
             ($field:ident, $key:expr) => {{
                 let shard = self.global.input.$field.shard($key).read();
-                if let Some(InputState { changed, .. }) = shard.get($key) {
-                    latest = latest.max(*changed);
-                }
+                shard.get($key).map_or(0, |state| state.changed)
             }};
         }
 
@@ -787,14 +832,12 @@ impl QueryEngine {
                         computed_trace(&self.global.derived.$field, $key)
                     }
                 };
-                if let Some(trace) = trace {
-                    latest = latest.max(trace.changed);
-                }
+                trace.map_or(0, |trace| trace.changed)
             }};
         }
 
         for dependency in dependencies {
-            match dependency {
+            let changed = match dependency {
                 QueryKey::Content(k) => input_changed!(content, k),
                 QueryKey::LineIndex(k) => derived_changed!(line_index, k),
                 QueryKey::Foreign(k) => input_changed!(foreign, k),
@@ -804,7 +847,24 @@ impl QueryEngine {
                 QueryKey::Module(k) => input_changed!(module, k),
                 QueryKey::Parsed(k) => derived_changed!(parsed, k),
                 QueryKey::Stabilized(k) => derived_changed!(stabilized, k),
-                QueryKey::Indexed(k) => derived_changed!(indexed, k),
+                QueryKey::Indexed(k) => {
+                    let verified = self.global.verified_indexes.get_or_default();
+                    let slot = &verified.slots[k.into_raw() as usize % verified.slots.len()];
+                    if let Some((file, trace)) = slot.get()
+                        && file == *k
+                        && trace.built == revision
+                    {
+                        debug_assert_eq!(
+                            computed_trace(&self.global.derived.indexed, k),
+                            Some(trace)
+                        );
+                        trace.changed
+                    } else {
+                        let changed = derived_changed!(indexed, k);
+                        slot.set(Some((*k, Trace { changed, built: revision })));
+                        changed
+                    }
+                }
                 QueryKey::Lowered(k) => derived_changed!(lowered, k),
                 QueryKey::Grouped(k) => derived_changed!(grouped, k),
                 QueryKey::Resolved(k) => derived_changed!(resolved, k),
@@ -818,9 +878,9 @@ impl QueryEngine {
                 QueryKey::Functional(k) => derived_changed!(functional, k),
                 QueryKey::JavaScript(k) => derived_changed!(javascript, k),
                 QueryKey::SourceMap(k) => derived_changed!(source_map, k),
-            }
+            };
+            latest = latest.max(changed);
         }
-
         Ok(latest)
     }
 
@@ -828,7 +888,7 @@ impl QueryEngine {
         &self,
         to_id: SnapshotId,
         waiters: &Mutex<Vec<Waiter<T>>>,
-        local: &RefCell<LocalStateInner>,
+        local: &RefCell<LocalState>,
     ) -> QueryResult<Future<T>> {
         if LocalState::verification_could_block_owner(local) {
             return Err(QueryError::Unverifiable);
@@ -854,7 +914,7 @@ impl QueryEngine {
         compute: &ComputeFn,
         revision: usize,
         future: Future<V>,
-        local: &RefCell<LocalStateInner>,
+        local: &RefCell<LocalState>,
     ) -> QueryResult<V>
     where
         K: Copy,
@@ -878,7 +938,7 @@ impl QueryEngine {
         key: K,
         table: &TableFn,
         compute: &ComputeFn,
-        local: &RefCell<LocalStateInner>,
+        local: &RefCell<LocalState>,
         state: Option<MappedRwLockReadGuard<'_, DerivedState<V>>>,
         revision: usize,
     ) -> QueryResult<V>
@@ -1005,7 +1065,7 @@ impl QueryEngine {
         K: Hash + Eq,
         F: FnOnce(&InputStorage) -> &Shards<K, InputState<V>>,
     {
-        self.local.with_dependency(query);
+        self.with_dependency(query);
         let shard = shards(&self.global.input).shard(&key);
         let guard = shard.read();
         guard.get(&key).map(|state| read(&state.value))
@@ -2738,10 +2798,10 @@ mod tests {
         let key = QueryKey::Parsed(id);
 
         let indexed_a = engine.indexed(id).unwrap();
-        assert!(!engine.local.contains_in_progress(key));
+        assert!(!engine.contains_in_progress(key));
 
         let indexed_b = engine.indexed(id).unwrap();
-        assert!(!engine.local.contains_in_progress(key));
+        assert!(!engine.contains_in_progress(key));
 
         assert_eq!(indexed_a, indexed_b);
     }
@@ -2763,6 +2823,7 @@ mod tests {
                 |derived| &derived.parsed,
                 |engine| {
                     let parsed = engine.parsed(child)?;
+                    engine.snapshot().content(child)?;
                     engine.parsed(child)?;
                     Ok(parsed)
                 },
@@ -3104,7 +3165,7 @@ mod tests {
             shard.write().insert(library, DerivedState::in_progress(SnapshotId(u32::MAX)));
         }
 
-        let result = engine.local.with_query(QueryKey::Checked(main), |local| {
+        let result = engine.with_query(QueryKey::Checked(main), |local| {
             super::LocalState::with_verifying(local, || engine.bracketed(main))
         });
         assert_eq!(result.map(|_| ()), Err(QueryError::Unverifiable));
@@ -3139,7 +3200,7 @@ mod tests {
             let _ = engine.parsed(child);
             engine.stabilized(parent)
         };
-        let result = engine.local.with_query(QueryKey::Checked(parent), |local| {
+        let result = engine.with_query(QueryKey::Checked(parent), |local| {
             super::LocalState::with_verifying(local, || {
                 engine.query(
                     QueryKey::Stabilized(child),
