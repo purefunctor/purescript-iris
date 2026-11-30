@@ -11,6 +11,7 @@ use indexing::{
 use la_arena::{Arena, Idx};
 use lowering::TypeId as SourceTypeId;
 use rustc_hash::FxHashSet;
+use smallvec::SmallVec;
 use smol_str::SmolStr;
 use stabilizing::StabilizedModule;
 use syntax::SyntaxNode;
@@ -19,6 +20,7 @@ use crate::stylex::StyleXExpression;
 
 pub type ExpressionId = Idx<Expression>;
 pub type PatternId = Idx<Pattern>;
+pub type CallArguments = SmallVec<[ExpressionId; 4]>;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Module {
@@ -59,12 +61,23 @@ pub struct Storage {
 }
 
 impl Storage {
+    pub(crate) fn with_capacity(expressions: usize, patterns: usize) -> Storage {
+        Storage {
+            expressions: Arena::with_capacity(expressions),
+            patterns: Arena::with_capacity(patterns),
+        }
+    }
+
     pub fn allocate_expression(&mut self, expression: Expression) -> ExpressionId {
         self.expressions.alloc(expression)
     }
 
     pub fn allocate_pattern(&mut self, pattern: Pattern) -> PatternId {
         self.patterns.alloc(pattern)
+    }
+
+    pub(crate) fn expression_count(&self) -> usize {
+        self.expressions.len()
     }
 
     pub fn expressions(&self) -> impl Iterator<Item = (ExpressionId, &Expression)> {
@@ -225,17 +238,9 @@ pub struct Field {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldIdentity {
-    Label(SmolStr),
+    Label,
     Member(FileId, TermItemId),
-    Superclass(SuperclassIdentity),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SuperclassIdentity {
-    pub file_id: FileId,
-    pub class: TypeItemId,
-    pub source: SourceTypeId,
-    pub member: usize,
+    Superclass { file_id: FileId, class: TypeItemId, source: SourceTypeId, member: usize },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -269,8 +274,8 @@ pub enum ExpressionKind {
     Local { parameter: Parameter },
     Abstraction { parameters: Arc<[PatternId]>, body: ExpressionId, implicit: bool },
     UncurriedAbstraction { parameters: Arc<[PatternId]>, body: ExpressionId },
-    Application { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },
-    UncurriedApplication { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },
+    Application { function: ExpressionId, arguments: CallArguments, synthetic: bool },
+    UncurriedApplication { function: ExpressionId, arguments: CallArguments, synthetic: bool },
     StyleX(StyleXExpression),
     IfThenElse { condition: ExpressionId, then: ExpressionId, else_: ExpressionId },
     Case { scrutinees: Arc<[ExpressionId]>, alternatives: Arc<[CaseAlternative]> },

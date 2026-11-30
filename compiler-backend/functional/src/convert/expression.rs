@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use checking::tree as checking_tree;
 use smol_str::format_smolstr;
 
@@ -32,7 +30,7 @@ fn convert_expression_kind(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     expression_id: checking_tree::ExpressionId,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
+    let checked = context.checked;
     let expression = &checked.tree[expression_id];
     let kind = match &expression.kind {
         checking_tree::ExpressionKind::String { value, .. } => {
@@ -237,8 +235,7 @@ pub(super) fn convert_pattern(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     binder_id: checking_tree::BinderId,
 ) -> ConversionResult<PatternId> {
-    let checked = Arc::clone(&context.checked);
-    let binder = &checked.tree[binder_id];
+    let binder = &context.checked.tree[binder_id];
     let kind = match &binder.kind {
         checking_tree::BinderKind::Typed { binder, .. } => {
             return convert_pattern(context, *binder);
@@ -254,7 +251,8 @@ pub(super) fn convert_pattern(
             PatternKind::Variable(context.checked_binder_parameter(binder_id)?)
         }
         checking_tree::BinderKind::Named { name, binder } => PatternKind::Named {
-            parameter: context.parameter(context.binding_source(binder_id), name.clone())?,
+            parameter: context
+                .parameter(context.binding_source(binder_id), |_| Ok(name.clone()))?,
             pattern: convert_pattern(context, *binder)?,
         },
         checking_tree::BinderKind::Wildcard => PatternKind::Wildcard,
@@ -307,7 +305,8 @@ fn record_pattern_field(
             let Some(source) = context.record_pun_source(binder_id, label) else {
                 return Err(context.unsupported(UnsupportedState::BinderError(binder_id)));
             };
-            let parameter = context.record_pun_parameter(source, label.clone())?;
+            let parameter =
+                context.parameter(BindingSource::RecordPun(source), |_| Ok(label.clone()))?;
             (label.clone(), context.pattern(PatternKind::Variable(parameter)))
         }
     };
@@ -325,8 +324,10 @@ fn variable(
         }
         checking_tree::VariableResolution::Source(resolution) => match resolution {
             lowering::TermVariableResolution::Binder(binder) => {
-                let name = context.source_binder_name(binder);
-                let parameter = context.parameter(BindingSource::SourceBinder(binder), name)?;
+                let parameter = context
+                    .parameter(BindingSource::SourceBinder(binder), |context| {
+                        Ok(context.source_binder_name(binder))
+                    })?;
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Let(source) => {
@@ -334,8 +335,9 @@ fn variable(
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::RecordPun(source) => {
-                let name = context.record_pun_name(source);
-                let parameter = context.record_pun_parameter(source, name)?;
+                let parameter = context.parameter(BindingSource::RecordPun(source), |context| {
+                    Ok(context.record_pun_name(source))
+                })?;
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Reference(file_id, term_id) => {

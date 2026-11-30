@@ -23,9 +23,8 @@ pub(super) fn term_declaration(
     term_id: TermItemId,
     exported: bool,
 ) -> ConversionResult<Option<Declaration>> {
-    let indexed_module = Arc::clone(&context.indexed);
-    let checked = Arc::clone(&context.checked);
-    let indexed = &indexed_module.items[term_id];
+    let checked = context.checked;
+    let indexed = &context.indexed.items[term_id];
     if matches!(indexed.kind, IndexedTermItemKind::Operator { .. }) {
         return Ok(None);
     }
@@ -140,8 +139,7 @@ fn instance_dictionary(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     declaration_id: checking_tree::TermDeclarationId,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
-    let declaration = &checked.tree[declaration_id];
+    let declaration = &context.checked.tree[declaration_id];
     let checking_tree::TermDeclarationKind::Instance(instance) = &declaration.kind else {
         unreachable!("invariant violated: instance identity has non-instance declaration")
     };
@@ -286,7 +284,7 @@ fn equation_alternative(
             patterns.push(context.pattern(PatternKind::Wildcard));
         }
         let expression = guarded_expression(context, &equation.guarded_expression)?;
-        let remaining_arguments = scrutinees.iter().skip(supplied).copied();
+        let remaining_arguments = scrutinees.get(supplied..).unwrap_or_default();
         let expression = context.application(expression, remaining_arguments)?;
         Ok(CaseAlternative { patterns: patterns.into(), expression, origin })
     })
@@ -430,7 +428,7 @@ pub(super) fn let_bindings(
     bindings: &checking_tree::LetBindings,
     mut body: ExpressionId,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
+    let checked = context.checked;
     for chunk in bindings.chunks.iter().rev() {
         match chunk {
             checking_tree::LetBindingChunk::Pattern { source, binder, where_expression: value } => {

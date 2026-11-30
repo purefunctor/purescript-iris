@@ -119,8 +119,9 @@ where
         else {
             return Ok(None);
         };
-        let (function, arguments) = self.application_spine(*function, arguments);
-        let Some(known) = self.known_term(function) else { return Ok(None) };
+        let (head, applied) = self.application_head(*function);
+        let Some(known) = self.known_term(head) else { return Ok(None) };
+        let arguments = self.application_arguments(*function, applied, arguments);
 
         let composition = if let Some(&[outer, inner]) = self.known_instance_member_arguments(
             known,

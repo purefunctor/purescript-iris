@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -8,10 +9,10 @@ use smol_str::{SmolStr, format_smolstr};
 
 use crate::optimize::local_uses;
 use crate::tree::{
-    ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
-    EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
-    InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType, RecordField,
-    RecordUpdate, UnaryOperator,
+    ArrayElement, BinaryOperator, Binding, CallArguments, CaseAlternative, Comparison,
+    EffectExpression, EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity,
+    Global, GlobalId, InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType,
+    RecordField, RecordUpdate, UnaryOperator,
 };
 
 use super::known::{KnownInstance, KnownTerm};
@@ -105,72 +106,78 @@ where
     pub(super) fn application(
         &mut self,
         function: ExpressionId,
-        arguments: impl IntoIterator<Item = ExpressionId>,
+        arguments: impl AsRef<[ExpressionId]>,
     ) -> ConversionResult<ExpressionId> {
-        self.application_with_synthetic(function, arguments, false, None)
+        self.application_with_synthetic(function, arguments.as_ref(), false, None)
     }
 
     pub(super) fn typed_application(
         &mut self,
         function: ExpressionId,
-        arguments: impl IntoIterator<Item = ExpressionId>,
+        arguments: impl AsRef<[ExpressionId]>,
         result_type: checking::TypeId,
     ) -> ConversionResult<ExpressionId> {
-        self.application_with_synthetic(function, arguments, false, Some(result_type))
+        self.application_with_synthetic(function, arguments.as_ref(), false, Some(result_type))
     }
 
     pub(super) fn synthetic_application(
         &mut self,
         function: ExpressionId,
-        arguments: impl IntoIterator<Item = ExpressionId>,
+        arguments: impl AsRef<[ExpressionId]>,
     ) -> ConversionResult<ExpressionId> {
-        self.application_with_synthetic(function, arguments, true, None)
+        self.application_with_synthetic(function, arguments.as_ref(), true, None)
     }
 
     fn application_with_synthetic(
         &mut self,
         function: ExpressionId,
-        arguments: impl IntoIterator<Item = ExpressionId>,
+        arguments: &[ExpressionId],
         synthetic: bool,
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
-        let arguments = arguments.into_iter();
-        let arguments = arguments.collect_vec();
         if arguments.is_empty() {
             return Ok(function);
         }
         let mut synthetic = synthetic || self.application_is_synthetic(function);
-        let (known_function, known_arguments) = self.application_spine(function, &arguments);
-        if let ExpressionKind::Constructor { global } = &self.storage[known_function].kind {
-            let global = global.clone();
-            let GlobalId::Term(file_id, term_id) = global.id else {
-                unreachable!("invariant violated: constructor has a non-term global identity")
-            };
-            let arity = self.constructor_arity(file_id, term_id)?;
-            if known_arguments.len() == arity {
-                return Ok(self.constructor_value(&global.item_name, known_arguments));
+        let (head, applied) = self.application_head(function);
+        match &self.storage[head].kind {
+            ExpressionKind::Constructor { global } => {
+                let GlobalId::Term(file_id, term_id) = global.id else {
+                    unreachable!("invariant violated: constructor has a non-term global identity")
+                };
+                if applied + arguments.len() == self.constructor_arity(file_id, term_id)? {
+                    let name = global.item_name.clone();
+                    let arguments = self.application_arguments(function, applied, arguments);
+                    return Ok(self.constructor_value(&name, arguments.iter().copied()));
+                }
+                synthetic = true;
             }
-            synthetic = true;
-        }
-        if let Some(known) = self.known_term(known_function)
-            && let Some(expression) = self.known_application(
-                known_function,
-                known,
-                &known_arguments,
-                synthetic,
-                result_type,
-            )?
-        {
-            return Ok(expression);
-        }
-        if let Some(expression) =
-            self.stylex_intrinsic(known_function, &known_arguments, result_type)?
-        {
-            return Ok(expression);
+            ExpressionKind::Global { global } => {
+                if let GlobalId::Term(file_id, term_id) = global.id {
+                    if let Some(&known) = self.functional_core.known_terms.get(&(file_id, term_id))
+                    {
+                        let arguments = self.application_arguments(function, applied, arguments);
+                        if let Some(expression) =
+                            self.known_application(head, known, &arguments, synthetic, result_type)?
+                        {
+                            return Ok(expression);
+                        }
+                    } else if let Some(intrinsic) = self.stylex_intrinsic_identity(file_id, term_id)
+                    {
+                        let arguments = self.application_arguments(function, applied, arguments);
+                        if let Some(expression) =
+                            self.stylex_intrinsic(intrinsic, &arguments, result_type)?
+                        {
+                            return Ok(expression);
+                        }
+                    }
+                }
+            }
+            _ => (),
         }
         Ok(self.expression(ExpressionKind::Application {
             function,
-            arguments: arguments.into(),
+            arguments: CallArguments::from_slice(arguments),
             synthetic,
         }))
     }
@@ -204,7 +211,7 @@ where
             }
             return Ok(Some(self.expression(ExpressionKind::UncurriedApplication {
                 function: *function,
-                arguments: arguments.into(),
+                arguments: CallArguments::from_slice(arguments),
                 synthetic,
             })));
         }
@@ -216,7 +223,7 @@ where
         {
             let body = self.expression(ExpressionKind::UncurriedApplication {
                 function: action,
-                arguments: [].into(),
+                arguments: CallArguments::new(),
                 synthetic: false,
             });
             let parameters = parameters.into();
@@ -239,7 +246,7 @@ where
             && let [function, argument] = known_arguments
         {
             let application =
-                self.application_with_synthetic(*function, [*argument], synthetic, result_type)?;
+                self.application_with_synthetic(*function, &[*argument], synthetic, result_type)?;
             return Ok(Some(application));
         }
         if known == KnownTerm::DataFunctionApplyFlipped
@@ -303,12 +310,8 @@ where
             let evidence = self.expression(ExpressionKind::TrivialEvidence);
             let discharged = self.synthetic_application(*function, [evidence])?;
 
-            let application = self.application_with_synthetic(
-                discharged,
-                arguments.iter().copied(),
-                synthetic,
-                result_type,
-            )?;
+            let application =
+                self.application_with_synthetic(discharged, arguments, synthetic, result_type)?;
             return Ok(Some(application));
         }
         if known == KnownTerm::SafeCoerceCoerce
@@ -410,26 +413,29 @@ where
                 }));
             }
         }
-        for &(member, instance, operator) in BINARY_INSTANCE_MEMBERS {
-            if let Some([left, right]) =
-                self.known_instance_member_arguments(known, arguments, member, instance)
-            {
-                return Ok(Some(ExpressionKind::Binary { operator, left: *left, right: *right }));
+        match *arguments {
+            [dictionary, left, right] => {
+                for &(member, instance, operator) in BINARY_INSTANCE_MEMBERS {
+                    if known == member && self.known_instance(dictionary) == Some(instance) {
+                        return Ok(Some(ExpressionKind::Binary { operator, left, right }));
+                    }
+                }
             }
-        }
-        for &(function, operator) in BINARY_FUNCTIONS {
-            if known == function
-                && let [left, right] = arguments
-            {
-                return Ok(Some(ExpressionKind::Binary { operator, left: *left, right: *right }));
+            [left, right] => {
+                if let Some(&(_, operator)) =
+                    BINARY_FUNCTIONS.iter().find(|&&(function, _)| function == known)
+                {
+                    return Ok(Some(ExpressionKind::Binary { operator, left, right }));
+                }
             }
-        }
-        for &(function, operator) in UNARY_FUNCTIONS {
-            if known == function
-                && let [value] = arguments
-            {
-                return Ok(Some(ExpressionKind::Unary { operator, value: *value }));
+            [value] => {
+                if let Some(&(_, operator)) =
+                    UNARY_FUNCTIONS.iter().find(|&&(function, _)| function == known)
+                {
+                    return Ok(Some(ExpressionKind::Unary { operator, value }));
+                }
             }
+            _ => (),
         }
         if let Some([left, right]) = self.known_instance_member_arguments(
             known,
@@ -556,11 +562,12 @@ where
         alternatives: &[CaseAlternative],
     ) -> ConversionResult<Option<ExpressionId>> {
         let [scrutinee] = scrutinees else { return Ok(None) };
-        let (function, arguments) = self.application_spine(*scrutinee, &[]);
-        if self.known_term(function) != Some(KnownTerm::DataOrdCompare) {
+        let (function, applied) = self.application_head(*scrutinee);
+        if applied != 3 || self.known_term(function) != Some(KnownTerm::DataOrdCompare) {
             return Ok(None);
         }
-        let [record, left, right] = *arguments.as_slice() else { return Ok(None) };
+        let arguments = self.application_arguments(*scrutinee, applied, &[]);
+        let [record, left, right] = *arguments else { return Ok(None) };
         let Some(operand) = self.known_primitive_instance(record, ORD_INSTANCES) else {
             return Ok(None);
         };
@@ -659,7 +666,7 @@ where
             return None;
         };
         let labelled =
-            fields.iter().all(|field| matches!(field.field.identity, FieldIdentity::Label(_)));
+            fields.iter().all(|field| matches!(field.field.identity, FieldIdentity::Label));
         labelled.then_some(fields)
     }
 
@@ -1019,20 +1026,37 @@ where
         Some((parameters, expression))
     }
 
-    fn application_spine(
-        &self,
-        mut function: ExpressionId,
-        arguments: &[ExpressionId],
-    ) -> (ExpressionId, Vec<ExpressionId>) {
-        let mut groups = vec![arguments];
+    fn application_head(&self, mut function: ExpressionId) -> (ExpressionId, usize) {
+        let mut applied = 0;
         while let ExpressionKind::Application { function: inner, arguments, .. } =
             &self.storage[function].kind
         {
+            applied += arguments.len();
             function = *inner;
-            groups.push(arguments);
         }
-        let arguments = groups.into_iter().rev().flatten().copied();
-        (function, arguments.collect())
+        (function, applied)
+    }
+
+    fn application_arguments<'a>(
+        &self,
+        mut function: ExpressionId,
+        applied: usize,
+        arguments: &'a [ExpressionId],
+    ) -> Cow<'a, [ExpressionId]> {
+        if applied == 0 {
+            return Cow::Borrowed(arguments);
+        }
+        let mut flattened = Vec::with_capacity(applied + arguments.len());
+        while let ExpressionKind::Application {
+            function: inner, arguments: inner_arguments, ..
+        } = &self.storage[function].kind
+        {
+            function = *inner;
+            flattened.extend(inner_arguments.iter().rev().copied());
+        }
+        flattened.reverse();
+        flattened.extend_from_slice(arguments);
+        Cow::Owned(flattened)
     }
 
     fn application_is_synthetic(&self, expression: ExpressionId) -> bool {
@@ -1051,7 +1075,7 @@ where
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
         if self.expression_is_stable(argument) || self.expression_is_stable(function) {
-            return self.application_with_synthetic(function, [argument], synthetic, result_type);
+            return self.application_with_synthetic(function, &[argument], synthetic, result_type);
         }
 
         let argument_parameter = self.fresh_parameter("applyArgument".into())?;
@@ -1062,7 +1086,7 @@ where
             self.expression(ExpressionKind::Local { parameter: function_parameter.clone() });
         let body = self.application_with_synthetic(
             function_local,
-            [argument_local],
+            &[argument_local],
             synthetic,
             result_type,
         )?;
@@ -1124,8 +1148,8 @@ where
             let argument = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
             (argument, Some(parameter))
         };
-        let body = self.application_with_synthetic(inner, [argument], synthetic, None)?;
-        let body = self.application_with_synthetic(outer, [body], synthetic, None)?;
+        let body = self.application_with_synthetic(inner, &[argument], synthetic, None)?;
+        let body = self.application_with_synthetic(outer, &[body], synthetic, None)?;
         let body = if let Some(parameter) = parameter {
             self.parameter_abstraction([parameter], body)
         } else {
@@ -1180,11 +1204,13 @@ where
         else {
             unreachable!("invariant violated: known class member is not a term global")
         };
-        let indexed = self.indexed_module(file_id)?;
-        let IndexedTermItemKind::ClassMember { parent, .. } = indexed.items[term_id].kind else {
-            unreachable!("invariant violated: known class member is not a class member")
-        };
-        Ok((file_id, parent))
+        self.with_indexed(file_id, |indexed| {
+            let IndexedTermItemKind::ClassMember { parent, .. } = indexed.items[term_id].kind
+            else {
+                unreachable!("invariant violated: known class member is not a class member")
+            };
+            (file_id, parent)
+        })
     }
 
     fn known_primitive_instance(
