@@ -164,7 +164,8 @@ pub struct CheckState {
     pub bindings: Bindings,
     pub patterns: PatternInterner,
 
-    zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
+    pub(crate) zonked_types: FxHashMap<TypeId, TypeId>,
+    pub(crate) zonked_variables: Vec<Option<TypeId>>,
     pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
 
@@ -193,7 +194,8 @@ impl CheckState {
             names: Names::new(file_id),
             bindings: Default::default(),
             patterns: Default::default(),
-            zonk_cache: None,
+            zonked_types: FxHashMap::default(),
+            zonked_variables: Vec::new(),
             instantiated_synonyms: Default::default(),
             judgments: Default::default(),
             unifications: Default::default(),
@@ -213,27 +215,22 @@ impl CheckState {
     ///
     /// Existing solutions may still be path-compressed.
     pub fn with_zonk_cache<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {
-        assert!(self.zonk_cache.is_none(), "invariant violated: zonk cache enabled twice");
+        assert!(!self.unifications.frozen, "invariant violated: zonk cache enabled twice");
         self.unifications.freeze();
-        let mut zonk_cache = FxHashMap::default();
-        zonk_cache.reserve(3 * self.unifications.entries.len());
-        self.zonk_cache = Some(zonk_cache);
+        let variables = self.unifications.entries.len();
+        self.zonked_variables.resize(variables, None);
+        self.zonked_types.reserve(2 * variables);
 
         let result = f(self);
 
-        self.zonk_cache = None;
+        self.zonked_variables.clear();
+        self.zonked_types.clear();
         self.unifications.unfreeze();
         result
     }
 
-    pub(crate) fn lookup_zonk_cache(&self, id: TypeId) -> Option<TypeId> {
-        self.zonk_cache.as_ref().and_then(|cache| cache.get(&id)).copied()
-    }
-
-    pub(crate) fn insert_zonk_cache(&mut self, id: TypeId, result: TypeId) {
-        if let Some(cache) = &mut self.zonk_cache {
-            cache.insert(id, result);
-        }
+    pub(crate) fn has_zonk_cache(&self) -> bool {
+        self.unifications.frozen
     }
 
     pub fn with_depth<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {
@@ -435,7 +432,7 @@ impl CheckState {
 
         for renaming in Vec::clone(&self.bindings.renamings) {
             variable.kind = renaming.substitute(self, context, variable.kind)?;
-            if let Some((name, depth)) = renaming.replacement(variable.name) {
+            if let Some((name, depth)) = renaming.replacement(context, variable.name) {
                 variable.name = name;
                 variable.depth = depth;
             }
