@@ -67,14 +67,15 @@ impl BuildOutput {
         compilation: &ProjectCompilation,
         modules: &[GeneratedModule],
     ) -> Result<(), OutputError> {
+        let fresh = fs::create_dir(&self.directory).is_ok();
         if modules.iter().any(|module| module.javascript.requires_runtime()) {
             let runtime = self.directory.join(javascript::runtime_filename());
-            write_if_changed(&runtime, javascript::runtime_source().as_bytes())?;
+            write_if_changed(&runtime, javascript::runtime_source().as_bytes(), fresh)?;
         }
         let package = self.directory.join(PACKAGE_FILENAME);
-        write_if_changed(&package, PACKAGE_SOURCE.as_bytes())?;
-        let module_writes = modules.par_iter().map(|module| self.write_module(compilation, module));
-        let module_writes = module_writes.collect::<Vec<_>>();
+        write_if_changed(&package, PACKAGE_SOURCE.as_bytes(), fresh)?;
+        let write_module = |module: &GeneratedModule| self.write_module(compilation, module, fresh);
+        let module_writes = modules.par_iter().map(write_module).collect::<Vec<_>>();
         module_writes.into_iter().collect()
     }
 
@@ -82,15 +83,21 @@ impl BuildOutput {
         &self,
         compilation: &ProjectCompilation,
         generated: &GeneratedModule,
+        fresh: bool,
     ) -> Result<(), OutputError> {
         let GeneratedModule { javascript: module, source_map } = generated;
         let name = module.name();
         let files = module.files();
         let source = source_path(compilation, module.file_id());
         let index = self.directory.join(module.filename());
+        if fresh {
+            let parent = index.parent().expect("invariant violated: an output file has no parent");
+            fs::create_dir_all(parent)
+                .map_err(|source| OutputError::Write { path: index.clone(), source })?;
+        }
         let comment = javascript::source_mapping_url_comment();
         let index_source = format!("{}{comment}", files.index_source());
-        write_if_changed(&index, index_source.as_bytes())?;
+        write_if_changed(&index, index_source.as_bytes(), fresh)?;
         let owner = compilation
             .source_metadata(module.file_id())
             .expect("invariant violated: a generated module has no source owner");
@@ -105,17 +112,17 @@ impl BuildOutput {
                 source_map.to_json(&source_map_source_url(&source_map_path, &source), None)
             }
         };
-        write_if_changed(&source_map_path, source_map.as_bytes())?;
+        write_if_changed(&source_map_path, source_map.as_bytes(), fresh)?;
         if let Some(source) = files.stylex_theme_source() {
             let path = self.directory.join(javascript::stylex_theme_module_filename(name));
-            write_if_changed(&path, source.as_bytes())?;
+            write_if_changed(&path, source.as_bytes(), fresh)?;
         }
         if let Some(kind) = files.foreign_kind() {
             let path = self.directory.join(javascript::foreign_module_filename(name, kind));
             let foreign = compilation
                 .source_foreign_content(module.file_id())
                 .expect("invariant violated: generated module requires missing foreign content");
-            write_if_changed(&path, foreign.as_bytes())?;
+            write_if_changed(&path, foreign.as_bytes(), fresh)?;
         }
         let SourceOwner::Package(package) = owner else {
             return Ok(());
@@ -125,7 +132,7 @@ impl BuildOutput {
         let mut content = serde_json::to_vec_pretty(&metadata)
             .map_err(|source| OutputError::Serialize { path: PathBuf::clone(&path), source })?;
         content.push(b'\n');
-        replace_if_changed(&path, &content)
+        write_changed_with(&path, &content, fresh, replace)
     }
 
     fn module_metadata<'a>(
@@ -164,20 +171,20 @@ fn source_map_source_url(source_map: &Path, source: &Path) -> String {
     relative.unwrap_or_else(|| source_url.to_string())
 }
 
-fn write_if_changed(path: &Path, content: &[u8]) -> Result<(), OutputError> {
-    write_changed_with(path, content, |path, content| fs::write(path, content))
-}
-
-fn replace_if_changed(path: &Path, content: &[u8]) -> Result<(), OutputError> {
-    write_changed_with(path, content, replace)
+fn write_if_changed(path: &Path, content: &[u8], fresh: bool) -> Result<(), OutputError> {
+    write_changed_with(path, content, fresh, |path, content| fs::write(path, content))
 }
 
 fn write_changed_with(
     path: &Path,
     content: &[u8],
+    fresh: bool,
     write: impl FnOnce(&Path, &[u8]) -> io::Result<()>,
 ) -> Result<(), OutputError> {
     let failure = |source| OutputError::Write { path: path.to_path_buf(), source };
+    if fresh {
+        return write(path, content).map_err(failure);
+    }
     match fs::read(path) {
         Ok(previous) if previous == content => return Ok(()),
         Ok(_) => {}

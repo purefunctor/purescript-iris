@@ -40,7 +40,7 @@ if ! $quick; then
   mutant VerifyIgnoresInputs Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant UnverifiablePropagates Serial "Invariant UnverifiableStaysInternal is violated"
   mutant VerifyingDemandBlocks ParallelWrites "Invariant CyclesAreReal is violated"
-  mutant CleanupDropsWaiters SpuriousCancel "Invariant CancellationsAreExplained is violated"
+  mutant CleanupDropsWaiters SpuriousCancel "Invariant WaitersAreNotAbandoned is violated"
   mutant UnavailableResultsCached Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant PanicSkipsCleanup PanicHang "Invariant (BlockedWaitersCanBeWoken|InProgressHasLiveOwner) is violated"
   mutant AcceptUnverifiable Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
