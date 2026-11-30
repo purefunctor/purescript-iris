@@ -39,7 +39,7 @@ pub(super) fn render_named_function(
 ) -> ModuleResult<()> {
     let FunctionRenderer { generator, tree, writer, context } = renderer;
     match &generator.module.storage[expression].kind {
-        ExpressionKind::Abstraction { parameters, body } => {
+        ExpressionKind::Abstraction { parameters, body, .. } => {
             let (argument, parameter) = generator.first_argument(parameters, context);
             writer.function(name, source_name, vec![argument.clone()], exported, |writer| {
                 if let Some(parameter) = parameter {
@@ -174,7 +174,7 @@ impl Generator<'_> {
     ) -> ModuleResult<ExpressionId> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
         let function = match &self.module.storage[expression].kind {
-            ExpressionKind::Abstraction { parameters, body } => {
+            ExpressionKind::Abstraction { parameters, body, .. } => {
                 self.inline_abstraction(tree, parameters, *body, false, source_name, context)?
             }
             ExpressionKind::UncurriedAbstraction { parameters, body } => {
@@ -196,7 +196,7 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<ExpressionId> {
         let abstraction = match &self.module.storage[expression].kind {
-            ExpressionKind::Abstraction { parameters, body } => {
+            ExpressionKind::Abstraction { parameters, body, .. } => {
                 Abstraction { parameters, body: *body, uncurried: false }
             }
             ExpressionKind::UncurriedAbstraction { parameters, body } => {

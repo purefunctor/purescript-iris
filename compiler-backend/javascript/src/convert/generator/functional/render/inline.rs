@@ -116,7 +116,7 @@ impl Generator<'_> {
             ExpressionKind::Local { parameter } => {
                 local_expression(self, tree, parameter, context)?
             }
-            ExpressionKind::Abstraction { parameters, body } => {
+            ExpressionKind::Abstraction { parameters, body, .. } => {
                 let Some(expression) =
                     self.inline_abstraction(tree, parameters, *body, false, None, context)?
                 else {
@@ -239,7 +239,7 @@ impl Generator<'_> {
             | ExpressionKind::Index { value: left, index: right } => {
                 self.expression_can_inline(*left) && self.expression_can_inline(*right)
             }
-            ExpressionKind::Abstraction { parameters, body }
+            ExpressionKind::Abstraction { parameters, body, .. }
             | ExpressionKind::UncurriedAbstraction { parameters, body } => {
                 parameters.iter().all(|pattern| self.pattern_can_inline(*pattern))
                     && self.expression_can_inline(*body)

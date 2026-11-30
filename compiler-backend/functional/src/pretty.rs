@@ -231,7 +231,7 @@ impl<'a> Printer<'a, '_> {
                 self.arena.text(global.item_name.to_string())
             }
             ExpressionKind::Local { parameter } => self.parameter(parameter),
-            ExpressionKind::Abstraction { parameters, body } => {
+            ExpressionKind::Abstraction { parameters, body, .. } => {
                 let parameters = if parameters.is_empty() {
                     self.arena.text("()")
                 } else {

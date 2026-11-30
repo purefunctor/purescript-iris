@@ -263,7 +263,7 @@ pub enum ExpressionKind {
     Constructor { global: Global },
     Global { global: Global },
     Local { parameter: Parameter },
-    Abstraction { parameters: Arc<[PatternId]>, body: ExpressionId },
+    Abstraction { parameters: Arc<[PatternId]>, body: ExpressionId, implicit: bool },
     UncurriedAbstraction { parameters: Arc<[PatternId]>, body: ExpressionId },
     Application { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },
     UncurriedApplication { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },

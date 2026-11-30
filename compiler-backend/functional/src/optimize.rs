@@ -753,7 +753,7 @@ mod tests {
         assert!(is_simple_expression(&storage, body, &FxHashSet::default()));
         assert!(!is_simple_expression(&storage, body, &recursive_globals));
         for kind in [
-            ExpressionKind::Abstraction { parameters: [].into(), body },
+            ExpressionKind::Abstraction { parameters: [].into(), body, implicit: false },
             ExpressionKind::UncurriedAbstraction { parameters: [].into(), body },
         ] {
             let abstraction = storage.allocate_expression(Expression { kind, origin: None });
