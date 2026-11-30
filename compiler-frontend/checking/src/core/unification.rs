@@ -998,15 +998,13 @@ where
         return Ok(unified);
     }
 
-    let labels = |fields: &[RowField]| {
-        Arc::from_iter(fields.iter().map(|field| SmolStr::clone(&field.label)))
-    };
-
-    let missing = if t1_row.tail.is_none() { labels(&right_only) } else { Arc::from([]) };
-    let additional = if t2_row.tail.is_none() { labels(&left_only) } else { Arc::from([]) };
-
+    let missing = if t1_row.tail.is_none() { right_only.as_slice() } else { &[] };
+    let additional = if t2_row.tail.is_none() { left_only.as_slice() } else { &[] };
     if !missing.is_empty() || !additional.is_empty() {
-        return Ok(Unified::Labels { missing, additional });
+        let labels = |fields: &[RowField]| {
+            Arc::from_iter(fields.iter().map(|field| SmolStr::clone(&field.label)))
+        };
+        return Ok(Unified::Labels { missing: labels(missing), additional: labels(additional) });
     }
 
     unify_row_tails(state, context, t1_row.tail, t2_row.tail, left_only, right_only)

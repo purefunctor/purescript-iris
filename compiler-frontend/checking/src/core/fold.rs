@@ -170,20 +170,32 @@ where
     Q: ExternalQueries,
     F: TypeFold,
 {
+    let original_row = context.lookup_row_type(row_id);
     let (mut fields, tail) = flatten_row(state, context, row_id)?;
+    let flat = matches!(fields, Cow::Borrowed(_));
     for index in 0..fields.len() {
         let original = fields[index].id;
-        let result = fold_type(state, context, original, folder)?;
-        if original != result {
-            fields.to_mut()[index].id = result;
+        let folded = fold_type(state, context, original, folder)?;
+        if original != folded {
+            fields.to_mut()[index].id = folded;
         }
     }
-    let folded_tail = tail.map(|tail| fold_type(state, context, tail, folder)).transpose()?;
-    if matches!(fields, Cow::Borrowed(_)) && tail == folded_tail {
-        Ok(id)
-    } else {
-        Ok(context.intern_row(fields.into_owned(), folded_tail))
+    let tail = tail.map(|tail| fold_type(state, context, tail, folder)).transpose()?;
+    if !flat {
+        return Ok(context.intern_row(fields.into_owned(), tail));
     }
+    let fields = match fields {
+        Cow::Borrowed(_) if tail == original_row.tail => return Ok(id),
+        Cow::Borrowed(_) => original_row.fields.clone(),
+        Cow::Owned(fields) => fields.into(),
+    };
+    if fields.is_empty()
+        && let Some(tail) = tail
+    {
+        return Ok(tail);
+    }
+    let row = context.intern_row_type(crate::core::RowType { fields, tail });
+    Ok(context.intern_row_id(row))
 }
 
 /// Flatten a row type into a single row.

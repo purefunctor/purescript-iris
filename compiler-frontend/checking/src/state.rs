@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
+use la_arena::ArenaMap;
 use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraintId, Canonicals, ConstraintInScope};
@@ -167,7 +169,10 @@ pub struct CheckState {
     pub(crate) zonked_types: FxHashMap<TypeId, TypeId>,
     pub(crate) zonked_variables: Vec<Option<TypeId>>,
     pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
-    pub(crate) judgments: FxHashSet<tree::ExpressionId>,
+    pub(crate) known_types: FxHashSet<TypeId>,
+    pub(crate) referenced_files: FxHashMap<TypeId, SmallVec<[FileId; 4]>>,
+    pub(crate) judgments: ArenaMap<tree::ExpressionId, ()>,
+    pub(crate) instance_heads_complete: bool,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -180,6 +185,7 @@ pub struct CheckState {
     pub depth: Depth,
 
     pub crumbs: Vec<ErrorCrumb>,
+    pub(crate) crumb_trails: CrumbTrails,
 
     /// An internal error for the first unknown type that replaced a failure.
     ///
@@ -197,7 +203,10 @@ impl CheckState {
             zonked_types: FxHashMap::default(),
             zonked_variables: Vec::new(),
             instantiated_synonyms: Default::default(),
+            known_types: Default::default(),
+            referenced_files: Default::default(),
             judgments: Default::default(),
+            instance_heads_complete: false,
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -207,6 +216,7 @@ impl CheckState {
             allow_bundle_synonym: Default::default(),
             depth: Depth(0),
             crumbs: Default::default(),
+            crumb_trails: Default::default(),
             absorbed_unknown: None,
         }
     }
@@ -256,6 +266,7 @@ impl CheckState {
     {
         self.crumbs.push(crumb);
         let result = f(self);
+        self.crumb_trails.leave(self.crumbs.len());
         self.crumbs.pop();
         result
     }
@@ -313,7 +324,7 @@ impl CheckState {
 
     pub fn push_wanted(&mut self, constraint: TypeId) -> EvidenceVarId {
         let evidence = self.checked.evidence.fresh_variable();
-        let crumbs = self.crumbs.iter().copied().collect();
+        let crumbs = self.crumb_trails.capture(&self.crumbs);
         self.implications.current_mut().wanted.push_back(WantedConstraint {
             constraint,
             evidence,
@@ -338,7 +349,7 @@ impl CheckState {
     }
 
     pub(crate) fn retain_expression_judgment(&mut self, expression: tree::ExpressionId) {
-        self.judgments.insert(expression);
+        self.judgments.insert(expression, ());
     }
 
     pub fn allocate_error_expression(&mut self, type_id: TypeId) -> tree::ExpressionId {
@@ -492,5 +503,53 @@ impl CheckState {
 
     pub fn allocate_wildcard(&mut self, t: TypeId) -> PatternId {
         self.allocate_pattern(PatternKind::Wildcard, t)
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct CrumbTrail(u32);
+
+#[derive(Default)]
+pub(crate) struct CrumbTrails {
+    current: CrumbTrail,
+    depth: usize,
+    nodes: Vec<(CrumbTrail, ErrorCrumb)>,
+}
+
+impl CrumbTrails {
+    fn capture(&mut self, crumbs: &[ErrorCrumb]) -> CrumbTrail {
+        for &crumb in &crumbs[self.depth..] {
+            self.current = self.extend(self.current, crumb);
+        }
+        self.depth = crumbs.len();
+        debug_assert!(self.reversed(self.current).eq(crumbs.iter().rev().copied()));
+        self.current
+    }
+
+    fn leave(&mut self, depth: usize) {
+        if self.depth == depth {
+            self.depth -= 1;
+            self.current = self.nodes[self.current.0 as usize - 1].0;
+        }
+    }
+
+    pub(crate) fn extend(&mut self, prefix: CrumbTrail, crumb: ErrorCrumb) -> CrumbTrail {
+        self.nodes.push((prefix, crumb));
+        CrumbTrail(self.nodes.len().try_into().expect("invariant violated: crumb trail overflow"))
+    }
+
+    pub(crate) fn reversed(&self, mut trail: CrumbTrail) -> impl Iterator<Item = ErrorCrumb> {
+        std::iter::from_fn(move || {
+            let index = trail.0.checked_sub(1)?;
+            let (prefix, crumb) = self.nodes[index as usize];
+            trail = prefix;
+            Some(crumb)
+        })
+    }
+
+    pub(crate) fn materialize(&self, trail: CrumbTrail) -> Arc<[ErrorCrumb]> {
+        let mut crumbs: Vec<_> = self.reversed(trail).collect();
+        crumbs.reverse();
+        crumbs.into()
     }
 }

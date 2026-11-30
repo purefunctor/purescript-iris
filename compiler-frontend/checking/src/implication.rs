@@ -29,7 +29,7 @@ pub struct GivenConstraint {
 pub struct WantedConstraint {
     pub constraint: TypeId,
     pub evidence: EvidenceVarId,
-    pub crumbs: Arc<[ErrorCrumb]>,
+    pub crumbs: crate::state::CrumbTrail,
 }
 
 /// A node in the implication tree.

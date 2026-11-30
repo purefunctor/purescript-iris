@@ -9,6 +9,7 @@ use indexing::{
     DeriveId, IndexedModule, InstanceChainId, InstanceId, InstanceSourceItemId, TypeItemId,
 };
 use rustc_hash::FxHashSet;
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
@@ -31,7 +32,7 @@ pub enum InstanceCandidateOrigin {
 }
 
 /// A candidate found for a constraint.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceCandidate {
     /// The syntactic ID for the instance chain.
     pub chain: Option<InstanceChainKey>,
@@ -228,7 +229,8 @@ where
         return Ok(false);
     }
 
-    let Some(class) = toolkit::lookup_file_class(state, context, class_file, class_id)? else {
+    let checked = context.checked_dependency(class_file)?;
+    let Some(class) = checked.classes.get(&class_id) else {
         return Ok(false);
     };
 
@@ -303,9 +305,11 @@ where
     let arguments = Rc::from(head.arguments.as_slice());
     let wanted = state.canonicals.intern(CanonicalConstraint { file_id, type_id, arguments });
 
-    let search = collect_instance_chains(state, context, wanted)?;
     let current_chain = instance_candidate_chain(context, origin);
     let functional_dependencies = get_functional_dependencies(state, context, file_id, type_id)?;
+    let determined = functional_dependencies.iter().any(|fd| fd.determined.contains(0));
+    let constructor = if determined { None } else { head.first_constructor };
+    let search = collect_candidates(state, context, wanted, constructor)?;
 
     fn is_chain_sibling(
         candidate: &InstanceCandidate,
@@ -401,13 +405,21 @@ fn collect_candidates<Q: ExternalQueries>(
 ) -> QueryResult<InstanceChains> {
     let constraint = state.canonicals[constraint].clone(); // TODO: FIXME
 
-    let mut files = FxHashSet::from_iter([constraint.file_id]);
+    let mut files = FxHashSet::default();
+    let mut include_file = |file_id| {
+        if file_id != constraint.file_id {
+            if files.is_empty() {
+                files.insert(constraint.file_id);
+            }
+            files.insert(file_id);
+        }
+    };
     let mut blocking = Vec::new();
     for &argument in constraint.arguments.iter() {
         let argument = match argument {
             ApplicationArgument::Kind(id) | ApplicationArgument::Type(id) => id,
         };
-        CollectFileReferences::collect(state, context, argument, &mut files, &mut blocking)?;
+        CollectFileReferences::collect(state, context, argument, &mut include_file, &mut blocking)?;
     }
 
     let mut instances = Vec::new();
@@ -427,44 +439,54 @@ fn collect_candidates<Q: ExternalQueries>(
         needs_sort |= before != 0 && before != instances.len();
     };
 
-    for file_id in files {
-        if file_id == context.id {
-            let mut candidates = Vec::new();
-            collect_instances_from_checked(
-                &mut candidates,
-                file_id,
-                &state.checked,
-                &context.indexed,
-                constraint.file_id,
-                constraint.type_id,
-            );
-            let mut candidates = without_unknown_chains(state, context, candidates)?;
-            InstanceChains::sort(&mut candidates);
-            append(&candidates);
-        } else {
-            let key = (file_id, constraint.file_id, constraint.type_id);
-            let cached = context.dependency_instance_candidates.borrow();
-            if let Some(candidates) = cached.get(&key) {
-                append(candidates);
-                continue;
-            }
-            drop(cached);
+    let class_only = files.is_empty().then_some(constraint.file_id);
+    for file_id in class_only.into_iter().chain(files) {
+        let key = (file_id, constraint.file_id, constraint.type_id);
+        let local = file_id == context.id;
+        if (!cfg!(debug_assertions) || !local)
+            && let Some(candidates) = context.instance_candidates.borrow().get(&key)
+        {
+            append(candidates);
+            continue;
+        }
 
-            let checked = context.checked_dependency(file_id)?;
-            let indexed = context.queries.indexed(file_id)?;
-            let mut candidates = Vec::new();
-            collect_instances_from_checked(
-                &mut candidates,
-                file_id,
-                &checked,
-                &indexed,
-                constraint.file_id,
-                constraint.type_id,
-            );
-            let mut candidates = without_unknown_chains(state, context, candidates)?;
-            InstanceChains::sort(&mut candidates);
-            append(&candidates);
-            context.dependency_instance_candidates.borrow_mut().insert(key, candidates);
+        let (dependency, dependency_index);
+        let (checked, indexed) = if local {
+            (&state.checked, context.indexed.as_ref())
+        } else {
+            dependency = context.checked_dependency(file_id)?;
+            dependency_index = context.queries.indexed(file_id)?;
+            (dependency.as_ref(), dependency_index.as_ref())
+        };
+        let mut candidates = Vec::new();
+        collect_instances_from_checked(
+            &mut candidates,
+            file_id,
+            checked,
+            indexed,
+            constraint.file_id,
+            constraint.type_id,
+        );
+        let unfiltered = candidates.len();
+        let mut candidates = without_unknown_chains(state, context, candidates)?;
+        InstanceChains::sort(&mut candidates);
+        append(&candidates);
+        if cfg!(debug_assertions)
+            && local
+            && let Some(cached) = context.instance_candidates.borrow().get(&key)
+        {
+            debug_assert_eq!(cached, &candidates);
+        }
+        if !local
+            || (state.instance_heads_complete
+                && unfiltered == candidates.len()
+                && candidates.iter().all(|candidate| {
+                    let signature = candidate.instance.signature;
+                    !context.lookup_type_flags(signature).may_contain_unknown()
+                        || state.known_types.contains(&signature)
+                }))
+        {
+            context.instance_candidates.borrow_mut().insert(key, candidates);
         }
     }
 
@@ -610,7 +632,7 @@ where
 }
 
 struct CollectFileReferences<'a> {
-    files: &'a mut FxHashSet<FileId>,
+    files: SmallVec<[FileId; 4]>,
     blocking: &'a mut Vec<u32>,
 }
 
@@ -619,14 +641,37 @@ impl<'a> CollectFileReferences<'a> {
         state: &mut CheckState,
         context: &CheckContext<Q>,
         id: TypeId,
-        files: &'a mut FxHashSet<FileId>,
+        include_file: &mut impl FnMut(FileId),
         blocking: &'a mut Vec<u32>,
     ) -> QueryResult<()>
     where
         Q: ExternalQueries,
     {
         let id = normalise::expand(state, context, id)?;
-        walk_type(state, context, id, &mut CollectFileReferences { files, blocking })
+        if let Type::Constructor(file_id, _) | Type::Synonym(file_id, _) = *context.lookup_type(id)
+        {
+            include_file(file_id);
+            return Ok(());
+        }
+        let stable = !context.lookup_type_flags(id).has_unification();
+        if stable
+            && !cfg!(debug_assertions)
+            && let Some(cached) = state.referenced_files.get(&id)
+        {
+            cached.iter().copied().for_each(include_file);
+            return Ok(());
+        }
+        let mut walker = CollectFileReferences { files: SmallVec::new(), blocking };
+        walk_type(state, context, id, &mut walker)?;
+        walker.files.iter().copied().for_each(include_file);
+        if stable {
+            if let Some(cached) = state.referenced_files.get(&id) {
+                debug_assert_eq!(walker.files, *cached);
+            } else {
+                state.referenced_files.insert(id, walker.files);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -643,7 +688,9 @@ impl TypeWalker for CollectFileReferences<'_> {
     {
         match t {
             Type::Constructor(file_id, _) | Type::Synonym(file_id, _) => {
-                self.files.insert(*file_id);
+                if !self.files.contains(file_id) {
+                    self.files.push(*file_id);
+                }
             }
             Type::Unification(id) => {
                 self.blocking.push(*id);

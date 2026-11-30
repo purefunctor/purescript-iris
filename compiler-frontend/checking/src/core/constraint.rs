@@ -20,7 +20,6 @@ use std::collections::VecDeque;
 use std::mem;
 use std::num::NonZeroU32;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use building_types::QueryResult;
 use indexmap::{IndexMap, IndexSet};
@@ -34,7 +33,7 @@ use crate::error::{
 };
 use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
-use crate::state::{CheckState, UnificationState};
+use crate::state::{CheckState, CrumbTrail, UnificationState};
 use crate::{ExternalQueries, Type};
 
 pub fn solve_implication<Q>(
@@ -45,6 +44,14 @@ where
     Q: ExternalQueries,
 {
     let implication = state.implications.current();
+    let root = &state.implications[implication];
+    if root.given.is_empty()
+        && root.wanted.is_empty()
+        && root.patterns.is_empty()
+        && root.children.is_empty()
+    {
+        return Ok(Vec::new());
+    }
     let constraints = collect_constraints(state, context, implication)?;
     solve_constraints(state, context, constraints)
 }
@@ -112,7 +119,7 @@ fn fresh_scoped_constraints(
         let wanted_evidence = state.checked.evidence.fresh_variable();
         let given = Rc::clone(&parent.key.given);
         let given_evidence = Rc::clone(&parent.evidence.given);
-        let crumbs = Arc::clone(&parent.evidence.crumbs);
+        let crumbs = parent.evidence.crumbs;
         ConstraintInScope::new(
             parent.key.scope,
             given,
@@ -330,12 +337,12 @@ where
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
                         let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
-                        let crumbs = Arc::clone(&constraint.evidence.crumbs);
+                        let crumbs = state.crumb_trails.materialize(constraint.evidence.crumbs);
                         state.checked.errors.push(CheckingError { kind, crumbs });
                         solve_with_evidence(state, Evidence::Trivial);
                     }
                     compiler::CompilerResolution::Failure(kind) => {
-                        let crumbs = Arc::clone(&constraint.evidence.crumbs);
+                        let crumbs = state.crumb_trails.materialize(constraint.evidence.crumbs);
                         state.checked.errors.push(CheckingError { kind, crumbs });
                         state.checked.evidence.mark_error(constraint.evidence.wanted);
                     }
@@ -486,7 +493,7 @@ pub struct ConstraintEvidence {
     pub given: Rc<[EvidenceId]>,
     pub wanted: EvidenceVarId,
     /// Keep the wanted origin outside the key so locations do not prevent deduplication.
-    pub crumbs: Arc<[ErrorCrumb]>,
+    pub crumbs: CrumbTrail,
 }
 
 #[derive(Clone)]
@@ -502,7 +509,7 @@ impl ConstraintInScope {
         wanted: CanonicalConstraintId,
         given_evidence: Rc<[EvidenceId]>,
         wanted_evidence: EvidenceVarId,
-        crumbs: Arc<[ErrorCrumb]>,
+        crumbs: CrumbTrail,
     ) -> ConstraintInScope {
         assert_eq!(
             given.len(),
@@ -554,7 +561,7 @@ impl ConstraintInScope {
             wanted,
             given_evidence,
             self.evidence.wanted,
-            Arc::clone(&self.evidence.crumbs),
+            self.evidence.crumbs,
         ))
     }
 
@@ -682,9 +689,8 @@ where
             for WantedConstraint { mut constraint, evidence: wanted_evidence, mut crumbs } in wanted
             {
                 while let Type::ConstraintOrigin(inner, origin) = *context.lookup_type(constraint) {
-                    let mut with_origin = crumbs.to_vec();
-                    with_origin.push(ErrorCrumb::CapabilityBundle(origin));
-                    crumbs = with_origin.into();
+                    crumbs =
+                        state.crumb_trails.extend(crumbs, ErrorCrumb::CapabilityBundle(origin));
                     constraint = inner;
                 }
                 if let Some(wanted) = canonical::canonicalise(state, context, constraint)? {

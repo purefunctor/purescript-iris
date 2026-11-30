@@ -477,13 +477,14 @@ where
         state.checked.evidence.solve(evidence.wanted, proof);
 
         evidences.push((key.wanted, proof));
-        let constraint = evidence.crumbs.iter().rev().fold(canonical, |constraint, crumb| {
-            if let ErrorCrumb::CapabilityBundle(origin) = *crumb {
-                context.intern_constraint_origin(constraint, origin)
-            } else {
-                constraint
-            }
-        });
+        let constraint =
+            state.crumb_trails.reversed(evidence.crumbs).fold(canonical, |constraint, crumb| {
+                if let ErrorCrumb::CapabilityBundle(origin) = crumb {
+                    context.intern_constraint_origin(constraint, origin)
+                } else {
+                    constraint
+                }
+            });
         generalised.push(GeneralisedConstraint { constraint, binder });
     }
 

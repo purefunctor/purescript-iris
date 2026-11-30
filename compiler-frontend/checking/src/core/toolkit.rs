@@ -115,8 +115,8 @@ where
     let kind = if file_id == context.id {
         state.checked.lookup_type_item_kind(type_id)
     } else {
-        let checked = context.checked_dependency(file_id)?;
-        checked.lookup_type_item_kind(type_id)
+        context
+            .with_checked_dependency(file_id, |checked| checked.lookup_type_item_kind(type_id))?
     };
 
     if let Some(kind) = kind { Ok(kind) } else { Ok(context.unknown("invalid type item")) }
@@ -134,8 +134,8 @@ where
     let term = if file_id == context.id {
         state.checked.lookup_term_item_type(term_id)
     } else {
-        let checked = context.checked_dependency(file_id)?;
-        checked.lookup_term_item_type(term_id)
+        context
+            .with_checked_dependency(file_id, |checked| checked.lookup_term_item_type(term_id))?
     };
 
     if let Some(term) = term { Ok(term) } else { Ok(context.unknown("invalid term item")) }
@@ -183,8 +183,7 @@ where
     if file_id == context.id {
         Ok(state.checked.lookup_class(item_id))
     } else {
-        let checked = context.checked_dependency(file_id)?;
-        Ok(checked.lookup_class(item_id))
+        context.with_checked_dependency(file_id, |checked| checked.lookup_class(item_id))
     }
 }
 
@@ -199,8 +198,7 @@ where
     if name.file == context.id {
         Ok(state.checked.lookup_name(name))
     } else {
-        let checked = context.checked_dependency(name.file)?;
-        Ok(checked.lookup_name(name))
+        context.with_checked_dependency(name.file, |checked| checked.lookup_name(name))
     }
 }
 
@@ -232,8 +230,8 @@ where
     let operator_kind = if file_id == context.id {
         state.checked.lookup_type_item_kind(type_id)
     } else {
-        let checked = context.checked_dependency(file_id)?;
-        checked.lookup_type_item_kind(type_id)
+        context
+            .with_checked_dependency(file_id, |checked| checked.lookup_type_item_kind(type_id))?
     };
 
     if let Some(operator_kind) = operator_kind {
@@ -301,8 +299,8 @@ where
     let operator_type = if file_id == context.id {
         state.checked.lookup_term_item_type(term_id)
     } else {
-        let checked = context.checked_dependency(file_id)?;
-        checked.lookup_term_item_type(term_id)
+        context
+            .with_checked_dependency(file_id, |checked| checked.lookup_term_item_type(term_id))?
     };
 
     if let Some(operator_type) = operator_type {
@@ -711,6 +709,7 @@ where
 {
     struct ContainsUnknown {
         contains: bool,
+        stable: bool,
         synonyms: FxHashSet<(FileId, TypeItemId)>,
     }
 
@@ -727,7 +726,11 @@ where
                 Type::Synonym(file_id, type_id) if self.synonyms.insert((file_id, type_id)) => {
                     let synonym = lookup_file_synonym(state, context, file_id, type_id)?;
                     if let Some(synonym) = synonym {
+                        self.stable &=
+                            !context.lookup_type_flags(synonym.expansion).has_unification();
                         walk::walk_type(state, context, synonym.expansion, self)?;
+                    } else {
+                        self.stable &= file_id != context.id;
                     }
                 }
                 _ => (),
@@ -741,8 +744,21 @@ where
         }
     }
 
-    let mut walker = ContainsUnknown { contains: false, synonyms: FxHashSet::default() };
+    let flags = context.lookup_type_flags(id);
+    if !flags.may_contain_unknown() {
+        return Ok(false);
+    }
+    let stable = !flags.has_unification();
+    let cached = stable && state.known_types.contains(&id);
+    if cached && !cfg!(debug_assertions) {
+        return Ok(false);
+    }
+    let mut walker = ContainsUnknown { contains: false, stable, synonyms: FxHashSet::default() };
     walk::walk_type(state, context, id, &mut walker)?;
+    debug_assert!(!cached || !walker.contains);
+    if walker.stable && !walker.contains {
+        state.known_types.insert(id);
+    }
     Ok(walker.contains)
 }
 

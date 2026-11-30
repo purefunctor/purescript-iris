@@ -154,11 +154,11 @@ where
     if !context.lookup_type_flags(id).may_expand() {
         return Ok(id);
     }
-    expand_core(state, context, id)
+    expand_core::<true, _>(state, context, id)
 }
 
 #[inline(never)]
-fn expand_core<Q>(
+fn expand_core<const EXPAND_ROWS: bool, Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
@@ -173,10 +173,7 @@ where
             Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
                 expand_synonym(state, context, id)?
             }
-            Type::Row(row) if context.lookup_type_flags(id).may_normalise() => {
-                flatten_concrete_tail(context, row).unwrap_or(id)
-            }
-            Type::Row(row) => expand_row_tail(state, context, id, row)?,
+            Type::Row(row) if EXPAND_ROWS => return expand_row_tail(state, context, id, row),
             _ => return Ok(id),
         };
 
@@ -197,17 +194,29 @@ fn expand_row_tail<Q>(
 where
     Q: ExternalQueries,
 {
-    let row = context.lookup_row_type(row_id);
-    let Some(tail) = row.tail else { return Ok(id) };
-    let expanded = expand(state, context, tail)?;
-    if expanded == tail {
+    let original = context.lookup_row_type(row_id);
+    let mut fields = Vec::new();
+    let mut row = original;
+    let tail = safe_loop! {
+        let Some(tail) = row.tail else { break None };
+        let expanded = if context.lookup_type_flags(tail).may_expand() {
+            expand_core::<false, _>(state, context, tail)?
+        } else {
+            tail
+        };
+        let Type::Row(next) = *context.lookup_type(expanded) else { break Some(expanded) };
+        fields.extend_from_slice(&row.fields);
+        row = context.lookup_row_type(next);
+    };
+    if !fields.is_empty() {
+        fields.extend_from_slice(&row.fields);
+        Ok(context.intern_row(fields, tail))
+    } else if original.tail == tail {
         Ok(id)
-    } else if let Type::Row(inner) = *context.lookup_type(expanded) {
-        let inner = context.lookup_row_type(inner);
-        let fields = row.fields.iter().chain(inner.fields.iter()).cloned();
-        Ok(context.intern_row(fields, inner.tail))
     } else {
-        Ok(context.intern_row(row.fields.iter().cloned(), Some(expanded)))
+        let row =
+            context.intern_row_type(crate::core::RowType { fields: row.fields.clone(), tail });
+        Ok(context.intern_row_id(row))
     }
 }
 

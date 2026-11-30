@@ -46,7 +46,7 @@ where
     pub resolved: Arc<ResolvedModule>,
 
     pub(crate) instance_positions: FxHashMap<InstanceCandidateOrigin, usize>,
-    pub(crate) dependency_instance_candidates:
+    pub(crate) instance_candidates:
         RefCell<FxHashMap<(FileId, FileId, TypeItemId), Vec<InstanceCandidate>>>,
     checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
     checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
@@ -103,7 +103,7 @@ where
             sectioned,
             resolved,
             instance_positions,
-            dependency_instance_candidates: RefCell::default(),
+            instance_candidates: RefCell::default(),
             checked_dependencies: RefCell::default(),
             checked_synonyms: RefCell::default(),
             type_references: RefCell::default(),
@@ -111,16 +111,24 @@ where
     }
 
     pub(crate) fn checked_dependency(&self, file_id: FileId) -> QueryResult<Arc<CheckedModule>> {
+        self.with_checked_dependency(file_id, Arc::clone)
+    }
+
+    pub(crate) fn with_checked_dependency<T>(
+        &self,
+        file_id: FileId,
+        read: impl FnOnce(&Arc<CheckedModule>) -> T,
+    ) -> QueryResult<T> {
         debug_assert_ne!(file_id, self.id);
 
-        let checked = self.checked_dependencies.borrow().get(&file_id).cloned();
-        if let Some(checked) = checked {
-            return Ok(checked);
+        if let Some(checked) = self.checked_dependencies.borrow().get(&file_id) {
+            return Ok(read(checked));
         }
 
         let checked = self.queries.checked(file_id)?;
-        self.checked_dependencies.borrow_mut().insert(file_id, Arc::clone(&checked));
-        Ok(checked)
+        let result = read(&checked);
+        self.checked_dependencies.borrow_mut().insert(file_id, checked);
+        Ok(result)
     }
 
     pub(crate) fn checked_synonym_dependency(

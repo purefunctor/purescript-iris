@@ -652,22 +652,22 @@ where
 
         Type::Row(row_id) => {
             let row = context.lookup_row_type(row_id);
-            let fields = Arc::clone(&row.fields);
-
-            let field_kind = state.fresh_unification(context.queries, context.prim.t);
-            let tail_kind = context.intern_application(context.prim.row, field_kind);
-
-            for field in fields.iter() {
+            let mut field_kind = state.fresh_unification(context.queries, context.prim.t);
+            for field in row.fields.iter() {
                 let kind = elaborate_kind(state, context, field.id)?;
-                unification::unify(state, context, field_kind, kind)?;
+                if field_kind != kind {
+                    unification::unify(state, context, field_kind, kind)?;
+                    field_kind = normalise::normalise(state, context, field_kind);
+                }
             }
 
+            let tail_kind = context.intern_application(context.prim.row, field_kind);
             if let Some(tail) = row.tail {
                 let kind = elaborate_kind(state, context, tail)?;
                 unification::unify(state, context, tail_kind, kind)?;
             }
 
-            context.intern_application(context.prim.row, field_kind)
+            tail_kind
         }
 
         Type::Unification(unification_id) => state.unifications.get(unification_id).kind,
