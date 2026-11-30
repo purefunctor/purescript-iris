@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
-  •
-  │
-  • Service dictionaries at this call do not match the declared service constraints
-  │
-  │   module Main where
-  │   ╰────────────────
-  │
-  • This is an internal compiler error.
-  •
+

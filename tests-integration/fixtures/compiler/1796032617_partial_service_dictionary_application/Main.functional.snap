@@ -1,4 +1,22 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export f = \showIntDict%2 services%0 -> \x%1 -> x%1
+
+@export discard = let
+  _ = \dictionary%3 -> f showInt { "Main.Logger": dictionary%3.getService }
+in 17
+
+@export unused = let
+  h%4 = f
+in 19
+
+@export used = f showInt { "Main.Logger": \environment%5 -> environment%5.logger } 23
+
+@export reverse = \services%8 showADict%10 -> \x%9 -> x%9
+
+@export nested = let
+  result%11 = let
+    _ = reverse { "Main.Logger": \environment%12 -> environment%12.logger }
+  in 29
+in result%11
