@@ -3,7 +3,7 @@ name: verifying-parallel-interner
 description:
   "Model-checks the parallel interner (compiler-core/interner/src/parallel.rs) with
   TLA+/TLC. Use when changing intern_with_metadata, get, probe, Shard::table, Shard::grow,
-  Location::of, arena_value, the Interner or Shard fields, or the boxcar or parking_lot
+  Location::of, arena_value, intern_in_shards, TreeInterner, arena.rs, parallel/pages.rs, or the boxcar, thread_local or parking_lot
   dependencies of the interner crate, or when a type checker interner shows duplicate Ids, missed
   lookups, or an 'is not a valid index' panic."
 ---
@@ -46,7 +46,7 @@ compiler-core/interner/verification/check.sh
 
 The script uses `.agents/scripts/tlc.sh` to run Temurin 25 from the `verification` Nix shell and download
 SHA-256-checked `tla2tools.jar` 1.7.4 to `target/tla/`. Each check runs on a copy of the models in a
-temporary directory. The run takes about 2 minutes. A good run prints three `pass` lines and one
+temporary directory. A good run prints six `pass` lines and one
 `caught` line per mutant and property pair, then ends with `All results as expected` and exits with
 status 0.
 
@@ -66,10 +66,9 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/intern
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- \
-  compiler-core/interner/src/parallel.rs compiler-core/interner/Cargo.toml
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- compiler-core/interner/src/lib.rs | rg -A6 'fn id_from_index'
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- Cargo.lock | rg -A3 'name = "(boxcar|parking_lot)"'
+sync=3023642b62232bf75d72a75cf7072519594c8abf
+git diff "$sync" -- compiler-core/interner/{src,Cargo.toml}
+git diff "$sync" -- Cargo.lock | rg -A3 'name = "(boxcar|parking_lot|thread_local)"'
 ```
 
 If the diff touches a function in the coverage table, the model may no longer describe the code.
@@ -77,23 +76,33 @@ Update the model first, then run the check.
 
 ## Coverage record
 
-Sync commit: `6741f8e24c4eed3fd28cfed39d910ee176d9f21a`. At this commit, the model describes the
+Sync commit: `3023642b62232bf75d72a75cf7072519594c8abf`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
 | Code in `parallel.rs`                                                                    | Model action or definition           | Atomic unit in the model                                                                                                   |
 | ---------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `Shard::table` before the first `probe` in `intern_with_metadata` and `get`              | `LoadTable`                          | One Acquire load of `generation`. The `OnceLock` read of `tables[generation]` follows it and adds no edge the model needs. |
-| The first `probe` in `intern_with_metadata` and `get`, with `arena_value(id) == value`   | `Probe`, `ProbeSlots`, `ProbeMatch`  | The probe of the observed table, without the lock. Each entry with the same tag is an Acquire load and an `arena_value` read. |
+| `Shard::table` before the first `probe` in `intern_in_shards` and `get`                  | `LoadTable`                          | One Acquire load of `generation`. The `OnceLock` read of `tables[generation]` follows it and adds no edge the model needs. |
+| The first `probe` in `intern_in_shards` and `get`, comparing the stored value            | `Probe`, `ProbeSlots`, `ProbeMatch`  | The probe of the observed table, without the lock. Each entry with the same tag is an Acquire load and a value read. |
 | `make_metadata(&value)`, between the first `probe` and the lock                          | Not modelled                         | Caller code that runs without a shard lock, between `Probe` and `Lock`. See the abstractions below.                        |
 | `shard.occupied.0.lock()`                                                                | `Lock`                               | One parking_lot lock acquisition.                                                                                          |
 | `Shard::table` and the second `probe`, under the lock                                    | `LockedProbe`                        | The reload of `generation` and the probe of the current table.                                                             |
-| `self.arena.push((value, metadata))`                                                     | `ArenaPush`                          | boxcar reserve and write. No other thread can learn the index before `StoreSlot`, so the merge hides no interleaving.      |
+| `self.arena.push((value, metadata))` | `ArenaPush` | A fresh, published slot. `ChunkArena.tla` checks reservation and publication separately. |
 | `table[index].store(encode_slot(tag, id), Ordering::Release)`                            | `StoreSlot`                          | One Release store into a vacant entry. Entries never change once set.                                                      |
 | `Shard::grow`                                                                            | `Grow`                               | Relaxed copy into a new table, then a Release store of `generation`. Readers cannot reach the new table before that store. |
 | Guard drop and return                                                                    | `InsertUnlock`                       | One unlock.                                                                                                                |
-| `id_from_index` in `lib.rs`                                                              | Not modelled; `Len(arena) + 1`       | See the abstractions below.                                                                                                |
-| `arena_value` and `Index`                                                                | The `ids \subseteq` checks and `Unreachable` | boxcar `get` returns `None` unless its Acquire load of `active` sees the Release store from `push`.               |
+| `Arena::push` ID conversion | `ClaimsInBounds` in `ChunkArena.tla` | The partial last chunk must not wrap around to a previously allocated index. |
+| `arena_value` and `Index` | The `ids \subseteq` checks and `Unreachable` | `Slot::get` returns `None` unless its Acquire load of `active` sees the Release store from `push`. |
+
+`ChunkArena.tla` models the flat arena for non-type interners. Two workers reserve two-slot chunks from five slots, so the final reservation is short. `Claim` advances the worker cursor; `Write` initializes the slot; `Publish` releases it; `Return` counts one published value. `stale_reserve`, `early_publish`, `relaxed_publish`, and `count_chunk` must each violate its listed invariant. The model assumes exclusive access to each cursor, including after `thread_local` reuses a thread ID. Run `partially_filled_chunks_only_expose_and_drop_interned_values` under Miri when the slot representation, its acquire load, or its destructor changes.
+
+`ParallelInterner.tla` abstracts the locked recheck as a full probe. When the table did not grow, Rust resumes at the first observed vacancy: entries before it were occupied and never change. `TreeInterner.tla` covers the two child-link attempts and fallback. `TypePages.tla` refines the tree arena's append:
+
+- `Reserve` gives one of two writers a fresh page. The first page holds one node; the next holds two. `reuse_page` breaks ownership.
+- `Write` initializes matching value and flag slots before readers can access the value. `Publish` releases the new prefix length and returns the page/offset ID. `wrong_column`, `wrong_slot`, and `expose_capacity` break value lookup or metadata iteration.
+- `ReadsHavePublication` checks every index admitted by the reader's prefix guard, including a fabricated ID. Without other synchronization, only an acquire of the release guarantees the reader sees the initialized slot. `relaxed_publish`, `relaxed_read`, and `skip_prefix_check` break this guarantee.
+
+The page model assumes a single writer per page, including after `thread_local` recycles a thread ID. It checks the encoded IDs and the release/acquire obligation, not the Rust aliasing rules, destructor, or `thread_local` implementation.
 
 ### Memory model
 
@@ -107,10 +116,9 @@ is guaranteed to observe. The view grows only along release/acquire edges:
   entries are stored Relaxed and carry no view of their own.
 - Releasing a shard lock stores the releasing thread's view in `lockView`. The next thread to take
   that lock adds it.
-- Reading an `active` slot adds the writer's view at the time of the write. This is the boxcar
-  Acquire on `active`.
+- Reading an `active` slot adds the writer's view at the time of the write, through `Slot::get`'s Acquire.
 
-The model treats an `arena_value` read of a slot outside the reader's view as a fault. boxcar `get`
+The model treats an `arena_value` read of a slot outside the reader's view as a fault. `Arena::get`
 may return `None` for that slot, and the interner then panics.
 
 ### Abstractions and bounds
@@ -144,12 +152,7 @@ may return `None` for that slot, and the interner then panics.
 - The model assumes that an `Id` passed between threads outside the interner crosses a synchronizing
   edge, such as a channel, a lock, or a thread join. `ReturnedIdsArePublished` makes this assumption
   sufficient.
-- The model does not include `id_from_index` in `lib.rs`, which converts an arena index into an
-  `Id`, because its arenas are small. The conversion panics with `interner capacity overflow` once
-  an index does not fit in an `Id`, which happens after `u32::MAX` pushes. The panic happens after
-  `arena.push`, so the slot is wasted, and before the entry is stored. The shard guard is released
-  during unwinding, and parking_lot does not poison it, so the interner stays usable for values
-  interned before the panic.
+- The chunk arena checks that `index + 1` fits a nonzero `u32` before writing. `Limit` bounds reserved IDs, not published values: one worker may still own unused slots when the global frontier is exhausted. Type pages encode IDs separately, as modelled in `TypePages.tla`.
 
 ### Mutants
 

@@ -1634,6 +1634,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "parking_lot",
  "rustc-hash",
+ "thread_local",
 ]
 
 [[package]]
