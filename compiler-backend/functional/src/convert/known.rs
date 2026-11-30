@@ -259,6 +259,40 @@ const NUMBERED_TERMS: &[(&str, &str, KnownTermFamily)] = &[
 ];
 
 impl KnownTerm {
+    pub(super) fn minimum_arguments(self) -> usize {
+        match self {
+            KnownTerm::ControlBindDiscard => 4,
+            KnownTerm::ControlApplyApply
+            | KnownTerm::ControlApplyApplyFirst
+            | KnownTerm::ControlApplyApplySecond
+            | KnownTerm::ControlBindBind
+            | KnownTerm::DataFunctorMap
+            | KnownTerm::ControlSemigroupoidCompose
+            | KnownTerm::ControlSemigroupoidComposeFlipped
+            | KnownTerm::DataEqEq
+            | KnownTerm::DataEqNotEq
+            | KnownTerm::DataSemiringAdd
+            | KnownTerm::DataSemiringMul
+            | KnownTerm::DataRingSub
+            | KnownTerm::DataSemigroupAppend
+            | KnownTerm::DataEuclideanRingDiv
+            | KnownTerm::DataEuclideanRingMod
+            | KnownTerm::DataHeytingAlgebraConj
+            | KnownTerm::DataHeytingAlgebraDisj
+            | KnownTerm::DataOrdLessThan
+            | KnownTerm::DataOrdGreaterThan
+            | KnownTerm::DataOrdLessThanOrEq
+            | KnownTerm::DataOrdGreaterThanOrEq
+            | KnownTerm::ControlApplicativeUnless
+            | KnownTerm::ControlApplicativeWhen => 3,
+            KnownTerm::ControlApplicativePure
+            | KnownTerm::DataRingNegate
+            | KnownTerm::DataHeytingAlgebraNot
+            | KnownTerm::ControlCategoryIdentity => 2,
+            _ => 1,
+        }
+    }
+
     fn classify(module_name: &str, item_name: &str) -> Option<KnownTerm> {
         let named = KNOWN_TERMS
             .iter()

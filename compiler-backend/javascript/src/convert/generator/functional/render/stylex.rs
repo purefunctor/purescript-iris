@@ -108,13 +108,19 @@ pub(super) fn collect_stylex_theme(module: &Module) -> Option<StyleXTheme> {
         let expression = values
             .get(&id)
             .expect("invariant violated: StyleX theme definition reads a non-value declaration");
-        super::references::visit_references(module, *expression, true, &mut |global, _| {
-            if global_file(global) == module.file_id {
-                pending.push(global);
-            } else {
-                imports.insert(global);
-            }
-        });
+        super::references::visit_references(
+            module,
+            *expression,
+            true,
+            &mut |global, _| {
+                if global_file(global) == module.file_id {
+                    pending.push(global);
+                } else {
+                    imports.insert(global);
+                }
+            },
+            &mut |_, _| {},
+        );
     }
     Some(StyleXTheme { definitions, declarations, imports })
 }

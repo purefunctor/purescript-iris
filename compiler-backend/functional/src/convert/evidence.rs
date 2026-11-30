@@ -3,12 +3,11 @@ use checking::evidence::{
     Evidence, EvidenceBinderId, EvidenceId, EvidenceState, EvidenceVarId, InstanceCandidateOrigin,
 };
 use itertools::Itertools;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 
 use crate::error::UnsupportedState;
-use crate::initializers::cyclic_initializers;
 use crate::optimize::ExpressionReachability;
 use crate::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
@@ -32,6 +31,7 @@ pub(super) struct EvidenceScope {
 pub(super) struct EvidenceHoisting {
     // Closed evidence is collected across lexical scopes so repetition can introduce a module global.
     occurrences: FxHashMap<ClosedEvidenceKey, EvidenceOccurrences>,
+    pub(super) recorded: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -42,7 +42,7 @@ enum ClosedEvidenceKey {
 
 #[derive(Default)]
 struct EvidenceOccurrences {
-    expressions: Vec<ExpressionId>,
+    expressions: SmallVec<[ExpressionId; 2]>,
     constraint: Option<checking::TypeId>,
 }
 
@@ -60,7 +60,6 @@ enum EvidenceKeyKind {
 }
 
 struct EvidenceKeyData {
-    kind: EvidenceKeyKind,
     closed: bool,
     dependency_order: usize,
     inline_height: usize,
@@ -68,8 +67,7 @@ struct EvidenceKeyData {
 
 #[derive(Default)]
 pub(super) struct EvidenceKeys {
-    keys: Vec<EvidenceKeyData>,
-    interned: FxHashMap<EvidenceKeyKind, EvidenceKey>,
+    keys: indexmap::IndexMap<EvidenceKeyKind, EvidenceKeyData, FxBuildHasher>,
     evidence: Vec<KeyState>,
     steps: Vec<EvidenceKeyStep>,
     results: Vec<EvidenceKey>,
@@ -200,8 +198,8 @@ impl EvidenceKeys {
     }
 
     fn intern(&mut self, kind: EvidenceKeyKind) -> EvidenceKey {
-        if let Some(&key) = self.interned.get(&kind) {
-            return key;
+        if let Some(index) = self.keys.get_index_of(&kind) {
+            return EvidenceKey(index as u32);
         }
 
         let (closed, dependency_order, inline_height) = match &kind {
@@ -235,15 +233,10 @@ impl EvidenceKeys {
                 (parent.closed, dependency_order, inline_height)
             }
         };
-        let key = EvidenceKey(self.keys.len() as u32);
-        self.keys.push(EvidenceKeyData {
-            kind: EvidenceKeyKind::clone(&kind),
-            closed,
-            dependency_order,
-            inline_height,
-        });
-        self.interned.insert(kind, key);
-        key
+        let (index, _) = self
+            .keys
+            .insert_full(kind, EvidenceKeyData { closed, dependency_order, inline_height });
+        EvidenceKey(index as u32)
     }
 
     fn data(&self, key: EvidenceKey) -> &EvidenceKeyData {
@@ -251,7 +244,7 @@ impl EvidenceKeys {
     }
 
     fn kind(&self, key: EvidenceKey) -> &EvidenceKeyKind {
-        &self.data(key).kind
+        self.keys.get_index(key.0 as usize).unwrap().0
     }
 
     fn is_closed(&self, key: EvidenceKey) -> bool {
@@ -302,6 +295,7 @@ impl EvidenceHoisting {
         expression: ExpressionId,
         constraint: Option<checking::TypeId>,
     ) {
+        self.recorded = true;
         let occurrences = self.occurrences.entry(key).or_default();
         occurrences.expressions.push(expression);
 
@@ -311,7 +305,7 @@ impl EvidenceHoisting {
 
 #[derive(Clone)]
 enum EvidenceConstruction {
-    Inline { expression: ExpressionId, name: SmolStr },
+    Inline(ExpressionId),
     Shared(Parameter),
 }
 
@@ -329,7 +323,7 @@ struct EvidenceOccurrence {
 
 #[derive(Clone)]
 enum OccurrenceConstruction {
-    Inline { expression: ExpressionId, name: SmolStr, order: usize },
+    Inline { expression: ExpressionId, order: usize },
     Shared(Parameter),
 }
 
@@ -351,7 +345,6 @@ enum EvidenceConversionStep {
     FinishInstance {
         evidence: EvidenceKey,
         function: ExpressionId,
-        name: SmolStr,
         arguments: usize,
         constraint: Option<checking::TypeId>,
     },
@@ -374,6 +367,11 @@ pub(super) fn evidence_variable(
     variable: EvidenceVarId,
     constraint: Option<checking::TypeId>,
 ) -> ConversionResult<ExpressionId> {
+    if let EvidenceState::Solved(evidence) = context.checked.evidence[variable].state
+        && let Some(expression) = evidence_leaf(context, evidence)?
+    {
+        return Ok(expression);
+    }
     let mut workspace = std::mem::take(&mut context.evidence_workspace);
     let EvidenceWorkspace { steps, expressions, lowering } = &mut workspace;
     steps.push(EvidenceConversionStep::Variable { variable, constraint });
@@ -396,6 +394,11 @@ pub(super) fn evidence_variable(
                         );
                     }
                     EvidenceState::Solved(evidence) => {
+                        if let Some(expression) = evidence_leaf(context, evidence)? {
+                            expressions.push(expression);
+                            lowering[index] = false;
+                            continue;
+                        }
                         steps.push(EvidenceConversionStep::FinishVariable(variable));
                         steps.push(EvidenceConversionStep::Evidence { evidence, constraint });
                     }
@@ -412,14 +415,6 @@ pub(super) fn evidence_variable(
                             constraint,
                         });
                     }
-                    Evidence::Given(binder) => {
-                        if let Some((parameter, key)) = context.service_binder(*binder).cloned() {
-                            expressions.push(context.merged_service_evidence(parameter, key)?);
-                            continue;
-                        }
-                        let parameter = context.evidence_parameter(*binder)?;
-                        expressions.push(context.expression(ExpressionKind::Local { parameter }));
-                    }
                     Evidence::Instance { origin, subgoals } => {
                         if subgoals.is_empty() {
                             let global = context.instance_global(*origin)?;
@@ -434,12 +429,10 @@ pub(super) fn evidence_variable(
                             continue;
                         }
                         let global = context.instance_global(*origin)?;
-                        let name = format_smolstr!("{}Dict", global.item_name);
                         let function = context.expression(ExpressionKind::Global { global });
                         steps.push(EvidenceConversionStep::FinishInstance {
                             evidence,
                             function,
-                            name,
                             arguments: subgoals.len(),
                             constraint,
                         });
@@ -468,11 +461,8 @@ pub(super) fn evidence_variable(
                             constraint: None,
                         });
                     }
-                    Evidence::Trivial => {
-                        expressions.push(context.expression(ExpressionKind::TrivialEvidence));
-                    }
-                    Evidence::Synthesized(evidence) => {
-                        expressions.push(synthesized_evidence(context, evidence)?);
+                    Evidence::Given(_) | Evidence::Trivial | Evidence::Synthesized(_) => {
+                        expressions.push(evidence_leaf(context, evidence)?.unwrap());
                     }
                 }
             }
@@ -482,21 +472,18 @@ pub(super) fn evidence_variable(
             EvidenceConversionStep::FinishInstance {
                 evidence,
                 function,
-                name,
                 arguments,
                 constraint,
             } => {
                 let first = expressions.len() - arguments;
-                let construction =
-                    context.synthetic_application(function, &expressions[first..])?;
+                let construction = context.expression(ExpressionKind::Application {
+                    function,
+                    arguments: crate::tree::CallArguments::from_slice(&expressions[first..]),
+                    synthetic: true,
+                });
                 expressions.truncate(first);
-                let expression = context.record_evidence(
-                    &mut occurrence,
-                    evidence,
-                    construction,
-                    name,
-                    constraint,
-                )?;
+                let expression =
+                    context.record_evidence(&mut occurrence, evidence, construction, constraint)?;
                 expressions.push(expression);
             }
             EvidenceConversionStep::FinishSuperclass { evidence, superclass, constraint } => {
@@ -504,20 +491,14 @@ pub(super) fn evidence_variable(
                     .pop()
                     .expect("invariant violated: superclass evidence has no parent expression");
                 let field = context.superclass_field(superclass)?;
-                let name = format_smolstr!("{}Dict", field.name);
                 let accessor = context.expression(ExpressionKind::Project { record, field });
                 let construction = context.expression(ExpressionKind::Application {
                     function: accessor,
                     arguments: smallvec::SmallVec::new(),
                     synthetic: true,
                 });
-                let expression = context.record_evidence(
-                    &mut occurrence,
-                    evidence,
-                    construction,
-                    name,
-                    constraint,
-                )?;
+                let expression =
+                    context.record_evidence(&mut occurrence, evidence, construction, constraint)?;
                 expressions.push(expression);
             }
         }
@@ -528,6 +509,30 @@ pub(super) fn evidence_variable(
     debug_assert!(expressions.is_empty());
     context.evidence_workspace = workspace;
     Ok(bind_evidence_occurrence(context, occurrence, expression))
+}
+
+fn evidence_leaf(
+    context: &mut Context<'_, impl checking::ExternalQueries>,
+    evidence: EvidenceId,
+) -> ConversionResult<Option<ExpressionId>> {
+    let expression = match &context.checked.evidence[evidence] {
+        Evidence::Instance { origin, subgoals } if subgoals.is_empty() => {
+            let global = context.instance_global(*origin)?;
+            context.expression(ExpressionKind::Global { global })
+        }
+        Evidence::Given(binder) => {
+            if let Some((parameter, key)) = context.service_binder(*binder).cloned() {
+                context.merged_service_evidence(parameter, key)?
+            } else {
+                let parameter = context.evidence_parameter(*binder)?;
+                context.expression(ExpressionKind::Local { parameter })
+            }
+        }
+        Evidence::Trivial => context.expression(ExpressionKind::TrivialEvidence),
+        Evidence::Synthesized(evidence) => synthesized_evidence(context, evidence)?,
+        _ => return Ok(None),
+    };
+    Ok(Some(expression))
 }
 
 fn bind_evidence_occurrence(
@@ -624,6 +629,7 @@ where
     pub(super) fn hoist_closed_evidence(
         &mut self,
         declarations: &mut Vec<Declaration>,
+        roots: Vec<ExpressionId>,
     ) -> ConversionResult<()> {
         let occurrences = std::mem::take(&mut self.evidence_hoisting.occurrences);
         let repeated =
@@ -633,10 +639,6 @@ where
             return Ok(());
         }
 
-        let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-            DeclarationKind::Value(expression) => Some(expression),
-            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
-        });
         let mut reachable = ExpressionReachability::new(&self.storage);
         reachable.visit(&self.storage, roots, |_, _| {});
         let unsafe_instances = std::cell::OnceCell::new();
@@ -655,7 +657,7 @@ where
             seen.clear();
             occurrences
                 .expressions
-                .retain(|&expression| reachable.contains(expression) && seen.insert(expression));
+                .retain(|expression| reachable.contains(*expression) && seen.insert(*expression));
 
             // Evidence construction is shareable by compiler contract, but forcing
             // a local recursive initializer during module initialization is not.
@@ -755,11 +757,11 @@ where
             };
             match construction {
                 EvidenceConstruction::Shared(parameter) => parameter,
-                EvidenceConstruction::Inline { expression, name } => {
+                EvidenceConstruction::Inline(expression) => {
                     // The first occurrence stays inline until repetition justifies a binding.
                     // Replacing its arena node with a local updates that occurrence without a
                     // separate tree pass.
-                    let parameter = self.fresh_parameter(name)?;
+                    let parameter = self.evidence_binding(expression)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
                     let construction = self.storage.relocate_expression(expression, local);
                     let scope = self
@@ -788,8 +790,8 @@ where
             };
             match construction {
                 OccurrenceConstruction::Shared(parameter) => parameter,
-                OccurrenceConstruction::Inline { expression, name, order } => {
-                    let parameter = self.fresh_parameter(name)?;
+                OccurrenceConstruction::Inline { expression, order } => {
+                    let parameter = self.evidence_binding(expression)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
                     let construction = self.storage.relocate_expression(expression, local);
                     occurrence.constructions.insert(
@@ -817,7 +819,6 @@ where
         occurrence: &mut EvidenceOccurrence,
         evidence: EvidenceKey,
         construction: ExpressionId,
-        name: SmolStr,
         constraint: Option<checking::TypeId>,
     ) -> ConversionResult<ExpressionId> {
         if self.evidence_keys.is_self_contained(evidence) {
@@ -827,16 +828,14 @@ where
                 return Ok(construction);
             }
             let Some(scope) = self.evidence_scopes.last_mut() else { return Ok(construction) };
-            scope
-                .constructions
-                .insert(evidence, EvidenceConstruction::Inline { expression: construction, name });
+            scope.constructions.insert(evidence, EvidenceConstruction::Inline(construction));
             return Ok(construction);
         }
 
         let order = occurrence.next_order;
         occurrence.next_order += 1;
         if self.evidence_keys.is_cut_point(evidence) {
-            let parameter = self.fresh_parameter(name)?;
+            let parameter = self.evidence_binding(construction)?;
             occurrence
                 .constructions
                 .insert(evidence, OccurrenceConstruction::Shared(Parameter::clone(&parameter)));
@@ -853,11 +852,22 @@ where
             // optimizer preserves this binding and the bounded-depth contract for later backends.
             return Ok(self.expression(ExpressionKind::Local { parameter }));
         }
-        occurrence.constructions.insert(
-            evidence,
-            OccurrenceConstruction::Inline { expression: construction, name, order },
-        );
+        occurrence
+            .constructions
+            .insert(evidence, OccurrenceConstruction::Inline { expression: construction, order });
         Ok(construction)
+    }
+
+    fn evidence_binding(&mut self, expression: ExpressionId) -> ConversionResult<Parameter> {
+        let ExpressionKind::Application { function, .. } = self.storage[expression].kind else {
+            unreachable!("invariant violated: expected a dictionary construction")
+        };
+        let name = match &self.storage[function].kind {
+            ExpressionKind::Global { global } => &global.item_name,
+            ExpressionKind::Project { field, .. } => &field.name,
+            _ => unreachable!("invariant violated: expected an instance or superclass"),
+        };
+        self.fresh_parameter(format_smolstr!("{name}Dict"))
     }
 
     fn evidence_key(&mut self, evidence: EvidenceId) -> EvidenceKey {
@@ -1019,7 +1029,7 @@ fn append_evidence_name_fragment(name: &mut SmolStrBuilder, fragment: &str, frag
     *fragments += 1;
 }
 
-fn instance_identity(origin: InstanceCandidateOrigin) -> InstanceIdentity {
+pub(super) fn instance_identity(origin: InstanceCandidateOrigin) -> InstanceIdentity {
     match origin {
         InstanceCandidateOrigin::Instance(file_id, instance) => {
             InstanceIdentity::Declared(file_id, instance)
@@ -1075,54 +1085,59 @@ fn unsafe_local_instances(
     let positions = values.iter().enumerate().map(|(position, (global, _, _))| (*global, position));
     let positions = positions.collect::<FxHashMap<_, _>>();
 
-    let mut dependencies = vec![Vec::new(); values.len()];
+    #[derive(Clone, Copy)]
+    enum Safety {
+        Unknown,
+        Checking,
+        Safe,
+        Unsafe,
+    }
+    enum Work {
+        Enter(usize),
+        Finish(usize),
+    }
+    let mut safety = vec![Safety::Unknown; values.len()];
     let mut reachability = ExpressionReachability::new(storage);
-    for (position, (_, _, expression)) in values.iter().enumerate() {
-        reachability.visit(storage, [*expression], |_, kind| {
-            if let ExpressionKind::Constructor { global } | ExpressionKind::Global { global } = kind
-                && let Some(&dependency) = positions.get(&global.id)
-            {
-                dependencies[position].push(dependency);
+    let mut pending = Vec::new();
+    let mut unsafe_instances = FxHashSet::default();
+    for (root, &(global, _, _)) in values.iter().enumerate() {
+        let GlobalId::Instance(identity) = global else { continue };
+        pending.push(Work::Enter(root));
+        while let Some(step) = pending.pop() {
+            let position = match step {
+                Work::Finish(position) => {
+                    safety[position] = Safety::Safe;
+                    continue;
+                }
+                Work::Enter(position) => position,
+            };
+            match safety[position] {
+                Safety::Safe => continue,
+                Safety::Unknown if values[position].1.is_none() => {
+                    safety[position] = Safety::Checking;
+                    pending.push(Work::Finish(position));
+                    reachability.visit(storage, [values[position].2], |_, kind| {
+                        if let ExpressionKind::Constructor { global }
+                        | ExpressionKind::Global { global } = kind
+                            && let Some(&dependency) = positions.get(&global.id)
+                        {
+                            pending.push(Work::Enter(dependency));
+                        }
+                    });
+                }
+                Safety::Unknown | Safety::Checking | Safety::Unsafe => {
+                    safety[position] = Safety::Unsafe;
+                    for work in pending.drain(..) {
+                        if let Work::Finish(ancestor) = work {
+                            safety[ancestor] = Safety::Unsafe;
+                        }
+                    }
+                    unsafe_instances.insert(identity);
+                }
             }
-        });
-        dependencies[position].sort_unstable();
-        dependencies[position].dedup();
-    }
-
-    // A hazard is a recursive initializer; an instance is unsafe when it can reach one.
-    let cyclic = cyclic_initializers(&dependencies);
-    let hazards = values
-        .iter()
-        .zip(cyclic)
-        .map(|((_, recursive_group, _), cyclic)| recursive_group.is_some() || cyclic);
-    let mut reaches_hazard = hazards.collect_vec();
-    let mut pending = reaches_hazard.iter().positions(|&hazard| hazard).collect_vec();
-    if pending.is_empty() {
-        return FxHashSet::default();
-    }
-
-    let mut dependents = vec![Vec::new(); values.len()];
-    for (position, position_dependencies) in dependencies.iter().enumerate() {
-        for &dependency in position_dependencies {
-            dependents[dependency].push(position);
         }
     }
-    while let Some(position) = pending.pop() {
-        for &dependent in &dependents[position] {
-            if !reaches_hazard[dependent] {
-                reaches_hazard[dependent] = true;
-                pending.push(dependent);
-            }
-        }
-    }
-
-    let unsafe_instances = values.iter().zip(reaches_hazard).filter_map(
-        |((global, _, _), reaches_hazard)| match global {
-            GlobalId::Instance(identity) if reaches_hazard => Some(*identity),
-            GlobalId::Instance(_) | GlobalId::Term(..) | GlobalId::Generated(..) => None,
-        },
-    );
-    unsafe_instances.collect()
+    unsafe_instances
 }
 
 fn uppercase_initial(name: &str) -> String {

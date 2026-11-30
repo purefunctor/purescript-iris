@@ -5,8 +5,7 @@ use functional::tree::{
     BinaryOperator as FunctionalBinaryOperator, Comparison, Literal, ReflectableEvidence,
     ReflectableOrdering, SynthesizedEvidence, UnaryOperator as FunctionalUnaryOperator,
 };
-use itertools::Itertools;
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::SmolStr;
 
 use crate::error::{ModuleError, ModuleResult, UnsupportedState};
 use crate::tree::{BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator};
@@ -158,26 +157,6 @@ fn integer_binary_expression(
 ) -> ExpressionId {
     let value = tree.binary(operator, left, right);
     integer_coercion_expression(tree, value)
-}
-
-pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) -> ExpressionId {
-    if arity == 0 {
-        return tree.string(name);
-    }
-
-    let arguments = (0..arity).map(|index| format_smolstr!("$value{index}")).collect_vec();
-    let tag = tree.string(name);
-    let mut properties = Vec::with_capacity(arguments.len() + 1);
-    properties.push(ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag });
-    for (index, argument) in arguments.iter().enumerate() {
-        let value = tree.identifier(argument);
-        properties.push(ObjectProperty::Field { name: format_smolstr!("_{}", index + 1), value });
-    }
-    let mut expression = tree.object(properties);
-    for argument in arguments.into_iter().rev() {
-        expression = tree.arrow(None, &[argument], expression);
-    }
-    expression
 }
 
 pub(super) fn synthesized_evidence_expression(

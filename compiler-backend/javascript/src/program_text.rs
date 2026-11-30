@@ -106,7 +106,7 @@ pub(crate) enum Op {
     Byte(u8),
     Pair([u8; 2]),
     Text(Fragment),
-    Identifier(Mark, Fragment),
+    MarkedText(Mark, Fragment),
     Include(Fragment),
     Map(Mark),
     Postfix(Mark),
@@ -151,17 +151,21 @@ impl Tape {
         });
     }
     pub(crate) fn store_text(&mut self, value: &str) -> Fragment {
+        self.write_text(|out| out.push_str(value))
+    }
+    pub(crate) fn write_text(&mut self, emit: impl FnOnce(&mut String)) -> Fragment {
         let start = self.text.len() as u32;
-        self.text.push_str(value);
+        emit(&mut self.text);
         Fragment { start, end: self.text.len() as u32 }
     }
     pub(crate) fn dynamic(&mut self, value: &str) {
         let range = self.store_text(value);
         self.op(Op::Text(range));
     }
-    fn text_since(&mut self, start: u32) {
-        let range = Fragment { start, end: self.text.len() as u32 };
-        self.op(Op::Text(range));
+    pub(crate) fn marked_text(&mut self, name: Option<NameIndex>, emit: impl FnOnce(&mut String)) {
+        let mark = self.mark(name);
+        let range = self.write_text(emit);
+        self.op(Op::MarkedText(mark, range));
     }
     pub(crate) fn get_text(&self, range: Fragment) -> &str {
         &self.text[range.start as usize..range.end as usize]
@@ -177,22 +181,8 @@ impl Tape {
         mark
     }
     pub(crate) fn quoted(&mut self, value: &str) {
-        let start = self.text.len() as u32;
-        self.text.push('"');
-        if needs_escape(value) {
-            write_escaped(value.chars().map(Ok), &mut self.text);
-        } else {
-            self.text.push_str(value);
-        }
-        self.text.push('"');
-        self.text_since(start);
-    }
-    pub(crate) fn quoted_utf16(&mut self, value: &[u16]) {
-        let start = self.text.len() as u32;
-        self.text.push('"');
-        write_escaped(char::decode_utf16(value.iter().copied()), &mut self.text);
-        self.text.push('"');
-        self.text_since(start);
+        let range = self.write_text(|out| write_quoted(value, out));
+        self.op(Op::Text(range));
     }
     fn finish(&mut self, body: &[Fragment], mapped: bool) -> (String, OriginMappings) {
         let plain = self.text.is_ascii() && !self.text.as_bytes().contains(&b'\r');
@@ -220,8 +210,8 @@ impl Tape {
                     Op::Literal(text) => output.code.extend_from_slice(text.as_bytes()),
                     Op::Byte(byte) => output.code.push(byte),
                     Op::Pair(pair) => output.code.extend_from_slice(&pair),
-                    Op::Text(range) | Op::Identifier(_, range) => {
-                        if mapped && let Op::Identifier(mark, _) = op {
+                    Op::Text(range) | Op::MarkedText(_, range) => {
+                        if mapped && let Op::MarkedText(mark, _) = op {
                             output.map(self, mark);
                         }
                         if !plain {
@@ -347,6 +337,22 @@ impl Output {
         }
         self.mappings.push(OriginMapping { generated, origin, name });
     }
+}
+
+pub(crate) fn write_quoted_utf16(value: &[u16], out: &mut String) {
+    out.push('"');
+    write_escaped(char::decode_utf16(value.iter().copied()), out);
+    out.push('"');
+}
+
+pub(crate) fn write_quoted(value: &str, out: &mut String) {
+    out.push('"');
+    if needs_escape(value) {
+        write_escaped(value.chars().map(Ok), out);
+    } else {
+        out.push_str(value);
+    }
+    out.push('"');
 }
 
 fn needs_escape(value: &str) -> bool {

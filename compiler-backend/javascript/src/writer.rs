@@ -1,9 +1,11 @@
+use std::fmt::Write;
+
 use oxc_syntax::precedence::Precedence;
 use smallvec::SmallVec;
 use smol_str::{SmolStr, format_smolstr};
 
 use crate::convert::identifier_is_binding;
-use crate::program_text::{Fragment, NameIndex, Op, ProgramText, Tape};
+use crate::program_text::{Fragment, NameIndex, Op, ProgramText, Tape, write_quoted};
 use crate::source_map::OriginMappings;
 use crate::tree::{BinaryOperator, ExpressionId, Tree};
 
@@ -34,6 +36,9 @@ impl<'a> Writer<'a> {
     pub(crate) fn register_name(&self, name: &SmolStr) -> NameIndex {
         self.text.register_name(name)
     }
+    fn mapped_line(&mut self, emit: impl FnOnce(&mut String)) {
+        self.statement(|tape| tape.marked_text(None, emit));
+    }
     pub(crate) fn function_name(&self) -> Option<NameIndex> {
         self.text.function_name()
     }
@@ -57,19 +62,87 @@ impl<'a> Writer<'a> {
         exported: bool,
     ) {
         self.statement(|tape| {
-            if exported {
-                tape.map(None);
-                tape.literal("export ");
+            let prefix = |out: &mut String| {
+                if exported {
+                    out.push_str("export ");
+                }
+                out.push_str(kind);
+            };
+            let binding = |out: &mut String| {
+                out.push_str(name);
+                if init.is_some() {
+                    out.push_str(" = ");
+                }
+            };
+            if source.is_some() {
+                tape.marked_text(None, prefix);
+                tape.marked_text(source, binding);
+            } else {
+                tape.marked_text(None, |out| {
+                    prefix(out);
+                    binding(out);
+                });
             }
-            tape.map(None);
-            tape.literal(kind);
-            tape.map(source);
-            tape.dynamic(name);
             if let Some(init) = init {
-                tape.literal(" = ");
                 tape.expression(init, Precedence::Comma);
             }
             tape.literal(";");
+        });
+    }
+    pub(crate) fn constructor(&mut self, name: &str, tag: &str, arity: usize, exported: bool) {
+        self.mapped_line(|out| {
+            out.push_str(if exported { "export const " } else { "const " });
+            out.push_str(name);
+            out.push_str(" = ");
+            if arity == 0 {
+                write_quoted(tag, out);
+                out.push(';');
+            } else {
+                for index in 0..arity {
+                    write!(out, "($value{index}) => ").unwrap();
+                }
+                out.push_str("({");
+            }
+        });
+        if arity != 0 {
+            self.statement(|tape| {
+                tape.literal("  ");
+                tape.marked_text(None, |out| {
+                    out.push_str("tag: ");
+                    write_quoted(tag, out);
+                    out.push(',');
+                });
+                for index in 0..arity {
+                    tape.op(Op::LineIndent);
+                    tape.literal("  ");
+                    tape.marked_text(None, |out| {
+                        write!(out, "_{}: $value{index}", index + 1).unwrap();
+                        if index + 1 < arity {
+                            out.push(',');
+                        }
+                    });
+                }
+                tape.op(Op::LineIndent);
+                tape.map(None);
+                tape.literal("});");
+            });
+        }
+    }
+    pub(crate) fn foreign_binding(
+        &mut self,
+        name: &str,
+        namespace: &str,
+        field: &str,
+        exported: bool,
+    ) {
+        self.mapped_line(|out| {
+            out.push_str(if exported { "export const " } else { "const " });
+            out.push_str(name);
+            out.push_str(" = ");
+            out.push_str(namespace);
+            out.push('[');
+            write_quoted(field, out);
+            out.push_str("];");
         });
     }
     pub(crate) fn constant(&mut self, name: &str, value: ExpressionId, exported: bool) {
@@ -230,12 +303,18 @@ impl<'a> Writer<'a> {
                 tape.map(None);
                 tape.literal("export ");
             }
-            tape.map(source);
-            tape.literal("function ");
-            tape.map(source);
-            tape.dynamic(name);
-            tape.parameters(parameters, source);
-            tape.literal(" ");
+            tape.marked_text(source, |out| {
+                out.push_str("function ");
+                out.push_str(name);
+                out.push('(');
+                for (index, parameter) in parameters.iter().enumerate() {
+                    if index != 0 {
+                        out.push_str(", ");
+                    }
+                    out.push_str(parameter);
+                }
+                out.push_str(") ");
+            });
             tape.op(Op::Include(body));
         });
         result
@@ -488,74 +567,58 @@ impl<'a> Writer<'a> {
     }
     pub(crate) fn throw_error(&mut self, message: &str) {
         self.eager_throw = true;
-        self.statement(|tape| {
-            tape.map(None);
-            tape.literal("throw ");
-            let mark = tape.map(None);
-            tape.literal("new ");
-            tape.map(None);
-            tape.literal("Error(");
-            tape.map(None);
-            tape.quoted(message);
-            tape.op(Op::Map(mark));
-            tape.literal(");");
+        self.mapped_line(|out| {
+            out.push_str("throw new Error(");
+            write_quoted(message, out);
+            out.push_str(");");
         });
     }
     pub(crate) fn import_namespace(&mut self, namespace: &str, path: &str) {
-        self.statement(|tape| {
-            tape.map(None);
-            tape.literal("import * as ");
-            tape.map(None);
-            tape.dynamic(namespace);
-            tape.literal(" from ");
-            tape.map(None);
-            tape.quoted(path);
-            tape.literal(";");
+        self.mapped_line(|out| {
+            out.push_str("import * as ");
+            out.push_str(namespace);
+            out.push_str(" from ");
+            write_quoted(path, out);
+            out.push(';');
         });
     }
     pub(crate) fn import_named(&mut self, bindings: &[(&str, &str)], path: &str) {
-        self.statement(|tape| {
-            tape.map(None);
-            tape.literal("import {");
+        self.mapped_line(|out| {
+            out.push_str("import {");
             for (index, &(exported, local)) in bindings.iter().enumerate() {
-                tape.literal(if index == 0 { " " } else { ", " });
-                module_name(tape, exported);
+                out.push_str(if index == 0 { " " } else { ", " });
+                module_name(out, exported);
                 if local != exported {
-                    tape.literal(" as ");
-                    tape.map(None);
-                    tape.dynamic(local);
+                    out.push_str(" as ");
+                    out.push_str(local);
                 }
             }
-            tape.literal(if bindings.is_empty() { "} from " } else { " } from " });
-            tape.map(None);
-            tape.quoted(path);
-            tape.literal(";");
+            out.push_str(if bindings.is_empty() { "} from " } else { " } from " });
+            write_quoted(path, out);
+            out.push(';');
         });
     }
     pub(crate) fn export(&mut self, local: &str, exported: &str) {
-        self.statement(|tape| {
-            tape.map(None);
-            tape.literal("export { ");
-            module_name(tape, local);
+        self.mapped_line(|out| {
+            out.push_str("export { ");
+            module_name(out, local);
             if local != exported {
-                tape.literal(" as ");
-                module_name(tape, exported);
+                out.push_str(" as ");
+                module_name(out, exported);
             }
-            tape.literal(" };");
+            out.push_str(" };");
         });
     }
     pub(crate) fn export_from(&mut self, specifiers: Vec<String>, path: &str) {
-        self.statement(|tape| {
-            tape.map(None);
-            tape.literal("export {");
+        self.mapped_line(|out| {
+            out.push_str("export {");
             for (index, name) in specifiers.iter().enumerate() {
-                tape.literal(if index == 0 { " " } else { ", " });
-                module_name(tape, name);
+                out.push_str(if index == 0 { " " } else { ", " });
+                module_name(out, name);
             }
-            tape.literal(if specifiers.is_empty() { "} from " } else { " } from " });
-            tape.map(None);
-            tape.quoted(path);
-            tape.literal(";");
+            out.push_str(if specifiers.is_empty() { "} from " } else { " } from " });
+            write_quoted(path, out);
+            out.push(';');
         });
     }
     pub(crate) fn blank(&mut self) {}
@@ -573,11 +636,10 @@ impl<'a> Writer<'a> {
     }
 }
 
-fn module_name(tape: &mut Tape, name: &str) {
-    tape.map(None);
+fn module_name(out: &mut String, name: &str) {
     if identifier_is_binding(name) {
-        tape.dynamic(name);
+        out.push_str(name);
     } else {
-        tape.quoted(name);
+        write_quoted(name, out);
     }
 }

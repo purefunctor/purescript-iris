@@ -72,7 +72,7 @@ impl Storage {
         self.patterns.alloc(pattern)
     }
 
-    pub(crate) fn expression_count(&self) -> usize {
+    pub fn expression_count(&self) -> usize {
         self.expressions.len()
     }
 

@@ -157,16 +157,22 @@ where
                 if let GlobalId::Term(file_id, term_id) = global.id {
                     if let Some(&known) = self.functional_core.known_terms.get(&(file_id, term_id))
                     {
-                        let arguments = self.application_arguments(
-                            function,
-                            applied,
-                            arguments,
-                            &mut flattened,
-                        );
-                        if let Some(expression) =
-                            self.known_application(head, known, arguments, synthetic, result_type)?
-                        {
-                            return Ok(expression);
+                        if applied + arguments.len() >= known.minimum_arguments() {
+                            let arguments = self.application_arguments(
+                                function,
+                                applied,
+                                arguments,
+                                &mut flattened,
+                            );
+                            if let Some(expression) = self.known_application(
+                                head,
+                                known,
+                                arguments,
+                                synthetic,
+                                result_type,
+                            )? {
+                                return Ok(expression);
+                            }
                         }
                     } else if let Some(intrinsic) = self.stylex_intrinsic_identity(file_id, term_id)
                     {

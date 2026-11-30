@@ -6,7 +6,6 @@ use crate::writer::BindingCallTarget;
 
 use super::function::render_named_function;
 use super::inline::is_abstraction;
-use super::syntax::constructor_expression;
 use super::tail_call::render_global_tail_call_group;
 use super::{Destination, FunctionContext, ModuleRenderer, declaration_source_name};
 
@@ -22,8 +21,7 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(declaration.origin);
         let name = generator.global_name(declaration.global.id);
         let exported = file.declaration_is_inline_exported(generator, declaration);
-        let expression = constructor_expression(tree, &declaration.global.item_name, arity);
-        writer.constant(name, expression, exported);
+        writer.constructor(name, &declaration.global.item_name, arity, exported);
         rendered = true;
     }
     if rendered {
@@ -88,10 +86,12 @@ pub(super) fn render_foreign_declarations(renderer: &mut ModuleRenderer<'_, '_, 
         let _origin = tree.enter_origin(declaration.origin);
         let name = generator.global_name(declaration.global.id);
         let exported = file.declaration_is_inline_exported(generator, declaration);
-        let object = tree.identifier(&foreign_import.namespace);
-        let index = tree.string(declaration.global.item_name.as_str());
-        let access = tree.index(object, index);
-        writer.constant(name, access, exported);
+        writer.foreign_binding(
+            name,
+            &foreign_import.namespace,
+            &declaration.global.item_name,
+            exported,
+        );
         rendered = true;
     }
     if rendered {

@@ -3,7 +3,9 @@ use oxc_syntax::precedence::Precedence;
 use smol_str::SmolStr;
 
 use crate::convert::identifier_has_valid_syntax;
-use crate::program_text::{Fragment, Mark, NameIndex, Op, ProgramText, Scope, Tape};
+use crate::program_text::{
+    Fragment, Mark, NameIndex, Op, ProgramText, Scope, Tape, write_quoted, write_quoted_utf16,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Shape {
@@ -97,8 +99,8 @@ impl Tape {
     }
 
     fn operand(&mut self, value: &ExpressionId, level: u8, flatten_logical: bool) {
-        if value.shape == Shape::Identifier {
-            self.op(Op::Identifier(value.mark, value.run));
+        if matches!(value.shape, Shape::Identifier | Shape::String) {
+            self.op(Op::MarkedText(value.mark, value.run));
             return;
         }
         let wrap = match value.shape {
@@ -129,15 +131,20 @@ impl Tape {
     }
 
     pub(crate) fn parameters(&mut self, parameters: &[SmolStr], name: Option<NameIndex>) {
-        self.literal("(");
-        for (index, parameter) in parameters.iter().enumerate() {
-            if index != 0 {
-                self.literal(", ");
-            }
-            self.map(name);
-            self.dynamic(parameter);
+        if parameters.is_empty() {
+            self.literal("()");
+        } else {
+            self.literal("(");
+            self.marked_text(name, |out| {
+                for (index, parameter) in parameters.iter().enumerate() {
+                    if index != 0 {
+                        out.push_str(", ");
+                    }
+                    out.push_str(parameter);
+                }
+                out.push(')');
+            });
         }
-        self.literal(")");
     }
 }
 
@@ -191,17 +198,17 @@ impl<'a> Tree<'a> {
         })
     }
     pub(crate) fn string(&self, value: impl AsRef<str>) -> ExpressionId {
-        self.build(None, |tape, mark| {
-            tape.op(Op::Map(mark));
-            tape.quoted(value.as_ref());
-            Shape::String
+        self.0.record(|tape| ExpressionId {
+            run: tape.write_text(|out| write_quoted(value.as_ref(), out)),
+            mark: tape.mark(None),
+            shape: Shape::String,
         })
     }
     pub(crate) fn string_utf16(&self, value: &[u16]) -> ExpressionId {
-        self.build(None, |tape, mark| {
-            tape.op(Op::Map(mark));
-            tape.quoted_utf16(value);
-            Shape::String
+        self.0.record(|tape| ExpressionId {
+            run: tape.write_text(|out| write_quoted_utf16(value, out)),
+            mark: tape.mark(None),
+            shape: Shape::String,
         })
     }
     pub(crate) fn number(&self, number: f64) -> ExpressionId {
@@ -402,8 +409,7 @@ impl<'a> Tree<'a> {
                     "."
                 },
             );
-            tape.map(None);
-            tape.dynamic(property);
+            tape.marked_text(None, |out| out.push_str(property));
             Shape::Expression(Precedence::Member)
         })
     }
@@ -522,6 +528,11 @@ mod tests {
         let text = ProgramText::default();
         let tree = Tree(&text);
         let value = tree.string_utf16(&[0xd800, 0xfffd, 0xdfff, 0xd800, 0xdc00]);
-        assert_eq!(text.finish(&[value.run], false).0, "\"\\ud800\u{fffd}\\udfff\u{10000}\"");
+        let run = text.record(|tape| {
+            let start = tape.here();
+            tape.expression(&value, Precedence::Lowest);
+            tape.since(start)
+        });
+        assert_eq!(text.finish(&[run], false).0, "\"\\ud800\u{fffd}\\udfff\u{10000}\"");
     }
 }

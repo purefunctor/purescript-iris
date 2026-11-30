@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::hash::BuildHasher;
 use std::sync::{Arc, OnceLock};
 
@@ -7,7 +8,7 @@ use rustc_hash::{FxBuildHasher, FxHashMap};
 use smallvec::SmallVec;
 use smol_str::SmolStr;
 use stabilizing::StabilizedModule;
-use syntax::{SyntaxNode, TextRange};
+use syntax::{SyntaxNode, TextSize};
 
 use crate::module::{INDEX_FILENAME, Module};
 use crate::program_text::NameIndex;
@@ -212,15 +213,56 @@ pub fn source_map(
     module: &Module,
     root: &SyntaxNode,
     stabilized: &StabilizedModule,
-    line_index: &LineIndex,
+    source: &str,
+) -> SourceMap {
+    thread_local! {
+        static LINES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    }
+    LINES.with_borrow_mut(|lines| {
+        lines.clear();
+        lines.push(0);
+        lines.extend(memchr::memchr_iter(b'\n', source.as_bytes()).map(|index| index as u32 + 1));
+        let mut line = 0;
+        let mut start = 0;
+        let mut end = 0;
+        let ascii = source.is_ascii();
+        let mut line_ascii = ascii;
+        let mut wide = None;
+        resolve_mappings(module, root, stabilized, |offset| {
+            let offset = u32::from(offset);
+            if !(start..end).contains(&offset) {
+                line = lines.partition_point(|&start| start <= offset) - 1;
+                start = lines[line];
+                end = lines.get(line + 1).copied().unwrap_or(u32::MAX);
+                line_ascii = ascii
+                    || source.as_bytes()[start as usize..(end as usize).min(source.len())]
+                        .is_ascii();
+            }
+            let line = line as u32;
+            let mut col = offset - start;
+            if !line_ascii {
+                let index = wide.get_or_insert_with(|| LineIndex::new(source));
+                col = index.to_wide(WideEncoding::Utf16, LineCol { line, col })?.col;
+            }
+            Some(ResolvedPosition::new(line, col))
+        })
+    })
+}
+
+fn resolve_mappings(
+    module: &Module,
+    root: &SyntaxNode,
+    stabilized: &StabilizedModule,
+    mut position: impl FnMut(TextSize) -> Option<ResolvedPosition>,
 ) -> SourceMap {
     let index_mappings = module.files().index_mappings();
     let mut cached_positions = [None; 64];
-    let mut last_line = (0, TextRange::default());
     let positions = index_mappings.mappings.iter().map(|mapping| {
         mapping.origin.map_or(ResolvedPosition::UNMAPPED, |origin| {
             let mut resolve = || {
-                origin_position(origin, root, stabilized, line_index, &mut last_line)
+                stabilized
+                    .first_unannotated_token_start(origin, root)
+                    .and_then(&mut position)
                     .unwrap_or(ResolvedPosition::UNMAPPED)
             };
             let index = FxBuildHasher.hash_one(origin) as usize % cached_positions.len();
@@ -242,27 +284,4 @@ pub fn source_map(
             decoded: OnceLock::new(),
         }),
     }
-}
-
-fn origin_position(
-    origin: Origin,
-    root: &SyntaxNode,
-    stabilized: &StabilizedModule,
-    line_index: &LineIndex,
-    last_line: &mut (u32, TextRange),
-) -> Option<ResolvedPosition> {
-    let node = stabilized.syntax_node(origin, root)?;
-    let offset = node.first_unannotated_token_start()?;
-    let line_col = if last_line.1.contains(offset) {
-        let col = (offset - last_line.1.start()).into();
-        let line_col = LineCol { line: last_line.0, col };
-        debug_assert_eq!(line_col, line_index.line_col(offset));
-        line_col
-    } else {
-        let line_col = line_index.line_col(offset);
-        *last_line = (line_col.line, line_index.line(line_col.line)?);
-        line_col
-    };
-    let position = line_index.to_wide(WideEncoding::Utf16, line_col)?;
-    Some(ResolvedPosition::new(position.line, position.col))
 }

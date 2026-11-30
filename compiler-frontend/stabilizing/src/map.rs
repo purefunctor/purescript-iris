@@ -2,7 +2,7 @@ use std::any;
 use std::num::NonZeroU32;
 
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, cst};
+use syntax::{SelectedNodes, SyntaxKind, SyntaxNode, SyntaxNodePtr, TextSize, cst};
 
 use crate::{AstId, SyntaxId};
 
@@ -100,6 +100,22 @@ impl StabilizedModule {
             return selected.node(index, root);
         }
         self.additional.get(index - self.selected_len())?.try_to_node(root)
+    }
+
+    #[inline]
+    pub fn first_unannotated_token_start(
+        &self,
+        id: SyntaxId,
+        root: &SyntaxNode,
+    ) -> Option<TextSize> {
+        let index = id.0.get() as usize - 1;
+        if let Some(selected) = &self.selected
+            && index < selected.len()
+        {
+            selected.first_unannotated_token_start(index, root)
+        } else {
+            self.syntax_node(id, root)?.first_unannotated_token_start()
+        }
     }
 
     fn pointer(&self, index: usize) -> Option<SyntaxNodePtr> {

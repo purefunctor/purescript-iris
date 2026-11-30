@@ -101,6 +101,7 @@ struct Context<'c, Q> {
     service_binders: FxHashMap<EvidenceBinderId, (Parameter, SmolStr)>,
     service_plans: FxHashMap<(FileId, TermItemId), Option<services::ServicePlan>>,
     has_async_programs: bool,
+    needs_simplification: bool,
 
     parameters: FxHashMap<BindingSource, Parameter>,
     next_local: u32,
@@ -110,6 +111,7 @@ struct Context<'c, Q> {
     evidence_scopes: Vec<EvidenceScope>,
     evidence_hoisting: EvidenceHoisting,
     instance_names: RefCell<checking_tree::pretty::InstanceNames>,
+    instance_globals: FxHashMap<InstanceCandidateOrigin, Global>,
 
     origin: Option<Origin>,
     storage: Storage,
@@ -125,12 +127,10 @@ where
         checked: &'c checking::CheckedModule,
         functional_core: Arc<FunctionalCore>,
     ) -> ConversionResult<Context<'c, Q>> {
-        let content = queries.content(file_id)?;
-        let (parsed, _) = queries.parsed(file_id)?;
-        let module_name = parsed.module_name(&content).filter(|name| !name.is_empty()).ok_or(
+        let indexed = queries.indexed(file_id)?;
+        let module_name = indexed.name.clone().filter(|name| !name.is_empty()).ok_or(
             ModuleError::Unsupported { file_id, state: UnsupportedState::MissingModuleName },
         )?;
-        let indexed = queries.indexed(file_id)?;
         let lowered = queries.lowered(file_id)?;
         let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
@@ -177,6 +177,7 @@ where
             service_binders: FxHashMap::default(),
             service_plans: FxHashMap::default(),
             has_async_programs: false,
+            needs_simplification: false,
 
             parameters: FxHashMap::default(),
             next_local: 0,
@@ -186,6 +187,7 @@ where
             evidence_scopes: Vec::new(),
             evidence_hoisting: EvidenceHoisting::default(),
             instance_names: RefCell::new(checking_tree::pretty::InstanceNames::default()),
+            instance_globals: FxHashMap::default(),
 
             origin: None,
             storage,
@@ -199,7 +201,11 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
     let indexed = Arc::clone(&context.indexed);
     let ordered_terms = indexed.items.ordered_terms();
     let mut declarations = Vec::with_capacity(ordered_terms.len());
+    let mut roots = Vec::new();
+    let mut evidence_roots = Vec::new();
     for &item_id in ordered_terms {
+        context.needs_simplification = false;
+        context.evidence_hoisting.recorded = false;
         let declaration = match item_id {
             OrderedTermItemId::Term(term_id) => {
                 term_declaration(&mut context, term_id, local.contains(&term_id))?
@@ -211,21 +217,35 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
                 Some(derive_declaration(&mut context, derive_id)?)
             }
         };
+        if let Some(Declaration { kind: DeclarationKind::Value(root), .. }) = &declaration {
+            if context.needs_simplification {
+                roots.push(*root);
+            }
+            if context.evidence_hoisting.recorded {
+                evidence_roots.push(*root);
+            }
+        }
         declarations.extend(declaration);
     }
     validate_runtime_exports(&context, &declarations, &surface)?;
-    context.hoist_closed_evidence(&mut declarations)?;
+    let original = declarations.len();
+    context.hoist_closed_evidence(&mut declarations, evidence_roots)?;
     context.lower_async_programs(&declarations)?;
 
     let recursive_globals = declarations
         .iter()
         .filter_map(|declaration| declaration.recursive_group.map(|_| declaration.global.id));
     let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
-    let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
-    });
-    inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
+    let generated =
+        declarations[original..].iter().filter_map(|declaration| match declaration.kind {
+            DeclarationKind::Value(expression) => Some(expression),
+            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+        });
+    inline_simple_bindings(
+        &mut context.storage,
+        roots.into_iter().chain(generated),
+        &recursive_globals,
+    );
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
 
@@ -622,6 +642,16 @@ where
     }
 
     fn expression(&mut self, kind: ExpressionKind) -> ExpressionId {
+        if matches!(
+            kind,
+            ExpressionKind::Let { recursive: false, .. }
+                | ExpressionKind::Unary { .. }
+                | ExpressionKind::Record { .. }
+                | ExpressionKind::Abstraction { implicit: true, .. }
+                | ExpressionKind::Async(crate::tree::AsyncExpression::Program { .. })
+        ) {
+            self.needs_simplification = true;
+        }
         self.storage.allocate_expression(Expression { kind, origin: self.origin })
     }
 
@@ -836,12 +866,14 @@ where
     }
 
     fn instance_global(&mut self, origin: InstanceCandidateOrigin) -> ConversionResult<Global> {
-        let identity = match origin {
-            InstanceCandidateOrigin::Instance(file_id, id) => {
-                InstanceIdentity::Declared(file_id, id)
-            }
-            InstanceCandidateOrigin::Derive(file_id, id) => InstanceIdentity::Derived(file_id, id),
-        };
+        if let Some(global) = self.instance_globals.get(&origin) {
+            debug_assert_eq!(
+                global.item_name,
+                self.instance_name(evidence::instance_identity(origin))?
+            );
+            return Ok(global.clone());
+        }
+        let identity = evidence::instance_identity(origin);
         let item_name = self.instance_name(identity)?;
         let file_id = match identity {
             InstanceIdentity::Declared(file_id, _) | InstanceIdentity::Derived(file_id, _) => {
@@ -849,7 +881,9 @@ where
             }
         };
         self.register_dependency(file_id)?;
-        Ok(Global { id: GlobalId::Instance(identity), item_name })
+        let global = Global { id: GlobalId::Instance(identity), item_name };
+        self.instance_globals.insert(origin, global.clone());
+        Ok(global)
     }
 
     fn register_dependency(&mut self, file_id: FileId) -> QueryResult<()> {

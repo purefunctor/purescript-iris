@@ -221,67 +221,7 @@ impl Generator<'_> {
     }
 
     pub(super) fn expression_can_inline(&self, expression: FunctionalExpressionId) -> bool {
-        match &self.module.storage[expression].kind {
-            ExpressionKind::Literal { .. }
-            | ExpressionKind::Constructor { .. }
-            | ExpressionKind::Global { .. }
-            | ExpressionKind::Local { .. }
-            | ExpressionKind::SynthesizedEvidence { .. }
-            | ExpressionKind::TrivialEvidence => true,
-            ExpressionKind::Array { elements } => {
-                elements.iter().all(|element| self.expression_can_inline(*element))
-            }
-            ExpressionKind::ArrayConcatenation { elements } => {
-                elements.iter().all(|element| self.expression_can_inline(element.expression()))
-            }
-            ExpressionKind::Record { fields } => {
-                fields.iter().all(|field| self.expression_can_inline(field.expression))
-            }
-            ExpressionKind::Project { record, .. }
-            | ExpressionKind::Unary { value: record, .. } => self.expression_can_inline(*record),
-            ExpressionKind::Binary { left, right, .. }
-            | ExpressionKind::Index { value: left, index: right } => {
-                self.expression_can_inline(*left) && self.expression_can_inline(*right)
-            }
-            ExpressionKind::Abstraction { parameters, body, .. }
-            | ExpressionKind::UncurriedAbstraction { parameters, body } => {
-                parameters.iter().all(|pattern| self.pattern_can_inline(*pattern))
-                    && self.expression_can_inline(*body)
-            }
-            ExpressionKind::Application { function, arguments, .. }
-            | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
-                self.expression_can_inline(*function)
-                    && arguments.iter().all(|argument| self.expression_can_inline(*argument))
-            }
-            ExpressionKind::StyleX(stylex) => stylex
-                .try_for_each_child(|child| {
-                    if self.expression_can_inline(child) { Ok(()) } else { Err(()) }
-                })
-                .is_ok(),
-            ExpressionKind::IfThenElse { condition, then, else_ } => {
-                self.expression_can_inline(*condition)
-                    && self.expression_can_inline(*then)
-                    && self.expression_can_inline(*else_)
-            }
-            ExpressionKind::RecordUpdate { .. }
-            | ExpressionKind::Case { .. }
-            | ExpressionKind::Guarded { .. }
-            | ExpressionKind::Let { .. }
-            | ExpressionKind::LetPattern { .. }
-            | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_) => false,
-        }
-    }
-
-    fn pattern_can_inline(&self, pattern: PatternId) -> bool {
-        match &self.module.storage[pattern].kind {
-            PatternKind::Variable(_) | PatternKind::Wildcard => true,
-            PatternKind::Named { pattern, .. } => self.pattern_can_inline(*pattern),
-            PatternKind::Literal(_)
-            | PatternKind::Array(_)
-            | PatternKind::Record(_)
-            | PatternKind::Constructor { .. } => false,
-        }
+        self.inline_expressions[expression.into_raw().into_u32() as usize]
     }
 
     pub(super) fn inline_abstraction(

@@ -1543,10 +1543,10 @@ impl QueryEngine {
                 let module = this.javascript(id)?;
                 let (parsed, _) = this.parsed(id)?;
                 let stabilized = this.stabilized(id)?;
-                let line_index = this.line_index(id)?;
+                let source = this.content(id)?;
                 let root = parsed.syntax_node();
                 Ok(module
-                    .map(|module| javascript::source_map(&module, &root, &stabilized, &line_index)))
+                    .map(|module| javascript::source_map(&module, &root, &stabilized, &source)))
             },
         )
     }

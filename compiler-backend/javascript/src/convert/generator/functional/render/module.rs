@@ -69,15 +69,17 @@ impl<'m> Generator<'m> {
             external_named_imports.insert(global.id, binding);
         }
         let mut external_module_namespaces = FxHashMap::default();
-        let (ordered_values, lazy_globals) = sorted_value_declarations(module, |global| {
-            if !external_named_imports.contains_key(&global) {
-                let file = global_file(global);
-                external_module_namespaces.entry(file).or_insert_with(|| {
-                    let dependency = module_dependencies[&file];
-                    allocator.allocate(dependency.module_name.replace('.', "_"))
-                });
-            }
-        });
+        let mut inline_expressions = vec![false; module.storage.expression_count()];
+        let (ordered_values, lazy_globals) =
+            sorted_value_declarations(module, &mut inline_expressions, |global| {
+                if !external_named_imports.contains_key(&global) {
+                    let file = global_file(global);
+                    external_module_namespaces.entry(file).or_insert_with(|| {
+                        let dependency = module_dependencies[&file];
+                        allocator.allocate(dependency.module_name.replace('.', "_"))
+                    });
+                }
+            });
 
         let stylex_namespace = has_stylex.then(|| allocator.allocate("$stylex"));
         let stylex_theme = if has_stylex { collect_stylex_theme(module) } else { None };
@@ -128,6 +130,7 @@ impl<'m> Generator<'m> {
 
         Generator {
             module,
+            inline_expressions,
             ordered_values,
             module_dependencies,
             global_names,
@@ -343,10 +346,11 @@ fn render_named_imports(
     }
 }
 
-fn sorted_value_declarations(
-    module: &FunctionalModule,
+fn sorted_value_declarations<'m>(
+    module: &'m FunctionalModule,
+    inline_expressions: &mut [bool],
     mut external: impl FnMut(GlobalId),
-) -> (Vec<(&Declaration, bool)>, FxHashSet<GlobalId>) {
+) -> (Vec<(&'m Declaration, bool)>, FxHashSet<GlobalId>) {
     let values = module
         .declarations
         .iter()
@@ -367,16 +371,22 @@ fn sorted_value_declarations(
             continue;
         };
         let position = positions[&declaration.global.id];
-        visit_references(module, expression, true, &mut |global, eager| {
-            if global_file(global) != module.file_id {
-                external(global);
-            } else if let Some(&dependency) = positions.get(&global) {
-                lexical_dependencies[position].push(dependency);
-                if eager {
-                    dependencies[position].push(dependency);
+        visit_references(
+            module,
+            expression,
+            true,
+            &mut |global, eager| {
+                if global_file(global) != module.file_id {
+                    external(global);
+                } else if let Some(&dependency) = positions.get(&global) {
+                    lexical_dependencies[position].push(dependency);
+                    if eager {
+                        dependencies[position].push(dependency);
+                    }
                 }
-            }
-        });
+            },
+            &mut |id, inline| inline_expressions[id.into_raw().into_u32() as usize] = inline,
+        );
         dependencies[position].sort_unstable();
         dependencies[position].dedup();
         lexical_dependencies[position].sort_unstable();

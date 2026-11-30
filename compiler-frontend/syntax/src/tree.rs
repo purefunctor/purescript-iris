@@ -131,6 +131,26 @@ impl TreeOwner {
         id..self.at(id).subtree_end
     }
 
+    fn first_unannotated_token_start(&self, node: u32) -> Option<TextSize> {
+        let root = self.at(node);
+        if matches!(root.category, ElementCategory::Single(_)) {
+            return (!root.range.is_empty()).then_some(root.range.start());
+        }
+        let end = root.subtree_end;
+        let mut id = node + 1;
+        while id < end {
+            let element = self.at(id);
+            if element.kind == SyntaxKind::Annotation {
+                id = element.subtree_end;
+            } else if element.category != ElementCategory::Node && !element.range.is_empty() {
+                return Some(element.range.start());
+            } else {
+                id += 1;
+            }
+        }
+        None
+    }
+
     fn first_child(&self, id: u32) -> Option<u32> {
         let child = id + 1;
         (child < self.at(id).subtree_end).then_some(child)
@@ -337,23 +357,7 @@ impl SyntaxNode {
     }
 
     pub fn first_unannotated_token_start(&self) -> Option<TextSize> {
-        if matches!(self.owner.at(self.id).category, ElementCategory::Single(_)) {
-            let range = self.text_range();
-            return (!range.is_empty()).then_some(range.start());
-        }
-        let end = self.owner.at(self.id).subtree_end;
-        let mut id = self.id + 1;
-        while id < end {
-            let element = self.owner.at(id);
-            if element.kind == SyntaxKind::Annotation {
-                id = element.subtree_end;
-            } else if element.category != ElementCategory::Node && !element.range.is_empty() {
-                return Some(element.range.start());
-            } else {
-                id += 1;
-            }
-        }
-        None
+        self.owner.first_unannotated_token_start(self.id)
     }
 
     pub fn next_sibling_or_token(&self) -> Option<SyntaxElement> {
@@ -678,6 +682,19 @@ impl SelectedNodes {
             Some(SyntaxNode { owner: root.owner(), id })
         } else {
             SyntaxNodePtr::from_element(id, self.owner.at(id)).try_to_node(root)
+        }
+    }
+
+    #[inline]
+    pub fn first_unannotated_token_start(
+        &self,
+        index: usize,
+        root: &SyntaxNode,
+    ) -> Option<TextSize> {
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            self.owner.first_unannotated_token_start(*self.indices.get(index)?)
+        } else {
+            self.node(index, root)?.first_unannotated_token_start()
         }
     }
 

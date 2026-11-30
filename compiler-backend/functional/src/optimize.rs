@@ -1027,7 +1027,7 @@ mod tests {
                     origin: None,
                 })
             });
-            let arguments = arguments.collect::<Arc<[_]>>();
+            let arguments = arguments.collect();
             let root = storage.allocate_expression(Expression {
                 kind: ExpressionKind::Application { function, arguments, synthetic: true },
                 origin: None,
