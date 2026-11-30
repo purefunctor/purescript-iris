@@ -36,10 +36,12 @@ impl TreeBuilder {
         TreeBuilder { elements, offset: TextSize::new(0), parent: NO_PARENT }
     }
 
+    #[inline]
     pub fn open(&mut self, kind: SyntaxKind) {
         self.parent = self.push(kind, ElementCategory::Node, self.offset);
     }
 
+    #[inline]
     pub fn token(&mut self, kind: SyntaxKind, length: u32) {
         let end = self
             .offset
@@ -49,6 +51,40 @@ impl TreeBuilder {
         self.offset = end;
     }
 
+    #[inline]
+    pub fn text_node(&mut self, kind: SyntaxKind, length: u32) {
+        self.single_token_node(kind, SyntaxKind::TEXT, length);
+    }
+
+    #[inline]
+    pub fn single_token_node(&mut self, kind: SyntaxKind, token: SyntaxKind, length: u32) {
+        let end = self
+            .offset
+            .checked_add(length.into())
+            .expect("invariant violated: syntax tree byte span exceeds u32");
+        let range = TextRange::new(self.offset, end);
+        let subtree_end = u32::try_from(self.elements.len() + 2)
+            .expect("invariant violated: syntax tree exceeds u32 elements");
+        self.elements.extend([
+            Element {
+                kind,
+                category: ElementCategory::Node,
+                range,
+                subtree_end,
+                parent: self.parent,
+            },
+            Element {
+                kind: token,
+                category: ElementCategory::Token,
+                range,
+                subtree_end,
+                parent: subtree_end - 2,
+            },
+        ]);
+        self.offset = end;
+    }
+
+    #[inline]
     pub fn close(&mut self) {
         let subtree_end = self.elements.len() as u32;
         let node = self
@@ -71,6 +107,7 @@ impl TreeBuilder {
         Arc::new(TreeOwner { elements: self.elements.into_boxed_slice() })
     }
 
+    #[inline]
     fn push(&mut self, kind: SyntaxKind, category: ElementCategory, end: TextSize) -> u32 {
         let subtree_end = u32::try_from(self.elements.len() + 1)
             .expect("invariant violated: syntax tree exceeds u32 elements");

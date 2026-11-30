@@ -27,6 +27,7 @@ mutants=(
   "else_drops_token SourceTokensPreserved"
   "finish_skips_ends FinishClosesEveryBlock"
   "data_ignores_top_declaration SeparatorsInsideBlocks"
+  "default_skips_equal_column DefaultSkipIsSound"
   "insert_start_reads_any_delimiter ErasureIsSound"
   "top_declaration_indexes_stack NeverPanics"
 )
@@ -64,8 +65,8 @@ check_mutants() {
   for entry in "${mutants[@]}"; do
     read -r mutant expected <<< "$entry"
     config="$(write_config "mutant-$mutant" "$mutant" "$mutant_depth" "$expected")"
-    if [[ "$expected" == "ErasureIsSound" ]]; then
-      pattern="ErasureIsSound"
+    if [[ "$expected" == "ErasureIsSound" || "$expected" == "DefaultSkipIsSound" ]]; then
+      pattern="$expected"
     else
       pattern="^Error: (Invariant|Action property) $expected (of [A-Za-z ]+)?is violated"
     fi

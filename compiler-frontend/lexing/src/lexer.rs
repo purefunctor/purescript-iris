@@ -2,7 +2,7 @@ use std::str::Chars;
 
 use syntax::SyntaxKind;
 
-use crate::categories::{LexerCategories, is_ascii_name};
+use crate::categories::{LexerCategories, is_ascii_name, is_ascii_operator};
 use crate::lexed::{LexedBuilder, SyntaxKindInfo};
 use crate::{Lexed, Position};
 
@@ -98,26 +98,10 @@ impl<'s> Lexer<'s> {
         let qualifier_position = Position { line: 1, column: 1 };
         let current_position = Position { line: 1, column: 1 };
 
-        // This allows us to take the annotation and qualifier at the end
-        // of `take_token` rather than at the beginning. This positioning
-        // is important for handling "hanging" annotations and qualifiers.
-        let mut lexer = Lexer {
-            source,
-            chars,
-            annotation,
-            qualifier,
-            lexed,
-            qualifier_position,
-            current_position,
-        };
-        lexer.take_annotation();
-        lexer.take_qualifier();
-
-        lexer
+        Lexer { source, chars, annotation, qualifier, lexed, qualifier_position, current_position }
     }
 
     pub(super) fn finish(mut self) -> Lexed<'s> {
-        // If take_qualifier advanced before finishing:
         if self.qualifier > self.annotation {
             self.push(SyntaxKind::END_OF_FILE, Some("Unexpected end of file"));
         } else {
@@ -126,18 +110,48 @@ impl<'s> Lexer<'s> {
         self.lexed.build()
     }
 
-    pub(super) fn is_eof(&self) -> bool {
+    fn is_eof(&self) -> bool {
         self.chars.as_str().is_empty()
     }
 
-    pub(super) fn take_token(&mut self) {
-        self.take_token_impl();
+    pub(super) fn take_token(&mut self) -> bool {
         self.take_annotation();
-        self.take_qualifier();
+        self.qualifier = self.annotation;
+        loop {
+            match self.chars.as_str().as_bytes().first().copied() {
+                None => return false,
+                Some(b'a'..=b'z') => {
+                    self.take_lower();
+                    return true;
+                }
+                Some(b'A'..=b'Z') => {
+                    self.take_name();
+                }
+                Some(byte) if byte.is_ascii() => {
+                    self.take_token_impl(char::from(byte));
+                    return true;
+                }
+                Some(_) => {
+                    let first = self.first();
+                    if !first.is_upper_start() {
+                        self.take_token_impl(first);
+                        return true;
+                    }
+                    self.take_within_line(first.len_utf8());
+                    self.take_name();
+                }
+            }
+            if !self.chars.as_str().starts_with('.') {
+                self.push(SyntaxKind::UPPER, None);
+                return true;
+            }
+            self.take_within_line(1);
+            self.qualifier = self.consumed() as u32;
+        }
     }
 }
 
-impl Lexer<'_> {
+impl<'s> Lexer<'s> {
     fn first(&self) -> char {
         let mut chars = self.chars.clone();
         chars.next().unwrap_or(EOF_CHAR)
@@ -174,11 +188,33 @@ impl Lexer<'_> {
         self.current_position.column += length as u32;
     }
 
-    fn take_name(&mut self) {
+    #[inline(always)]
+    fn take_ascii_run(
+        &mut self,
+        predicate: impl Fn(u8) -> bool,
+        unicode: fn(char) -> bool,
+    ) -> &'s str {
         let remaining = self.chars.as_str();
-        let ascii_length = remaining.bytes().position(|byte| !is_ascii_name(byte));
-        self.take_within_line(ascii_length.unwrap_or(remaining.len()));
-        self.take_while(char::is_name);
+        for (length, byte) in remaining.bytes().enumerate() {
+            if !predicate(byte) {
+                let (prefix, rest) = remaining.split_at(length);
+                self.chars = rest.chars();
+                self.current_position.column += length as u32;
+                if byte.is_ascii() {
+                    return prefix;
+                }
+                self.take_while(unicode);
+                return &remaining[..remaining.len() - self.chars.as_str().len()];
+            }
+        }
+        self.chars = "".chars();
+        self.current_position.column += remaining.len() as u32;
+        remaining
+    }
+
+    #[inline]
+    fn take_name(&mut self) -> &'s str {
+        self.take_ascii_run(is_ascii_name, char::is_name)
     }
 
     fn take_while_maximum(&mut self, predicate: impl Fn(char) -> bool, maximum: usize) {
@@ -193,10 +229,13 @@ impl Lexer<'_> {
 
     fn take_annotation(&mut self) {
         loop {
-            match self.first() {
-                i if i.is_whitespace() => self.take_annotation_whitespace(),
-                '-' if self.second() == '-' => self.take_annotation_line_comment(),
-                '{' if self.second() == '-' => self.take_annotation_block_comment(),
+            match self.chars.as_str().as_bytes() {
+                [b' ' | b'\t'..=b'\r', ..] => self.take_annotation_whitespace(),
+                [b'-', b'-', ..] => self.take_annotation_line_comment(),
+                [b'{', b'-', ..] => self.take_annotation_block_comment(),
+                [byte, ..] if !byte.is_ascii() && self.first().is_whitespace() => {
+                    self.take();
+                }
                 _ => break,
             }
         }
@@ -205,60 +244,55 @@ impl Lexer<'_> {
     }
 
     fn take_annotation_whitespace(&mut self) {
-        self.take_while(char::is_whitespace);
+        let remaining = self.chars.as_str();
+        let mut length = 0;
+        for byte in remaining.bytes() {
+            match byte {
+                b'\n' => {
+                    self.current_position.line += 1;
+                    self.current_position.column = 1;
+                }
+                b' ' | b'\t'..=b'\r' => self.current_position.column += 1,
+                _ => break,
+            }
+            length += 1;
+        }
+        self.chars = remaining[length..].chars();
     }
 
     fn take_annotation_line_comment(&mut self) {
-        self.take();
-        self.take();
         let remaining = self.chars.as_str();
-        self.take_within_line(remaining.find('\n').unwrap_or(remaining.len()));
+        self.take_within_line(
+            memchr::memchr(b'\n', remaining.as_bytes()).unwrap_or(remaining.len()),
+        );
+    }
+
+    fn take_to_delimiter(&mut self, left: u8, right: u8) -> Option<u8> {
+        let remaining = self.chars.as_str().as_bytes();
+        let end = memchr::memchr3(left, right, b'\n', remaining).unwrap_or(remaining.len());
+        self.take_within_line(end);
+        remaining.get(end).copied()
     }
 
     fn take_annotation_block_comment(&mut self) {
-        self.take();
-        self.take();
+        self.take_within_line(2);
         let mut level = 1;
-        while level > 0 && !self.is_eof() {
-            match (self.first(), self.second()) {
-                ('{', '-') => {
+        while level > 0 {
+            match self.take_to_delimiter(b'{', b'-') {
+                Some(b'{') if self.chars.as_str().starts_with("{-") => {
                     level += 1;
-                    self.take();
-                    self.take();
+                    self.take_within_line(2);
                 }
-                ('-', '}') => {
+                Some(b'-') if self.chars.as_str().starts_with("-}") => {
                     level -= 1;
-                    self.take();
+                    self.take_within_line(2);
+                }
+                Some(_) => {
                     self.take();
                 }
-                _ => {
-                    self.take();
-                }
+                None => break,
             }
         }
-    }
-
-    fn take_qualifier(&mut self) {
-        while self.first().is_upper_start() {
-            let checkpoint = self.chars.clone();
-            let annotation = self.annotation;
-            let qualifier = self.qualifier;
-            let qualifier_position = self.qualifier_position;
-            let current_position = self.current_position;
-
-            self.take_name();
-            if self.first() == '.' {
-                self.take();
-            } else {
-                self.chars = checkpoint;
-                self.annotation = annotation;
-                self.qualifier = qualifier;
-                self.qualifier_position = qualifier_position;
-                self.current_position = current_position;
-                break;
-            }
-        }
-        self.qualifier = self.consumed() as u32;
     }
 }
 
@@ -273,15 +307,12 @@ impl Lexer<'_> {
         self.lexed.push(kind, info, error);
     }
 
-    fn take_token_impl(&mut self) {
-        match self.first() {
-            i if i.is_whitespace() => {
+    fn take_token_impl(&mut self, first: char) {
+        match first {
+            '-' if self.chars.as_str().starts_with("--") => {
                 self.push(SyntaxKind::ERROR, Some("Expected a token"));
             }
-            '-' if self.second() == '-' => {
-                self.push(SyntaxKind::ERROR, Some("Expected a token"));
-            }
-            '{' if self.second() == '-' => {
+            '{' if self.chars.as_str().starts_with("{-") => {
                 self.push(SyntaxKind::ERROR, Some("Expected a token"));
             }
 
@@ -300,35 +331,25 @@ impl Lexer<'_> {
             '\'' => self.take_char(),
             '"' => self.take_string(),
 
-            i => {
-                if i == '?' {
-                    self.take_hole();
-                } else if i.is_lower_start() {
-                    self.take_lower();
-                } else if i.is_upper_start() {
-                    self.take_upper();
-                } else if i.is_operator() {
-                    self.take_operator();
-                } else if i.is_ascii_digit() {
-                    self.take_integer_or_number();
-                } else {
-                    self.take();
-                    self.push(SyntaxKind::ERROR, Some("Invalid token"));
-                }
+            '?' => self.take_hole(),
+            '0'..='9' => self.take_integer_or_number(),
+            i if i.is_lower_start() => self.take_lower(),
+            i if i.is_operator() => self.take_operator(),
+            i if i.is_whitespace() => self.push(SyntaxKind::ERROR, Some("Expected a token")),
+            _ => {
+                self.take();
+                self.push(SyntaxKind::ERROR, Some("Invalid token"));
             }
         }
     }
 
     fn take_kind(&mut self, kind: SyntaxKind) {
-        self.take();
+        self.take_within_line(1);
         self.push(kind, None);
     }
 
     fn take_operator_kind(&mut self) -> SyntaxKind {
-        let start = self.consumed();
-        self.take_while(char::is_operator);
-        let end = self.consumed();
-        operator_kind(&self.source[start..end])
+        operator_kind(self.take_ascii_run(is_ascii_operator, char::is_operator))
     }
 
     fn take_operator_name_or_left_parenthesis(&mut self) {
@@ -436,19 +457,19 @@ impl Lexer<'_> {
     }
 
     fn take_normal_string(&mut self) {
-        while !self.is_eof() {
-            match self.first() {
-                '"' => {
+        loop {
+            match self.take_to_delimiter(b'"', b'\\') {
+                Some(b'"') | None => {
                     break;
                 }
-                '\\' if self.second().is_whitespace() => {
+                Some(b'\\') if self.second().is_whitespace() => {
                     self.take();
                     self.take_while(char::is_whitespace);
                     if self.first() == '\\' {
                         self.take();
                     }
                 }
-                '\\' if self.second() == '\\' || self.second() == '"' => {
+                Some(b'\\') if self.second() == '\\' || self.second() == '"' => {
                     self.take();
                     self.take();
                 }
@@ -496,17 +517,8 @@ impl Lexer<'_> {
     }
 
     fn take_lower(&mut self) {
-        let start = self.consumed();
-        self.take_name();
-        let end = self.consumed();
-        let kind = lower_kind(&self.source[start..end]);
+        let kind = lower_kind(self.take_name());
         self.push(kind, None);
-    }
-
-    fn take_upper(&mut self) {
-        self.take();
-        self.take_name();
-        self.push(SyntaxKind::UPPER, None);
     }
 
     fn take_integer_or_number(&mut self) {

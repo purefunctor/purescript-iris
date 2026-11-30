@@ -35,6 +35,7 @@ token relative to the positions on the stack.
 | `OpenBlocksMatchStack`   | Invariant       | The number of open blocks in the output equals the number of `is_indented` delimiters on the stack.                       | `finish` emits the wrong number of `LAYOUT_END`s, or a later `LAYOUT_END` closes the wrong block. |
 | `FinishClosesEveryBlock` | Invariant       | `Layout::finish` on the current stack emits one `LAYOUT_END` per open block, then `END_OF_FILE`.                          | The file ends with unclosed blocks.                                                               |
 | `ErasureIsSound`         | `Assert`        | The model never reads the position of a delimiter outside `PositionRead`, which the erasure abstraction below depends on. | A failure means that the model is wrong. It is not a code bug.                                    |
+| `DefaultSkipIsSound`     | `Assert`        | Skipping the offside and separator checks leaves the same stack and output as running both. | A block end or separator disappears. |
 
 The action properties read the `step` variable, which records the arm, the positions, and the output
 of the transition. `View` leaves `step` out of the state fingerprint, and TLC checks action
@@ -80,9 +81,9 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/lexing
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 45a17711e3ee10e3a2d4c082cee08d7a3934ee83 -- \
+git diff d6c621b4f78f978bdf7cd00b952eb10f8744fe9a -- \
   compiler-frontend/lexing/src/layout.rs compiler-frontend/lexing/src/lib.rs
-git diff 45a17711e3ee10e3a2d4c082cee08d7a3934ee83 -- compiler-frontend/syntax/src/lib.rs \
+git diff d6c621b4f78f978bdf7cd00b952eb10f8744fe9a -- compiler-frontend/syntax/src/lib.rs \
   | rg -B3 -A3 '^[+-]\s+[A-Z_]+,?$'
 ```
 
@@ -93,7 +94,7 @@ the matching change. A new token kind in `SyntaxKind` that the lexer can emit be
 
 ## Coverage record
 
-Sync commit: `45a17711e3ee10e3a2d4c082cee08d7a3934ee83`. At this commit, the model describes the
+Sync commit: `d6c621b4f78f978bdf7cd00b952eb10f8744fe9a`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
@@ -108,12 +109,13 @@ code at the new commit.
 | `insert_token`, `insert_separator`, `insert_end`, `push_stack`, `pop_stack`          | `InsertToken`, `InsertSeparator`, `InsertEnd`, `PushStack`, `PopStack`                |
 | `pop_stack_if` and its `unreachable!()`                                              | `PopStackIf`, which records a `fault` on an empty stack.                              |
 | `collapse`, `Collapse::preview`, `Collapse::commit`                                  | `Collapse` and `CollapseFrom`, `Preview` and `PreviewTopIs`, `Commit`                 |
+| `collapse_and_commit`                                                                | `CollapseAndCommit`                                                                   |
 | `indented_p`, `offside_p`, `offside_end_p`, `where_p`, `in_p`, `arrow_p`, `equals_p` | `Holds`, one case per predicate name.                                                 |
-| `sep_p`, `indent_sep_p`                                                              | `SepP`, `IndentSepP`                                                                  |
+| `sep_p`                                                                              | `SepP`                                                                                |
 | `Layout::finish`                                                                     | `Finish`, checked on every reachable stack by `FinishClosesEveryBlock`.               |
 | `Layout::new`, `Layout::take_token`, `lexing::layout`                                | `Init`, and `Next` choosing the arm and the position of the next token.               |
 
-At the sync commit, a throwaway Rust harness ran `Layout::insert` over the same abstraction, and its
+At `45a17711e`, a throwaway Rust harness ran `Layout::insert` over the same abstraction, and its
 results were compared with TLC's state dump. Each transition counts the arm, the positions, the
 emitted tokens, and the successor state. Both sides produced the same 130,440 distinct transitions
 at stack depth 3 and the same 145,232 reachable states at depth 4. A mutated model differed in
@@ -170,6 +172,7 @@ property that must catch it.
 | `else_drops_token`                 | The top-level `else` case skips `insert_token`.                                     | `SourceTokensPreserved`  |
 | `finish_skips_ends`                | `finish` does not emit `LAYOUT_END` for open blocks.                                | `FinishClosesEveryBlock` |
 | `data_ignores_top_declaration`     | `data` pushes `TopDecl` without checking `is_top_declaration`.                      | `SeparatorsInsideBlocks` |
+| `default_skips_equal_column`       | `insert_default` skips tokens aligned with the top declaration or block.           | `DefaultSkipIsSound`     |
 | `insert_start_reads_any_delimiter` | `insert_start` compares with the top delimiter instead of the nearest indented one. | `ErasureIsSound`         |
 | `top_declaration_indexes_stack`    | `is_top_declaration` indexes `stack[1]` without checking the stack length.          | `NeverPanics`            |
 

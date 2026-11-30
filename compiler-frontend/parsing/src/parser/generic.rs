@@ -1,6 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{Parser, binders, binding, expressions, names, types};
+use super::{NodeMarker, Parser, binders, binding, expressions, names, types};
 
 pub(super) fn record_item(p: &mut Parser, k: impl Fn(&mut Parser)) {
     let mut m = p.start();
@@ -28,8 +28,19 @@ pub(super) fn record_item(p: &mut Parser, k: impl Fn(&mut Parser)) {
 const EQUATION_BINDERS_END: TokenSet = TokenSet::new(&[SyntaxKind::EQUAL, SyntaxKind::PIPE]);
 
 pub(super) fn signature_or_equation(p: &mut Parser, s: SyntaxKind, e: SyntaxKind) {
-    let mut m = p.start();
-    if signature_or_equation_head(p) {
+    let m = p.start();
+    let signature = signature_or_equation_head(p);
+    finish_signature_or_equation(p, m, signature, s, e);
+}
+
+pub(super) fn finish_signature_or_equation(
+    p: &mut Parser,
+    mut m: NodeMarker,
+    signature: bool,
+    s: SyntaxKind,
+    e: SyntaxKind,
+) {
+    if signature {
         types::type_(p);
         m.end(p, s);
     } else {
@@ -127,22 +138,11 @@ const PATTERN_GUARD_RECOVERY: TokenSet =
     TokenSet::new(&[SyntaxKind::LAYOUT_SEPARATOR, SyntaxKind::LAYOUT_END]);
 
 fn pattern_guard(p: &mut Parser) {
-    if p.speculate(binders::binder_left_arrow) {
-        pattern_guard_binder(p);
-    } else {
-        pattern_guard_expression(p);
-    }
-}
-
-fn pattern_guard_binder(p: &mut Parser) {
     let mut m = p.start();
-    binders::binder_left_arrow(p);
+    let binder = p.optional(binders::binder_left_arrow);
     expressions::expression(p);
-    m.end(p, SyntaxKind::PatternGuardBinder);
-}
-
-fn pattern_guard_expression(p: &mut Parser) {
-    let mut m = p.start();
-    expressions::expression(p);
-    m.end(p, SyntaxKind::PatternGuardExpression);
+    m.end(
+        p,
+        if binder { SyntaxKind::PatternGuardBinder } else { SyntaxKind::PatternGuardExpression },
+    );
 }

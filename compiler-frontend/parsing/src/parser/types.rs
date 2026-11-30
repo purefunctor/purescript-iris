@@ -15,16 +15,15 @@ pub(super) fn type_(p: &mut Parser) {
 }
 
 fn type_1(p: &mut Parser) {
-    let mut m = p.start();
-
-    if p.eat(SyntaxKind::FORALL) {
+    if p.at(SyntaxKind::FORALL) {
+        let mut m = p.start();
+        p.consume();
         type_variable_bindings(p);
         p.expect(SyntaxKind::PERIOD);
         type_1(p);
         m.end(p, SyntaxKind::TypeForall);
     } else {
         type_2(p);
-        m.cancel(p);
     }
 }
 
@@ -71,14 +70,13 @@ pub(super) fn type_3(p: &mut Parser) {
 }
 
 fn type_4(p: &mut Parser) {
-    let mut m = p.start();
-
-    if p.eat(SyntaxKind::MINUS) {
+    if p.at(SyntaxKind::MINUS) {
+        let mut m = p.start();
+        p.consume();
         p.expect(SyntaxKind::INTEGER);
         m.end(p, SyntaxKind::TypeInteger);
     } else {
         type_5(p);
-        m.cancel(p);
     }
 }
 

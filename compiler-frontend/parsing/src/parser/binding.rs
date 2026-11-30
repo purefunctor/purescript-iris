@@ -23,11 +23,7 @@ pub(super) fn let_binding_statements(p: &mut Parser) {
     };
     p.expect(SyntaxKind::LAYOUT_START);
     while p.at_in(LET_BINDING_START) {
-        if p.speculate(let_binding_signature_or_equation_head) {
-            let_binding_signature_or_equation(p);
-        } else {
-            let_binding_pattern(p);
-        }
+        let_binding(p);
         recover_until_end(p, "Unexpected tokens in let binding statement");
         if !p.at(SyntaxKind::LAYOUT_END) {
             p.expect(SyntaxKind::LAYOUT_SEPARATOR);
@@ -37,22 +33,20 @@ pub(super) fn let_binding_statements(p: &mut Parser) {
     m.end(p, SyntaxKind::LetBindingStatements);
 }
 
-fn let_binding_signature_or_equation_head(p: &mut Parser) {
-    generic::signature_or_equation_head(p);
-}
-
-fn let_binding_signature_or_equation(p: &mut Parser) {
-    generic::signature_or_equation(
-        p,
-        SyntaxKind::LetBindingSignature,
-        SyntaxKind::LetBindingEquation,
-    );
-}
-
-fn let_binding_pattern(p: &mut Parser) {
+fn let_binding(p: &mut Parser) {
     let mut m = p.start();
-    binders::binder_1(p);
-    p.expect(SyntaxKind::EQUAL);
-    generic::where_expression(p);
-    m.end(p, SyntaxKind::LetBindingPattern);
+    if let Some(signature) = p.try_parse(generic::signature_or_equation_head) {
+        generic::finish_signature_or_equation(
+            p,
+            m,
+            signature,
+            SyntaxKind::LetBindingSignature,
+            SyntaxKind::LetBindingEquation,
+        );
+    } else {
+        binders::binder_1(p);
+        p.expect(SyntaxKind::EQUAL);
+        generic::where_expression(p);
+        m.end(p, SyntaxKind::LetBindingPattern);
+    }
 }

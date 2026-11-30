@@ -2242,6 +2242,7 @@ name = "lexing"
 version = "0.1.0"
 dependencies = [
  "insta",
+ "memchr",
  "syntax",
  "test_each_file",
  "unicode_categories",

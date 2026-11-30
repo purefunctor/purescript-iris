@@ -18,17 +18,19 @@ pub(crate) struct Parser<'t> {
     tokens: &'t [SyntaxKind],
     output: Vec<Event>,
     errors: Vec<ParserError>,
+    nodes: usize,
     fuel: Cell<u16>,
 }
 
 type Rule = fn(&mut Parser);
 
-const EVENTS_PER_TOKEN: usize = 6;
+const EVENTS_PER_TOKEN: usize = 5;
 
 struct Snapshot {
     index: usize,
     output: usize,
     errors: usize,
+    nodes: usize,
 }
 
 impl<'t> Parser<'t> {
@@ -37,11 +39,12 @@ impl<'t> Parser<'t> {
         let output = Vec::with_capacity(tokens.len() * EVENTS_PER_TOKEN);
         let errors = Vec::new();
         let fuel = Cell::new(u16::MAX);
-        Parser { index, tokens, output, errors, fuel }
+        Parser { index, tokens, output, errors, nodes: 0, fuel }
     }
 
     pub(crate) fn finish(self) -> Output {
-        Output { events: self.output, errors: self.errors }
+        let elements = self.index + self.nodes + self.errors.len();
+        Output { events: self.output, errors: self.errors, elements }
     }
 
     fn nth(&self, index: usize) -> SyntaxKind {
@@ -57,21 +60,13 @@ impl<'t> Parser<'t> {
         self.fuel.set(u16::MAX);
         let kind = self.tokens[self.index];
         self.index += 1;
-        self.output.push(Event::Token { kind });
-    }
-
-    fn annotate(&mut self) {
-        self.output.push(Event::Annotate);
-    }
-
-    fn qualify(&mut self) {
-        self.output.push(Event::Qualify);
+        self.output.push(Event::Element(kind));
     }
 
     fn start(&mut self) -> NodeMarker {
         let index = self.output.len();
         let token_index = self.index;
-        self.output.push(Event::Start { kind: SyntaxKind::Node });
+        self.output.push(Event::Placeholder);
         NodeMarker::new(index, token_index)
     }
 
@@ -79,24 +74,27 @@ impl<'t> Parser<'t> {
         Checkpoint::new(self.index)
     }
 
-    fn optional(&mut self, rule: Rule) {
-        let snapshot = self.snapshot();
-        rule(self);
-        if !self.succeeded_since(&snapshot) {
-            self.rewind(&snapshot);
-        }
+    fn optional(&mut self, rule: Rule) -> bool {
+        self.try_parse(rule).is_some()
     }
 
-    fn speculate(&mut self, rule: Rule) -> bool {
+    fn try_parse<T>(&mut self, rule: fn(&mut Parser) -> T) -> Option<T> {
         let snapshot = self.snapshot();
-        rule(self);
-        let succeeded = self.succeeded_since(&snapshot);
+        let result = rule(self);
+        if self.succeeded_since(&snapshot) {
+            return Some(result);
+        }
         self.rewind(&snapshot);
-        succeeded
+        None
     }
 
     fn snapshot(&self) -> Snapshot {
-        Snapshot { index: self.index, output: self.output.len(), errors: self.errors.len() }
+        Snapshot {
+            index: self.index,
+            output: self.output.len(),
+            errors: self.errors.len(),
+            nodes: self.nodes,
+        }
     }
 
     fn succeeded_since(&self, snapshot: &Snapshot) -> bool {
@@ -107,6 +105,7 @@ impl<'t> Parser<'t> {
         self.index = snapshot.index;
         self.output.truncate(snapshot.output);
         self.errors.truncate(snapshot.errors);
+        self.nodes = snapshot.nodes;
     }
 
     #[cold]
@@ -155,12 +154,16 @@ impl<'t> Parser<'t> {
     }
 
     fn eat_in(&mut self, set: TokenSet, kind: SyntaxKind) -> bool {
+        self.eat_event(set, Event::Element(kind))
+    }
+
+    fn eat_event(&mut self, set: TokenSet, event: Event) -> bool {
         if !self.at_in(set) {
             return false;
         }
         self.fuel.set(u16::MAX);
         self.index += 1;
-        self.output.push(Event::Token { kind });
+        self.output.push(event);
         true
     }
 
@@ -240,13 +243,12 @@ impl NodeMarker {
 
     fn end(&mut self, parser: &mut Parser, kind: SyntaxKind) {
         self.bomb.defuse();
-        match &mut parser.output[self.index] {
-            Event::Start { kind: marker } => {
-                *marker = kind;
-            }
-            _ => unreachable!(),
-        }
+        debug_assert!(matches!(parser.output[self.index], Event::Placeholder));
+        debug_assert!(kind > SyntaxKind::Node || kind == SyntaxKind::ERROR);
+        parser.output[self.index] =
+            if kind == SyntaxKind::ERROR { Event::StartError } else { Event::Element(kind) };
         parser.output.push(Event::Finish);
+        parser.nodes += 1;
     }
 
     fn end_non_empty(&mut self, parser: &mut Parser, kind: SyntaxKind) {
@@ -261,7 +263,7 @@ impl NodeMarker {
         self.bomb.defuse();
         if self.index == parser.output.len() - 1 {
             match parser.output.pop() {
-                Some(Event::Start { kind: SyntaxKind::Node }) => (),
+                Some(Event::Placeholder) => (),
                 _ => unreachable!(),
             }
         }
@@ -849,7 +851,7 @@ fn instance_declaration(p: &mut Parser) {
     p.eat(SyntaxKind::ELSE);
     p.eat(SyntaxKind::LAYOUT_SEPARATOR);
     p.expect(SyntaxKind::INSTANCE);
-    p.optional(instance_name);
+    instance_name(p);
     p.optional(instance_constraints);
     instance_head(p);
     if p.eat(SyntaxKind::WHERE) {
@@ -866,9 +868,12 @@ const INSTANCE_CONSTRAINTS_RECOVERY: TokenSet = TokenSet::new(&[
 ]);
 
 fn instance_name(p: &mut Parser) {
+    if !p.at_in(names::LOWER) || !p.at_next(SyntaxKind::DOUBLE_COLON) {
+        return;
+    }
     let mut m = p.start();
-    p.expect_in(names::LOWER, SyntaxKind::LOWER, "Expected a lowercase identifier");
-    p.expect(SyntaxKind::DOUBLE_COLON);
+    p.eat_in(names::LOWER, SyntaxKind::LOWER);
+    p.consume();
     m.end(p, SyntaxKind::InstanceName);
 }
 
@@ -947,7 +952,7 @@ fn derive_declaration(p: &mut Parser) {
     p.expect(SyntaxKind::DERIVE);
     p.eat(SyntaxKind::NEWTYPE);
     p.expect(SyntaxKind::INSTANCE);
-    p.optional(instance_name);
+    instance_name(p);
     p.optional(instance_constraints);
     instance_head(p);
     while p.at_in(types::TYPE_ATOM_START) {

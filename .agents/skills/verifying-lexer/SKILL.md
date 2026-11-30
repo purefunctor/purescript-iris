@@ -80,7 +80,7 @@ lengths, and `Alphabets` in `Lexer.tla` sets the characters.
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 909b6ff8a975f055b2b228e54b9bfbbede87dfb6 -- \
+git diff 29edb6b0250acb42e6f3fa5571f9654579717cde -- \
   compiler-frontend/lexing/src/lexer.rs compiler-frontend/lexing/src/categories.rs \
   compiler-frontend/lexing/src/lexed.rs compiler-frontend/lexing/src/lib.rs
 ```
@@ -91,7 +91,7 @@ until `Lexer.tla` has the matching change.
 
 ## Coverage record
 
-Sync commit: `909b6ff8a975f055b2b228e54b9bfbbede87dfb6`. At this commit, the model describes the
+Sync commit: `29edb6b0250acb42e6f3fa5571f9654579717cde`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
@@ -99,18 +99,18 @@ code at the new commit.
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Lexer` fields                                                                          | The `lexer` record: `source`, `index`, `position`, `annotation`, `qualifier`, `qualifierPosition`, `tokens`, and `fault`.                    |
 | `first`, `second`, `is_eof`, `consumed`, `take`, `take_while`, `take_while_maximum`     | `First`, `Second`, `IsEof`, `Consumed`, `Take`, `TakeWhile`, `TakeWhileMaximum`                                                              |
-| `take_within_line`, `take_name`, `is_ascii_name`                                        | `TakeWithinLine`, `TakeName` with `RunLength`, `AsciiName`                                                                                   |
+| `take_within_line`, `take_ascii_run`, `take_name`, `take_to_delimiter`                  | `TakeWithinLine`, `TakeAsciiRun`, `TakeName`, `TakeToDelimiter`                                                                             |
 | `take_annotation` and its `take_annotation_*` helpers                                   | `TakeAnnotation`, `AnnotationLoop`, `TakeAnnotationWhitespace`, `TakeAnnotationLineComment`, `TakeAnnotationBlockComment` and `BlockComment` |
-| `take_qualifier` and its checkpoint restore                                             | `TakeQualifier`, `QualifierLoop`                                                                                                             |
+| `take_token` qualifier and name dispatch                                               | `QualifierLoop`                                                                                                                             |
 | `push`, `LexedBuilder::push`                                                            | `Push`, `PushInfo`                                                                                                                           |
 | `take_token_impl`                                                                       | `TakeTokenImpl`, with the same order of cases.                                                                                               |
 | `take_kind`, `take_operator`, `take_operator_name_or_left_parenthesis`, `operator_kind` | `TakeKind`, `TakeOperator`, `TakeOperatorNameOrLeftParenthesis`, `OperatorKind`                                                              |
 | `take_char`, `take_string`, `take_normal_string`, `take_raw_string`                     | `TakeChar` and `CharBody`, `TakeString`, `TakeNormalString` and `NormalStringBody`, `TakeRawString`                                          |
-| `take_hole`, `take_lower`, `take_upper`, `take_integer_or_number`                       | `TakeHole`, `TakeLower`, `TakeUpper`, `TakeIntegerOrNumber`                                                                                  |
+| `take_hole`, `take_lower`, `take_integer_or_number`                                     | `TakeHole`, `TakeLower`, `TakeIntegerOrNumber`                                                                                              |
 | `Lexer::new`, `Lexer::take_token`, `Lexer::finish`, `lexing::lex`                       | `New`, `TakeToken`, `Finish`, `Lex` and `LexLoop`                                                                                            |
 | `unreachable!()` and `assert_eq!` in the lexer                                          | `Fail`, which records a `fault` named in `Panics`.                                                                                           |
 
-At the sync commit, a throwaway Rust test ran `lexing::lex` on every source of every scenario at a
+At `909b6ff8a`, a throwaway Rust test ran `lexing::lex` on every source of every scenario at a
 shorter length (comments 7, strings 6, numbers 5, names 5, all 3: 453,065 sources). It compared each
 token's kind, annotation, qualifier, and token offsets, position, and error with TLC's state dump.
 All 453,065 sources agreed. A model with the `qualifier_keeps_position` mutant differed on 40,941 of
@@ -136,9 +136,7 @@ line comment, which is still trivia by `TriviaEnd`. The
   `OperatorCharacter` replace the predicates.
 - **Every character is one byte and one column.** The model does not cover non-ASCII characters,
   `\r`, tabs, or `\0`, which `first` cannot tell apart from the end of the source.
-- **Every name character is ASCII.** `AsciiName` equals `Name`, so `TakeName` always takes the
-  whole name in its byte scan, and the `take_while(char::is_name)` fallback in `take_name` only
-  confirms that the next character ends the name.
+- **Every name and operator character is ASCII.** `TakeAsciiRun` takes the whole run. The alphabets do not exercise the Rust Unicode fallback.
 - **Keywords are out of reach.** No keyword can be spelled from the alphabet, so `TakeLower` always
   pushes `LOWER`, and `lower_kind` is not modelled. `OperatorKind` covers only the operators that
   the alphabet can spell.
@@ -157,11 +155,12 @@ mutant with the scenario, the length, and the property that must catch it.
 | `block_comment_takes_after_delimiter`  | `take_annotation_block_comment` takes one more character after `{-` and `-}`, as it did before commit `068d35be9`.   | `AnnotationsAreTrivia`  |
 | `underscore_takes_nothing`             | `_` pushes `UNDERSCORE` without `take`.                                                                              | `LexTerminates`         |
 | `operator_annotation_from_parenthesis` | The operator after `(` reuses the parenthesis's annotation instead of starting at the parenthesis's end.             | `TokensCoverSource`     |
-| `qualifier_keeps_position`             | `take_qualifier` restores its checkpoint without restoring `current_position`.                                       | `PositionsMatchOffsets` |
+| `qualifier_moves_start`                | Consuming a qualifier moves the token's recorded starting position past the dot.                                    | `PositionsMatchOffsets` |
 | `raw_string_opens_with_four_quotes`    | `take_string` sends five quotes to `unreachable!()` instead of `take_raw_string`.                                    | `NeverPanics`           |
 | `parenthesis_ignores_line_comment`     | `take_operator_name_or_left_parenthesis` takes a `--` after `(` as an operator, as it did before commit `7e4e6b11e`. | `AnnotationsAreTrivia`  |
 | `parenthesis_position_after_qualifier` | `(` takes its position from `current_position`, after the qualifier, as it did before commit `7ffe0720d`.            | `PositionsMatchOffsets` |
 | `line_comment_takes_newline`           | `take_annotation_line_comment` takes the `\n` that ends the comment within the line.                                 | `PositionsMatchOffsets` |
+| `delimiter_skips_newline`              | `take_to_delimiter` advances across a newline without updating the line number.                                     | `PositionsMatchOffsets` |
 | `within_line_keeps_column`             | `take_within_line` advances past the characters without advancing the column.                                        | `PositionsMatchOffsets` |
 
 ## When the check fails
