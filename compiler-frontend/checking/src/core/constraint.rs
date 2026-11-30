@@ -352,7 +352,7 @@ where
             Some(compiler::CompilerMatch::Apart) | None => (),
         }
 
-        let search = instances::collect_instance_chains(state, context, constraint.key.wanted)?;
+        let search = instances::matching_chains(state, context, &wanted)?;
         'chain: for chain in search.chains() {
             for candidate in chain {
                 match matching::match_declared(state, context, &wanted, candidate)? {

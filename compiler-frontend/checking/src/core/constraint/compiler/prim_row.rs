@@ -2,7 +2,6 @@ use std::iter;
 
 use building_types::QueryResult;
 use indexing::TypeItemId;
-use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::ExternalQueries;
@@ -81,12 +80,7 @@ fn partition_union_output(
     output: &[RowField],
     right: &[RowField],
 ) -> Option<(Vec<RowField>, Vec<RowField>)> {
-    let mut right_labels = FxHashMap::default();
-    for field in right {
-        let label = SmolStr::clone(&field.label);
-        *right_labels.entry(label).or_insert(0usize) += 1;
-    }
-
+    let mut right = right.iter().rev().peekable();
     let mut left_fields = Vec::new();
     let mut right_fields = Vec::new();
 
@@ -95,19 +89,14 @@ fn partition_union_output(
     // Example: `Union ( | l ) ( x :: R ) ( x :: L, x :: R )` leaves
     // `( x :: L )` for `l`.
     for field in output.iter().rev() {
-        if let Some(demand) = right_labels.get_mut(&field.label)
-            && *demand > 0
-        {
-            *demand -= 1;
-            let field = RowField::clone(field);
-            right_fields.push(field);
+        if right.next_if(|right| right.label == field.label).is_some() {
+            right_fields.push(field.clone());
         } else {
-            let field = RowField::clone(field);
-            left_fields.push(field);
+            left_fields.push(field.clone());
         }
     }
 
-    if right_labels.values().any(|&demand| demand > 0) {
+    if right.next().is_some() {
         return None;
     }
 
@@ -131,7 +120,12 @@ where
 
     let left_row = extract_row(state, context, left)?;
     let right_row = extract_row(state, context, right)?;
-    let union_row = extract_row(state, context, union)?;
+    let union_row = match (&left_row, &right_row) {
+        (Some(RowView::EmptyOpen { .. } | RowView::Open { .. }), Some(RowView::Closed { .. })) => {
+            extract_row(state, context, union)?
+        }
+        _ => None,
+    };
 
     match (&left_row, &right_row, &union_row) {
         // Matches when the left row is closed and the right row is known.
@@ -339,15 +333,8 @@ where
         return Ok(Some(matching::blocking_constraint(state, context, &[original])?));
     };
 
-    let mut seen = FxHashSet::default();
-    let mut fields = Vec::new();
-
-    for field in original_row.fields().iter() {
-        if seen.insert(field.label.clone()) {
-            fields.push(field.clone());
-        }
-    }
-
+    let fields =
+        original_row.fields().chunk_by(|a, b| a.label == b.label).map(|group| group[0].clone());
     let result = context.intern_row(fields, None);
     Ok(Some(match_equality(state, context, nubbed, result)?))
 }

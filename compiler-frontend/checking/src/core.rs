@@ -252,6 +252,7 @@ pub struct InstanceHead {
     pub constraints: Vec<TypeId>,
     pub arguments: Vec<ApplicationArgument>,
     pub type_arguments: Vec<TypeId>,
+    pub(crate) first_constructor: Option<TypeId>,
 }
 
 /// The core type representation used by the checker after name resolution.
@@ -300,32 +301,37 @@ pub enum Type {
 /// whether the node or any of its descendants has the property. Folds use
 /// transitive flags to skip subtrees they cannot change.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct TypeFlags(u8);
+pub struct TypeFlags(u16);
 
 impl TypeFlags {
-    pub(crate) const MAY_NORMALISE: u8 = 1 << 0;
-    pub(crate) const HAS_UNIFICATION: u8 = 1 << 1;
-    pub(crate) const HAS_RIGID: u8 = 1 << 2;
-    pub(crate) const HAS_NESTED_ROW: u8 = 1 << 3;
-    pub(crate) const MAY_EXPAND: u8 = 1 << 4;
-    pub(crate) const HAS_UNKNOWN: u8 = 1 << 5;
-    pub(crate) const HAS_SYNONYM_OR_ORIGIN: u8 = 1 << 6;
-    pub(crate) const HAS_SCOPED_RIGID: u8 = 1 << 7;
+    pub(crate) const MAY_NORMALISE: u16 = 1 << 0;
+    pub(crate) const HAS_UNIFICATION: u16 = 1 << 1;
+    pub(crate) const HAS_RIGID: u16 = 1 << 2;
+    pub(crate) const HAS_NESTED_ROW: u16 = 1 << 3;
+    pub(crate) const MAY_EXPAND: u16 = 1 << 4;
+    pub(crate) const HAS_UNKNOWN: u16 = 1 << 5;
+    pub(crate) const HAS_SYNONYM_OR_ORIGIN: u16 = 1 << 6;
+    pub(crate) const HAS_SCOPED_RIGID: u16 = 1 << 7;
 
-    const TRANSITIVE: u8 = TypeFlags::HAS_UNIFICATION
-        | TypeFlags::HAS_RIGID
-        | TypeFlags::HAS_NESTED_ROW
-        | TypeFlags::HAS_UNKNOWN
-        | TypeFlags::HAS_SYNONYM_OR_ORIGIN
-        | TypeFlags::HAS_SCOPED_RIGID;
+    pub(crate) fn constructor_file_bit(file: FileId) -> u16 {
+        1 << (8 + file.into_raw() % 8)
+    }
 
-    pub(crate) fn from_bits(bits: u8) -> TypeFlags {
+    pub(crate) fn may_contain_constructor(self, file: FileId) -> bool {
+        self.0
+            & (TypeFlags::constructor_file_bit(file)
+                | TypeFlags::HAS_SYNONYM_OR_ORIGIN
+                | TypeFlags::HAS_UNIFICATION)
+            != 0
+    }
+
+    pub(crate) fn from_bits(bits: u16) -> TypeFlags {
         TypeFlags(bits)
     }
 
     /// The transitive flags to propagate into a type containing this one.
-    pub(crate) fn transitive(self) -> u8 {
-        self.0 & TypeFlags::TRANSITIVE
+    pub(crate) fn transitive(self) -> u16 {
+        self.0 & !(TypeFlags::MAY_NORMALISE | TypeFlags::MAY_EXPAND)
     }
 
     /// Whether head normalisation may change this type.

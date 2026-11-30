@@ -55,7 +55,7 @@ pub struct InstanceChains {
 }
 
 impl InstanceChains {
-    fn new(mut candidates: Vec<InstanceCandidate>, blocking: Vec<u32>) -> InstanceChains {
+    fn sort(candidates: &mut [InstanceCandidate]) {
         candidates.sort_by_key(|candidate| {
             (
                 candidate.chain,
@@ -63,7 +63,6 @@ impl InstanceChains {
                 candidate.chain.is_none().then_some(candidate.instance.signature),
             )
         });
-        InstanceChains { candidates, blocking }
     }
 
     pub fn chains(&self) -> impl Iterator<Item = &[InstanceCandidate]> {
@@ -100,8 +99,33 @@ where
         return Ok(None);
     };
     let pattern_variables = binders.iter().map(|binder| binder.name).collect();
-    let type_arguments = constraint::matching::type_arguments(&arguments);
-    Ok(Some(InstanceHead { binders, pattern_variables, constraints, arguments, type_arguments }))
+    let type_arguments = constraint::matching::type_arguments(&arguments).into_vec();
+    let first_constructor = first_constructor(context, &type_arguments);
+    Ok(Some(InstanceHead {
+        binders,
+        pattern_variables,
+        constraints,
+        arguments,
+        type_arguments,
+        first_constructor,
+    }))
+}
+
+fn first_constructor<Q: ExternalQueries>(
+    context: &CheckContext<Q>,
+    arguments: &[TypeId],
+) -> Option<TypeId> {
+    let mut head = *arguments.first()?;
+    loop {
+        match *context.lookup_type(head) {
+            Type::Application(function, _)
+            | Type::KindApplication(function, _)
+            | Type::Kinded(function, _) => head = function,
+            Type::Function(..) => return Some(context.prim.function),
+            Type::Constructor(..) => return Some(head),
+            _ => return None,
+        }
+    }
 }
 
 pub fn validate_declared_instance<Q>(
@@ -355,6 +379,26 @@ pub fn collect_instance_chains<Q>(
 where
     Q: ExternalQueries,
 {
+    collect_candidates(state, context, constraint, None)
+}
+
+pub(super) fn matching_chains<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    wanted: &constraint::matching::Wanted,
+) -> QueryResult<InstanceChains> {
+    let determined = wanted.functional_dependencies.iter().any(|fd| fd.determined.contains(0));
+    let constructor =
+        if determined { None } else { first_constructor(context, &wanted.type_arguments) };
+    collect_candidates(state, context, wanted.id, constructor)
+}
+
+fn collect_candidates<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: CanonicalConstraintId,
+    constructor: Option<TypeId>,
+) -> QueryResult<InstanceChains> {
     let constraint = state.canonicals[constraint].clone(); // TODO: FIXME
 
     let mut files = FxHashSet::from_iter([constraint.file_id]);
@@ -367,6 +411,21 @@ where
     }
 
     let mut instances = Vec::new();
+    let mut needs_sort = false;
+    let mut append = |candidates: &[InstanceCandidate]| {
+        let before = instances.len();
+        if let Some(wanted) = constructor {
+            let eligible = candidates.iter().filter(|candidate| {
+                let given =
+                    candidate.instance.head.as_ref().and_then(|head| head.first_constructor);
+                given.is_none_or(|given| given == wanted)
+            });
+            instances.extend(eligible.cloned());
+        } else {
+            instances.extend_from_slice(candidates);
+        }
+        needs_sort |= before != 0 && before != instances.len();
+    };
 
     for file_id in files {
         if file_id == context.id {
@@ -379,13 +438,14 @@ where
                 constraint.file_id,
                 constraint.type_id,
             );
-            let candidates = without_unknown_chains(state, context, candidates)?;
-            instances.extend(candidates);
+            let mut candidates = without_unknown_chains(state, context, candidates)?;
+            InstanceChains::sort(&mut candidates);
+            append(&candidates);
         } else {
             let key = (file_id, constraint.file_id, constraint.type_id);
             let cached = context.dependency_instance_candidates.borrow();
             if let Some(candidates) = cached.get(&key) {
-                instances.extend_from_slice(candidates);
+                append(candidates);
                 continue;
             }
             drop(cached);
@@ -401,13 +461,17 @@ where
                 constraint.file_id,
                 constraint.type_id,
             );
-            let candidates = without_unknown_chains(state, context, candidates)?;
-            instances.extend_from_slice(&candidates);
+            let mut candidates = without_unknown_chains(state, context, candidates)?;
+            InstanceChains::sort(&mut candidates);
+            append(&candidates);
             context.dependency_instance_candidates.borrow_mut().insert(key, candidates);
         }
     }
 
-    Ok(InstanceChains::new(instances, blocking))
+    if needs_sort {
+        InstanceChains::sort(&mut instances);
+    }
+    Ok(InstanceChains { candidates: instances, blocking })
 }
 
 fn without_unknown_chains<Q>(

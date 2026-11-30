@@ -7,7 +7,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{Type, TypeId, normalise, toolkit};
+use crate::core::{Type, TypeFlags, TypeId, normalise, toolkit};
 use crate::error::CapabilityBundleErrorKind;
 use crate::source::synonym;
 use crate::state::CheckState;
@@ -68,11 +68,16 @@ where
     Q: ExternalQueries,
 {
     struct ContainsBundle {
+        file: FileId,
         contains: bool,
         synonyms: FxHashSet<(FileId, TypeItemId)>,
     }
 
     impl TypeWalker for ContainsBundle {
+        fn may_visit(&self, flags: TypeFlags) -> bool {
+            flags.may_contain_constructor(self.file)
+        }
+
         fn visit<Q: ExternalQueries>(
             &mut self,
             state: &mut CheckState,
@@ -95,7 +100,11 @@ where
         }
     }
 
-    let mut walker = ContainsBundle { contains: false, synonyms: FxHashSet::default() };
+    let mut walker = ContainsBundle {
+        file: context.iris_effect.file_id,
+        contains: false,
+        synonyms: FxHashSet::default(),
+    };
     walk_type(state, context, id, &mut walker)?;
     Ok(walker.contains)
 }

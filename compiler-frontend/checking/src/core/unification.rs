@@ -233,6 +233,9 @@ where
     P: SubtypePolicy<Q>,
     Q: ExternalQueries,
 {
+    if t1 == t2 {
+        return Ok(Unified::Success);
+    }
     let t1 = normalise::expand(state, context, t1)?;
     let t2 = normalise::expand(state, context, t2)?;
 
@@ -246,7 +249,7 @@ where
     match (t1_core, t2_core) {
         // Unknown types are unified before quantifiers are instantiated, so
         // that no constraints are left for the error that they replace.
-        (Type::Unknown(_), _) | (_, Type::Unknown(_)) => unify_core(state, context, t1, t2),
+        (Type::Unknown(_), _) | (_, Type::Unknown(_)) => unify_expanded(state, context, t1, t2),
 
         // Function subtyping is contravariant on the argument type and
         // covariant on the result type. It must also be non-elaborating
@@ -272,7 +275,7 @@ where
                     (*t2_argument, *t2_result),
                 )
             } else {
-                unify_core(state, context, t1, t2)
+                unify_expanded(state, context, t1, t2)
             }
         }
         (Type::Function(t1_argument, t1_result), Type::Application(_, _)) => {
@@ -285,7 +288,7 @@ where
                     (t2_argument, t2_result),
                 )
             } else {
-                unify_core(state, context, t1, t2)
+                unify_expanded(state, context, t1, t2)
             }
         }
 
@@ -365,11 +368,11 @@ where
             {
                 subtype_rows::<NonElaborating, Q>(state, context, *t1_row_id, *t2_row_id)
             } else {
-                unify_core(state, context, t1, t2)
+                unify_expanded(state, context, t1, t2)
             }
         }
 
-        (_, _) => unify_core(state, context, t1, t2),
+        (_, _) => unify_expanded(state, context, t1, t2),
     }
 }
 
@@ -446,6 +449,15 @@ where
         return Ok(Unified::Success);
     }
 
+    unify_expanded(state, context, t1, t2)
+}
+
+fn unify_expanded<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    t1: TypeId,
+    t2: TypeId,
+) -> QueryResult<Unified> {
     let t1_core = context.lookup_type(t1);
     let t2_core = context.lookup_type(t2);
 
@@ -453,8 +465,8 @@ where
         // PureScript has an impredicative type system i.e. unification
         // variables can be solved to Type::Forall. These rules must
         // be placed before the one-sided Type::Forall skolemisation.
-        (Type::Unification(id), _) => solve_core(state, context, t1, *id, t2)?,
-        (_, Type::Unification(id)) => solve_core(state, context, t2, *id, t1)?,
+        (Type::Unification(id), _) => solve_expanded(state, context, t1, *id, t2)?,
+        (_, Type::Unification(id)) => solve_expanded(state, context, t2, *id, t1)?,
 
         // Unknown types replace syntax and types whose errors are reported
         // elsewhere, so they unify with anything instead of reporting again.
@@ -707,11 +719,12 @@ pub fn solve<Q>(
 where
     Q: ExternalQueries,
 {
-    let unified = solve_core(state, context, unification, id, solution)?;
+    let expanded = normalise::expand(state, context, solution)?;
+    let unified = solve_expanded(state, context, unification, id, expanded)?;
     Ok(report(state, unified, unification, solution))
 }
 
-fn solve_core<Q>(
+fn solve_expanded<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     unification: TypeId,
@@ -721,8 +734,6 @@ fn solve_core<Q>(
 where
     Q: ExternalQueries,
 {
-    let solution = normalise::expand(state, context, solution)?;
-
     if let PromoteResult::OccursCheck | PromoteResult::SkolemEscape =
         promote_type(state, context, id, solution)?
     {

@@ -13,7 +13,7 @@ use rustc_hash::FxHashMap;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ApplicationArgument, Type, TypeId, normalise, toolkit, zonk};
+use crate::core::{ApplicationArgument, Type, TypeId, toolkit, zonk};
 use crate::state::CheckState;
 use crate::{ExternalQueries, safe_loop};
 
@@ -44,6 +44,7 @@ pub type CanonicalConstraintId = Id<CanonicalConstraint>;
 #[derive(Default)]
 pub struct Canonicals {
     interner: Interner<CanonicalConstraint>,
+    by_type: FxHashMap<TypeId, CanonicalConstraintId>,
     type_ids: RefCell<FxHashMap<CanonicalConstraintId, TypeId>>,
 }
 
@@ -110,9 +111,26 @@ pub fn canonicalise<Q>(
 where
     Q: ExternalQueries,
 {
-    let (class, arguments) = toolkit::extract_all_applications(state, context, id)?;
+    if let Some(&canonical) = state.canonicals.by_type.get(&id) {
+        debug_assert_eq!(decompose(state, context, id)?, Some(canonical));
+        return Ok(Some(canonical));
+    }
+    let canonical = decompose(state, context, id)?;
+    if let Some(canonical) = canonical
+        && !context.lookup_type_flags(id).may_expand()
+    {
+        state.canonicals.by_type.insert(id, canonical);
+        state.canonicals.type_ids.get_mut().insert(canonical, id);
+    }
+    Ok(canonical)
+}
 
-    let class = normalise::expand(state, context, class)?;
+fn decompose<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<Option<CanonicalConstraintId>> {
+    let (class, arguments) = toolkit::extract_all_applications(state, context, id)?;
 
     let Type::Constructor(file_id, type_id) = *context.lookup_type(class) else {
         return Ok(None);
@@ -151,18 +169,7 @@ pub fn zonk_canonical<Q>(
 where
     Q: ExternalQueries,
 {
-    let canonical = state.canonicals[id].clone();
-    let arguments = canonical.arguments.iter().map(|&argument| match argument {
-        ApplicationArgument::Kind(argument) => {
-            zonk::zonk(state, context, argument).map(ApplicationArgument::Kind)
-        }
-        ApplicationArgument::Type(argument) => {
-            zonk::zonk(state, context, argument).map(ApplicationArgument::Type)
-        }
-    });
-
-    let arguments = arguments.collect::<QueryResult<Rc<[_]>>>()?;
-    Ok(state.canonicals.intern(CanonicalConstraint { arguments, ..canonical }))
+    map_arguments(state, id, |state, argument| zonk::zonk(state, context, argument))
 }
 
 pub fn substitute_canonical<Q>(
@@ -178,18 +185,32 @@ where
         return Ok(id);
     }
 
-    let canonical = state.canonicals[id].clone();
-    let arguments = canonical.arguments.iter().copied().map(|argument| match argument {
-        ApplicationArgument::Kind(argument) => {
-            substitute_type(state, context, substitution, argument).map(ApplicationArgument::Kind)
-        }
-        ApplicationArgument::Type(argument) => {
-            substitute_type(state, context, substitution, argument).map(ApplicationArgument::Type)
-        }
-    });
+    map_arguments(state, id, |state, argument| {
+        substitute_type(state, context, substitution, argument)
+    })
+}
 
-    let arguments = arguments.collect::<QueryResult<Rc<[_]>>>()?;
-    Ok(state.canonicals.intern(CanonicalConstraint { arguments, ..canonical }))
+fn map_arguments(
+    state: &mut CheckState,
+    id: CanonicalConstraintId,
+    mut map: impl FnMut(&mut CheckState, TypeId) -> QueryResult<TypeId>,
+) -> QueryResult<CanonicalConstraintId> {
+    let mut canonical = state.canonicals[id].clone();
+    for index in 0..canonical.arguments.len() {
+        let argument = canonical.arguments[index];
+        let mapped = match argument {
+            ApplicationArgument::Kind(kind) => ApplicationArgument::Kind(map(state, kind)?),
+            ApplicationArgument::Type(ty) => ApplicationArgument::Type(map(state, ty)?),
+        };
+        if mapped != argument {
+            Rc::make_mut(&mut canonical.arguments)[index] = mapped;
+        }
+    }
+    if Rc::ptr_eq(&canonical.arguments, &state.canonicals[id].arguments) {
+        Ok(id)
+    } else {
+        Ok(state.canonicals.intern(canonical))
+    }
 }
 
 pub fn substitute_canonicals<Q>(

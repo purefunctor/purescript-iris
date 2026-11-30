@@ -4,6 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
@@ -32,6 +33,9 @@ impl MatchType {
     pub fn combine(self, other: MatchType) -> MatchType {
         match (self, other) {
             (MatchType::Match { bindings: mut left }, MatchType::Match { bindings: right }) => {
+                if left.is_empty() {
+                    return MatchType::Match { bindings: right };
+                }
                 left.extend(right);
                 MatchType::Match { bindings: left }
             }
@@ -406,6 +410,9 @@ pub fn verify_substitution<Q>(
 where
     Q: ExternalQueries,
 {
+    if bindings.len() < 2 {
+        return Ok(MatchType::Match { bindings });
+    }
     let mut map: FxHashMap<_, Vec<_>> = FxHashMap::default();
     for &(name, substitution) in &bindings {
         map.entry(name).or_default().push(substitution);
@@ -432,10 +439,25 @@ pub fn match_instance<Q>(
 where
     Q: ExternalQueries,
 {
+    let pairs = iter::zip(wanted_arguments, given_arguments);
+    if functional_dependencies.is_empty() {
+        let mut outcome = MatchType::Match { bindings: Vec::new() };
+        for (&wanted, &given) in pairs {
+            let argument = types_match(state, context, patterns, wanted, given)?;
+            if argument.is_apart() {
+                return Ok(MatchType::Apart);
+            }
+            outcome = outcome.combine(argument);
+        }
+        return match outcome {
+            MatchType::Match { bindings } => verify_substitution(state, context, bindings),
+            other => Ok(other),
+        };
+    }
     let determined = get_all_determined(functional_dependencies);
     let mut arguments = Vec::new();
 
-    for (index, (&wanted, &given)) in iter::zip(wanted_arguments, given_arguments).enumerate() {
+    for (index, (&wanted, &given)) in pairs.enumerate() {
         let argument = types_match(state, context, patterns, wanted, given)?;
         // An apart argument that is not determined by functional dependencies
         // is combined into the outcome whether or not the matches cover it.
@@ -603,7 +625,7 @@ where
 pub struct Wanted {
     pub id: CanonicalConstraintId,
     pub functional_dependencies: Arc<[Fd]>,
-    pub type_arguments: Vec<TypeId>,
+    pub type_arguments: SmallVec<[TypeId; 4]>,
 }
 
 impl Wanted {
@@ -764,7 +786,7 @@ where
     instances_overlap(state, context, functional_dependencies, left_arguments, right_arguments)
 }
 
-pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
+pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> SmallVec<[TypeId; 4]> {
     arguments
         .iter()
         .filter_map(
@@ -772,7 +794,7 @@ pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
                 if let ApplicationArgument::Type(id) = argument { Some(*id) } else { None }
             },
         )
-        .collect_vec()
+        .collect()
 }
 
 fn instances_overlap<Q>(
