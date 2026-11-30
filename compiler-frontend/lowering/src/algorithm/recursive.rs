@@ -353,7 +353,7 @@ fn lower_expression_kind(
                         state.push_binder_scope();
                         lower_binder(state, context, &cst)
                     })
-                    .collect_arc()
+                    .collect()
             };
             let expression = cst.expression().map(|cst| lower_expression(state, context, &cst));
             ExpressionKind::Lambda { binders, expression }
@@ -1015,7 +1015,7 @@ fn lower_type_kind(
             let mut children = cst.children();
             let function = children.next().map(|cst| lower_type(state, context, &cst));
             let in_constraint = mem::replace(&mut state.in_constraint, false);
-            let arguments = children.map(|cst| lower_type(state, context, &cst)).collect_arc();
+            let arguments = children.map(|cst| lower_type(state, context, &cst)).collect();
             state.in_constraint = in_constraint;
             TypeKind::ApplicationChain { function, arguments }
         }
@@ -1235,14 +1235,13 @@ pub(crate) fn lower_qualified_name<'source>(
     cst: &cst::QualifiedName,
     token: impl Fn(&cst::QualifiedName) -> Option<SyntaxToken>,
 ) -> Option<(Option<&'source str>, &'source str)> {
-    let qualifier = cst.qualifier().and_then(|cst| {
-        let token = cst.text()?;
-        Some(token.text(source).trim_end_matches('.'))
-    });
-
     let token = token(cst)?;
     let name = token.text(source).trim_start_matches('(').trim_end_matches(')');
-
+    let qualifier = if cst.syntax().text_range().start() == token.text_range().start() {
+        None
+    } else {
+        cst.qualifier().and_then(|cst| Some(cst.text()?.text(source).trim_end_matches('.')))
+    };
     Some((qualifier, name))
 }
 

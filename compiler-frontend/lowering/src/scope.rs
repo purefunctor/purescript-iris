@@ -16,6 +16,7 @@ use std::ops;
 use files::FileId;
 use indexing::TermItemId;
 use indexmap::IndexMap;
+use itertools::Either;
 use la_arena::{Arena, Idx, RawIdx};
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use smallvec::SmallVec;
@@ -121,17 +122,60 @@ impl ImplicitBindings {
     }
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+pub enum ScopeBindings<Id> {
+    #[default]
+    Empty,
+    One(SmolStr, Id),
+    Many(FxHashMap<SmolStr, Id>),
+}
+
+impl<Id: Copy> ScopeBindings<Id> {
+    pub fn get(&self, name: &str) -> Option<&Id> {
+        match self {
+            ScopeBindings::One(key, id) if key == name => Some(id),
+            ScopeBindings::Many(map) => map.get(name),
+            _ => None,
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, &Id)> {
+        let single = match self {
+            ScopeBindings::Empty => None,
+            ScopeBindings::One(name, id) => Some((name, id)),
+            ScopeBindings::Many(map) => return Either::Right(map.iter()),
+        };
+        Either::Left(single.into_iter())
+    }
+
+    pub(crate) fn insert(&mut self, name: SmolStr, id: Id) {
+        match self {
+            ScopeBindings::Empty => *self = ScopeBindings::One(name, id),
+            ScopeBindings::One(key, value) if *key == name => *value = id,
+            ScopeBindings::One(key, value) => {
+                let mut map = FxHashMap::default();
+                map.insert(std::mem::take(key), *value);
+                map.insert(name, id);
+                *self = ScopeBindings::Many(map);
+            }
+            ScopeBindings::Many(map) => {
+                map.insert(name, id);
+            }
+        }
+    }
+}
+
 /// A node in the [`LoweringGraph`].
 #[derive(Debug, PartialEq, Eq)]
 pub enum GraphNode {
     /// Names bound by patterns.
     Binder {
         parent: Option<GraphNodeId>,
-        binders: FxHashMap<SmolStr, BinderId>,
+        binders: ScopeBindings<BinderId>,
         puns: FxHashMap<SmolStr, RecordPunId>,
     },
     /// Explicitly quantified type variables.
-    Forall { parent: Option<GraphNodeId>, bindings: FxHashMap<SmolStr, TypeVariableBindingId> },
+    Forall { parent: Option<GraphNodeId>, bindings: ScopeBindings<TypeVariableBindingId> },
     /// Names bound by `let`.
     Let { parent: Option<GraphNodeId>, bindings: FxHashMap<SmolStr, LetBindingNameGroupId> },
     /// Implicitly quantified type variables.

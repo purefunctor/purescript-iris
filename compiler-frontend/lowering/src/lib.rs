@@ -25,6 +25,8 @@ use files::FileId;
 use indexing::{
     DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
 };
+use la_arena::{Idx, RawIdx};
+use petgraph::adj::UnweightedList;
 use petgraph::algo::TarjanScc;
 use petgraph::prelude::DiGraphMap;
 use resolving::ResolvedModule;
@@ -146,46 +148,54 @@ pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> Grouped
     }
 }
 
-fn compute_scc<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Scc<N>>
-where
-    N: Copy + Ord + Hash,
-{
+fn compute_scc<T>(
+    nodes: impl Iterator<Item = Idx<T>>,
+    edges: &FxHashSet<(Idx<T>, Idx<T>)>,
+) -> Vec<Scc<Idx<T>>> {
     if edges.is_empty() {
         return nodes.map(Scc::Base).collect();
     }
-    graph_components(&build_graph(nodes, edges))
+    let count = nodes.count();
+    let graph = item_graph(count, edges);
+    let mut groups = Vec::with_capacity(count);
+    TarjanScc::new().run(&graph, |component| {
+        groups.push(match component {
+            &[single] if graph.contains_edge(single, single) => Scc::Recursive(item_id(single)),
+            &[single] => Scc::Base(item_id(single)),
+            group => Scc::Mutual(group.iter().copied().map(item_id).collect()),
+        });
+    });
+    groups
 }
 
-fn find_cycles<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Arc<[N]>>
-where
-    N: Copy + Ord + Hash,
-{
+fn find_cycles<T>(
+    nodes: impl Iterator<Item = Idx<T>>,
+    edges: &FxHashSet<(Idx<T>, Idx<T>)>,
+) -> Vec<Arc<[Idx<T>]>> {
     if edges.is_empty() {
         return Vec::new();
     }
-    let graph = build_graph(nodes, edges);
+    let graph = item_graph(nodes.count(), edges);
     let mut cycles = Vec::new();
     TarjanScc::new().run(&graph, |component| {
         if !matches!(component, [single] if !graph.contains_edge(*single, *single)) {
-            cycles.push(Arc::from(component));
+            cycles.push(component.iter().copied().map(item_id).collect());
         }
     });
     cycles
 }
 
-fn build_graph<N>(
-    nodes: impl Iterator<Item = N>,
-    edges: &FxHashSet<(N, N)>,
-) -> DiGraphMap<N, (), FxBuildHasher>
-where
-    N: Copy + Ord + Hash,
-{
-    let mut graph = DiGraphMap::with_capacity(nodes.size_hint().0, edges.len());
-    for node in nodes {
-        graph.add_node(node);
+fn item_id<T>(index: u32) -> Idx<T> {
+    Idx::from_raw(RawIdx::from_u32(index))
+}
+
+fn item_graph<T>(count: usize, edges: &FxHashSet<(Idx<T>, Idx<T>)>) -> UnweightedList<u32> {
+    let mut graph = UnweightedList::with_capacity(count);
+    for _ in 0..count {
+        graph.add_node();
     }
     for &(from, to) in edges {
-        graph.add_edge(from, to, ());
+        graph.add_edge(from.into_raw().into_u32(), to.into_raw().into_u32(), ());
     }
     graph
 }

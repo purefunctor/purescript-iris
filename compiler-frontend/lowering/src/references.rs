@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use files::FileId;
 use indexing::{
     DeriveId, IndexedModule, IndexedTermItemKind, IndexedTypeItemKind, InfixId, InstanceId,
@@ -30,19 +32,42 @@ pub enum TypeReference {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ReferenceIndex {
-    terms: ItemReferences<(FileId, TermItemId), TermReference>,
-    types: ItemReferences<(FileId, TypeItemId), TypeReference>,
+    terms: ReferenceList<TermItemId, TermReference>,
+    types: ReferenceList<TypeItemId, TypeReference>,
 }
 
 impl ReferenceIndex {
     pub fn of_term(&self, file_id: FileId, term_id: TermItemId) -> &[TermReference] {
-        self.terms.of((file_id, term_id))
+        self.terms.sorted().of((file_id, term_id))
     }
 
     pub fn of_type(&self, file_id: FileId, type_id: TypeItemId) -> &[TypeReference] {
-        self.types.of((file_id, type_id))
+        self.types.sorted().of((file_id, type_id))
     }
 }
+
+#[derive(Debug)]
+struct ReferenceList<Id, Reference> {
+    entries: Vec<((FileId, Id), Reference)>,
+    index: OnceLock<ItemReferences<(FileId, Id), Reference>>,
+}
+
+impl<I, R: Copy + Ord> ReferenceList<Idx<I>, R> {
+    fn sorted(&self) -> &ItemReferences<(FileId, Idx<I>), R> {
+        let sorted = self.index.get_or_init(|| ItemReferences::new(self.entries.clone()));
+        debug_assert!(*sorted == ItemReferences::new(self.entries.clone()));
+        sorted
+    }
+}
+
+impl<I, R: Copy + Ord> PartialEq for ReferenceList<Idx<I>, R> {
+    fn eq(&self, other: &ReferenceList<Idx<I>, R>) -> bool {
+        self.entries.len() == other.entries.len()
+            && (self.entries == other.entries || self.sorted() == other.sorted())
+    }
+}
+
+impl<I, R: Copy + Ord> Eq for ReferenceList<Idx<I>, R> {}
 
 #[derive(Debug, PartialEq, Eq)]
 struct ItemReferences<Item, Reference> {
@@ -162,8 +187,8 @@ pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> R
         }
     }
 
-    let terms = ItemReferences::new(terms);
-    let types = ItemReferences::new(types);
-
-    ReferenceIndex { terms, types }
+    ReferenceIndex {
+        terms: ReferenceList { entries: terms, index: OnceLock::new() },
+        types: ReferenceList { entries: types, index: OnceLock::new() },
+    }
 }

@@ -6,10 +6,13 @@
 use std::sync::Arc;
 
 use files::FileId;
-use indexing::{DeriveItemId, EquationSourceId, InstanceItemId, TermItemId, TypeItemId};
+use indexing::{
+    DeriveItemId, EquationSourceId, IndexedModule, InstanceItemId, TermItemId, TypeItemId,
+};
 use la_arena::{Arena, ArenaMap, Idx};
 use num_bigint::BigInt;
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 use smol_str::SmolStr;
 use stabilizing::{AstIdMap, StabilizedModule};
 
@@ -117,7 +120,7 @@ pub enum ExpressionKind {
         expression: Option<ExpressionId>,
     },
     Lambda {
-        binders: Arc<[BinderId]>,
+        binders: SmallVec<[BinderId; 2]>,
         expression: Option<ExpressionId>,
     },
     CaseOf {
@@ -206,7 +209,7 @@ pub struct TypeRowItem {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum TypeKind {
-    ApplicationChain { function: Option<TypeId>, arguments: Arc<[TypeId]> },
+    ApplicationChain { function: Option<TypeId>, arguments: SmallVec<[TypeId; 2]> },
     Arrow { argument: Option<TypeId>, result: Option<TypeId> },
     Constrained { constraint: Option<TypeId>, constrained: Option<TypeId> },
     Constructor { resolution: Option<(FileId, TypeItemId)> },
@@ -478,10 +481,22 @@ pub struct LoweredTree {
 }
 
 impl LoweredTree {
-    pub(crate) fn new(stabilized: &StabilizedModule) -> LoweredTree {
+    pub(crate) fn new(stabilized: &StabilizedModule, indexed: &IndexedModule) -> LoweredTree {
         let expressions = AstIdMap::with_capacity(stabilized, stabilized.expression_count());
         let types = AstIdMap::with_capacity(stabilized, stabilized.type_count());
-        LoweredTree { expressions, types, ..LoweredTree::default() }
+        let term_items = ArenaMap::with_capacity(indexed.items.iter_terms().count());
+        let type_items = ArenaMap::with_capacity(indexed.items.iter_types().count());
+        let instance_items = ArenaMap::with_capacity(indexed.items.iter_instances().count());
+        let derive_items = ArenaMap::with_capacity(indexed.items.iter_derives().count());
+        LoweredTree {
+            expressions,
+            types,
+            term_items,
+            type_items,
+            instance_items,
+            derive_items,
+            ..LoweredTree::default()
+        }
     }
 
     pub fn expression_count(&self) -> usize {

@@ -231,7 +231,7 @@ impl State {
 
     fn push_binder_scope(&mut self) -> Option<GraphNodeId> {
         let parent = mem::take(&mut self.graph_scope);
-        let binders = FxHashMap::default();
+        let binders = ScopeBindings::Empty;
         let puns = FxHashMap::default();
         let id = self.graph.inner.alloc(GraphNode::Binder { parent, binders, puns });
         self.graph_scope.replace(id)
@@ -239,7 +239,7 @@ impl State {
 
     fn push_forall_scope(&mut self) -> Option<GraphNodeId> {
         let parent = mem::take(&mut self.graph_scope);
-        let bindings = FxHashMap::default();
+        let bindings = ScopeBindings::Empty;
         let id = self.graph.inner.alloc(GraphNode::Forall { parent, bindings });
         self.graph_scope.replace(id)
     }
@@ -463,7 +463,7 @@ pub(super) fn lower_module(
     indexed: &IndexedModule,
     resolved: &ResolvedModule,
 ) -> State {
-    let tree = LoweredTree::new(stabilized);
+    let tree = LoweredTree::new(stabilized, indexed);
     let nodes = LoweringGraphNodes::new(stabilized);
     let mut state = State { tree, nodes, ..State::default() };
 
