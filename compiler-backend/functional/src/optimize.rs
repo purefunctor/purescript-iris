@@ -205,7 +205,7 @@ fn inline_bindings(
         }
         substitute_local(storage, body, &binding);
 
-        for expression in projections {
+        for expression in projections.into_iter().rev() {
             fold_projection(storage, expression, recursion);
         }
 
@@ -350,16 +350,19 @@ fn local_projections(
 ) {
     let mut pending = vec![expression];
     while let Some(expression) = pending.pop() {
-        let kind = &storage[expression].kind;
-        if let ExpressionKind::Project { record, .. } = kind
-            && let ExpressionKind::Local { parameter: local } = &storage[*record].kind
+        let mut record = expression;
+        while let ExpressionKind::Project { record: projected, .. } = storage[record].kind {
+            record = projected;
+        }
+
+        if record != expression
+            && let ExpressionKind::Local { parameter: local } = &storage[record].kind
             && local.id == parameter
         {
             projections.push(expression);
-            continue;
         }
 
-        for_each_expression_child(kind, |child| pending.push(child));
+        for_each_expression_child(&storage[expression].kind, |child| pending.push(child));
     }
 }
 
