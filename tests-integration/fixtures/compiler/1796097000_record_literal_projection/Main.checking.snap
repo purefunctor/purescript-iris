@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+simple :: Prim.Int -> Prim.Int
+nested :: Prim.Int -> Prim.Int
+projectedCall :: Prim.Int -> Prim.String
+discardedOperators :: Prim.Int -> Prim.Int -> Prim.Int
+
+Types

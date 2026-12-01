@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+simple :: Prim.Int -> Prim.Int
+simple = \x ->
+  { negated: negate {ringInt} x, value: x, scaled: \y ->
+    mul {semiringInt} y x, listed: [add {semiringInt} x 1] }.value
+
+nested :: Prim.Int -> Prim.Int
+nested = \x -> { outer: { inner: x, other: 1 }, flag: true }.outer.inner
+
+projectedCall :: Prim.Int -> Prim.String
+projectedCall = \x -> { rendered: show {showInt} x, raw: x }.rendered
+
+discardedOperators :: Prim.Int -> Prim.Int -> Prim.Int
+discardedOperators = \x -> \y ->
+  { quotient: div {euclideanRingInt} x y, remainder: mod {euclideanRingInt} x y, value: x }.value

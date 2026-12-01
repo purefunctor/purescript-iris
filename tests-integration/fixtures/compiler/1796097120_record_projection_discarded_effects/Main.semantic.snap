@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+crashing :: Prim.Int -> Prim.Int
+crashing = \x -> { kept: x, crash: unsafeCrashWith "discarded field" }.kept
+
+computed :: Prim.Int -> Prim.Int
+computed = \x -> { kept: x, total: countdown 3 }.kept
+
+recursive :: Prim.Int -> Prim.Int
+recursive = \x -> { kept: x, step: countdown }.kept
+
+countdown :: Prim.Int -> Prim.Int
+countdown = \n ->
+  if lessThanOrEq {ordInt} n 0 then 0 else countdown (sub {ringInt} n 1)
+
+strictCycle :: Prim.Boolean -> Prim.Int
+strictCycle = \_ -> value
+  where
+  value :: Prim.Int
+  value = { first: value, second: 1 }.second
