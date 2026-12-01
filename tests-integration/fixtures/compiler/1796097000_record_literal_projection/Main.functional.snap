@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export simple = \x%0 ->
+  {
+    negated: integer.negate x%0,
+    value: x%0,
+    scaled: \y%1 -> integer.multiply y%1 x%0,
+    listed: [integer.add x%0 1]
+  }.value
+
+@export nested = \x%2 -> { outer: { inner: x%2, other: 1 }, flag: true }.outer.inner
+
+@export projectedCall = \x%3 -> { rendered: show showInt x%3, raw: x%3 }.rendered

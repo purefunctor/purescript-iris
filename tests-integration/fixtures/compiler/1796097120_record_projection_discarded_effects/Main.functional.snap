@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export crashing = \x%0 -> { kept: x%0, crash: unsafeCrashWith "discarded field" }.kept
+
+@export computed = \x%1 -> { kept: x%1, total: countdown 3 }.kept
+
+@export recursive = \x%2 -> { kept: x%2, step: countdown }.kept
+
+@export recursive[1] countdown = \n%3 ->
+  if integer.less_than_or_equal n%3 0 then 0 else countdown (integer.subtract n%3 1)
+
+@export strictCycle = \$boolean%5@(_) ->
+  let
+    rec value%4 = { first: value%4, second: 1 }.second
+  in value%4

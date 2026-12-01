@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export lastWins = { label: 1, label: 2 }.label
+
+@export earlierCrash = \$unit%0@(_) ->
+  { label: unsafeCrashWith "earlier duplicate", label: 2 }.label

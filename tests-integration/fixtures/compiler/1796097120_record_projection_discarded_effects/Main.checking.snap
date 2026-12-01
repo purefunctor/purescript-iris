@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+crashing :: Prim.Int -> Prim.Int
+computed :: Prim.Int -> Prim.Int
+recursive :: Prim.Int -> Prim.Int
+countdown :: Prim.Int -> Prim.Int
+strictCycle :: Prim.Boolean -> Prim.Int
+
+Types

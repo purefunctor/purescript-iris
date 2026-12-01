@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+lastWins :: Prim.Int
+earlierCrash :: Data.Unit.Unit -> Prim.Int
+
+Types

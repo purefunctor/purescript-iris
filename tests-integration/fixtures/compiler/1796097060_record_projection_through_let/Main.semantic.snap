@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+inlined :: Prim.Int -> Prim.Int
+inlined = \x ->
+  let
+    record :: { label :: Prim.String, value :: Prim.Int }
+    record = { value: x, label: "unused" }
+  in
+    record.value
+
+shared :: Prim.Int -> Prim.Int
+shared = \x ->
+  let
+    record :: { label :: Prim.String, value :: Prim.Int }
+    record = { value: x, label: "unused" }
+  in
+    add {semiringInt} record.value record.value
+
+captured :: Prim.Int -> Data.Unit.Unit -> Prim.Int
+captured = \x ->
+  let
+    record :: { label :: Prim.String, value :: Prim.Int }
+    record = { value: x, label: "unused" }
+  in
+    \_ -> record.value
