@@ -151,10 +151,49 @@ pub fn expand<Q>(
 where
     Q: ExternalQueries,
 {
-    if !context.lookup_type_flags(id).may_expand() {
+    let flags = context.lookup_type_flags(id);
+    if !flags.may_expand() {
         return Ok(id);
     }
+    if flags.may_normalise() {
+        return expand_variable_or_row(state, context, id);
+    }
     expand_core::<true, _>(state, context, id)
+}
+
+#[inline(never)]
+fn expand_variable_or_row<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    match *context.lookup_type(id) {
+        Type::Unification(index) => {
+            let UnificationState::Solved(solution) = state.unifications.get(index).state else {
+                return Ok(id);
+            };
+            let flags = context.lookup_type_flags(solution);
+            if !flags.may_expand() {
+                return Ok(solution);
+            }
+            if flags.may_normalise() {
+                let normalised = normalise_head(state, context, solution);
+                if normalised != solution {
+                    state.unifications.solve(index, normalised);
+                    if !context.lookup_type_flags(normalised).may_expand() {
+                        return Ok(normalised);
+                    }
+                    return expand_core::<true, _>(state, context, normalised);
+                }
+            }
+            expand_core::<true, _>(state, context, solution)
+        }
+        Type::Row(row) => expand_row_tail(state, context, id, row),
+        _ => unreachable!(),
+    }
 }
 
 #[inline(never)]
@@ -194,9 +233,38 @@ fn expand_row_tail<Q>(
 where
     Q: ExternalQueries,
 {
+    if let Some(&expanded) = state.instantiated_synonyms.get(&id) {
+        debug_assert_eq!(expand_row_tail_uncached(state, context, id, row_id)?, expanded);
+        return Ok(expanded);
+    }
+    expand_row_tail_uncached(state, context, id, row_id)
+}
+
+fn stable_synonym_path(state: &CheckState, mut tail: TypeId, expanded: TypeId) -> bool {
+    safe_loop! {
+        if tail == expanded {
+            return true;
+        }
+        match state.instantiated_synonyms.get(&tail) {
+            Some(&next) if next != tail => tail = next,
+            _ => return false,
+        }
+    }
+}
+
+fn expand_row_tail_uncached<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    row_id: RowTypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
     let original = context.lookup_row_type(row_id);
     let mut fields = Vec::new();
     let mut row = original;
+    let mut stable = true;
     let tail = safe_loop! {
         let Some(tail) = row.tail else { break None };
         let expanded = if context.lookup_type_flags(tail).may_expand() {
@@ -205,12 +273,17 @@ where
             tail
         };
         let Type::Row(next) = *context.lookup_type(expanded) else { break Some(expanded) };
+        stable = stable && stable_synonym_path(state, tail, expanded);
         fields.extend_from_slice(&row.fields);
         row = context.lookup_row_type(next);
     };
     if !fields.is_empty() {
         fields.extend_from_slice(&row.fields);
-        Ok(context.intern_row(fields, tail))
+        let expanded = context.intern_row(fields, tail);
+        if stable && tail.is_none() {
+            state.instantiated_synonyms.insert(id, expanded);
+        }
+        Ok(expanded)
     } else if original.tail == tail {
         Ok(id)
     } else {
@@ -293,6 +366,13 @@ where
     let Some(checked_synonym) = checked_synonym else {
         return Ok(id);
     };
+
+    if arguments.len() < checked_synonym.parameters.len() {
+        if static_spine {
+            state.instantiated_synonyms.insert(id, id);
+        }
+        return Ok(id);
+    }
 
     let mut bindings = NameToType::default();
     let mut kind = checked_synonym.kind;
