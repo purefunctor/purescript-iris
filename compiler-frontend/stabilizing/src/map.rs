@@ -15,8 +15,10 @@ pub struct StabilizedModule {
 
 #[derive(Default)]
 struct NodeCounts {
-    expressions: usize,
-    types: usize,
+    expressions: u32,
+    types: u32,
+    term_declarations: u32,
+    estimated_terms: u32,
 }
 
 impl NodeCounts {
@@ -26,26 +28,47 @@ impl NodeCounts {
             self.expressions += 1;
         } else if cst::Type::can_cast(kind) {
             self.types += 1;
+        } else if matches!(
+            kind,
+            SyntaxKind::ValueSignature
+                | SyntaxKind::ValueEquation
+                | SyntaxKind::ForeignImportValueDeclaration
+        ) {
+            self.term_declarations += 1;
         }
     }
 }
 
 impl StabilizedModule {
     pub(crate) fn from_tree(node: &SyntaxNode) -> StabilizedModule {
-        let mut counts = NodeCounts::default();
+        let mut histogram = [0u32; SyntaxKind::TypeOperator as usize + 1];
         let included = |kind| {
             !matches!(
                 kind,
                 SyntaxKind::Annotation | SyntaxKind::QualifiedName | SyntaxKind::LabelName
             )
         };
-        let selected = node.select_nodes(|kind| {
-            if !included(kind) {
-                return false;
-            }
-            counts.record(kind);
-            true
+        let selected = node.select_nodes(|kind, is_node| {
+            histogram[kind as usize] += u32::from(is_node);
+            included(kind)
         });
+        let count = |kinds: &[SyntaxKind]| kinds.iter().map(|&kind| histogram[kind as usize]).sum();
+        let counts = NodeCounts {
+            expressions: count(cst::Expression::KINDS),
+            types: count(cst::Type::KINDS),
+            term_declarations: count(&[
+                SyntaxKind::ValueSignature,
+                SyntaxKind::ValueEquation,
+                SyntaxKind::ForeignImportValueDeclaration,
+            ]),
+            estimated_terms: histogram[SyntaxKind::ValueEquation as usize]
+                + count(&[
+                    SyntaxKind::ForeignImportValueDeclaration,
+                    SyntaxKind::DataConstructor,
+                    SyntaxKind::ClassMemberStatement,
+                    SyntaxKind::InfixDeclaration,
+                ]),
+        };
         #[cfg(debug_assertions)]
         {
             let mut count = 0;
@@ -148,11 +171,33 @@ impl StabilizedModule {
     }
 
     pub fn expression_count(&self) -> usize {
-        self.counts.expressions
+        self.counts.expressions as usize
     }
 
     pub fn type_count(&self) -> usize {
-        self.counts.types
+        self.counts.types as usize
+    }
+
+    pub fn term_declaration_count(&self) -> usize {
+        self.counts.term_declarations as usize
+    }
+
+    pub fn estimated_terms(&self) -> usize {
+        self.counts.estimated_terms as usize
+    }
+
+    pub fn headers<'a, N: AstNode>(
+        &'a self,
+        parent: &'a SyntaxNode,
+        source: &'a str,
+        name_kind: impl Fn(SyntaxKind) -> Option<SyntaxKind> + 'a,
+    ) -> impl Iterator<Item = (AstId<N>, SyntaxNodePtr, Option<&'a str>)> + 'a {
+        parent.child_headers(name_kind).filter_map(move |(ptr, range)| {
+            let id = self.lookup_ptr(&ptr.cast::<N>()?).expect_id();
+            let name =
+                range.map(|range| &source[usize::from(range.start())..usize::from(range.end())]);
+            Some((id, ptr, name))
+        })
     }
 
     pub fn shrink_to_fit(&mut self) {

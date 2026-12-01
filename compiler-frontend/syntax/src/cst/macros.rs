@@ -54,6 +54,12 @@ macro_rules! create_cst_union {
             )*
         }
 
+        impl $kind {
+            pub const KINDS: &'static [crate::SyntaxKind] = &[
+                crate::SyntaxKind::$key_0, $(crate::SyntaxKind::$key,)*
+            ];
+        }
+
         impl crate::ast::AstNode for $kind {
             fn can_cast(kind: crate::SyntaxKind) -> bool
             where

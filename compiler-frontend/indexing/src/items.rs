@@ -1,4 +1,5 @@
 use la_arena::Idx;
+use smallvec::SmallVec;
 use smol_str::SmolStr;
 
 use crate::source::*;
@@ -18,7 +19,7 @@ pub enum IndexedTermItemKind {
     Constructor { id: DataConstructorId, type_id: Option<TypeItemId> },
     Foreign { id: ForeignValueId },
     Operator { id: InfixId },
-    Value { signature: Option<ValueSignatureId>, equations: Vec<ValueEquationId> },
+    Value { signature: Option<ValueSignatureId>, equations: SmallVec<[ValueEquationId; 2]> },
 }
 
 /// A module-local term identity preserved by later compiler representations.

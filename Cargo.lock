@@ -1533,6 +1533,7 @@ dependencies = [
  "lexing",
  "parsing",
  "rustc-hash",
+ "smallvec",
  "smol_str",
  "stabilizing",
  "syntax",
@@ -3364,6 +3365,7 @@ name = "resolving"
 version = "0.1.0"
 dependencies = [
  "building-types",
+ "either",
  "files",
  "indexing",
  "itertools 0.15.0",

@@ -168,8 +168,14 @@ fn resolve_import(
     }
 
     // Copy class members AFTER kind adjustments so hidden types are properly filtered
+    if matches!(resolved.kind, ImportKind::Implicit) {
+        if let Some(members) = &import_resolved.exports.members {
+            class_members.extend(members);
+        }
+        return Ok(());
+    }
     let mut include_class = |class| {
-        if let Some(members) = import_resolved.class.classes.get(&class) {
+        if let Some(members) = import_resolved.class.get(&class) {
             class_members.classes.entry(class).or_insert_with(|| Arc::clone(members));
         }
     };
@@ -261,10 +267,25 @@ fn export_class_members(state: &mut State, indexed: &IndexedModule, file: FileId
             state.class.classes.insert((file, type_id), members.into());
         }
     }
+    let mut exported = FxHashMap::default();
+    for (_, file, id) in state.exports.iter_classes() {
+        if let Some(members) = state.class.get(&(file, id)) {
+            exported.insert((file, id), Arc::clone(members));
+        }
+    }
+    if !exported.is_empty() {
+        state.exports.members = Some(Arc::new(exported));
+    }
 }
 
 fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId) {
     let export_all = !matches!(indexed.kind, ExportKind::Explicit);
+    let unique = indexed.errors.is_empty();
+    if matches!(indexed.kind, ExportKind::Implicit) && unique {
+        state.exports.locals =
+            Some(crate::ResolvedLocals { file, names: Arc::clone(&indexed.names) });
+        return;
+    }
     let terms = indexed.names.terms.iter();
     if export_all {
         state.exports.terms.reserve(terms.size_hint().0);
@@ -272,7 +293,7 @@ fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId)
     for (id, item) in indexed.items.iter_terms() {
         if (export_all || item.exported)
             && let Some(name) = &item.name
-            && indexed.names.terms.lookup(name) == Some(id)
+            && (unique || indexed.names.terms.lookup(name) == Some(id))
         {
             state.exports.terms.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
         }
@@ -280,7 +301,9 @@ fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId)
 
     for (id, item) in indexed.items.iter_types() {
         let Some(name) = &item.name else { continue };
-        if (!export_all && !item.exported) || indexed.names.types.lookup(name) != Some(id) {
+        if (!export_all && !item.exported)
+            || (!unique && indexed.names.types.lookup(name) != Some(id))
+        {
             continue;
         }
         let exports = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
@@ -293,7 +316,7 @@ fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId)
 }
 
 fn export_module_imports(state: &mut State, indexed: &IndexedModule) {
-    if matches!(indexed.kind, ExportKind::Implicit) {
+    if indexed.exports.modules.is_empty() {
         return;
     }
 

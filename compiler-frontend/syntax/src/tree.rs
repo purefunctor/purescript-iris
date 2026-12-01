@@ -288,6 +288,29 @@ impl SyntaxNode {
         }
     }
 
+    pub fn child_headers(
+        &self,
+        name_kind: impl Fn(SyntaxKind) -> Option<SyntaxKind>,
+    ) -> impl Iterator<Item = (SyntaxNodePtr, Option<TextRange>)> {
+        self.owner.children(self.id).filter_map(move |id| {
+            let element = self.owner.at(id);
+            if element.category == ElementCategory::Token {
+                return None;
+            }
+            let name = name_kind(element.kind).and_then(|kind| {
+                if let ElementCategory::Single(token) = element.category {
+                    return (kind == token).then_some(element.range);
+                }
+                self.owner.children(id).find_map(|child| {
+                    let child = self.owner.at(child);
+                    (child.category == ElementCategory::Token && child.kind == kind)
+                        .then_some(child.range)
+                })
+            });
+            Some((SyntaxNodePtr::from_element(id, element), name))
+        })
+    }
+
     pub fn children_with_tokens(&self) -> SyntaxElementChildren {
         SyntaxElementChildren {
             owner: Arc::clone(&self.owner),
@@ -393,19 +416,30 @@ impl SyntaxNode {
         PreorderPointers { owner: Arc::clone(&self.owner), ids: self.owner.subtree(self.id) }
     }
 
-    pub fn select_nodes(&self, mut include: impl FnMut(SyntaxKind) -> bool) -> SelectedNodes {
+    pub fn select_nodes(&self, mut include: impl FnMut(SyntaxKind, bool) -> bool) -> SelectedNodes {
         let start = self.id;
         let end = self.owner.at(start).subtree_end;
         let elements = &self.owner.elements[start as usize..end as usize];
         let mut blocks = Vec::with_capacity(elements.len().div_ceil(32));
         let mut count = 0;
-        for elements in elements.chunks(32) {
-            let mut mask = 0u32;
+        let mut selected = |element: &Element| {
+            let node = !matches!(element.category, ElementCategory::Token);
+            u32::from(include(element.kind, node) & node)
+        };
+        let (full, tail) = elements.as_chunks::<32>();
+        for elements in full {
+            let mut mask = 0;
             for (offset, element) in elements.iter().enumerate() {
-                if element.category != ElementCategory::Token && include(element.kind) {
-                    mask |= 1 << offset;
-                }
+                mask |= selected(element) << offset;
             }
+            blocks.push((count, mask));
+            count += mask.count_ones();
+        }
+        if !tail.is_empty() {
+            let mask = tail
+                .iter()
+                .enumerate()
+                .fold(0, |mask, (offset, element)| mask | (selected(element) << offset));
             blocks.push((count, mask));
             count += mask.count_ones();
         }

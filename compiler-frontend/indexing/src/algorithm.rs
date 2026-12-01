@@ -42,13 +42,13 @@ impl<'a> State<'a> {
 
     fn open_term_group(
         &mut self,
-        name: &Option<SmolStr>,
+        name: Option<&str>,
     ) -> Option<(TermItemId, &mut IndexedTermItem)> {
         let OpenItemGroup::Term(id) = self.open? else {
             return None;
         };
         let item = &mut self.items.terms[id];
-        if &item.name != name {
+        if item.name.as_deref() != name {
             return None;
         }
         Some((id, &mut self.items.terms[id]))
@@ -117,8 +117,27 @@ pub(super) fn index_module<'a>(
     let mut state = State::new(source, name);
 
     if let Some(statements) = cst.statements() {
-        for declaration in statements.children() {
-            index_declaration(&mut state, stabilized, &declaration);
+        state.pairs.declaration_to_term.reserve_exact(stabilized.term_declaration_count());
+        state.items.terms = la_arena::Arena::with_capacity(stabilized.estimated_terms());
+        state.items.ordered_terms.reserve_exact(stabilized.estimated_terms());
+        let root = statements.syntax();
+        for (id, ptr, name) in
+            stabilized.headers::<cst::Declaration>(root, source, header_name_kind)
+        {
+            match ptr.kind() {
+                SyntaxKind::ValueSignature => {
+                    let term = index_value_signature(&mut state, AstId::new(id.into_raw()), name);
+                    state.pairs.declaration_to_term.push((id, term));
+                }
+                SyntaxKind::ValueEquation => {
+                    let term = index_value_equation(&mut state, AstId::new(id.into_raw()), name);
+                    state.pairs.declaration_to_term.push((id, term));
+                }
+                _ => {
+                    let declaration = cst::Declaration::cast(ptr.to_node(root)).unwrap();
+                    index_declaration(&mut state, stabilized, id, &declaration);
+                }
+            }
         }
     }
 
@@ -140,19 +159,26 @@ pub(super) fn index_module<'a>(
     state
 }
 
-fn index_declaration(state: &mut State, stabilized: &StabilizedModule, cst: &cst::Declaration) {
-    let declaration_id = stabilized.lookup_cst(cst).expect_id();
+fn header_name_kind(kind: SyntaxKind) -> Option<SyntaxKind> {
+    use SyntaxKind::*;
+    match kind {
+        ValueSignature | ValueEquation | ImportValue | ExportValue => Some(LOWER),
+        ImportType | ImportClass | ExportType | ExportClass => Some(UPPER),
+        ImportOperator | ImportTypeOperator | ExportOperator | ExportTypeOperator => {
+            Some(OPERATOR_NAME)
+        }
+        _ => None,
+    }
+}
+
+fn index_declaration(
+    state: &mut State,
+    stabilized: &StabilizedModule,
+    declaration_id: DeclarationId,
+    cst: &cst::Declaration,
+) {
     match cst {
-        cst::Declaration::ValueSignature(cst) => {
-            let id = stabilized.lookup_cst(cst).expect_id();
-            let term_id = index_value_signature(state, id, cst);
-            state.pairs.declaration_to_term.push((declaration_id, term_id));
-        }
-        cst::Declaration::ValueEquation(cst) => {
-            let id = stabilized.lookup_cst(cst).expect_id();
-            let term_id = index_value_equation(state, id, cst);
-            state.pairs.declaration_to_term.push((declaration_id, term_id));
-        }
+        cst::Declaration::ValueSignature(_) | cst::Declaration::ValueEquation(_) => unreachable!(),
         cst::Declaration::InfixDeclaration(cst) => {
             let id = stabilized.lookup_cst(cst).expect_id();
             index_infix(state, declaration_id, id, cst);
@@ -459,12 +485,12 @@ fn index_declaration(state: &mut State, stabilized: &StabilizedModule, cst: &cst
 fn index_value_signature(
     state: &mut State,
     id: ValueSignatureId,
-    cst: &cst::ValueSignature,
+    name: Option<&str>,
 ) -> TermItemId {
-    let name = name_from_token(state.source, cst.name_token());
-
-    let Some((active_id, active)) = state.open_term_group(&name) else {
-        let kind = IndexedTermItemKind::Value { signature: Some(id), equations: Vec::new() };
+    let Some((active_id, active)) = state.open_term_group(name) else {
+        let name = name.map(SmolStr::new);
+        let kind =
+            IndexedTermItemKind::Value { signature: Some(id), equations: Default::default() };
         return state.alloc_term(IndexedTermItem { name, kind, exported: false });
     };
 
@@ -485,15 +511,11 @@ fn index_value_signature(
     active_id
 }
 
-fn index_value_equation(
-    state: &mut State,
-    id: ValueEquationId,
-    cst: &cst::ValueEquation,
-) -> TermItemId {
-    let name = name_from_token(state.source, cst.name_token());
-
-    let Some((active_id, active)) = state.open_term_group(&name) else {
-        let kind = IndexedTermItemKind::Value { signature: None, equations: vec![id] };
+fn index_value_equation(state: &mut State, id: ValueEquationId, name: Option<&str>) -> TermItemId {
+    let Some((active_id, active)) = state.open_term_group(name) else {
+        let name = name.map(SmolStr::new);
+        let kind =
+            IndexedTermItemKind::Value { signature: None, equations: smallvec::smallvec![id] };
         return state.alloc_term(IndexedTermItem { name, kind, exported: false });
     };
 
@@ -753,9 +775,7 @@ fn index_import(state: &mut State, stabilized: &StabilizedModule, cst: &cst::Imp
                 let list = cst::ImportList::cast(child).unwrap();
                 import.kind =
                     if list.hiding().is_some() { ImportKind::Hidden } else { ImportKind::Explicit };
-                for item in list.children() {
-                    index_import_items(state, stabilized, &mut import, &item);
-                }
+                index_import_items(state, stabilized, &mut import, &list);
             }
             _ => {}
         }
@@ -768,36 +788,25 @@ fn index_import_items(
     state: &mut State,
     stabilized: &StabilizedModule,
     import: &mut IndexedImport,
-    cst: &cst::ImportItem,
+    list: &cst::ImportList,
 ) {
-    let id = stabilized.lookup_cst(cst).expect_id();
-    match cst {
-        cst::ImportItem::ImportValue(v) => {
-            let Some(token) = v.name_token() else { return };
-            let name = token.text(state.source);
-            index_term_import(state, import, name, id);
-        }
-        cst::ImportItem::ImportClass(c) => {
-            let Some(token) = c.name_token() else { return };
-            let name = token.text(state.source);
-            index_type_import(state, import, name, id, None);
-        }
-        cst::ImportItem::ImportType(t) => {
-            let Some(token) = t.name_token() else { return };
-            let name = token.text(state.source);
-            index_type_import(state, import, name, id, t.type_items());
-        }
-        cst::ImportItem::ImportOperator(o) => {
-            let Some(token) = o.name_token() else { return };
-            let name = token.text(state.source);
-            let name = operator_name(name);
-            index_term_import(state, import, name, id);
-        }
-        cst::ImportItem::ImportTypeOperator(o) => {
-            let Some(token) = o.name_token() else { return };
-            let name = token.text(state.source);
-            let name = operator_name(name);
-            index_type_import(state, import, name, id, None);
+    let root = list.syntax();
+    for (id, ptr, name) in
+        stabilized.headers::<cst::ImportItem>(root, state.source, header_name_kind)
+    {
+        let Some(name) = name else { continue };
+        match ptr.kind() {
+            SyntaxKind::ImportValue => index_term_import(state, import, name, id),
+            SyntaxKind::ImportClass => index_type_import(state, import, name, id, None),
+            SyntaxKind::ImportType => {
+                let items = cst::ImportType::cast(ptr.to_node(root)).unwrap().type_items();
+                index_type_import(state, import, name, id, items);
+            }
+            SyntaxKind::ImportOperator => index_term_import(state, import, operator_name(name), id),
+            SyntaxKind::ImportTypeOperator => {
+                index_type_import(state, import, operator_name(name), id, None)
+            }
+            _ => unreachable!(),
         }
     }
 }
@@ -921,43 +930,50 @@ impl TypeExportKind {
 }
 
 fn index_exports(state: &mut State, stabilized: &StabilizedModule, cst: &cst::ExportList) {
-    let mut terms = FxHashMap::default();
+    let mut terms = Vec::new();
     let mut types = FxHashMap::default();
 
-    for cst in cst.children() {
-        let id = stabilized.lookup_cst(&cst).expect_id();
-        match cst {
-            cst::ExportItem::ExportValue(cst) => {
-                let Some(name) = cst.name_token() else { continue };
-                let name = name.text(state.source);
-                index_export_term(state, &mut terms, name, id, TermExportKind::Value);
+    let root = cst.syntax();
+    for (id, ptr, name) in
+        stabilized.headers::<cst::ExportItem>(root, state.source, header_name_kind)
+    {
+        if ptr.kind() == SyntaxKind::ExportModule {
+            let module = cst::ExportModule::cast(ptr.to_node(root)).unwrap();
+            index_module_export(state, id, &module);
+            continue;
+        }
+        let Some(name) = name else { continue };
+        match ptr.kind() {
+            SyntaxKind::ExportValue => {
+                index_export_term(state, &mut terms, name, id, TermExportKind::Value)
             }
-            cst::ExportItem::ExportClass(cst) => {
-                let Some(name) = cst.name_token() else { continue };
-                let name = name.text(state.source);
-                index_export_type(state, &mut types, name, id, TypeExportKind::Class, None);
+            SyntaxKind::ExportClass => {
+                index_export_type(state, &mut types, name, id, TypeExportKind::Class, None)
             }
-            cst::ExportItem::ExportType(cst) => {
-                let Some(name) = cst.name_token() else { continue };
-                let name = name.text(state.source);
-                let items = cst.type_items();
+            SyntaxKind::ExportType => {
+                let items = cst::ExportType::cast(ptr.to_node(root)).unwrap().type_items();
                 index_export_type(state, &mut types, name, id, TypeExportKind::Type, items);
             }
-            cst::ExportItem::ExportOperator(cst) => {
-                let Some(name) = cst.name_token() else { continue };
-                let name = name.text(state.source);
-                let name = operator_name(name);
-                index_export_term(state, &mut terms, name, id, TermExportKind::Operator);
+            SyntaxKind::ExportOperator => {
+                index_export_term(
+                    state,
+                    &mut terms,
+                    operator_name(name),
+                    id,
+                    TermExportKind::Operator,
+                );
             }
-            cst::ExportItem::ExportTypeOperator(cst) => {
-                let Some(name) = cst.name_token() else { continue };
-                let name = name.text(state.source);
-                let name = operator_name(name);
-                index_export_type(state, &mut types, name, id, TypeExportKind::Operator, None);
+            SyntaxKind::ExportTypeOperator => {
+                index_export_type(
+                    state,
+                    &mut types,
+                    operator_name(name),
+                    id,
+                    TypeExportKind::Operator,
+                    None,
+                );
             }
-            cst::ExportItem::ExportModule(cst) => {
-                index_module_export(state, id, &cst);
-            }
+            _ => unreachable!(),
         }
     }
 
@@ -1004,38 +1020,47 @@ fn index_exports(state: &mut State, stabilized: &StabilizedModule, cst: &cst::Ex
         }
     }
 
-    for (_, item) in state.items.terms.iter_mut() {
-        let Some(name) = &item.name else { continue };
-        item.exported = item.exported || terms.contains_key(name);
+    if !state.errors.is_empty() && !terms.is_empty() {
+        for (_, item) in state.items.terms.iter_mut() {
+            let Some(name) = &item.name else { continue };
+            if let Some(id) = state.names.terms.lookup(name) {
+                item.exported |= terms[id.into_raw().into_u32() as usize].is_some();
+            }
+        }
     }
 }
 
 fn index_export_term(
     state: &mut State,
-    terms: &mut FxHashMap<SmolStr, ExportItemId>,
+    terms: &mut Vec<Option<ExportItemId>>,
     name: &str,
     id: ExportItemId,
     kind: TermExportKind,
 ) {
-    let name = SmolStr::from(name);
-    let item = state.names.terms.lookup(&name);
+    let item = state.names.terms.lookup(name);
     let item = item.filter(|&item_id| kind.matches(&state.items.terms[item_id].kind));
-    state.exports.terms.push(IndexedExport { id, name: SmolStr::clone(&name), item });
+    let spelling = item.and_then(|item| state.items.terms[item].name.clone());
+    state.exports.terms.push(IndexedExport {
+        id,
+        name: spelling.unwrap_or_else(|| SmolStr::new(name)),
+        item,
+    });
 
-    if item.is_none() {
-        let hint = imported_item_hint(&state.imports, |import| import.terms.get(&name).copied());
+    let Some(item) = item else {
+        let hint = imported_item_hint(&state.imports, |import| import.terms.get(name).copied());
         state.errors.push(IndexingError::InvalidExport { id, hint });
         return;
-    }
+    };
 
-    match terms.entry(name) {
-        Entry::Occupied(o) => {
-            let existing = *o.get();
-            state.errors.push(IndexingError::DuplicateExport { id, existing });
-        }
-        Entry::Vacant(v) => {
-            v.insert(id);
-        }
+    if terms.is_empty() {
+        terms.resize(state.items.terms.len(), None);
+    }
+    let entry = &mut terms[item.into_raw().into_u32() as usize];
+    if let Some(existing) = *entry {
+        state.errors.push(IndexingError::DuplicateExport { id, existing });
+    } else {
+        *entry = Some(id);
+        state.items.terms[item].exported = true;
     }
 }
 
