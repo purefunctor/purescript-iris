@@ -127,7 +127,7 @@ impl FetchInputs {
         directory: &Path,
         executable: &Path,
     ) -> Option<[u8; 32]> {
-        if directory != workspace.root {
+        if dunce::canonicalize(directory).ok()? != workspace.root {
             return None;
         }
         let mut digest = Sha256::new();
