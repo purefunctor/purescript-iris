@@ -1,5 +1,6 @@
 //! Implements the algorithm's core state structures.
 
+use std::hash::BuildHasher;
 use std::mem;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -7,7 +8,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 use la_arena::ArenaMap;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 
 use crate::context::CheckContext;
@@ -175,6 +176,22 @@ impl Bindings {
     }
 }
 
+pub(crate) struct KindTable([Option<(TypeId, TypeId)>; 128]);
+
+impl KindTable {
+    #[inline]
+    pub(crate) fn get(&self, id: TypeId) -> Option<TypeId> {
+        let slot = FxBuildHasher.hash_one(id) as usize % self.0.len();
+        self.0[slot].and_then(|(key, kind)| (key == id).then_some(kind))
+    }
+
+    #[inline]
+    pub(crate) fn insert(&mut self, id: TypeId, kind: TypeId) {
+        let slot = FxBuildHasher.hash_one(id) as usize % self.0.len();
+        self.0[slot] = Some((id, kind));
+    }
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -186,6 +203,8 @@ pub struct CheckState {
     pub(crate) zonked_types: FxHashMap<TypeId, TypeId>,
     pub(crate) zonked_variables: Vec<Option<TypeId>>,
     pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
+    pub(crate) recent_kinds: KindTable,
+    pub(crate) applied_kinds: KindTable,
     pub(crate) known_types: FxHashSet<TypeId>,
     pub(crate) referenced_files: FxHashMap<TypeId, SmallVec<[FileId; 4]>>,
     pub(crate) unary_dispatch: constraint::instances::UnaryDispatch,
@@ -222,6 +241,8 @@ impl CheckState {
             zonked_types: FxHashMap::default(),
             zonked_variables: Vec::new(),
             instantiated_synonyms: Default::default(),
+            recent_kinds: KindTable([None; 128]),
+            applied_kinds: KindTable([None; 128]),
             known_types: Default::default(),
             referenced_files: Default::default(),
             unary_dispatch: Default::default(),

@@ -177,6 +177,9 @@ where
             let t = toolkit::intern_type_reference(context, file_id, type_id)?;
             let k = toolkit::lookup_file_type(state, context, file_id, type_id)?;
 
+            if file_id != context.id && matches!(*context.lookup_type(t), Type::Constructor(..)) {
+                state.recent_kinds.insert(t, k);
+            }
             Ok((t, k))
         }
 
@@ -301,6 +304,7 @@ where
 
                     let t = context.intern_rigid(n, state.depth, k);
 
+                    state.recent_kinds.insert(t, k);
                     Ok((t, k))
                 } else {
                     let variable = state
@@ -593,16 +597,66 @@ pub fn elaborate_kind<Q>(
 where
     Q: ExternalQueries,
 {
+    Ok(known_kind(state, context, id)?.0)
+}
+
+#[inline(never)]
+fn known_kind<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<(TypeId, bool)> {
+    if let Some(kind) = state.recent_kinds.get(id) {
+        debug_assert_eq!(compute_kind(state, context, id)?, (kind, true));
+        return Ok((kind, true));
+    }
+    let (kind, stable) = compute_kind(state, context, id)?;
+    if stable {
+        state.recent_kinds.insert(id, kind);
+    }
+    Ok((kind, stable))
+}
+
+#[inline(never)]
+fn compute_kind<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    original: TypeId,
+) -> QueryResult<(TypeId, bool)> {
     let unknown = || context.unknown("invalid kind");
-    let id = normalise::expand(state, context, id)?;
+    let id = normalise::expand(state, context, original)?;
+    if id != original
+        && let Some(kind) = state.recent_kinds.get(id)
+    {
+        debug_assert_eq!(compute_kind(state, context, id)?, (kind, true));
+        return Ok((kind, false));
+    }
+    let mut stable = false;
 
     let kind = match *context.lookup_type(id) {
         Type::Application(function, _) => {
-            let function_kind = elaborate_kind(state, context, function)?;
-            let function_kind = normalise::expand(state, context, function_kind)?;
+            if let Some(result) = state.applied_kinds.get(function) {
+                #[cfg(debug_assertions)]
+                {
+                    let (kind, fixed) = compute_kind(state, context, function)?;
+                    debug_assert!(
+                        fixed
+                            && matches!(*context.lookup_type(kind), Type::Function(_, k) if k == result)
+                    );
+                }
+                return Ok((result, original == id));
+            }
+            let (original_kind, fixed) = known_kind(state, context, function)?;
+            let function_kind = normalise::expand(state, context, original_kind)?;
 
             match *context.lookup_type(function_kind) {
-                Type::Function(_, result_kind) => result_kind,
+                Type::Function(_, result_kind) => {
+                    stable = fixed && function_kind == original_kind;
+                    if stable {
+                        state.applied_kinds.insert(function, result_kind);
+                    }
+                    result_kind
+                }
 
                 Type::Unification(unification_id) => {
                     let depth = state.unifications.get(unification_id).depth;
@@ -624,12 +678,16 @@ where
         }
 
         Type::KindApplication(function, argument) => {
-            let function_kind = elaborate_kind(state, context, function)?;
-            let function_kind = normalise::expand(state, context, function_kind)?;
+            let (original_kind, fixed) = known_kind(state, context, function)?;
+            let function_kind = normalise::expand(state, context, original_kind)?;
 
             match *context.lookup_type(function_kind) {
                 Type::Forall(binder_id, inner_kind) => {
                     let binder = context.lookup_forall_binder(binder_id);
+                    stable = fixed
+                        && function_kind == original_kind
+                        && !context.lookup_type_flags(argument).may_zonk()
+                        && !context.lookup_type_flags(inner_kind).may_zonk();
                     let argument = normalise::normalise(state, context, argument);
                     SubstituteName::one(state, context, binder.name, argument, inner_kind)?
                 }
@@ -642,7 +700,11 @@ where
         Type::Forall(_, _) => context.prim.t,
         Type::Function(_, _) => context.prim.t,
 
-        Type::Constructor(file_id, type_id) | Type::Synonym(file_id, type_id) => {
+        Type::Constructor(file_id, type_id) => {
+            stable = file_id != context.id;
+            toolkit::lookup_file_type(state, context, file_id, type_id)?
+        }
+        Type::Synonym(file_id, type_id) => {
             toolkit::lookup_file_type(state, context, file_id, type_id)?
         }
 
@@ -652,16 +714,29 @@ where
 
         Type::Row(row_id) => {
             let row = context.lookup_row_type(row_id);
-            let mut field_kind = state.fresh_unification(context.queries, context.prim.t);
+            let variable = state.unifications.fresh(state.depth, context.prim.t);
+            let mut field_kind = None;
+            let variable_type = || context.queries.intern_type(Type::Unification(variable));
             for field in row.fields.iter() {
                 let kind = elaborate_kind(state, context, field.id)?;
-                if field_kind != kind {
-                    unification::unify(state, context, field_kind, kind)?;
-                    field_kind = normalise::normalise(state, context, field_kind);
+                if field_kind.is_none() && kind == context.prim.t {
+                    state.unifications.solve(variable, kind);
+                    field_kind = Some(kind);
+                    continue;
+                }
+                let expected = field_kind.get_or_insert_with(variable_type);
+                if *expected != kind {
+                    unification::unify(state, context, *expected, kind)?;
+                    *expected = normalise::normalise(state, context, *expected);
                 }
             }
 
-            let tail_kind = context.intern_application(context.prim.row, field_kind);
+            let field_kind = field_kind.unwrap_or_else(variable_type);
+            let tail_kind = if field_kind == context.prim.t {
+                context.prim.row_type
+            } else {
+                context.intern_application(context.prim.row, field_kind)
+            };
             if let Some(tail) = row.tail {
                 let kind = elaborate_kind(state, context, tail)?;
                 unification::unify(state, context, tail_kind, kind)?;
@@ -671,10 +746,13 @@ where
         }
 
         Type::Unification(unification_id) => state.unifications.get(unification_id).kind,
-        Type::Rigid(_, _, kind) => kind,
+        Type::Rigid(_, _, kind) => {
+            stable = true;
+            kind
+        }
         Type::Free(_) => unknown(),
         Type::Unknown(_) => unknown(),
     };
 
-    Ok(kind)
+    Ok((kind, stable && original == id))
 }
