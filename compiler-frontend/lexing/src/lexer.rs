@@ -115,6 +115,7 @@ impl<'s> Lexer<'s> {
     }
 
     pub(super) fn take_token(&mut self) -> bool {
+        self.take_ascii_tokens();
         self.take_annotation();
         self.qualifier = self.annotation;
         loop {
@@ -148,6 +149,93 @@ impl<'s> Lexer<'s> {
             self.take_within_line(1);
             self.qualifier = self.consumed() as u32;
         }
+    }
+
+    fn take_ascii_tokens(&mut self) {
+        let source = self.source;
+        let bytes = source.as_bytes();
+        let mut offset = self.consumed();
+        let mut line = self.current_position.line;
+        let mut origin = (offset as u32).wrapping_sub(self.current_position.column);
+        while let Some(&byte) = bytes.get(offset) {
+            let start = offset;
+            let kind = match byte {
+                b' ' | b'\t'..=b'\r' => {
+                    offset += 1;
+                    if byte == b'\n' {
+                        line += 1;
+                        origin = start as u32;
+                    }
+                    continue;
+                }
+                b'A'..=b'Z' | b'a'..=b'z' => {
+                    let mut end = start + 1;
+                    while bytes.get(end).is_some_and(|&b| is_ascii_name(b)) {
+                        end += 1;
+                    }
+                    if bytes
+                        .get(end)
+                        .is_some_and(|b| !b.is_ascii() || (*b == b'.' && byte.is_ascii_uppercase()))
+                    {
+                        break;
+                    }
+                    offset = end;
+                    if byte.is_ascii_uppercase() {
+                        SyntaxKind::UPPER
+                    } else {
+                        lower_kind(&source[start..end])
+                    }
+                }
+                b'(' if bytes
+                    .get(start + 1)
+                    .is_none_or(|b| b.is_ascii() && !is_ascii_operator(*b)) =>
+                {
+                    offset += 1;
+                    SyntaxKind::LEFT_PARENTHESIS
+                }
+                b'{' if bytes.get(start + 1) != Some(&b'-') => {
+                    offset += 1;
+                    SyntaxKind::LEFT_CURLY
+                }
+                b if is_ascii_operator(b) && b != b'?' => {
+                    if b == b'-' && bytes.get(start + 1) == Some(&b'-') {
+                        break;
+                    }
+                    let mut end = start + 1;
+                    while bytes.get(end).is_some_and(|&b| is_ascii_operator(b)) {
+                        end += 1;
+                    }
+                    if bytes.get(end).is_some_and(|b| !b.is_ascii()) {
+                        break;
+                    }
+                    offset = end;
+                    operator_kind(&source[start..end])
+                }
+                b')' | b']' | b'}' | b',' | b'[' | b'`' => {
+                    offset += 1;
+                    match byte {
+                        b')' => SyntaxKind::RIGHT_PARENTHESIS,
+                        b']' => SyntaxKind::RIGHT_SQUARE,
+                        b'}' => SyntaxKind::RIGHT_CURLY,
+                        b',' => SyntaxKind::COMMA,
+                        b'[' => SyntaxKind::LEFT_SQUARE,
+                        _ => SyntaxKind::TICK,
+                    }
+                }
+                _ => break,
+            };
+            let annotation = start as u32;
+            let position = Position { line, column: annotation.wrapping_sub(origin) };
+            let info = SyntaxKindInfo {
+                annotation,
+                qualifier: annotation,
+                token: offset as u32,
+                position,
+            };
+            self.lexed.push(kind, info, None);
+        }
+        self.chars = source[offset..].chars();
+        self.current_position = Position { line, column: (offset as u32).wrapping_sub(origin) };
     }
 }
 

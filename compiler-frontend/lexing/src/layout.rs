@@ -403,16 +403,22 @@ impl<'l> Insert<'l> {
         )
     }
 
+    #[inline(always)]
     fn insert_default(&mut self) {
         if let Some(&(position, delimiter)) = self.layout.stack.last()
             && (delimiter.is_indented()
                 || matches!(delimiter, Delimiter::TopDecl | Delimiter::TopDeclHead))
             && self.position.column <= position.column
         {
-            self.collapse_and_commit(Self::offside_p);
-            self.insert_sep();
+            self.insert_offside();
         }
         self.insert_token(self.token);
+    }
+
+    #[inline(never)]
+    fn insert_offside(&mut self) {
+        self.collapse_and_commit(Self::offside_p);
+        self.insert_sep();
     }
 
     fn insert_start(&mut self, delimiter: Delimiter) {

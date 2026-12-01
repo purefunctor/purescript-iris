@@ -10,6 +10,7 @@ properties=(
   TokensCoverSource
   AnnotationsAreTrivia
   PositionsMatchOffsets
+  TokenParity
 )
 
 scenarios=(
@@ -31,6 +32,10 @@ mutants=(
   "line_comment_takes_newline comments 4 PositionsMatchOffsets"
   "delimiter_skips_newline comments 3 PositionsMatchOffsets"
   "within_line_keeps_column names 2 PositionsMatchOffsets"
+  "ascii_origin_after_newline comments 2 PositionsMatchOffsets"
+  "ascii_takes_qualifier names 3 TokenParity"
+  "ascii_takes_comment comments 2 AnnotationsAreTrivia"
+  "ascii_takes_operator_parenthesis names 3 TokenParity"
 )
 
 write_config() {

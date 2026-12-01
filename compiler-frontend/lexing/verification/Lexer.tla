@@ -14,6 +14,10 @@ Mutants == {
     "parenthesis_position_after_qualifier",
     "line_comment_takes_newline",
     "delimiter_skips_newline",
+    "ascii_origin_after_newline",
+    "ascii_takes_qualifier",
+    "ascii_takes_comment",
+    "ascii_takes_operator_parenthesis",
     "within_line_keeps_column"
 }
 
@@ -364,6 +368,37 @@ TakeToken(lexer) ==
     LET annotated == TakeAnnotation(lexer) IN
     QualifierLoop([annotated EXCEPT !.qualifier = annotated.annotation])
 
+FastAscii(lexer) ==
+    LET first == First(lexer)
+        second == Second(lexer)
+        name == RunLength(lexer, lexer.index, AsciiName)
+        operator == RunLength(lexer, lexer.index, OperatorCharacter)
+        token(kind, size) == [kind |-> kind, size |-> size]
+    IN CASE first \in LowerStart \ {"_"} -> token("LOWER", name)
+         [] first \in UpperStart /\ (Char(lexer, lexer.index + name) # "." \/ Mutant = "ascii_takes_qualifier") -> token("UPPER", name)
+         [] first = "(" /\ (second \notin OperatorCharacter \/ Mutant = "ascii_takes_operator_parenthesis") -> token("LEFT_PARENTHESIS", 1)
+         [] first = "{" /\ second # "-" -> token("LEFT_CURLY", 1)
+         [] first \in OperatorCharacter \ {"?"} /\ (~(first = "-" /\ second = "-") \/ Mutant = "ascii_takes_comment") ->
+              token(OperatorKind(SubSeq(lexer.source, lexer.index, lexer.index + operator - 1)), operator)
+         [] first = ")" -> token("RIGHT_PARENTHESIS", 1)
+         [] first = "}" -> token("RIGHT_CURLY", 1)
+         [] first = "," -> token("COMMA", 1)
+         [] OTHER -> token("None", 0)
+
+RECURSIVE TakeAsciiTokens(_, _, _)
+TakeAsciiTokens(lexer, line, origin) ==
+    LET start == Consumed(lexer)
+        first == First(lexer)
+        position == [line |-> line, column |-> start - origin]
+        advance(length) == [lexer EXCEPT !.index = @ + length]
+    IN IF first \in Whitespace THEN
+           IF first = "\n" THEN TakeAsciiTokens(advance(1), line + 1, IF Mutant = "ascii_origin_after_newline" THEN start + 1 ELSE start)
+           ELSE TakeAsciiTokens(advance(1), line, origin)
+       ELSE LET t == FastAscii(lexer) IN
+           IF t.size = 0 THEN [lexer EXCEPT !.position = position]
+           ELSE LET info == [annotation |-> start, qualifier |-> start, token |-> start + t.size, position |-> position]
+                IN TakeAsciiTokens(PushInfo(advance(t.size), t.kind, info, "None"), line, origin)
+
 New(input) ==
     LET start == [line |-> 1, column |-> 1]
         lexer ==
@@ -379,9 +414,10 @@ New(input) ==
 
 RECURSIVE LexLoop(_)
 LexLoop(lexer) ==
-    LET next == TakeToken(lexer) IN
-    IF next.fault # "None" \/ (IsEof(next) /\ Len(next.tokens) = Len(lexer.tokens)) THEN next
-    ELSE IF Consumed(next) = Consumed(lexer) THEN Fail(next, "lex loops forever")
+    LET fast == TakeAsciiTokens(lexer, lexer.position.line, Consumed(lexer) - lexer.position.column)
+        next == TakeToken(fast) IN
+    IF next.fault # "None" \/ (IsEof(next) /\ Len(next.tokens) = Len(fast.tokens)) THEN next
+    ELSE IF Consumed(next) = Consumed(fast) THEN Fail(next, "lex loops forever")
     ELSE LexLoop(next)
 
 Finish(lexer) ==
@@ -391,6 +427,15 @@ Finish(lexer) ==
     ELSE Push(lexer, "END_OF_FILE", "None")
 
 Lex(input) == Finish(LexLoop(New(input)))
+
+RECURSIVE ReferenceLoop(_)
+ReferenceLoop(lexer) ==
+    LET next == TakeToken(lexer) IN
+    IF next.fault # "None" \/ (IsEof(next) /\ Len(next.tokens) = Len(lexer.tokens)) THEN next
+    ELSE IF Consumed(next) = Consumed(lexer) THEN Fail(next, "lex loops forever")
+    ELSE ReferenceLoop(next)
+
+TokenParity == lexed.tokens = Finish(ReferenceLoop(New(source))).tokens
 
 Init ==
     /\ source = <<>>

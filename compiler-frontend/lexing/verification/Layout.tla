@@ -207,8 +207,10 @@ InsertSep(machine, step) ==
             THEN PushStack(separated, Position(step), "CaseBinders")
             ELSE separated
 
+InsertOffside(machine, step) == InsertSep(CollapseAndCommit(machine, "offside_p", step), step)
+
 InsertDefault(machine, step) ==
-    LET regular == InsertSep(CollapseAndCommit(machine, "offside_p", step), step)
+    LET regular == InsertOffside(machine, step)
         offside == TopIs(machine, PositionRead) /\
             (IF Mutant = "default_skips_equal_column" THEN step.column < Column(Top(machine))
              ELSE step.column <= Column(Top(machine)))
