@@ -35,6 +35,7 @@ pub fn inline_simple_bindings(
         },
     }
 
+    let mut recursion = Recursion { globals: recursive_globals, lazy_locals: FxHashSet::default() };
     let mut visited = FxHashSet::default();
     let mut pending = Vec::new();
     for expression in roots {
@@ -48,6 +49,15 @@ pub fn inline_simple_bindings(
                         continue;
                     }
                     let kind = &storage[expression].kind;
+                    if let ExpressionKind::Let { recursive: true, bindings, .. } = kind
+                        && !bindings
+                            .iter()
+                            .all(|binding| is_abstraction(storage, binding.expression))
+                    {
+                        let parameters = bindings.iter().map(|binding| binding.parameter.id);
+                        recursion.lazy_locals.extend(parameters);
+                    }
+
                     if let ExpressionKind::Let { recursive: false, bindings, body } = kind {
                         // Inlining uses the entry-time bindings even if descendants mutate storage.
                         let bindings = Arc::clone(bindings);
@@ -69,20 +79,22 @@ pub fn inline_simple_bindings(
                     pending[children_start..].reverse();
                 }
                 Pending::Fold { expression, effect_position } => {
-                    if !fold_negation(storage, expression) && is_implicit_redex(storage, expression)
+                    if !fold_negation(storage, expression)
+                        && !fold_projection(storage, expression, &recursion)
+                        && is_implicit_redex(storage, expression)
                     {
                         reduce_implicit_application(
                             storage,
                             expression,
                             effect_position,
-                            recursive_globals,
+                            &recursion,
                         );
                     }
                 }
                 Pending::Inline { expression, bindings, body, effect_position } => {
                     if !fold_negation(storage, expression) {
                         let scope = LetScope { bindings: &bindings, body, effect_position };
-                        inline_bindings(storage, expression, scope, recursive_globals);
+                        inline_bindings(storage, expression, scope, &recursion);
                     }
                 }
             }
@@ -133,6 +145,11 @@ impl ExpressionReachability {
     }
 }
 
+struct Recursion<'a> {
+    globals: &'a FxHashSet<GlobalId>,
+    lazy_locals: FxHashSet<LocalId>,
+}
+
 #[derive(Clone, Copy)]
 struct LetScope<'a> {
     bindings: &'a [Binding],
@@ -144,15 +161,28 @@ fn inline_bindings(
     storage: &mut Storage,
     expression: ExpressionId,
     scope: LetScope<'_>,
-    recursive_globals: &FxHashSet<GlobalId>,
+    recursion: &Recursion<'_>,
 ) {
     let LetScope { bindings, body, effect_position } = scope;
     let mut bindings = bindings.to_vec();
     while let Some(position) = bindings.iter().position(|binding| {
         let scope = LetScope { bindings: &bindings, body, effect_position };
-        should_inline_binding(storage, scope, binding, recursive_globals)
+        should_inline_binding(storage, scope, binding, recursion)
     }) {
         let binding = bindings.remove(position);
+
+        let mut projections = Vec::new();
+        if matches!(storage[binding.expression].kind, ExpressionKind::Record { .. }) {
+            for remaining in &bindings {
+                local_projections(
+                    storage,
+                    remaining.expression,
+                    binding.parameter.id,
+                    &mut projections,
+                );
+            }
+            local_projections(storage, body, binding.parameter.id, &mut projections);
+        }
 
         let mut applications = Vec::new();
         if matches!(
@@ -175,9 +205,13 @@ fn inline_bindings(
         }
         substitute_local(storage, body, &binding);
 
+        for expression in projections {
+            fold_projection(storage, expression, recursion);
+        }
+
         for expression in applications.into_iter().rev() {
             let effect_position = EffectPosition::Constructed;
-            reduce_implicit_application(storage, expression, effect_position, recursive_globals);
+            reduce_implicit_application(storage, expression, effect_position, recursion);
         }
     }
 
@@ -194,7 +228,7 @@ fn reduce_implicit_application(
     storage: &mut Storage,
     expression: ExpressionId,
     effect_position: EffectPosition,
-    recursive_globals: &FxHashSet<GlobalId>,
+    recursion: &Recursion<'_>,
 ) {
     let mut reductions = Vec::new();
     let mut application = expression;
@@ -235,7 +269,7 @@ fn reduce_implicit_application(
                     "invariant violated: implicit abstraction has a non-variable parameter"
                 )
             };
-            if is_trivial_expression(storage, expression, recursive_globals)
+            if is_trivial_expression(storage, expression, recursion)
                 && local_uses(storage, body, parameter.id) == 0
             {
                 return None;
@@ -269,7 +303,7 @@ fn reduce_implicit_application(
 
     for (expression, bindings, body) in reductions.into_iter().rev() {
         let scope = LetScope { bindings: &bindings, body, effect_position };
-        inline_bindings(storage, expression, scope, recursive_globals);
+        inline_bindings(storage, expression, scope, recursion);
     }
 }
 
@@ -306,6 +340,57 @@ fn local_applications(
 
         for_each_expression_child(&storage[expression].kind, |child| pending.push(child));
     }
+}
+
+fn local_projections(
+    storage: &Storage,
+    expression: ExpressionId,
+    parameter: LocalId,
+    projections: &mut Vec<ExpressionId>,
+) {
+    let mut pending = vec![expression];
+    while let Some(expression) = pending.pop() {
+        let kind = &storage[expression].kind;
+        if let ExpressionKind::Project { record, .. } = kind
+            && let ExpressionKind::Local { parameter: local } = &storage[*record].kind
+            && local.id == parameter
+        {
+            projections.push(expression);
+            continue;
+        }
+
+        for_each_expression_child(kind, |child| pending.push(child));
+    }
+}
+
+fn fold_projection(
+    storage: &mut Storage,
+    expression: ExpressionId,
+    recursion: &Recursion<'_>,
+) -> bool {
+    let ExpressionKind::Project { record, field } = &storage[expression].kind else {
+        return false;
+    };
+    let ExpressionKind::Record { fields } = &storage[*record].kind else {
+        return false;
+    };
+
+    let projected =
+        fields.iter().rposition(|record_field| record_field.field.identity == field.identity);
+    let Some(projected) = projected else {
+        return false;
+    };
+
+    let mut discarded = fields.iter().enumerate().filter(|&(index, _)| index != projected);
+    let discarded_are_simple = discarded
+        .all(|(_, record_field)| is_simple_expression(storage, record_field.expression, recursion));
+    if !discarded_are_simple {
+        return false;
+    }
+
+    let projected = fields[projected].expression;
+    storage.replace_expression(expression, projected);
+    true
 }
 
 fn fold_negation(storage: &mut Storage, expression: ExpressionId) -> bool {
@@ -369,17 +454,17 @@ fn should_inline_binding(
     storage: &Storage,
     scope: LetScope<'_>,
     binding: &Binding,
-    recursive_globals: &FxHashSet<GlobalId>,
+    recursion: &Recursion<'_>,
 ) -> bool {
     let parameter = binding.parameter.id;
     let uses = binding_uses(storage, scope.bindings, scope.body, parameter);
     if uses == 0 {
         return false;
     }
-    if is_trivial_expression(storage, binding.expression, recursive_globals) {
+    if is_trivial_expression(storage, binding.expression, recursion) {
         return true;
     }
-    if uses > 1 || !is_simple_expression(storage, binding.expression, recursive_globals) {
+    if uses > 1 || !is_simple_expression(storage, binding.expression, recursion) {
         return false;
     }
     is_abstraction(storage, binding.expression) || !binding_is_captured(storage, scope, parameter)
@@ -599,15 +684,15 @@ fn substitute_local(storage: &mut Storage, expression: ExpressionId, binding: &B
 fn is_trivial_expression(
     storage: &Storage,
     expression: ExpressionId,
-    recursive_globals: &FxHashSet<GlobalId>,
+    recursion: &Recursion<'_>,
 ) -> bool {
     match &storage[expression].kind {
         ExpressionKind::Literal { .. }
         | ExpressionKind::Constructor { .. }
-        | ExpressionKind::Local { .. }
         | ExpressionKind::SynthesizedEvidence { .. }
         | ExpressionKind::TrivialEvidence => true,
-        ExpressionKind::Global { global } => !recursive_globals.contains(&global.id),
+        ExpressionKind::Local { parameter } => !recursion.lazy_locals.contains(&parameter.id),
+        ExpressionKind::Global { global } => !recursion.globals.contains(&global.id),
         _ => false,
     }
 }
@@ -615,20 +700,24 @@ fn is_trivial_expression(
 fn is_simple_expression(
     storage: &Storage,
     expression: ExpressionId,
-    recursive_globals: &FxHashSet<GlobalId>,
+    recursion: &Recursion<'_>,
 ) -> bool {
     let mut pending = vec![expression];
     while let Some(expression) = pending.pop() {
         match &storage[expression].kind {
             ExpressionKind::Literal { .. }
             | ExpressionKind::Constructor { .. }
-            | ExpressionKind::Local { .. }
             | ExpressionKind::Abstraction { .. }
             | ExpressionKind::UncurriedAbstraction { .. }
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => {}
+            ExpressionKind::Local { parameter } => {
+                if recursion.lazy_locals.contains(&parameter.id) {
+                    return false;
+                }
+            }
             ExpressionKind::Global { global } => {
-                if recursive_globals.contains(&global.id) {
+                if recursion.globals.contains(&global.id) {
                     return false;
                 }
             }
@@ -948,15 +1037,20 @@ mod tests {
             },
             origin: None,
         });
-        let recursive_globals = FxHashSet::from_iter([global]);
-        assert!(is_simple_expression(&storage, body, &FxHashSet::default()));
-        assert!(!is_simple_expression(&storage, body, &recursive_globals));
+        let globals = FxHashSet::default();
+        let recursion = Recursion { globals: &globals, lazy_locals: FxHashSet::default() };
+        assert!(is_simple_expression(&storage, body, &recursion));
+
+        let globals = FxHashSet::from_iter([global]);
+        let recursion = Recursion { globals: &globals, lazy_locals: FxHashSet::default() };
+        assert!(!is_simple_expression(&storage, body, &recursion));
+
         for kind in [
             ExpressionKind::Abstraction { parameters: [].into(), body, implicit: false },
             ExpressionKind::UncurriedAbstraction { parameters: [].into(), body },
         ] {
             let abstraction = storage.allocate_expression(Expression { kind, origin: None });
-            assert!(is_simple_expression(&storage, abstraction, &recursive_globals));
+            assert!(is_simple_expression(&storage, abstraction, &recursion));
         }
     }
 

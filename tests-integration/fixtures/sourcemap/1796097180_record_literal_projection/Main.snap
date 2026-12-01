@@ -1,37 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
- 1 | export function simple(x) {
-   | ^ 6:1 simple x = { negated: -x, value: x }.value
-   |        ^ (simple) 6:1 simple x = { negated: -x, value: x }.value
-   |                           ^ 6:1 simple x = { negated: -x, value: x }.value
- 2 |   return {
-   |   ^ 6:12 { negated: -x, value: x }.value
- 3 |     negated: -x | 0,
-   |     ^ 6:12 { negated: -x, value: x }.value
-   |              ^ 6:23 -x, value: x }.value
-   |               ^ 6:24 x, value: x }.value
-   |                   ^ 6:23 -x, value: x }.value
- 4 |     value: x
-   |     ^ 6:12 { negated: -x, value: x }.value
-   |            ^ 6:34 x }.value
- 5 |   }.value;
-   |   ^ 6:12 { negated: -x, value: x }.value
- 6 | }
-   | ^ 6:1 simple x = { negated: -x, value: x }.value
- 7 | export function throughLet(x) {
-   | ^ 9:1 throughLet x =
-   |        ^ (throughLet) 9:1 throughLet x =
-   |                               ^ 9:1 throughLet x =
- 8 |   return {
-   |   ^ 13:5 record.value
- 9 |     value: x,
-   |     ^ 13:5 record.value
-   |            ^ 11:23 x, label: "unused" }
-10 |     label: "unused"
-   |     ^ 13:5 record.value
-   |            ^ 11:33 "unused" }
-11 |   }.value;
-   |   ^ 13:5 record.value
-12 | }
-   | ^ 9:1 throughLet x =
+1 | export function simple(x) {
+  | ^ 6:1 simple x = { negated: -x, value: x }.value
+  |        ^ (simple) 6:1 simple x = { negated: -x, value: x }.value
+  |                           ^ 6:1 simple x = { negated: -x, value: x }.value
+2 |   return x;
+  |   ^ 6:34 x }.value
+3 | }
+  | ^ 6:1 simple x = { negated: -x, value: x }.value
+4 | export function throughLet(x) {
+  | ^ 9:1 throughLet x =
+  |        ^ (throughLet) 9:1 throughLet x =
+  |                               ^ 9:1 throughLet x =
+5 |   return x;
+  |   ^ 11:23 x, label: "unused" }
+6 | }
+  | ^ 9:1 throughLet x =

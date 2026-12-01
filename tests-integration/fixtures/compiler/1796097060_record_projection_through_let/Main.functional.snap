@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export inlined = \x%1 -> { value: x%1, label: "unused" }.value
+@export inlined = \x%1 -> x%1
 
 @export shared = \x%3 ->
   let

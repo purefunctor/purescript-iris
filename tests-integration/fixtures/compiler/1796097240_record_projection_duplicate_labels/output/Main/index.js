@@ -5,7 +5,4 @@ export function earlierCrash($unit) {
     label: 2 | 0
   }.label;
 }
-export const lastWins = {
-  label: 1 | 0,
-  label: 2 | 0
-}.label;
+export const lastWins = 2 | 0;

@@ -1,8 +1,5 @@
 export function inlined(x) {
-  return {
-    value: x,
-    label: "unused"
-  }.value;
+  return x;
 }
 export function shared(x) {
   const record = {
