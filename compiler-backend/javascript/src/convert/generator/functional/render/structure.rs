@@ -1,5 +1,7 @@
 //! Module-level references and lazy binding requirements.
 
+use std::cell::OnceCell;
+
 use functional::initializers::cyclic_initializers;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
@@ -66,7 +68,30 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
     if all_initializers_are_instances { cyclic_initializers } else { FxHashSet::default() }
 }
 
-pub(super) fn reachable_expressions(module: &Module) -> FxHashSet<ExpressionId> {
+pub(super) struct ReachableExpressions<'m> {
+    module: &'m Module,
+    reachable: OnceCell<FxHashSet<ExpressionId>>,
+}
+
+impl<'m> ReachableExpressions<'m> {
+    pub(super) fn new(module: &'m Module) -> ReachableExpressions<'m> {
+        ReachableExpressions { module, reachable: OnceCell::new() }
+    }
+
+    pub(super) fn any(&self, mut predicate: impl FnMut(&ExpressionKind) -> bool) -> bool {
+        let candidates = self.module.storage.expressions();
+        let candidates = candidates.filter(|(_, expression)| predicate(&expression.kind));
+        let mut candidates = candidates.map(|(expression, _)| expression).peekable();
+        if candidates.peek().is_none() {
+            return false;
+        }
+
+        let reachable = self.reachable.get_or_init(|| reachable_expressions(self.module));
+        candidates.any(|expression| reachable.contains(&expression))
+    }
+}
+
+fn reachable_expressions(module: &Module) -> FxHashSet<ExpressionId> {
     let roots = module.declarations.iter().filter_map(|declaration| match declaration.kind {
         DeclarationKind::Value(expression) => Some(expression),
         DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
@@ -86,11 +111,11 @@ pub(super) fn reachable_expressions(module: &Module) -> FxHashSet<ExpressionId> 
 
 pub(super) fn has_local_lazy_initializers(
     module: &Module,
-    reachable: &FxHashSet<ExpressionId>,
+    reachable: &ReachableExpressions<'_>,
 ) -> bool {
-    reachable.iter().any(|&expression| {
+    reachable.any(|kind| {
         matches!(
-            &module.storage[expression].kind,
+            kind,
             ExpressionKind::Let { recursive: true, bindings, .. }
                 if !bindings
                     .iter()
@@ -99,10 +124,10 @@ pub(super) fn has_local_lazy_initializers(
     })
 }
 
-pub(super) fn has_runtime_operators(module: &Module, reachable: &FxHashSet<ExpressionId>) -> bool {
-    reachable.iter().any(|&expression| {
+pub(super) fn has_runtime_operators(reachable: &ReachableExpressions<'_>) -> bool {
+    reachable.any(|kind| {
         matches!(
-            module.storage[expression].kind,
+            kind,
             ExpressionKind::Binary {
                 operator: BinaryOperator::IntegerDivide | BinaryOperator::IntegerModulo,
                 ..
