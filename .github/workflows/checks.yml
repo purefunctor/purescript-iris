@@ -81,7 +81,7 @@ jobs:
           save-if: "false"
 
       - name: Install tools
-        uses: taiki-e/install-action@v2.88.0
+        uses: taiki-e/install-action@v2.90.11
         with:
           tool: cargo-nextest,just
 
@@ -533,7 +533,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install tools
-        uses: taiki-e/install-action@v2.88.0
+        uses: taiki-e/install-action@v2.90.11
         with:
           tool: just@1.59.0,cargo-bundle-licenses@5.0.0
 
