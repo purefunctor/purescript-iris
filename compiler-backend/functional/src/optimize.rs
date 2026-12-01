@@ -79,10 +79,14 @@ pub fn inline_simple_bindings(
                     pending[children_start..].reverse();
                 }
                 Pending::Fold { expression, effect_position } => {
-                    if !fold_negation(storage, expression)
-                        && !fold_projection(storage, expression, &recursion)
-                        && is_implicit_redex(storage, expression)
-                    {
+                    let folded = match storage[expression].kind {
+                        ExpressionKind::Unary { .. } => fold_negation(storage, expression),
+                        ExpressionKind::Project { .. } => {
+                            fold_projection(storage, expression, &recursion)
+                        }
+                        _ => false,
+                    };
+                    if !folded && is_implicit_redex(storage, expression) {
                         reduce_implicit_application(
                             storage,
                             expression,
