@@ -362,36 +362,93 @@ fn finish_build(
     compiled.ok_or(CompileError::Diagnostics { reported: diagnostics })
 }
 
+pub(crate) struct RebuildPlan {
+    graph: super::schedule::TaskGraph,
+    sources: Vec<FileId>,
+}
+
+impl RebuildPlan {
+    pub(crate) fn new(compilation: &ProjectCompilation) -> Result<RebuildPlan, QueryError> {
+        let sources = compilation.source_ids().collect_vec();
+        let inputs = sources.par_iter().map_init(
+            || compilation.snapshot(),
+            |engine, &id| {
+                let indexed = engine.indexed(id)?;
+                let imports = indexed
+                    .imports
+                    .values()
+                    .filter_map(|import| engine.module_file(import.name.as_deref()?));
+                Ok::<_, QueryError>((engine.content(id)?.len() as u64, imports.collect_vec()))
+            },
+        );
+        let inputs = inputs.collect::<Result<Vec<_>, _>>()?;
+        let mut graph = super::schedule::TaskGraph::default();
+        let tasks = sources.iter().zip(&inputs).map(|(&id, (cost, _))| (id, graph.add_task(*cost)));
+        let tasks = tasks.collect::<HashMap<_, _>>();
+        for (id, (_, imports)) in sources.iter().zip(inputs) {
+            for dependency in imports.iter().filter_map(|import| tasks.get(import)) {
+                graph.add_dependency(tasks[id], *dependency);
+            }
+        }
+        Ok(RebuildPlan { graph, sources })
+    }
+}
+
 pub(crate) fn rebuild(
     compilation: &ProjectCompilation,
     published: &PublishedOutput,
-    root: &Path,
-    color: bool,
-    diagnostics: bool,
+    diagnostics: &mut Vec<iris_diagnostics::DiagnosticCollection>,
 ) -> Result<Compiled, CompileError> {
     let sources = compilation.source_ids().collect_vec();
-    let results = sources.par_iter().map_init(
-        || compilation.snapshot(),
-        |engine, &id| {
-            let javascript = engine.javascript(id)?;
-            let module = javascript.as_ref().ok().cloned();
-            let collection = iris_diagnostics::collect_file_diagnostics(engine, id, javascript)?;
-            Ok::<_, QueryError>((collection, module))
-        },
-    );
-    let results = results.collect::<Result<Vec<_>, _>>()?;
-    let (diagnostic_collections, modules): (Vec<_>, Vec<_>) = results.into_iter().unzip();
-    let has_errors = diagnostic_collections
+    let rebuild_file = |engine: &building::QueryEngine, id| {
+        let javascript = engine.javascript(id)?;
+        let module = javascript.as_ref().ok().cloned();
+        let collection = iris_diagnostics::collect_file_diagnostics(engine, id, javascript)?;
+        let collection = (!collection.diagnostics().is_empty()).then_some(collection);
+        if collection.is_none() && module.as_ref().is_some_and(|m| published.is_unchanged(m)) {
+            return Ok(None);
+        }
+        Ok::<_, QueryError>(Some((id, collection, module)))
+    };
+    let results = if let Some(plan) = &published.plan
+        && plan.sources == sources
+        && published.changed_javascript(compilation)?
+    {
+        let results = parking_lot::Mutex::new(Vec::new());
+        let buffered = &results;
+        let sources = sources.as_slice();
+        super::schedule::execute_prioritized(&plan.graph, &|| {
+            let engine = compilation.snapshot();
+            move |task| {
+                let id = sources[task.index()];
+                if let Some(result) = rebuild_file(&engine, id)? {
+                    buffered.lock().push(result);
+                }
+                Ok::<_, QueryError>(())
+            }
+        })?;
+        let mut results = results.into_inner();
+        results.sort_unstable_by_key(|(id, _, _)| *id);
+        results
+    } else {
+        let results = sources
+            .par_iter()
+            .map_init(|| compilation.snapshot(), |engine, &id| rebuild_file(engine, id));
+        results.filter_map(Result::transpose).collect::<Result<Vec<_>, _>>()?
+    };
+    let mut modules = Vec::with_capacity(results.len());
+    for (_, collection, module) in results {
+        diagnostics.extend(collection);
+        modules.push(module);
+    }
+    let has_errors = diagnostics
         .iter()
         .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
         .any(|diagnostic| diagnostic.severity == Severity::Error);
-    if diagnostics {
-        report_diagnostics(compilation, diagnostic_collections, root, color);
-    }
     if has_errors {
         return Ok(Compiled::Diagnostics);
     }
-    if let Some(changed) = published.select(compilation, modules)? {
+    if let Some(changed) = published.select(compilation, sources.len(), modules)? {
         #[cfg(debug_assertions)]
         published.check_selection(
             compilation,
@@ -406,9 +463,7 @@ pub(crate) fn rebuild(
 pub(crate) fn finish_initial(
     compilation: &ProjectCompilation,
     report: &mut InitialBuildReport,
-    root: &Path,
-    color: bool,
-    diagnostics: bool,
+    diagnostics: &mut Vec<iris_diagnostics::DiagnosticCollection>,
 ) -> Result<Compiled, CompileError> {
     if report.no_inputs {
         return Ok(Compiled::NoInputs);
@@ -416,10 +471,7 @@ pub(crate) fn finish_initial(
     if let Some(error) = report.failure.take() {
         return Err(error);
     }
-    if diagnostics {
-        let diagnostics = std::mem::take(&mut report.diagnostics);
-        report_diagnostics(compilation, diagnostics, root, color);
-    }
+    *diagnostics = std::mem::take(&mut report.diagnostics);
     if report.has_errors {
         return Ok(Compiled::Diagnostics);
     }
@@ -499,7 +551,7 @@ where
     Ok((diagnostics, has_errors))
 }
 
-fn report_diagnostics(
+pub(crate) fn report_diagnostics(
     compilation: &ProjectCompilation,
     diagnostics: Vec<iris_diagnostics::DiagnosticCollection>,
     root: &Path,

@@ -75,6 +75,11 @@ pub enum RebuildOutcome {
     NoInputs,
 }
 
+pub struct RebuildDraft {
+    compiled: Result<Compiled, CompileError>,
+    diagnostics: Vec<iris_diagnostics::DiagnosticCollection>,
+}
+
 #[derive(Debug, Error)]
 enum SessionFailure {
     #[error(transparent)]
@@ -197,7 +202,8 @@ impl BuildSession {
     }
 
     pub fn rebuild(&mut self) -> Result<RebuildOutcome, SessionError> {
-        self.rebuild_inputs().map_err(SessionError)
+        let draft = self.prepare_rebuild();
+        self.commit_rebuild(draft)
     }
 
     fn synchronize(&mut self, paths: &[PathBuf]) -> Result<SessionChange, SessionFailure> {
@@ -277,28 +283,35 @@ impl BuildSession {
         }
     }
 
-    fn rebuild_inputs(&mut self) -> Result<RebuildOutcome, SessionFailure> {
-        let compiled = if let Some(report) = &mut self.initial_report {
-            let compiled = compile::finish_initial(
-                &self.compilation,
-                report,
-                &self.root,
-                self.color,
-                self.diagnostics,
-            )?;
-            self.initial_report = None;
-            compiled
+    pub fn prepare_rebuild(&mut self) -> RebuildDraft {
+        let mut diagnostics = Vec::new();
+        let compiled = if let Some(mut report) = self.initial_report.take() {
+            compile::finish_initial(&self.compilation, &mut report, &mut diagnostics)
         } else if self.compilation.source_ids().next().is_none() {
-            Compiled::NoInputs
+            Ok(Compiled::NoInputs)
         } else {
-            compile::rebuild(
+            compile::rebuild(&self.compilation, &self.published, &mut diagnostics)
+        };
+        RebuildDraft { compiled, diagnostics }
+    }
+
+    pub fn commit_rebuild(&mut self, draft: RebuildDraft) -> Result<RebuildOutcome, SessionError> {
+        if self.diagnostics {
+            compile::report_diagnostics(
                 &self.compilation,
-                &self.published,
+                draft.diagnostics,
                 &self.root,
                 self.color,
-                self.diagnostics,
-            )?
-        };
+            );
+        }
+        self.publish_rebuild(draft.compiled).map_err(SessionError)
+    }
+
+    fn publish_rebuild(
+        &mut self,
+        compiled: Result<Compiled, CompileError>,
+    ) -> Result<RebuildOutcome, SessionFailure> {
+        let compiled = compiled?;
         match compiled {
             Compiled::Changed(modules) => {
                 self.published.update(&self.output, &self.compilation, modules)?;

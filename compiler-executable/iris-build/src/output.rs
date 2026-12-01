@@ -62,6 +62,7 @@ pub(crate) struct PublishedOutput {
     modules: HashMap<SmolStr, PublishedModule>,
     builtins: Vec<FileId>,
     changed_inputs: HashSet<FileId>,
+    pub(crate) plan: Option<super::compile::RebuildPlan>,
     sources: usize,
     runtime: bool,
     complete: bool,
@@ -136,6 +137,34 @@ fn remove_file(path: PathBuf) -> Result<(), OutputError> {
 }
 
 impl PublishedOutput {
+    pub(crate) fn changed_javascript(
+        &self,
+        compilation: &ProjectCompilation,
+    ) -> Result<bool, building::QueryError> {
+        if self.complete {
+            for &id in &self.changed_inputs {
+                if compilation.source_metadata(id).is_some()
+                    && let Ok(module) = compilation.query_engine().javascript(id)?
+                    && !self
+                        .modules
+                        .get(module.name())
+                        .is_some_and(|old| Arc::ptr_eq(&old.generated.javascript, &module))
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    pub(crate) fn is_unchanged(&self, module: &Arc<javascript::Module>) -> bool {
+        !self.changed_inputs.contains(&module.file_id())
+            && self
+                .modules
+                .get(module.name())
+                .is_some_and(|previous| Arc::ptr_eq(&previous.generated.javascript, module))
+    }
+
     pub(crate) fn observe(&mut self, change: Option<&building::LifecycleChange>) {
         if let Some(change) = change {
             self.changed_inputs.extend(change.changed_sources());
@@ -147,9 +176,10 @@ impl PublishedOutput {
     pub(crate) fn select(
         &self,
         compilation: &ProjectCompilation,
+        source_count: usize,
         mut modules: Vec<Option<Arc<javascript::Module>>>,
     ) -> Result<Option<Vec<PublishedModule>>, building::QueryError> {
-        if !self.complete || self.sources != modules.len() {
+        if !self.complete || self.sources != source_count {
             return Ok(None);
         }
         let engine = compilation.snapshot();
@@ -255,6 +285,9 @@ impl PublishedOutput {
             .map(|m| m.generated.javascript.file_id())
             .collect();
         self.sources = compilation.source_ids().count();
+        if rayon::current_num_threads() > 1 {
+            self.plan = super::compile::RebuildPlan::new(compilation).ok();
+        }
         self.changed_inputs.clear();
         self.complete = true;
         Ok(())
