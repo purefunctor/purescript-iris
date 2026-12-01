@@ -1,5 +1,4 @@
 import * as Data_Show from "../Data.Show/index.js";
-import * as $runtime from "../runtime.js";
 export function simple(x) {
   return x;
 }

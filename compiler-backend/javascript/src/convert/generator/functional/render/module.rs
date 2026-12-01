@@ -29,7 +29,7 @@ use super::declaration::{
 use super::references::collect_expression_globals;
 use super::structure::{
     collect_module_references, cyclic_instance_initializers, has_local_lazy_initializers,
-    has_runtime_operators,
+    has_runtime_operators, reachable_expressions,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -56,9 +56,10 @@ impl<'m> Generator<'m> {
         }
 
         let external_references = collect_module_references(module);
-        let mut expressions = module.storage.expressions();
-        let has_stylex =
-            expressions.any(|(_, expression)| matches!(expression.kind, ExpressionKind::StyleX(_)));
+        let reachable = reachable_expressions(module);
+        let has_stylex = reachable.iter().any(|&expression| {
+            matches!(module.storage[expression].kind, ExpressionKind::StyleX(_))
+        });
         let stylex_references =
             if has_stylex { collect_stylex_references(module) } else { Vec::new() };
         let stylex_reference_ids =
@@ -100,8 +101,8 @@ impl<'m> Generator<'m> {
         });
         let lazy_globals = cyclic_instance_initializers(module);
         let requires_runtime = !lazy_globals.is_empty()
-            || has_local_lazy_initializers(module)
-            || has_runtime_operators(module);
+            || has_local_lazy_initializers(module, &reachable)
+            || has_runtime_operators(module, &reachable);
         let runtime_namespace = requires_runtime.then(|| allocator.allocate("$runtime"));
         let lazy_global_names = lazy_globals.into_iter().map(|id| {
             let global_name = &global_names[&id];
