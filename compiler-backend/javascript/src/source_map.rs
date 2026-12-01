@@ -215,6 +215,10 @@ pub fn source_map(
     stabilized: &StabilizedModule,
     source: &str,
 ) -> SourceMap {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("popcnt") {
+        return unsafe { block_source_map(module, root, stabilized, source) };
+    }
     thread_local! {
         static LINES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
     }
@@ -249,6 +253,86 @@ pub fn source_map(
     })
 }
 
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,popcnt")]
+unsafe fn block_source_map(
+    module: &Module,
+    root: &SyntaxNode,
+    stabilized: &StabilizedModule,
+    source: &str,
+) -> SourceMap {
+    use std::arch::x86_64::*;
+
+    struct Block {
+        newlines: u64,
+        excess: u64,
+        start: Position,
+    }
+    impl Block {
+        #[inline(always)]
+        fn position(&self, prefix: u64, length: u32) -> Position {
+            let newlines = self.newlines & prefix;
+            let excess = self.excess & prefix;
+            if newlines == 0 {
+                return Position {
+                    line: self.start.line,
+                    column: self.start.column + (length - excess.count_ones()),
+                };
+            }
+            let tail = newlines.leading_zeros();
+            let column = length + tail - 64 - (excess & !(u64::MAX >> tail)).count_ones();
+            Position { line: self.start.line + newlines.count_ones(), column }
+        }
+    }
+    thread_local! {
+        static BLOCKS: RefCell<Vec<Block>> = const { RefCell::new(Vec::new()) };
+    }
+    BLOCKS.with_borrow_mut(|blocks| {
+        blocks.clear();
+        let mut start = Position { line: 0, column: 0 };
+        let (chunks, tail) = source.as_bytes().as_chunks::<64>();
+        blocks.reserve(chunks.len() + 1);
+        let mut carry = 0;
+        let mut masks = |bytes: __m256i| {
+            let newlines =
+                _mm256_movemask_epi8(_mm256_cmpeq_epi8(bytes, _mm256_set1_epi8(10))) as u32;
+            let continuation =
+                _mm256_movemask_epi8(_mm256_cmpgt_epi8(_mm256_set1_epi8(-64), bytes)) as u32;
+            let four = _mm256_movemask_epi8(_mm256_cmpeq_epi8(
+                _mm256_and_si256(bytes, _mm256_set1_epi8(-8)),
+                _mm256_set1_epi8(-16),
+            )) as u32;
+            let excess = continuation & !((four << 1) | carry);
+            carry = four >> 31;
+            (u64::from(newlines), u64::from(excess))
+        };
+        let mut block = |chunk: &[u8; 64], start| {
+            let first = masks(unsafe { _mm256_loadu_si256(chunk.as_ptr().cast()) });
+            let second = masks(unsafe { _mm256_loadu_si256(chunk[32..].as_ptr().cast()) });
+            Block {
+                newlines: first.0 | (second.0 << 32),
+                excess: first.1 | (second.1 << 32),
+                start,
+            }
+        };
+        for chunk in chunks {
+            let record = block(chunk, start);
+            start = record.position(u64::MAX, 64);
+            blocks.push(record);
+        }
+        let mut bytes = [0; 64];
+        bytes[..tail.len()].copy_from_slice(tail);
+        blocks.push(block(&bytes, start));
+        resolve_mappings(module, root, stabilized, |offset| {
+            let offset = u32::from(offset);
+            let block = &blocks[(offset / 64) as usize];
+            let length = offset % 64;
+            let position = block.position((1u64 << length) - 1, length);
+            Some(ResolvedPosition::new(position.line, position.column))
+        })
+    })
+}
+
 fn resolve_mappings(
     module: &Module,
     root: &SyntaxNode,
@@ -256,7 +340,8 @@ fn resolve_mappings(
     mut position: impl FnMut(TextSize) -> Option<ResolvedPosition>,
 ) -> SourceMap {
     let index_mappings = module.files().index_mappings();
-    let mut cached_positions = [None; 64];
+    let mut origins = [None; 64];
+    let mut cached_positions = [ResolvedPosition::UNMAPPED; 64];
     let positions = index_mappings.mappings.iter().map(|mapping| {
         mapping.origin.map_or(ResolvedPosition::UNMAPPED, |origin| {
             let mut resolve = || {
@@ -266,14 +351,14 @@ fn resolve_mappings(
                     .unwrap_or(ResolvedPosition::UNMAPPED)
             };
             let index = FxBuildHasher.hash_one(origin) as usize % cached_positions.len();
-            if let Some((cached, position)) = cached_positions[index]
-                && cached == origin
-            {
+            if origins[index] == Some(origin) {
+                let position = cached_positions[index];
                 debug_assert_eq!(position, resolve());
                 return position;
             }
             let position = resolve();
-            cached_positions[index] = Some((origin, position));
+            origins[index] = Some(origin);
+            cached_positions[index] = position;
             position
         })
     });
