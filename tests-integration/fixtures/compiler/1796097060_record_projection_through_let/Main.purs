@@ -22,3 +22,10 @@ captured x =
     record = { value: x, label: "unused" }
   in
     \_ -> record.value
+
+nested :: Int -> Int
+nested x =
+  let
+    record = { inner: { value: x, other: 1 }, flag: true }
+  in
+    record.inner.value

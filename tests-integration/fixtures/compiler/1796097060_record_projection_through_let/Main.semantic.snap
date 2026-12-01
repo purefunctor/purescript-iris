@@ -24,3 +24,11 @@ captured = \x ->
     record = { value: x, label: "unused" }
   in
     \_ -> record.value
+
+nested :: Prim.Int -> Prim.Int
+nested = \x ->
+  let
+    record :: { flag :: Prim.Boolean, inner :: { other :: Prim.Int, value :: Prim.Int } }
+    record = { inner: { value: x, other: 1 }, flag: true }
+  in
+    record.inner.value

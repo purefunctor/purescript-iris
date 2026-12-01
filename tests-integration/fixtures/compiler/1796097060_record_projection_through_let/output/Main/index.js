@@ -15,3 +15,9 @@ export function captured(x) {
   };
   return ($unit) => record.value;
 }
+export function nested(x) {
+  return {
+    value: x,
+    other: 1 | 0
+  }.value;
+}

@@ -5,5 +5,6 @@ Terms
 inlined :: Prim.Int -> Prim.Int
 shared :: Prim.Int -> Prim.Int
 captured :: Prim.Int -> Data.Unit.Unit -> Prim.Int
+nested :: Prim.Int -> Prim.Int
 
 Types

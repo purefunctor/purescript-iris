@@ -12,3 +12,5 @@ source: tests-integration/src/fixtures.rs
   let
     record%5 = { value: x%6, label: "unused" }
   in \$unit%4@(_) -> record%5.value
+
+@export nested = \x%8 -> { value: x%8, other: 1 }.value
