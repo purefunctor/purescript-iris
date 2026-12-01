@@ -10,3 +10,6 @@ nested x = { outer: { inner: x, other: 1 }, flag: true }.outer.inner
 
 projectedCall :: Int -> String
 projectedCall x = { rendered: show x, raw: x }.rendered
+
+discardedOperators :: Int -> Int -> Int
+discardedOperators x y = { quotient: x / y, remainder: x `mod` y, value: x }.value

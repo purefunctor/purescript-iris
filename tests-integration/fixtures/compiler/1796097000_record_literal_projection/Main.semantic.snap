@@ -11,3 +11,7 @@ nested = \x -> { outer: { inner: x, other: 1 }, flag: true }.outer.inner
 
 projectedCall :: Prim.Int -> Prim.String
 projectedCall = \x -> { rendered: show {showInt} x, raw: x }.rendered
+
+discardedOperators :: Prim.Int -> Prim.Int -> Prim.Int
+discardedOperators = \x -> \y ->
+  { quotient: div {euclideanRingInt} x y, remainder: mod {euclideanRingInt} x y, value: x }.value
