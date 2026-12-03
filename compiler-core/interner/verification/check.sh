@@ -78,6 +78,16 @@ write_config() {
   echo "$config"
 }
 
+tree_config() {
+  local mutant="$1" config="$scratch_directory/tree.cfg"
+  shift
+  {
+    printf 'CONSTANT Mutant = "%s"\nSPECIFICATION Spec\n' "$mutant"
+    printf 'INVARIANT %s\n' "$@"
+  } > "$config"
+  echo "$config"
+}
+
 check_baseline() {
   for scope in "${scopes[@]}"; do
     read -r name threads operations values <<< "$scope"
@@ -85,6 +95,12 @@ check_baseline() {
     config="$(write_config "baseline-$name" none "$threads" "$operations" "$values" "${properties[@]}")"
     expect_pass "baseline-$name" "$config"
   done
+  local model=TreeInterner.tla
+  expect_pass tree "$(tree_config none Canonical ReturnsOwnValue ClaimsHaveOwners)"
+  model=TypePages.tla
+  expect_pass pages "$(tree_config none PublishedPrefix IdsAddressBothColumns ReadsHavePublication)"
+  model=ChunkArena.tla
+  expect_pass arena "$(tree_config none UniqueClaims ClaimsInBounds ReadersSeeWrites CountsExcludeHoles)"
 }
 
 check_mutants() {
@@ -96,6 +112,25 @@ check_mutants() {
     expect_violation "mutant-$mutant-$expected" "$config" \
       "^Error: Invariant $expected is violated"
   done
+  local model=TreeInterner.tla
+  expect_violation tree-recheck "$(tree_config skip_recheck Canonical)" '^Error: Invariant Canonical is violated'
+  expect_violation tree-equality "$(tree_config trust_link ReturnsOwnValue)" '^Error: Invariant ReturnsOwnValue is violated'
+  expect_violation tree-abandon "$(tree_config leak_claim ClaimsHaveOwners)" '^Error: Invariant ClaimsHaveOwners is violated'
+  model=TypePages.tla
+  for mutant in reuse_page wrong_column wrong_slot omit_marker expose_capacity relaxed_publish relaxed_read skip_slot_check; do
+    local expected
+    case "$mutant" in
+      expose_capacity) expected=PublishedPrefix ;;
+      relaxed_publish|relaxed_read|skip_slot_check) expected=ReadsHavePublication ;;
+      *) expected=IdsAddressBothColumns ;;
+    esac
+    expect_violation "pages-$mutant" "$(tree_config "$mutant" "$expected")" "^Error: Invariant $expected is violated"
+  done
+  model=ChunkArena.tla
+  expect_violation arena-reserve "$(tree_config stale_reserve UniqueClaims)" '^Error: Invariant UniqueClaims is violated'
+  expect_violation arena-write "$(tree_config early_publish ReadersSeeWrites)" '^Error: Invariant ReadersSeeWrites is violated'
+  expect_violation arena-release "$(tree_config relaxed_publish ReadersSeeWrites)" '^Error: Invariant ReadersSeeWrites is violated'
+  expect_violation arena-count "$(tree_config count_chunk CountsExcludeHoles)" '^Error: Invariant CountsExcludeHoles is violated'
 }
 
 check_matrix() {

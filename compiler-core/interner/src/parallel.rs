@@ -1,6 +1,6 @@
 //! Concurrent interner backed by [`boxcar`] and sharded open-addressing tables.
 //!
-//! Values live in a [`boxcar::Vec`] arena, which appends without moving
+//! Values live in a [`boxcar::Buckets`] arena, which appends without moving
 //! earlier values, so an [`Id`] is an index into the arena that stays valid
 //! for as long as the interner lives. The tables only deduplicate: they find
 //! the [`Id`] of a value that is already in the arena.
@@ -41,12 +41,15 @@ use std::hash::{BuildHasher, Hash};
 use std::marker::PhantomData;
 use std::num::NonZeroU32;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use parking_lot::Mutex;
 use rustc_hash::FxBuildHasher;
 
-use crate::{Id, id_from_index};
+use crate::Id;
+use crate::arena::Arena;
+
+mod pages;
 
 const SHARDS: usize = 1024;
 
@@ -61,9 +64,9 @@ const VACANT: u64 = 0;
 pub struct Interner<T, M = ()>
 where
     T: Send + Sync + 'static,
-    M: Copy + Send + Sync + 'static,
+    M: Send + Sync + 'static,
 {
-    arena: boxcar::Vec<(T, M)>,
+    arena: Arena<(T, M)>,
     shards: Box<[Shard]>,
     phantom: PhantomData<fn() -> T>,
 }
@@ -115,6 +118,7 @@ fn home(table: &[AtomicU64], tag: u32) -> usize {
     tag as usize & (table.len() - 1)
 }
 
+#[inline(always)]
 fn probe(
     table: &[AtomicU64],
     tag: u32,
@@ -180,7 +184,7 @@ impl Shard {
 impl<T, M> Default for Interner<T, M>
 where
     T: Send + Sync + 'static,
-    M: Copy + Send + Sync + 'static,
+    M: Send + Sync + 'static,
 {
     fn default() -> Interner<T, M> {
         Interner::with_capacity(0)
@@ -190,15 +194,23 @@ where
 impl<T, M> Interner<T, M>
 where
     T: Send + Sync + 'static,
-    M: Copy + Send + Sync + 'static,
+    M: Send + Sync + 'static,
 {
     pub fn with_capacity(capacity: usize) -> Interner<T, M> {
         let shard_capacity = capacity.div_ceil(SHARDS);
         Interner {
-            arena: boxcar::Vec::new(),
+            arena: Arena::new(),
             shards: (0..SHARDS).map(|_| Shard::with_capacity(shard_capacity)).collect(),
             phantom: PhantomData,
         }
+    }
+
+    #[inline]
+    fn entry(&self, id: Id<T>) -> &(T, M) {
+        let index = (id.id.get() - 1) as usize;
+        self.arena
+            .get(index)
+            .unwrap_or_else(|| unreachable!("invariant violated: {} is not a valid index", id.id))
     }
 }
 
@@ -215,37 +227,16 @@ where
 impl<T, M> Interner<T, M>
 where
     T: Send + Sync + Eq + Hash + 'static,
-    M: Copy + Send + Sync + 'static,
+    M: Send + Sync + 'static,
 {
     pub fn intern_with_metadata(&self, value: T, make_metadata: impl FnOnce(&T) -> M) -> Id<T> {
-        let Location { shard, tag } = Location::of(&value);
-        let shard = &self.shards[shard];
-
-        let matches = |id| self.arena_value(id) == &value;
-        let (observed, table) = shard.table();
-        let vacant = match probe(table, tag, home(table, tag), matches) {
-            Probe::Found(id) => return Id::new(id),
-            Probe::Vacant(index) => index,
-        };
-
-        let metadata = make_metadata(&value);
-
-        let mut occupied = shard.occupied.0.lock();
-        let (generation, table) = shard.table();
-        let start = if generation == observed { vacant } else { home(table, tag) };
-        let index = match probe(table, tag, start, matches) {
-            Probe::Found(id) => return Id::new(id),
-            Probe::Vacant(index) => index,
-        };
-
-        let id = id_from_index(self.arena.push((value, metadata)));
-        table[index].store(encode_slot(tag, id), Ordering::Release);
-        *occupied += 1;
-        if *occupied * 2 > table.len() {
-            shard.grow(generation, table);
-        }
-
-        Id::new(id)
+        intern_in_shards(
+            &self.shards,
+            value,
+            make_metadata,
+            |id| self.arena_value(id),
+            |value, metadata| self.arena.push((value, metadata)),
+        )
     }
 
     pub fn get(&self, value: &T) -> Option<Id<T>> {
@@ -269,55 +260,203 @@ where
     }
 
     fn arena_value(&self, id: NonZeroU32) -> &T {
-        let index = id.get() - 1;
-        let index = index as usize;
-        if let Some((value, _)) = self.arena.get(index) {
-            value
-        } else {
-            unreachable!("invariant violated: {id} is not a valid index");
-        }
+        &self.entry(Id::new(id)).0
     }
 
-    pub fn metadata(&self, Id { id, .. }: Id<T>) -> M {
-        let index = id.get() - 1;
-        let index = index as usize;
-        if let Some((_, metadata)) = self.arena.get(index) {
-            *metadata
-        } else {
-            unreachable!("invariant violated: {} is not a valid index", id)
-        }
+    pub fn metadata(&self, id: Id<T>) -> M
+    where
+        M: Copy,
+    {
+        self.entry(id).1
     }
 
     pub fn count(&self) -> usize {
         self.arena.count()
     }
 
-    pub fn metadata_values(&self) -> impl Iterator<Item = M> + '_ {
-        self.arena.iter().map(|(_, (_, metadata))| *metadata)
+    pub fn metadata_values(&self) -> impl Iterator<Item = M> + '_
+    where
+        M: Copy,
+    {
+        self.arena.iter().map(|(_, metadata)| *metadata)
     }
 }
 
 impl<T, M> std::ops::Index<Id<T>> for Interner<T, M>
 where
     T: Send + Sync + 'static,
-    M: Copy + Send + Sync + 'static,
+    M: Send + Sync + 'static,
 {
     type Output = T;
 
-    fn index(&self, Id { id, .. }: Id<T>) -> &T {
-        let index = id.get() - 1;
-        let index = index as usize;
-        if let Some((value, _)) = self.arena.get(index) {
-            value
-        } else {
-            unreachable!("invariant violated: {} is not a valid index", id)
+    fn index(&self, id: Id<T>) -> &T {
+        &self.entry(id).0
+    }
+}
+
+pub trait TreeNode: Sized {
+    fn index_child(&self) -> Option<Id<Self>>;
+}
+
+struct LinkClaim<'a>(&'a AtomicU32);
+
+impl Drop for LinkClaim<'_> {
+    fn drop(&mut self) {
+        self.0.store(0, Ordering::Release);
+    }
+}
+
+pub struct TreeInterner<T: Send + Sync + 'static> {
+    pages: pages::Pages<(T, AtomicU32)>,
+    shards: Box<[Shard]>,
+}
+
+impl<T: Send + Sync + 'static> TreeInterner<T> {
+    #[inline]
+    fn entry(&self, id: NonZeroU32) -> &(T, AtomicU32) {
+        self.pages.get(id)
+    }
+
+    fn push(&self, value: T, flags: u16) -> NonZeroU32 {
+        self.pages.push((value, AtomicU32::new(0)), flags)
+    }
+}
+
+impl<T> TreeInterner<T>
+where
+    T: TreeNode + Eq + Hash + Send + Sync + 'static,
+{
+    pub fn with_capacity(capacity: usize) -> TreeInterner<T> {
+        let capacity = capacity.div_ceil(SHARDS);
+        TreeInterner {
+            pages: pages::Pages::new(),
+            shards: (0..SHARDS).map(|_| Shard::with_capacity(capacity)).collect(),
         }
     }
+
+    pub fn intern_with_metadata(&self, value: T, make_metadata: impl Fn(&T) -> u16) -> Id<T> {
+        if let Some(child) = value.index_child() {
+            let mut entry = self.entry(child.id);
+            for _ in 0..2 {
+                let mut word = entry.1.load(Ordering::Acquire);
+                while word <= 1 {
+                    if word == 0 {
+                        let flags = make_metadata(&value);
+                        match entry.1.compare_exchange(0, 1, Ordering::Acquire, Ordering::Acquire) {
+                            Ok(_) => {
+                                let claim = LinkClaim(&entry.1);
+                                let id = self.push(value, flags);
+                                entry.1.store(id.get(), Ordering::Release);
+                                std::mem::forget(claim);
+                                return Id::new(id);
+                            }
+                            Err(observed) => word = observed,
+                        }
+                    } else {
+                        std::thread::yield_now();
+                        word = entry.1.load(Ordering::Acquire);
+                    }
+                }
+                let cursor = NonZeroU32::new(word).unwrap();
+                entry = self.entry(cursor);
+                if entry.0 == value {
+                    return Id::new(cursor);
+                }
+            }
+        }
+        intern_in_shards(
+            &self.shards,
+            value,
+            make_metadata,
+            |id| &self.entry(id).0,
+            |value, flags| self.push(value, flags),
+        )
+    }
+
+    #[inline]
+    pub fn metadata(&self, id: Id<T>) -> u16 {
+        self.pages.flags(id.id)
+    }
+
+    pub fn metadata_values(&self) -> impl Iterator<Item = u16> + '_ {
+        self.pages.metadata_values()
+    }
+}
+
+impl<T: Send + Sync + 'static> std::ops::Index<Id<T>> for TreeInterner<T> {
+    type Output = T;
+    fn index(&self, id: Id<T>) -> &T {
+        &self.entry(id.id).0
+    }
+}
+
+fn intern_in_shards<'a, T: Hash + Eq + 'a, M>(
+    shards: &[Shard],
+    value: T,
+    make_metadata: impl FnOnce(&T) -> M,
+    read: impl Fn(NonZeroU32) -> &'a T,
+    push: impl FnOnce(T, M) -> NonZeroU32,
+) -> Id<T> {
+    let Location { shard, tag } = Location::of(&value);
+    let shard = &shards[shard];
+    let matches = |id| read(id) == &value;
+    let (observed, table) = shard.table();
+    let vacant = match probe(table, tag, home(table, tag), matches) {
+        Probe::Found(id) => return Id::new(id),
+        Probe::Vacant(index) => index,
+    };
+    let metadata = make_metadata(&value);
+    let mut occupied = shard.occupied.0.lock();
+    let (generation, table, start) = if observed == shard.generation.load(Ordering::Acquire) {
+        (observed, table, vacant)
+    } else {
+        let (generation, table) = shard.table();
+        (generation, table, home(table, tag))
+    };
+    let index = match probe(table, tag, start, matches) {
+        Probe::Found(id) => return Id::new(id),
+        Probe::Vacant(index) => index,
+    };
+
+    let id = push(value, metadata);
+    table[index].store(encode_slot(tag, id), Ordering::Release);
+    *occupied += 1;
+    if *occupied * 2 > table.len() {
+        shard.grow(generation, table);
+    }
+    Id::new(id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Interner, Location, MINIMUM_SLOTS};
+
+    #[test]
+    fn tree_pages_release_each_interned_value() {
+        use std::sync::Arc;
+
+        use super::{Id, TreeInterner, TreeNode};
+
+        #[derive(Clone, Eq, Hash, PartialEq)]
+        struct Node(usize, Arc<()>);
+
+        impl TreeNode for Node {
+            fn index_child(&self) -> Option<Id<Node>> {
+                None
+            }
+        }
+
+        let payload = Arc::new(());
+        let interner = TreeInterner::with_capacity(0);
+        for index in 0..100 {
+            let id = interner.intern_with_metadata(Node(index, payload.clone()), |_| index as u16);
+            assert_eq!(interner[id].0, index);
+            assert_eq!(interner.metadata(id), index as u16);
+        }
+        assert_eq!(Arc::strong_count(&payload), 101);
+        drop(interner);
+        assert_eq!(Arc::strong_count(&payload), 1);
+    }
 
     #[test]
     fn test_basic() {
@@ -343,6 +482,34 @@ mod tests {
 
         assert_eq!(a, b);
         assert_eq!(interner.metadata(a), 7);
+    }
+
+    #[test]
+    fn partially_filled_chunks_only_expose_and_drop_interned_values() {
+        use std::sync::{Arc, Barrier};
+
+        let owner = Arc::new(());
+        let interner = Interner::default();
+        let barrier = Barrier::new(3);
+        std::thread::scope(|scope| {
+            for range in [0..1, 1..74, 74..600] {
+                let (owner, interner, barrier) = (&owner, &interner, &barrier);
+                scope.spawn(move || {
+                    barrier.wait();
+                    for number in range {
+                        let id =
+                            interner.intern_with_metadata((Arc::clone(owner), number), |v| v.1);
+                        assert_eq!(interner[id].1, number);
+                    }
+                });
+            }
+        });
+        let mut values: Vec<_> = interner.metadata_values().collect();
+        values.sort_unstable();
+        assert!(values.into_iter().eq(0..600));
+        assert_eq!(interner.count(), 600);
+        drop(interner);
+        assert_eq!(Arc::strong_count(&owner), 1);
     }
 
     #[test]
