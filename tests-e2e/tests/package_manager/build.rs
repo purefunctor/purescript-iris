@@ -154,6 +154,64 @@ value = unit
 }
 
 #[test]
+fn skips_fetch_only_for_an_unchanged_registry_installation() {
+    let workspace = TestWorkspace::empty();
+    workspace.write("spago.yaml", "workspace:\n  packageSet:\n    registry: 64.10.0\n");
+    workspace.write("app/spago.yaml", "package:\n  name: app\n  dependencies: [prelude]\n");
+    workspace.write("app/src/App.purs", "module App where\n");
+    let build = || workspace.command(&["build", "--quiet"]);
+    assert_success(&build());
+    assert_success(&build());
+
+    let check_fetch = |expected: bool| {
+        let calls = workspace.spago_calls().lines().count();
+        assert_success(&build());
+        assert_eq!(workspace.spago_calls().lines().count() - calls, usize::from(expected));
+    };
+    workspace.write("app/src/App.purs", "module App where\nimport Prelude\nvalue = unit\n");
+    check_fetch(false);
+    let receipt = workspace.path().join(".spago/iris-fetch-v1");
+    fs::write(&receipt, [0; 32]).unwrap();
+    check_fetch(true);
+    fs::remove_file(&receipt).unwrap();
+    check_fetch(true);
+    check_fetch(false);
+    for path in ["spago.yaml", "app/spago.yaml", "spago.lock"] {
+        workspace.write(path, &format!("{}\n", workspace.read(path)));
+        check_fetch(true);
+        check_fetch(false);
+    }
+
+    let prelude = workspace.module_metadata("Prelude").unwrap();
+    let source = Path::new(prelude["source"].as_str().unwrap());
+    let foreign = source.with_file_name("Control").join("Apply.js");
+    let original = fs::read(&foreign).unwrap();
+    let modified = fs::metadata(&foreign).unwrap().modified().unwrap();
+    let mut edited = original.clone();
+    *edited.last_mut().unwrap() = b' ';
+    assert_ne!(original, edited);
+    fs::write(&foreign, edited).unwrap();
+    File::options().write(true).open(&foreign).unwrap().set_modified(modified).unwrap();
+    check_fetch(true);
+    check_fetch(true);
+    fs::write(&foreign, original).unwrap();
+    check_fetch(false);
+
+    fs::remove_file(source).unwrap();
+    let calls = workspace.spago_calls().lines().count();
+    let output = build();
+    assert_eq!(output.status.success(), source.is_file());
+    assert_eq!(workspace.spago_calls().lines().count(), calls + 1);
+
+    fs::remove_dir_all(workspace.path().join(".spago/p")).unwrap();
+    check_fetch(true);
+    assert!(source.is_file());
+    check_fetch(false);
+    fs::remove_file(workspace.path().join("spago.lock")).unwrap();
+    check_fetch(true);
+}
+
+#[test]
 fn excludes_gitignored_packages_from_selection() {
     let workspace = TestWorkspace::empty();
     workspace.write(

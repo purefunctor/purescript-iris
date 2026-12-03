@@ -16,6 +16,8 @@ use super::ownership::SourceOwner;
 use super::packages::DiscoveredPackage;
 use super::workspace::{Workspace, WorkspaceError};
 
+mod fetch;
+
 const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
 
 pub struct BuildConfig {
@@ -283,9 +285,11 @@ fn execution_build_config(project: ProjectConfig, color: bool, version: String) 
 
 fn prepare_project_inner(config: ProjectConfig) -> Result<PreparedProject, ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
-    let output = project_output(&workspace.root, config.output.as_deref())?;
-    prepare_workspace(&workspace, &current_directory, config.quiet, output)
+    fetch::prepare(&current_directory, config.quiet, || {
+        let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
+        let output = project_output(&workspace.root, config.output.as_deref())?;
+        Ok((workspace, output))
+    })
 }
 
 fn resolve_output_inner(output: Option<&Path>) -> Result<PathBuf, ProjectFailure> {
@@ -303,15 +307,7 @@ fn prepare_workspace(
     quiet: bool,
     output: PathBuf,
 ) -> Result<PreparedProject, ProjectFailure> {
-    let spago = iris_spago::SpagoCommand::with_workspace_root(current_directory, &workspace.root)?;
-    spago.fetch(workspace.selected.as_deref(), !quiet)?;
-    let discovered = super::packages::discover_packages(workspace)?;
-    Ok(PreparedProject {
-        root: PathBuf::clone(&workspace.root),
-        output,
-        source_globs: discovered.source_globs,
-        packages: discovered.packages,
-    })
+    fetch::prepare(current_directory, quiet, || Ok((workspace, output)))
 }
 
 fn project_output(root: &Path, configured: Option<&Path>) -> Result<PathBuf, ProjectFailure> {

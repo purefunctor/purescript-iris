@@ -8,12 +8,14 @@ description = "PureScript package build planning and execution for Iris."
 repository = "https://github.com/purefunctor/purescript-iris"
 
 [dependencies]
+base64 = { version = "0.23", default-features = false, features = ["std"] }
 building = { version = "0.1.0", path = "../../compiler-core/building" }
 iris-progress = { version = "0.1.0", path = "../iris-progress" }
 iris-spago = { version = "0.1.0", path = "../iris-spago" }
 iris-diagnostics = { version = "0.1.0", path = "../../compiler-services/iris-diagnostics" }
 dunce = "1.0.5"
 files = { version = "0.1.0", path = "../../compiler-core/files" }
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 globset = "0.4.20"
 ignore = "0.4.33"
 itertools = "0.15.0"
@@ -26,7 +28,9 @@ prim-constants = { version = "0.1.0", path = "../../compiler-core/prim-constants
 rayon = "1.12.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
+sha2 = "0.11"
 smol_str = "0.3.6"
+tar = "0.4.46"
 tempfile = "3.27.0"
 thiserror = "2.0.20"
 # Match the Unicode 13 tables used by Spago 1.0.4.
