@@ -31,6 +31,10 @@ debug = "line-tables-only"
 [profile.dev.package.insta]
 opt-level = 3
 
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
 [profile.dist]
 inherits = "release"
 lto = "fat"
