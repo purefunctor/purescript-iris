@@ -5,6 +5,7 @@ pub mod compilation;
 pub mod compile;
 pub mod packages;
 
+mod fetch;
 mod modules;
 mod output;
 mod ownership;
