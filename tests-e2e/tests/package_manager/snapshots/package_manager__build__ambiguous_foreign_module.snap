@@ -1,0 +1,19 @@
+---
+source: tests-e2e/tests/package_manager/build.rs
+expression: workspace.report(&output)
+---
+status: 1
+--- stdout
+--- stderr
+Error! · [AmbiguousFFIModule] · src/Main.purs:3:1
+  •
+  │
+  • Found both JavaScript and JSX FFI modules for this module
+  │
+  │   foreign import value :: Int
+  │   ╰──────────────────────────
+  │
+  • Hint: Remove one of the foreign files.
+  •
+
+compilation failed

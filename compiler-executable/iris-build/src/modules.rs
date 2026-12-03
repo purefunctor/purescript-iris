@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
@@ -38,8 +39,11 @@ impl ModuleTask {
         }
     }
 
-    fn execute(self, engine: &QueryEngine) -> Result<(), CompileError> {
-        let engine = engine.snapshot();
+    fn execute(
+        self,
+        engine: &QueryEngine,
+        generated: &(dyn Fn(&QueryEngine, Arc<javascript::Module>) + Sync),
+    ) -> Result<(), CompileError> {
         match self {
             ModuleTask::CheckedCore => {
                 engine.checked_core()?;
@@ -59,7 +63,9 @@ impl ModuleTask {
             }
             ModuleTask::Generate(file_id) => {
                 engine.foreign_validation(file_id)?;
-                let _ = engine.javascript(file_id)?;
+                if let Ok(module) = engine.javascript(file_id)? {
+                    generated(engine, module);
+                }
             }
         }
         Ok(())
@@ -73,7 +79,6 @@ struct SurveyedModule {
 }
 
 fn survey_module(engine: &QueryEngine, file_id: FileId) -> Result<SurveyedModule, CompileError> {
-    let engine = engine.snapshot();
     let content = engine.content(file_id)?;
     let indexed = engine.indexed(file_id)?;
     let imports = indexed
@@ -89,7 +94,9 @@ fn survey_modules(
     engine: &QueryEngine,
     file_ids: &[FileId],
 ) -> Result<Vec<SurveyedModule>, CompileError> {
-    let surveyed = file_ids.par_iter().map(|&file_id| survey_module(engine, file_id));
+    let surveyed = file_ids
+        .par_iter()
+        .map_init(|| engine.snapshot(), |snapshot, &file_id| survey_module(snapshot, file_id));
     surveyed.collect()
 }
 
@@ -223,6 +230,7 @@ pub(crate) fn execute(
     plan: &BuildPlan,
     sources: &HashMap<PathBuf, FileId>,
     events: &dyn BuildEventSink,
+    generated: &(dyn Fn(&QueryEngine, Arc<javascript::Module>) + Sync),
 ) -> Result<(), CompileError> {
     let package_sources = plan.packages().map(|package| {
         let package_sources = package.source_paths.iter().map(|path| sources[path]);
@@ -232,11 +240,16 @@ pub(crate) fn execute(
     let source_ids = package_sources.iter().flatten().copied().collect_vec();
     let module_tasks = ModuleTasks::new(engine, &source_ids)?;
     let progress = PackagesProgress::new(plan, &package_sources, events);
-    schedule::execute_prioritized(&module_tasks.graph, &|task: TaskId| {
-        let task = module_tasks.tasks[task.index()];
-        let started = Instant::now();
-        task.execute(engine)?;
-        progress.record(task, started.elapsed());
-        Ok(())
+    let tasks = &module_tasks.tasks;
+    let progress = &progress;
+    schedule::execute_prioritized(&module_tasks.graph, &|| {
+        let snapshot = engine.snapshot();
+        move |task: TaskId| {
+            let task = tasks[task.index()];
+            let started = Instant::now();
+            task.execute(&snapshot, generated)?;
+            progress.record(task, started.elapsed());
+            Ok(())
+        }
     })
 }

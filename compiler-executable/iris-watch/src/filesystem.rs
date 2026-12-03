@@ -13,18 +13,19 @@ use tokio::time::Instant;
 pub(crate) struct Batch {
     pub(crate) paths: BTreeSet<PathBuf>,
     pub(crate) rescan: bool,
-    /// When the batch is applied: a fixed time after its first event, not after the latest one.
+    pub(crate) structural: bool,
     pub(crate) deadline: Instant,
 }
 
 impl Batch {
     pub(crate) fn new(deadline: Instant) -> Batch {
-        Batch { paths: BTreeSet::new(), rescan: false, deadline }
+        Batch { paths: BTreeSet::new(), rescan: false, structural: false, deadline }
     }
 
     pub(crate) fn add(&mut self, event: Event) {
         debug_assert!(!is_access(&event), "access events are never batched");
         self.rescan |= event.need_rescan() || requires_rescan(event.kind);
+        self.structural |= may_change_directories(event.kind);
         self.paths.extend(event.paths);
     }
 }

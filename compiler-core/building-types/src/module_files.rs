@@ -1,4 +1,5 @@
 use files::FileId;
+use smallvec::SmallVec;
 
 /// The source files registered under a module name, ordered by [`FileId`].
 ///
@@ -7,7 +8,7 @@ use files::FileId;
 /// resolves once all but one of the declarations are renamed or removed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ModuleFiles {
-    files: Vec<FileId>,
+    files: SmallVec<[FileId; 1]>,
 }
 
 impl ModuleFiles {

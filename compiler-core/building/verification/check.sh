@@ -40,11 +40,16 @@ if ! $quick; then
   mutant VerifyIgnoresInputs Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant UnverifiablePropagates Serial "Invariant UnverifiableStaysInternal is violated"
   mutant VerifyingDemandBlocks ParallelWrites "Invariant CyclesAreReal is violated"
-  mutant CleanupDropsWaiters SpuriousCancel "Invariant CancellationsAreExplained is violated"
+  mutant CleanupDropsWaiters SpuriousCancel "Invariant WaitersAreNotAbandoned is violated"
   mutant UnavailableResultsCached Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant PanicSkipsCleanup PanicHang "Invariant (BlockedWaitersCanBeWoken|InProgressHasLiveOwner) is violated"
   mutant AcceptUnverifiable Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant MarkBuiltWhileCancelled Serial "Action property StaleEntriesStayStaleWhileCancelled is violated"
+  mutant FrontierAcceptsStale Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
+  mutant FrontierSpansWrites Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
+  model=QueryEngineBatch.tla
+  expect_pass Batch "$verification_directory/Batch.cfg"
+  mutant WriterIgnoresIdleBatch Batch "Invariant BatchRevisionIsPinned is violated"
 fi
 
 finish_checks

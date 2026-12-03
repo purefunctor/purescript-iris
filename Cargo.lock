@@ -252,6 +252,7 @@ dependencies = [
  "rayon",
  "resolving",
  "rustc-hash",
+ "smallvec",
  "smol_str",
  "stabilizing",
  "sugar",
@@ -265,6 +266,7 @@ dependencies = [
  "files",
  "parking_lot",
  "rustc-hash",
+ "smallvec",
  "string-interner",
  "thiserror",
 ]

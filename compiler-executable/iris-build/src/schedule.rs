@@ -125,10 +125,11 @@ struct Runner<'a, E, F> {
     error: Mutex<Option<E>>,
 }
 
-impl<'a, E, F> Runner<'a, E, F>
+impl<'a, E, F, Run> Runner<'a, E, F>
 where
     E: Send,
-    F: Fn(TaskId) -> Result<(), E> + Sync,
+    F: Fn() -> Run + Sync,
+    Run: FnMut(TaskId) -> Result<(), E>,
 {
     fn release<'scope>(&'scope self, scope: &rayon::Scope<'scope>, tasks: &[TaskId]) {
         if tasks.is_empty() {
@@ -149,12 +150,13 @@ where
     fn execute_next<'scope>(&'scope self, scope: &rayon::Scope<'scope>) {
         let next = self.ready.lock().pop();
         let (_, Reverse(task)) = next.expect("invariant violated: a released task is not ready");
+        let mut execute = (self.execute)();
         let mut next = Some(task);
         while let Some(task) = next {
             if self.failed.load(Ordering::Acquire) {
                 return;
             }
-            if let Err(task_error) = (self.execute)(task) {
+            if let Err(task_error) = execute(task) {
                 self.failed.store(true, Ordering::Release);
                 let mut error = self.error.lock();
                 error.get_or_insert(task_error);
@@ -177,10 +179,11 @@ where
     }
 }
 
-pub fn execute_prioritized<E, F>(graph: &TaskGraph, execute: &F) -> Result<(), E>
+pub fn execute_prioritized<E, F, Run>(graph: &TaskGraph, execute: &F) -> Result<(), E>
 where
     E: Send,
-    F: Fn(TaskId) -> Result<(), E> + Sync,
+    F: Fn() -> Run + Sync,
+    Run: FnMut(TaskId) -> Result<(), E>,
 {
     let schedule = Schedule::new(graph);
     let remaining_dependencies = schedule.dependency_counts.iter().copied().map(AtomicUsize::new);

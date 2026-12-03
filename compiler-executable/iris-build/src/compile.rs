@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use std::{fs, io, iter, slice};
+use std::{fs, io, iter};
 
 use building::{
     DiskObservation, ForeignEvent, LifecycleEvent, QueryError, SourceEvent, SourceUnitKey,
@@ -17,7 +17,9 @@ use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
 use super::events::{BuildEvent, BuildEventSink, BuildOutcome};
-use super::output::{BuildOutput, GeneratedModule, OutputError};
+use super::output::{
+    BuildOutput, GeneratedModule, OutputError, PublishedModule, PublishedOutput, StagedOutput,
+};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
@@ -65,6 +67,7 @@ pub(crate) type ProjectCompilation = CompilationState<(), SourceOwner>;
 pub(crate) enum Compiled {
     NoInputs,
     Diagnostics,
+    Changed(Vec<PublishedModule>),
     Succeeded(Vec<GeneratedModule>),
 }
 
@@ -137,6 +140,26 @@ where
     Metadata: Clone,
     SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
 {
+    build_initial_with(config, None, |compilation, plan, sources, events| {
+        modules::execute(compilation.query_engine(), plan, sources, events, &|_, _| {})
+    })
+}
+
+fn build_initial_with<Version, Metadata, SourceMetadata>(
+    config: InitialBuildConfig<'_, Metadata, SourceMetadata>,
+    selected_paths: Option<Vec<PathBuf>>,
+    execute: impl FnOnce(
+        &CompilationState<Version, Metadata>,
+        &BuildPlan,
+        &HashMap<PathBuf, FileId>,
+        &dyn BuildEventSink,
+    ) -> Result<(), CompileError>,
+) -> Result<InitialBuild<Version, Metadata>, CompileError>
+where
+    Version: Clone + Ord,
+    Metadata: Clone,
+    SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
+{
     let InitialBuildConfig {
         root,
         source_globs,
@@ -147,14 +170,29 @@ where
         events,
     } = config;
     let started = Instant::now();
-    let selected_paths = walk::walk_filtered(root, source_globs, excluded)?.files;
+    let selected_paths = match selected_paths {
+        Some(paths) => paths,
+        None => walk::walk_filtered(root, source_globs, excluded)?.files,
+    };
     let selected_sources = selected_paths.into_par_iter().map(|path| {
         let identity = dunce::canonicalize(&path)?;
         Ok::<_, io::Error>(SelectedSource { path, identity })
     });
     let selected_sources = selected_sources.collect::<Result<Vec<_>, _>>()?;
+    let selected_identities = selected_sources
+        .iter()
+        .map(|selected| (selected.path.as_os_str(), &selected.identity))
+        .collect::<HashMap<_, _>>();
     let package_inputs = packages.into_par_iter().map(|package| {
-        let source_identities = package.source_identities.into_par_iter().map(dunce::canonicalize);
+        let source_identities = package.source_identities.into_par_iter().map(|path| {
+            match selected_identities.get(path.as_os_str()) {
+                Some(&identity) => {
+                    debug_assert_eq!(&dunce::canonicalize(&path)?, identity);
+                    Ok(PathBuf::clone(identity))
+                }
+                None => dunce::canonicalize(path),
+            }
+        });
         let source_identities = source_identities.collect::<Result<Vec<_>, _>>()?;
         Ok::<_, io::Error>(PackageInput { source_identities, ..package })
     });
@@ -183,8 +221,7 @@ where
     });
     let sources = sources.collect::<HashMap<_, _>>();
 
-    let engine = compilation.query_engine();
-    let execution = modules::execute(engine, &plan, &sources, events);
+    let execution = execute(&compilation, &plan, &sources, events);
 
     let duration = started.elapsed();
     events.send(BuildEvent::Finalizing { duration });
@@ -208,6 +245,8 @@ pub(crate) fn build_initial_packages(
     output: &Path,
     packages: &[DiscoveredPackage],
     events: &dyn BuildEventSink,
+    staged: Option<&StagedOutput<'_>>,
+    selected_paths: Option<Vec<PathBuf>>,
 ) -> Result<InitialBuild<(), SourceOwner>, CompileError> {
     let owners = packages
         .iter()
@@ -218,7 +257,7 @@ pub(crate) fn build_initial_packages(
         source_identities: Vec::clone(&package.files),
     });
     let excluded = [output.to_path_buf()];
-    build_initial(InitialBuildConfig {
+    let config = InitialBuildConfig {
         root,
         source_globs,
         excluded: &excluded,
@@ -230,6 +269,16 @@ pub(crate) fn build_initial_packages(
             SourceOwner::Package(SourcePackage::new(package))
         },
         events,
+    };
+    build_initial_with(config, selected_paths, |compilation, plan, sources, events| {
+        let generated = |engine: &building::QueryEngine, javascript: Arc<javascript::Module>| {
+            if let Some(staged) = staged
+                && let Ok(Ok(source_map)) = engine.source_map(javascript.file_id())
+            {
+                staged.write(compilation, GeneratedModule { javascript, source_map });
+            }
+        };
+        modules::execute(compilation.query_engine(), plan, sources, events, &generated)
     })
 }
 
@@ -237,10 +286,33 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
     let started = Instant::now();
     let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
         config;
-    let initial =
-        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+    let directory = output.directory();
+    let fresh =
+        fs::symlink_metadata(directory).is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
+    let selected_paths = directory
+        .to_str()
+        .filter(|path| fresh && !path.chars().any(walk::glob_syntax_character))
+        .map(|_| {
+            packages
+                .iter()
+                .flat_map(|package| package.files.iter().cloned())
+                .sorted_unstable()
+                .dedup()
+                .collect()
+        });
+    let staged = if fresh { output.stage() } else { None };
+    let initial = build_initial_packages(
+        &root,
+        &source_globs,
+        directory,
+        &packages,
+        events,
+        staged.as_ref(),
+        selected_paths,
+    )?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
-    let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
+    let finished =
+        Finish { started, root: &root, output: &output, staged, color, diagnostics, events };
     let built = finish_build(&compilation, &mut report, finished);
     if teardown == Teardown::Forget {
         compilation.forget();
@@ -252,6 +324,7 @@ struct Finish<'a> {
     started: Instant,
     root: &'a Path,
     output: &'a BuildOutput,
+    staged: Option<StagedOutput<'a>>,
     color: bool,
     diagnostics: bool,
     events: &'a dyn BuildEventSink,
@@ -262,7 +335,7 @@ fn finish_build(
     report: &mut InitialBuildReport,
     finish: Finish<'_>,
 ) -> Result<BTreeSet<String>, CompileError> {
-    let Finish { started, root, output, color, diagnostics, events } = finish;
+    let Finish { started, root, output, mut staged, color, diagnostics, events } = finish;
     if report.no_inputs {
         return Err(CompileError::NoInputs);
     }
@@ -273,8 +346,12 @@ fn finish_build(
     let compiled = if has_errors {
         None
     } else {
-        let modules = collect_modules(compilation, &report.sources)?;
-        output.write(compilation, &modules)?;
+        let written = staged.as_mut().map(StagedOutput::take_written).unwrap_or_default();
+        let count = written.len();
+        let modules = collect_modules(compilation, &report.sources, written)?;
+        if !staged.is_some_and(|staged| staged.publish(compilation, &modules, count)) {
+            output.write(compilation, &modules)?;
+        }
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
     let outcome = if has_errors { BuildOutcome::Diagnostics } else { BuildOutcome::Succeeded };
@@ -285,31 +362,108 @@ fn finish_build(
     compiled.ok_or(CompileError::Diagnostics { reported: diagnostics })
 }
 
+pub(crate) struct RebuildPlan {
+    graph: super::schedule::TaskGraph,
+    sources: Vec<FileId>,
+}
+
+impl RebuildPlan {
+    pub(crate) fn new(compilation: &ProjectCompilation) -> Result<RebuildPlan, QueryError> {
+        let sources = compilation.source_ids().collect_vec();
+        let inputs = sources.par_iter().map_init(
+            || compilation.snapshot(),
+            |engine, &id| {
+                let indexed = engine.indexed(id)?;
+                let imports = indexed
+                    .imports
+                    .values()
+                    .filter_map(|import| engine.module_file(import.name.as_deref()?));
+                Ok::<_, QueryError>((engine.content(id)?.len() as u64, imports.collect_vec()))
+            },
+        );
+        let inputs = inputs.collect::<Result<Vec<_>, _>>()?;
+        let mut graph = super::schedule::TaskGraph::default();
+        let tasks = sources.iter().zip(&inputs).map(|(&id, (cost, _))| (id, graph.add_task(*cost)));
+        let tasks = tasks.collect::<HashMap<_, _>>();
+        for (id, (_, imports)) in sources.iter().zip(inputs) {
+            for dependency in imports.iter().filter_map(|import| tasks.get(import)) {
+                graph.add_dependency(tasks[id], *dependency);
+            }
+        }
+        Ok(RebuildPlan { graph, sources })
+    }
+}
+
 pub(crate) fn rebuild(
     compilation: &ProjectCompilation,
-    root: &Path,
-    color: bool,
-    diagnostics: bool,
+    published: &PublishedOutput,
+    diagnostics: &mut Vec<iris_diagnostics::DiagnosticCollection>,
 ) -> Result<Compiled, CompileError> {
     let sources = compilation.source_ids().collect_vec();
-    let engine = compilation.query_engine();
-    query_package(engine, &sources)?;
-    let (diagnostic_collections, has_errors) = collect_diagnostics(compilation, &sources)?;
-    if diagnostics {
-        report_diagnostics(compilation, diagnostic_collections, root, color);
+    let rebuild_file = |engine: &building::QueryEngine, id| {
+        let javascript = engine.javascript(id)?;
+        let module = javascript.as_ref().ok().cloned();
+        let collection = iris_diagnostics::collect_file_diagnostics(engine, id, javascript)?;
+        let collection = (!collection.diagnostics().is_empty()).then_some(collection);
+        if collection.is_none() && module.as_ref().is_some_and(|m| published.is_unchanged(m)) {
+            return Ok(None);
+        }
+        Ok::<_, QueryError>(Some((id, collection, module)))
+    };
+    let results = if let Some(plan) = &published.plan
+        && plan.sources == sources
+        && published.changed_javascript(compilation)?
+    {
+        let results = parking_lot::Mutex::new(Vec::new());
+        let buffered = &results;
+        let sources = sources.as_slice();
+        super::schedule::execute_prioritized(&plan.graph, &|| {
+            let engine = compilation.snapshot();
+            move |task| {
+                let id = sources[task.index()];
+                if let Some(result) = rebuild_file(&engine, id)? {
+                    buffered.lock().push(result);
+                }
+                Ok::<_, QueryError>(())
+            }
+        })?;
+        let mut results = results.into_inner();
+        results.sort_unstable_by_key(|(id, _, _)| *id);
+        results
+    } else {
+        let results = sources
+            .par_iter()
+            .map_init(|| compilation.snapshot(), |engine, &id| rebuild_file(engine, id));
+        results.filter_map(Result::transpose).collect::<Result<Vec<_>, _>>()?
+    };
+    let mut modules = Vec::with_capacity(results.len());
+    for (_, collection, module) in results {
+        diagnostics.extend(collection);
+        modules.push(module);
     }
+    let has_errors = diagnostics
+        .iter()
+        .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
+        .any(|diagnostic| diagnostic.severity == Severity::Error);
     if has_errors {
         return Ok(Compiled::Diagnostics);
     }
-    Ok(Compiled::Succeeded(collect_modules(compilation, &sources)?))
+    if let Some(changed) = published.select(compilation, sources.len(), modules)? {
+        #[cfg(debug_assertions)]
+        published.check_selection(
+            compilation,
+            collect_modules(compilation, &sources, Vec::new())?,
+            &changed,
+        );
+        return Ok(Compiled::Changed(changed));
+    }
+    Ok(Compiled::Succeeded(collect_modules(compilation, &sources, Vec::new())?))
 }
 
 pub(crate) fn finish_initial(
     compilation: &ProjectCompilation,
     report: &mut InitialBuildReport,
-    root: &Path,
-    color: bool,
-    diagnostics: bool,
+    diagnostics: &mut Vec<iris_diagnostics::DiagnosticCollection>,
 ) -> Result<Compiled, CompileError> {
     if report.no_inputs {
         return Ok(Compiled::NoInputs);
@@ -317,14 +471,11 @@ pub(crate) fn finish_initial(
     if let Some(error) = report.failure.take() {
         return Err(error);
     }
-    if diagnostics {
-        let diagnostics = std::mem::take(&mut report.diagnostics);
-        report_diagnostics(compilation, diagnostics, root, color);
-    }
+    *diagnostics = std::mem::take(&mut report.diagnostics);
     if report.has_errors {
         return Ok(Compiled::Diagnostics);
     }
-    Ok(Compiled::Succeeded(collect_modules(compilation, &report.sources)?))
+    Ok(Compiled::Succeeded(collect_modules(compilation, &report.sources, Vec::new())?))
 }
 
 struct SourceUnitRead {
@@ -373,20 +524,6 @@ fn read_source_unit(path: &Path) -> Result<SourceUnitRead, CompileError> {
     Ok(SourceUnitRead { unit, source, foreign })
 }
 
-fn query_package(engine: &building::QueryEngine, sources: &[FileId]) -> Result<(), CompileError> {
-    sources.par_iter().try_for_each(|&file_id| {
-        let engine = engine.snapshot();
-        engine.stabilized(file_id)?;
-        engine.indexed(file_id)?;
-        engine.resolved(file_id)?;
-        engine.lowered(file_id)?;
-        engine.checked(file_id)?;
-        engine.foreign_validation(file_id)?;
-        let _ = engine.javascript(file_id)?;
-        Ok::<_, CompileError>(())
-    })
-}
-
 fn collect_diagnostics<Version, Metadata>(
     compilation: &CompilationState<Version, Metadata>,
     sources: &[FileId],
@@ -398,10 +535,15 @@ where
     let engine = compilation.query_engine();
     let diagnostics = sources.par_iter().map_init(
         || engine.snapshot(),
-        |engine, file_id| iris_diagnostics::collect_diagnostics(engine, slice::from_ref(file_id)),
+        |engine, &file_id| {
+            let javascript = engine.javascript(file_id)?;
+            iris_diagnostics::collect_file_diagnostics(engine, file_id, javascript)
+        },
     );
-    let diagnostics = diagnostics.collect::<Vec<_>>();
-    let diagnostics = diagnostics.into_iter().flatten_ok().collect::<Result<Vec<_>, _>>()?;
+    let diagnostics = diagnostics.filter(|result| {
+        !result.as_ref().is_ok_and(|collection| collection.diagnostics().is_empty())
+    });
+    let diagnostics = diagnostics.collect::<Vec<_>>().into_iter().collect::<Result<Vec<_>, _>>()?;
     let has_errors = diagnostics
         .iter()
         .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
@@ -409,16 +551,13 @@ where
     Ok((diagnostics, has_errors))
 }
 
-fn report_diagnostics(
+pub(crate) fn report_diagnostics(
     compilation: &ProjectCompilation,
     diagnostics: Vec<iris_diagnostics::DiagnosticCollection>,
     root: &Path,
     color: bool,
 ) {
     for collected in diagnostics {
-        if collected.diagnostics().is_empty() {
-            continue;
-        }
         let source_path = compilation
             .source_path(collected.file_id)
             .expect("invariant violated: input source has no lifecycle path");
@@ -448,14 +587,21 @@ fn display_source_path(source_path: &str, root: &Path) -> String {
 fn collect_modules(
     compilation: &ProjectCompilation,
     sources: &[FileId],
+    mut modules: Vec<GeneratedModule>,
 ) -> Result<Vec<GeneratedModule>, CompileError> {
     let mut pending = sources.to_vec();
     let mut visited = HashSet::new();
-    let mut modules = Vec::new();
+    for module in &modules {
+        visited.insert(module.javascript.file_id());
+        pending.extend(module.javascript.dependencies());
+    }
     while !pending.is_empty() {
         let frontier = pending.drain(..).filter(|file_id| visited.insert(*file_id));
         let frontier = frontier.collect_vec();
-        let generated = frontier.par_iter().map(|&file_id| generated_module(compilation, file_id));
+        let generated = frontier.par_iter().map_init(
+            || compilation.snapshot(),
+            |engine, &file_id| generated_module(engine, file_id),
+        );
         let generated = generated.collect::<Result<Vec<_>, _>>()?;
         for module in generated.into_iter().flatten() {
             pending.extend(module.javascript.dependencies().iter().copied());
@@ -466,10 +612,9 @@ fn collect_modules(
 }
 
 fn generated_module(
-    compilation: &ProjectCompilation,
+    engine: &building::QueryEngine,
     file_id: FileId,
 ) -> Result<Option<GeneratedModule>, CompileError> {
-    let engine = compilation.snapshot();
     let Ok(javascript) = engine.javascript(file_id)? else {
         return Ok(None);
     };

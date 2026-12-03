@@ -5,7 +5,9 @@ mod model;
 mod render;
 
 pub use building_types::Severity;
-pub use collection::{DiagnosticCollection, ErrorCounts, collect_diagnostics, count_errors};
+pub use collection::{
+    DiagnosticCollection, ErrorCounts, collect_diagnostics, collect_file_diagnostics, count_errors,
+};
 pub use context::{DiagnosticsContext, ExternalQueries};
 pub use convert::ToDiagnostics;
 pub use model::{Diagnostic, DiagnosticCode, DiagnosticSection, RelatedSpan, Span};

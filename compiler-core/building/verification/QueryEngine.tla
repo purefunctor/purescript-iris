@@ -14,7 +14,8 @@ ASSUME Mutation \in {"None", "TwoOwners", "CleanupIgnoresOwnership", "EdgeAlways
                      "AddEdgeChecksOneHop", "EagerCycle", "EdgeNotRemoved", "WaitersNotWoken",
                      "ChangedAlwaysPrevious", "VerifyIgnoresInputs", "PanicSkipsCleanup",
                      "UnverifiablePropagates", "VerifyingDemandBlocks", "CleanupDropsWaiters",
-                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled"}
+                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled",
+                     "FrontierAcceptsStale", "FrontierSpansWrites", "WriterIgnoresIdleBatch"}
 
 VARIABLES
     content,
@@ -181,7 +182,8 @@ Fail(s, error) ==
 Verifying(s) == \E i \in DOMAIN stack[s] : stack[s][i].verifying
 
 CreateFuture(s, frame, owner) ==
-    IF Verifying(s) /\ Mutation # "VerifyingDemandBlocks"
+    IF Verifying(s) /\ (\E i \in DOMAIN stack[s] : stack[s][i].owner)
+       /\ Mutation # "VerifyingDemandBlocks"
     THEN Fail(s, "Unverifiable")
     ELSE IF AddEdgeRejects(s, owner)
     THEN Fail(s, "Cycle")
@@ -192,6 +194,15 @@ CreateFuture(s, frame, owner) ==
          /\ UNCHANGED <<ret, alive, outcome>>
 
 Claim(s, frame) == state' = [state EXCEPT ![frame.q] = InProgress(s)]
+
+FrontierCovers(entry) ==
+    /\ entry.built + 1 = revision \/ Mutation = "FrontierSpansWrites"
+    /\ \A dep \in Range(entry.deps) :
+          IF dep.kind = "input" THEN inputChanged[dep.q] < revision
+          ELSE LET child == state[dep.q]
+               IN /\ child.kind = "Computed"
+                  /\ child.built = revision \/ Mutation = "FrontierAcceptsStale"
+                  /\ child.changed < revision
 
 QueryCoreReadPath(s) ==
     LET frame == Top(s)
@@ -205,18 +216,22 @@ QueryCoreReadPath(s) ==
                  [] current.kind = "InProgress" ->
                         CreateFuture(s, frame, current.owner)
                  [] current.kind = "Computed" /\ current.built # revision ->
-                        /\ SetTop(s, [frame EXCEPT
-                              !.pc = "verify", !.verifying = TRUE,
-                              !.previousBuilt = current.built, !.todo = current.deps])
-                        /\ UNCHANGED <<engine, ret, alive, outcome>>
+                        \/ /\ FrontierCovers(current)
+                           /\ state' = [state EXCEPT ![frame.q].built = revision]
+                           /\ Return(s, Ok(current.value))
+                           /\ UNCHANGED <<graph, promise>>
+                        \/ /\ SetTop(s, [frame EXCEPT
+                                 !.pc = "verify", !.verifying = TRUE,
+                                 !.previousBuilt = current.built, !.todo = current.deps])
+                           /\ UNCHANGED <<engine, ret, alive, outcome>>
                  [] OTHER ->
-                        /\ SetTop(s, [frame EXCEPT !.pc = "upgrade"])
+                        /\ SetTop(s, [frame EXCEPT !.pc = "write"])
                         /\ UNCHANGED <<engine, ret, alive, outcome>>
 
-QueryCoreUpgradablePath(s) ==
+QueryCoreWritePath(s) ==
     LET frame == Top(s)
         current == state[frame.q]
-    IN /\ frame.pc = "upgrade"
+    IN /\ frame.pc = "write"
        /\ CASE current.kind = "NotComputed"
                \/ (Mutation = "TwoOwners" /\ current.kind = "InProgress") ->
                    /\ Claim(s, frame)
@@ -259,7 +274,7 @@ Observe(frame, changed, todo) ==
     [frame EXCEPT !.latest = Max(frame.latest, changed), !.todo = todo]
 
 FinishVerification(s, frame, unchanged) ==
-    /\ SetTop(s, [frame EXCEPT !.pc = "upgrade", !.verifying = FALSE, !.unchanged = unchanged])
+    /\ SetTop(s, [frame EXCEPT !.pc = "write", !.verifying = FALSE, !.unchanged = unchanged])
     /\ UNCHANGED <<engine, ret, alive, outcome>>
 
 VerifyCore(s) ==
@@ -284,8 +299,9 @@ VerifyCore(s) ==
 VerifyCoreReturn(s) ==
     LET frame == Top(s)
         traced == state[frame.current.q]
+        outerVerifying == \E i \in 1..(Len(stack[s]) - 1) : stack[s][i].verifying
     IN /\ frame.pc = "verify_return"
-       /\ IF ~ret[s].ok /\ ret[s].error = "Unverifiable" /\ Mutation # "UnverifiablePropagates"
+       /\ IF ~ret[s].ok /\ ret[s].error = "Unverifiable" /\ ~outerVerifying /\ Mutation # "UnverifiablePropagates"
           THEN FinishVerification(s, frame, Mutation = "AcceptUnverifiable")
           ELSE IF ~ret[s].ok
           THEN Fail(s, ret[s].error)
@@ -346,7 +362,7 @@ ThreadStep(s) ==
     /\ alive[s]
     /\ stack[s] # <<>>
     /\ \/ QueryCoreReadPath(s)
-       \/ QueryCoreUpgradablePath(s)
+       \/ QueryCoreWritePath(s)
        \/ FutureWait(s)
        \/ VerifyCore(s)
        \/ VerifyCoreReturn(s)
@@ -517,6 +533,8 @@ OkResultsAreCorrect ==
 CyclesAreReal ==
     \A s \in Snapshots :
         outcome[s].result.error = "Cycle" => outcome[s].expected.cycle
+
+WaitersAreNotAbandoned == \A s \in Snapshots : promise[s] # DeadPromise
 
 CancellationsAreExplained ==
     \A s \in Snapshots :

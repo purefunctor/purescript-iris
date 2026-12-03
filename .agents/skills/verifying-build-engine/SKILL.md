@@ -63,7 +63,7 @@ cp compiler-core/building/verification/{QueryEngine.tla,SpuriousCycle.cfg} "$scr
 | `PanicHang.cfg`      | 2         | A, B    | 1        | 0      | 1      | Passes every property after a compute panics                                                                          |
 
 The safety invariants are the first nine properties in the next section. `SpuriousCycle` and
-`SpuriousCancel` check one property each over the smallest bounds that reached finding 1.
+`SpuriousCancel` use the smallest bounds that reached finding 1.
 
 Each query has a payload, which stands for its source text, and at most one import of another query.
 Its value is the set of `<<query, payload is nonzero>>` pairs that its imports reach. An edit from
@@ -99,6 +99,7 @@ Each property is one sentence, followed by what users see if it breaks.
 - `CancellationsAreExplained`: a query returns `Cancelled` only when a write or cancel is pending,
   or when the program has a real cycle. If it breaks, the LSP drops a round of diagnostics for no
   reason.
+- `WaitersAreNotAbandoned`: cleanup hands a failed query to a waiter rather than dropping its promise. `SpuriousCancel` checks the handoff even when cancellation would be explained by a pending write.
 - `CyclesAreReal`: a query returns `Cycle` only when the current inputs have a cycle. If it breaks,
   users see a cycle error for a valid program.
 - `StaleEntriesStayStaleWhileCancelled`: while a write or cancel is pending, no stale `Computed`
@@ -127,8 +128,9 @@ fixed, and do not weaken the model to make it pass.
       snapshot returned `Cancelled`.
 
    The fix has three parts, and a mutation restores each one:
-   1. `create_future` returns `Unverifiable` instead of waiting when any frame on the snapshot's
-      stack is verifying. This replaces the same-snapshot `Cycle` in step 5. It also stops a
+   1. `create_future` returns `Unverifiable` instead of waiting when the snapshot is verifying and
+      owns an in-progress entry. A snapshot that owns nothing can wait: no other snapshot can be
+      waiting for it. This replaces the same-snapshot `Cycle` in step 5. It also stops a
       verifying snapshot from waiting on a second snapshot that recomputes from current inputs and
       closes the wait loop, which made the second snapshot report a spurious `Cycle`. Mutation:
       `VerifyingDemandBlocks`. A verifying frame does not claim its entry, so a demand for a stale
@@ -181,7 +183,7 @@ properties can fail.
 
 | `Mutation`                 | What it breaks in the code                                                                                                    | Caught by                                                             |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `TwoOwners`                | `query_core` re-checks the state under `upgradable_read`. The mutation overwrites an `InProgress` entry instead of joining it | `OwnerFramesHoldTheirQuery` in `Parallel`                             |
+| `TwoOwners` | `query_core` rechecks the state under the write lock. The mutation overwrites an `InProgress` entry instead of joining it | `OwnerFramesHoldTheirQuery` in `Parallel` |
 | `CleanupIgnoresOwnership`  | The `LocalState::is_in_progress` guard in the cleanup in `QueryEngine::query`                                                 | `OwnerFramesHoldTheirQuery` in `Parallel`                             |
 | `EdgeAlwaysAdded`          | `SnapshotGraph::add_edge` rejects edges that close a loop                                                                     | `WaitForGraphIsAcyclic` in `Serial`                                   |
 | `AddEdgeChecksOneHop`      | `add_edge` follows the whole chain of successors                                                                              | `WaitForGraphIsAcyclic` in `ParallelChain`                            |
@@ -191,8 +193,8 @@ properties can fail.
 | `ChangedAlwaysPrevious`    | `compute_core` sets `changed: revision` when the value differs                                                                | `FreshCacheIsCorrect` in `Serial`                                     |
 | `VerifyIgnoresInputs`      | `verify_core` reads `InputState::changed`                                                                                     | `FreshCacheIsCorrect` in `Serial`                                     |
 | `UnverifiablePropagates`   | `query_core` recomputes when `verify_core` returns `Unverifiable`                                                             | `UnverifiableStaysInternal` in `Serial`                               |
-| `VerifyingDemandBlocks`    | `create_future` returns `Unverifiable` under a verifying frame                                                                | `CyclesAreReal` in `ParallelWrites`                                   |
-| `CleanupDropsWaiters`      | The cleanup in `QueryEngine::query` hands the entry to a waiter                                                               | `CancellationsAreExplained` in `SpuriousCancel`                       |
+| `VerifyingDemandBlocks`    | `create_future` returns `Unverifiable` when the snapshot both verifies and owns an entry                                     | `CyclesAreReal` in `ParallelWrites`                                   |
+| `CleanupDropsWaiters`      | The cleanup in `QueryEngine::query` hands the entry to a waiter                                                               | `WaitersAreNotAbandoned` in `SpuriousCancel`                          |
 | `PanicSkipsCleanup`        | `catch_unwind` in `QueryEngine::query` runs the cleanup before it resumes the panic                                           | `InProgressHasLiveOwner` or `BlockedWaitersCanBeWoken` in `PanicHang` |
 | `UnavailableResultsCached` | `compute_core` returns a recorded `Unverifiable` or `Cancelled` instead of storing the value                                  | `FreshCacheIsCorrect` or `OkResultsAreCorrect` in `Serial`            |
 | `AcceptUnverifiable`       | `query_core` treats `Unverifiable` from `verify_core` as a changed dependency                                                 | `FreshCacheIsCorrect` or `OkResultsAreCorrect` in `Serial`            |
@@ -205,16 +207,16 @@ the sync commit.
 
 | Model                                                     | Code                                                                                                                                                                                                         | Why the step is indivisible                                                                                                                                                                                                                                                                    |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `QueryCoreReadPath`                                       | The cancel check and the `shard.read()` block in `query_core`, which copies `trace.built` and the dependencies of a stale entry                                                                              | The thread holds the shard read lock across `create_future`. The owner needs the write lock to fulfill or clean up. Starting verification changes only the frame, so other snapshots still read the stale entry and can verify it at the same time                                             |
-| `QueryCoreUpgradablePath`, `Claim`                        | The `shard.upgradable_read()` block in `query_core`, which runs after verification. It sets `built` of an unchanged stale entry to the revision unless a cancel is pending, and claims any other stale entry | A shard has one upgradable holder at a time, which upgrades to write for the update or the insert. A stale entry found here is the entry that was verified: every store writes `built == revision`, and the revision cannot change while a snapshot lives                                      |
-| `CreateFuture`                                            | `create_future`, which returns `Unverifiable` without touching the graph while a frame is verifying                                                                                                          | It takes the graph `Mutex` and then the waiters `Mutex`, both under the shard lock                                                                                                                                                                                                             |
+| `QueryCoreReadPath` | `query` checks cancellation and returns fresh hits. `query_core` uses the same shard read guard to register a waiter or copy stale dependencies | The owner needs the write lock to fulfill or clean up. Other snapshots can verify the same stale entry |
+| `QueryCoreWritePath`, `Claim` | `query_core` rechecks the entry under the shard write lock after verification | The same guard marks an unchanged entry current or claims it for computation. Any intervening store already set `built == revision` |
+| `CreateFuture` | `create_future` refuses to wait while the snapshot both verifies and owns an entry | Otherwise it takes the graph `Mutex` and then the waiters `Mutex`, both under the shard lock |
 | `FutureWait`                                              | `promise::Future::wait`, and `wait_core`, which computes the query when the promise was transferred                                                                                                          | The slot `Mutex` and `Condvar`                                                                                                                                                                                                                                                                 |
 | `VerifyCore`, `VerifyCoreReturn`, `FinishVerification`    | `verify_core`, and the match on its result in `query_core`, which treats `Unverifiable` as a changed dependency. `QueryFrame::record` records nothing while `verifying` is set                               | `verify_core` reads or demands each dependency separately and never stops early. The dependencies sit in an `FxHashSet` with no fixed order, so the model tries every order. The frame holds no lock and owns no entry until verification ends                                                 |
 | `ComputeCore`, `ComputeChildren`, `ComputeChildrenReturn` | `compute_core`, the nested demands in the query body, and `QueryFrame::record_unavailable`                                                                                                                   | The body runs without locks. Only the store takes a lock                                                                                                                                                                                                                                       |
 | `FulfillAndStore`, `Release`                              | `fulfill_and_store`, `remove_waiter_edges`                                                                                                                                                                   | The shard write lock, with the graph lock inside it. Woken waiters run only after the lock drops, so other threads see only the end state                                                                                                                                                      |
 | `Fail`, `HandOff`, `MarkOwner`                            | The cleanup after `catch_unwind` in `QueryEngine::query` and `hand_off_waiter_edges`                                                                                                                         | The shard write lock, with the graph lock inside it. The entry names the heir as its owner before the lock drops. The model also marks the heir's waiting frame as owner in the same step. The code marks it in `wait_core` when the heir wakes, and the heir's thread runs nothing in between |
 | `ComputePanics`, `UnwindCleanup`                          | Unwinding out of `compute`, caught by `catch_unwind` in each `QueryEngine::query` frame                                                                                                                      | Each frame takes the shard write lock for its own entry, innermost first, and hands it off. A snapshot that joins an outer entry between two releases is handed that entry or keeps waiting on its heir, the same as a waiter that joined before the panic                                     |
-| `TakeSnapshot`                                            | `QueryEngine::snapshot`, and `read_arc_recursive` in `QueryControl::snapshot`                                                                                                                                | It blocks only while a writer holds the lock, so the model allows it while a writer waits                                                                                                                                                                                                      |
+| `TakeSnapshot` | `read_arc_recursive` in `QueryEngine::snapshot` | It blocks only while a writer holds the lock, so the model allows it while a writer waits |
 | `RequestWrite`, `CommitWrite`                             | `set_input_transaction` sets `cancelled`, takes `query_lock.write()`, bumps `revision`, and clears `cancelled`                                                                                               | The write lock waits for every snapshot to drop                                                                                                                                                                                                                                                |
 | `RequestWrite`, `CancelWithoutWrite`                      | `request_cancel`, and `set_input_transaction` when the new value equals the old one                                                                                                                          | The same lock, without a revision bump                                                                                                                                                                                                                                                         |
 
@@ -223,7 +225,7 @@ the sync commit.
 - The model has one lock per query instead of 16 shards. The protocol is the same.
 - Every modeled query runs while the revision cannot change. That holds for a snapshot, and for a
   query on the root `QueryEngine` from the thread that mutates it, as `update_module_name` in
-  `lifecycle.rs` does after it writes a source. The root from `QueryControl::default` has no lock
+  `lifecycle.rs` does after it writes a source. The root from `QueryEngine::default` has no lock
   guard, so a root query that overlaps a write from another thread is not supported and not
   modeled. It can pass a value computed before the write to a waiting snapshot, which caches its
   own result as fresh, and it can claim or lower `built` on an entry that is fresh in the new
@@ -256,8 +258,8 @@ the sync commit.
   - `compiler-core/building/src/engine.rs`: `QueryEngine::query`, `fulfill_and_store`,
     `remove_waiter_edges`, `hand_off_waiter_edges`, `compute_core`, `verify_core`, `create_future`,
     `wait_core`, `query_core`, `set_input_transaction`, `snapshot`, `request_cancel`,
-    `QueryControl::snapshot`, `QueryFrame::record`, `QueryFrame::record_unavailable`,
-    `LocalState::with_verifying`, `LocalState::is_verifying`,
+    `QueryFrame::record`, `QueryFrame::record_unavailable`,
+    `LocalState::with_verifying`, `LocalState::verification_could_block_owner`,
     `LocalState::with_unavailable_dependency`, `LocalState::take_unavailable_dependency`
   - `compiler-core/building/src/engine/graph.rs`: `SnapshotGraph::add_edge`, `remove_edge`
   - `compiler-core/building/src/engine/promise.rs`: `Future::wait`, `Promise::fulfill`,
