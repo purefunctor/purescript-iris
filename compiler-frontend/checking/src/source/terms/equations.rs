@@ -24,7 +24,6 @@ pub enum EquationTypeOrigin {
 }
 
 struct ValueEquationSignature {
-    signature: TypeId,
     arguments: Vec<TypeId>,
     result: TypeId,
 }
@@ -77,8 +76,7 @@ where
     let signature::SkolemisedSignature { renaming, abstractions, result } = signature;
     let abstractions = bind_signature_abstractions(state, &abstractions);
 
-    let signature = context.intern_function_list(&arguments, result);
-    let signature = ValueEquationSignature { signature, arguments, result };
+    let signature = ValueEquationSignature { arguments, result };
 
     let mut arguments = ValueEquationPatterns::clone(&signature.arguments);
     instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
@@ -250,13 +248,6 @@ fn expected_guarded_type<Q>(
 where
     Q: ExternalQueries,
 {
-    let expected_arity = signature.arguments.len();
-    if equation_arity == 0 {
-        signature.signature
-    } else if equation_arity >= expected_arity {
-        signature.result
-    } else {
-        let remaining = &signature.arguments[equation_arity..];
-        context.intern_function_list(remaining, signature.result)
-    }
+    let remaining = signature.arguments.get(equation_arity..).unwrap_or_default();
+    context.intern_function_list(remaining, signature.result)
 }

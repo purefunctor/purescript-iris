@@ -4,6 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
@@ -13,6 +14,7 @@ use crate::core::fd::{
     Fd, Positions, compute_closure, get_all_determined, get_functional_dependencies,
     positions_cover_all,
 };
+use crate::core::fold::fold_type;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
@@ -23,7 +25,7 @@ use crate::state::CheckState;
 
 #[derive(PartialEq, Eq)]
 pub enum MatchType {
-    Match { bindings: Vec<(Name, TypeId)> },
+    Match { bindings: SmallVec<[(Name, TypeId); 2]> },
     Apart,
     Stuck { stuck: Vec<u32>, skolem: bool },
 }
@@ -32,6 +34,9 @@ impl MatchType {
     pub fn combine(self, other: MatchType) -> MatchType {
         match (self, other) {
             (MatchType::Match { bindings: mut left }, MatchType::Match { bindings: right }) => {
+                if left.is_empty() {
+                    return MatchType::Match { bindings: right };
+                }
                 left.extend(right);
                 MatchType::Match { bindings: left }
             }
@@ -96,7 +101,7 @@ where
 
         (Type::Unification(left), Type::Unification(right)) => {
             if left == right {
-                Ok(MatchType::Match { bindings: Vec::new() })
+                Ok(MatchType::Match { bindings: SmallVec::new() })
             } else {
                 Ok(MatchType::Stuck { stuck: vec![*left, *right], skolem: false })
             }
@@ -105,11 +110,11 @@ where
         (Type::Rigid(left, _, _), Type::Rigid(right, _, _))
             if !pattern.contains(left) && !pattern.contains(right) && left == right =>
         {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (_, Type::Rigid(right, _, _)) if pattern.contains(right) => {
-            Ok(MatchType::Match { bindings: vec![(*right, left)] })
+            Ok(MatchType::Match { bindings: smallvec::smallvec![(*right, left)] })
         }
 
         (Type::Unification(unification), _) | (_, Type::Unification(unification)) => {
@@ -124,15 +129,15 @@ where
             Type::Constructor(left_file, left_item) | Type::Synonym(left_file, left_item),
             Type::Constructor(right_file, right_item) | Type::Synonym(right_file, right_item),
         ) if (left_file, left_item) == (right_file, right_item) => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (Type::String(_, left), Type::String(_, right)) if left == right => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (Type::Integer(left), Type::Integer(right)) if left == right => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (
@@ -197,7 +202,7 @@ where
     let left = context.lookup_row_type(left);
     let right = context.lookup_row_type(right);
 
-    let mut row_result = MatchType::Match { bindings: Vec::new() };
+    let mut row_result = MatchType::Match { bindings: SmallVec::new() };
     let mut left_fields = Vec::new();
     let mut right_fields = Vec::new();
 
@@ -261,7 +266,7 @@ where
             && right_row.fields.is_empty()
             && right_row.tail.is_none()
         {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         } else {
             Ok(MatchType::Apart)
         }
@@ -291,7 +296,7 @@ where
 
         (Type::Unification(left), Type::Unification(right)) => {
             if left == right {
-                Ok(MatchType::Match { bindings: Vec::new() })
+                Ok(MatchType::Match { bindings: SmallVec::new() })
             } else {
                 Ok(MatchType::Stuck { stuck: vec![*left, *right], skolem: false })
             }
@@ -299,7 +304,7 @@ where
 
         (Type::Rigid(left, _, _), Type::Rigid(right, _, _)) => {
             if left == right {
-                Ok(MatchType::Match { bindings: Vec::new() })
+                Ok(MatchType::Match { bindings: SmallVec::new() })
             } else {
                 Ok(MatchType::Stuck { stuck: Vec::new(), skolem: true })
             }
@@ -341,15 +346,15 @@ where
             Type::Constructor(left_file, left_item) | Type::Synonym(left_file, left_item),
             Type::Constructor(right_file, right_item) | Type::Synonym(right_file, right_item),
         ) if (left_file, left_item) == (right_file, right_item) => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (Type::String(_, left), Type::String(_, right)) if left == right => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (Type::Integer(left), Type::Integer(right)) if left == right => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (
@@ -401,11 +406,18 @@ where
 pub fn verify_substitution<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    bindings: Vec<(Name, TypeId)>,
+    bindings: SmallVec<[(Name, TypeId); 2]>,
 ) -> QueryResult<MatchType>
 where
     Q: ExternalQueries,
 {
+    if bindings.len() <= 8
+        && bindings.iter().enumerate().all(|(index, (name, _))| {
+            !bindings[..index].iter().any(|(previous, _)| previous == name)
+        })
+    {
+        return Ok(MatchType::Match { bindings });
+    }
     let mut map: FxHashMap<_, Vec<_>> = FxHashMap::default();
     for &(name, substitution) in &bindings {
         map.entry(name).or_default().push(substitution);
@@ -432,10 +444,51 @@ pub fn match_instance<Q>(
 where
     Q: ExternalQueries,
 {
+    let pairs = iter::zip(wanted_arguments, given_arguments);
+    if functional_dependencies.is_empty() {
+        let mut outcome = MatchType::Match { bindings: SmallVec::new() };
+        for (&wanted, &given) in pairs {
+            let argument = types_match(state, context, patterns, wanted, given)?;
+            if argument.is_apart() {
+                return Ok(MatchType::Apart);
+            }
+            outcome = outcome.combine(argument);
+        }
+        return match outcome {
+            MatchType::Match { bindings } => verify_substitution(state, context, bindings),
+            other => Ok(other),
+        };
+    }
     let determined = get_all_determined(functional_dependencies);
+    if let [dependency] = functional_dependencies
+        && !dependency.determined.is_empty()
+    {
+        let mut known = Positions::default();
+        let mut bindings = SmallVec::new();
+        let mut matched = true;
+        for (position, (&wanted, &given)) in pairs.clone().enumerate() {
+            if determined.contains(position) {
+                continue;
+            }
+            match types_match(state, context, patterns, wanted, given)? {
+                MatchType::Match { bindings: found } => {
+                    known.insert(position);
+                    bindings.extend(found);
+                }
+                MatchType::Apart => return Ok(MatchType::Apart),
+                MatchType::Stuck { .. } => {
+                    matched = false;
+                    break;
+                }
+            }
+        }
+        if matched && dependency.determiners.is_subset(&known) {
+            return verify_substitution(state, context, bindings);
+        }
+    }
     let mut arguments = Vec::new();
 
-    for (index, (&wanted, &given)) in iter::zip(wanted_arguments, given_arguments).enumerate() {
+    for (index, (&wanted, &given)) in pairs.enumerate() {
         let argument = types_match(state, context, patterns, wanted, given)?;
         // An apart argument that is not determined by functional dependencies
         // is combined into the outcome whether or not the matches cover it.
@@ -463,7 +516,7 @@ where
 }
 
 fn combine_arguments(arguments: impl IntoIterator<Item = MatchType>) -> MatchType {
-    let seed = MatchType::Match { bindings: Vec::new() };
+    let seed = MatchType::Match { bindings: SmallVec::new() };
     arguments.into_iter().fold(seed, MatchType::combine)
 }
 
@@ -603,7 +656,7 @@ where
 pub struct Wanted {
     pub id: CanonicalConstraintId,
     pub functional_dependencies: Arc<[Fd]>,
-    pub type_arguments: Vec<TypeId>,
+    pub type_arguments: SmallVec<[TypeId; 4]>,
 }
 
 impl Wanted {
@@ -696,10 +749,8 @@ where
         declared_arguments,
     )? {
         MatchType::Match { bindings } => {
-            let matched_names: FxHashSet<_> = bindings.iter().map(|(name, _)| *name).collect();
-
             let mut substitution = NameToType::default();
-            for (name, bound) in bindings {
+            for &(name, bound) in &bindings {
                 if !substitution.contains_key(&name) {
                     substitution.insert(name, bound);
                 }
@@ -714,9 +765,10 @@ where
                 substitution.insert(binder.name, binder_type);
             }
 
-            let mut unifications = Vec::new();
+            let capacity = declared_arguments.len() + bindings.len().min(declared.binders.len());
+            let mut unifications = Vec::with_capacity(capacity);
             for binder in &declared.binders {
-                if !matched_names.contains(&binder.name) {
+                if !bindings.iter().any(|&(name, _)| name == binder.name) {
                     continue;
                 }
                 let expected_kind =
@@ -726,15 +778,16 @@ where
                 unifications.push((actual_kind, expected_kind));
             }
 
+            let mut folder = SubstituteName::new(&substitution);
             for (&wanted, &declared) in iter::zip(&wanted.type_arguments, declared_arguments) {
-                let wanted = SubstituteName::many(state, context, &substitution, wanted)?;
-                let declared = SubstituteName::many(state, context, &substitution, declared)?;
+                let wanted = fold_type(state, context, wanted, &mut folder)?;
+                let declared = fold_type(state, context, declared, &mut folder)?;
                 unifications.push((wanted, declared));
             }
 
-            let mut constraints = Vec::new();
+            let mut constraints = Vec::with_capacity(declared.constraints.len());
             for &constraint in &declared.constraints {
-                let constraint = SubstituteName::many(state, context, &substitution, constraint)?;
+                let constraint = fold_type(state, context, constraint, &mut folder)?;
                 if let Some(constraint) = canonical::canonicalise(state, context, constraint)? {
                     constraints.push(constraint);
                 }
@@ -764,7 +817,7 @@ where
     instances_overlap(state, context, functional_dependencies, left_arguments, right_arguments)
 }
 
-pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
+pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> SmallVec<[TypeId; 4]> {
     arguments
         .iter()
         .filter_map(
@@ -772,7 +825,7 @@ pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
                 if let ApplicationArgument::Type(id) = argument { Some(*id) } else { None }
             },
         )
-        .collect_vec()
+        .collect()
 }
 
 fn instances_overlap<Q>(
@@ -852,14 +905,14 @@ where
 
         (Type::Rigid(_, _, _), Type::Rigid(_, _, _))
         | (Type::Unification(_), Type::Unification(_)) => {
-            Ok(MatchType::Match { bindings: Vec::new() })
+            Ok(MatchType::Match { bindings: SmallVec::new() })
         }
 
         (Type::Rigid(_, _, _) | Type::Unification(_), _)
         | (_, Type::Rigid(_, _, _) | Type::Unification(_)) => Ok(if comparing_kind_argument {
             MatchType::Apart
         } else {
-            MatchType::Match { bindings: Vec::new() }
+            MatchType::Match { bindings: SmallVec::new() }
         }),
 
         (
@@ -868,18 +921,18 @@ where
         ) => Ok(if (left_file, left_item) != (right_file, right_item) {
             MatchType::Apart
         } else {
-            MatchType::Match { bindings: Vec::new() }
+            MatchType::Match { bindings: SmallVec::new() }
         }),
 
         (Type::String(_, left), Type::String(_, right)) => Ok(if left != right {
             MatchType::Apart
         } else {
-            MatchType::Match { bindings: Vec::new() }
+            MatchType::Match { bindings: SmallVec::new() }
         }),
         (Type::Integer(left), Type::Integer(right)) => Ok(if left != right {
             MatchType::Apart
         } else {
-            MatchType::Match { bindings: Vec::new() }
+            MatchType::Match { bindings: SmallVec::new() }
         }),
 
         (

@@ -505,10 +505,6 @@ where
 {
     safe_loop! {
         match application::analyse_callable_head(state, context, constructor)? {
-            application::CallableAnalysis::Forall { binder, body } => {
-                constructor =
-                    application::instantiate_callable_foralls(state, context, binder, body)?;
-            }
             application::CallableAnalysis::Constraint { result, .. } => constructor = result,
             application::CallableAnalysis::Function { argument, result } => {
                 let binder = check_binder(state, context, binder_id, argument)?;

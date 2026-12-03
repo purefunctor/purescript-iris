@@ -1,15 +1,16 @@
 //! Implements name-based type substitution for the core representation.
 
+use std::hash::BuildHasher;
 use std::ops::Index;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::FxBuildHasher;
 use smallvec::SmallVec;
 
 use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::fold::{FoldAction, TypeFold, fold_type};
+use crate::core::fold::{FoldAction, TypeFold, fold_type, fold_type_core};
 use crate::core::{Depth, Name, Type, TypeFlags, TypeId};
 use crate::state::CheckState;
 
@@ -53,20 +54,13 @@ impl Index<&Name> for NameToType {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct RigidReplacement {
-    name: Name,
-    depth: Depth,
-    type_id: TypeId,
-}
-
 /// A name-based replacement of rigid variables with fresh rigid variables.
 ///
 /// Unlike [`NameToType`], this representation cannot contain non-rigid
 /// replacement types.
 #[derive(Debug, Default)]
 pub struct RigidRenaming {
-    replacements: FxHashMap<Name, RigidReplacement>,
+    replacements: NameToType,
 }
 
 impl RigidRenaming {
@@ -74,10 +68,7 @@ impl RigidRenaming {
     where
         Q: ExternalQueries,
     {
-        let Type::Rigid(name, depth, _) = *context.lookup_type(replacement) else {
-            unreachable!("invariant violated: expected a rigid variable");
-        };
-        let replacement = RigidReplacement { name, depth, type_id: replacement };
+        assert!(matches!(context.lookup_type(replacement), Type::Rigid(..)));
         self.replacements.insert(original, replacement);
     }
 
@@ -90,11 +81,19 @@ impl RigidRenaming {
     where
         Q: ExternalQueries,
     {
-        fold_type(state, context, in_type, &mut SubstituteRigidName { renaming: self })
+        SubstituteName::many(state, context, &self.replacements, in_type)
     }
 
-    pub(crate) fn replacement(&self, original: Name) -> Option<(Name, Depth)> {
-        self.replacements.get(&original).map(|replacement| (replacement.name, replacement.depth))
+    pub(crate) fn replacement<Q: ExternalQueries>(
+        &self,
+        context: &CheckContext<Q>,
+        original: Name,
+    ) -> Option<(Name, Depth)> {
+        let &replacement = self.replacements.get(&original)?;
+        let Type::Rigid(name, depth, _) = *context.lookup_type(replacement) else {
+            unreachable!("invariant violated: expected a rigid variable");
+        };
+        Some((name, depth))
     }
 }
 
@@ -104,15 +103,23 @@ impl RigidRenaming {
 /// removing the need for capture-avoiding substitutions. This property
 /// is extremely useful for for instantiation.
 pub struct SubstituteName<'a> {
-    bindings: NameBindings<'a>,
+    bindings: &'a [(Name, TypeId)],
+    recent: [Option<(TypeId, TypeId)>; 16],
 }
 
-enum NameBindings<'a> {
-    One(Name, TypeId),
-    Many(&'a NameToType),
-}
+impl<'a> SubstituteName<'a> {
+    pub(crate) fn new(bindings: &'a NameToType) -> SubstituteName<'a> {
+        SubstituteName { bindings: &bindings.bindings, recent: [None; 16] }
+    }
 
-impl SubstituteName<'_> {
+    pub(super) fn none<Q: ExternalQueries>(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+    ) -> QueryResult<TypeId> {
+        fold_type(state, context, id, &mut SubstituteName { bindings: &[], recent: [None; 16] })
+    }
+
     pub fn one<Q>(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -123,8 +130,8 @@ impl SubstituteName<'_> {
     where
         Q: ExternalQueries,
     {
-        let bindings = NameBindings::One(name, replacement);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings })
+        let bindings = &[(name, replacement)];
+        fold_type(state, context, in_type, &mut SubstituteName { bindings, recent: [None; 16] })
     }
 
     pub fn many<Q>(
@@ -136,48 +143,27 @@ impl SubstituteName<'_> {
     where
         Q: ExternalQueries,
     {
-        let bindings = NameBindings::Many(bindings);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings })
+        let [result] = SubstituteName::in_types(state, context, bindings, [in_type])?;
+        Ok(result)
+    }
+
+    pub(crate) fn in_types<Q: ExternalQueries, const N: usize>(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        bindings: &NameToType,
+        mut types: [TypeId; N],
+    ) -> QueryResult<[TypeId; N]> {
+        let mut folder = SubstituteName::new(bindings);
+        for id in &mut types {
+            *id = fold_type(state, context, *id, &mut folder)?;
+        }
+        Ok(types)
     }
 }
 
 impl TypeFold for SubstituteName<'_> {
     fn may_change(&self, flags: TypeFlags) -> bool {
-        flags.may_substitute()
-    }
-
-    fn transform<Q>(
-        &mut self,
-        _state: &mut CheckState,
-        _context: &CheckContext<Q>,
-        _id: TypeId,
-        t: &Type,
-    ) -> QueryResult<FoldAction>
-    where
-        Q: ExternalQueries,
-    {
-        if let Type::Rigid(name, _, _) = t {
-            let replacement = match self.bindings {
-                NameBindings::One(original, replacement) if original == *name => Some(replacement),
-                NameBindings::One(_, _) => None,
-                NameBindings::Many(bindings) => bindings.get(name).copied(),
-            };
-            if let Some(replacement) = replacement {
-                return Ok(FoldAction::Replace(replacement));
-            }
-        }
-
-        Ok(FoldAction::Continue)
-    }
-}
-
-struct SubstituteRigidName<'a> {
-    renaming: &'a RigidRenaming,
-}
-
-impl TypeFold for SubstituteRigidName<'_> {
-    fn may_change(&self, flags: TypeFlags) -> bool {
-        flags.may_substitute()
+        flags.may_zonk() || (!self.bindings.is_empty() && flags.has_rigid())
     }
 
     fn transform<Q>(
@@ -191,11 +177,35 @@ impl TypeFold for SubstituteRigidName<'_> {
         Q: ExternalQueries,
     {
         if let Type::Rigid(name, _, _) = t
-            && let Some(replacement) = self.renaming.replacements.get(name)
+            && let Some(&(_, replacement)) =
+                self.bindings.iter().find(|(original, _)| original == name)
         {
-            Ok(FoldAction::Replace(replacement.type_id))
-        } else {
-            Ok(FoldAction::Continue)
+            return Ok(FoldAction::Replace(replacement));
         }
+
+        Ok(FoldAction::Continue)
+    }
+
+    fn fold<Q: ExternalQueries>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        flags: TypeFlags,
+    ) -> QueryResult<TypeId> {
+        let slot = FxBuildHasher.hash_one(id) as usize % self.recent.len();
+        if let Some((key, result)) = self.recent[slot]
+            && key == id
+        {
+            #[cfg(debug_assertions)]
+            {
+                let mut fresh = SubstituteName { bindings: self.bindings, recent: [None; 16] };
+                debug_assert_eq!(result, fresh.fold(state, context, id, flags)?);
+            }
+            return Ok(result);
+        }
+        let result = fold_type_core(state, context, id, flags, self)?;
+        self.recent[slot] = Some((id, result));
+        Ok(result)
     }
 }

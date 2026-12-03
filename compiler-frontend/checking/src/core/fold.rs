@@ -1,5 +1,7 @@
 //! Implements type folding for the core representation.
 
+use std::borrow::Cow;
+
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
@@ -29,14 +31,17 @@ pub trait TypeFold {
         true
     }
 
-    fn complete<Q: ExternalQueries>(
+    fn fold<Q: ExternalQueries>(
         &mut self,
-        _state: &mut CheckState,
-        _context: &CheckContext<Q>,
-        _id: TypeId,
-        result: TypeId,
-    ) -> QueryResult<TypeId> {
-        Ok(result)
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        flags: TypeFlags,
+    ) -> QueryResult<TypeId>
+    where
+        Self: Sized,
+    {
+        fold_type_core(state, context, id, flags, self)
     }
 }
 
@@ -56,21 +61,28 @@ where
         return Ok(id);
     }
 
-    let id = if flags.may_normalise() { normalise::normalise_head(state, context, id) } else { id };
-    fold_type_core(state, context, id, folder)
+    folder.fold(state, context, id, flags)
 }
 
 #[inline(never)]
-fn fold_type_core<Q, F>(
+pub(super) fn fold_type_core<Q, F>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
+    flags: TypeFlags,
     folder: &mut F,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
     F: TypeFold,
 {
+    if flags.may_normalise() {
+        let normalised = normalise::normalise_head(state, context, id);
+        if normalised != id && !folder.may_change(context.lookup_type_flags(normalised)) {
+            return Ok(normalised);
+        }
+        id = normalised;
+    }
     let t = safe_loop! {
         let t = context.lookup_type(id);
         match folder.transform(state, context, id, t)? {
@@ -114,11 +126,15 @@ where
             folder.transform_binder(&mut binder);
             binder.kind = fold_type(state, context, binder.kind, folder)?;
             let folded_inner = fold_type(state, context, inner, folder)?;
-            if binder == original_binder && folded_inner == inner {
+            let folded_binder = if binder == original_binder {
+                binder_id
+            } else {
+                context.intern_forall_binder(binder)
+            };
+            if folded_binder == binder_id && folded_inner == inner {
                 id
             } else {
-                let binder_id = context.intern_forall_binder(binder);
-                context.intern_forall(binder_id, folded_inner)
+                context.intern_forall(folded_binder, folded_inner)
             }
         }
         Type::Constrained(constraint, inner) => {
@@ -139,7 +155,7 @@ where
         Type::Unification(_) | Type::Free(_) | Type::Unknown(_) => id,
     };
 
-    folder.complete(state, context, id, result)
+    Ok(result)
 }
 
 #[inline(never)]
@@ -156,15 +172,30 @@ where
 {
     let original_row = context.lookup_row_type(row_id);
     let (mut fields, tail) = flatten_row(state, context, row_id)?;
-    for field in fields.iter_mut() {
-        field.id = fold_type(state, context, field.id, folder)?;
+    let flat = matches!(fields, Cow::Borrowed(_));
+    for index in 0..fields.len() {
+        let original = fields[index].id;
+        let folded = fold_type(state, context, original, folder)?;
+        if original != folded {
+            fields.to_mut()[index].id = folded;
+        }
     }
     let tail = tail.map(|tail| fold_type(state, context, tail, folder)).transpose()?;
-    if fields.as_slice() == original_row.fields.as_ref() && tail == original_row.tail {
-        Ok(id)
-    } else {
-        Ok(context.intern_row(fields, tail))
+    if !flat {
+        return Ok(context.intern_row(fields.into_owned(), tail));
     }
+    let fields = match fields {
+        Cow::Borrowed(_) if tail == original_row.tail => return Ok(id),
+        Cow::Borrowed(_) => original_row.fields.clone(),
+        Cow::Owned(fields) => fields.into(),
+    };
+    if fields.is_empty()
+        && let Some(tail) = tail
+    {
+        return Ok(tail);
+    }
+    let row = context.intern_row_type(crate::core::RowType { fields, tail });
+    Ok(context.intern_row_id(row))
 }
 
 /// Flatten a row type into a single row.
@@ -184,16 +215,16 @@ where
 ///
 /// This function flattens a given [`RowType`] by traversing the [`RowType::tail`]
 /// and collecting fields, building the ideal canonical representation for a row type.
-fn flatten_row<Q>(
+fn flatten_row<'q, Q>(
     state: &mut CheckState,
-    context: &CheckContext<Q>,
+    context: &CheckContext<'q, Q>,
     row_id: RowTypeId,
-) -> QueryResult<(Vec<RowField>, Option<TypeId>)>
+) -> QueryResult<(Cow<'q, [RowField]>, Option<TypeId>)>
 where
     Q: ExternalQueries,
 {
     let mut row = context.lookup_row_type(row_id);
-    let mut fields = row.fields.to_vec();
+    let mut fields = Cow::Borrowed(row.fields.as_ref());
 
     safe_loop! {
         let Some(tail) = row.tail else {
@@ -206,7 +237,7 @@ where
         };
 
         row = context.lookup_row_type(row_id);
-        fields.extend(row.fields.iter().cloned());
+        fields.to_mut().extend_from_slice(&row.fields);
     }
 
     Ok((fields, row.tail))

@@ -5,8 +5,9 @@ use building_types::QueryResult;
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
-use crate::core::fold::{FoldAction, TypeFold, fold_type};
-use crate::core::{Type, TypeFlags, TypeId};
+use crate::core::fold::{FoldAction, TypeFold, fold_type, fold_type_core};
+use crate::core::substitute::SubstituteName;
+use crate::core::{Type, TypeFlags, TypeId, normalise};
 use crate::error::{
     CapabilityBundleErrorKind, CapabilityErrorKind, CheckingError, ConstraintErrorKind,
     DeriveErrorKind, ErrorKind, InstanceErrorKind, TypeErrorKind, UnificationErrorKind,
@@ -19,38 +20,55 @@ use crate::tree::{
 };
 use crate::{ExternalQueries, OperatorBranchTypes, holes};
 
-struct Zonk;
+struct FrozenZonk;
 
-impl TypeFold for Zonk {
+impl TypeFold for FrozenZonk {
     fn may_change(&self, flags: TypeFlags) -> bool {
         flags.may_zonk()
     }
 
     fn transform<Q>(
         &mut self,
-        state: &mut CheckState,
+        _state: &mut CheckState,
         _context: &CheckContext<Q>,
-        id: TypeId,
+        _id: TypeId,
         _t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        let cached = state.lookup_zonk_cache(id);
-        Ok(cached.map_or(FoldAction::Continue, FoldAction::Replace))
+        Ok(FoldAction::Continue)
     }
 
-    fn complete<Q>(
+    fn fold<Q>(
         &mut self,
         state: &mut CheckState,
-        _context: &CheckContext<Q>,
+        context: &CheckContext<Q>,
         id: TypeId,
-        result: TypeId,
+        flags: TypeFlags,
     ) -> QueryResult<TypeId>
     where
         Q: ExternalQueries,
     {
-        state.insert_zonk_cache(id, result);
+        if flags.may_normalise()
+            && let Type::Unification(index) = *context.lookup_type(id)
+        {
+            if let Some(result) = state.zonked_variables[index as usize] {
+                debug_assert_eq!(result, SubstituteName::none(state, context, id)?);
+                return Ok(result);
+            }
+            let normalised = normalise::normalise(state, context, id);
+            let result =
+                if normalised == id { id } else { fold_type(state, context, normalised, self)? };
+            state.zonked_variables[index as usize] = Some(result);
+            return Ok(result);
+        }
+        if let Some(&result) = state.zonked_types.get(&id) {
+            debug_assert_eq!(result, SubstituteName::none(state, context, id)?);
+            return Ok(result);
+        }
+        let result = fold_type_core(state, context, id, flags, self)?;
+        state.zonked_types.insert(id, result);
         Ok(result)
     }
 }
@@ -59,7 +77,11 @@ pub fn zonk<Q>(state: &mut CheckState, context: &CheckContext<Q>, id: TypeId) ->
 where
     Q: ExternalQueries,
 {
-    fold_type(state, context, id, &mut Zonk)
+    if state.has_zonk_cache() {
+        fold_type(state, context, id, &mut FrozenZonk)
+    } else {
+        SubstituteName::none(state, context, id)
+    }
 }
 
 /// Zonks a slice of [`TypeId`], returning [`None`] when every element is

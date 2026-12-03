@@ -241,6 +241,9 @@ fn check_source(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<
     let mut state = state::CheckState::new(file_id);
     let context = context::CheckContext::new(queries, file_id)?;
     state.checked.node_types = CheckedNodeTypes::new(&context.stabilized, &context.lowered.tree);
+    let expressions = context.lowered.tree.expression_count();
+    state.checked.tree.arena.expressions = la_arena::Arena::with_capacity(expressions);
+    state.judgments.reserve(expressions);
 
     source::check_type_items(&mut state, &context)?;
     source::check_term_items(&mut state, &context)?;

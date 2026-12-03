@@ -2,11 +2,9 @@
 
 pub mod improvements;
 
-use std::collections::VecDeque;
-
 use building_types::QueryResult;
 use itertools::Itertools;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::CanonicalConstraint;
@@ -48,33 +46,17 @@ pub fn elaborate_superclasses_with_evidence<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut elaborated = Vec::with_capacity(given.len());
-    let mut seen = FxHashSet::default();
-
-    for &(constraint, evidence) in given {
-        if seen.insert(constraint) {
-            elaborated.push((constraint, evidence));
-        }
-    }
-
-    let constraints = elaborated.iter().map(|&(constraint, _)| constraint);
-    let constraints = constraints.collect_vec();
-    let edges = superclass_edges(state, context, &constraints)?;
-
-    let evidence_by_constraint = elaborated.iter().copied();
-    let mut evidence_by_constraint = evidence_by_constraint.collect::<FxHashMap<_, _>>();
-
-    for edge in edges {
-        let parent = evidence_by_constraint[&edge.parent];
-
-        let evidence = Evidence::Superclass { parent, superclass: edge.superclass_id };
-        let projection = state.checked.evidence.allocate(evidence);
-
-        evidence_by_constraint.insert(edge.child, projection);
-        elaborated.push((edge.child, projection));
-    }
-
-    Ok(elaborated)
+    collect_superclasses(
+        state,
+        context,
+        given,
+        |&(constraint, _)| constraint,
+        |state, (_, parent), superclass, child| {
+            let projection =
+                state.checked.evidence.allocate(Evidence::Superclass { parent, superclass });
+            (child, projection)
+        },
+    )
 }
 
 /// Elaborates superclasses from a given [`CanonicalConstraint`].
@@ -86,47 +68,33 @@ pub fn elaborate_superclasses<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut elaborated = Vec::with_capacity(given.len());
-    let mut seen = FxHashSet::default();
-
-    for &given in given {
-        if seen.insert(given) {
-            elaborated.push(given);
-        }
-    }
-
-    let edges = superclass_edges(state, context, &elaborated)?;
-    let superclasses = edges.into_iter().map(|edge| edge.child);
-    elaborated.extend(superclasses);
-
-    Ok(elaborated)
+    collect_superclasses(state, context, given, |&constraint| constraint, |_, _, _, child| child)
 }
 
-struct SuperclassEdge {
-    parent: CanonicalConstraintId,
-    child: CanonicalConstraintId,
-    superclass_id: SuperclassId,
-}
-
-fn superclass_edges<Q>(
+fn collect_superclasses<Q, T>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    roots: &[CanonicalConstraintId],
-) -> QueryResult<Vec<SuperclassEdge>>
+    roots: &[T],
+    constraint: impl Fn(&T) -> CanonicalConstraintId,
+    project: impl Fn(&mut CheckState, T, SuperclassId, CanonicalConstraintId) -> T,
+) -> QueryResult<Vec<T>>
 where
     Q: ExternalQueries,
+    T: Copy,
 {
-    let mut edges = Vec::new();
-    let mut pending = VecDeque::with_capacity(roots.len());
+    let mut elaborated = Vec::with_capacity(roots.len());
     let mut seen = FxHashSet::default();
 
-    for &root in roots {
-        if seen.insert(root) {
-            pending.push_back(root);
+    for root in roots {
+        if seen.insert(constraint(root)) {
+            elaborated.push(*root);
         }
     }
 
-    while let Some(parent) = pending.pop_front() {
+    let mut next = 0;
+    while let Some(&entry) = elaborated.get(next) {
+        next += 1;
+        let parent = constraint(&entry);
         let CanonicalConstraint { file_id, type_id, .. } = state.canonicals[parent];
         let Some((substitutions, superclasses)) = class_superclasses(state, context, parent)?
         else {
@@ -143,13 +111,12 @@ where
                 && seen.insert(child)
             {
                 let superclass_id = SuperclassId { file_id, type_id, source_id, member };
-                edges.push(SuperclassEdge { parent, child, superclass_id });
-                pending.push_back(child);
+                elaborated.push(project(state, entry, superclass_id, child));
             }
         }
     }
 
-    Ok(edges)
+    Ok(elaborated)
 }
 
 fn class_superclasses<Q>(

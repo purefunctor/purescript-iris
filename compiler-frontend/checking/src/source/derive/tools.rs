@@ -139,13 +139,13 @@ where
     for residual in residuals {
         state.checked.evidence.mark_error(residual.evidence.wanted);
         let attached = state.canonical_errors.remove(&residual.key.wanted);
+        let crumbs = state.crumb_trails.materialize(residual.evidence.crumbs);
         for kind in attached.into_iter().flatten() {
-            let crumbs = Arc::clone(&residual.evidence.crumbs);
+            let crumbs = Arc::clone(&crumbs);
             state.checked.errors.push(CheckingError { kind, crumbs });
         }
 
         let kind = residual.unsatisfied_error(state, context);
-        let crumbs = residual.evidence.crumbs;
         state.checked.errors.push(CheckingError { kind, crumbs });
     }
     Ok(report)
