@@ -7,14 +7,15 @@ use building_types::{QueryProxy, QueryResult};
 use files::FileId;
 use indexing::{IndexedTypeItemKind, TypeItemId};
 use lowering::StringKind;
+use num_bigint::{BigInt, Sign};
 use pretty::{Arena, DocAllocator, DocBuilder};
 use resolving::{ResolvedModule, ScopeSpelling, TypeNamespace};
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 
 use crate::core::{
-    ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId, SmolStrId, StringLiteralId,
-    Type, TypeId,
+    ForallBinder, ForallBinderId, IntegerId, Name, RowField, RowType, RowTypeId, SmolStrId,
+    StringLiteralId, Type, TypeId,
 };
 use crate::{CheckedCore, CheckedModule, safe_loop};
 
@@ -44,6 +45,8 @@ pub trait PrettyQueries:
     fn lookup_forall_binder(&self, id: ForallBinderId) -> ForallBinder;
 
     fn lookup_row_type(&self, id: RowTypeId) -> &RowType;
+
+    fn lookup_integer(&self, id: IntegerId) -> &BigInt;
 
     fn lookup_smol_str(&self, id: SmolStrId) -> &SmolStr;
 
@@ -302,6 +305,7 @@ pub struct PrettyConfig {
     width: usize,
     show_rigid_kinds: bool,
     show_forall_kinds: bool,
+    show_kind_applications: bool,
     fully_qualified_names: bool,
     quote_record_labels: bool,
 }
@@ -312,6 +316,7 @@ impl PrettyConfig {
             width: DEFAULT_WIDTH,
             show_rigid_kinds: true,
             show_forall_kinds: true,
+            show_kind_applications: true,
             fully_qualified_names: false,
             quote_record_labels: false,
         }
@@ -332,6 +337,12 @@ impl PrettyConfig {
     #[must_use]
     pub const fn without_forall_kinds(mut self) -> PrettyConfig {
         self.show_forall_kinds = false;
+        self
+    }
+
+    #[must_use]
+    pub const fn without_kind_applications(mut self) -> PrettyConfig {
+        self.show_kind_applications = false;
         self
     }
 
@@ -444,7 +455,7 @@ where
         self.names.display_name(self.queries, &self.checked.names, name)
     }
 
-    pub(crate) fn assign_display_name(&mut self, name: Name, display: SmolStr) {
+    pub fn assign_display_name(&mut self, name: Name, display: SmolStr) {
         self.names.assign_display_name(name, display);
     }
 
@@ -531,10 +542,7 @@ where
             &core,
             &self.checked.names,
             &mut self.names,
-            self.config.show_rigid_kinds,
-            self.config.show_forall_kinds,
-            self.config.fully_qualified_names,
-            self.config.quote_record_labels,
+            self.config,
             resolver,
         );
 
@@ -575,10 +583,7 @@ where
     core: &'context CheckedCore,
     names: &'context FxHashMap<Name, SmolStrId>,
     pretty_names: &'names mut PrettyNames,
-    show_rigid_kinds: bool,
-    show_forall_kinds: bool,
-    fully_qualified_names: bool,
-    quote_record_labels: bool,
+    pretty_config: PrettyConfig,
     resolver: Option<&'resolver mut dyn TypeNameResolver>,
     had_unresolved: bool,
 }
@@ -587,17 +592,13 @@ impl<'arena, 'context, 'names, 'resolver, Q> Printer<'arena, 'context, 'names, '
 where
     Q: PrettyQueries + ?Sized,
 {
-    #[allow(clippy::too_many_arguments)]
     fn new(
         arena: &'arena Arena<'arena>,
         queries: &'context Q,
         core: &'context CheckedCore,
         names: &'context FxHashMap<Name, SmolStrId>,
         pretty_names: &'names mut PrettyNames,
-        show_rigid_kinds: bool,
-        show_forall_kinds: bool,
-        fully_qualified_names: bool,
-        quote_record_labels: bool,
+        pretty_config: PrettyConfig,
         resolver: Option<&'resolver mut dyn TypeNameResolver>,
     ) -> Printer<'arena, 'context, 'names, 'resolver, Q> {
         Printer {
@@ -606,10 +607,7 @@ where
             core,
             names,
             pretty_names,
-            show_rigid_kinds,
-            show_forall_kinds,
-            fully_qualified_names,
-            quote_record_labels,
+            pretty_config,
             resolver,
             had_unresolved: false,
         }
@@ -676,7 +674,7 @@ where
             };
         }
 
-        if !self.fully_qualified_names {
+        if !self.pretty_config.fully_qualified_names {
             return Ok(Some(name));
         }
 
@@ -728,7 +726,11 @@ where
             }
 
             &Type::KindApplication(function, argument) => {
-                self.traverse_kind_application(precedence, function, argument)?
+                if self.pretty_config.show_kind_applications {
+                    self.traverse_kind_application(precedence, function, argument)?
+                } else {
+                    self.traverse(precedence, function)?
+                }
             }
 
             &Type::Forall(binder_id, inner) => {
@@ -761,8 +763,9 @@ where
                 self.arena.text(name)
             }
 
-            Type::Integer(integer) => {
-                let negative = integer.is_negative();
+            &Type::Integer(integer) => {
+                let integer = queries.lookup_integer(integer);
+                let negative = integer.sign() == Sign::Minus;
                 let integer = self.arena.text(format!("{integer}"));
                 self.parens_if(negative, integer)
             }
@@ -791,7 +794,7 @@ where
 
             &Type::Rigid(name, _, kind) => {
                 let text = self.pretty_names.display_name(self.queries, self.names, name);
-                if self.show_rigid_kinds && kind != self.core.prim.t {
+                if self.pretty_config.show_rigid_kinds && kind != self.core.prim.t {
                     let kind = self.traverse(Precedence::Top, kind)?;
                     self.arena
                         .text(format!("({text} :: "))
@@ -926,7 +929,7 @@ where
         let binders = binders.iter().map(|binder| {
             let name = self.pretty_names.display_name(self.queries, self.names, binder.name);
             let text = if binder.visible { format!("@{name}") } else { name.to_string() };
-            if self.show_forall_kinds && binder.kind != self.core.prim.t {
+            if self.pretty_config.show_forall_kinds && binder.kind != self.core.prim.t {
                 let kind = self.traverse(Precedence::Top, binder.kind)?;
                 Ok(self
                     .arena
@@ -1066,9 +1069,10 @@ where
             };
         }
 
+        let quote_record_labels = self.pretty_config.quote_record_labels;
         let fields = fields.iter().map(|field| {
             let field_type = self.traverse(Precedence::Top, field.id)?;
-            let label = if self.quote_record_labels && !is_unquoted_record_label(&field.label) {
+            let label = if quote_record_labels && !is_unquoted_record_label(&field.label) {
                 lowering::literal::encode_normal_string(&lowering::StringLiteral::from(
                     field.label.as_str(),
                 ))

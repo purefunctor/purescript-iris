@@ -136,7 +136,7 @@ fn convert_expression_kind(
             let parameter = context.evidence_parameter(*binder)?;
             let body =
                 context.evidence_scope(|context| convert_expression(context, *expression))?;
-            return Ok(context.parameter_abstraction([parameter], body));
+            return Ok(context.evidence_abstraction([parameter], body));
         }
         checking_tree::ExpressionKind::Lambda { binders, expression } => {
             let parameters = function_patterns(context, binders)?;

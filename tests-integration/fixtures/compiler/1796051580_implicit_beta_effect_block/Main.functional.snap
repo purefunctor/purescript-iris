@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export record = \showADict%1 ->
+  \value%3 ->
+    effect.bind (reference.new "")
+      \log%0 -> effect.bind ((let
+        showBDict%10 = showArray showADict%1
+      in \entry%11 ->
+        effect.bind (reference.read log%0)
+          \section68%9 -> reference.write.unit
+            log%0
+            (string.append section68%9 (show showBDict%10 entry%11)))
+        [value%3])
+        \$unit%4 -> effect.bind (effect.bind (reference.read log%0)
+          \section94%7 -> reference.write.unit log%0 (string.append section94%7 (show showInt 1)))
+          \$unit%6 -> reference.read log%0

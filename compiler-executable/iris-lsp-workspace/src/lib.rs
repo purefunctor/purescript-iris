@@ -22,7 +22,7 @@ mod tests;
 use std::num::NonZero;
 use std::thread::available_parallelism;
 
-use iris_lsp_server::{WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers};
+use iris_lsp_server::{WorkspaceEventSender, WorkspaceReceivers};
 
 use crate::service::Actor;
 
@@ -65,7 +65,7 @@ impl WorkspaceService {
     }
 
     /// Handles messages until `iris-lsp-server` closes the channels, then runs cleanup.
-    pub async fn run(self, receivers: WorkspaceReceivers) -> Result<(), WorkspaceFailure> {
-        self.actor.run(receivers).await
+    pub async fn run(self, receivers: WorkspaceReceivers) {
+        self.actor.run(receivers).await;
     }
 }

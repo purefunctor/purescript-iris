@@ -13,25 +13,16 @@ pub(crate) struct Settings {
     pub(crate) initialized: bool,
 }
 
-/// What a settings response asks the workspace actor to do.
-pub(crate) enum SettingsUpdate {
-    /// The editor has no settings to offer; use the defaults.
-    Defaults,
-    /// Settings resolved over the defaults, or why they could not be.
-    Resolved(Result<Configuration, String>),
-}
-
 impl Settings {
     pub(crate) fn new() -> Settings {
         Settings { default: Arc::new(Configuration::default()), initialized: false }
     }
 
-    pub(crate) fn update(&self, response: SettingsResponse) -> SettingsUpdate {
+    pub(crate) fn update(&self, response: SettingsResponse) -> Result<Configuration, String> {
         match response {
-            SettingsResponse::Unsupported => SettingsUpdate::Defaults,
-            SettingsResponse::Received(result) => SettingsUpdate::Resolved(self.resolve(result)),
+            SettingsResponse::Received(result) => self.resolve(result),
             SettingsResponse::Failed(error) => {
-                SettingsUpdate::Resolved(Err(format!("Failed to retrieve Iris settings: {error}")))
+                Err(format!("Failed to retrieve Iris settings: {error}"))
             }
         }
     }
@@ -69,23 +60,16 @@ mod tests {
 
     use super::*;
 
-    fn resolved(update: SettingsUpdate) -> Result<Configuration, String> {
-        match update {
-            SettingsUpdate::Resolved(result) => result,
-            SettingsUpdate::Defaults => panic!("expected resolved settings"),
-        }
-    }
-
     #[test]
     fn settings_resolve_over_the_defaults() {
         let settings = Settings::new();
         let received = SettingsResponse::Received(json!([{"diagnostics": {"onChange": true}}]));
-        let configuration = resolved(settings.update(received)).unwrap();
+        let configuration = settings.update(received).unwrap();
         assert!(configuration.diagnostics.on_change);
         assert!(configuration.diagnostics.on_open);
 
         let received = SettingsResponse::Received(json!([null]));
-        assert_eq!(resolved(settings.update(received)).unwrap(), Configuration::default());
+        assert_eq!(settings.update(received).unwrap(), Configuration::default());
     }
 
     #[test]
@@ -110,7 +94,7 @@ mod tests {
             ),
         ];
         for (response, expected) in cases {
-            assert_eq!(resolved(settings.update(response)).unwrap_err(), expected);
+            assert_eq!(settings.update(response).unwrap_err(), expected);
         }
     }
 }

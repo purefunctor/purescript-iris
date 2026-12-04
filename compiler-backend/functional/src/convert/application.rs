@@ -298,10 +298,13 @@ where
         }
         if known == KnownTerm::PartialUnsafeUnsafePartial
             && let [function, arguments @ ..] = known_arguments
-            && let Some(body) = self.discharged_partial_abstraction(*function)
+            && let ExpressionKind::Abstraction { implicit: true, .. } = self.storage[*function].kind
         {
+            let evidence = self.expression(ExpressionKind::TrivialEvidence);
+            let discharged = self.synthetic_application(*function, [evidence])?;
+
             let application = self.application_with_synthetic(
-                body,
+                discharged,
                 arguments.iter().copied(),
                 synthetic,
                 result_type,
@@ -955,7 +958,8 @@ where
         &mut self,
         continuation: ExpressionId,
     ) -> ConversionResult<Option<(Parameter, ExpressionId)>> {
-        if let ExpressionKind::Abstraction { parameters, body } = &self.storage[continuation].kind
+        if let ExpressionKind::Abstraction { parameters, body, .. } =
+            &self.storage[continuation].kind
             && let [pattern] = parameters.as_ref()
         {
             let parameter = match &self.storage[*pattern].kind {
@@ -993,43 +997,6 @@ where
         Ok(Some((parameter, body)))
     }
 
-    fn discharged_partial_abstraction(&mut self, function: ExpressionId) -> Option<ExpressionId> {
-        let ExpressionKind::Abstraction { parameters, body } = &self.storage[function].kind else {
-            return None;
-        };
-        let (dictionary, parameters) = parameters.split_first()?;
-        let dictionary = *dictionary;
-        let parameters = parameters.to_vec();
-        let body = *body;
-        let dictionary = match &self.storage[dictionary].kind {
-            PatternKind::Variable(parameter) => Some(Parameter::clone(parameter)),
-            PatternKind::Wildcard => None,
-            PatternKind::Named { .. }
-            | PatternKind::Literal(_)
-            | PatternKind::Array(_)
-            | PatternKind::Record(_)
-            | PatternKind::Constructor { .. } => return None,
-        };
-        let body = if parameters.is_empty() {
-            body
-        } else {
-            self.expression(ExpressionKind::Abstraction { parameters: parameters.into(), body })
-        };
-        let Some(dictionary) =
-            dictionary.filter(|dictionary| local_uses(&self.storage, body, dictionary.id) > 0)
-        else {
-            return Some(body);
-        };
-        let evidence = self.expression(ExpressionKind::TrivialEvidence);
-        let binding =
-            Binding { parameter: dictionary, expression: evidence, source_order: 0, origin: None };
-        Some(self.expression(ExpressionKind::Let {
-            recursive: false,
-            bindings: [binding].into(),
-            body,
-        }))
-    }
-
     fn uncurried_parameters(
         &mut self,
         mut expression: ExpressionId,
@@ -1037,24 +1004,17 @@ where
     ) -> Option<(Vec<PatternId>, ExpressionId)> {
         let mut parameters = Vec::with_capacity(arity);
         while parameters.len() < arity {
-            let ExpressionKind::Abstraction { parameters: abstraction, body } =
-                &self.storage[expression].kind
+            let ExpressionKind::Abstraction { parameters: abstraction, body, implicit } =
+                self.storage[expression].kind.clone()
             else {
                 return None;
             };
-            let abstraction = abstraction.to_vec();
-            let body = *body;
+
             let remaining = arity - parameters.len();
             let split = abstraction.len().min(remaining);
             parameters.extend_from_slice(&abstraction[..split]);
-            expression = if split == abstraction.len() {
-                body
-            } else {
-                self.expression(ExpressionKind::Abstraction {
-                    parameters: abstraction[split..].into(),
-                    body,
-                })
-            };
+            expression =
+                self.abstraction_with_implicit(abstraction[split..].to_vec(), body, implicit);
         }
         Some((parameters, expression))
     }

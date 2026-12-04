@@ -1,0 +1,27 @@
+---
+source: tests-e2e/tests/lsp.rs
+---
+{
+  "created": [
+    "iris/startup"
+  ],
+  "progress": [
+    {
+      "token": "iris/startup",
+      "value": {
+        "cancellable": false,
+        "kind": "begin",
+        "message": "Discovering Spago workspace",
+        "percentage": 0,
+        "title": "Preparing Iris workspace"
+      }
+    },
+    {
+      "token": "iris/startup",
+      "value": {
+        "kind": "end",
+        "message": "Workspace preparation finished"
+      }
+    }
+  ]
+}

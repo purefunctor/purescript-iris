@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+open :: forall a. Data.Show.Show a => a -> Prim.String
+superclass :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+
+Types

@@ -375,3 +375,38 @@ async fn workspace_configuration_updates_diagnostic_triggers_without_replacing_d
     session.notify("exit", Value::Null);
     session.stopped().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_request_sent_before_the_settings_answer_waits_for_preparation() {
+    let (editor, server) = Connection::memory();
+    let config = WorkspaceConfig {
+        name: "iris".to_string(),
+        version: "test".to_string(),
+        analysis_permits: 2,
+        diagnostic_permits: 2,
+    };
+    let server = tokio::spawn(connect(iris_lsp_server::Transport::memory(server), |events| {
+        WorkspaceService::new(config, events)
+    }));
+    let root = tempfile::tempdir().unwrap();
+    let mut session = Session { editor, unclaimed: VecDeque::new(), server, root };
+    let root_uri = Url::from_directory_path(session.root.path()).unwrap();
+    session.request(
+        0,
+        "initialize",
+        json!({
+            "capabilities": {"workspace": {"configuration": true}},
+            "workspaceFolders": [{"uri": root_uri, "name": "workspace"}]
+        }),
+    );
+    session.result(0).await;
+
+    session.notify("initialized", json!({}));
+    session.request(1, "workspace/symbol", json!({"query": ""}));
+    let error = session.response(1).await.response_result.unwrap_err();
+    assert_eq!(
+        (error.code, error.message.as_str()),
+        (ErrorCode::RequestFailed as i32, "Workspace preparation failed")
+    );
+    session.server_request("workspace/configuration").await;
+}

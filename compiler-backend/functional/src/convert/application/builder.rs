@@ -362,7 +362,7 @@ where
         function: ExpressionId,
         argument: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
-        if let ExpressionKind::Abstraction { parameters, body } = &self.storage[function].kind
+        if let ExpressionKind::Abstraction { parameters, body, .. } = &self.storage[function].kind
             && let [pattern] = parameters.as_ref()
             && let PatternKind::Variable(parameter) = &self.storage[*pattern].kind
         {

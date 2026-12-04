@@ -625,7 +625,8 @@ where
         bindings: &mut StyleXStaticBindings,
         visiting: &mut FxHashSet<ExpressionId>,
     ) -> ConversionResult<()> {
-        let ExpressionKind::Abstraction { parameters, body } = &self.storage[namespace].kind else {
+        let ExpressionKind::Abstraction { parameters, body, .. } = &self.storage[namespace].kind
+        else {
             let call = StyleXRootCall::Create;
             return self.validate_stylex_static_expression(
                 namespace,

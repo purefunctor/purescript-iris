@@ -1,14 +1,12 @@
 //! The workspace actor loop, the channel for completed background work, and dispatch by method.
 //!
 //! The actor handles `OrderedMessage`s one at a time. Work that can wait for snapshots to be
-//! dropped runs on a blocking thread and is awaited, so it never runs on the actor's own task. A
-//! separate task handles `ControlMessage`s, so they can cancel preparation while the actor is busy.
+//! dropped runs on a blocking thread and is awaited, so it never runs on the actor's own task.
 //! Background work reports its completion on a channel the actor reads, including while a request
 //! waits for preparation.
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::{env, mem, panic};
 
 use files::FileId;
@@ -18,7 +16,7 @@ use iris_analysis::position::PositionEncoding;
 use iris_configuration::Configuration;
 use iris_lsp_server::{
     Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceEventSender, WorkspaceFailure, WorkspaceReceivers,
+    WorkspaceEventSender, WorkspaceReceivers,
 };
 use lsp_types::{ClientCapabilities, Uri, WorkspaceFolders};
 use serde::Deserialize;
@@ -33,23 +31,14 @@ use crate::capabilities::{
 };
 use crate::diagnostics::{self, DiagnosticTicket};
 use crate::handlers::{DocumentContext, DocumentNotification, analysis_job, apply_document};
-use crate::preparation::{self, Disposition, Outcome, Preparation, PreparationError};
-use crate::settings::{Settings, SettingsUpdate};
+use crate::preparation::{self, Attempt, Preparation, PreparationError};
+use crate::settings::Settings;
 use crate::state::{PreparedWorkspace, ReadyWorkspace, WorkspaceEffects, WorkspaceState};
 
 /// Completed background work, reported to the workspace actor.
 pub(crate) enum Background {
-    PreparationFinished {
-        generation: u64,
-        result: Result<Box<PreparedWorkspace>, PreparationError>,
-    },
-    DiagnosticsFinished {
-        ticket: DiagnosticTicket,
-        collected: Option<CollectedDiagnostics>,
-    },
-    /// The control task handled a `ControlMessage`; a request waiting for preparation checks
-    /// whether its attempt was cancelled.
-    Control,
+    PreparationFinished { result: Result<Box<PreparedWorkspace>, PreparationError> },
+    DiagnosticsFinished { ticket: DiagnosticTicket, collected: Option<CollectedDiagnostics> },
 }
 
 pub(crate) struct Actor {
@@ -58,10 +47,10 @@ pub(crate) struct Actor {
     session: Session,
     settings: Settings,
     state: WorkspaceState,
-    preparation: Arc<Preparation>,
+    preparation: Preparation,
     background: mpsc::UnboundedReceiver<Background>,
     background_sender: mpsc::UnboundedSender<Background>,
-    shutdown: Arc<AtomicBool>,
+    shutdown: bool,
     workers: Workers,
 }
 
@@ -80,9 +69,10 @@ struct InitializeParams {
     workspace_folders: Option<WorkspaceFolders>,
 }
 
+type Control = mpsc::UnboundedReceiver<ControlMessage>;
+
 const WORKSPACE_LOADING: &str = "Workspace is loading";
 const WORKSPACE_FAILED: &str = "Workspace preparation failed";
-const WORKSPACE_CANCELLED: &str = "Workspace preparation cancelled";
 
 impl Actor {
     pub(crate) fn new(config: WorkspaceConfig, events: WorkspaceEventSender) -> Actor {
@@ -95,6 +85,7 @@ impl Actor {
         let state = WorkspaceState::Loading {
             pending: Vec::new(),
             configuration: Arc::clone(&settings.default),
+            attempt: None,
         };
         Actor::with_state(
             config,
@@ -118,7 +109,7 @@ impl Actor {
         use crate::state::SourceMetadata;
 
         let (background_sender, background) = mpsc::unbounded_channel();
-        let preparation = Preparation::finished(
+        let preparation = Preparation::new(
             WorkspaceEventSender::clone(&events),
             mpsc::UnboundedSender::clone(&background_sender),
         );
@@ -160,10 +151,10 @@ impl Actor {
             },
             settings,
             state,
-            preparation: Arc::new(preparation),
+            preparation,
             background,
             background_sender,
-            shutdown: Arc::new(AtomicBool::new(false)),
+            shutdown: false,
             workers,
         }
     }
@@ -185,6 +176,7 @@ impl Actor {
         let state = WorkspaceState::Loading {
             pending: Vec::new(),
             configuration: Arc::clone(&settings.default),
+            attempt: None,
         };
         Actor::with_state(
             config,
@@ -218,69 +210,56 @@ impl Actor {
         }
     }
 
-    pub(crate) async fn run(
-        mut self,
-        receivers: WorkspaceReceivers,
-    ) -> Result<(), WorkspaceFailure> {
-        let WorkspaceReceivers { mut ordered, control } = receivers;
-        let control = tokio::spawn(control_loop(
-            control,
-            Arc::clone(&self.preparation),
-            Arc::clone(&self.shutdown),
-            mpsc::UnboundedSender::clone(&self.background_sender),
-        ));
-        let result = self.serve(&mut ordered).await;
-        control.abort();
+    pub(crate) async fn run(mut self, receivers: WorkspaceReceivers) {
+        let WorkspaceReceivers { mut ordered, mut control } = receivers;
+        self.serve(&mut ordered, &mut control).await;
         self.cleanup().await;
-        result
     }
 
     async fn serve(
         &mut self,
         ordered: &mut mpsc::UnboundedReceiver<OrderedMessage>,
-    ) -> Result<(), WorkspaceFailure> {
+        control: &mut Control,
+    ) {
         loop {
             tokio::select! {
                 biased;
-                Some(work) = self.background.recv() => self.finish(work).await,
+                Some(ControlMessage::Shutdown) = control.recv() => self.shut_down(),
+                Some(work) = self.background.recv() => self.finish(work, control).await,
                 message = ordered.recv() => {
-                    let Some(message) = message else { return Ok(()) };
+                    let Some(message) = message else { return };
                     // Once `iris-lsp-server` dropped its senders, the messages still queued
                     // belong to a session that ended.
                     if ordered.is_closed() {
-                        return Ok(());
+                        return;
                     }
-                    self.handle(message).await?;
+                    self.handle(message, control).await;
                 }
             }
         }
     }
 
-    async fn handle(&mut self, message: OrderedMessage) -> Result<(), WorkspaceFailure> {
+    async fn handle(&mut self, message: OrderedMessage, control: &mut Control) {
         match message {
             OrderedMessage::Initialize { params, reply } => {
                 let _ = reply.send(self.initialize(params));
             }
             OrderedMessage::Initialized => {
                 tracing::info!("The editor finished initialization");
+                self.start_preparation();
             }
             OrderedMessage::Settings(response) => self.apply_settings(response),
             OrderedMessage::Notification { method, params } => {
                 match DocumentNotification::decode(&method, params) {
-                    Ok(Some(notification)) => self.document(notification).await,
+                    Ok(Some(notification)) => self.document(notification, control).await,
                     Ok(None) => tracing::warn!("Ignored unhandled notification {method}"),
-                    Err(error) => {
-                        return Err(WorkspaceFailure(format!(
-                            "invalid {method} notification: {error}"
-                        )));
-                    }
+                    Err(error) => tracing::error!("Dropped invalid {method} notification: {error}"),
                 }
             }
             OrderedMessage::Request { method, params, reply } => {
-                self.request(method, params, reply).await;
+                self.request(method, params, reply, control).await;
             }
         }
-        Ok(())
     }
 
     fn initialize(&mut self, params: Value) -> Answer {
@@ -307,66 +286,52 @@ impl Actor {
             .expect("invariant violated: InitializeResult must serialize"))
     }
 
-    fn apply_settings(&mut self, response: SettingsResponse) {
-        match self.settings.update(response) {
-            SettingsUpdate::Defaults => {
-                if let Err(error) = self.apply_configuration(Arc::clone(&self.settings.default)) {
-                    tracing::error!("{error}");
-                }
-            }
-            SettingsUpdate::Resolved(Ok(configuration)) => {
-                match self.apply_configuration(Arc::new(configuration)) {
-                    Ok(()) => self.settings.initialized = true,
-                    Err(error) => {
-                        self.report_settings_error(&format!(
-                            "Failed to apply Iris settings: {error}"
-                        ));
-                        self.fall_back_to_defaults();
-                    }
-                }
-            }
-            SettingsUpdate::Resolved(Err(error)) => {
-                self.report_settings_error(&error);
-                self.fall_back_to_defaults();
-            }
+    fn start_preparation(&mut self) {
+        if self.shutdown {
+            return;
+        }
+        let WorkspaceState::Loading { attempt: attempt @ None, .. } = &mut self.state else {
+            return;
+        };
+        let Some(root) = self.session.root.clone() else {
+            tracing::error!("Invalid or missing workspace root");
+            return;
+        };
+        *attempt = Some(self.preparation.start(root));
+    }
+
+    fn shut_down(&mut self) {
+        if mem::replace(&mut self.shutdown, true) {
+            return;
+        }
+        if let WorkspaceState::Loading { attempt: Some(attempt), .. } = &self.state {
+            attempt.cancel();
+            self.preparation.ended(preparation::CANCELLED);
         }
     }
 
-    /// Applies the default settings if no settings were applied yet; otherwise the previous
-    /// settings stay active.
-    fn fall_back_to_defaults(&mut self) {
-        if self.settings.initialized {
-            return;
-        }
-        if let Err(error) = self.apply_configuration(Arc::clone(&self.settings.default)) {
-            tracing::error!("{error}");
+    fn apply_settings(&mut self, response: SettingsResponse) {
+        match self.settings.update(response) {
+            Ok(configuration) => self.apply_configuration(Arc::new(configuration)),
+            Err(error) => {
+                tracing::error!("{error}");
+                let message = self.settings.error_message(&error);
+                self.events.send(WorkspaceEvent::Error { message });
+            }
         }
         self.settings.initialized = true;
     }
 
-    fn report_settings_error(&self, error: &str) {
-        tracing::error!("{error}");
-        let message = self.settings.error_message(error);
-        self.events.send(WorkspaceEvent::Error { message });
+    /// Makes `configuration` active, or stages it while loading.
+    fn apply_configuration(&mut self, configuration: Arc<Configuration>) {
+        match &mut self.state {
+            WorkspaceState::Ready(workspace) => workspace.configuration = configuration,
+            WorkspaceState::Loading { configuration: staged, .. } => *staged = configuration,
+            WorkspaceState::Failed => {}
+        }
     }
 
-    /// Makes `configuration` active, or stages it and starts preparation while loading.
-    fn apply_configuration(&mut self, configuration: Arc<Configuration>) -> Result<(), String> {
-        if let WorkspaceState::Ready(workspace) = &mut self.state {
-            workspace.configuration = configuration;
-            return Ok(());
-        }
-        let root = self.session.root.clone().ok_or("Invalid or missing workspace root")?;
-        // A configuration received while preparation runs replaces the staged value; it never
-        // starts a second preparation.
-        if let WorkspaceState::Loading { configuration: staged, .. } = &mut self.state {
-            *staged = configuration;
-        }
-        self.preparation.start(root);
-        Ok(())
-    }
-
-    async fn document(&mut self, notification: DocumentNotification) {
+    async fn document(&mut self, notification: DocumentNotification, control: &mut Control) {
         match &mut self.state {
             WorkspaceState::Loading { pending, .. } => {
                 pending.push(notification);
@@ -385,11 +350,18 @@ impl Actor {
             position_encoding: self.session.position_encoding,
             change_signal: self.workers.change_signal(),
         };
-        let (workspace, effects) = blocking(move || {
+        let change = blocking(move || {
             let effects = apply_document(&mut workspace, &context, notification);
             (workspace, effects)
-        })
-        .await;
+        });
+        tokio::pin!(change);
+        let (workspace, effects) = loop {
+            tokio::select! {
+                biased;
+                Some(ControlMessage::Shutdown) = control.recv() => self.shut_down(),
+                applied = &mut change => break applied,
+            }
+        };
         self.state = WorkspaceState::Ready(workspace);
         self.deliver(effects);
     }
@@ -411,7 +383,13 @@ impl Actor {
     ///
     /// The actor does not wait for the task, so a request waiting for a permit never delays
     /// later messages.
-    async fn request(&mut self, method: String, params: Value, mut reply: oneshot::Sender<Answer>) {
+    async fn request(
+        &mut self,
+        method: String,
+        params: Value,
+        mut reply: oneshot::Sender<Answer>,
+        control: &mut Control,
+    ) {
         let job = match analysis_job(&method, params) {
             Ok(job) => job,
             Err(rejection) => {
@@ -419,7 +397,7 @@ impl Actor {
                 return;
             }
         };
-        if let Err(rejection) = self.wait_until_ready(&mut reply).await {
+        if let Err(rejection) = self.wait_until_ready(&mut reply, control).await {
             if let Some(rejection) = rejection {
                 let _ = reply.send(Err(rejection));
             }
@@ -443,67 +421,48 @@ impl Actor {
     async fn wait_until_ready(
         &mut self,
         reply: &mut oneshot::Sender<Answer>,
+        control: &mut Control,
     ) -> Result<(), Option<Rejection>> {
-        let mut generation = None;
         loop {
-            match &self.state {
+            let preparing = match &self.state {
                 WorkspaceState::Ready(_) => return Ok(()),
                 WorkspaceState::Failed => {
                     return Err(Some(Rejection::RequestFailed(WORKSPACE_FAILED.to_string())));
                 }
-                WorkspaceState::Loading { .. } => {}
-            }
-            let waiting = match generation {
-                Some(generation) => generation,
-                None => {
-                    let Some(demanded) = self.preparation.demand() else {
-                        return Err(Some(Rejection::ContentModified(
-                            WORKSPACE_LOADING.to_string(),
-                        )));
-                    };
-                    generation = Some(demanded);
-                    demanded
-                }
+                WorkspaceState::Loading { attempt, .. } => attempt.is_some(),
             };
-            match self.preparation.outcome(waiting) {
-                Outcome::Pending => {}
-                Outcome::Cancelled => {
-                    return Err(Some(Rejection::RequestFailed(WORKSPACE_CANCELLED.to_string())));
-                }
-                Outcome::ShuttingDown => {
-                    return Err(Some(Rejection::ContentModified(WORKSPACE_LOADING.to_string())));
-                }
+            if self.shutdown || !preparing {
+                return Err(Some(Rejection::ContentModified(WORKSPACE_LOADING.to_string())));
             }
             tokio::select! {
                 biased;
                 () = reply.closed() => return Err(None),
-                Some(work) = self.background.recv() => self.finish(work).await,
+                Some(ControlMessage::Shutdown) = control.recv() => self.shut_down(),
+                Some(work) = self.background.recv() => self.finish(work, control).await,
             }
         }
     }
 
-    async fn finish(&mut self, work: Background) {
+    async fn finish(&mut self, work: Background, control: &mut Control) {
         match work {
-            Background::PreparationFinished { generation, result } => {
-                self.finish_preparation(generation, result).await;
+            Background::PreparationFinished { result } => {
+                self.finish_preparation(result, control).await;
             }
             Background::DiagnosticsFinished { ticket, collected } => {
                 self.finish_diagnostics(ticket, collected);
             }
-            Background::Control => {}
         }
     }
 
     async fn finish_preparation(
         &mut self,
-        generation: u64,
         result: Result<Box<PreparedWorkspace>, PreparationError>,
+        control: &mut Control,
     ) {
-        match self.preparation.finish(generation, result.is_ok()) {
-            Some(Disposition::Apply) => {}
-            Some(Disposition::Discard) | None => return,
+        if self.shutdown {
+            return;
         }
-        let WorkspaceState::Loading { pending, configuration } =
+        let WorkspaceState::Loading { pending, configuration, attempt: Some(_) } =
             mem::replace(&mut self.state, WorkspaceState::Failed)
         else {
             unreachable!("invariant violated: preparation finished outside the loading state")
@@ -513,13 +472,13 @@ impl Actor {
                 let workspace = ReadyWorkspace::new(*prepared, configuration);
                 self.state = WorkspaceState::Ready(Box::new(workspace));
                 for notification in pending {
-                    self.document(notification).await;
+                    self.document(notification, control).await;
                 }
-                self.preparation.ended(generation, preparation::FINISHED);
+                self.preparation.ended(preparation::FINISHED);
             }
             Err(error) => {
                 self.report_preparation_error(&error);
-                self.preparation.ended(generation, preparation::FAILED);
+                self.preparation.ended(preparation::FAILED);
             }
         }
     }
@@ -554,7 +513,7 @@ impl Actor {
     }
 
     fn start_diagnostics(&self, ticket: DiagnosticTicket) {
-        if self.shutdown.load(Ordering::SeqCst) {
+        if self.shutdown {
             return;
         }
         let WorkspaceState::Ready(workspace) = &self.state else { return };
@@ -595,39 +554,21 @@ impl Actor {
     /// Kills Spago process trees and waits for blocking preparation work, then stops running
     /// analysis at its next query and waits for every worker.
     async fn cleanup(&mut self) {
-        let attempts = self.preparation.close();
         self.workers.change_signal().send();
-        if let WorkspaceState::Ready(workspace) =
-            mem::replace(&mut self.state, WorkspaceState::Failed)
-        {
-            blocking(move || workspace.analysis.engine.request_cancel()).await;
-        }
+        let attempt = match mem::replace(&mut self.state, WorkspaceState::Failed) {
+            WorkspaceState::Loading { attempt, .. } => attempt.map(Attempt::stop),
+            WorkspaceState::Ready(workspace) => {
+                blocking(move || workspace.analysis.engine.request_cancel()).await;
+                None
+            }
+            WorkspaceState::Failed => None,
+        };
         self.workers.close().await;
-        for attempt in attempts {
-            if let Err(error) = attempt.await {
-                tracing::error!("Workspace preparation failed during cleanup: {error}");
-            }
+        if let Some(attempt) = attempt
+            && let Err(error) = attempt.await
+        {
+            tracing::error!("Workspace preparation failed during cleanup: {error}");
         }
-    }
-}
-
-async fn control_loop(
-    mut control: mpsc::UnboundedReceiver<ControlMessage>,
-    preparation: Arc<Preparation>,
-    shutdown: Arc<AtomicBool>,
-    background: mpsc::UnboundedSender<Background>,
-) {
-    while let Some(message) = control.recv().await {
-        match message {
-            ControlMessage::CancelPreparation { generation } => {
-                preparation.cancel(generation);
-            }
-            ControlMessage::Shutdown => {
-                shutdown.store(true, Ordering::SeqCst);
-                preparation.shut_down();
-            }
-        }
-        let _ = background.send(Background::Control);
     }
 }
 

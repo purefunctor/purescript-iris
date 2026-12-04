@@ -21,13 +21,11 @@ export const contentOverloadString = /* @__PURE__ */ (() => {
     fromContent: (composeArgument) => {
       return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section54) => {
         return (partialDict) => {
-          return /* @__PURE__ */ ((partialDict$1) => {
-            if (section54.tag === "Sentence") {
-              const { _1: content } = section54;
-              return content;
-            }
-            throw new Error("Pattern match failure");
-          })(partialDict);
+          if (section54.tag === "Sentence") {
+            const { _1: content } = section54;
+            return content;
+          }
+          throw new Error("Pattern match failure");
         };
       })(composeArgument));
     },
@@ -52,13 +50,11 @@ export const contentOverloadArrayString = /* @__PURE__ */ (() => {
     fromContent: (composeArgument) => {
       return /* @__PURE__ */ Partial_Unsafe.unsafePartial(/* @__PURE__ */ ((section120) => {
         return (partialDict) => {
-          return /* @__PURE__ */ ((partialDict$1) => {
-            if (section120.tag === "Paragraph") {
-              const { _1: content } = section120;
-              return content;
-            }
-            throw new Error("Pattern match failure");
-          })(partialDict);
+          if (section120.tag === "Paragraph") {
+            const { _1: content } = section120;
+            return content;
+          }
+          throw new Error("Pattern match failure");
         };
       })(composeArgument));
     },

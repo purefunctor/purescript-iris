@@ -38,10 +38,8 @@ source: tests-integration/src/fixtures.rs
 
 @export refutableGuard = \partialDict%14 ->
   \section188%13 ->
-    (\partialDict%15 ->
-      case section188%13 of
-        Just n%16 ->
-          | Just m%17 <- { tag: "Just", _1: n%16 } -> m%17
-        Nothing ->
-          0)
-      partialDict%14
+    case section188%13 of
+      Just n%16 ->
+        | Just m%17 <- { tag: "Just", _1: n%16 } -> m%17
+      Nothing ->
+        0

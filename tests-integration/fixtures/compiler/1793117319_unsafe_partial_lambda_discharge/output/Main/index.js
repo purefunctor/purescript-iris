@@ -10,7 +10,7 @@ export function unsafePositive(value) {
   return /* @__PURE__ */ positive({})(value);
 }
 export function unsafePositiveApplied(value) {
-  return (/* @__PURE__ */ positive({}))(value);
+  return /* @__PURE__ */ positive({})(value);
 }
 export function unsafeLambda($int) {
   if ($int === (1 | 0)) {

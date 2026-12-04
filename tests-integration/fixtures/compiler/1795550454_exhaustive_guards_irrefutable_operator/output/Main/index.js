@@ -77,26 +77,24 @@ export function nestedOperatorGuard(section125) {
 }
 export function refutableOperatorGuard(partialDict) {
   return (section163) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section163.tag === "Just") {
-        const { _1: n } = section163;
-        const $scrutinee = {
-          tag: "Pair",
-          _1: n,
-          _2: {
-            tag: "Just",
-            _1: n
-          }
-        };
-        if ($scrutinee.tag === "Pair" && $scrutinee._2.tag === "Just") {
-          const { _1: b } = $scrutinee._2;
-          return b;
+    if (section163.tag === "Just") {
+      const { _1: n } = section163;
+      const $scrutinee = {
+        tag: "Pair",
+        _1: n,
+        _2: {
+          tag: "Just",
+          _1: n
         }
+      };
+      if ($scrutinee.tag === "Pair" && $scrutinee._2.tag === "Just") {
+        const { _1: b } = $scrutinee._2;
+        return b;
       }
-      if (section163 === "Nothing") {
-        return 0 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    }
+    if (section163 === "Nothing") {
+      return 0 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }

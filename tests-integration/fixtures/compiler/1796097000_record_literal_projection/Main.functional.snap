@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export simple = \x%0 -> x%0
+
+@export nested = \x%2 -> x%2
+
+@export projectedCall = \x%3 -> show showInt x%3
+
+@export discardedOperators = \x%4 y%5 -> x%4

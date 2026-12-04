@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+1 | export function simple(x) {
+  | ^ 6:1 simple x = { negated: -x, value: x }.value
+  |        ^ (simple) 6:1 simple x = { negated: -x, value: x }.value
+  |                           ^ 6:1 simple x = { negated: -x, value: x }.value
+2 |   return x;
+  |   ^ 6:34 x }.value
+3 | }
+  | ^ 6:1 simple x = { negated: -x, value: x }.value
+4 | export function throughLet(x) {
+  | ^ 9:1 throughLet x =
+  |        ^ (throughLet) 9:1 throughLet x =
+  |                               ^ 9:1 throughLet x =
+5 |   return x;
+  |   ^ 11:23 x, label: "unused" }
+6 | }
+  | ^ 9:1 throughLet x =

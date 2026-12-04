@@ -7,11 +7,10 @@ use std::time::Duration;
 use lsp_server::{ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
     CancelNotification, CancelParams, ClientCapabilities, ConfigurationRequest,
-    DidChangeConfigurationNotification, DidChangeConfigurationParams, ExitNotification, Id,
-    InitializedNotification, LspNotificationMethod, MessageType, Notification as _,
-    PublishDiagnosticsNotification, RegistrationRequest, Request as _, ShowMessageNotification,
-    ShowMessageParams, WorkDoneProgressCancelNotification, WorkDoneProgressCancelParams,
-    WorkspaceFolder,
+    DidChangeConfigurationNotification, ExitNotification, Id, InitializedNotification,
+    LspNotificationMethod, MessageType, Notification as _, PublishDiagnosticsNotification,
+    RegistrationRequest, Request as _, ShowMessageNotification, ShowMessageParams,
+    WorkDoneProgressCancelNotification, WorkspaceFolder,
 };
 use serde_json::{Value, json};
 use thiserror::Error;
@@ -23,8 +22,7 @@ use crate::outgoing::{EditorConnection, Outcome, OutgoingPurpose, Registration};
 use crate::parent;
 use crate::progress::{Progress, creation_result};
 use crate::service::{
-    Answer, ControlMessage, OrderedMessage, Rejection, SettingsResponse, WorkspaceEvent,
-    WorkspaceFailure, WorkspaceSenders,
+    Answer, ControlMessage, OrderedMessage, Rejection, WorkspaceEvent, WorkspaceSenders,
 };
 use crate::settings::{CONFIGURATION_DEADLINE, Settings, to_value};
 use crate::transport::{Transport, TransportError};
@@ -37,7 +35,7 @@ pub struct Server {
     editor: EditorConnection,
     workspace: WorkspaceSenders,
     workspace_events: mpsc::UnboundedReceiver<WorkspaceEvent>,
-    workspace_task: Option<JoinHandle<Result<(), WorkspaceFailure>>>,
+    workspace_task: Option<JoinHandle<()>>,
     lifecycle: Lifecycle,
     requests: Requests,
     /// What the latest `initialize` negotiated; replaced if that `initialize` is rejected and
@@ -61,8 +59,6 @@ pub enum ServerError {
     EndOfInput,
     #[error("Client process exited")]
     EditorExited,
-    #[error("invalid {method} notification: {error}")]
-    InvalidNotification { method: String, error: serde_json::Error },
     #[error("Workspace service stopped: {0}")]
     WorkspaceStopped(String),
     #[error("stdio transport failed: {0}")]
@@ -76,7 +72,6 @@ enum Stop {
     Exit,
     EndOfInput,
     EditorExited,
-    InvalidNotification { method: String, error: serde_json::Error },
     WorkspaceStopped(String),
 }
 
@@ -99,8 +94,13 @@ enum Lifecycle {
 struct Requests {
     next_sequence: u64,
     waiting: HashMap<RequestId, WaitingRequest>,
-    by_sequence: HashMap<u64, RequestId>,
-    answers: JoinSet<(u64, Result<Answer, oneshot::error::RecvError>)>,
+    answers: JoinSet<AnsweredRequest>,
+}
+
+struct AnsweredRequest {
+    id: RequestId,
+    sequence: u64,
+    answer: Result<Answer, oneshot::error::RecvError>,
 }
 
 struct WaitingRequest {
@@ -114,7 +114,7 @@ impl Server {
         transport: Transport,
         workspace: WorkspaceSenders,
         workspace_events: mpsc::UnboundedReceiver<WorkspaceEvent>,
-        workspace_task: JoinHandle<Result<(), WorkspaceFailure>>,
+        workspace_task: JoinHandle<()>,
     ) -> Server {
         Server {
             editor: EditorConnection::new(transport),
@@ -204,6 +204,14 @@ impl Server {
                 let answer = self.workspace.initialize(params);
                 self.requests.wait(id, method, answer);
             }
+            (Lifecycle::Initialized | Lifecycle::Ready, "shutdown") => {
+                if self.reject_duplicate(&id) {
+                    return;
+                }
+                self.lifecycle = Lifecycle::ShuttingDown;
+                self.workspace.control(ControlMessage::Shutdown);
+                self.editor.respond(Response::new_ok(id, Value::Null));
+            }
             (Lifecycle::Uninitialized | Lifecycle::Initializing | Lifecycle::Initialized, _) => {
                 let message = "Server is not initialized yet".to_string();
                 self.respond_error(id, ErrorCode::ServerNotInitialized, message);
@@ -211,14 +219,6 @@ impl Server {
             (_, "initialize") => {
                 let message = "Server is already initialized".to_string();
                 self.respond_error(id, ErrorCode::InvalidRequest, message);
-            }
-            (Lifecycle::Ready, "shutdown") => {
-                if self.reject_duplicate(&id) {
-                    return;
-                }
-                self.lifecycle = Lifecycle::ShuttingDown;
-                self.workspace.control(ControlMessage::Shutdown);
-                self.editor.respond(Response::new_ok(id, Value::Null));
             }
             (Lifecycle::Ready, _) => {
                 if self.reject_duplicate(&id) {
@@ -266,23 +266,11 @@ impl Server {
         }
         match LspNotificationMethod::from(method.as_str()) {
             InitializedNotification::METHOD => self.initialized(),
-            DidChangeConfigurationNotification::METHOD => {
-                // The payload is ignored: settings are always requested with
-                // `workspace/configuration`, but the parameters must still be well-formed.
-                if let Err(error) = serde_json::from_value::<DidChangeConfigurationParams>(params) {
-                    return Some(Stop::InvalidNotification { method, error });
-                }
-                self.request_settings();
-            }
+            // The payload is ignored: settings are always requested with
+            // `workspace/configuration`.
+            DidChangeConfigurationNotification::METHOD => self.request_settings(),
             WorkDoneProgressCancelNotification::METHOD => {
-                let parameters =
-                    match serde_json::from_value::<WorkDoneProgressCancelParams>(params) {
-                        Ok(parameters) => parameters,
-                        Err(error) => return Some(Stop::InvalidNotification { method, error }),
-                    };
-                if let Some(generation) = self.session.progress.cancel(&parameters.token) {
-                    self.workspace.control(ControlMessage::CancelPreparation { generation });
-                }
+                tracing::debug!("Ignored {method}: workspace preparation cannot be cancelled");
             }
             _ if method.starts_with("$/") => {}
             _ => self.workspace.send(OrderedMessage::Notification { method, params }),
@@ -305,11 +293,7 @@ impl Server {
             let method = RegistrationRequest::METHOD.as_str();
             self.editor.request(method, to_value(parameters), purpose, None);
         }
-        if self.session.settings.supports_workspace_configuration() {
-            self.request_settings();
-        } else {
-            self.workspace.send(OrderedMessage::Settings(SettingsResponse::Unsupported));
-        }
+        self.request_settings();
     }
 
     fn request_settings(&mut self) {
@@ -362,26 +346,23 @@ impl Server {
                     self.workspace.send(OrderedMessage::Settings(response));
                 }
             }
-            OutgoingPurpose::ProgressCreation { generation } => {
+            OutgoingPurpose::ProgressCreation => {
                 let Outcome::Response(result) = outcome else {
                     unreachable!("invariant violated: progress creation has no deadline")
                 };
-                self.session.progress.created(&self.editor, generation, creation_result(result));
+                self.session.progress.created(&self.editor, creation_result(result));
             }
         }
     }
 
-    fn deliver(
-        &mut self,
-        answer: Result<(u64, Result<Answer, oneshot::error::RecvError>), JoinError>,
-    ) {
-        let (sequence, answer) = match answer {
-            Ok(answer) => answer,
+    fn deliver(&mut self, answered: Result<AnsweredRequest, JoinError>) {
+        let AnsweredRequest { id, sequence, answer } = match answered {
+            Ok(answered) => answered,
             // Cancelling a request removes its record before aborting its task.
             Err(error) if error.is_cancelled() => return,
             Err(error) => std::panic::resume_unwind(error.into_panic()),
         };
-        let Some((id, request)) = self.requests.finish(sequence) else {
+        let Some(request) = self.requests.finish(&id, sequence) else {
             return;
         };
         let answer = answer.unwrap_or_else(|_| {
@@ -411,14 +392,14 @@ impl Server {
                 }
                 self.editor.notify(PublishDiagnosticsNotification::METHOD.as_str(), parameters);
             }
-            WorkspaceEvent::PreparationStarted { generation, title, message } => {
-                self.session.progress.started(&mut self.editor, generation, title, message);
+            WorkspaceEvent::PreparationStarted { title, message } => {
+                self.session.progress.started(&mut self.editor, title, message);
             }
-            WorkspaceEvent::PreparationProgress { generation, message, percentage } => {
-                self.session.progress.report(&self.editor, generation, message, percentage);
+            WorkspaceEvent::PreparationProgress { message, percentage } => {
+                self.session.progress.report(&self.editor, message, percentage);
             }
-            WorkspaceEvent::PreparationEnded { generation, message } => {
-                self.session.progress.ended(&self.editor, generation, message);
+            WorkspaceEvent::PreparationEnded { message } => {
+                self.session.progress.ended(&self.editor, message);
             }
             WorkspaceEvent::Error { message } => {
                 let parameters = ShowMessageParams { kind: MessageType::Error, message };
@@ -427,13 +408,9 @@ impl Server {
         }
     }
 
-    fn workspace_stopped(
-        &mut self,
-        result: Result<Result<(), WorkspaceFailure>, JoinError>,
-    ) -> Stop {
+    fn workspace_stopped(&mut self, result: Result<(), JoinError>) -> Stop {
         let reason = match result {
-            Ok(Ok(())) => "the workspace actor returned".to_string(),
-            Ok(Err(failure)) => failure.to_string(),
+            Ok(()) => "the workspace actor returned".to_string(),
             Err(error) => error.to_string(),
         };
         tracing::error!("Workspace service stopped: {reason}");
@@ -496,8 +473,7 @@ impl Server {
         let mut cleanup = Ok(());
         if let Some(workspace_task) = workspace_task {
             match timeout_at(deadline, workspace_task).await {
-                Ok(Ok(Ok(()))) => {}
-                Ok(Ok(Err(failure))) => tracing::error!("Workspace service failed: {failure}"),
+                Ok(Ok(())) => {}
                 Ok(Err(error)) => tracing::error!("Workspace service failed: {error}"),
                 Err(_) => cleanup = Err(ServerError::CleanupTimeout),
             }
@@ -520,9 +496,6 @@ impl Server {
             Stop::Exit => Err(ServerError::ExitBeforeShutdown),
             Stop::EndOfInput => Err(ServerError::EndOfInput),
             Stop::EditorExited => Err(ServerError::EditorExited),
-            Stop::InvalidNotification { method, error } => {
-                Err(ServerError::InvalidNotification { method, error })
-            }
             Stop::WorkspaceStopped(reason) => Err(ServerError::WorkspaceStopped(reason)),
         };
         stop.and(cleanup)
@@ -558,12 +531,7 @@ impl Session {
 
 impl Default for Requests {
     fn default() -> Requests {
-        Requests {
-            next_sequence: 0,
-            waiting: HashMap::new(),
-            by_sequence: HashMap::new(),
-            answers: JoinSet::new(),
-        }
+        Requests { next_sequence: 0, waiting: HashMap::new(), answers: JoinSet::new() }
     }
 }
 
@@ -571,28 +539,30 @@ impl Requests {
     fn wait(&mut self, id: RequestId, method: String, answer: oneshot::Receiver<Answer>) {
         let sequence = self.next_sequence;
         self.next_sequence += 1;
-        let abort = self.answers.spawn(async move { (sequence, answer.await) });
-        self.by_sequence.insert(sequence, RequestId::clone(&id));
+        let answered = RequestId::clone(&id);
+        let abort = self
+            .answers
+            .spawn(async move { AnsweredRequest { id: answered, sequence, answer: answer.await } });
         self.waiting.insert(id, WaitingRequest { sequence, method, abort });
     }
 
-    /// Removes the record for `sequence`, or returns `None` if the request was cancelled.
-    fn finish(&mut self, sequence: u64) -> Option<(RequestId, WaitingRequest)> {
-        let id = self.by_sequence.remove(&sequence)?;
-        let request = self.waiting.remove(&id)?;
-        Some((id, request))
+    /// Removes the record for `id`, or returns `None` if the request `sequence` was cancelled.
+    fn finish(&mut self, id: &RequestId, sequence: u64) -> Option<WaitingRequest> {
+        let request = self.waiting.get(id)?;
+        if request.sequence != sequence {
+            return None;
+        }
+        self.waiting.remove(id)
     }
 
     /// Removes the record for `id` and drops the receiving end of its reply channel.
     fn cancel(&mut self, id: &RequestId) -> Option<WaitingRequest> {
         let request = self.waiting.remove(id)?;
-        self.by_sequence.remove(&request.sequence);
         request.abort.abort();
         Some(request)
     }
 
     fn drain(&mut self) -> Vec<(RequestId, WaitingRequest)> {
-        self.by_sequence.clear();
         self.waiting.drain().collect()
     }
 }

@@ -2,10 +2,11 @@ use functional::tree::{
     EffectLoop, ExpressionId as FunctionalExpressionId, ExpressionKind, Parameter, PatternKind,
 };
 
-use super::{
-    CapturedEffectAction, Destination, FunctionRenderer, capture_effect_action,
-    capture_effect_value, execute_effect_action_destination, execute_effect_action_value,
+use super::effect::{
+    CapturedEffectAction, capture_effect_action, capture_effect_value,
+    execute_effect_action_destination, execute_effect_action_value,
 };
+use super::{Destination, FunctionRenderer};
 use crate::error::ModuleResult;
 use crate::tree::{ExpressionId, UnaryOperator};
 
@@ -74,7 +75,7 @@ fn capture_function(
     preferred_name: &str,
 ) -> ModuleResult<CapturedFunction> {
     let storage = &renderer.generator.module.storage;
-    if let ExpressionKind::Abstraction { parameters, body } = &storage[expression].kind
+    if let ExpressionKind::Abstraction { parameters, body, .. } = &storage[expression].kind
         && let [pattern] = parameters.as_ref()
     {
         let parameter = match &storage[*pattern].kind {

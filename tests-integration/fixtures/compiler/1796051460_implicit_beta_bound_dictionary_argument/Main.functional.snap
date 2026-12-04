@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export open = \showADict%0 ->
+  \value%2 ->
+    (let
+      showBDict%3 = showArray showADict%0
+    in \other%4 -> string.append (show showBDict%3 other%4) (show showBDict%3 other%4))
+      [value%2]
+
+@export superclass = \ordADict%5 ->
+  \left%7 right%8 ->
+    (let
+      eqBDict%9 = ordADict%5."Eq0"()
+    in \x%10 y%11 -> eq eqBDict%9 x%10 y%11)
+      left%7
+      right%8

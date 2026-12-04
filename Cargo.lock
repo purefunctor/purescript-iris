@@ -256,8 +256,8 @@ dependencies = [
  "la-arena",
  "lexing",
  "line-index",
- "lock_api",
  "lowering",
+ "num-bigint 0.5.1",
  "parking_lot",
  "parsing",
  "prim-constants",
@@ -363,6 +363,7 @@ dependencies = [
  "itertools 0.15.0",
  "la-arena",
  "lowering",
+ "num-bigint 0.5.1",
  "parking_lot",
  "parsing",
  "petgraph",
@@ -1703,6 +1704,7 @@ dependencies = [
  "itertools 0.15.0",
  "javascript",
  "line-index",
+ "parking_lot",
  "path-absolutize",
  "petgraph",
  "prim-constants",
@@ -1721,7 +1723,7 @@ dependencies = [
 
 [[package]]
 name = "iris-cli"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "directories",
  "formatting",
@@ -2401,6 +2403,7 @@ dependencies = [
  "itertools 0.15.0",
  "la-arena",
  "lexing",
+ "num-bigint 0.5.1",
  "parsing",
  "petgraph",
  "resolving",

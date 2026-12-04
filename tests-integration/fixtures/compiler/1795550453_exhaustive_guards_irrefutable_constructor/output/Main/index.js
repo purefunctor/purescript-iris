@@ -78,22 +78,20 @@ export function nestedGuard(section138) {
 }
 export function refutableGuard(partialDict) {
   return (section188) => {
-    return /* @__PURE__ */ ((partialDict$1) => {
-      if (section188.tag === "Just") {
-        const { _1: n } = section188;
-        const $scrutinee = {
-          tag: "Just",
-          _1: n
-        };
-        if ($scrutinee.tag === "Just") {
-          const { _1: m } = $scrutinee;
-          return m;
-        }
+    if (section188.tag === "Just") {
+      const { _1: n } = section188;
+      const $scrutinee = {
+        tag: "Just",
+        _1: n
+      };
+      if ($scrutinee.tag === "Just") {
+        const { _1: m } = $scrutinee;
+        return m;
       }
-      if (section188 === "Nothing") {
-        return 0 | 0;
-      }
-      throw new Error("Pattern match failure");
-    })(partialDict);
+    }
+    if (section188 === "Nothing") {
+      return 0 | 0;
+    }
+    throw new Error("Pattern match failure");
   };
 }

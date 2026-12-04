@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export inlined = \x%1 -> x%1
+
+@export shared = \x%3 ->
+  let
+    record%2 = { value: x%3, label: "unused" }
+  in integer.add record%2.value record%2.value
+
+@export captured = \x%6 ->
+  let
+    record%5 = { value: x%6, label: "unused" }
+  in \$unit%4@(_) -> record%5.value
+
+@export nested = \x%8 -> x%8

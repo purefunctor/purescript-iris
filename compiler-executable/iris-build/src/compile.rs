@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
-use std::{fs, io, iter};
+use std::{fs, io, iter, slice};
 
 use building::{
     DiskObservation, ForeignEvent, LifecycleEvent, QueryError, SourceEvent, SourceUnitKey,
@@ -21,7 +21,7 @@ use super::output::{BuildOutput, GeneratedModule, OutputError};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
-use super::{executor, walk};
+use super::{modules, walk};
 
 pub(crate) struct BuildConfig<'a> {
     pub root: PathBuf,
@@ -30,7 +30,14 @@ pub(crate) struct BuildConfig<'a> {
     pub packages: Vec<DiscoveredPackage>,
     pub color: bool,
     pub diagnostics: bool,
+    pub teardown: Teardown,
     pub events: &'a dyn BuildEventSink,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Teardown {
+    Release,
+    Forget,
 }
 
 #[derive(Debug, Error)]
@@ -61,12 +68,6 @@ pub(crate) enum Compiled {
     Succeeded(Vec<GeneratedModule>),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PackageExecution {
-    Serial,
-    Parallel,
-}
-
 pub struct InitialBuildConfig<'a, Metadata, SourceMetadata> {
     pub root: &'a Path,
     pub source_globs: &'a [PathBuf],
@@ -74,7 +75,6 @@ pub struct InitialBuildConfig<'a, Metadata, SourceMetadata> {
     pub packages: Vec<PackageInput>,
     pub prim_metadata: Metadata,
     pub source_metadata: SourceMetadata,
-    pub execution: PackageExecution,
     pub events: &'a dyn BuildEventSink,
 }
 
@@ -144,7 +144,6 @@ where
         packages,
         prim_metadata,
         source_metadata,
-        execution,
         events,
     } = config;
     let started = Instant::now();
@@ -185,15 +184,7 @@ where
     let sources = sources.collect::<HashMap<_, _>>();
 
     let engine = compilation.query_engine();
-    let execute = |package: &super::plan::PlannedPackage| {
-        let package_sources = package.source_paths.iter().map(|path| sources[path]);
-        let package_sources = package_sources.collect_vec();
-        query_package(engine, &package_sources)
-    };
-    let execution = match execution {
-        PackageExecution::Serial => executor::execute_serial(&plan, events, &execute),
-        PackageExecution::Parallel => executor::execute_parallel(&plan, events, &execute),
-    };
+    let execution = modules::execute(engine, &plan, &sources, events);
 
     let duration = started.elapsed();
     events.send(BuildEvent::Finalizing { duration });
@@ -225,7 +216,6 @@ pub(crate) fn build_initial_packages(
     let inputs = packages.iter().map(|package| PackageInput {
         name: SmolStr::clone(&package.name),
         source_identities: Vec::clone(&package.files),
-        dependencies: Vec::clone(&package.dependencies),
     });
     let excluded = [output.to_path_buf()];
     build_initial(InitialBuildConfig {
@@ -239,17 +229,40 @@ pub(crate) fn build_initial_packages(
             let package = package.expect("invariant violated: a planned source was not discovered");
             SourceOwner::Package(SourcePackage::new(package))
         },
-        execution: PackageExecution::Parallel,
         events,
     })
 }
 
 pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, CompileError> {
     let started = Instant::now();
-    let BuildConfig { root, output, source_globs, packages, color, diagnostics, events } = config;
+    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
+        config;
     let initial =
         build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
+    let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
+    let built = finish_build(&compilation, &mut report, finished);
+    if teardown == Teardown::Forget {
+        compilation.forget();
+    }
+    built
+}
+
+struct Finish<'a> {
+    started: Instant,
+    root: &'a Path,
+    output: &'a BuildOutput,
+    color: bool,
+    diagnostics: bool,
+    events: &'a dyn BuildEventSink,
+}
+
+fn finish_build(
+    compilation: &ProjectCompilation,
+    report: &mut InitialBuildReport,
+    finish: Finish<'_>,
+) -> Result<BTreeSet<String>, CompileError> {
+    let Finish { started, root, output, color, diagnostics, events } = finish;
     if report.no_inputs {
         return Err(CompileError::NoInputs);
     }
@@ -260,14 +273,14 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
     let compiled = if has_errors {
         None
     } else {
-        let modules = collect_modules(&compilation, &report.sources)?;
-        output.write(&compilation, &modules)?;
+        let modules = collect_modules(compilation, &report.sources)?;
+        output.write(compilation, &modules)?;
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
     let outcome = if has_errors { BuildOutcome::Diagnostics } else { BuildOutcome::Succeeded };
     events.send(BuildEvent::Finished { duration: started.elapsed(), outcome });
     if diagnostics {
-        report_diagnostics(&compilation, std::mem::take(&mut report.diagnostics), &root, color);
+        report_diagnostics(compilation, std::mem::take(&mut report.diagnostics), root, color);
     }
     compiled.ok_or(CompileError::Diagnostics { reported: diagnostics })
 }
@@ -382,8 +395,13 @@ where
     Version: Clone + Ord,
     Metadata: Clone,
 {
-    let engine = compilation.snapshot();
-    let diagnostics = iris_diagnostics::collect_diagnostics(&engine, sources)?;
+    let engine = compilation.query_engine();
+    let diagnostics = sources.par_iter().map_init(
+        || engine.snapshot(),
+        |engine, file_id| iris_diagnostics::collect_diagnostics(engine, slice::from_ref(file_id)),
+    );
+    let diagnostics = diagnostics.collect::<Vec<_>>();
+    let diagnostics = diagnostics.into_iter().flatten_ok().collect::<Result<Vec<_>, _>>()?;
     let has_errors = diagnostics
         .iter()
         .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
