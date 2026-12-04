@@ -5,8 +5,7 @@ use functional::tree::{
     BinaryOperator as FunctionalBinaryOperator, Comparison, Literal, ReflectableEvidence,
     ReflectableOrdering, SynthesizedEvidence, UnaryOperator as FunctionalUnaryOperator,
 };
-use itertools::Itertools;
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::SmolStr;
 
 use crate::error::{ModuleError, ModuleResult, UnsupportedState};
 use crate::tree::{BinaryOperator, ExpressionId, ObjectProperty, Tree, UnaryOperator};
@@ -38,18 +37,18 @@ pub(super) fn literal_expression(
                     state: UnsupportedState::InvalidNumber { value: value.to_string() },
                 });
             }
-            Ok(tree.number(number.to_string()))
+            Ok(tree.number(number))
         }
     }
 }
 
 fn integer_expression(tree: &mut Tree, value: i32) -> ExpressionId {
-    let value = tree.number(value.to_string());
+    let value = tree.number(f64::from(value));
     integer_coercion_expression(tree, value)
 }
 
 pub(super) fn integer_coercion_expression(tree: &mut Tree, value: ExpressionId) -> ExpressionId {
-    let zero = tree.number("0");
+    let zero = tree.number(0.0);
     tree.binary(BinaryOperator::BitwiseOr, value, zero)
 }
 
@@ -160,52 +159,6 @@ fn integer_binary_expression(
     integer_coercion_expression(tree, value)
 }
 
-pub(super) fn curried_call_expression(
-    tree: &mut Tree,
-    function: ExpressionId,
-    arguments: Vec<ExpressionId>,
-    synthetic: bool,
-) -> ExpressionId {
-    if arguments.is_empty() {
-        return if synthetic {
-            tree.pure_call(function, Vec::new())
-        } else {
-            tree.call(function, Vec::new())
-        };
-    }
-    let arguments = arguments.into_iter();
-    let mut arguments = arguments.peekable();
-    let mut expression = function;
-    while let Some(argument) = arguments.next() {
-        expression = if synthetic && arguments.peek().is_none() {
-            tree.pure_call(expression, vec![argument])
-        } else {
-            tree.call(expression, vec![argument])
-        };
-    }
-    expression
-}
-
-pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) -> ExpressionId {
-    if arity == 0 {
-        return tree.string(name);
-    }
-
-    let arguments = (0..arity).map(|index| format_smolstr!("$value{index}")).collect_vec();
-    let tag = tree.string(name);
-    let mut properties = Vec::with_capacity(arguments.len() + 1);
-    properties.push(ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag });
-    for (index, argument) in arguments.iter().enumerate() {
-        let value = tree.identifier(argument);
-        properties.push(ObjectProperty::Field { name: format_smolstr!("_{}", index + 1), value });
-    }
-    let mut expression = tree.object(properties);
-    for argument in arguments.into_iter().rev() {
-        expression = tree.arrow(None, vec![argument], expression);
-    }
-    expression
-}
-
 pub(super) fn synthesized_evidence_expression(
     tree: &mut Tree,
     evidence: &SynthesizedEvidence,
@@ -213,7 +166,7 @@ pub(super) fn synthesized_evidence_expression(
     match evidence {
         SynthesizedEvidence::IsSymbol(symbol) => {
             let symbol = tree.string_utf16(symbol.as_utf16());
-            let reflect = tree.arrow(None, vec![SmolStr::new_static("$proxy")], symbol);
+            let reflect = tree.arrow(None, &[SmolStr::new_static("$proxy")], symbol);
             tree.object(vec![ObjectProperty::Field {
                 name: SmolStr::new_static("reflectSymbol"),
                 value: reflect,
@@ -233,7 +186,7 @@ pub(super) fn synthesized_evidence_expression(
                     tree.string(tag)
                 }
             };
-            let reflect = tree.arrow(None, vec![SmolStr::new_static("$proxy")], value);
+            let reflect = tree.arrow(None, &[SmolStr::new_static("$proxy")], value);
             tree.object(vec![ObjectProperty::Field {
                 name: SmolStr::new_static("reflectType"),
                 value: reflect,

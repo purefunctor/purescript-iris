@@ -6,6 +6,15 @@ use syntax::ast::{AstNode, AstPtr};
 
 use crate::StabilizedModule;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SyntaxId(pub(crate) NonZeroU32);
+
+impl<N: AstNode> From<AstId<N>> for SyntaxId {
+    fn from(id: AstId<N>) -> SyntaxId {
+        SyntaxId(id.into_raw())
+    }
+}
+
 pub struct AstId<N: AstNode> {
     pub(crate) id: NonZeroU32,
     phantom: PhantomData<fn() -> AstPtr<N>>,

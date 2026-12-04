@@ -26,7 +26,7 @@ impl Generator<'_> {
                 tree,
                 condition,
                 |tree, writer| {
-                    self.render_pattern_bindings(tree, writer, plan.bindings);
+                    self.render_pattern_bindings(writer, plan.bindings);
                     render(tree, writer, context)
                 },
                 |_, writer| {
@@ -35,24 +35,23 @@ impl Generator<'_> {
                 },
             )
         } else {
-            self.render_pattern_bindings(tree, writer, plan.bindings);
+            self.render_pattern_bindings(writer, plan.bindings);
             render(tree, writer, context)
         }
     }
 
-    pub(super) fn render_pattern_bindings<'t>(
+    pub(super) fn render_pattern_bindings(
         &self,
-        tree: &mut Tree<'t>,
-        writer: &mut Writer<'t>,
+        writer: &mut Writer<'_>,
         bindings: Vec<PatternBinding>,
     ) {
         for binding in bindings {
             match binding {
                 PatternBinding::Variable { name, value } => {
-                    writer.constant(tree, &name, value, false);
+                    writer.constant(&name, value, false);
                 }
                 PatternBinding::Constructor { names, value } => {
-                    writer.constant_object_pattern(tree, &names, value);
+                    writer.constant_object_pattern(&names, value);
                 }
             }
         }
@@ -60,6 +59,24 @@ impl Generator<'_> {
 
     pub(super) fn render_pattern_failure(&self, writer: &mut Writer<'_>) {
         writer.throw_error("Pattern match failure");
+    }
+
+    pub(super) fn argument_pattern_plan(
+        &self,
+        tree: &mut Tree,
+        pattern: PatternId,
+        argument: &SmolStr,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<PatternPlan> {
+        match &self.module.storage[pattern].kind {
+            PatternKind::Variable(parameter) => context.bind_direct(parameter, argument.clone()),
+            PatternKind::Wildcard => {}
+            _ => {
+                let value = tree.identifier(argument);
+                return self.pattern_plan(tree, pattern, value, Some(argument), context);
+            }
+        }
+        Ok(PatternPlan::default())
     }
 
     pub(super) fn pattern_plan(
@@ -106,10 +123,10 @@ impl Generator<'_> {
                 plan.conditions.push(is_array);
                 let source = tree.duplicate(&value);
                 let length = tree.member(source, "length");
-                let expected = tree.number(patterns.len().to_string());
+                let expected = tree.number(patterns.len() as f64);
                 plan.conditions.push(tree.binary(BinaryOperator::StrictEqual, length, expected));
                 for (index, pattern) in patterns.iter().enumerate() {
-                    let index = tree.number(index.to_string());
+                    let index = tree.number(index as f64);
                     let source = tree.duplicate(&value);
                     let element = tree.index(source, index);
                     self.extend_pattern_plan(tree, *pattern, element, None, context, plan)?;
@@ -155,6 +172,14 @@ impl Generator<'_> {
                 for (index, (pattern, name)) in
                     arguments.iter().zip(argument_names.iter()).enumerate()
                 {
+                    match (&self.module.storage[*pattern].kind, name) {
+                        (PatternKind::Wildcard, _) => continue,
+                        (PatternKind::Variable(parameter), Some(name)) => {
+                            context.bind_direct(parameter, name.clone());
+                            continue;
+                        }
+                        _ => {}
+                    }
                     let field = format!("_{}", index + 1);
                     let source = tree.duplicate(&value);
                     let argument = tree.member(source, field);
@@ -226,7 +251,7 @@ impl Generator<'_> {
             return value.value;
         }
         let name = context.allocate("$scrutinee");
-        writer.constant(tree, &name, value.value, false);
+        writer.constant(&name, value.value, false);
         tree.identifier(name)
     }
 }

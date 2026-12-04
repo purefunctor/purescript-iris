@@ -1,14 +1,12 @@
-use std::ops::Range;
+use std::sync::OnceLock;
 
 use files::FileId;
-use indexing::{
-    DeriveId, IndexedModule, IndexedTermItemKind, IndexedTypeItemKind, InfixId, InstanceId,
-    InstanceSourceItemId, TermItemId, TypeItemId,
-};
+use indexing::{DeriveId, InfixId, InstanceId, TermItemId, TypeItemId};
+use la_arena::Idx;
 
 use crate::{
-    BinderId, BinderKind, ExpressionId, ExpressionKind, LoweredTree, RecordPunId, TermItemKind,
-    TermOperatorId, TermVariableResolution, TypeId, TypeItemKind, TypeKind, TypeOperatorId,
+    BinderId, BinderKind, ExpressionId, ExpressionKind, LoweredModule, LoweredTree, RecordPunId,
+    TermOperatorId, TermVariableResolution, TypeId, TypeKind, TypeOperatorId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -29,62 +27,117 @@ pub enum TypeReference {
     Derive(DeriveId),
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct ReferenceIndex {
-    terms: ItemReferences<(FileId, TermItemId), TermReference>,
-    types: ItemReferences<(FileId, TypeItemId), TypeReference>,
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ReferenceIndex {
+    terms: ReferenceList<TermItemId, TermReference>,
+    types: ReferenceList<TypeItemId, TypeReference>,
 }
 
 impl ReferenceIndex {
-    pub fn of_term(&self, file_id: FileId, term_id: TermItemId) -> &[TermReference] {
-        self.terms.of((file_id, term_id))
+    pub(crate) fn term(&mut self, item: (FileId, TermItemId), reference: TermReference) {
+        self.terms.declarations.push((item, reference));
     }
 
-    pub fn of_type(&self, file_id: FileId, type_id: TypeItemId) -> &[TypeReference] {
-        self.types.of((file_id, type_id))
+    pub(crate) fn type_(&mut self, item: (FileId, TypeItemId), reference: TypeReference) {
+        self.types.declarations.push((item, reference));
     }
 }
+
+impl LoweredModule {
+    pub fn references_of_term(&self, file_id: FileId, term_id: TermItemId) -> &[TermReference] {
+        self.references
+            .terms
+            .sorted(|entries| collect_term_references(&self.tree, entries))
+            .of((file_id, term_id))
+    }
+
+    pub fn references_of_type(&self, file_id: FileId, type_id: TypeItemId) -> &[TypeReference] {
+        self.references
+            .types
+            .sorted(|entries| collect_type_references(&self.tree, entries))
+            .of((file_id, type_id))
+    }
+}
+
+#[derive(Debug)]
+struct ReferenceList<Id, Reference> {
+    declarations: Vec<((FileId, Id), Reference)>,
+    index: OnceLock<ItemReferences<(FileId, Id), Reference>>,
+}
+
+impl<Id, R> Default for ReferenceList<Id, R> {
+    fn default() -> Self {
+        ReferenceList { declarations: Vec::new(), index: OnceLock::new() }
+    }
+}
+
+impl<I, R: Copy + Ord> ReferenceList<Idx<I>, R> {
+    fn sorted(
+        &self,
+        collect: impl Fn(&mut Vec<((FileId, Idx<I>), R)>),
+    ) -> &ItemReferences<(FileId, Idx<I>), R> {
+        let build = || {
+            let mut entries = self.declarations.clone();
+            collect(&mut entries);
+            ItemReferences::new(entries)
+        };
+        let sorted = self.index.get_or_init(&build);
+        debug_assert!(*sorted == build());
+        sorted
+    }
+}
+
+impl<I, R: Copy + Ord> PartialEq for ReferenceList<Idx<I>, R> {
+    fn eq(&self, other: &ReferenceList<Idx<I>, R>) -> bool {
+        self.declarations == other.declarations
+    }
+}
+
+impl<I, R: Copy + Ord> Eq for ReferenceList<Idx<I>, R> {}
 
 #[derive(Debug, PartialEq, Eq)]
 struct ItemReferences<Item, Reference> {
-    items: Vec<(Item, Range<usize>)>,
+    items: Vec<(Item, usize)>,
     references: Vec<Reference>,
 }
 
-impl<Item, Reference> ItemReferences<Item, Reference>
+impl<I, Reference> ItemReferences<(FileId, Idx<I>), Reference>
 where
-    Item: Copy + Ord,
     Reference: Copy + Ord,
 {
-    fn new(mut entries: Vec<(Item, Reference)>) -> ItemReferences<Item, Reference> {
-        entries.sort_unstable();
-
-        let mut items: Vec<(Item, Range<usize>)> = Vec::new();
+    fn new(
+        mut entries: Vec<((FileId, Idx<I>), Reference)>,
+    ) -> ItemReferences<(FileId, Idx<I>), Reference> {
+        entries.sort_unstable_by_key(|&((file, item), _)| {
+            (u64::from(file.into_raw()) << 32) | u64::from(item.into_raw().into_u32())
+        });
+        let mut items = Vec::new();
         let mut references = Vec::with_capacity(entries.len());
-        for (item, reference) in entries {
-            let index = references.len();
-            match items.last_mut() {
-                Some((last, range)) if *last == item => range.end = index + 1,
-                _ => items.push((item, index..index + 1)),
-            }
-            references.push(reference);
+        for group in entries.chunk_by(|a, b| a.0 == b.0) {
+            let start = references.len();
+            references.extend(group.iter().map(|&(_, reference)| reference));
+            references[start..].sort_unstable();
+            items.push((group[0].0, references.len()));
         }
 
         ItemReferences { items, references }
     }
 
-    fn of(&self, item: Item) -> &[Reference] {
+    fn of(&self, item: (FileId, Idx<I>)) -> &[Reference] {
         match self.items.binary_search_by_key(&item, |(item, _)| *item) {
-            Ok(index) => &self.references[self.items[index].1.clone()],
+            Ok(index) => {
+                let start = index.checked_sub(1).map_or(0, |prev| self.items[prev].1);
+                &self.references[start..self.items[index].1]
+            }
             Err(_) => &[],
         }
     }
 }
 
-pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> ReferenceIndex {
-    let mut terms = Vec::new();
-    let mut types = Vec::new();
-
+fn collect_term_references(
+    tree: &LoweredTree,
+    terms: &mut Vec<((FileId, TermItemId), TermReference)>,
+) {
     for (id, kind) in tree.iter_expression() {
         let resolution = match kind {
             ExpressionKind::Constructor { resolution }
@@ -114,15 +167,12 @@ pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> R
     for (id, file_id, term_id) in tree.iter_term_operator() {
         terms.push(((file_id, term_id), TermReference::Operator(id)));
     }
+}
 
-    for (term_id, indexed_item) in indexed.items.iter_terms() {
-        let IndexedTermItemKind::Operator { id } = indexed_item.kind else { continue };
-        let kind = tree.get_term_item_kind(term_id);
-        if let Some(TermItemKind::Operator { resolution: Some(item), .. }) = kind {
-            terms.push((*item, TermReference::Infix(id)));
-        }
-    }
-
+fn collect_type_references(
+    tree: &LoweredTree,
+    types: &mut Vec<((FileId, TypeItemId), TypeReference)>,
+) {
     for (id, kind) in tree.iter_type() {
         if let TypeKind::Constructor { resolution: Some(item) }
         | TypeKind::Operator { resolution: Some(item) } = kind
@@ -134,34 +184,4 @@ pub(crate) fn index_references(indexed: &IndexedModule, tree: &LoweredTree) -> R
     for (id, file_id, type_id) in tree.iter_type_operator() {
         types.push(((file_id, type_id), TypeReference::Operator(id)));
     }
-
-    for (type_id, indexed_item) in indexed.items.iter_types() {
-        let IndexedTypeItemKind::Operator { id } = indexed_item.kind else { continue };
-        let kind = tree.get_type_item_kind(type_id);
-        if let Some(TypeItemKind::Operator { resolution: Some(item), .. }) = kind {
-            types.push((*item, TypeReference::Infix(id)));
-        }
-    }
-
-    for &item_id in indexed.items.instance_sources() {
-        match item_id {
-            InstanceSourceItemId::Instance(id) => {
-                let resolution = tree.get_instance_item(id).and_then(|item| item.resolution);
-                if let Some(item) = resolution {
-                    types.push((item, TypeReference::Instance(indexed.items[id].id)));
-                }
-            }
-            InstanceSourceItemId::Derive(id) => {
-                let resolution = tree.get_derive_item(id).and_then(|item| item.resolution);
-                if let Some(item) = resolution {
-                    types.push((item, TypeReference::Derive(indexed.items[id].id)));
-                }
-            }
-        }
-    }
-
-    let terms = ItemReferences::new(terms);
-    let types = ItemReferences::new(types);
-
-    ReferenceIndex { terms, types }
 }

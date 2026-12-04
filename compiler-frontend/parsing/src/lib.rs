@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::sync::Arc;
 
 use building_types::Severity;
@@ -47,6 +48,10 @@ impl ParsedModule {
 }
 
 pub type FullParsedModule = (ParsedModule, Arc<[ParseError]>);
+
+thread_local! {
+    static EVENTS: Cell<Vec<builder::Event>> = const { Cell::new(Vec::new()) };
+}
 
 pub fn parse(lexed: &Lexed<'_>, tokens: &[SyntaxKind]) -> FullParsedModule {
     let mut parser = parser::Parser::new(tokens);

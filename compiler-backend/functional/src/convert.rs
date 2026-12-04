@@ -22,7 +22,7 @@ use indexing::{
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 use thiserror::Error;
 
 use crate::error::{ModuleError, ModuleResult, UnsupportedState};
@@ -31,11 +31,11 @@ use crate::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
     GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
     ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
-    RecursiveGroupId, Storage, SuperclassIdentity,
+    RecursiveGroupId, Storage,
 };
 
 use self::declaration::{derive_declaration, instance_declaration, term_declaration};
-use self::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope};
+use self::evidence::{EvidenceHoisting, EvidenceKeys, EvidenceScope, EvidenceWorkspace};
 
 pub use self::known::FunctionalCore;
 
@@ -58,11 +58,6 @@ enum BindingSource {
     Evidence(EvidenceBinderId),
 }
 
-struct Dependency {
-    module_name: SmolStr,
-    indexed: Option<Arc<indexing::IndexedModule>>,
-}
-
 pub fn convert_module(
     queries: &impl checking::ExternalQueries<FunctionalCore = Arc<FunctionalCore>>,
     file_id: FileId,
@@ -82,7 +77,8 @@ fn convert_module_inner(
     file_id: FileId,
 ) -> ConversionResult<Module> {
     let functional_core = queries.functional_core()?;
-    let context = Context::new(queries, file_id, functional_core)?;
+    let checked = queries.checked(file_id)?;
+    let context = Context::new(queries, file_id, &checked, functional_core)?;
     convert(context)
 }
 
@@ -94,24 +90,28 @@ struct Context<'c, Q> {
     lowered: Arc<lowering::LoweredModule>,
     checked_core: Arc<checking::CheckedCore>,
     functional_core: Arc<FunctionalCore>,
-    checked: Arc<checking::CheckedModule>,
+    checked: &'c checking::CheckedModule,
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
-    dependencies: FxHashMap<FileId, Dependency>,
+    dependencies: FxHashMap<FileId, SmolStr>,
     indexed_dependencies: RefCell<FxHashMap<FileId, Arc<indexing::IndexedModule>>>,
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
     referenced_stylex_modules: FxHashSet<FileId>,
     service_binders: FxHashMap<EvidenceBinderId, (Parameter, SmolStr)>,
     service_plans: FxHashMap<(FileId, TermItemId), Option<services::ServicePlan>>,
+    has_async_programs: bool,
+    needs_simplification: bool,
 
     parameters: FxHashMap<BindingSource, Parameter>,
     next_local: u32,
     next_generated_global: u32,
     evidence_keys: EvidenceKeys,
+    evidence_workspace: EvidenceWorkspace,
     evidence_scopes: Vec<EvidenceScope>,
     evidence_hoisting: EvidenceHoisting,
     instance_names: RefCell<checking_tree::pretty::InstanceNames>,
+    instance_globals: FxHashMap<InstanceCandidateOrigin, Global>,
 
     origin: Option<Origin>,
     storage: Storage,
@@ -124,18 +124,16 @@ where
     fn new(
         queries: &'c Q,
         file_id: FileId,
+        checked: &'c checking::CheckedModule,
         functional_core: Arc<FunctionalCore>,
     ) -> ConversionResult<Context<'c, Q>> {
-        let content = queries.content(file_id)?;
-        let (parsed, _) = queries.parsed(file_id)?;
-        let module_name = parsed.module_name(&content).filter(|name| !name.is_empty()).ok_or(
+        let indexed = queries.indexed(file_id)?;
+        let module_name = indexed.name.clone().filter(|name| !name.is_empty()).ok_or(
             ModuleError::Unsupported { file_id, state: UnsupportedState::MissingModuleName },
         )?;
-        let indexed = queries.indexed(file_id)?;
         let lowered = queries.lowered(file_id)?;
         let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
-        let checked = queries.checked(file_id)?;
 
         let mut recursive_groups = FxHashMap::default();
         for (position, group) in grouped.term_scc.iter().enumerate() {
@@ -159,6 +157,9 @@ where
             }
         }
 
+        let expressions = lowered.tree.expression_count() + checked.evidence.variables().count();
+        let patterns = lowered.tree.iter_binder().size_hint().0;
+        let storage = Storage::with_capacity(2 * expressions, patterns);
         Ok(Context {
             queries,
             file_id,
@@ -175,17 +176,21 @@ where
             referenced_stylex_modules: FxHashSet::default(),
             service_binders: FxHashMap::default(),
             service_plans: FxHashMap::default(),
+            has_async_programs: false,
+            needs_simplification: false,
 
             parameters: FxHashMap::default(),
             next_local: 0,
             next_generated_global: 0,
             evidence_keys: EvidenceKeys::default(),
+            evidence_workspace: EvidenceWorkspace::default(),
             evidence_scopes: Vec::new(),
             evidence_hoisting: EvidenceHoisting::default(),
             instance_names: RefCell::new(checking_tree::pretty::InstanceNames::default()),
+            instance_globals: FxHashMap::default(),
 
             origin: None,
-            storage: Storage::default(),
+            storage,
         })
     }
 }
@@ -193,10 +198,14 @@ where
 fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> ConversionResult<Module> {
     let exported = context.queries.exported(context.file_id)?;
     let RuntimeExports { local, surface } = runtime_exports(&mut context, &exported)?;
-    let ordered_terms = context.indexed.items.ordered_terms().iter().copied();
-    let ordered_terms = ordered_terms.collect_vec();
-    let mut declarations = Vec::new();
-    for item_id in ordered_terms {
+    let indexed = Arc::clone(&context.indexed);
+    let ordered_terms = indexed.items.ordered_terms();
+    let mut declarations = Vec::with_capacity(ordered_terms.len());
+    let mut roots = Vec::new();
+    let mut evidence_roots = Vec::new();
+    for &item_id in ordered_terms {
+        context.needs_simplification = false;
+        context.evidence_hoisting.recorded = false;
         let declaration = match item_id {
             OrderedTermItemId::Term(term_id) => {
                 term_declaration(&mut context, term_id, local.contains(&term_id))?
@@ -208,21 +217,35 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
                 Some(derive_declaration(&mut context, derive_id)?)
             }
         };
+        if let Some(Declaration { kind: DeclarationKind::Value(root), .. }) = &declaration {
+            if context.needs_simplification {
+                roots.push(*root);
+            }
+            if context.evidence_hoisting.recorded {
+                evidence_roots.push(*root);
+            }
+        }
         declarations.extend(declaration);
     }
     validate_runtime_exports(&context, &declarations, &surface)?;
-    context.hoist_closed_evidence(&mut declarations)?;
+    let original = declarations.len();
+    context.hoist_closed_evidence(&mut declarations, evidence_roots)?;
     context.lower_async_programs(&declarations)?;
 
     let recursive_globals = declarations
         .iter()
         .filter_map(|declaration| declaration.recursive_group.map(|_| declaration.global.id));
     let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
-    let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
-        DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
-    });
-    inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
+    let generated =
+        declarations[original..].iter().filter_map(|declaration| match declaration.kind {
+            DeclarationKind::Value(expression) => Some(expression),
+            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+        });
+    inline_simple_bindings(
+        &mut context.storage,
+        roots.into_iter().chain(generated),
+        &recursive_globals,
+    );
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
 
@@ -234,10 +257,8 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
         .filter_map(|file_id| import_statements.get(file_id).copied())
         .min();
 
-    let dependencies = context.dependencies.iter().map(|(&file_id, dependency)| ModuleDependency {
-        file_id,
-        module_name: SmolStr::clone(&dependency.module_name),
-        import: import_statements.get(&file_id).copied(),
+    let dependencies = context.dependencies.into_iter().map(|(file_id, module_name)| {
+        ModuleDependency { file_id, module_name, import: import_statements.get(&file_id).copied() }
     });
     let mut dependencies = dependencies.collect_vec();
     dependencies.sort_by(|left, right| {
@@ -247,9 +268,9 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
     Ok(Module {
         file_id: context.file_id,
         name: context.module_name,
-        dependencies: dependencies.into(),
+        dependencies,
         surface,
-        declarations: declarations.into(),
+        declarations,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
@@ -262,25 +283,60 @@ fn import_statements(
 ) -> QueryResult<FxHashMap<FileId, ImportId>> {
     let unqualified = resolved.unqualified.values().flatten();
     let qualified = resolved.qualified.values().flatten();
+    let imports = unqualified.chain(qualified);
     let mut direct = FxHashMap::default();
-    let mut reexporting = FxHashMap::default();
-    for import in unqualified.chain(qualified) {
+    for import in imports.clone() {
         insert_earliest_import(&mut direct, import.file, import.id);
-        for (_, file_id, term_id, kind) in import.iter_terms() {
+    }
+    let mut needed = context.dependencies.keys().chain(&context.referenced_stylex_modules);
+    if needed.all(|file_id| direct.contains_key(file_id)) {
+        return Ok(direct);
+    }
+
+    let mut reexporting = FxHashMap::default();
+    for import in imports {
+        if matches!(import.kind, ImportKind::Explicit) {
+            for file_id in import.listed_files() {
+                insert_earliest_import(&mut reexporting, file_id, import.id);
+            }
+            let indexed = &context.indexed.imports[&import.id];
+            for name in indexed.terms.keys() {
+                if lexing::is_operator_name(name)
+                    && let Some((file, term, _)) = import.lookup_term(name)
+                    && let Some((target, _)) = context.term_operator_target(file, term)?
+                {
+                    insert_earliest_import(&mut reexporting, target, import.id);
+                }
+            }
+            for name in indexed.types.keys() {
+                if lexing::is_operator_name(name)
+                    && let Some((file, type_id, _)) = import.lookup_type(name)
+                    && let Some((target, _)) = context.type_operator_target(file, type_id)?
+                {
+                    insert_earliest_import(&mut reexporting, target, import.id);
+                }
+            }
+            continue;
+        }
+        for (name, file_id, term_id, kind) in import.iter_terms() {
             if matches!(kind, ImportKind::Hidden) {
                 continue;
             }
             insert_earliest_import(&mut reexporting, file_id, import.id);
-            if let Some((target_file_id, _)) = context.term_operator_target(file_id, term_id)? {
+            if lexing::is_operator_name(name)
+                && let Some((target_file_id, _)) = context.term_operator_target(file_id, term_id)?
+            {
                 insert_earliest_import(&mut reexporting, target_file_id, import.id);
             }
         }
-        for (_, file_id, type_id, kind) in import.iter_types() {
+        for (name, file_id, type_id, kind) in import.iter_types() {
             if matches!(kind, ImportKind::Hidden) {
                 continue;
             }
             insert_earliest_import(&mut reexporting, file_id, import.id);
-            if let Some((target_file_id, _)) = context.type_operator_target(file_id, type_id)? {
+            if lexing::is_operator_name(name)
+                && let Some((target_file_id, _)) = context.type_operator_target(file_id, type_id)?
+            {
                 insert_earliest_import(&mut reexporting, target_file_id, import.id);
             }
         }
@@ -341,8 +397,7 @@ fn runtime_exports(
     }
     indirect.sort_by(|left, right| {
         context.dependencies[&left.file_id]
-            .module_name
-            .cmp(&context.dependencies[&right.file_id].module_name)
+            .cmp(&context.dependencies[&right.file_id])
             .then_with(|| left.file_id.cmp(&right.file_id))
     });
 
@@ -354,8 +409,7 @@ fn local_runtime_export(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     term_id: TermItemId,
 ) -> ConversionResult<Option<Global>> {
-    let indexed = Arc::clone(&context.indexed);
-    if !matches!(indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. }) {
+    if !matches!(context.indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. }) {
         return runtime_term_global(context, context.file_id, term_id);
     }
 
@@ -379,21 +433,14 @@ fn runtime_term_global(
     term_id: TermItemId,
 ) -> ConversionResult<Option<Global>> {
     context.validate_runtime_reference(file_id, term_id)?;
-    let indexed = context.indexed_module(file_id)?;
-    match &indexed.items[term_id].kind {
-        IndexedTermItemKind::Value { .. } | IndexedTermItemKind::Foreign { .. } => {
-            Ok(Some(context.term_global(file_id, term_id)?))
+    let emitted = context.with_indexed(file_id, |indexed| match indexed.items[term_id].kind {
+        IndexedTermItemKind::Operator { .. } => false,
+        IndexedTermItemKind::Constructor { type_id: Some(parent), .. } => {
+            !matches!(indexed.items[parent].kind, IndexedTypeItemKind::Newtype { .. })
         }
-        IndexedTermItemKind::Constructor { .. } => {
-            if context.constructor_is_newtype(file_id, term_id)? {
-                Ok(None)
-            } else {
-                Ok(Some(context.term_global(file_id, term_id)?))
-            }
-        }
-        IndexedTermItemKind::ClassMember { .. } => Ok(Some(context.term_global(file_id, term_id)?)),
-        IndexedTermItemKind::Operator { .. } => Ok(None),
-    }
+        _ => true,
+    })?;
+    emitted.then(|| context.term_global(file_id, term_id)).transpose()
 }
 
 fn validate_runtime_exports(
@@ -406,8 +453,11 @@ fn validate_runtime_exports(
     let indirect = surface.indirect.iter().flat_map(|exports| exports.globals.iter());
     let globals = local.chain(indirect);
     let mut names = FxHashMap::default();
+    let local_count = declarations.iter().filter(|declaration| declaration.exported).count();
+    let indirect_count: usize = surface.indirect.iter().map(|exports| exports.globals.len()).sum();
+    names.reserve(local_count + indirect_count);
     for global in globals {
-        if let Some(existing) = names.insert(SmolStr::clone(&global.item_name), global.id)
+        if let Some(existing) = names.insert(global.item_name.as_str(), global.id)
             && existing != global.id
         {
             let state = UnsupportedState::ConflictingRuntimeExport {
@@ -430,8 +480,7 @@ where
         binder_id: checking_tree::BinderId,
     ) -> ConversionResult<Parameter> {
         let source = self.binding_source(binder_id);
-        let name = self.checked_binder_name(binder_id);
-        self.parameter(source, name)
+        self.parameter(source, |context| Ok(context.checked_binder_name(binder_id)))
     }
 
     fn binding_source(&self, binder_id: checking_tree::BinderId) -> BindingSource {
@@ -470,20 +519,13 @@ where
         &mut self,
         source: lowering::LetBindingNameGroupId,
     ) -> ConversionResult<Parameter> {
-        let group = self.lowered.tree.get_let_binding_group(source);
-        let name = group
-            .name
-            .clone()
-            .unwrap_or_else(|| format_smolstr!("binding{}", source.into_raw().into_u32()));
-        self.parameter(BindingSource::Let(source), name)
-    }
-
-    fn record_pun_parameter(
-        &mut self,
-        source: lowering::RecordPunId,
-        name: SmolStr,
-    ) -> ConversionResult<Parameter> {
-        self.parameter(BindingSource::RecordPun(source), name)
+        self.parameter(BindingSource::Let(source), |context| {
+            let group = context.lowered.tree.get_let_binding_group(source);
+            Ok(group
+                .name
+                .clone()
+                .unwrap_or_else(|| format_smolstr!("binding{}", source.into_raw().into_u32())))
+        })
     }
 
     fn type_parameter_name(
@@ -504,7 +546,7 @@ where
             checking::Type::Constructor(file_id, type_id)
             | checking::Type::Synonym(file_id, type_id) => self
                 .type_item_name(file_id, type_id)?
-                .and_then(|name| lowercase_initial(&name).map(SmolStr::new)),
+                .and_then(|name| lowercase_initial(&name).map(|name| name.finish())),
             checking::Type::Row(_) => Some(SmolStr::new("record")),
             checking::Type::Rigid(rigid, _, _) => self.rigid_type_name(rigid)?,
             checking::Type::Integer(_)
@@ -519,20 +561,24 @@ where
 
     fn rigid_type_name(&self, rigid: checking::core::Name) -> QueryResult<Option<SmolStr>> {
         let checked = if rigid.file == self.file_id {
-            Arc::clone(&self.checked)
+            self.checked
         } else {
-            self.queries.checked(rigid.file)?
+            &*self.queries.checked(rigid.file)?
         };
         Ok(checked
             .lookup_name(rigid)
             .map(|name| SmolStr::clone(self.queries.lookup_smol_str(name))))
     }
 
-    fn parameter(&mut self, source: BindingSource, name: SmolStr) -> ConversionResult<Parameter> {
+    fn parameter(
+        &mut self,
+        source: BindingSource,
+        name: impl FnOnce(&Context<'c, Q>) -> QueryResult<SmolStr>,
+    ) -> ConversionResult<Parameter> {
         if let Some(parameter) = self.parameters.get(&source) {
             return Ok(parameter.clone());
         }
-        let parameter = self.fresh_parameter(name)?;
+        let parameter = self.fresh_parameter(name(self)?)?;
         self.parameters.insert(source, parameter.clone());
         Ok(parameter)
     }
@@ -596,6 +642,16 @@ where
     }
 
     fn expression(&mut self, kind: ExpressionKind) -> ExpressionId {
+        if matches!(
+            kind,
+            ExpressionKind::Let { recursive: false, .. }
+                | ExpressionKind::Unary { .. }
+                | ExpressionKind::Record { .. }
+                | ExpressionKind::Abstraction { implicit: true, .. }
+                | ExpressionKind::Async(crate::tree::AsyncExpression::Program { .. })
+        ) {
+            self.needs_simplification = true;
+        }
         self.storage.allocate_expression(Expression { kind, origin: self.origin })
     }
 
@@ -618,15 +674,11 @@ where
     }
 
     fn label_field(&self, label: SmolStr) -> Field {
-        Field { identity: FieldIdentity::Label(SmolStr::clone(&label)), name: label }
+        Field { identity: FieldIdentity::Label, name: label }
     }
 
     fn member_field(&self, (file_id, term_id): (FileId, TermItemId)) -> QueryResult<Field> {
-        let indexed = self.indexed_module(file_id)?;
-        let name = match &indexed.items[term_id].name {
-            Some(name) => SmolStr::clone(name),
-            None => self.term_fallback(term_id),
-        };
+        let name = self.term_name(file_id, term_id)?;
         Ok(Field { identity: FieldIdentity::Member(file_id, term_id), name })
     }
 
@@ -634,16 +686,16 @@ where
         &self,
         superclass: checking::evidence::SuperclassId,
     ) -> ConversionResult<Field> {
-        let identity = SuperclassIdentity {
+        let identity = FieldIdentity::Superclass {
             file_id: superclass.file_id,
             class: superclass.type_id,
             source: superclass.source_id,
             member: superclass.member,
         };
         let checked = if superclass.file_id == self.file_id {
-            Arc::clone(&self.checked)
+            self.checked
         } else {
-            self.queries.checked(superclass.file_id)?
+            &*self.queries.checked(superclass.file_id)?
         };
         let declaration = checked.tree.lookup_type_declaration(superclass.type_id);
         let class = declaration.and_then(|declaration| {
@@ -665,7 +717,7 @@ where
             None => (0, SmolStr::new("Superclass")),
         };
         let name = format_smolstr!("{base}{position}");
-        Ok(Field { identity: FieldIdentity::Superclass(identity), name })
+        Ok(Field { identity, name })
     }
 
     fn constraint_class_name(&self, constraint: checking::TypeId) -> QueryResult<Option<SmolStr>> {
@@ -698,32 +750,33 @@ where
         if file_id == self.file_id {
             return Ok(SmolStr::clone(&self.module_name));
         }
-        if let Some(dependency) = self.dependencies.get(&file_id) {
-            return Ok(SmolStr::clone(&dependency.module_name));
+        if let Some(name) = self.dependencies.get(&file_id) {
+            return Ok(SmolStr::clone(name));
         }
-        let indexed = self.indexed_module(file_id)?;
-        let name = indexed
-            .name
-            .clone()
-            .expect("invariant violated: referenced checked module has no source module name");
-        Ok(name)
+        self.with_indexed(file_id, |indexed| {
+            indexed
+                .name
+                .clone()
+                .expect("invariant violated: referenced checked module has no source module name")
+        })
     }
 
-    fn indexed_module(&self, file_id: FileId) -> QueryResult<Arc<indexing::IndexedModule>> {
+    fn with_indexed<T>(
+        &self,
+        file_id: FileId,
+        read: impl FnOnce(&indexing::IndexedModule) -> T,
+    ) -> QueryResult<T> {
         if file_id == self.file_id {
-            Ok(Arc::clone(&self.indexed))
-        } else if let Some(indexed) =
-            self.dependencies.get(&file_id).and_then(|dependency| dependency.indexed.as_ref())
-        {
-            Ok(Arc::clone(indexed))
-        } else {
-            if let Some(indexed) = self.indexed_dependencies.borrow().get(&file_id) {
-                return Ok(Arc::clone(indexed));
-            }
-            let indexed = self.queries.indexed(file_id)?;
-            self.indexed_dependencies.borrow_mut().insert(file_id, Arc::clone(&indexed));
-            Ok(indexed)
+            return Ok(read(&self.indexed));
         }
+        let mut indexed = self.indexed_dependencies.borrow_mut();
+        let module = match indexed.entry(file_id) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(self.queries.indexed(file_id)?)
+            }
+        };
+        Ok(read(module))
     }
 
     fn lowered_module(&self, file_id: FileId) -> QueryResult<Arc<lowering::LoweredModule>> {
@@ -739,8 +792,9 @@ where
         file_id: FileId,
         term_id: TermItemId,
     ) -> QueryResult<Option<(FileId, TermItemId)>> {
-        let indexed = self.indexed_module(file_id)?;
-        if !matches!(indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. }) {
+        if !self.with_indexed(file_id, |indexed| {
+            matches!(indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. })
+        })? {
             return Ok(None);
         }
         let lowered = self.lowered_module(file_id)?;
@@ -756,8 +810,9 @@ where
         file_id: FileId,
         type_id: indexing::TypeItemId,
     ) -> QueryResult<Option<(FileId, indexing::TypeItemId)>> {
-        let indexed = self.indexed_module(file_id)?;
-        if !matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Operator { .. }) {
+        if !self.with_indexed(file_id, |indexed| {
+            matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Operator { .. })
+        })? {
             return Ok(None);
         }
         let lowered = self.lowered_module(file_id)?;
@@ -773,35 +828,32 @@ where
         file_id: FileId,
         type_id: indexing::TypeItemId,
     ) -> QueryResult<Option<SmolStr>> {
-        let indexed = self.indexed_module(file_id)?;
-        Ok(indexed.items[type_id].name.clone())
+        self.with_indexed(file_id, |indexed| indexed.items[type_id].name.clone())
+    }
+
+    fn term_name(&self, file_id: FileId, term_id: TermItemId) -> QueryResult<SmolStr> {
+        self.with_indexed(file_id, |indexed| {
+            indexed.items[term_id].name.clone().unwrap_or_else(|| self.term_fallback(term_id))
+        })
     }
 
     fn term_global(&mut self, file_id: FileId, term_id: TermItemId) -> ConversionResult<Global> {
-        let indexed = self.indexed_module(file_id)?;
-        let item_name = if let Some(name) = &indexed.items[term_id].name {
-            SmolStr::clone(name)
-        } else {
-            self.term_fallback(term_id)
-        };
-        self.register_dependency(file_id, Some(Arc::clone(&indexed)))?;
+        let item_name = self.term_name(file_id, term_id)?;
+        self.register_dependency(file_id)?;
         Ok(Global { id: GlobalId::Term(file_id, term_id), item_name })
     }
 
     fn constructor_is_newtype(&self, file_id: FileId, term_id: TermItemId) -> QueryResult<bool> {
-        let indexed = self.indexed_module(file_id)?;
-        let Some(type_id) = indexed.constructor_type(term_id) else {
-            return Ok(false);
-        };
-        Ok(matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Newtype { .. }))
+        self.with_indexed(file_id, |indexed| {
+            indexed.constructor_type(term_id).is_some_and(|type_id| {
+                matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Newtype { .. })
+            })
+        })
     }
 
     fn constructor_arity(&self, file_id: FileId, term_id: TermItemId) -> ConversionResult<usize> {
-        let checked = if file_id == self.file_id {
-            Arc::clone(&self.checked)
-        } else {
-            self.queries.checked(file_id)?
-        };
+        let checked =
+            if file_id == self.file_id { self.checked } else { &*self.queries.checked(file_id)? };
         let declaration_id = checked
             .tree
             .lookup_term(term_id)
@@ -814,27 +866,27 @@ where
     }
 
     fn instance_global(&mut self, origin: InstanceCandidateOrigin) -> ConversionResult<Global> {
-        let identity = match origin {
-            InstanceCandidateOrigin::Instance(file_id, id) => {
-                InstanceIdentity::Declared(file_id, id)
-            }
-            InstanceCandidateOrigin::Derive(file_id, id) => InstanceIdentity::Derived(file_id, id),
-        };
+        if let Some(global) = self.instance_globals.get(&origin) {
+            debug_assert_eq!(
+                global.item_name,
+                self.instance_name(evidence::instance_identity(origin))?
+            );
+            return Ok(global.clone());
+        }
+        let identity = evidence::instance_identity(origin);
         let item_name = self.instance_name(identity)?;
         let file_id = match identity {
             InstanceIdentity::Declared(file_id, _) | InstanceIdentity::Derived(file_id, _) => {
                 file_id
             }
         };
-        self.register_dependency(file_id, None)?;
-        Ok(Global { id: GlobalId::Instance(identity), item_name })
+        self.register_dependency(file_id)?;
+        let global = Global { id: GlobalId::Instance(identity), item_name };
+        self.instance_globals.insert(origin, global.clone());
+        Ok(global)
     }
 
-    fn register_dependency(
-        &mut self,
-        file_id: FileId,
-        indexed: Option<Arc<indexing::IndexedModule>>,
-    ) -> QueryResult<()> {
+    fn register_dependency(&mut self, file_id: FileId) -> QueryResult<()> {
         if file_id == self.file_id || self.dependencies.contains_key(&file_id) {
             return Ok(());
         }
@@ -843,18 +895,34 @@ where
             return Ok(());
         }
         let module_name = self.source_module_name(file_id)?;
-        self.dependencies.insert(file_id, Dependency { module_name, indexed });
+        self.dependencies.insert(file_id, module_name);
         Ok(())
     }
 
     fn instance_name(&self, identity: InstanceIdentity) -> QueryResult<SmolStr> {
         let origin = match identity {
             InstanceIdentity::Declared(file_id, id) => {
+                let name = self.with_indexed(file_id, |indexed| {
+                    let item = indexed.pairs.instance_to_item(id)?;
+                    indexed.items[item].name.clone()
+                })?;
+                if let Some(name) = name {
+                    return Ok(name);
+                }
                 InstanceCandidateOrigin::Instance(file_id, id)
             }
-            InstanceIdentity::Derived(file_id, id) => InstanceCandidateOrigin::Derive(file_id, id),
+            InstanceIdentity::Derived(file_id, id) => {
+                let name = self.with_indexed(file_id, |indexed| {
+                    let item = indexed.pairs.derive_to_item(id)?;
+                    indexed.items[item].name.clone()
+                })?;
+                if let Some(name) = name {
+                    return Ok(name);
+                }
+                InstanceCandidateOrigin::Derive(file_id, id)
+            }
         };
-        let pretty = checking::tree::pretty::Pretty::new(self.queries, &self.checked);
+        let pretty = checking::tree::pretty::Pretty::new(self.queries, self.checked);
         pretty.render_instance_name_with_cache(
             self.file_id,
             origin,
@@ -899,9 +967,13 @@ where
     }
 }
 
-fn lowercase_initial(name: &str) -> Option<String> {
+fn lowercase_initial(name: &str) -> Option<SmolStrBuilder> {
     let mut characters = name.chars();
     let first = characters.next()?;
-    let first = first.to_lowercase().collect::<String>();
-    Some(format!("{first}{}", characters.as_str()))
+    let mut result = SmolStrBuilder::new();
+    for character in first.to_lowercase() {
+        result.push(character);
+    }
+    result.push_str(characters.as_str());
+    Some(result)
 }

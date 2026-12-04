@@ -39,12 +39,13 @@ impl<N: AstNode> AstPtr<N> {
 
 pub struct AstChildren<N> {
     inner: crate::SyntaxNodeChildren,
+    filter_kind: bool,
     marker: PhantomData<N>,
 }
 
 impl<N: AstNode> AstChildren<N> {
-    pub(crate) fn new(node: &SyntaxNode) -> Self {
-        Self { inner: node.children(), marker: PhantomData }
+    pub(crate) fn for_cst(node: &SyntaxNode) -> Self {
+        Self { inner: node.children(), filter_kind: true, marker: PhantomData }
     }
 }
 
@@ -52,7 +53,11 @@ impl<N: AstNode> Iterator for AstChildren<N> {
     type Item = N;
 
     fn next(&mut self) -> Option<N> {
-        self.inner.find_map(N::cast)
+        if self.filter_kind {
+            self.inner.next_matching(N::can_cast).and_then(N::cast)
+        } else {
+            self.inner.find_map(N::cast)
+        }
     }
 }
 
@@ -60,18 +65,11 @@ pub mod support {
     use super::*;
 
     pub fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
-        let mut child = node.first_child();
-        while let Some(node) = child {
-            if let Some(node) = N::cast(node.clone()) {
-                return Some(node);
-            }
-            child = node.next_sibling();
-        }
-        None
+        node.children().find_map(N::cast)
     }
 
     pub fn children<N: AstNode>(node: &SyntaxNode) -> AstChildren<N> {
-        AstChildren::new(node)
+        AstChildren { inner: node.children(), filter_kind: false, marker: PhantomData }
     }
 
     pub fn token(node: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxToken> {

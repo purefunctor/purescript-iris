@@ -108,15 +108,19 @@ pub(super) fn collect_stylex_theme(module: &Module) -> Option<StyleXTheme> {
         let expression = values
             .get(&id)
             .expect("invariant violated: StyleX theme definition reads a non-value declaration");
-        let mut globals = FxHashSet::default();
-        super::references::collect_expression_globals(module, *expression, true, &mut globals);
-        for global in globals {
-            if global_file(global) == module.file_id {
-                pending.push(global);
-            } else {
-                imports.insert(global);
-            }
-        }
+        super::references::visit_references(
+            module,
+            *expression,
+            true,
+            &mut |global, _| {
+                if global_file(global) == module.file_id {
+                    pending.push(global);
+                } else {
+                    imports.insert(global);
+                }
+            },
+            &mut |_, _| {},
+        );
     }
     Some(StyleXTheme { definitions, declarations, imports })
 }
@@ -157,7 +161,7 @@ impl Generator<'_> {
                 } else {
                     let name = context.allocate("$stylexConditional");
                     let outer_tail_calls = context.tail_calls.take();
-                    let result = writer.constant_arrow(&name, None, Vec::new(), |writer| {
+                    let result = writer.constant_arrow(&name, None, &[], |writer| {
                         self.render_expression(tree, writer, *style, Destination::Return, context)
                     });
                     context.tail_calls = outer_tail_calls;

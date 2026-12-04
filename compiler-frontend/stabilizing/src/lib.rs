@@ -4,7 +4,7 @@ mod map;
 pub use id::*;
 pub use map::*;
 
-use syntax::{SyntaxKind, SyntaxNode};
+use syntax::SyntaxNode;
 
 /// Allocates stable IDs for text ranges.
 ///
@@ -19,12 +19,5 @@ use syntax::{SyntaxKind, SyntaxNode};
 /// algorithms like indexing and lowering, which used to have their own
 /// stabilization passes as they traversed the CST.
 pub fn stabilize_module(node: &SyntaxNode) -> StabilizedModule {
-    let pointers = node.preorder_pointers().filter(|pointer| {
-        !matches!(
-            pointer.kind(),
-            SyntaxKind::Annotation | SyntaxKind::QualifiedName | SyntaxKind::LabelName
-        )
-    });
-
-    StabilizedModule::from_arena(pointers.collect())
+    StabilizedModule::from_tree(node)
 }

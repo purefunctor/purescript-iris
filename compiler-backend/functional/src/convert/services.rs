@@ -168,11 +168,8 @@ where
         if let Some(plan) = self.service_plans.get(&(file_id, term_id)) {
             return Ok(plan.clone());
         }
-        let checked = if file_id == self.file_id {
-            Arc::clone(&self.checked)
-        } else {
-            self.queries.checked(file_id)?
-        };
+        let checked =
+            if file_id == self.file_id { self.checked } else { &*self.queries.checked(file_id)? };
         let plan = match checked.tree.lookup_term(term_id).map(|id| &checked.tree[id].kind) {
             Some(checking_tree::TermDeclarationKind::Value(value)) => {
                 self.service_plan(&value.abstractions)?
@@ -187,19 +184,13 @@ where
         &mut self,
         expression: checking_tree::ExpressionId,
     ) -> ConversionResult<Option<ExpressionId>> {
-        let checked = Arc::clone(&self.checked);
-        let mut evidences = Vec::new();
+        let checked = self.checked;
         let mut base = expression;
-        while let checking_tree::ExpressionKind::EvidenceApplication {
-            function,
-            evidence,
-            constraint,
-        } = checked.tree[base].kind
+        while let checking_tree::ExpressionKind::EvidenceApplication { function, .. } =
+            checked.tree[base].kind
         {
-            evidences.push((evidence, constraint));
             base = function;
         }
-        evidences.reverse();
         let resolution = match checked.tree[base].kind {
             checking_tree::ExpressionKind::Variable { resolution }
             | checking_tree::ExpressionKind::RecordPun { resolution, .. } => resolution,
@@ -213,6 +204,18 @@ where
             return Ok(None);
         };
         let Some(plan) = self.global_service_plan(file_id, term_id)? else { return Ok(None) };
+        let mut evidences = Vec::with_capacity(plan.len());
+        let mut current = expression;
+        while let checking_tree::ExpressionKind::EvidenceApplication {
+            function,
+            evidence,
+            constraint,
+        } = checked.tree[current].kind
+        {
+            evidences.push((evidence, constraint));
+            current = function;
+        }
+        evidences.reverse();
         if plan.len() != evidences.len() {
             return Err(self.unsupported(UnsupportedState::ServiceEvidenceMismatch));
         }

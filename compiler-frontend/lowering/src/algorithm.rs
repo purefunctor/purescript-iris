@@ -21,6 +21,7 @@ use syntax::ast::AstNode;
 use syntax::cst;
 
 use crate::error::*;
+use crate::references::*;
 use crate::scope::*;
 use crate::source::*;
 use crate::tree::*;
@@ -28,6 +29,8 @@ use crate::tree::*;
 #[derive(Default)]
 pub(crate) struct State {
     pub(crate) tree: LoweredTree,
+    empty_binder_root: Option<GraphNodeId>,
+    pub(crate) references: ReferenceIndex,
     pub(crate) graph: LoweringGraph,
     pub(crate) nodes: LoweringGraphNodes,
     pub(crate) graph_scope: Option<GraphNodeId>,
@@ -69,11 +72,12 @@ impl<Item> Default for NameLookups<Item> {
 }
 
 trait CollectArc: Iterator + Sized {
-    fn collect_arc(self) -> Arc<[Self::Item]> {
-        let mut items: SmallVec<[Self::Item; 8]> = self.collect();
-        if items.is_empty() {
-            return Arc::default();
-        }
+    fn collect_arc(mut self) -> Arc<[Self::Item]> {
+        let Some(first) = self.next() else { return Arc::default() };
+        let Some(second) = self.next() else { return Arc::new([first]) };
+        let Some(third) = self.next() else { return Arc::new([first, second]) };
+        let mut items: SmallVec<[Self::Item; 8]> = smallvec::smallvec![first, second, third];
+        items.extend(self);
 
         // Simulate TrustedLen so that collecting into Arc<[T]> allocates once at the exact
         // length, instead of building a Vec and copying it into a second allocation.
@@ -103,8 +107,14 @@ struct Context<'c> {
     resolved: &'c ResolvedModule,
 }
 
+impl Context<'_> {
+    fn node<N: AstNode>(&self, id: stabilizing::AstId<N>) -> Option<N> {
+        N::cast(self.stabilized.syntax_node(id, self.root)?)
+    }
+}
+
 impl State {
-    fn with_scope<T>(&mut self, mut f: impl FnMut(&mut State) -> T) -> T {
+    fn with_scope<T>(&mut self, f: impl FnOnce(&mut State) -> T) -> T {
         let graph_scope = self.graph_scope;
         let result = f(self);
         self.graph_scope = graph_scope;
@@ -151,19 +161,19 @@ impl State {
     fn associate_binder_kind(&mut self, id: BinderId, kind: BinderKind) {
         self.tree.binders.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.binder_node.insert(id, node);
+        self.nodes.associate(id, node, SyntaxScope::Binder);
     }
 
     fn associate_expression_kind(&mut self, id: ExpressionId, kind: ExpressionKind) {
         self.tree.expressions.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.expression_node.insert(id, node);
+        self.nodes.associate(id, node, SyntaxScope::Expression);
     }
 
     fn associate_type_kind(&mut self, id: TypeId, kind: TypeKind) {
         self.tree.types.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
-        self.nodes.type_node.insert(id, node);
+        self.nodes.associate(id, node, SyntaxScope::Type);
     }
 
     fn associate_record_pun(
@@ -175,7 +185,7 @@ impl State {
             self.tree.expression_puns.insert(id, resolution);
         }
         let Some(node) = self.graph_scope else { return };
-        self.nodes.record_pun_node.insert(id, node);
+        self.nodes.associate(id, node, SyntaxScope::RecordPun);
     }
 
     fn associate_do_statement(&mut self, id: DoStatementId, statement: DoStatement) {
@@ -203,7 +213,7 @@ impl State {
             }
             BinderNameSource::RecordPun(id) => {
                 puns.insert(SmolStr::clone(name), id);
-                self.nodes.record_pun_node.insert(id, node);
+                self.nodes.associate(id, node, SyntaxScope::RecordPun);
             }
         }
 
@@ -219,12 +229,12 @@ impl State {
         let GraphNode::Forall { bindings, .. } = &mut self.graph.inner[node] else { return };
 
         bindings.insert(SmolStr::clone(name), id);
-        self.nodes.type_variable_binding_node.insert(id, node);
+        self.nodes.associate(id, node, SyntaxScope::TypeVariableBinding);
     }
 
     fn push_binder_scope(&mut self) -> Option<GraphNodeId> {
         let parent = mem::take(&mut self.graph_scope);
-        let binders = FxHashMap::default();
+        let binders = ScopeBindings::Empty;
         let puns = FxHashMap::default();
         let id = self.graph.inner.alloc(GraphNode::Binder { parent, binders, puns });
         self.graph_scope.replace(id)
@@ -232,7 +242,7 @@ impl State {
 
     fn push_forall_scope(&mut self) -> Option<GraphNodeId> {
         let parent = mem::take(&mut self.graph_scope);
-        let bindings = FxHashMap::default();
+        let bindings = ScopeBindings::Empty;
         let id = self.graph.inner.alloc(GraphNode::Forall { parent, bindings });
         self.graph_scope.replace(id)
     }
@@ -456,7 +466,7 @@ pub(super) fn lower_module(
     indexed: &IndexedModule,
     resolved: &ResolvedModule,
 ) -> State {
-    let tree = LoweredTree::new(stabilized);
+    let tree = LoweredTree::new(stabilized, indexed);
     let nodes = LoweringGraphNodes::new(stabilized);
     let mut state = State { tree, nodes, ..State::default() };
 
@@ -524,7 +534,7 @@ fn lower_term_item(
         IndexedTermItemKind::Constructor { .. } => (), // See lower_type_item
 
         IndexedTermItemKind::Foreign { id } => {
-            let cst = context.stabilized.ast_ptr(*id).and_then(|cst| cst.try_to_node(context.root));
+            let cst = context.node(*id);
 
             let signature = cst.and_then(|cst| {
                 let cst = cst.type_()?;
@@ -536,7 +546,7 @@ fn lower_term_item(
         }
 
         IndexedTermItemKind::Operator { id } => {
-            let cst = context.stabilized.ast_ptr(*id).and_then(|cst| cst.try_to_node(context.root));
+            let cst = context.node(*id);
 
             let associativity = cst.as_ref().and_then(|cst| {
                 cst.infix()
@@ -570,7 +580,9 @@ fn lower_term_item(
                 state.resolve_term_reference(context, qualifier, name)
             });
 
-            if resolution.is_none() {
+            if let Some(item) = resolution {
+                state.references.term(item, TermReference::Infix(*id));
+            } else {
                 state
                     .errors
                     .push(LoweringError::NotInScope(NotInScope::TermOperatorTarget { id: *id }));
@@ -582,8 +594,7 @@ fn lower_term_item(
 
         IndexedTermItemKind::Value { signature, equations } => {
             let signature = signature.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
                 let cst = cst.signature()?;
                 Some(recursive::lower_forall(state, context, &cst))
             });
@@ -591,10 +602,7 @@ fn lower_term_item(
             let equations = equations
                 .iter()
                 .filter_map(|id| {
-                    let cst = context
-                        .stabilized
-                        .ast_ptr(*id)
-                        .and_then(|cst| cst.try_to_node(context.root))?;
+                    let cst = context.node(*id)?;
                     Some(recursive::lower_equation_like(
                         state,
                         context,
@@ -618,7 +626,7 @@ fn lower_instance_item(
     item_id: InstanceItemId,
     item: &IndexedInstanceItem,
 ) {
-    let cst = context.stabilized.ast_ptr(item.id).and_then(|cst| cst.try_to_node(context.root));
+    let cst = context.node(item.id);
 
     let resolution = cst.as_ref().and_then(|cst| {
         let head = cst.instance_head()?;
@@ -647,6 +655,9 @@ fn lower_instance_item(
         lower_instance_statements(state, context, &statements, resolution)
     };
 
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Instance(item.id));
+    }
     let item = InstanceItem { constraints, resolution, arguments, members };
     state.tree.instance_items.insert(item_id, item);
 }
@@ -657,7 +668,7 @@ fn lower_derive_item(
     item_id: DeriveItemId,
     item: &IndexedDeriveItem,
 ) {
-    let cst = context.stabilized.ast_ptr(item.id).and_then(|cst| cst.try_to_node(context.root));
+    let cst = context.node(item.id);
 
     let cst = match cst {
         Some(cst::Derive::DeriveClass(cst)) => {
@@ -691,6 +702,9 @@ fn lower_derive_item(
     state.finish_implicit_scope();
 
     let kind = DeriveItemKind::Declaration { newtype, constraints, arguments };
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Derive(item.id));
+    }
     let item = DeriveItem { resolution, kind };
     state.tree.derive_items.insert(item_id, item);
 }
@@ -721,6 +735,9 @@ fn lower_derive_clause_item(
     }
 
     let kind = DeriveItemKind::Clause { type_id };
+    if let Some(target) = resolution {
+        state.references.type_(target, TypeReference::Derive(context.indexed.items[item_id].id));
+    }
     let item = DeriveItem { resolution, kind };
     state.tree.derive_items.insert(item_id, item);
 }
@@ -736,8 +753,7 @@ fn lower_type_item(
             state.begin_kind(item_id);
 
             let signature = signature.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
                 state.push_forall_scope();
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
@@ -745,8 +761,7 @@ fn lower_type_item(
             state.end_kind();
 
             let declaration = equation.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
 
                 state.push_forall_scope();
                 let variables = cst
@@ -769,8 +784,7 @@ fn lower_type_item(
             state.begin_kind(item_id);
 
             let signature = signature.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
                 state.push_forall_scope();
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
@@ -778,8 +792,7 @@ fn lower_type_item(
             state.end_kind();
 
             let declaration = equation.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
 
                 state.push_forall_scope();
                 let variables = cst
@@ -802,8 +815,7 @@ fn lower_type_item(
             state.begin_kind(item_id);
 
             let signature = signature.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
                 state.push_forall_scope();
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
@@ -813,8 +825,7 @@ fn lower_type_item(
             state.begin_synonym(item_id);
 
             let declaration = equation.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
 
                 state.push_forall_scope();
                 let variables = cst
@@ -837,8 +848,7 @@ fn lower_type_item(
             state.begin_kind(item_id);
 
             let signature = signature.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
                 state.push_forall_scope();
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
@@ -846,8 +856,7 @@ fn lower_type_item(
             state.end_kind();
 
             let declaration = declaration.and_then(|id| {
-                let cst =
-                    context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
+                let cst = context.node(id)?;
 
                 state.push_forall_scope();
                 let variables: Arc<[_]> = recover! {
@@ -899,7 +908,7 @@ fn lower_type_item(
         IndexedTypeItemKind::Foreign { id, role } => {
             state.begin_kind(item_id);
 
-            let cst = context.stabilized.ast_ptr(*id).and_then(|cst| cst.try_to_node(context.root));
+            let cst = context.node(*id);
 
             let signature = cst.as_ref().and_then(|cst| {
                 let cst = cst.type_()?;
@@ -915,7 +924,7 @@ fn lower_type_item(
         }
 
         IndexedTypeItemKind::Operator { id } => {
-            let cst = context.stabilized.ast_ptr(*id).and_then(|cst| cst.try_to_node(context.root));
+            let cst = context.node(*id);
 
             let associativity = cst.as_ref().and_then(|cst| {
                 cst.infix()
@@ -941,7 +950,9 @@ fn lower_type_item(
                 state.resolve_type_reference(context, qualifier, name)
             });
 
-            if resolution.is_none() {
+            if let Some(item) = resolution {
+                state.references.type_(item, TypeReference::Infix(*id));
+            } else {
                 state
                     .errors
                     .push(LoweringError::NotInScope(NotInScope::TypeOperatorTarget { id: *id }));
@@ -962,9 +973,7 @@ fn lower_constructors(state: &mut State, context: &Context, id: TypeItemId) {
             unreachable!("invariant violated: expected IndexedTermItemKind::Constructor");
         };
 
-        let Some(cst) =
-            context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))
-        else {
+        let Some(cst) = context.node(id) else {
             continue;
         };
 
@@ -983,9 +992,7 @@ fn lower_class_members(state: &mut State, context: &Context, id: TypeItemId) {
             unreachable!("invariant violated: expected IndexedTermItemKind::ClassMember");
         };
 
-        let Some(cst) =
-            context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))
-        else {
+        let Some(cst) = context.node(id) else {
             continue;
         };
 
@@ -1002,69 +1009,47 @@ fn lower_instance_statements(
     cst: &cst::InstanceStatements,
     class_resolution: Option<(FileId, TypeItemId)>,
 ) -> Arc<[InstanceMemberGroup]> {
-    let children = cst.children().chunk_by(|statement| match statement {
-        cst::InstanceMemberStatement::InstanceSignatureStatement(s) => s.name_token().map(|t| {
-            let text = t.text(context.source);
-            SmolStr::from(text)
-        }),
-        cst::InstanceMemberStatement::InstanceEquationStatement(e) => e.name_token().map(|t| {
-            let text = t.text(context.source);
-            SmolStr::from(text)
-        }),
+    let children = cst.children().chunk_by(|statement| {
+        let name = match statement {
+            cst::InstanceMemberStatement::InstanceSignatureStatement(cst) => cst.name_token(),
+            cst::InstanceMemberStatement::InstanceEquationStatement(cst) => cst.name_token(),
+        };
+        name.map(|token| token.text(context.source))
     });
 
     let mut in_scope: IndexMap<_, _, FxBuildHasher> = IndexMap::default();
-    for (name, mut children) in children.into_iter() {
-        let mut statements = Vec::new();
-        let mut signature = None;
-        let mut equations = Vec::new();
-
-        if let Some(statement) = children.next() {
-            let id = context.stabilized.lookup_cst(&statement).expect_id();
-            statements.push(id);
-            match statement {
-                cst::InstanceMemberStatement::InstanceSignatureStatement(cst) => {
-                    let id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(id);
-                }
-                cst::InstanceMemberStatement::InstanceEquationStatement(cst) => {
-                    let id = context.stabilized.lookup_cst(&cst).expect_id();
-                    equations.push(id);
-                }
-            }
-        }
-
-        children.for_each(|statement| {
-            let id = context.stabilized.lookup_cst(&statement).expect_id();
-            statements.push(id);
-            if let cst::InstanceMemberStatement::InstanceEquationStatement(cst) = statement {
-                let id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(id);
-            }
-        });
-
+    for (name, children) in children.into_iter() {
         if let Some(name) = name {
-            in_scope.insert(name, (statements, signature, equations));
+            let members: SmallVec<[_; 1]> = children.collect();
+            in_scope.insert(name, members);
         }
     }
 
-    let member_groups = in_scope.into_iter().map(|(name, (statements, signature, equations))| {
+    let member_groups = in_scope.into_iter().map(|(name, members)| {
         // Resolve the class member using the class type ID
         let resolution = class_resolution.and_then(|(class_file, class_id)| {
-            context.resolved.lookup_class_member(class_file, class_id, &name)
+            context.resolved.lookup_class_member(class_file, class_id, name)
         });
-        let statements: Arc<[InstanceMemberId]> = Arc::from(statements);
+        let statements = members
+            .iter()
+            .map(|member| context.stabilized.lookup_cst(member).expect_id())
+            .collect_arc();
 
         state.with_scope(|state| {
             state.push_forall_scope();
-            let signature = signature.and_then(|id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
-                cst.type_().map(|t| recursive::lower_forall(state, context, &t))
-            });
-            let equations = equations
-                .iter()
-                .filter_map(|&id| {
-                    let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+            let signature = match members.first() {
+                Some(cst::InstanceMemberStatement::InstanceSignatureStatement(cst)) => {
+                    cst.type_().map(|t| recursive::lower_forall(state, context, &t))
+                }
+                _ => None,
+            };
+            let equations =
+                members.into_iter().zip(statements.iter()).filter_map(|(member, id)| {
+                    let cst::InstanceMemberStatement::InstanceEquationStatement(cst) = member
+                    else {
+                        return None;
+                    };
+                    let id = InstanceEquationId::new(id.into_raw());
                     Some(recursive::lower_equation_like(
                         state,
                         context,
@@ -1073,16 +1058,16 @@ fn lower_instance_statements(
                         cst::InstanceEquationStatement::function_binders,
                         cst::InstanceEquationStatement::guarded_expression,
                     ))
-                })
-                .collect_arc();
-            InstanceMemberGroup { statements: statements.clone(), resolution, signature, equations }
+                });
+            let equations = equations.collect_arc();
+            InstanceMemberGroup { statements, resolution, signature, equations }
         })
     });
     member_groups.collect_arc()
 }
 
 fn lower_roles(context: &Context, id: TypeRoleId) -> Arc<[Role]> {
-    let cst = context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root));
+    let cst = context.node(id);
     cst.map(|cst| {
         cst.children()
             .map(|cst| {

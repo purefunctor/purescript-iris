@@ -70,75 +70,81 @@ struct LexerError {
 
 pub(super) struct LexedBuilder<'s> {
     source: &'s str,
-    kinds: Vec<SyntaxKind>,
-    infos: Vec<SyntaxKindInfo>,
+    tokens: Vec<Token>,
     errors: Vec<LexerError>,
+}
+
+struct Token {
+    kind: SyntaxKind,
+    info: SyntaxKindInfo,
 }
 
 impl<'s> LexedBuilder<'s> {
     pub(super) fn new(source: &'s str) -> LexedBuilder<'s> {
-        let capacity = source.len() / 4;
-        let kinds = Vec::with_capacity(capacity);
-        let infos = Vec::with_capacity(capacity);
+        let tokens = Vec::with_capacity(source.len() / 5 + 1);
         let errors = Vec::new();
-        LexedBuilder { source, kinds, infos, errors }
+        LexedBuilder { source, tokens, errors }
     }
 
     pub(super) fn push(&mut self, kind: SyntaxKind, info: SyntaxKindInfo, error: Option<&str>) {
-        self.kinds.push(kind);
-        self.infos.push(info);
+        self.tokens.push(Token { kind, info });
 
         if let Some(error) = error {
             let message = error.into();
-            let index = self.kinds.len() as u32 - 1;
+            let index = self.tokens.len() as u32 - 1;
             self.errors.push(LexerError { message, index });
         }
     }
 
     pub(super) fn build(self) -> Lexed<'s> {
-        Lexed { source: self.source, kinds: self.kinds, infos: self.infos, errors: self.errors }
+        Lexed { source: self.source, tokens: self.tokens, errors: self.errors }
     }
 }
 
 pub struct Lexed<'s> {
     pub source: &'s str,
-    kinds: Vec<SyntaxKind>,
-    infos: Vec<SyntaxKindInfo>,
+    tokens: Vec<Token>,
     errors: Vec<LexerError>,
 }
 
 impl Lexed<'_> {
-    pub fn kind(&self, index: usize) -> SyntaxKind {
-        assert!(index < self.kinds.len());
-        self.kinds[index]
+    pub(super) fn layout_tokens(
+        &self,
+    ) -> impl Iterator<Item = (SyntaxKind, SyntaxKindInfo, Position)> {
+        self.tokens
+            .array_windows()
+            .map(|[token, next]| (token.kind, token.info, next.info.position))
     }
 
+    pub fn kind(&self, index: usize) -> SyntaxKind {
+        self.tokens[index].kind
+    }
+
+    #[inline]
     pub fn info(&self, index: usize) -> SyntaxKindInfo {
-        assert!(index < self.infos.len());
-        self.infos[index]
+        self.tokens[index].info
     }
 
     pub fn position(&self, index: usize) -> Position {
-        assert!(index < self.infos.len());
-        self.infos[index].position
+        self.tokens[index].info.position
     }
 
     /// Finds a token by the exact byte offset of its text, after any qualifier.
     pub fn find_text_start(&self, offset: u32) -> Option<usize> {
-        self.infos.binary_search_by_key(&offset, |info| info.qualifier).ok()
+        self.tokens.binary_search_by_key(&offset, |token| token.info.qualifier).ok()
     }
 
     /// Finds the first token whose text starts at or after the byte offset,
     /// falling back to the end-of-file token for offsets beyond the source.
     pub fn first_text_start_from(&self, offset: u32) -> usize {
-        self.infos.partition_point(|info| info.qualifier < offset).min(self.end_of_file_index())
+        self.tokens
+            .partition_point(|token| token.info.qualifier < offset)
+            .min(self.end_of_file_index())
     }
 
     pub fn annotation(&self, index: usize) -> Option<&str> {
-        assert!(index < self.infos.len());
-
-        let low = if index > 0 { self.infos[index - 1].token as usize } else { 0 };
-        let high = self.infos[index].annotation as usize;
+        let low = if index > 0 { self.info(index - 1).token as usize } else { 0 };
+        let high = self.info(index).annotation as usize;
 
         if low < high { Some(&self.source[low..high]) } else { None }
     }
@@ -148,51 +154,62 @@ impl Lexed<'_> {
         (0..self.len()).map(|index| self.annotation(index))
     }
 
-    pub fn qualifier(&self, index: usize) -> Option<&str> {
-        assert!(index < self.infos.len());
+    pub fn prefix_count(&self) -> usize {
+        let mut previous_end = 0;
+        let prefixes = self.tokens.iter().map(|token| {
+            let info = token.info;
+            let annotation = previous_end < info.annotation;
+            let qualifier = info.annotation < info.qualifier;
+            previous_end = info.token;
+            usize::from(annotation) + usize::from(qualifier)
+        });
+        prefixes.sum()
+    }
 
-        let low = self.infos[index].annotation as usize;
-        let high = self.infos[index].qualifier as usize;
+    pub fn qualifier(&self, index: usize) -> Option<&str> {
+        let info = self.info(index);
+        let low = info.annotation as usize;
+        let high = info.qualifier as usize;
 
         if low < high { Some(&self.source[low..high]) } else { None }
     }
 
+    #[inline]
     pub fn error(&self, index: usize) -> Option<Arc<str>> {
-        assert!(index < self.kinds.len());
+        assert!(index < self.tokens.len());
         let token_index = index as u32;
         let error_index = self.errors.binary_search_by_key(&token_index, |v| v.index).ok()?;
         Some(Arc::clone(&self.errors[error_index].message))
     }
 
     pub fn text(&self, index: usize) -> &str {
-        assert!(index < self.infos.len());
-
-        let low = self.infos[index].qualifier as usize;
-        let high = self.infos[index].token as usize;
+        let info = self.info(index);
+        let low = info.qualifier as usize;
+        let high = info.token as usize;
 
         &self.source[low..high]
     }
 
     pub fn text_in_range(&self, range: Range<usize>) -> &str {
-        assert!(range.start < range.end && range.end < self.infos.len());
+        assert!(range.start < range.end && range.end < self.len());
 
-        let low = if range.start > 0 { self.infos[range.start].token as usize } else { 0 };
-        let high = self.infos[range.end].token as usize;
+        let low = if range.start > 0 { self.info(range.start).token as usize } else { 0 };
+        let high = self.info(range.end).token as usize;
 
         &self.source[low..high]
     }
 
     /// Every lexer output contains a trailing end-of-file token, even for empty input.
     pub fn end_of_file_index(&self) -> usize {
-        debug_assert_eq!(self.kinds.last(), Some(&SyntaxKind::END_OF_FILE));
-        self.kinds.len() - 1
+        debug_assert_eq!(self.tokens.last().map(|token| token.kind), Some(SyntaxKind::END_OF_FILE));
+        self.len() - 1
     }
 
     pub fn len(&self) -> usize {
-        self.kinds.len()
+        self.tokens.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.kinds.is_empty()
+        self.tokens.is_empty()
     }
 }

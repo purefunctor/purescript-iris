@@ -5,61 +5,37 @@ use std::cell::OnceCell;
 use functional::initializers::cyclic_initializers;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
-    BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
+    BinaryOperator, Declaration, DeclarationKind, ExpressionId, ExpressionKind, GlobalId, Module,
 };
 use itertools::Itertools;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
-use super::global_file;
 use super::inline::is_abstraction;
-use super::references::{collect_expression_globals, collect_expression_references};
 
-pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
-    let mut seen = FxHashSet::default();
-    let mut globals = Vec::new();
-    for declaration in module.declarations.iter() {
-        let DeclarationKind::Value(expression) = declaration.kind else {
-            continue;
-        };
-        collect_expression_references(module, expression, &mut seen, &mut globals);
+pub(super) fn cyclic_instance_initializers(
+    module: &Module,
+    values: &[&Declaration],
+    lexical_dependencies: &[Vec<usize>],
+) -> FxHashSet<GlobalId> {
+    if !values.iter().any(|value| matches!(value.global.id, GlobalId::Instance(_))) {
+        return FxHashSet::default();
     }
-    globals.into_iter().filter(|global| global_file(global.id) != module.file_id).collect()
-}
-
-pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalId> {
-    let initializers =
-        module.declarations.iter().filter_map(|declaration| match declaration.kind {
+    let initializer_dependencies = values.iter().zip(lexical_dependencies).map(
+        |(declaration, dependencies)| match declaration.kind {
             DeclarationKind::Value(expression)
                 if !is_abstraction(&module.storage[expression].kind) =>
             {
-                Some((declaration.global.id, expression))
+                dependencies.clone()
             }
-            DeclarationKind::Value(_)
-            | DeclarationKind::Constructor { .. }
-            | DeclarationKind::Foreign => None,
-        });
-    let initializers = initializers.collect_vec();
-
-    let initializer_positions =
-        initializers.iter().enumerate().map(|(position, (global_id, _))| (*global_id, position));
-    let initializer_positions = initializer_positions.collect::<FxHashMap<_, _>>();
-
-    let mut initializer_dependencies = vec![Vec::new(); initializers.len()];
-    for (position, (_, expression)) in initializers.iter().enumerate() {
-        let mut globals = FxHashSet::default();
-        collect_expression_globals(module, *expression, true, &mut globals);
-        let referenced_initializer_positions =
-            globals.into_iter().filter_map(|global| initializer_positions.get(&global).copied());
-        initializer_dependencies[position].extend(referenced_initializer_positions);
-        initializer_dependencies[position].sort_unstable();
-        initializer_dependencies[position].dedup();
-    }
-
+            _ => Vec::new(),
+        },
+    );
+    let initializer_dependencies = initializer_dependencies.collect_vec();
     let cyclic_positions = cyclic_initializers(&initializer_dependencies);
-    let cyclic_initializers = initializers
+    let cyclic_initializers = values
         .iter()
         .zip(cyclic_positions)
-        .filter_map(|((global_id, _), cyclic)| cyclic.then_some(*global_id))
+        .filter_map(|(declaration, cyclic)| cyclic.then_some(declaration.global.id))
         .collect::<FxHashSet<_>>();
 
     let mut global_ids = cyclic_initializers.iter();

@@ -11,7 +11,7 @@ use super::{AbstractionBinding, Destination, FunctionContext, FunctionRenderer, 
 
 struct CurriedParameter<'a> {
     pattern: PatternId,
-    argument: &'a str,
+    argument: &'a SmolStr,
     remaining: &'a [PatternId],
     body: FunctionalExpressionId,
 }
@@ -41,30 +41,42 @@ pub(super) fn render_named_function(
     match &generator.module.storage[expression].kind {
         ExpressionKind::Abstraction { parameters, body, .. } => {
             let (argument, parameter) = generator.first_argument(parameters, context);
-            writer.function(name, source_name, vec![argument.clone()], exported, |writer| {
-                if let Some(parameter) = parameter {
-                    generator.render_curried_parameter(
-                        tree,
-                        writer,
-                        CurriedParameter {
-                            pattern: parameter,
-                            argument: &argument,
-                            remaining: &parameters[1..],
-                            body: *body,
-                        },
-                        context,
-                    )
-                } else {
-                    generator.render_expression(tree, writer, *body, Destination::Return, context)
-                }
-            })
+            writer.function(
+                name,
+                source_name,
+                std::slice::from_ref(&argument),
+                exported,
+                |writer| {
+                    if let Some(parameter) = parameter {
+                        generator.render_curried_parameter(
+                            tree,
+                            writer,
+                            CurriedParameter {
+                                pattern: parameter,
+                                argument: &argument,
+                                remaining: &parameters[1..],
+                                body: *body,
+                            },
+                            context,
+                        )
+                    } else {
+                        generator.render_expression(
+                            tree,
+                            writer,
+                            *body,
+                            Destination::Return,
+                            context,
+                        )
+                    }
+                },
+            )
         }
         ExpressionKind::UncurriedAbstraction { parameters, body } => {
             let arguments = parameters
                 .iter()
                 .map(|pattern| generator.allocate_pattern_argument(*pattern, context))
                 .collect_vec();
-            writer.function(name, source_name, arguments.clone(), exported, |writer| {
+            writer.function(name, source_name, &arguments, exported, |writer| {
                 generator.render_uncurried_parameters(
                     tree,
                     writer,
@@ -103,15 +115,14 @@ impl Generator<'_> {
     ) -> ModuleResult<()> {
         let CurriedParameter { pattern, argument, remaining, body } = parameter;
         let _origin = tree.enter_origin(self.module.storage[pattern].origin);
-        let value = tree.identifier(argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(argument), context)?;
+        let plan = self.argument_pattern_plan(tree, pattern, argument, context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
             let Some((pattern, remaining)) = remaining.split_first() else {
                 return self.render_expression(tree, writer, body, Destination::Return, context);
             };
             let _origin = tree.enter_origin(self.module.storage[*pattern].origin);
             let argument = self.allocate_pattern_argument(*pattern, context);
-            writer.return_arrow(vec![argument.clone()], |writer| {
+            writer.return_arrow(std::slice::from_ref(&argument), |writer| {
                 self.render_curried_parameter(
                     tree,
                     writer,
@@ -135,8 +146,7 @@ impl Generator<'_> {
         };
         let _origin = tree.enter_origin(self.module.storage[pattern].origin);
         let argument = &arguments[position];
-        let value = tree.identifier(argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(argument), context)?;
+        let plan = self.argument_pattern_plan(tree, pattern, argument, context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
             self.render_uncurried_parameters(
                 tree,
@@ -157,11 +167,11 @@ impl Generator<'_> {
         let source_name = writer.function_name();
         if self.expression_can_inline(expression) {
             let function = self.inline_function(tree, expression, source_name, context)?;
-            writer.return_function(tree, function);
+            writer.return_function(function);
             return Ok(());
         }
         let closure = self.render_closure(tree, writer, expression, source_name, context)?;
-        writer.return_expression(tree, closure);
+        writer.return_expression(closure);
         Ok(())
     }
 
@@ -206,10 +216,9 @@ impl Generator<'_> {
         };
         let outer_tail_calls = context.tail_calls.take();
         let arguments = self.abstraction_arguments(&abstraction, context);
-        let (closure, result) =
-            writer.arrow(tree, source_name, arguments.clone(), |tree, writer| {
-                self.render_abstraction_body(tree, writer, &abstraction, &arguments, context)
-            });
+        let (closure, result) = writer.arrow(tree, source_name, &arguments, |tree, writer| {
+            self.render_abstraction_body(tree, writer, &abstraction, &arguments, context)
+        });
         context.tail_calls = outer_tail_calls;
         result?;
         Ok(closure)
@@ -229,7 +238,7 @@ impl Generator<'_> {
         let outer_tail_calls = context.tail_calls.take();
         let arguments = self.abstraction_arguments(&abstraction, context);
         let source_name = source_name.map(|name| writer.register_name(name));
-        let result = writer.constant_arrow(name, source_name, arguments.clone(), |writer| {
+        let result = writer.constant_arrow(name, source_name, &arguments, |writer| {
             self.render_abstraction_body(tree, writer, &abstraction, &arguments, context)
         });
         context.tail_calls = outer_tail_calls;

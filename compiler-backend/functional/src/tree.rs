@@ -4,29 +4,27 @@ use std::ops::Index;
 use std::sync::Arc;
 
 use files::FileId;
-use indexing::{
-    ClassMemberId, DataConstructorId, DeriveId, EquationSourceId, ForeignValueId, ImportId,
-    InstanceId, TermItemId, TypeItemId,
-};
+use indexing::{DeriveId, ImportId, InstanceId, TermItemId, TypeItemId};
 use la_arena::{Arena, Idx};
 use lowering::TypeId as SourceTypeId;
 use rustc_hash::FxHashSet;
+use smallvec::SmallVec;
 use smol_str::SmolStr;
-use stabilizing::StabilizedModule;
-use syntax::SyntaxNodePtr;
+pub use stabilizing::SyntaxId as Origin;
 
 use crate::stylex::StyleXExpression;
 
 pub type ExpressionId = Idx<Expression>;
 pub type PatternId = Idx<Pattern>;
+pub type CallArguments = SmallVec<[ExpressionId; 4]>;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Module {
     pub file_id: FileId,
     pub name: SmolStr,
-    pub dependencies: Arc<[ModuleDependency]>,
+    pub dependencies: Vec<ModuleDependency>,
     pub surface: ModuleSurface,
-    pub declarations: Arc<[Declaration]>,
+    pub declarations: Vec<Declaration>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,
@@ -59,12 +57,23 @@ pub struct Storage {
 }
 
 impl Storage {
+    pub(crate) fn with_capacity(expressions: usize, patterns: usize) -> Storage {
+        Storage {
+            expressions: Arena::with_capacity(expressions),
+            patterns: Arena::with_capacity(patterns),
+        }
+    }
+
     pub fn allocate_expression(&mut self, expression: Expression) -> ExpressionId {
         self.expressions.alloc(expression)
     }
 
     pub fn allocate_pattern(&mut self, pattern: Pattern) -> PatternId {
         self.patterns.alloc(pattern)
+    }
+
+    pub fn expression_count(&self) -> usize {
+        self.expressions.len()
     }
 
     pub fn expressions(&self) -> impl Iterator<Item = (ExpressionId, &Expression)> {
@@ -164,44 +173,6 @@ pub enum InstanceIdentity {
 pub struct GeneratedGlobalId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Origin {
-    Expression(lowering::ExpressionId),
-    CaseBranch(lowering::CaseBranchId),
-    PatternGuard(lowering::PatternGuardId),
-    DoStatement(lowering::DoStatementId),
-    Equation(EquationSourceId),
-    LocalEquation(lowering::LetBindingEquationId),
-    LetPattern(lowering::LetBindingId),
-    Constructor(DataConstructorId),
-    Foreign(ForeignValueId),
-    ClassMember(ClassMemberId),
-    Instance(InstanceId),
-    Derive(DeriveId),
-    Import(ImportId),
-}
-
-impl Origin {
-    pub fn syntax_ptr(self, stabilized: &StabilizedModule) -> Option<SyntaxNodePtr> {
-        match self {
-            Origin::Expression(id) => stabilized.syntax_ptr(id),
-            Origin::CaseBranch(id) => stabilized.syntax_ptr(id),
-            Origin::PatternGuard(id) => stabilized.syntax_ptr(id),
-            Origin::DoStatement(id) => stabilized.syntax_ptr(id),
-            Origin::Equation(EquationSourceId::Value(id)) => stabilized.syntax_ptr(id),
-            Origin::Equation(EquationSourceId::Instance(id)) => stabilized.syntax_ptr(id),
-            Origin::LocalEquation(id) => stabilized.syntax_ptr(id),
-            Origin::LetPattern(id) => stabilized.syntax_ptr(id),
-            Origin::Constructor(id) => stabilized.syntax_ptr(id),
-            Origin::Foreign(id) => stabilized.syntax_ptr(id),
-            Origin::ClassMember(id) => stabilized.syntax_ptr(id),
-            Origin::Instance(id) => stabilized.syntax_ptr(id),
-            Origin::Derive(id) => stabilized.syntax_ptr(id),
-            Origin::Import(id) => stabilized.syntax_ptr(id),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RecursiveGroupId(pub u32);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -221,17 +192,9 @@ pub struct Field {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldIdentity {
-    Label(SmolStr),
+    Label,
     Member(FileId, TermItemId),
-    Superclass(SuperclassIdentity),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SuperclassIdentity {
-    pub file_id: FileId,
-    pub class: TypeItemId,
-    pub source: SourceTypeId,
-    pub member: usize,
+    Superclass { file_id: FileId, class: TypeItemId, source: SourceTypeId, member: usize },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -265,8 +228,8 @@ pub enum ExpressionKind {
     Local { parameter: Parameter },
     Abstraction { parameters: Arc<[PatternId]>, body: ExpressionId, implicit: bool },
     UncurriedAbstraction { parameters: Arc<[PatternId]>, body: ExpressionId },
-    Application { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },
-    UncurriedApplication { function: ExpressionId, arguments: Arc<[ExpressionId]>, synthetic: bool },
+    Application { function: ExpressionId, arguments: CallArguments, synthetic: bool },
+    UncurriedApplication { function: ExpressionId, arguments: CallArguments, synthetic: bool },
     StyleX(StyleXExpression),
     IfThenElse { condition: ExpressionId, then: ExpressionId, else_: ExpressionId },
     Case { scrutinees: Arc<[ExpressionId]>, alternatives: Arc<[CaseAlternative]> },

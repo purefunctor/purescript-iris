@@ -10,6 +10,7 @@ properties=(
   TokensCoverSource
   AnnotationsAreTrivia
   PositionsMatchOffsets
+  TokenParity
 )
 
 scenarios=(
@@ -24,12 +25,17 @@ mutants=(
   "block_comment_takes_after_delimiter comments 9 AnnotationsAreTrivia"
   "underscore_takes_nothing names 2 LexTerminates"
   "operator_annotation_from_parenthesis names 3 TokensCoverSource"
-  "qualifier_keeps_position names 3 PositionsMatchOffsets"
+  "qualifier_moves_start names 3 PositionsMatchOffsets"
   "raw_string_opens_with_four_quotes strings 5 NeverPanics"
   "parenthesis_ignores_line_comment names 3 AnnotationsAreTrivia"
   "parenthesis_position_after_qualifier names 3 PositionsMatchOffsets"
   "line_comment_takes_newline comments 4 PositionsMatchOffsets"
+  "delimiter_skips_newline comments 3 PositionsMatchOffsets"
   "within_line_keeps_column names 2 PositionsMatchOffsets"
+  "ascii_origin_after_newline comments 2 PositionsMatchOffsets"
+  "ascii_takes_qualifier names 3 TokenParity"
+  "ascii_takes_comment comments 2 AnnotationsAreTrivia"
+  "ascii_takes_operator_parenthesis names 3 TokenParity"
 )
 
 write_config() {

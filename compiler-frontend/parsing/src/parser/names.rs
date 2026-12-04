@@ -1,47 +1,43 @@
-use syntax::SyntaxKind;
+use syntax::{SyntaxKind, TokenSet};
 
 pub(super) use syntax::names::{KEYWORD, LOWER, OPERATOR, OPERATOR_NAME, RECORD_LABEL, ROLE};
 
-use super::Parser;
+use super::{Event, Parser, ParserError};
+
+const UPPER: TokenSet = TokenSet::new(&[SyntaxKind::UPPER]);
+
+fn name(p: &mut Parser, set: TokenSet, event: Event, error: ParserError) {
+    let module = matches!(event, Event::ModuleName);
+    if !p.eat_event(set, event) {
+        p.nodes += 1;
+        p.errors.push(error);
+        p.output.push(if module { Event::MissingModuleName } else { Event::MissingQualifiedName });
+    }
+}
 
 pub(super) fn module_name(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect(SyntaxKind::UPPER);
-    m.end(p, SyntaxKind::ModuleName);
+    name(p, UPPER, Event::ModuleName, ParserError::Expected(SyntaxKind::UPPER));
 }
 
 pub(super) fn lower(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(LOWER, SyntaxKind::LOWER, "Expected a lowercase identifier");
-    m.end(p, SyntaxKind::QualifiedName);
+    name(p, LOWER, Event::LowerName, ParserError::Message("Expected a lowercase identifier"));
 }
 
 pub(super) fn upper(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect(SyntaxKind::UPPER);
-    m.end(p, SyntaxKind::QualifiedName);
+    name(p, UPPER, Event::UpperName, ParserError::Expected(SyntaxKind::UPPER));
 }
 
 pub(super) fn operator(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(OPERATOR, SyntaxKind::OPERATOR, "Expected an operator");
-    m.end(p, SyntaxKind::QualifiedName)
+    name(p, OPERATOR, Event::Operator, ParserError::Message("Expected an operator"));
 }
 
 pub(super) fn operator_name(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(OPERATOR_NAME, SyntaxKind::OPERATOR_NAME, "Expected a parenthesised operator");
-    m.end(p, SyntaxKind::QualifiedName);
+    name(
+        p,
+        OPERATOR_NAME,
+        Event::OperatorName,
+        ParserError::Message("Expected a parenthesised operator"),
+    );
 }
 
 pub(super) fn label(p: &mut Parser) {

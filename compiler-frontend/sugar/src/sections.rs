@@ -40,20 +40,30 @@ pub type SectionResult = Vec<ExpressionId>;
 
 /// Identifies sections in all expressions in a module.
 pub fn sectioned(lowered: &LoweredModule) -> Sectioned {
+    let parents = lowered
+        .tree
+        .section_parents
+        .iter()
+        .filter_map(|&id| Some((id, lowered.tree.get_expression_kind(id)?)));
+    let result = identify_sections(lowered, parents);
+    debug_assert_eq!(result, identify_sections(lowered, lowered.tree.iter_expression()));
+    result
+}
+
+fn identify_sections<'a>(
+    lowered: &LoweredModule,
+    parents: impl Iterator<Item = (ExpressionId, &'a ExpressionKind)>,
+) -> Sectioned {
     let mut expressions = FxHashMap::default();
-
-    for (id, kind) in lowered.tree.iter_expression() {
-        let mut sections = Vec::new();
-
+    for (id, kind) in parents {
+        if expressions.contains_key(&id) {
+            continue;
+        }
         visit_sections(kind, |child_id| {
             if let Some(ExpressionKind::Section) = lowered.tree.get_expression_kind(child_id) {
-                sections.push(child_id);
+                expressions.entry(id).or_insert_with(Vec::new).push(child_id);
             }
         });
-
-        if !sections.is_empty() {
-            expressions.insert(id, sections);
-        }
     }
 
     Sectioned { expressions }

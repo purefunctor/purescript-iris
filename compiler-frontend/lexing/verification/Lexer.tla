@@ -8,11 +8,16 @@ Mutants == {
     "block_comment_takes_after_delimiter",
     "underscore_takes_nothing",
     "operator_annotation_from_parenthesis",
-    "qualifier_keeps_position",
+    "qualifier_moves_start",
     "raw_string_opens_with_four_quotes",
     "parenthesis_ignores_line_comment",
     "parenthesis_position_after_qualifier",
     "line_comment_takes_newline",
+    "delimiter_skips_newline",
+    "ascii_origin_after_newline",
+    "ascii_takes_qualifier",
+    "ascii_takes_comment",
+    "ascii_takes_operator_parenthesis",
     "within_line_keeps_column"
 }
 
@@ -90,8 +95,10 @@ TakeWithinLine(lexer, length) ==
         !.index = @ + length,
         !.position.column = IF Mutant = "within_line_keeps_column" THEN @ ELSE @ + length]
 
-TakeName(lexer) ==
-    TakeWhile(TakeWithinLine(lexer, RunLength(lexer, lexer.index, AsciiName)), Name)
+TakeAsciiRun(lexer, characters) ==
+    TakeWithinLine(lexer, RunLength(lexer, lexer.index, characters))
+
+TakeName(lexer) == TakeAsciiRun(lexer, AsciiName)
 
 RECURSIVE TakeWhileMaximum(_, _, _)
 TakeWhileMaximum(lexer, characters, maximum) ==
@@ -102,23 +109,27 @@ TakeWhileMaximum(lexer, characters, maximum) ==
 TakeAnnotationWhitespace(lexer) == TakeWhile(lexer, Whitespace)
 
 TakeAnnotationLineComment(lexer) ==
-    LET text == Take(Take(lexer))
-        length == RunLength(text, text.index, Characters \ {"\n"})
+    LET length == RunLength(lexer, lexer.index, Characters \ {"\n"})
     IN
-    IF Mutant = "line_comment_takes_newline" /\ text.index + length <= Len(text.source)
-    THEN TakeWithinLine(text, length + 1)
-    ELSE TakeWithinLine(text, length)
+    IF Mutant = "line_comment_takes_newline" /\ lexer.index + length <= Len(lexer.source)
+    THEN TakeWithinLine(lexer, length + 1)
+    ELSE TakeWithinLine(lexer, length)
+
+TakeToDelimiter(lexer, delimiters) ==
+    LET stop == IF Mutant = "delimiter_skips_newline" THEN delimiters ELSE delimiters \cup {"\n"}
+    IN TakeWithinLine(lexer, RunLength(lexer, lexer.index, Characters \ stop))
 
 RECURSIVE BlockComment(_, _)
 BlockComment(lexer, level) ==
-    IF level > 0 /\ ~IsEof(lexer) THEN
-        IF First(lexer) = "{" /\ Second(lexer) = "-" THEN
-            BlockComment(Take(Take(lexer)), level + 1)
-        ELSE IF First(lexer) = "-" /\ Second(lexer) = "}" THEN
-            BlockComment(Take(Take(lexer)), level - 1)
+    IF level = 0 THEN lexer
+    ELSE LET next == TakeToDelimiter(lexer, {"{", "-"}) IN
+        IF IsEof(next) THEN next
+        ELSE IF First(next) = "{" /\ Second(next) = "-" THEN
+            BlockComment(TakeWithinLine(next, 2), level + 1)
+        ELSE IF First(next) = "-" /\ Second(next) = "}" THEN
+            BlockComment(TakeWithinLine(next, 2), level - 1)
         ELSE
-            BlockComment(Take(lexer), level)
-    ELSE lexer
+            BlockComment(Take(next), level)
 
 RECURSIVE BlockCommentTakingAfterDelimiter(_, _)
 BlockCommentTakingAfterDelimiter(lexer, level) ==
@@ -138,7 +149,7 @@ BlockCommentTakingAfterDelimiter(lexer, level) ==
 TakeAnnotationBlockComment(lexer) ==
     IF Mutant = "block_comment_takes_after_delimiter"
     THEN BlockCommentTakingAfterDelimiter(Take(Take(lexer)), 1)
-    ELSE BlockComment(Take(Take(lexer)), 1)
+    ELSE BlockComment(TakeWithinLine(lexer, 2), 1)
 
 RECURSIVE AnnotationLoop(_)
 AnnotationLoop(lexer) ==
@@ -156,20 +167,6 @@ TakeAnnotation(lexer) ==
         !.annotation = Consumed(annotated),
         !.qualifierPosition = annotated.position]
 
-RECURSIVE QualifierLoop(_)
-QualifierLoop(lexer) ==
-    IF First(lexer) \in UpperStart THEN
-        LET named == TakeName(lexer) IN
-        IF First(named) = "." THEN QualifierLoop(Take(named))
-        ELSE IF Mutant = "qualifier_keeps_position"
-        THEN [lexer EXCEPT !.position = named.position]
-        ELSE lexer
-    ELSE lexer
-
-TakeQualifier(lexer) ==
-    LET qualified == QualifierLoop(lexer) IN
-    [qualified EXCEPT !.qualifier = Consumed(qualified)]
-
 PushInfo(lexer, kind, info, error) ==
     [lexer EXCEPT !.tokens = Append(@, [kind |-> kind, error |-> error] @@ info)]
 
@@ -181,7 +178,7 @@ Push(lexer, kind, error) ==
          position |-> lexer.qualifierPosition],
         error)
 
-TakeKind(lexer, kind) == Push(Take(lexer), kind, "None")
+TakeKind(lexer, kind) == Push(TakeWithinLine(lexer, 1), kind, "None")
 
 OperatorKind(text) ==
     CASE text = <<".">> -> "PERIOD"
@@ -191,7 +188,7 @@ OperatorKind(text) ==
       [] OTHER -> "OPERATOR"
 
 TakeOperator(lexer) ==
-    LET operator == TakeWhile(lexer, OperatorCharacter) IN
+    LET operator == TakeAsciiRun(lexer, OperatorCharacter) IN
     Push(operator, OperatorKind(Text(lexer, operator)), "None")
 
 TakeOperatorNameOrLeftParenthesis(lexer) ==
@@ -214,7 +211,7 @@ TakeOperatorNameOrLeftParenthesis(lexer) ==
     IF First(parenthesis) \notin OperatorCharacter \/ lineComment THEN
         PushInfo(parenthesis, "LEFT_PARENTHESIS", parenthesisInfo, "None")
     ELSE
-        LET operator == TakeWhile(parenthesis, OperatorCharacter)
+        LET operator == TakeAsciiRun(parenthesis, OperatorCharacter)
             operatorKind == OperatorKind(Text(parenthesis, operator))
         IN
         IF First(operator) # ")" THEN
@@ -258,15 +255,14 @@ TakeChar(lexer) ==
 
 RECURSIVE NormalStringBody(_)
 NormalStringBody(lexer) ==
-    IF ~IsEof(lexer) THEN
-        IF First(lexer) = "\"" THEN lexer
-        ELSE IF First(lexer) = "\\" /\ Second(lexer) \in Whitespace THEN
-            LET gap == TakeWhile(Take(lexer), Whitespace) IN
+    LET next == TakeToDelimiter(lexer, {"\\", "\""}) IN
+        IF IsEof(next) \/ First(next) = "\"" THEN next
+        ELSE IF First(next) = "\\" /\ Second(next) \in Whitespace THEN
+            LET gap == TakeWhile(Take(next), Whitespace) IN
             NormalStringBody(IF First(gap) = "\\" THEN Take(gap) ELSE gap)
-        ELSE IF First(lexer) = "\\" /\ Second(lexer) \in {"\\", "\""} THEN
-            NormalStringBody(Take(Take(lexer)))
-        ELSE NormalStringBody(Take(lexer))
-    ELSE lexer
+        ELSE IF First(next) = "\\" /\ Second(next) \in {"\\", "\""} THEN
+            NormalStringBody(Take(Take(next)))
+        ELSE NormalStringBody(Take(next))
 
 TakeNormalString(lexer) ==
     LET body == NormalStringBody(lexer) IN
@@ -305,8 +301,6 @@ TakeHole(lexer) ==
 
 TakeLower(lexer) == Push(TakeName(lexer), "LOWER", "None")
 
-TakeUpper(lexer) == Push(TakeName(Take(lexer)), "UPPER", "None")
-
 TakeIntegerOrNumber(lexer) ==
     LET error ==
             IF First(lexer) = "0" /\ Second(lexer) = "0"
@@ -337,8 +331,7 @@ TakeIntegerOrNumber(lexer) ==
 
 TakeTokenImpl(lexer) ==
     LET character == First(lexer) IN
-    IF character \in Whitespace THEN Push(lexer, "ERROR", "Expected a token")
-    ELSE IF character = "-" /\ Second(lexer) = "-" THEN Push(lexer, "ERROR", "Expected a token")
+    IF character = "-" /\ Second(lexer) = "-" THEN Push(lexer, "ERROR", "Expected a token")
     ELSE IF character = "{" /\ Second(lexer) = "-" THEN Push(lexer, "ERROR", "Expected a token")
     ELSE IF character = "(" THEN TakeOperatorNameOrLeftParenthesis(lexer)
     ELSE IF character = ")" THEN TakeKind(lexer, "RIGHT_PARENTHESIS")
@@ -353,13 +346,58 @@ TakeTokenImpl(lexer) ==
     ELSE IF character = "'" THEN TakeChar(lexer)
     ELSE IF character = "\"" THEN TakeString(lexer)
     ELSE IF character = "?" THEN TakeHole(lexer)
-    ELSE IF character \in LowerStart THEN TakeLower(lexer)
-    ELSE IF character \in UpperStart THEN TakeUpper(lexer)
-    ELSE IF character \in OperatorCharacter THEN TakeOperator(lexer)
     ELSE IF character \in Digit THEN TakeIntegerOrNumber(lexer)
+    ELSE IF character \in LowerStart THEN TakeLower(lexer)
+    ELSE IF character \in OperatorCharacter THEN TakeOperator(lexer)
+    ELSE IF character \in Whitespace THEN Push(lexer, "ERROR", "Expected a token")
     ELSE Push(Take(lexer), "ERROR", "Invalid token")
 
-TakeToken(lexer) == TakeQualifier(TakeAnnotation(TakeTokenImpl(lexer)))
+RECURSIVE QualifierLoop(_)
+QualifierLoop(lexer) ==
+    IF IsEof(lexer) THEN lexer
+    ELSE IF First(lexer) \in LowerStart \ {"_"} THEN TakeLower(lexer)
+    ELSE IF First(lexer) \notin UpperStart THEN TakeTokenImpl(lexer)
+    ELSE LET named == TakeName(lexer) IN
+        IF First(named) # "." THEN Push(named, "UPPER", "None")
+        ELSE LET dot == TakeWithinLine(named, 1) IN
+            QualifierLoop([dot EXCEPT
+                !.qualifier = Consumed(dot),
+                !.qualifierPosition = IF Mutant = "qualifier_moves_start" THEN dot.position ELSE @])
+
+TakeToken(lexer) ==
+    LET annotated == TakeAnnotation(lexer) IN
+    QualifierLoop([annotated EXCEPT !.qualifier = annotated.annotation])
+
+FastAscii(lexer) ==
+    LET first == First(lexer)
+        second == Second(lexer)
+        name == RunLength(lexer, lexer.index, AsciiName)
+        operator == RunLength(lexer, lexer.index, OperatorCharacter)
+        token(kind, size) == [kind |-> kind, size |-> size]
+    IN CASE first \in LowerStart \ {"_"} -> token("LOWER", name)
+         [] first \in UpperStart /\ (Char(lexer, lexer.index + name) # "." \/ Mutant = "ascii_takes_qualifier") -> token("UPPER", name)
+         [] first = "(" /\ (second \notin OperatorCharacter \/ Mutant = "ascii_takes_operator_parenthesis") -> token("LEFT_PARENTHESIS", 1)
+         [] first = "{" /\ second # "-" -> token("LEFT_CURLY", 1)
+         [] first \in OperatorCharacter \ {"?"} /\ (~(first = "-" /\ second = "-") \/ Mutant = "ascii_takes_comment") ->
+              token(OperatorKind(SubSeq(lexer.source, lexer.index, lexer.index + operator - 1)), operator)
+         [] first = ")" -> token("RIGHT_PARENTHESIS", 1)
+         [] first = "}" -> token("RIGHT_CURLY", 1)
+         [] first = "," -> token("COMMA", 1)
+         [] OTHER -> token("None", 0)
+
+RECURSIVE TakeAsciiTokens(_, _, _)
+TakeAsciiTokens(lexer, line, origin) ==
+    LET start == Consumed(lexer)
+        first == First(lexer)
+        position == [line |-> line, column |-> start - origin]
+        advance(length) == [lexer EXCEPT !.index = @ + length]
+    IN IF first \in Whitespace THEN
+           IF first = "\n" THEN TakeAsciiTokens(advance(1), line + 1, IF Mutant = "ascii_origin_after_newline" THEN start + 1 ELSE start)
+           ELSE TakeAsciiTokens(advance(1), line, origin)
+       ELSE LET t == FastAscii(lexer) IN
+           IF t.size = 0 THEN [lexer EXCEPT !.position = position]
+           ELSE LET info == [annotation |-> start, qualifier |-> start, token |-> start + t.size, position |-> position]
+                IN TakeAsciiTokens(PushInfo(advance(t.size), t.kind, info, "None"), line, origin)
 
 New(input) ==
     LET start == [line |-> 1, column |-> 1]
@@ -372,16 +410,15 @@ New(input) ==
              qualifierPosition |-> start,
              tokens |-> <<>>,
              fault |-> "None"]
-    IN TakeQualifier(TakeAnnotation(lexer))
+    IN lexer
 
 RECURSIVE LexLoop(_)
 LexLoop(lexer) ==
-    IF IsEof(lexer) \/ lexer.fault # "None" THEN lexer
-    ELSE
-        LET next == TakeToken(lexer) IN
-        IF next.fault = "None" /\ Consumed(next) = Consumed(lexer)
-        THEN Fail(next, "lex loops forever")
-        ELSE LexLoop(next)
+    LET fast == TakeAsciiTokens(lexer, lexer.position.line, Consumed(lexer) - lexer.position.column)
+        next == TakeToken(fast) IN
+    IF next.fault # "None" \/ (IsEof(next) /\ Len(next.tokens) = Len(fast.tokens)) THEN next
+    ELSE IF Consumed(next) = Consumed(fast) THEN Fail(next, "lex loops forever")
+    ELSE LexLoop(next)
 
 Finish(lexer) ==
     IF lexer.fault # "None" THEN lexer
@@ -390,6 +427,15 @@ Finish(lexer) ==
     ELSE Push(lexer, "END_OF_FILE", "None")
 
 Lex(input) == Finish(LexLoop(New(input)))
+
+RECURSIVE ReferenceLoop(_)
+ReferenceLoop(lexer) ==
+    LET next == TakeToken(lexer) IN
+    IF next.fault # "None" \/ (IsEof(next) /\ Len(next.tokens) = Len(lexer.tokens)) THEN next
+    ELSE IF Consumed(next) = Consumed(lexer) THEN Fail(next, "lex loops forever")
+    ELSE ReferenceLoop(next)
+
+TokenParity == lexed.tokens = Finish(ReferenceLoop(New(source))).tokens
 
 Init ==
     /\ source = <<>>

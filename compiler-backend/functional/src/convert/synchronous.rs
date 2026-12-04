@@ -32,7 +32,7 @@ where
             && let [dictionary, remaining @ ..] = arguments
         {
             let getter = self.service_getter(*dictionary)?;
-            return self.application(getter, remaining.iter().copied()).map(Some);
+            return self.application(getter, remaining).map(Some);
         }
         Ok(None)
     }
@@ -60,60 +60,58 @@ where
         known: KnownTerm,
         arguments: &[ExpressionId],
     ) -> ConversionResult<Option<ExpressionId>> {
-        if known == KnownTerm::IrisEffectSyncMake
-            && let [program] = arguments
-        {
-            return Ok(Some(*program));
-        }
-        if known == KnownTerm::IrisEffectSyncRun
-            && let [environment, program] = arguments
-        {
-            return self.sync_application(*program, *environment).map(Some);
-        }
-
-        for (function, arity, operation) in [
-            (KnownTerm::IrisEffectSyncLiftEffect, 1, SyncOperation::LiftEffect),
-            (KnownTerm::IrisEffectSyncService, 1, SyncOperation::Service),
-            (KnownTerm::IrisEffectSyncProvide, 2, SyncOperation::Provide),
-        ] {
-            if arguments.len() == arity && known == function {
-                return self.lower_sync(operation, arguments).map(Some);
+        let (operation, operands) = match (known, arguments) {
+            (KnownTerm::IrisEffectSyncMake, [program]) => return Ok(Some(*program)),
+            (KnownTerm::IrisEffectSyncRun, [environment, program]) => {
+                return self.sync_application(*program, *environment).map(Some);
             }
-        }
-        for (member, instance, arity, operation) in [
-            (
-                KnownTerm::ControlApplicativePure,
-                KnownInstance::ApplicativeSync,
-                1,
-                SyncOperation::Pure,
-            ),
-            (KnownTerm::DataFunctorMap, KnownInstance::FunctorSync, 2, SyncOperation::Map),
-            (KnownTerm::ControlApplyApply, KnownInstance::ApplySync, 2, SyncOperation::Apply),
-            (KnownTerm::ControlBindBind, KnownInstance::BindSync, 2, SyncOperation::Bind),
-        ] {
-            if let Some(operands) =
-                self.known_instance_member_arguments(known, arguments, member, instance)
-                && operands.len() == arity
+            (KnownTerm::IrisEffectSyncLiftEffect, [_]) => (SyncOperation::LiftEffect, arguments),
+            (KnownTerm::IrisEffectSyncService, [_]) => (SyncOperation::Service, arguments),
+            (KnownTerm::IrisEffectSyncProvide, [_, _]) => (SyncOperation::Provide, arguments),
+            (KnownTerm::ControlApplicativePure, [dictionary, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplicativeSync) =>
             {
-                return self.lower_sync(operation, operands).map(Some);
+                (SyncOperation::Pure, &arguments[1..])
             }
-        }
-        if let Some((action, continuation)) =
-            self.known_discard_arguments(known, arguments, |context, dictionary| {
-                context.known_instance(dictionary) == Some(KnownInstance::BindSync)
-            })
-        {
-            return self.lower_sync(SyncOperation::Bind, &[action, continuation]).map(Some);
-        }
-        if let Some((condition, action)) =
-            self.known_conditional_arguments(known, arguments, |context, dictionary| {
-                context.known_instance(dictionary) == Some(KnownInstance::ApplicativeSync)
-            })
-            && let Some(unit) = self.unit_value()?
-        {
-            return self.lower_sync(SyncOperation::When, &[condition, action, unit]).map(Some);
-        }
-        Ok(None)
+            (KnownTerm::DataFunctorMap, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::FunctorSync) =>
+            {
+                (SyncOperation::Map, &arguments[1..])
+            }
+            (KnownTerm::ControlApplyApply, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplySync) =>
+            {
+                (SyncOperation::Apply, &arguments[1..])
+            }
+            (KnownTerm::ControlBindBind, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::BindSync) =>
+            {
+                (SyncOperation::Bind, &arguments[1..])
+            }
+            (KnownTerm::ControlBindDiscard, _) => {
+                let Some((action, continuation)) =
+                    self.known_discard_arguments(known, arguments, |context, dictionary| {
+                        context.known_instance(dictionary) == Some(KnownInstance::BindSync)
+                    })
+                else {
+                    return Ok(None);
+                };
+                return self.lower_sync(SyncOperation::Bind, &[action, continuation]).map(Some);
+            }
+            (KnownTerm::ControlApplicativeWhen | KnownTerm::ControlApplicativeUnless, _) => {
+                let Some((condition, action)) =
+                    self.known_conditional_arguments(known, arguments, |context, dictionary| {
+                        context.known_instance(dictionary) == Some(KnownInstance::ApplicativeSync)
+                    })
+                else {
+                    return Ok(None);
+                };
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                return self.lower_sync(SyncOperation::When, &[condition, action, unit]).map(Some);
+            }
+            _ => return Ok(None),
+        };
+        self.lower_sync(operation, operands).map(Some)
     }
 
     fn lower_sync(

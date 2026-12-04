@@ -16,10 +16,13 @@ use std::ops;
 use files::FileId;
 use indexing::TermItemId;
 use indexmap::IndexMap;
-use la_arena::{Arena, Idx, RawIdx};
+use itertools::Either;
+use la_arena::{Arena, ArenaMap, Idx, RawIdx};
 use rustc_hash::{FxBuildHasher, FxHashMap};
+use smallvec::SmallVec;
 use smol_str::SmolStr;
-use stabilizing::{AstIdMap, StabilizedModule};
+use stabilizing::{AstId, StabilizedModule};
+use syntax::ast::AstNode;
 
 use crate::source::*;
 use crate::tree::LetBindingNameGroupId;
@@ -79,7 +82,7 @@ pub struct ImplicitTypeVariable {
 /// See documentation for [`ImplicitTypeVariable`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ImplicitBindings {
-    inner: IndexMap<SmolStr, Vec<TypeId>, FxBuildHasher>,
+    inner: IndexMap<SmolStr, SmallVec<[TypeId; 1]>, FxBuildHasher>,
 }
 
 pub type ImplicitBindingId = Idx<SmolStr>;
@@ -119,17 +122,60 @@ impl ImplicitBindings {
     }
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+pub enum ScopeBindings<Id> {
+    #[default]
+    Empty,
+    One(SmolStr, Id),
+    Many(FxHashMap<SmolStr, Id>),
+}
+
+impl<Id: Copy> ScopeBindings<Id> {
+    pub fn get(&self, name: &str) -> Option<&Id> {
+        match self {
+            ScopeBindings::One(key, id) if key == name => Some(id),
+            ScopeBindings::Many(map) => map.get(name),
+            _ => None,
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, &Id)> {
+        let single = match self {
+            ScopeBindings::Empty => None,
+            ScopeBindings::One(name, id) => Some((name, id)),
+            ScopeBindings::Many(map) => return Either::Right(map.iter()),
+        };
+        Either::Left(single.into_iter())
+    }
+
+    pub(crate) fn insert(&mut self, name: SmolStr, id: Id) {
+        match self {
+            ScopeBindings::Empty => *self = ScopeBindings::One(name, id),
+            ScopeBindings::One(key, value) if *key == name => *value = id,
+            ScopeBindings::One(key, value) => {
+                let mut map = FxHashMap::default();
+                map.insert(std::mem::take(key), *value);
+                map.insert(name, id);
+                *self = ScopeBindings::Many(map);
+            }
+            ScopeBindings::Many(map) => {
+                map.insert(name, id);
+            }
+        }
+    }
+}
+
 /// A node in the [`LoweringGraph`].
 #[derive(Debug, PartialEq, Eq)]
 pub enum GraphNode {
     /// Names bound by patterns.
     Binder {
         parent: Option<GraphNodeId>,
-        binders: FxHashMap<SmolStr, BinderId>,
+        binders: ScopeBindings<BinderId>,
         puns: FxHashMap<SmolStr, RecordPunId>,
     },
     /// Explicitly quantified type variables.
-    Forall { parent: Option<GraphNodeId>, bindings: FxHashMap<SmolStr, TypeVariableBindingId> },
+    Forall { parent: Option<GraphNodeId>, bindings: ScopeBindings<TypeVariableBindingId> },
     /// Names bound by `let`.
     Let { parent: Option<GraphNodeId>, bindings: FxHashMap<SmolStr, LetBindingNameGroupId> },
     /// Implicitly quantified type variables.
@@ -199,45 +245,86 @@ impl ops::Index<GraphNodeId> for LoweringGraph {
     }
 }
 
+const SCOPES_PER_PAGE: usize = 128;
+
+#[derive(Debug, PartialEq, Eq)]
+struct ScopePage {
+    kinds: [Option<SyntaxScope>; SCOPES_PER_PAGE],
+    nodes: [GraphNodeId; SCOPES_PER_PAGE],
+}
+
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct LoweringGraphNodes {
-    pub(crate) binder_node: FxHashMap<BinderId, GraphNodeId>,
-    pub(crate) expression_node: AstIdMap<ExpressionId, GraphNodeId>,
-    pub(crate) record_pun_node: FxHashMap<RecordPunId, GraphNodeId>,
-    pub(crate) type_node: AstIdMap<TypeId, GraphNodeId>,
-    pub(crate) type_variable_binding_node: FxHashMap<TypeVariableBindingId, GraphNodeId>,
-    pub(crate) let_node: FxHashMap<LetBindingNameGroupId, GraphNodeId>,
+    syntax: Vec<Option<Box<ScopePage>>>,
+    pub(crate) let_node: ArenaMap<LetBindingNameGroupId, GraphNodeId>,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub(crate) enum SyntaxScope {
+    Binder,
+    Expression,
+    RecordPun,
+    Type,
+    TypeVariableBinding,
 }
 
 impl LoweringGraphNodes {
     pub(crate) fn new(stabilized: &StabilizedModule) -> LoweringGraphNodes {
-        let expression_node = AstIdMap::with_capacity(stabilized, stabilized.expression_count());
-        let type_node = AstIdMap::with_capacity(stabilized, stabilized.type_count());
-        LoweringGraphNodes { expression_node, type_node, ..LoweringGraphNodes::default() }
+        let count = stabilized.expression_count() + stabilized.type_count();
+        let syntax = Vec::with_capacity(count.div_ceil(SCOPES_PER_PAGE));
+        LoweringGraphNodes { syntax, ..LoweringGraphNodes::default() }
+    }
+
+    pub(crate) fn associate<N: AstNode>(
+        &mut self,
+        id: AstId<N>,
+        node: GraphNodeId,
+        kind: SyntaxScope,
+    ) {
+        let index = id.into_raw().get() as usize - 1;
+        let block = index / SCOPES_PER_PAGE;
+        if block >= self.syntax.len() {
+            self.syntax.resize_with(block + 1, || None);
+        }
+        let page = self.syntax[block].get_or_insert_with(|| {
+            Box::new(ScopePage {
+                kinds: [None; SCOPES_PER_PAGE],
+                nodes: [crate::item_id(0); SCOPES_PER_PAGE],
+            })
+        });
+        page.kinds[index % SCOPES_PER_PAGE] = Some(kind);
+        page.nodes[index % SCOPES_PER_PAGE] = node;
+    }
+
+    fn get<N: AstNode>(&self, id: AstId<N>, kind: SyntaxScope) -> Option<GraphNodeId> {
+        let index = id.into_raw().get() as usize - 1;
+        let page = self.syntax.get(index / SCOPES_PER_PAGE)?.as_ref()?;
+        let offset = index % SCOPES_PER_PAGE;
+        (page.kinds[offset] == Some(kind)).then(|| page.nodes[offset])
     }
 
     pub fn binder_node(&self, id: BinderId) -> Option<GraphNodeId> {
-        self.binder_node.get(&id).copied()
+        self.get(id, SyntaxScope::Binder)
     }
 
     pub fn expression_node(&self, id: ExpressionId) -> Option<GraphNodeId> {
-        self.expression_node.get(id).copied()
+        self.get(id, SyntaxScope::Expression)
     }
 
     pub fn record_pun_node(&self, id: RecordPunId) -> Option<GraphNodeId> {
-        self.record_pun_node.get(&id).copied()
+        self.get(id, SyntaxScope::RecordPun)
     }
 
     pub fn type_node(&self, id: TypeId) -> Option<GraphNodeId> {
-        self.type_node.get(id).copied()
+        self.get(id, SyntaxScope::Type)
     }
 
     pub fn type_variable_binding_node(&self, id: TypeVariableBindingId) -> Option<GraphNodeId> {
-        self.type_variable_binding_node.get(&id).copied()
+        self.get(id, SyntaxScope::TypeVariableBinding)
     }
 
     pub fn let_node(&self, id: LetBindingNameGroupId) -> Option<GraphNodeId> {
-        self.let_node.get(&id).copied()
+        self.let_node.get(id).copied()
     }
 
     pub fn term_node(&self, resolution: TermVariableResolution) -> Option<GraphNodeId> {

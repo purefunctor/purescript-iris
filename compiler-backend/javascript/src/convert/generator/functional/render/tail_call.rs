@@ -475,7 +475,7 @@ pub(super) fn render_global_tail_call_group<'t>(
         let mut dispatcher_parameters = vec![state_name];
         dispatcher_parameters.extend(argument_names.iter().cloned());
         context.tail_calls = Some(tail_calls);
-        writer.function(&group.dispatcher_name, None, dispatcher_parameters, false, |writer| {
+        writer.function(&group.dispatcher_name, None, &dispatcher_parameters, false, |writer| {
             generator.render_tail_call_dispatcher(tree, writer, group, &mut context)
         })?;
         context.tail_calls = None;
@@ -529,7 +529,7 @@ impl Generator<'_> {
                 .expect("invariant violated: mutual tail-call dispatcher has no state");
             let current_state = tree.identifier(state_name);
             let cases = group.profiles.iter().enumerate().map(|(state, profile)| {
-                let state = tree.number(state.to_string());
+                let state = tree.number(state as f64);
                 let name = self.tail_call_profile_name(profile, context);
                 (state, name)
             });
@@ -601,9 +601,8 @@ impl Generator<'_> {
         // the mutable slot that advances the loop.
         let current_argument = context.allocate(format_smolstr!("$currentArgument{position}"));
         let value = tree.identifier(&argument);
-        writer.constant(tree, &current_argument, value, false);
-        let value = tree.identifier(&current_argument);
-        let plan = self.pattern_plan(tree, pattern, value, Some(&current_argument), context)?;
+        writer.constant(&current_argument, value, false);
+        let plan = self.argument_pattern_plan(tree, pattern, &current_argument, context)?;
         self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
             self.render_tail_call_parameters(
                 tree,
@@ -631,7 +630,7 @@ impl Generator<'_> {
             .map(|pattern| self.allocate_pattern_argument(*pattern, context))
             .collect_vec();
         if profile.uncurried {
-            return writer.function(name, source_name, arguments.clone(), exported, |writer| {
+            return writer.function(name, source_name, &arguments, exported, |writer| {
                 self.render_tail_call_wrapper_result(
                     tree,
                     writer,
@@ -643,7 +642,7 @@ impl Generator<'_> {
         let Some((first, remaining)) = arguments.split_first() else {
             unreachable!("invariant violated: curried tail-call function has no parameters")
         };
-        writer.function(name, source_name, vec![first.clone()], exported, |writer| {
+        writer.function(name, source_name, std::slice::from_ref(first), exported, |writer| {
             self.render_curried_tail_call_wrapper(
                 tree,
                 writer,
@@ -668,7 +667,7 @@ impl Generator<'_> {
             .map(|pattern| self.allocate_pattern_argument(*pattern, context))
             .collect_vec();
         if profile.uncurried {
-            return writer.constant_arrow(name, source_name, arguments.clone(), |writer| {
+            return writer.constant_arrow(name, source_name, &arguments, |writer| {
                 self.render_tail_call_wrapper_result(
                     tree,
                     writer,
@@ -680,7 +679,7 @@ impl Generator<'_> {
         let Some((first, remaining)) = arguments.split_first() else {
             unreachable!("invariant violated: curried tail-call function has no parameters")
         };
-        writer.constant_arrow(name, source_name, vec![first.clone()], |writer| {
+        writer.constant_arrow(name, source_name, std::slice::from_ref(first), |writer| {
             self.render_curried_tail_call_wrapper(
                 tree,
                 writer,
@@ -706,7 +705,7 @@ impl Generator<'_> {
                 context,
             );
         };
-        writer.return_arrow(vec![argument.clone()], |writer| {
+        writer.return_arrow(std::slice::from_ref(argument), |writer| {
             self.render_curried_tail_call_wrapper(
                 tree,
                 writer,
@@ -732,7 +731,7 @@ impl Generator<'_> {
         }
 
         let dispatcher = tree.identifier(&group.dispatcher_name);
-        let state = tree.number(state.to_string());
+        let state = tree.number(state as f64);
         let mut values = vec![state];
         values.extend(arguments.iter().map(|argument| tree.identifier(argument)));
         for _ in arguments.len()..group.maximum_arity {
@@ -740,13 +739,13 @@ impl Generator<'_> {
         }
         let initial = tree.call(dispatcher, values);
         if !group.effect_step {
-            writer.return_expression(tree, initial);
+            writer.return_expression(initial);
             return Ok(());
         }
 
         let initial_name = context.allocate("$initialStep");
-        writer.constant(tree, &initial_name, initial, false);
-        writer.return_arrow(Vec::new(), |writer| {
+        writer.constant(&initial_name, initial, false);
+        writer.return_arrow(&[], |writer| {
             self.render_tail_effect_loop(tree, writer, group, &initial_name, context)
         })
     }
@@ -765,7 +764,7 @@ impl Generator<'_> {
         for (position, argument) in arguments.iter().enumerate() {
             let name = context.allocate(format_smolstr!("$argument{position}"));
             let value = tree.identifier(argument);
-            writer.mutable_value(tree, &name, value);
+            writer.mutable_value(&name, value);
             argument_names.push(name);
         }
         let tail_calls = TailCallContext::singleton(group, argument_names.into());
@@ -791,7 +790,7 @@ impl Generator<'_> {
         let mut dispatcher_parameters = vec![state_name];
         dispatcher_parameters.extend(argument_names.iter().cloned());
         let outer_tail_calls = context.tail_calls.replace(tail_calls);
-        writer.constant_arrow(&group.dispatcher_name, None, dispatcher_parameters, |writer| {
+        writer.constant_arrow(&group.dispatcher_name, None, &dispatcher_parameters, |writer| {
             self.render_tail_call_dispatcher(tree, writer, group, context)
         })?;
         context.tail_calls = outer_tail_calls;
@@ -814,32 +813,32 @@ impl Generator<'_> {
         let result_name = context.allocate("$result");
         writer.mutable(&step_name);
         let initial = tree.identifier(initial_name);
-        writer.assign(tree, &step_name, initial);
+        writer.assign(&step_name, initial);
         let condition = tree.boolean(true);
         writer.while_loop(tree, condition, |tree, writer| {
             let step = tree.identifier(&step_name);
             let result = tree.call(step, Vec::new());
-            writer.constant(tree, &result_name, result, false);
+            writer.constant(&result_name, result, false);
             let result = tree.identifier(&result_name);
-            let marker_index = tree.number("0");
+            let marker_index = tree.number(0.0);
             let marker = tree.index(result, marker_index);
             let complete = tree.unary(UnaryOperator::LogicalNot, marker);
             writer.if_block(tree, complete, |tree, writer| {
                 let result = tree.identifier(&result_name);
-                let value_index = tree.number("1");
+                let value_index = tree.number(1.0);
                 let value = tree.index(result, value_index);
-                writer.return_expression(tree, value);
+                writer.return_expression(value);
             });
 
             let dispatcher = tree.identifier(&group.dispatcher_name);
             let values = (0..=group.maximum_arity).map(|position| {
                 let result = tree.identifier(&result_name);
-                let index = tree.number((position + 1).to_string());
+                let index = tree.number((position + 1) as f64);
                 tree.index(result, index)
             });
             let values = values.collect_vec();
             let next_step = tree.call(dispatcher, values);
-            writer.assign(tree, &step_name, next_step);
+            writer.assign(&step_name, next_step);
             Ok(())
         })
     }
@@ -862,7 +861,7 @@ impl Generator<'_> {
 
         if matches!(destination, Destination::EffectTailEffectReturn) {
             let marker = tree.boolean(true);
-            let state = tree.number(target.state.to_string());
+            let state = tree.number(target.state as f64);
             let mut values = vec![marker, state];
             for argument in tail_call.arguments {
                 let value = self.expression_value(tree, writer, argument, context)?;
@@ -877,24 +876,24 @@ impl Generator<'_> {
                 values.push(tree.null());
             }
             let result = tree.array(values);
-            writer.return_expression(tree, result);
+            writer.return_expression(result);
             return Ok(());
         }
 
         for (name, argument) in argument_names.iter().zip(tail_call.arguments) {
             let value = self.expression_value(tree, writer, argument, context)?;
-            if tree.expression_identifier(&value) == Some(name) {
+            if tree.expression_identifier(&value).as_ref() == Some(name) {
                 continue;
             }
-            writer.assign(tree, name, value);
+            writer.assign(name, value);
         }
         for name in argument_names.iter().skip(target.arity) {
             let null = tree.null();
-            writer.assign(tree, name, null);
+            writer.assign(name, null);
         }
         if let Some(state_name) = state_name {
-            let state = tree.number(target.state.to_string());
-            writer.assign(tree, &state_name, state);
+            let state = tree.number(target.state as f64);
+            writer.assign(&state_name, state);
         }
         writer.continue_loop();
         Ok(())

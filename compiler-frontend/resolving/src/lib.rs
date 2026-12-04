@@ -4,8 +4,9 @@ mod error;
 pub use error::*;
 
 use building_types::{QueryProxy, QueryResult};
+use either::Either;
 use files::FileId;
-use indexing::{ImportId, ImportKind, IndexedModule, TermItemId, TypeItemId};
+use indexing::{ImportId, ImportKind, IndexedModule, IndexedNames, TermItemId, TypeItemId};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 use std::hash::Hash;
@@ -17,13 +18,33 @@ pub trait ExternalQueries:
 }
 
 type ClassMembers = Arc<[(SmolStr, TermItemId)]>;
+type ClassTable = FxHashMap<(FileId, TypeItemId), ClassMembers>;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ResolvedClassMembers {
-    classes: FxHashMap<(FileId, TypeItemId), ClassMembers>,
+    classes: ClassTable,
+    shared: Option<Arc<ClassTable>>,
 }
 
 impl ResolvedClassMembers {
+    fn get(&self, key: &(FileId, TypeItemId)) -> Option<&ClassMembers> {
+        self.classes.get(key).or_else(|| self.shared.as_ref()?.get(key))
+    }
+
+    fn extend(&mut self, from: &Arc<ClassTable>) {
+        if let Some(shared) = &self.shared {
+            if !Arc::ptr_eq(shared, from) {
+                for (&key, members) in from.iter() {
+                    if !shared.contains_key(&key) {
+                        self.classes.entry(key).or_insert_with(|| Arc::clone(members));
+                    }
+                }
+            }
+        } else {
+            self.shared = Some(Arc::clone(from));
+        }
+    }
+
     pub fn lookup(
         &self,
         class_file: FileId,
@@ -40,13 +61,18 @@ impl ResolvedClassMembers {
         class_file: FileId,
         class_id: TypeItemId,
     ) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> + '_ {
-        let members = self.classes.get(&(class_file, class_id));
+        let members = self.get(&(class_file, class_id));
         let members = members.map(|members| &members[..]).unwrap_or_default();
         members.iter().map(move |(name, id)| (name, class_file, *id))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (TypeItemId, &SmolStr, FileId, TermItemId)> + '_ {
-        self.classes.iter().flat_map(|(&(file, class_id), members)| {
+        let shared = self
+            .shared
+            .iter()
+            .flat_map(|table| table.iter())
+            .filter(|(key, _)| !self.classes.contains_key(key));
+        self.classes.iter().chain(shared).flat_map(|(&(file, class_id), members)| {
             members.iter().map(move |(name, id)| (class_id, name, file, *id))
         })
     }
@@ -85,7 +111,7 @@ impl<ItemId: Copy + Eq> UniqueLookup<ItemId> {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct ResolvedModule {
     pub unqualified: ResolvedImportsUnqualified,
     pub qualified: ResolvedImportsQualified,
@@ -163,13 +189,17 @@ impl ResolvedModule {
         qualifier: Option<&str>,
         name: &str,
     ) -> Option<(FileId, TermItemId)> {
+        let lookup_item = |import: &ResolvedImport| {
+            if import.kind == ImportKind::Explicit && import.listed_terms.is_empty() {
+                None
+            } else {
+                import.lookup_term(name)
+            }
+        };
+        let lookup_prim = || prim.exports.lookup_term(name);
         if let Some(qualifier) = qualifier {
-            let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
-            let lookup_prim = || prim.exports.lookup_term(name);
             self.lookup_qualified(qualifier, lookup_item, lookup_prim)
         } else {
-            let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
-            let lookup_prim = || prim.exports.lookup_term(name);
             None.or_else(|| self.locals.lookup_term(name))
                 .or_else(|| self.lookup_unqualified(lookup_item))
                 .or_else(|| self.lookup_implicit_prim(lookup_prim))
@@ -182,13 +212,17 @@ impl ResolvedModule {
         qualifier: Option<&str>,
         name: &str,
     ) -> Option<(FileId, TypeItemId)> {
+        let lookup_item = |import: &ResolvedImport| {
+            if import.kind == ImportKind::Explicit && import.listed_types.is_empty() {
+                None
+            } else {
+                import.lookup_type(name)
+            }
+        };
+        let lookup_prim = || prim.exports.lookup_type(name);
         if let Some(qualifier) = qualifier {
-            let lookup_item = |import: &ResolvedImport| import.lookup_type(name);
-            let lookup_prim = || prim.exports.lookup_type(name);
             self.lookup_qualified(qualifier, lookup_item, lookup_prim)
         } else {
-            let lookup_item = |import: &ResolvedImport| import.lookup_type(name);
-            let lookup_prim = || prim.exports.lookup_type(name);
             None.or_else(|| self.locals.lookup_type(name))
                 .or_else(|| self.lookup_unqualified(lookup_item))
                 .or_else(|| self.lookup_implicit_prim(lookup_prim))
@@ -201,13 +235,17 @@ impl ResolvedModule {
         qualifier: Option<&str>,
         name: &str,
     ) -> Option<(FileId, TypeItemId)> {
+        let lookup_item = |import: &ResolvedImport| {
+            if import.kind == ImportKind::Explicit && import.listed_classes.is_empty() {
+                None
+            } else {
+                import.lookup_class(name)
+            }
+        };
+        let lookup_prim = || prim.exports.lookup_class(name);
         if let Some(qualifier) = qualifier {
-            let lookup_item = |import: &ResolvedImport| import.lookup_class(name);
-            let lookup_prim = || prim.exports.lookup_class(name);
             self.lookup_qualified(qualifier, lookup_item, lookup_prim)
         } else {
-            let lookup_item = |import: &ResolvedImport| import.lookup_class(name);
-            let lookup_prim = || prim.exports.lookup_class(name);
             None.or_else(|| self.locals.lookup_class(name))
                 .or_else(|| self.lookup_unqualified(lookup_item))
                 .or_else(|| self.lookup_implicit_prim(lookup_prim))
@@ -351,40 +389,39 @@ impl ResolvedModule {
 type ResolvedImportsUnqualified = FxHashMap<SmolStr, Vec<ResolvedImport>>;
 type ResolvedImportsQualified = FxHashMap<SmolStr, Vec<ResolvedImport>>;
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct ResolvedLocals {
-    terms: FxHashMap<SmolStr, (FileId, TermItemId)>,
-    types: FxHashMap<SmolStr, (FileId, TypeItemId)>,
-    classes: FxHashMap<SmolStr, (FileId, TypeItemId)>,
+    file: FileId,
+    names: Arc<IndexedNames>,
 }
 
 impl ResolvedLocals {
     pub fn lookup_term(&self, name: &str) -> Option<(FileId, TermItemId)> {
-        self.terms.get(name).copied()
+        self.names.terms.lookup(name).map(|id| (self.file, id))
     }
 
     pub fn lookup_type(&self, name: &str) -> Option<(FileId, TypeItemId)> {
-        self.types.get(name).copied()
+        self.names.types.types.lookup(name).map(|id| (self.file, id))
     }
 
     pub fn contains_term(&self, file: FileId, term: TermItemId) -> bool {
-        self.terms.values().any(|&(f, t)| f == file && t == term)
+        self.file == file && self.names.terms.iter().any(|(_, id)| id == term)
     }
 
     pub fn iter_terms(&self) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> {
-        self.terms.iter().map(|(k, (f, i))| (k, *f, *i))
+        self.names.terms.iter().map(|(name, id)| (name, self.file, id))
     }
 
     pub fn iter_types(&self) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
-        self.types.iter().map(|(k, (f, i))| (k, *f, *i))
+        self.names.types.types.iter().map(|(name, id)| (name, self.file, id))
     }
 
     pub fn lookup_class(&self, name: &str) -> Option<(FileId, TypeItemId)> {
-        self.classes.get(name).copied()
+        self.names.types.classes.lookup(name).map(|id| (self.file, id))
     }
 
     pub fn iter_classes(&self) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
-        self.classes.iter().map(|(k, (f, i))| (k, *f, *i))
+        self.names.types.classes.iter().map(|(name, id)| (name, self.file, id))
     }
 }
 
@@ -408,6 +445,9 @@ pub struct IndirectExports {
 
 pub fn export_module(module: &ResolvedModule) -> ExportedModule {
     let mut local = Vec::new();
+    if let Some(locals) = &module.exports.locals {
+        local.extend(locals.names.terms.iter().map(|(_, id)| id));
+    }
     let mut indirect = FxHashMap::<FileId, Vec<TermItemId>>::default();
     for &(file_id, term_id, source) in module.exports.terms.values() {
         match source {
@@ -431,38 +471,61 @@ pub fn export_module(module: &ResolvedModule) -> ExportedModule {
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ResolvedExports {
+    locals: Option<ResolvedLocals>,
     terms: FxHashMap<SmolStr, (FileId, TermItemId, ExportSource)>,
     types: FxHashMap<SmolStr, (FileId, TypeItemId, ExportSource)>,
     classes: FxHashMap<SmolStr, (FileId, TypeItemId, ExportSource)>,
+    members: Option<Arc<ClassTable>>,
 }
 
 impl ResolvedExports {
     pub fn lookup_term(&self, name: &str) -> Option<(FileId, TermItemId)> {
+        if let Some(locals) = &self.locals {
+            return locals.lookup_term(name);
+        }
         self.terms.get(name).copied().map(|(f, i, _)| (f, i))
     }
 
     pub fn lookup_type(&self, name: &str) -> Option<(FileId, TypeItemId)> {
+        if let Some(locals) = &self.locals {
+            return locals.lookup_type(name);
+        }
         self.types.get(name).copied().map(|(f, i, _)| (f, i))
     }
 
     pub fn contains_term(&self, file: FileId, term: TermItemId) -> bool {
+        if let Some(locals) = &self.locals {
+            return locals.contains_term(file, term);
+        }
         self.terms.values().any(|&(f, t, _)| f == file && t == term)
     }
 
     pub fn iter_terms(&self) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> {
-        self.terms.iter().map(|(k, (f, i, _))| (k, *f, *i))
+        match &self.locals {
+            Some(locals) => Either::Left(locals.iter_terms()),
+            None => Either::Right(self.terms.iter().map(|(k, (f, i, _))| (k, *f, *i))),
+        }
     }
 
     pub fn iter_types(&self) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
-        self.types.iter().map(|(k, (f, i, _))| (k, *f, *i))
+        match &self.locals {
+            Some(locals) => Either::Left(locals.iter_types()),
+            None => Either::Right(self.types.iter().map(|(k, (f, i, _))| (k, *f, *i))),
+        }
     }
 
     pub fn lookup_class(&self, name: &str) -> Option<(FileId, TypeItemId)> {
+        if let Some(locals) = &self.locals {
+            return locals.lookup_class(name);
+        }
         self.classes.get(name).copied().map(|(f, i, _)| (f, i))
     }
 
     pub fn iter_classes(&self) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
-        self.classes.iter().map(|(k, (f, i, _))| (k, *f, *i))
+        match &self.locals {
+            Some(locals) => Either::Left(locals.iter_classes()),
+            None => Either::Right(self.classes.iter().map(|(k, (f, i, _))| (k, *f, *i))),
+        }
     }
 }
 
@@ -544,6 +607,12 @@ impl ResolvedImport {
             .any(|(_, f, t, kind)| f == file && t == term && !matches!(kind, ImportKind::Hidden))
     }
 
+    pub fn listed_files(&self) -> impl Iterator<Item = FileId> {
+        let terms = self.listed_terms.iter().map(|&(file, _)| file);
+        let types = self.listed_types.iter().chain(&self.listed_classes).map(|&(file, _)| file);
+        terms.chain(types)
+    }
+
     pub fn iter_terms(&self) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId, ImportKind)> {
         let terms = self.exports.iter_terms();
         terms.map(|(name, f, i)| (name, f, i, self.item_kind(&self.listed_terms, (f, i))))
@@ -561,8 +630,10 @@ impl ResolvedImport {
 }
 
 pub fn resolve_module(queries: &impl ExternalQueries, file: FileId) -> QueryResult<ResolvedModule> {
-    let algorithm::State { unqualified, qualified, exports, locals, class, errors } =
-        algorithm::resolve_module(queries, file)?;
+    let indexed = queries.indexed(file)?;
+    let algorithm::State { unqualified, qualified, exports, class, errors } =
+        algorithm::resolve_module(queries, file, &indexed)?;
+    let locals = ResolvedLocals { file, names: Arc::clone(&indexed.names) };
     let exports = Arc::new(exports);
     Ok(ResolvedModule { unqualified, qualified, exports, locals, class, errors })
 }

@@ -15,6 +15,31 @@ pub(super) fn is_ascii_name(byte: u8) -> bool {
     ASCII_NAME[byte as usize]
 }
 
+pub(super) const fn is_ascii_operator(byte: u8) -> bool {
+    matches!(
+        byte,
+        b'~' | b'!'
+            | b'#'
+            | b'$'
+            | b'%'
+            | b'&'
+            | b'*'
+            | b'+'
+            | b'.'
+            | b'/'
+            | b'<'
+            | b'='
+            | b'>'
+            | b'?'
+            | b'@'
+            | b'\\'
+            | b'^'
+            | b'|'
+            | b'-'
+            | b':'
+    )
+}
+
 #[allow(clippy::wrong_self_convention)]
 pub(super) trait LexerCategories {
     fn is_lower_start(self) -> bool;
@@ -41,11 +66,6 @@ impl LexerCategories for char {
     }
 
     fn is_operator(self) -> bool {
-        match self {
-            // These are the only valid ASCII operators
-            '~' | '!' | '#' | '$' | '%' | '&' | '*' | '+' | '.' | '/' | '<' | '=' | '>' | '?'
-            | '@' | '\\' | '^' | '|' | '-' | ':' => true,
-            _ => !self.is_ascii() && self.is_symbol(),
-        }
+        if self.is_ascii() { is_ascii_operator(self as u8) } else { self.is_symbol() }
     }
 }

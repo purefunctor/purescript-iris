@@ -2,17 +2,63 @@ mod annotation;
 
 use std::sync::Arc;
 
-use rustc_hash::FxHashMap;
+use la_arena::Idx;
 
 use indexing::{DeriveItemId, InstanceItemId, TermItemId, TypeItemId};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ItemDocumentation<Id> {
+    count: usize,
+    entries: Vec<(Id, String)>,
+}
+
+impl<Id> Default for ItemDocumentation<Id> {
+    fn default() -> Self {
+        Self { count: 0, entries: Vec::new() }
+    }
+}
+
+impl<Item> ItemDocumentation<Idx<Item>> {
+    pub fn get(&self, id: &Idx<Item>) -> Option<&str> {
+        if id.into_raw().into_u32() as usize >= self.count {
+            return None;
+        }
+        let found = self.entries.binary_search_by_key(id, |(id, _)| *id);
+        Some(found.map_or("", |position| self.entries[position].1.as_str()))
+    }
+}
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct DocumentedModule {
     pub documentation: String,
-    pub terms: FxHashMap<TermItemId, String>,
-    pub types: FxHashMap<TypeItemId, String>,
-    pub instances: FxHashMap<InstanceItemId, String>,
-    pub derives: FxHashMap<DeriveItemId, String>,
+    pub terms: ItemDocumentation<TermItemId>,
+    pub types: ItemDocumentation<TypeItemId>,
+    pub instances: ItemDocumentation<InstanceItemId>,
+    pub derives: ItemDocumentation<DeriveItemId>,
+}
+
+pub fn unannotated_module(
+    source: &str,
+    indexed: &indexing::IndexedModule,
+) -> Option<Arc<DocumentedModule>> {
+    if memchr::memchr_iter(b'|', source.as_bytes())
+        .any(|pipe| source[..pipe].trim_end_matches(' ').ends_with("--"))
+    {
+        return None;
+    }
+    Some(Arc::new(DocumentedModule {
+        documentation: String::new(),
+        terms: ItemDocumentation { count: indexed.items.iter_terms().len(), entries: Vec::new() },
+        types: ItemDocumentation { count: indexed.items.iter_types().len(), entries: Vec::new() },
+        instances: ItemDocumentation {
+            count: indexed.items.iter_instances().len(),
+            entries: Vec::new(),
+        },
+        derives: ItemDocumentation {
+            count: indexed.items.iter_derives().len(),
+            entries: Vec::new(),
+        },
+    }))
 }
 
 pub fn document_module(
@@ -26,29 +72,34 @@ pub fn document_module(
     let annotations = annotation::Annotations::new(source, &root);
     let documentation = annotation::module_documentation(source, parsed);
 
-    let terms = indexed.items.iter_terms().map(|(id, item)| {
-        let documentation = annotation::term_documentation(stabilized, &annotations, item);
-        (id, documentation)
+    let terms = document_items(indexed.items.iter_terms(), |item| {
+        annotation::term_documentation(stabilized, &annotations, item)
     });
-    let terms = terms.collect();
 
-    let types = indexed.items.iter_types().map(|(id, item)| {
-        let documentation = annotation::type_documentation(stabilized, &annotations, item);
-        (id, documentation)
+    let types = document_items(indexed.items.iter_types(), |item| {
+        annotation::type_documentation(stabilized, &annotations, item)
     });
-    let types = types.collect();
 
-    let instances = indexed.items.iter_instances().map(|(id, item)| {
-        let documentation = annotation::instance_documentation(stabilized, &annotations, item.id);
-        (id, documentation)
+    let instances = document_items(indexed.items.iter_instances(), |item| {
+        annotation::instance_documentation(stabilized, &annotations, item.id)
     });
-    let instances = instances.collect();
 
-    let derives = indexed.items.iter_derives().map(|(id, item)| {
-        let documentation = annotation::derive_documentation(stabilized, &annotations, item.id);
-        (id, documentation)
+    let derives = document_items(indexed.items.iter_derives(), |item| {
+        annotation::derive_documentation(stabilized, &annotations, item.id)
     });
-    let derives = derives.collect();
 
     Arc::new(DocumentedModule { documentation, terms, types, instances, derives })
+}
+
+fn document_items<Id, Item>(
+    items: impl ExactSizeIterator<Item = (Id, Item)>,
+    document: impl Fn(Item) -> String,
+) -> ItemDocumentation<Id> {
+    let count = items.len();
+    let entries = items.filter_map(|(id, item)| {
+        let documentation = document(item);
+        (!documentation.is_empty()).then_some((id, documentation))
+    });
+    let entries = entries.collect();
+    ItemDocumentation { count, entries }
 }

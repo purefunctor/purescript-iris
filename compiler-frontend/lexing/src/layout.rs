@@ -1,7 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
 use crate::Position;
-use crate::lexed::Lexed;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Delimiter {
@@ -43,33 +42,17 @@ impl Delimiter {
     }
 }
 
-pub(super) struct Layout<'s> {
-    lexed: &'s Lexed<'s>,
-    index: usize,
+pub(super) struct Layout {
     stack: Vec<(Position, Delimiter)>,
     output: Vec<SyntaxKind>,
 }
 
-impl<'s> Layout<'s> {
-    pub(super) fn new(lexed: &'s Lexed<'s>) -> Layout<'s> {
-        let index = 0;
-        let stack = vec![(Position { line: 1, column: 1 }, Delimiter::Root)];
-        let output = Vec::with_capacity(lexed.len());
-        Layout { lexed, index, stack, output }
-    }
-
-    pub(super) fn is_eof(&self) -> bool {
-        self.lexed.kind(self.index) == SyntaxKind::END_OF_FILE
-    }
-
-    pub(super) fn take_token(&mut self) {
-        let token = self.lexed.kind(self.index);
-        let info = self.lexed.info(self.index);
-        let qualified = info.annotation < info.qualifier;
-        let position = info.position;
-        let next = self.lexed.info(self.index + 1).position;
-        self.insert(token, qualified, position, next);
-        self.index += 1;
+impl Layout {
+    pub(super) fn new(tokens: usize) -> Layout {
+        let mut stack = Vec::with_capacity(8);
+        stack.push((Position { line: 1, column: 1 }, Delimiter::Root));
+        let output = Vec::with_capacity(tokens + tokens / 8 + 2);
+        Layout { stack, output }
     }
 
     pub(super) fn finish(mut self) -> Vec<SyntaxKind> {
@@ -81,30 +64,34 @@ impl<'s> Layout<'s> {
         self.output.push(SyntaxKind::END_OF_FILE);
         self.output
     }
-}
 
-impl<'s> Layout<'s> {
-    fn insert(&mut self, token: SyntaxKind, qualified: bool, position: Position, next: Position) {
+    pub(super) fn insert(
+        &mut self,
+        token: SyntaxKind,
+        qualified: bool,
+        position: Position,
+        next: Position,
+    ) {
         Insert::new(self, token, qualified, position, next).invoke();
     }
 }
 
-struct Insert<'l, 's> {
-    layout: &'l mut Layout<'s>,
+struct Insert<'l> {
+    layout: &'l mut Layout,
     token: SyntaxKind,
     qualified: bool,
     position: Position,
     next: Position,
 }
 
-impl<'l, 's> Insert<'l, 's> {
+impl<'l> Insert<'l> {
     fn new(
-        layout: &'l mut Layout<'s>,
+        layout: &'l mut Layout,
         token: SyntaxKind,
         qualified: bool,
         position: Position,
         next: Position,
-    ) -> Insert<'l, 's> {
+    ) -> Insert<'l> {
         Insert { layout, token, qualified, position, next }
     }
 
@@ -416,10 +403,22 @@ impl<'l, 's> Insert<'l, 's> {
         )
     }
 
+    #[inline(always)]
     fn insert_default(&mut self) {
+        if let Some(&(position, delimiter)) = self.layout.stack.last()
+            && (delimiter.is_indented()
+                || matches!(delimiter, Delimiter::TopDecl | Delimiter::TopDeclHead))
+            && self.position.column <= position.column
+        {
+            self.insert_offside();
+        }
+        self.insert_token(self.token);
+    }
+
+    #[inline(never)]
+    fn insert_offside(&mut self) {
         self.collapse_and_commit(Self::offside_p);
         self.insert_sep();
-        self.insert_token(self.token);
     }
 
     fn insert_start(&mut self, delimiter: Delimiter) {
@@ -435,27 +434,17 @@ impl<'l, 's> Insert<'l, 's> {
     }
 
     fn insert_sep(&mut self) {
-        match &self.layout.stack[..] {
-            [.., (position, Delimiter::TopDecl)] if self.sep_p(*position) => {
-                self.pop_stack();
-                self.insert_separator();
-            }
-            [.., (position, Delimiter::TopDeclHead)] if self.sep_p(*position) => {
-                self.pop_stack();
-                self.insert_separator();
-            }
-            [.., (position, delimiter)] if self.indent_sep_p(*position, *delimiter) => {
-                match delimiter {
-                    Delimiter::Of => {
-                        self.insert_separator();
-                        self.push_stack(self.position, Delimiter::CaseBinders);
-                    }
-                    _ => {
-                        self.insert_separator();
-                    }
-                }
-            }
-            _ => (),
+        let Some(&(position, delimiter)) = self.layout.stack.last() else { return };
+        let declaration = matches!(delimiter, Delimiter::TopDecl | Delimiter::TopDeclHead);
+        if !(declaration || delimiter.is_indented()) || !self.sep_p(position) {
+            return;
+        }
+        if declaration {
+            self.pop_stack();
+        }
+        self.insert_separator();
+        if delimiter == Delimiter::Of {
+            self.push_stack(self.position, Delimiter::CaseBinders);
         }
     }
 
@@ -516,7 +505,14 @@ impl<'l, 's> Insert<'l, 's> {
     }
 
     fn collapse_and_commit(&mut self, predicate: impl Fn(&Self, Position, Delimiter) -> bool) {
-        self.collapse(predicate).commit(self.layout);
+        while let Some(&(position, delimiter)) = self.layout.stack.last()
+            && predicate(self, position, delimiter)
+        {
+            self.pop_stack();
+            if delimiter.is_indented() {
+                self.insert_end();
+            }
+        }
     }
 
     fn indented_p(&self, _: Position, delimiter: Delimiter) -> bool {
@@ -529,10 +525,6 @@ impl<'l, 's> Insert<'l, 's> {
 
     fn offside_end_p(&self, position: Position, delimiter: Delimiter) -> bool {
         delimiter.is_indented() && self.position.column <= position.column
-    }
-
-    fn indent_sep_p(&self, position: Position, delimiter: Delimiter) -> bool {
-        delimiter.is_indented() && self.sep_p(position)
     }
 
     fn sep_p(&self, position: Position) -> bool {

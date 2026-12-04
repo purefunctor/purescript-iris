@@ -22,11 +22,10 @@ pub use source::*;
 pub use tree::*;
 
 use files::FileId;
-use indexing::{
-    DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
-};
-use petgraph::algo::tarjan_scc;
-use petgraph::prelude::DiGraphMap;
+use indexing::{IndexedModule, TermItemId, TypeItemId};
+use la_arena::{Idx, RawIdx};
+use petgraph::algo::TarjanScc;
+use petgraph::prelude::{DiGraph, DiGraphMap, NodeIndex};
 use resolving::ResolvedModule;
 use rustc_hash::{FxBuildHasher, FxHashSet};
 use stabilizing::StabilizedModule;
@@ -35,7 +34,9 @@ use syntax::cst;
 #[derive(Debug, PartialEq, Eq)]
 pub struct LoweredModule {
     pub tree: LoweredTree,
-    pub references: ReferenceIndex,
+    term_count: u32,
+    type_count: u32,
+    references: ReferenceIndex,
     pub graph: LoweringGraph,
     pub nodes: LoweringGraphNodes,
     pub term_edges: FxHashSet<(TermItemId, TermItemId)>,
@@ -49,9 +50,6 @@ pub struct LoweredModule {
 pub struct GroupedModule {
     pub term_scc: Vec<Scc<TermItemId>>,
     pub type_scc: Vec<Scc<TypeItemId>>,
-    pub instance_items: Vec<InstanceItemId>,
-    pub derive_items: Vec<DeriveItemId>,
-    pub instance_sources: Vec<InstanceSourceItemId>,
     pub cycle_errors: Vec<LoweringError>,
 }
 
@@ -89,6 +87,7 @@ pub fn lower_module(
 ) -> LoweredModule {
     let algorithm::State {
         tree,
+        references,
         graph,
         nodes,
         term_edges,
@@ -99,10 +98,10 @@ pub fn lower_module(
         ..
     } = algorithm::lower_module(file_id, source, module, prim, stabilized, indexed, resolved);
 
-    let references = references::index_references(indexed, &tree);
-
     LoweredModule {
         tree,
+        term_count: indexed.items.iter_terms().count() as u32,
+        type_count: indexed.items.iter_types().count() as u32,
         references,
         graph,
         nodes,
@@ -114,15 +113,12 @@ pub fn lower_module(
     }
 }
 
-pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> GroupedModule {
-    let term_nodes = || indexed.items.iter_terms().map(|(id, _)| id);
-    let type_nodes = || indexed.items.iter_types().map(|(id, _)| id);
+pub fn group_module(lowered: &LoweredModule) -> GroupedModule {
+    let term_nodes = || (0..lowered.term_count).map(item_id);
+    let type_nodes = || (0..lowered.type_count).map(item_id);
 
     let term_scc = compute_scc(term_nodes(), &lowered.term_edges);
     let type_scc = compute_scc(type_nodes(), &lowered.type_edges);
-    let instance_items = indexed.items.iter_instances().map(|(id, _)| id).collect();
-    let derive_items = indexed.items.iter_derives().map(|(id, _)| id).collect();
-    let instance_sources = indexed.items.instance_sources().to_vec();
 
     let kind_cycles = find_cycles(type_nodes(), &lowered.kind_edges);
     let synonym_cycles = find_cycles(type_nodes(), &lowered.synonym_edges);
@@ -136,62 +132,79 @@ pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> Grouped
         .map(|group| LoweringError::RecursiveSynonym(RecursiveGroup { group }));
 
     let cycle_errors = kind_cycles.chain(synonym_cycles).collect();
-    GroupedModule {
-        term_scc,
-        type_scc,
-        instance_items,
-        derive_items,
-        instance_sources,
-        cycle_errors,
+    GroupedModule { term_scc, type_scc, cycle_errors }
+}
+
+fn compute_scc<T>(
+    nodes: impl Iterator<Item = Idx<T>>,
+    edges: &FxHashSet<(Idx<T>, Idx<T>)>,
+) -> Vec<Scc<Idx<T>>> {
+    if edges.iter().all(|(from, to)| from > to) {
+        return nodes.map(Scc::Base).collect();
     }
-}
-
-fn compute_scc<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Scc<N>>
-where
-    N: Copy + Ord + Hash,
-{
-    let graph = build_graph(nodes, edges);
-    tarjan_scc(&graph).into_iter().map(|scc| into_scc(&graph, scc)).collect()
-}
-
-fn find_cycles<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Arc<[N]>>
-where
-    N: Copy + Ord + Hash,
-{
-    let graph = build_graph(nodes, edges);
-
-    let components = tarjan_scc(&graph).into_iter().filter_map(|scc| match scc.as_slice() {
-        [single] if !graph.contains_edge(*single, *single) => None,
-        _ => Some(Arc::from(scc)),
+    let count = nodes.count();
+    let graph = item_graph(count, edges);
+    let mut groups = Vec::with_capacity(count);
+    TarjanScc::new().run(&graph, |component| {
+        groups.push(match component {
+            &[single] if graph.contains_edge(single, single) => {
+                Scc::Recursive(item_id(single.index() as u32))
+            }
+            &[single] => Scc::Base(item_id(single.index() as u32)),
+            group => Scc::Mutual(group.iter().map(|index| item_id(index.index() as u32)).collect()),
+        });
     });
-
-    components.collect()
+    groups
 }
 
-fn build_graph<N>(
-    nodes: impl Iterator<Item = N>,
-    edges: &FxHashSet<(N, N)>,
-) -> DiGraphMap<N, (), FxBuildHasher>
-where
-    N: Copy + Ord + Hash,
-{
-    let mut graph = DiGraphMap::default();
-    for node in nodes {
-        graph.add_node(node);
+fn find_cycles<T>(
+    nodes: impl Iterator<Item = Idx<T>>,
+    edges: &FxHashSet<(Idx<T>, Idx<T>)>,
+) -> Vec<Arc<[Idx<T>]>> {
+    if edges.iter().all(|(from, to)| from > to) || edges.iter().all(|(from, to)| from < to) {
+        return Vec::new();
     }
-    for &(from, to) in edges {
-        graph.add_edge(from, to, ());
+    let graph = item_graph(nodes.count(), edges);
+    let mut cycles = Vec::new();
+    TarjanScc::new().run(&graph, |component| {
+        if !matches!(component, [single] if !graph.contains_edge(*single, *single)) {
+            cycles.push(component.iter().map(|index| item_id(index.index() as u32)).collect());
+        }
+    });
+    cycles
+}
+
+fn item_id<T>(index: u32) -> Idx<T> {
+    Idx::from_raw(RawIdx::from_u32(index))
+}
+
+fn item_graph<T>(count: usize, edges: &FxHashSet<(Idx<T>, Idx<T>)>) -> DiGraph<(), ()> {
+    let mut graph = DiGraph::with_capacity(count, edges.len());
+    for _ in 0..count {
+        graph.add_node(());
+    }
+    let edges: Vec<_> = edges.iter().copied().collect();
+    for (from, to) in edges.into_iter().rev() {
+        graph.add_edge(
+            NodeIndex::from(from.into_raw().into_u32()),
+            NodeIndex::from(to.into_raw().into_u32()),
+            (),
+        );
     }
     graph
 }
 
-fn into_scc<N>(graph: &DiGraphMap<N, (), FxBuildHasher>, scc: Vec<N>) -> Scc<N>
+fn graph_components<N>(graph: &DiGraphMap<N, (), FxBuildHasher>) -> Vec<Scc<N>>
 where
     N: Copy + Ord + Hash,
 {
-    match scc[..] {
-        [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-        [single] => Scc::Recursive(single),
-        _ => Scc::Mutual(scc),
-    }
+    let mut components = Vec::with_capacity(graph.node_count());
+    TarjanScc::new().run(graph, |component| {
+        components.push(match component {
+            [single] if !graph.contains_edge(*single, *single) => Scc::Base(*single),
+            [single] => Scc::Recursive(*single),
+            _ => Scc::Mutual(component.to_vec()),
+        });
+    });
+    components
 }

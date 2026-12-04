@@ -61,7 +61,7 @@ pub fn check_instance_declarations<Q>(
 where
     Q: ExternalQueries,
 {
-    for &item_id in &context.grouped.instance_items {
+    for (item_id, _) in context.indexed.items.iter_instances() {
         let Some(item) = context.lowered.tree.get_instance_item(item_id) else { continue };
         let resolution = item.resolution;
         let item = CheckInstanceDeclaration {
@@ -82,7 +82,7 @@ fn check_declared_instances<Q>(state: &mut CheckState, context: &CheckContext<Q>
 where
     Q: ExternalQueries,
 {
-    for &item_id in &context.grouped.instance_sources {
+    for &item_id in context.indexed.items.instance_sources() {
         let crumb = match item_id {
             InstanceSourceItemId::Instance(id) => ErrorCrumb::InstanceDeclaration(id),
             InstanceSourceItemId::Derive(id) => ErrorCrumb::DeriveDeclaration(id),
@@ -218,7 +218,7 @@ fn check_instance_members<Q>(state: &mut CheckState, context: &CheckContext<Q>) 
 where
     Q: ExternalQueries,
 {
-    for &item_id in &context.grouped.instance_items {
+    for (item_id, _) in context.indexed.items.iter_instances() {
         let Some(item) = context.lowered.tree.get_instance_item(item_id) else { continue };
         let Some((class_file, class_id)) = item.resolution else {
             continue;

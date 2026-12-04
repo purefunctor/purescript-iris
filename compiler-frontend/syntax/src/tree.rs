@@ -11,6 +11,7 @@ use crate::SyntaxKind;
 enum ElementCategory {
     Node,
     Token,
+    Single(SyntaxKind),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -36,10 +37,12 @@ impl TreeBuilder {
         TreeBuilder { elements, offset: TextSize::new(0), parent: NO_PARENT }
     }
 
+    #[inline]
     pub fn open(&mut self, kind: SyntaxKind) {
         self.parent = self.push(kind, ElementCategory::Node, self.offset);
     }
 
+    #[inline]
     pub fn token(&mut self, kind: SyntaxKind, length: u32) {
         let end = self
             .offset
@@ -49,7 +52,29 @@ impl TreeBuilder {
         self.offset = end;
     }
 
+    #[inline]
+    pub fn text_node(&mut self, kind: SyntaxKind, length: u32) {
+        self.single_token_node(kind, SyntaxKind::TEXT, length);
+    }
+
+    #[inline]
+    pub fn single_token_node(&mut self, kind: SyntaxKind, token: SyntaxKind, length: u32) {
+        let end = self
+            .offset
+            .checked_add(length.into())
+            .expect("invariant violated: syntax tree byte span exceeds u32");
+        self.push(kind, ElementCategory::Single(token), end);
+        self.offset = end;
+    }
+
+    #[inline]
     pub fn close(&mut self) {
+        if self.elements.len() == self.parent as usize + 2
+            && self.elements.last().is_some_and(|child| child.category == ElementCategory::Token)
+        {
+            let child = self.elements.pop().unwrap();
+            self.elements[self.parent as usize].category = ElementCategory::Single(child.kind);
+        }
         let subtree_end = self.elements.len() as u32;
         let node = self
             .elements
@@ -64,13 +89,14 @@ impl TreeBuilder {
         let root = self.elements.first().expect("invariant violated: syntax tree must have a root");
         assert!(
             self.parent == NO_PARENT
-                && root.category == ElementCategory::Node
+                && root.category != ElementCategory::Token
                 && root.subtree_end as usize == self.elements.len(),
             "invariant violated: syntax tree must be balanced under a single root node"
         );
-        Arc::new(TreeOwner { elements: self.elements.into_boxed_slice() })
+        Arc::new(TreeOwner { elements: self.elements })
     }
 
+    #[inline]
     fn push(&mut self, kind: SyntaxKind, category: ElementCategory, end: TextSize) -> u32 {
         let subtree_end = u32::try_from(self.elements.len() + 1)
             .expect("invariant violated: syntax tree exceeds u32 elements");
@@ -88,7 +114,7 @@ impl TreeBuilder {
 /// corresponding source as an input.
 #[derive(Debug)]
 pub struct TreeOwner {
-    elements: Box<[Element]>,
+    elements: Vec<Element>,
 }
 
 impl TreeOwner {
@@ -103,6 +129,32 @@ impl TreeOwner {
 
     fn subtree(&self, id: u32) -> Range<u32> {
         id..self.at(id).subtree_end
+    }
+
+    #[inline]
+    fn leading_annotation(&self, id: u32) -> Option<TextRange> {
+        let child = self.at(self.first_child(id)?);
+        (child.kind == SyntaxKind::Annotation).then_some(child.range)
+    }
+
+    fn first_unannotated_token_start(&self, node: u32) -> Option<TextSize> {
+        let root = self.at(node);
+        if matches!(root.category, ElementCategory::Single(_)) {
+            return (!root.range.is_empty()).then_some(root.range.start());
+        }
+        let end = root.subtree_end;
+        let mut id = node + 1;
+        while id < end {
+            let element = self.at(id);
+            if element.kind == SyntaxKind::Annotation {
+                id = element.subtree_end;
+            } else if element.category != ElementCategory::Node && !element.range.is_empty() {
+                return Some(element.range.start());
+            } else {
+                id += 1;
+            }
+        }
+        None
     }
 
     fn first_child(&self, id: u32) -> Option<u32> {
@@ -184,7 +236,9 @@ handle_impls!(SyntaxToken);
 
 fn element(owner: &Arc<TreeOwner>, id: u32) -> SyntaxElement {
     match owner.at(id).category {
-        ElementCategory::Node => SyntaxNode { owner: Arc::clone(owner), id }.into(),
+        ElementCategory::Node | ElementCategory::Single(_) => {
+            SyntaxNode { owner: Arc::clone(owner), id }.into()
+        }
         ElementCategory::Token => SyntaxToken { owner: Arc::clone(owner), id }.into(),
     }
 }
@@ -234,26 +288,65 @@ impl SyntaxNode {
         }
     }
 
+    pub fn child_headers(
+        &self,
+        name_kind: impl Fn(SyntaxKind) -> Option<SyntaxKind>,
+    ) -> impl Iterator<Item = (SyntaxNodePtr, Option<TextRange>)> {
+        self.owner.children(self.id).filter_map(move |id| {
+            let element = self.owner.at(id);
+            if element.category == ElementCategory::Token {
+                return None;
+            }
+            let name = name_kind(element.kind).and_then(|kind| {
+                if let ElementCategory::Single(token) = element.category {
+                    return (kind == token).then_some(element.range);
+                }
+                self.owner.children(id).find_map(|child| {
+                    let child = self.owner.at(child);
+                    (child.category == ElementCategory::Token && child.kind == kind)
+                        .then_some(child.range)
+                })
+            });
+            Some((SyntaxNodePtr::from_element(id, element), name))
+        })
+    }
+
     pub fn children_with_tokens(&self) -> SyntaxElementChildren {
         SyntaxElementChildren {
             owner: Arc::clone(&self.owner),
             next: self.owner.first_child(self.id),
             subtree_end: self.owner.at(self.id).subtree_end,
+            single: matches!(self.owner.at(self.id).category, ElementCategory::Single(_))
+                .then_some(self.id),
         }
     }
 
-    pub(crate) fn token(&self, kind: SyntaxKind) -> Option<SyntaxToken> {
+    pub(crate) fn child_matching(
+        &self,
+        matches: impl Fn(SyntaxKind) -> bool,
+    ) -> Option<SyntaxNode> {
         let id = self.owner.children(self.id).find(|&id| {
             let child = self.owner.at(id);
-            child.category == ElementCategory::Token && child.kind == kind
+            child.category != ElementCategory::Token && matches(child.kind)
         })?;
-        Some(SyntaxToken { owner: Arc::clone(&self.owner), id })
+        Some(SyntaxNode { owner: Arc::clone(&self.owner), id })
+    }
+
+    pub(crate) fn token(&self, kind: SyntaxKind) -> Option<SyntaxToken> {
+        self.token_matching(|token| token == kind)
     }
 
     pub(crate) fn token_in_set(&self, set: crate::TokenSet) -> Option<SyntaxToken> {
+        self.token_matching(|token| set.contains(token))
+    }
+
+    fn token_matching(&self, matches: impl Fn(SyntaxKind) -> bool) -> Option<SyntaxToken> {
+        if let ElementCategory::Single(kind) = self.owner.at(self.id).category {
+            return matches(kind).then(|| SyntaxToken { owner: self.owner(), id: self.id });
+        }
         let id = self.owner.children(self.id).find(|&id| {
             let child = self.owner.at(id);
-            child.category == ElementCategory::Token && set.contains(child.kind)
+            child.category == ElementCategory::Token && matches(child.kind)
         })?;
         Some(SyntaxToken { owner: Arc::clone(&self.owner), id })
     }
@@ -262,17 +355,19 @@ impl SyntaxNode {
         let id = self
             .owner
             .children(self.id)
-            .find(|&id| self.owner.at(id).category == ElementCategory::Node)?;
+            .find(|&id| self.owner.at(id).category != ElementCategory::Token)?;
         Some(SyntaxNode { owner: Arc::clone(&self.owner), id })
     }
 
     pub fn first_child_or_token(&self) -> Option<SyntaxElement> {
-        let id = self.owner.first_child(self.id)?;
-        Some(element(&self.owner, id))
+        self.children_with_tokens().next()
     }
 
     pub fn split_leading_annotation(&self) -> (Option<TextRange>, Option<TextRange>) {
         let owner = &self.owner;
+        if matches!(owner.at(self.id).category, ElementCategory::Single(_)) {
+            return (None, Some(self.text_range()));
+        }
         let first = owner.first_child(self.id);
         let annotation = first.filter(|&child| owner.at(child).kind == SyntaxKind::Annotation);
         let start = if annotation.is_some() {
@@ -287,11 +382,11 @@ impl SyntaxNode {
     }
 
     pub fn first_token(&self) -> Option<SyntaxToken> {
-        let id = self
-            .owner
-            .subtree(self.id)
-            .find(|&id| self.owner.at(id).category == ElementCategory::Token)?;
-        Some(SyntaxToken { owner: Arc::clone(&self.owner), id })
+        self.tokens().next()
+    }
+
+    pub fn first_unannotated_token_start(&self) -> Option<TextSize> {
+        self.owner.first_unannotated_token_start(self.id)
     }
 
     pub fn next_sibling_or_token(&self) -> Option<SyntaxElement> {
@@ -321,8 +416,45 @@ impl SyntaxNode {
         PreorderPointers { owner: Arc::clone(&self.owner), ids: self.owner.subtree(self.id) }
     }
 
+    pub fn select_nodes(&self, mut include: impl FnMut(SyntaxKind, bool) -> bool) -> SelectedNodes {
+        let start = self.id;
+        let end = self.owner.at(start).subtree_end;
+        let elements = &self.owner.elements[start as usize..end as usize];
+        let mut blocks = Vec::with_capacity(elements.len().div_ceil(32));
+        let mut count = 0;
+        let mut selected = |element: &Element| {
+            let node = !matches!(element.category, ElementCategory::Token);
+            u32::from(include(element.kind, node) & node)
+        };
+        let (full, tail) = elements.as_chunks::<32>();
+        for elements in full {
+            let mut mask = 0;
+            for (offset, element) in elements.iter().enumerate() {
+                mask |= selected(element) << offset;
+            }
+            blocks.push((count, mask));
+            count += mask.count_ones();
+        }
+        if !tail.is_empty() {
+            let mask = tail
+                .iter()
+                .enumerate()
+                .fold(0, |mask, (offset, element)| mask | (selected(element) << offset));
+            blocks.push((count, mask));
+            count += mask.count_ones();
+        }
+        let mut indices = Vec::with_capacity(count as usize);
+        for (block, &(_, mut mask)) in blocks.iter().enumerate() {
+            while mask != 0 {
+                indices.push(start + (block * 32) as u32 + mask.trailing_zeros());
+                mask &= mask - 1;
+            }
+        }
+        SelectedNodes { owner: self.owner(), start, indices, blocks }
+    }
+
     pub fn preorder_with_tokens(&self) -> PreorderWithTokens {
-        PreorderWithTokens(Walk::new(self))
+        PreorderWithTokens { walk: Walk::new(self), token: None }
     }
 
     pub fn tokens(&self) -> SyntaxTokens {
@@ -340,7 +472,11 @@ impl SyntaxNode {
 
 impl SyntaxToken {
     pub fn kind(&self) -> SyntaxKind {
-        self.owner.at(self.id).kind
+        let element = self.owner.at(self.id);
+        match element.category {
+            ElementCategory::Single(kind) => kind,
+            _ => element.kind,
+        }
     }
 
     pub fn text_range(&self) -> TextRange {
@@ -355,6 +491,9 @@ impl SyntaxToken {
     }
 
     pub fn parent(&self) -> SyntaxNode {
+        if matches!(self.owner.at(self.id).category, ElementCategory::Single(_)) {
+            return SyntaxNode { owner: Arc::clone(&self.owner), id: self.id };
+        }
         let id = self
             .owner
             .parent(self.id)
@@ -367,11 +506,17 @@ impl SyntaxToken {
     }
 
     pub fn next_sibling_or_token(&self) -> Option<SyntaxElement> {
+        if self.owner.at(self.id).category != ElementCategory::Token {
+            return None;
+        }
         let id = self.owner.next_sibling(self.id)?;
         Some(element(&self.owner, id))
     }
 
     pub fn prev_sibling_or_token(&self) -> Option<SyntaxElement> {
+        if self.owner.at(self.id).category != ElementCategory::Token {
+            return None;
+        }
         let id = self.owner.prev_sibling(self.id)?;
         Some(element(&self.owner, id))
     }
@@ -434,17 +579,27 @@ pub struct SyntaxNodeChildren {
     subtree_end: u32,
 }
 
-impl Iterator for SyntaxNodeChildren {
-    type Item = SyntaxNode;
-
-    fn next(&mut self) -> Option<Self::Item> {
+impl SyntaxNodeChildren {
+    pub(crate) fn next_matching(
+        &mut self,
+        matches: impl Fn(SyntaxKind) -> bool,
+    ) -> Option<SyntaxNode> {
         while let Some(id) = self.next {
-            self.next = self.owner.next_sibling_within(id, self.subtree_end);
-            if self.owner.at(id).category == ElementCategory::Node {
+            let child = self.owner.at(id);
+            self.next = (child.subtree_end < self.subtree_end).then_some(child.subtree_end);
+            if child.category != ElementCategory::Token && matches(child.kind) {
                 return Some(SyntaxNode { owner: Arc::clone(&self.owner), id });
             }
         }
         None
+    }
+}
+
+impl Iterator for SyntaxNodeChildren {
+    type Item = SyntaxNode;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_matching(|_| true)
     }
 }
 
@@ -453,12 +608,16 @@ pub struct SyntaxElementChildren {
     owner: Arc<TreeOwner>,
     next: Option<u32>,
     subtree_end: u32,
+    single: Option<u32>,
 }
 
 impl Iterator for SyntaxElementChildren {
     type Item = SyntaxElement;
 
     fn next(&mut self) -> Option<Self::Item> {
+        if let Some(id) = self.single.take() {
+            return Some(SyntaxToken { owner: Arc::clone(&self.owner), id }.into());
+        }
         let id = self.next?;
         self.next = self.owner.next_sibling_within(id, self.subtree_end);
         Some(element(&self.owner, id))
@@ -522,7 +681,7 @@ impl Iterator for Preorder {
             let event = self.0.next()?;
             let owner = &self.0.owner;
             let (WalkEvent::Enter(id) | WalkEvent::Leave(id)) = event;
-            if owner.at(id).category == ElementCategory::Node {
+            if owner.at(id).category != ElementCategory::Token {
                 return Some(event.map(|id| SyntaxNode { owner: Arc::clone(owner), id }));
             }
         }
@@ -534,23 +693,116 @@ pub struct PreorderPointers {
     ids: Range<u32>,
 }
 
+pub struct SelectedNodes {
+    owner: Arc<TreeOwner>,
+    start: u32,
+    indices: Vec<u32>,
+    blocks: Vec<(u32, u32)>,
+}
+
+impl SelectedNodes {
+    pub fn len(&self) -> usize {
+        self.indices.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.indices.is_empty()
+    }
+
+    #[inline]
+    pub fn get(&self, index: usize) -> Option<SyntaxNodePtr> {
+        let &id = self.indices.get(index)?;
+        Some(SyntaxNodePtr::from_element(id, self.owner.at(id)))
+    }
+
+    #[inline]
+    pub fn node(&self, index: usize, root: &SyntaxNode) -> Option<SyntaxNode> {
+        let &id = self.indices.get(index)?;
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            Some(SyntaxNode { owner: root.owner(), id })
+        } else {
+            SyntaxNodePtr::from_element(id, self.owner.at(id)).try_to_node(root)
+        }
+    }
+
+    #[inline]
+    pub fn leading_annotation(&self, index: usize, root: &SyntaxNode) -> Option<TextRange> {
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            self.owner.leading_annotation(*self.indices.get(index)?)
+        } else {
+            self.node(index, root)?.split_leading_annotation().0
+        }
+    }
+
+    #[inline]
+    pub fn first_unannotated_token_start(
+        &self,
+        index: usize,
+        root: &SyntaxNode,
+    ) -> Option<TextSize> {
+        if Arc::ptr_eq(&self.owner, &root.owner) {
+            self.owner.first_unannotated_token_start(*self.indices.get(index)?)
+        } else {
+            self.node(index, root)?.first_unannotated_token_start()
+        }
+    }
+
+    #[inline]
+    pub fn index(&self, ptr: SyntaxNodePtr) -> Option<usize> {
+        let rank = self.rank(ptr.id)?;
+        (SyntaxNodePtr::from_element(ptr.id, self.owner.at(ptr.id)) == ptr).then_some(rank)
+    }
+
+    #[inline]
+    pub fn index_of_node(&self, node: &SyntaxNode) -> Option<usize> {
+        if Arc::ptr_eq(&self.owner, &node.owner) {
+            self.rank(node.id)
+        } else {
+            self.index(SyntaxNodePtr::new(node))
+        }
+    }
+
+    fn rank(&self, id: u32) -> Option<usize> {
+        let relative = id.checked_sub(self.start)?;
+        let &(first, mask) = self.blocks.get((relative / 32) as usize)?;
+        let bit = 1u32 << (relative % 32);
+        (mask & bit != 0).then(|| (first + (mask & (bit - 1)).count_ones()) as usize)
+    }
+}
+
 impl Iterator for PreorderPointers {
     type Item = SyntaxNodePtr;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let id = self.ids.find(|&id| self.owner.at(id).category == ElementCategory::Node)?;
+        let id = self.ids.find(|&id| self.owner.at(id).category != ElementCategory::Token)?;
         Some(SyntaxNodePtr::from_element(id, self.owner.at(id)))
     }
 }
 
-pub struct PreorderWithTokens(Walk);
+pub struct PreorderWithTokens {
+    walk: Walk,
+    token: Option<WalkEvent<u32>>,
+}
 
 impl Iterator for PreorderWithTokens {
     type Item = WalkEvent<SyntaxElement>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let event = self.0.next()?;
-        Some(event.map(|id| element(&self.0.owner, id)))
+        if let Some(token) = self.token.take() {
+            if let WalkEvent::Enter(id) = token {
+                self.token = Some(WalkEvent::Leave(id));
+            }
+            return Some(
+                token.map(|id| SyntaxToken { owner: Arc::clone(&self.walk.owner), id }.into()),
+            );
+        }
+        let event = self.walk.next()?;
+        if let WalkEvent::Enter(id) = event
+            && matches!(self.walk.owner.at(id).category, ElementCategory::Single(_))
+        {
+            self.token = Some(WalkEvent::Enter(id));
+        }
+        Some(event.map(|id| element(&self.walk.owner, id)))
     }
 }
 
@@ -563,7 +815,7 @@ impl Iterator for SyntaxTokens {
     type Item = SyntaxToken;
 
     fn next(&mut self) -> Option<SyntaxToken> {
-        let id = self.ids.find(|&id| self.owner.at(id).category == ElementCategory::Token)?;
+        let id = self.ids.find(|&id| self.owner.at(id).category != ElementCategory::Node)?;
         Some(SyntaxToken { owner: Arc::clone(&self.owner), id })
     }
 }
@@ -573,7 +825,7 @@ fn node_sibling(node: &SyntaxNode, next: bool) -> Option<SyntaxNode> {
     let mut id = node.id;
     loop {
         id = if next { owner.next_sibling(id)? } else { owner.prev_sibling(id)? };
-        if owner.at(id).category == ElementCategory::Node {
+        if owner.at(id).category != ElementCategory::Token {
             return Some(SyntaxNode { owner: Arc::clone(owner), id });
         }
     }
@@ -607,7 +859,7 @@ fn token_at_offset(node: &SyntaxNode, offset: TextSize) -> TokenAtOffset<SyntaxT
 
     for id in node.owner.subtree(node.id) {
         let element = node.owner.at(id);
-        if element.category != ElementCategory::Token {
+        if element.category == ElementCategory::Node {
             continue;
         }
 
@@ -658,7 +910,7 @@ impl SyntaxNodePtr {
 
     pub fn try_to_node(&self, root: &SyntaxNode) -> Option<SyntaxNode> {
         let element = root.owner.elements.get(self.id as usize)?;
-        (element.category == ElementCategory::Node
+        (element.category != ElementCategory::Token
             && element.kind == self.kind
             && element.range == self.range)
             .then(|| SyntaxNode { owner: Arc::clone(&root.owner), id: self.id })

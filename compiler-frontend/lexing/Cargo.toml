@@ -5,6 +5,7 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
+memchr = "2.8.3"
 syntax = { version = "0.1.0", path = "../syntax" }
 unicode_categories = "0.1.1"
 

@@ -54,6 +54,12 @@ macro_rules! create_cst_union {
             )*
         }
 
+        impl $kind {
+            pub const KINDS: &'static [crate::SyntaxKind] = &[
+                crate::SyntaxKind::$key_0, $(crate::SyntaxKind::$key,)*
+            ];
+        }
+
         impl crate::ast::AstNode for $kind {
             fn can_cast(kind: crate::SyntaxKind) -> bool
             where
@@ -136,7 +142,7 @@ macro_rules! has_child {
         impl $kind {
             $(
                 pub fn $name(&self) -> Option<crate::cst::$child> {
-                    crate::ast::support::child(self.syntax())
+                    self.syntax().child_matching($child::can_cast).and_then($child::cast)
                 }
             )+
         }
@@ -148,7 +154,7 @@ macro_rules! has_children {
         impl $kind {
             $(
                 pub fn $name(&self) -> crate::ast::AstChildren<crate::cst::$child> {
-                    crate::ast::support::children(self.syntax())
+                    crate::ast::AstChildren::for_cst(self.syntax())
                 }
             )+
         }

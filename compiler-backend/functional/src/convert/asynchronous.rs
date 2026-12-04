@@ -4,7 +4,7 @@ use itertools::Itertools;
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
-use crate::optimize::{local_uses, reachable_expressions};
+use crate::optimize::{ExpressionReachability, local_uses};
 use crate::tree::{
     AsyncExpression, Binding, Declaration, DeclarationKind, EffectExpression, ExpressionId,
     ExpressionKind, Origin, Parameter,
@@ -53,76 +53,76 @@ where
         known: KnownTerm,
         arguments: &[ExpressionId],
     ) -> ConversionResult<Option<ExpressionId>> {
-        let mut selected = None;
-        for (function, arity, operation) in [
-            (KnownTerm::IrisEffectAsyncLiftEffect, 1, AsyncOperation::LiftEffect),
-            (KnownTerm::IrisEffectAsyncService, 1, AsyncOperation::Service),
-            (KnownTerm::IrisEffectAsyncSync, 1, AsyncOperation::Sync),
-            (KnownTerm::IrisEffectAsyncProvide, 2, AsyncOperation::Provide),
-            (KnownTerm::IrisEffectAsyncFail, 1, AsyncOperation::Fail),
-            (KnownTerm::IrisEffectAsyncCatch, 2, AsyncOperation::Catch),
-            (KnownTerm::IrisEffectAsyncMapError, 2, AsyncOperation::MapError),
-            (KnownTerm::IrisEffectAsyncAttempt, 1, AsyncOperation::Attempt),
-        ] {
-            if arguments.len() == arity && known == function {
-                selected = Some((operation, arguments.to_vec()));
-                break;
-            }
-        }
-        for (member, instance, arity, operation) in [
-            (
-                KnownTerm::ControlApplicativePure,
-                KnownInstance::ApplicativeAsync,
-                1,
-                AsyncOperation::Pure,
-            ),
-            (KnownTerm::DataFunctorMap, KnownInstance::FunctorAsync, 2, AsyncOperation::Map),
-            (KnownTerm::ControlApplyApply, KnownInstance::ApplyAsync, 2, AsyncOperation::Apply),
-            (KnownTerm::ControlBindBind, KnownInstance::BindAsync, 2, AsyncOperation::Bind),
-        ] {
-            if selected.is_none()
-                && let Some(operands) =
-                    self.known_instance_member_arguments(known, arguments, member, instance)
-                && operands.len() == arity
+        let conditional;
+        let discard;
+        let (operation, operands) = match (known, arguments) {
+            (KnownTerm::IrisEffectAsyncLiftEffect, [_]) => (AsyncOperation::LiftEffect, arguments),
+            (KnownTerm::IrisEffectAsyncService, [_]) => (AsyncOperation::Service, arguments),
+            (KnownTerm::IrisEffectAsyncSync, [_]) => (AsyncOperation::Sync, arguments),
+            (KnownTerm::IrisEffectAsyncProvide, [_, _]) => (AsyncOperation::Provide, arguments),
+            (KnownTerm::IrisEffectAsyncFail, [_]) => (AsyncOperation::Fail, arguments),
+            (KnownTerm::IrisEffectAsyncCatch, [_, _]) => (AsyncOperation::Catch, arguments),
+            (KnownTerm::IrisEffectAsyncMapError, [_, _]) => (AsyncOperation::MapError, arguments),
+            (KnownTerm::IrisEffectAsyncAttempt, [_]) => (AsyncOperation::Attempt, arguments),
+            (KnownTerm::ControlApplicativePure, [dictionary, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplicativeAsync) =>
             {
-                selected = Some((operation, operands.to_vec()));
+                (AsyncOperation::Pure, &arguments[1..])
             }
-        }
-        for (function, operation) in [
-            (KnownTerm::ControlApplyApplyFirst, AsyncOperation::KeepFirst),
-            (KnownTerm::ControlApplyApplySecond, AsyncOperation::KeepSecond),
-        ] {
-            if selected.is_none()
-                && known == function
-                && let [dictionary, operands @ ..] = arguments
-                && operands.len() == 2
-                && self.known_instance(*dictionary) == Some(KnownInstance::ApplyAsync)
+            (KnownTerm::DataFunctorMap, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::FunctorAsync) =>
             {
-                selected = Some((operation, operands.to_vec()));
+                (AsyncOperation::Map, &arguments[1..])
             }
-        }
-        if selected.is_none()
-            && let Some((action, continuation)) =
-                self.known_discard_arguments(known, arguments, |context, dictionary| {
-                    context.known_instance(dictionary) == Some(KnownInstance::BindAsync)
-                })
-        {
-            selected = Some((AsyncOperation::Bind, vec![action, continuation]));
-        }
-        if selected.is_none()
-            && let Some((condition, action)) =
-                self.known_conditional_arguments(known, arguments, |context, dictionary| {
-                    context.known_instance(dictionary) == Some(KnownInstance::ApplicativeAsync)
-                })
-            && let Some(unit) = self.unit_value()?
-        {
-            selected = Some((AsyncOperation::When, vec![condition, action, unit]));
-        }
-        let Some((operation, operands)) = selected else { return Ok(None) };
+            (KnownTerm::ControlBindBind, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::BindAsync) =>
+            {
+                (AsyncOperation::Bind, &arguments[1..])
+            }
+            (KnownTerm::ControlApplyApply, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplyAsync) =>
+            {
+                (AsyncOperation::Apply, &arguments[1..])
+            }
+            (KnownTerm::ControlApplyApplyFirst, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplyAsync) =>
+            {
+                (AsyncOperation::KeepFirst, &arguments[1..])
+            }
+            (KnownTerm::ControlApplyApplySecond, [dictionary, _, _])
+                if self.known_instance(*dictionary) == Some(KnownInstance::ApplyAsync) =>
+            {
+                (AsyncOperation::KeepSecond, &arguments[1..])
+            }
+            (KnownTerm::ControlBindDiscard, _) => {
+                let Some((action, continuation)) =
+                    self.known_discard_arguments(known, arguments, |context, dictionary| {
+                        context.known_instance(dictionary) == Some(KnownInstance::BindAsync)
+                    })
+                else {
+                    return Ok(None);
+                };
+                discard = [action, continuation];
+                (AsyncOperation::Bind, discard.as_slice())
+            }
+            (KnownTerm::ControlApplicativeWhen | KnownTerm::ControlApplicativeUnless, _) => {
+                let Some((condition, action)) =
+                    self.known_conditional_arguments(known, arguments, |context, dictionary| {
+                        context.known_instance(dictionary) == Some(KnownInstance::ApplicativeAsync)
+                    })
+                else {
+                    return Ok(None);
+                };
+                let Some(unit) = self.unit_value()? else { return Ok(None) };
+                conditional = [condition, action, unit];
+                (AsyncOperation::When, conditional.as_slice())
+            }
+            _ => return Ok(None),
+        };
         if self.functional_core.known_asynchronous_constructors.is_none() {
             return Ok(None);
         }
-        self.lower_async(operation, &operands).map(Some)
+        self.lower_async(operation, operands).map(Some)
     }
 
     fn lowering_constructor_value(
@@ -254,6 +254,7 @@ where
         };
         let program = AsyncExpression::Program { environment: parameter, body };
         let program = self.expression(ExpressionKind::Async(program));
+        self.has_async_programs = true;
         Ok(self.sync_bindings(bindings, program))
     }
 
@@ -327,18 +328,28 @@ where
         &mut self,
         declarations: &[Declaration],
     ) -> ConversionResult<()> {
+        if !self.has_async_programs {
+            debug_assert!(!self.storage.expressions().any(|(_, expression)| matches!(
+                expression.kind,
+                ExpressionKind::Async(AsyncExpression::Program { .. })
+            )));
+            return Ok(());
+        }
         let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
             DeclarationKind::Value(expression) => Some(expression),
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
         });
-        let reachable = reachable_expressions(&self.storage, roots);
-        let programs = reachable.into_iter().filter(|expression| {
-            matches!(
-                self.storage[*expression].kind,
-                ExpressionKind::Async(AsyncExpression::Program { .. })
-            )
-        });
-        let programs = programs.sorted_unstable().collect_vec();
+        let mut programs = Vec::new();
+        ExpressionReachability::new(&self.storage).visit(
+            &self.storage,
+            roots,
+            |expression, kind| {
+                if matches!(kind, ExpressionKind::Async(AsyncExpression::Program { .. })) {
+                    programs.push(expression);
+                }
+            },
+        );
+        programs.sort_unstable();
         let mut effects = FxHashMap::default();
         for program in programs {
             let ExpressionKind::Async(AsyncExpression::Program { environment, body }) =
@@ -638,7 +649,7 @@ where
                 let function = self.expression(ExpressionKind::Local { parameter: function });
                 self.expression(ExpressionKind::Application {
                     function,
-                    arguments: Arc::from([value]),
+                    arguments: smallvec::smallvec![value],
                     synthetic: true,
                 })
             }
@@ -736,7 +747,7 @@ where
                 }
                 _ => ExpressionKind::UncurriedApplication {
                     function: effect,
-                    arguments: Arc::from([]),
+                    arguments: smallvec::SmallVec::new(),
                     synthetic: false,
                 },
             };

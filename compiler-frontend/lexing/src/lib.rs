@@ -15,9 +15,7 @@ pub struct Position {
 
 pub fn lex(source: &str) -> Lexed<'_> {
     let mut lexer = lexer::Lexer::new(source);
-    while !lexer.is_eof() {
-        lexer.take_token();
-    }
+    while lexer.take_token() {}
     lexer.finish()
 }
 
@@ -49,9 +47,9 @@ pub fn is_operator_name(source: &str) -> bool {
 }
 
 pub fn layout(lexed: &Lexed) -> Vec<SyntaxKind> {
-    let mut layout = layout::Layout::new(lexed);
-    while !layout.is_eof() {
-        layout.take_token();
+    let mut layout = layout::Layout::new(lexed.len());
+    for (kind, info, next) in lexed.layout_tokens() {
+        layout.insert(kind, info.annotation < info.qualifier, info.position, next);
     }
     layout.finish()
 }

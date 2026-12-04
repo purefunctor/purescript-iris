@@ -255,8 +255,8 @@ where
             Ok((t, k))
         }
 
-        lowering::TypeKind::OperatorChain { .. } => {
-            operator::infer_operator_chain(state, context, id)
+        lowering::TypeKind::OperatorChain { head, tail } => {
+            operator::infer_operator_chain(state, context, id, *head, tail)
         }
 
         lowering::TypeKind::String { kind, value } => {

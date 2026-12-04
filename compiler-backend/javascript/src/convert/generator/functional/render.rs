@@ -37,6 +37,8 @@ use self::tail_call::{TailCallContext, TailCallGroup, TailCallProfile};
 
 pub(crate) struct Generator<'m> {
     module: &'m FunctionalModule,
+    inline_expressions: Vec<bool>,
+    ordered_values: Vec<(&'m Declaration, bool)>,
     module_dependencies: FxHashMap<FileId, &'m ModuleDependency>,
     global_names: FxHashMap<GlobalId, SmolStr>,
     external_module_namespaces: FxHashMap<FileId, SmolStr>,
@@ -156,6 +158,12 @@ impl FunctionContext {
             locals: FxHashMap::default(),
             tail_calls: None,
         }
+    }
+
+    fn clear(&mut self) {
+        self.allocator.clear();
+        self.locals.clear();
+        self.tail_calls = None;
     }
 
     fn allocate(&mut self, preferred: impl AsRef<str>) -> SmolStr {

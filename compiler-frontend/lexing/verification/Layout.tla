@@ -11,6 +11,7 @@ Mutants == {
     "else_drops_token",
     "finish_skips_ends",
     "data_ignores_top_declaration",
+    "default_skips_equal_column",
     "insert_start_reads_any_delimiter",
     "top_declaration_indexes_stack"
 }
@@ -143,8 +144,6 @@ PopStackIf(machine, delimiters) ==
 
 SepP(step, entry) == step.column = Column(entry) /\ CurrentLine # Line(entry)
 
-IndentSepP(step, entry) == entry.delimiter \in Indented /\ SepP(step, entry)
-
 Holds(predicate, step, entry) ==
     LET indented == entry.delimiter \in Indented
         offsideEnd == indented /\ step.column <= Column(entry)
@@ -180,8 +179,13 @@ Commit(machine, collapse) ==
     [machine EXCEPT !.stack = SubSeq(@, 1, collapse.length),
                     !.output = @ \o [index \in 1..collapse.ends |-> "End"]]
 
+RECURSIVE CollapseAndCommit(_, _, _)
 CollapseAndCommit(machine, predicate, step) ==
-    Commit(machine, Collapse(machine, predicate, step))
+    IF Len(machine.stack) > 0 /\ Holds(predicate, step, Top(machine))
+    THEN LET popped == PopStack(machine)
+             emitted == IF Top(machine).delimiter \in Indented THEN InsertEnd(popped) ELSE popped
+         IN CollapseAndCommit(emitted, predicate, step)
+    ELSE machine
 
 ----------------------------------------------------------------------------
 
@@ -195,19 +199,23 @@ TopDeclarationPanics(machine) ==
     Mutant = "top_declaration_indexes_stack" /\ Len(machine.stack) < 2
 
 InsertSep(machine, step) ==
-    IF Len(machine.stack) = 0
+    IF ~TopIs(machine, PositionRead) \/ ~SepP(step, Top(machine))
     THEN machine
-    ELSE LET entry == Top(machine)
-         IN CASE entry.delimiter \in {"TopDecl", "TopDeclHead"} /\ SepP(step, entry) ->
-                    InsertSeparator(PopStack(machine))
-              [] IndentSepP(step, entry) ->
-                    IF entry.delimiter = "Of"
-                    THEN PushStack(InsertSeparator(machine), Position(step), "CaseBinders")
-                    ELSE InsertSeparator(machine)
-              [] OTHER -> machine
+    ELSE LET declaration == TopIs(machine, {"TopDecl", "TopDeclHead"})
+             separated == InsertSeparator(IF declaration THEN PopStack(machine) ELSE machine)
+         IN IF TopIs(machine, {"Of"})
+            THEN PushStack(separated, Position(step), "CaseBinders")
+            ELSE separated
+
+InsertOffside(machine, step) == InsertSep(CollapseAndCommit(machine, "offside_p", step), step)
 
 InsertDefault(machine, step) ==
-    InsertToken(InsertSep(CollapseAndCommit(machine, "offside_p", step), step))
+    LET regular == InsertOffside(machine, step)
+        offside == TopIs(machine, PositionRead) /\
+            (IF Mutant = "default_skips_equal_column" THEN step.column < Column(Top(machine))
+             ELSE step.column <= Column(Top(machine)))
+    IN IF offside THEN InsertToken(regular)
+       ELSE IF Assert(machine = regular, "DefaultSkipIsSound") THEN InsertToken(machine) ELSE machine
 
 NearestIndented(machine) ==
     LET indices == {index \in 1..Len(machine.stack) :

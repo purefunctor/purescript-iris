@@ -102,14 +102,13 @@ fn tick_expression_1(p: &mut Parser) {
 }
 
 fn expression_3(p: &mut Parser) {
-    let mut m = p.start();
-
-    if p.eat(SyntaxKind::MINUS) {
+    if p.at(SyntaxKind::MINUS) {
+        let mut m = p.start();
+        p.consume();
         expression_3(p);
         m.end(p, SyntaxKind::ExpressionNegate);
     } else {
         expression_4(p);
-        m.cancel(p);
     }
 }
 
@@ -131,7 +130,7 @@ fn expression_4(p: &mut Parser) {
 }
 
 fn at_argument(p: &Parser) -> bool {
-    p.at(SyntaxKind::AT) || p.at_in(ARGUMENT_START)
+    p.at_in(ARGUMENT_START.union(TokenSet::new(&[SyntaxKind::AT])))
 }
 
 fn expression_argument(p: &mut Parser) {
@@ -146,30 +145,21 @@ fn expression_argument(p: &mut Parser) {
 }
 
 fn expression_5(p: &mut Parser) {
-    let mut m = p.start();
-
-    if p.at(SyntaxKind::IF) {
-        expression_if_then_else(p, m);
-    } else if p.at(SyntaxKind::LET) {
-        expression_let(p, m);
-    } else if p.at(SyntaxKind::BACKSLASH) {
-        expression_lambda(p, m);
-    } else if p.at(SyntaxKind::CASE) {
-        expression_case(p, m);
-    } else if p.at(SyntaxKind::DO) {
-        expression_do(p, m);
-    } else if p.at(SyntaxKind::ADO) {
-        expression_ado(p, m);
-    } else if p.at_in(EXPRESSION_ATOM_START) {
-        expression_6(p);
-        m.cancel(p);
-    } else {
-        m.cancel(p);
+    match p.nth(0) {
+        SyntaxKind::IF => expression_if_then_else(p),
+        SyntaxKind::LET => expression_let(p),
+        SyntaxKind::BACKSLASH => expression_lambda(p),
+        SyntaxKind::CASE => expression_case(p),
+        SyntaxKind::DO => expression_do(p),
+        SyntaxKind::ADO => expression_ado(p),
+        kind if EXPRESSION_ATOM_START.contains(kind) => expression_6(p),
+        _ => (),
     }
 }
 
-fn expression_if_then_else(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::IF);
+fn expression_if_then_else(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     let mut n = p.start();
     expression(p);
     n.end(p, SyntaxKind::ExpressionIf);
@@ -184,8 +174,9 @@ fn expression_if_then_else(p: &mut Parser, mut m: NodeMarker) {
     m.end(p, SyntaxKind::ExpressionIfThenElse);
 }
 
-fn expression_let(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::LET);
+fn expression_let(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     binding::let_binding_statements(p);
     p.expect(SyntaxKind::IN);
     expression(p);
@@ -194,16 +185,18 @@ fn expression_let(p: &mut Parser, mut m: NodeMarker) {
 
 const LAMBDA_BINDERS_END: TokenSet = TokenSet::new(&[SyntaxKind::RIGHT_ARROW]);
 
-fn expression_lambda(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::BACKSLASH);
+fn expression_lambda(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     generic::function_binders(p, LAMBDA_BINDERS_END);
     p.expect(SyntaxKind::RIGHT_ARROW);
     expression(p);
     m.end(p, SyntaxKind::ExpressionLambda);
 }
 
-fn expression_case(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::CASE);
+fn expression_case(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     case_trunk(p);
     p.expect(SyntaxKind::OF);
     case_branches(p);
@@ -292,8 +285,9 @@ fn case_branch_binders(p: &mut Parser) {
 const DO_STATEMENT_START: TokenSet =
     TokenSet::new(&[SyntaxKind::LET]).union(EXPRESSION_START).union(binders::BINDER_START);
 
-fn expression_do(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::DO);
+fn expression_do(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     do_statements(p);
     m.end(p, SyntaxKind::ExpressionDo);
 }
@@ -326,37 +320,20 @@ fn do_statements(p: &mut Parser) {
 }
 
 fn do_statement(p: &mut Parser) {
-    if p.at(SyntaxKind::LET) {
-        do_statement_let(p);
-    } else if p.speculate(binders::binder_left_arrow) {
-        do_statement_bind(p);
+    let mut m = p.start();
+    if p.eat(SyntaxKind::LET) {
+        binding::let_binding_statements(p);
+        m.end(p, SyntaxKind::DoStatementLet);
     } else {
-        do_statement_discard(p);
+        let bind = p.optional(binders::binder_left_arrow);
+        expression(p);
+        m.end(p, if bind { SyntaxKind::DoStatementBind } else { SyntaxKind::DoStatementDiscard });
     }
 }
 
-fn do_statement_let(p: &mut Parser) {
+fn expression_ado(p: &mut Parser) {
     let mut m = p.start();
-    p.expect(SyntaxKind::LET);
-    binding::let_binding_statements(p);
-    m.end(p, SyntaxKind::DoStatementLet);
-}
-
-fn do_statement_bind(p: &mut Parser) {
-    let mut m = p.start();
-    binders::binder_left_arrow(p);
-    expression(p);
-    m.end(p, SyntaxKind::DoStatementBind);
-}
-
-fn do_statement_discard(p: &mut Parser) {
-    let mut m = p.start();
-    expression(p);
-    m.end(p, SyntaxKind::DoStatementDiscard);
-}
-
-fn expression_ado(p: &mut Parser, mut m: NodeMarker) {
-    p.expect(SyntaxKind::ADO);
+    p.consume();
     do_statements(p);
     p.expect(SyntaxKind::IN);
     expression(p);

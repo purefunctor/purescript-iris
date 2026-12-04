@@ -148,14 +148,14 @@ impl Generator<'_> {
         let effect = capture_effect(&mut renderer, effect)?;
         let break_label = match destination {
             Destination::Return => {
-                writer.return_arrow(Vec::new(), |writer| {
+                writer.return_arrow(&[], |writer| {
                     let mut renderer = self.renderer(tree, writer, context);
                     execute_effect(&mut renderer, effect, Destination::Return)
                 })?;
                 None
             }
             Destination::TailEffectThunkReturn => {
-                writer.return_arrow(Vec::new(), |writer| {
+                writer.return_arrow(&[], |writer| {
                     let mut renderer = self.renderer(tree, writer, context);
                     execute_effect(&mut renderer, effect, Destination::TailEffectReturn)
                 })?;
@@ -207,7 +207,7 @@ impl Generator<'_> {
     ) -> ModuleResult<()> {
         let mut renderer = self.renderer(tree, writer, context);
         let effect = capture_effect_value(&mut renderer, expression, "$effect")?;
-        writer.return_arrow(Vec::new(), |writer| {
+        writer.return_arrow(&[], |writer| {
             let value = tree.call(effect, Vec::new());
             self.render_destination(tree, writer, value, Destination::TailEffectReturn);
             Ok(())
@@ -221,7 +221,7 @@ pub(super) fn effect_expression(
 ) -> ModuleResult<ExpressionId> {
     let effect = capture_effect(renderer, effect)?;
     let FunctionRenderer { generator, tree, writer, context } = renderer;
-    let (closure, result) = writer.arrow(tree, None, Vec::new(), |tree, writer| {
+    let (closure, result) = writer.arrow(tree, None, &[], |tree, writer| {
         let mut renderer = generator.renderer(tree, writer, context);
         execute_effect(&mut renderer, effect, Destination::Return)
     });
@@ -386,7 +386,7 @@ pub(super) fn capture_effect_value(
         return Ok(value.value);
     }
     let name = context.allocate(preferred_name);
-    writer.constant(tree, &name, value.value, false);
+    writer.constant(&name, value.value, false);
     Ok(tree.identifier(name))
 }
 
@@ -426,7 +426,7 @@ fn execute_effect(
             {
                 let name = renderer.context.allocate(&parameter.name);
                 let value = renderer.tree.duplicate(value);
-                renderer.writer.mutable_value(renderer.tree, &name, value);
+                renderer.writer.mutable_value(&name, value);
                 renderer.context.bind_reference(&parameter, name);
             } else if let CapturedEffectAction::Effect(effect) = &action
                 && let CapturedEffect::Statement { .. } = effect.as_ref()
@@ -518,7 +518,7 @@ fn execute_statement(
     let (condition, action, origin) = match statement {
         CapturedStatement::ReferenceWrite { target, value } => {
             let assignment = renderer.tree.assignment(target, value);
-            renderer.writer.expression_statement(renderer.tree, assignment);
+            renderer.writer.expression_statement(assignment);
             return Ok(());
         }
         CapturedStatement::Loop(effect_loop) => return execute_loop(renderer, effect_loop),
@@ -587,15 +587,15 @@ fn execute_effect_action(
         CapturedEffectAction::Expression { value, origin } => {
             let _origin = renderer.tree.enter_origin(origin);
             let value = renderer.tree.call(value, Vec::new());
-            renderer.writer.constant(renderer.tree, &name, value, false);
+            renderer.writer.constant(&name, value, false);
         }
         CapturedEffectAction::Effect(effect) => match *effect {
             CapturedEffect::Pure { value } => {
-                renderer.writer.constant(renderer.tree, &name, value, false);
+                renderer.writer.constant(&name, value, false);
             }
             CapturedEffect::Operation(operation) => {
                 let value = operation.execute(renderer.tree);
-                renderer.writer.constant(renderer.tree, &name, value, false);
+                renderer.writer.constant(&name, value, false);
             }
             effect => {
                 renderer.writer.mutable(&name);

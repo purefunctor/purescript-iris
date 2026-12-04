@@ -151,16 +151,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
-name = "base64-simd"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "339abbe78e73178762e23bea9dfd08e697eb3f3301cd4be981c0f78ba5859195"
-dependencies = [
- "outref",
- "vsimd",
-]
-
-[[package]]
 name = "bit-set"
 version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -833,9 +823,10 @@ dependencies = [
  "criterion",
  "indexing",
  "insta",
+ "la-arena",
  "lexing",
+ "memchr",
  "parsing",
- "rustc-hash",
  "stabilizing",
  "syntax",
 ]
@@ -1078,12 +1069,15 @@ dependencies = [
  "checking",
  "files",
  "indexing",
+ "indexmap",
  "itertools 0.15.0",
  "la-arena",
+ "lexing",
  "lowering",
  "pretty",
  "resolving",
  "rustc-hash",
+ "smallvec",
  "smol_str",
  "stabilizing",
  "syntax",
@@ -1539,6 +1533,7 @@ dependencies = [
  "lexing",
  "parsing",
  "rustc-hash",
+ "smallvec",
  "smol_str",
  "stabilizing",
  "syntax",
@@ -1993,15 +1988,13 @@ dependencies = [
  "files",
  "functional",
  "itertools 0.15.0",
- "la-arena",
+ "json-escape-simd",
  "line-index",
- "oxc_allocator",
- "oxc_ast",
- "oxc_codegen",
- "oxc_sourcemap",
- "oxc_span",
+ "memchr",
+ "oxc_ecmascript",
  "oxc_syntax",
  "rustc-hash",
+ "smallvec",
  "smol_str",
  "stabilizing",
  "syntax",
@@ -2242,6 +2235,7 @@ name = "lexing"
 version = "0.1.0"
 dependencies = [
  "insta",
+ "memchr",
  "syntax",
  "test_each_file",
  "unicode_categories",
@@ -2730,40 +2724,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oxc_ast_visit"
-version = "0.151.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b8c97a8aaeffe6d1dd8236caf5143833381968941557200451ba57dd0cb0da3"
-dependencies = [
- "oxc_allocator",
- "oxc_ast",
- "oxc_span",
- "oxc_syntax",
-]
-
-[[package]]
-name = "oxc_codegen"
-version = "0.151.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "072f4ca9a6dc7f3db07975345c5eeddf75f5cbcd2baed4127a7bfe8c32aabf45"
-dependencies = [
- "bitflags 2.13.2",
- "cow-utils",
- "oxc_allocator",
- "oxc_ast",
- "oxc_data_structures",
- "oxc_ecmascript",
- "oxc_index",
- "oxc_semantic",
- "oxc_sourcemap",
- "oxc_span",
- "oxc_str",
- "oxc_syntax",
- "rustc-hash",
- "smallvec",
-]
-
-[[package]]
 name = "oxc_data_structures"
 version = "0.151.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2858,42 +2818,6 @@ dependencies = [
  "phf",
  "rustc-hash",
  "unicode-id-start",
-]
-
-[[package]]
-name = "oxc_semantic"
-version = "0.151.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d105de95afcf7c3fa84c5daa9a2c483f28e8469111e08bd7aaaf8552245abf78"
-dependencies = [
- "itertools 0.15.0",
- "memchr",
- "oxc_allocator",
- "oxc_ast",
- "oxc_ast_visit",
- "oxc_data_structures",
- "oxc_diagnostics",
- "oxc_ecmascript",
- "oxc_index",
- "oxc_span",
- "oxc_str",
- "oxc_syntax",
- "rustc-hash",
- "self_cell",
- "smallvec",
-]
-
-[[package]]
-name = "oxc_sourcemap"
-version = "8.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b415102a94b483bbd76d13e850fe87961197e5795c79a8523ebec5d82025f94f"
-dependencies = [
- "base64-simd",
- "json-escape-simd",
- "rustc-hash",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3441,6 +3365,7 @@ name = "resolving"
 version = "0.1.0"
 dependencies = [
  "building-types",
+ "either",
  "files",
  "indexing",
  "itertools 0.15.0",
@@ -3691,12 +3616,6 @@ dependencies = [
  "core-foundation-sys",
  "libc",
 ]
-
-[[package]]
-name = "self_cell"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813"
 
 [[package]]
 name = "semver"

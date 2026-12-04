@@ -11,6 +11,7 @@ pub use source::*;
 
 use std::collections::hash_map::Entry;
 use std::ops;
+use std::sync::Arc;
 
 use la_arena::Arena;
 use rustc_hash::FxHashMap;
@@ -23,7 +24,7 @@ pub struct IndexedModule {
     /// The module name declared in the header.
     pub name: Option<SmolStr>,
     pub kind: ExportKind,
-    pub names: IndexedNames,
+    pub names: Arc<IndexedNames>,
     pub exports: IndexedExports,
     pub items: IndexedItems,
     pub imports: IndexedImports,
@@ -91,18 +92,33 @@ impl IndexedModule {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct IndexedNames {
     pub terms: NameIndex<TermItemId>,
+    pub types: TypeNames,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct TypeNames {
     pub types: NameIndex<TypeItemId>,
+    pub classes: NameIndex<TypeItemId>,
+}
+
+impl TypeNames {
+    pub fn lookup(&self, name: &str) -> Option<TypeItemId> {
+        self.types.lookup(name).or_else(|| self.classes.lookup(name))
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, TypeItemId)> {
+        self.types.iter().chain(self.classes.iter())
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct NameIndex<ItemId> {
     first: FxHashMap<SmolStr, ItemId>,
-    entries: Vec<(SmolStr, ItemId)>,
 }
 
 impl<ItemId> Default for NameIndex<ItemId> {
     fn default() -> Self {
-        NameIndex { first: FxHashMap::default(), entries: Vec::default() }
+        NameIndex { first: FxHashMap::default() }
     }
 }
 
@@ -115,11 +131,15 @@ where
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&SmolStr, ItemId)> {
-        self.entries.iter().map(|(name, id)| (name, *id))
+        self.first.iter().map(|(name, id)| (name, *id))
+    }
+
+    fn reserve(&mut self, additional: usize) {
+        self.first.reserve(additional);
     }
 
     pub(crate) fn insert(&mut self, name: SmolStr, id: ItemId) -> Option<ItemId> {
-        let existing = match self.first.entry(SmolStr::clone(&name)) {
+        let existing = match self.first.entry(name) {
             Entry::Occupied(entry) => {
                 let id = entry.get();
                 Some(*id)
@@ -130,7 +150,6 @@ where
             }
         };
 
-        self.entries.push((name, id));
         existing.filter(|existing| *existing != id)
     }
 }
@@ -180,19 +199,23 @@ pub struct IndexedItems {
 }
 
 impl IndexedItems {
-    pub fn iter_terms(&self) -> impl Iterator<Item = (TermItemId, &IndexedTermItem)> {
+    pub fn iter_terms(&self) -> impl ExactSizeIterator<Item = (TermItemId, &IndexedTermItem)> {
         self.terms.iter()
     }
 
-    pub fn iter_types(&self) -> impl Iterator<Item = (TypeItemId, &IndexedTypeItem)> {
+    pub fn iter_types(&self) -> impl ExactSizeIterator<Item = (TypeItemId, &IndexedTypeItem)> {
         self.types.iter()
     }
 
-    pub fn iter_instances(&self) -> impl Iterator<Item = (InstanceItemId, &IndexedInstanceItem)> {
+    pub fn iter_instances(
+        &self,
+    ) -> impl ExactSizeIterator<Item = (InstanceItemId, &IndexedInstanceItem)> {
         self.instances.iter()
     }
 
-    pub fn iter_derives(&self) -> impl Iterator<Item = (DeriveItemId, &IndexedDeriveItem)> {
+    pub fn iter_derives(
+        &self,
+    ) -> impl ExactSizeIterator<Item = (DeriveItemId, &IndexedDeriveItem)> {
         self.derives.iter()
     }
 
@@ -279,12 +302,6 @@ pub struct IndexedImport {
 }
 
 pub type IndexedImports = FxHashMap<ImportId, IndexedImport>;
-
-impl IndexedImport {
-    pub(crate) fn new(name: Option<SmolStr>, alias: Option<SmolStr>) -> IndexedImport {
-        IndexedImport { name, alias, ..Default::default() }
-    }
-}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct IndexedPairs {
@@ -398,5 +415,5 @@ pub fn index_module(
             && pairs.declaration_to_type.is_sorted_by_key(|(_, item)| *item),
         "invariant violated: source associations are not in item order"
     );
-    IndexedModule { name, kind, names, exports, items, imports, pairs, errors }
+    IndexedModule { name, kind, names: Arc::new(names), exports, items, imports, pairs, errors }
 }

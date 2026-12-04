@@ -23,9 +23,8 @@ pub(super) fn term_declaration(
     term_id: TermItemId,
     exported: bool,
 ) -> ConversionResult<Option<Declaration>> {
-    let indexed_module = Arc::clone(&context.indexed);
-    let checked = Arc::clone(&context.checked);
-    let indexed = &indexed_module.items[term_id];
+    let checked = context.checked;
+    let indexed = &context.indexed.items[term_id];
     if matches!(indexed.kind, IndexedTermItemKind::Operator { .. }) {
         return Ok(None);
     }
@@ -69,14 +68,11 @@ pub(super) fn term_declaration(
 
 fn term_origin(kind: &IndexedTermItemKind) -> Option<Origin> {
     match kind {
-        IndexedTermItemKind::ClassMember { id, .. } => Some(Origin::ClassMember(*id)),
-        IndexedTermItemKind::Constructor { id, .. } => Some(Origin::Constructor(*id)),
-        IndexedTermItemKind::Foreign { id } => Some(Origin::Foreign(*id)),
+        IndexedTermItemKind::ClassMember { id, .. } => Some((*id).into()),
+        IndexedTermItemKind::Constructor { id, .. } => Some((*id).into()),
+        IndexedTermItemKind::Foreign { id } => Some((*id).into()),
         IndexedTermItemKind::Operator { .. } => None,
-        IndexedTermItemKind::Value { equations, .. } => {
-            let equation = equations.first()?;
-            Some(Origin::Equation(EquationSourceId::Value(*equation)))
-        }
+        IndexedTermItemKind::Value { equations, .. } => equations.first().copied().map(Into::into),
     }
 }
 
@@ -97,7 +93,7 @@ pub(super) fn instance_declaration(
 ) -> ConversionResult<Declaration> {
     let indexed = &context.indexed.items[item_id];
     let identity = InstanceIdentity::Declared(context.file_id, indexed.id);
-    let origin = Origin::Instance(indexed.id);
+    let origin = indexed.id.into();
     let declaration_id = context
         .checked
         .tree
@@ -112,7 +108,7 @@ pub(super) fn derive_declaration(
 ) -> ConversionResult<Declaration> {
     let indexed = &context.indexed.items[item_id];
     let identity = InstanceIdentity::Derived(context.file_id, indexed.id);
-    let origin = Origin::Derive(indexed.id);
+    let origin = indexed.id.into();
     let declaration_id = context
         .checked
         .tree
@@ -140,8 +136,7 @@ fn instance_dictionary(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     declaration_id: checking_tree::TermDeclarationId,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
-    let declaration = &checked.tree[declaration_id];
+    let declaration = &context.checked.tree[declaration_id];
     let checking_tree::TermDeclarationKind::Instance(instance) = &declaration.kind else {
         unreachable!("invariant violated: instance identity has non-instance declaration")
     };
@@ -218,9 +213,10 @@ fn equations(
 
 fn equation_origin(source: checking_tree::EquationSource) -> Origin {
     match source {
-        checking_tree::EquationSource::Item(source) => Origin::Equation(source),
-        checking_tree::EquationSource::Local(source) => Origin::LocalEquation(source),
-        checking_tree::EquationSource::Generated { derive, .. } => Origin::Derive(derive),
+        checking_tree::EquationSource::Item(EquationSourceId::Value(id)) => id.into(),
+        checking_tree::EquationSource::Item(EquationSourceId::Instance(id)) => id.into(),
+        checking_tree::EquationSource::Local(source) => source.into(),
+        checking_tree::EquationSource::Generated { derive, .. } => derive.into(),
     }
 }
 
@@ -286,7 +282,7 @@ fn equation_alternative(
             patterns.push(context.pattern(PatternKind::Wildcard));
         }
         let expression = guarded_expression(context, &equation.guarded_expression)?;
-        let remaining_arguments = scrutinees.iter().skip(supplied).copied();
+        let remaining_arguments = scrutinees.get(supplied..).unwrap_or_default();
         let expression = context.application(expression, remaining_arguments)?;
         Ok(CaseAlternative { patterns: patterns.into(), expression, origin })
     })
@@ -371,7 +367,7 @@ pub(super) fn function_patterns(
             pattern = context.pattern(PatternKind::Named { parameter, pattern });
         }
         if let Some(statement) = context.checked.tree.lookup_binder_statement(binder) {
-            context.storage.set_pattern_origin(pattern, Origin::DoStatement(statement));
+            context.storage.set_pattern_origin(pattern, statement.into());
         }
         converted.push(pattern);
     }
@@ -407,7 +403,7 @@ fn guarded_alternative(
             checking_tree::PatternGuard::Pattern { source, binder, expression } => {
                 let expression = convert_expression(context, *expression)?;
                 let pattern = convert_pattern(context, *binder)?;
-                context.storage.set_pattern_origin(pattern, Origin::PatternGuard(*source));
+                context.storage.set_pattern_origin(pattern, (*source).into());
                 Guard::Pattern { expression, pattern }
             }
         };
@@ -430,13 +426,13 @@ pub(super) fn let_bindings(
     bindings: &checking_tree::LetBindings,
     mut body: ExpressionId,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
+    let checked = context.checked;
     for chunk in bindings.chunks.iter().rev() {
         match chunk {
             checking_tree::LetBindingChunk::Pattern { source, binder, where_expression: value } => {
                 let value = where_expression(context, value)?;
                 let pattern = convert_pattern(context, *binder)?;
-                let origin = Some(Origin::LetPattern(*source));
+                let origin = Some((*source).into());
                 body = context.with_origin(origin, |context| {
                     context.expression(ExpressionKind::LetPattern { pattern, value, body })
                 });

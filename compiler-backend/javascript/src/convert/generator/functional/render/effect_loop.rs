@@ -65,7 +65,7 @@ fn capture_stable_value(
         return Ok(value);
     }
     let name = renderer.context.allocate(preferred_name);
-    renderer.writer.constant(renderer.tree, &name, value, false);
+    renderer.writer.constant(&name, value, false);
     Ok(renderer.tree.identifier(name))
 }
 
@@ -126,9 +126,9 @@ pub(super) fn execute_loop(
             let length = context.allocate("$length");
             let array_length = tree.duplicate(&array);
             let array_length = tree.member(array_length, "length");
-            writer.constant(tree, &length, array_length, false);
+            writer.constant(&length, array_length, false);
             let index = context.allocate("$index");
-            let start = tree.number("0");
+            let start = tree.number(0.0);
             let end = tree.identifier(&length);
             writer.for_loop(tree, &index, start, end, |tree, writer| {
                 let mut renderer = generator.renderer(tree, writer, context);
@@ -159,10 +159,10 @@ fn execute_loop_body(
         CapturedFunction::Abstraction { parameter, body } => {
             if let Some(parameter) = parameter {
                 let name = match tree.expression_identifier(&argument) {
-                    Some(name) => name.into(),
+                    Some(name) => name,
                     None => {
                         let name = context.allocate(&parameter.name);
-                        writer.constant(tree, &name, argument, false);
+                        writer.constant(&name, argument, false);
                         name
                     }
                 };

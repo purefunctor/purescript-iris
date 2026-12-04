@@ -10,7 +10,7 @@ use smol_str::SmolStr;
 
 use crate::error::UnsupportedState;
 use crate::optimize::{
-    inline_simple_bindings, reachable_expressions, try_for_each_expression_child,
+    ExpressionReachability, inline_simple_bindings, try_for_each_expression_child,
 };
 use crate::stylex::{
     StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXIntrinsic,
@@ -107,17 +107,10 @@ where
 {
     pub(super) fn stylex_intrinsic(
         &mut self,
-        expression: ExpressionId,
+        intrinsic: StyleXIntrinsic,
         arguments: &[ExpressionId],
         result_type: Option<checking::TypeId>,
     ) -> ConversionResult<Option<ExpressionId>> {
-        let ExpressionKind::Global { global } = &self.storage[expression].kind else {
-            return Ok(None);
-        };
-        let GlobalId::Term(file_id, term_id) = global.id else { return Ok(None) };
-        let Some(intrinsic) = self.stylex_intrinsic_identity(file_id, term_id) else {
-            return Ok(None);
-        };
         let expression = match (intrinsic, arguments) {
             (
                 StyleXIntrinsic::Root(StyleXRootIntrinsic::Call(
@@ -308,7 +301,7 @@ where
         })))
     }
 
-    fn stylex_intrinsic_identity(
+    pub(super) fn stylex_intrinsic_identity(
         &self,
         file_id: FileId,
         term_id: TermItemId,
@@ -336,15 +329,13 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             _ => None,
         });
-        for expression in reachable_expressions(&self.storage, roots) {
-            if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
-                &self.storage[expression].kind
-            {
+        ExpressionReachability::new(&self.storage).visit(&self.storage, roots, |_, kind| {
+            if let ExpressionKind::Let { recursive: false, bindings: locals, .. } = kind {
                 for binding in locals.iter() {
                     bindings.locals.insert(binding.parameter.id, binding.expression);
                 }
             }
-        }
+        });
         for declaration in declarations {
             let DeclarationKind::Value(expression) = declaration.kind else { continue };
             self.validate_stylex_expression(
@@ -799,7 +790,9 @@ where
         // commonJS resolution hashes the imported export name; it does not read its value.
         // Following an ordinary alias here would authorize a hash with no matching definition.
         // Lower only this declaration, without querying or validating its functional module.
-        let mut context = Context::new(self.queries, file_id, Arc::clone(&self.functional_core))?;
+        let checked = self.queries.checked(file_id)?;
+        let mut context =
+            Context::new(self.queries, file_id, &checked, Arc::clone(&self.functional_core))?;
         let Some(declaration) = term_declaration(&mut context, term_id, true)? else {
             return Ok(false);
         };
@@ -945,12 +938,7 @@ where
             return Ok(());
         }
         let module_name = self.source_module_name(file_id)?.to_string();
-        let indexed = self.indexed_module(file_id)?;
-        let item_name = match &indexed.items[term_id].name {
-            Some(name) => SmolStr::clone(name),
-            None => self.term_fallback(term_id),
-        };
-        let item_name = item_name.to_string();
+        let item_name = self.term_name(file_id, term_id)?.to_string();
         let state = UnsupportedState::VirtualModuleRuntimeReference { module_name, item_name };
         Err(self.unsupported(state))
     }

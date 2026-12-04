@@ -3,11 +3,10 @@ use std::sync::Arc;
 
 use itertools::Itertools;
 use num_bigint::BigInt;
-use petgraph::algo::tarjan_scc;
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, StrExt};
 use stabilizing::ExpectId;
-use syntax::ast::{AstNode, support};
+use syntax::ast::{AstNode, AstPtr, support};
 use syntax::{SyntaxKind, SyntaxToken, cst};
 
 use crate::literal::{StringLiteral, decode_normal_string, decode_raw_string};
@@ -16,11 +15,14 @@ use crate::*;
 use super::{CollectArc, Context, ItemGraph, LetBindingContext, State};
 
 fn string_text(source: &str, token: SyntaxToken) -> Option<SmolStr> {
-    string_literal_text(source, token)?.to_utf8().ok().map(SmolStr::from)
+    let text = token.text(source);
+    if !text.starts_with('"') {
+        return Some(SmolStr::from(text));
+    }
+    string_literal_text(text)?.to_utf8().ok().map(SmolStr::from)
 }
 
-fn string_literal_text(source: &str, token: SyntaxToken) -> Option<StringLiteral> {
-    let text = token.text(source);
+fn string_literal_text(text: &str) -> Option<StringLiteral> {
     if text.starts_with("\"\"\"") {
         if text.len() >= 6 && text.ends_with("\"\"\"") {
             decode_raw_string(text)
@@ -46,13 +48,13 @@ fn string_literal(
     raw_string: Option<SyntaxToken>,
 ) -> (StringKind, Option<StringLiteral>) {
     if let Some(value) = string {
-        let value = string_literal_text(source, value);
+        let value = string_literal_text(value.text(source));
         if value.is_none() {
             state.errors.push(LoweringError::InvalidStringEscape { source: literal_source });
         }
         (StringKind::String, value)
     } else if let Some(value) = raw_string {
-        (StringKind::RawString, string_literal_text(source, value))
+        (StringKind::RawString, string_literal_text(value.text(source)))
     } else {
         (StringKind::String, None)
     }
@@ -129,7 +131,7 @@ fn lower_binder_kind(
         }
         cst::Binder::BinderOperatorChain(cst) => {
             let head = cst.binder().map(|cst| lower_binder(state, context, &cst));
-            let tail = cst
+            let tail: smallvec::SmallVec<[_; 1]> = cst
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -137,7 +139,10 @@ fn lower_binder_kind(
                     let element = cst.binder().map(|cst| lower_binder(state, context, &cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                state.tree.operator_binders.push(id);
+            }
             BinderKind::OperatorChain { head, tail }
         }
         cst::Binder::BinderInteger(cst) => {
@@ -263,9 +268,9 @@ fn lower_expression_kind(
             let type_ = cst.signature().map(|cst| lower_type(state, context, &cst));
             ExpressionKind::Typed { expression, type_ }
         }
-        cst::Expression::ExpressionOperatorChain(cst) => {
-            let head = cst.expression().map(|cst| lower_expression(state, context, &cst));
-            let tail = cst
+        cst::Expression::ExpressionOperatorChain(chain) => {
+            let head = chain.expression().map(|cst| lower_expression(state, context, &cst));
+            let tail: smallvec::SmallVec<[_; 1]> = chain
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -274,7 +279,11 @@ fn lower_expression_kind(
                     let element = expression.map(|cst| lower_expression(state, context, &cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                let id = context.stabilized.lookup_ptr(&AstPtr::new(cst)).expect_id();
+                state.tree.operator_expressions.push(id);
+            }
             ExpressionKind::OperatorChain { head, tail }
         }
         cst::Expression::ExpressionInfixChain(cst) => {
@@ -351,7 +360,7 @@ fn lower_expression_kind(
                         state.push_binder_scope();
                         lower_binder(state, context, &cst)
                     })
-                    .collect_arc()
+                    .collect()
             };
             let expression = cst.expression().map(|cst| lower_expression(state, context, &cst));
             ExpressionKind::Lambda { binders, expression }
@@ -543,7 +552,15 @@ fn lower_expression_kind(
             }
             ExpressionKind::OperatorName { resolution }
         }
-        cst::Expression::ExpressionSection(_) => ExpressionKind::Section,
+        cst::Expression::ExpressionSection(section) => {
+            if let Some(parent) =
+                section.syntax().parent_ancestors().find_map(cst::Expression::cast)
+            {
+                let id = context.stabilized.lookup_ptr(&AstPtr::new(&parent)).expect_id();
+                state.tree.section_parents.push(id);
+            }
+            ExpressionKind::Section
+        }
         cst::Expression::ExpressionHole(_) => ExpressionKind::Hole,
         cst::Expression::ExpressionString(cst) => {
             let string = support::token(cst.syntax(), SyntaxKind::STRING);
@@ -759,12 +776,6 @@ fn lower_pattern_chunk(
     LetBindingChunk::Pattern { source, binder, where_expression }
 }
 
-struct PendingLetBinding {
-    name: Option<SmolStr>,
-    signature: Option<LetBindingSignatureId>,
-    equations: Arc<[LetBindingEquationId]>,
-}
-
 fn lower_equation_chunk(
     state: &mut State,
     context: &Context,
@@ -774,55 +785,35 @@ fn lower_equation_chunk(
         cst::LetBinding::LetBindingPattern(_) => {
             unreachable!("invariant violated: expected LetBindingSignature / LetBindingEquation");
         }
-        cst::LetBinding::LetBindingSignature(cst) => cst.name_token().map(|cst| {
-            let text = cst.text(context.source);
-            SmolStr::from(text)
-        }),
-        cst::LetBinding::LetBindingEquation(cst) => cst.name_token().map(|cst| {
-            let text = cst.text(context.source);
-            SmolStr::from(text)
-        }),
-    });
-
-    let mut pending = Vec::new();
-
-    for (name, mut children) in children.into_iter() {
-        let mut signature = None;
-        let mut equations = Vec::new();
-
-        if let Some(cst) = children.next() {
-            match cst {
-                cst::LetBinding::LetBindingPattern(_) => {
-                    unreachable!(
-                        "invariant violated: expected LetBindingSignature / LetBindingEquation"
-                    );
-                }
-                cst::LetBinding::LetBindingSignature(cst) => {
-                    let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(ast_id);
-                }
-                cst::LetBinding::LetBindingEquation(cst) => {
-                    let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                    equations.push(ast_id);
-                }
-            }
+        cst::LetBinding::LetBindingSignature(cst) => {
+            cst.name_token().map(|cst| cst.text(context.source))
         }
-
-        children.for_each(|cst| {
-            if let cst::LetBinding::LetBindingEquation(cst) = cst {
-                let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(ast_id);
-            }
-        });
-
-        let equations = equations.into();
-        pending.push(PendingLetBinding { name, signature, equations });
-    }
+        cst::LetBinding::LetBindingEquation(cst) => {
+            cst.name_token().map(|cst| cst.text(context.source))
+        }
+    });
 
     let mut let_bound = FxHashMap::default();
     let mut groups = Vec::new();
 
-    for PendingLetBinding { name, signature, equations } in pending {
+    for (name, children) in children.into_iter() {
+        let mut signature = None;
+        let equations = children.enumerate().filter_map(|(index, cst)| match cst {
+            cst::LetBinding::LetBindingSignature(cst) => {
+                if index == 0 {
+                    signature = Some(context.stabilized.lookup_cst(&cst).expect_id());
+                }
+                None
+            }
+            cst::LetBinding::LetBindingEquation(cst) => {
+                Some(context.stabilized.lookup_cst(&cst).expect_id())
+            }
+            cst::LetBinding::LetBindingPattern(_) => {
+                unreachable!("invariant violated: expected named let binding")
+            }
+        });
+        let equations = equations.collect_arc();
+        let name = name.map(SmolStr::from);
         let group = LetBindingNameGroup { name: name.clone(), signature, equations };
 
         let id = state.alloc_let_binding(group);
@@ -857,13 +848,13 @@ fn lower_equation_chunk(
 
         state.with_scope(|state| {
             let signature = signature.and_then(|id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                let cst = context.node(id)?;
                 let cst = cst.type_()?;
                 Some(lower_forall(state, context, &cst))
             });
 
             let equations = equations.iter().filter_map(|&id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                let cst = context.node(id)?;
                 Some(lower_equation_like(
                     state,
                     context,
@@ -893,19 +884,14 @@ fn lower_equation_chunk(
         .pop()
         .expect("invariant violated: expected let binding dependency context");
     let mut graph = dependency_context.dependencies;
-    for &id in &groups {
-        graph.add_node(id);
-    }
-
-    let sccs = tarjan_scc(&graph);
-    let scc = sccs
-        .into_iter()
-        .map(|scc| match scc[..] {
-            [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-            [single] => Scc::Recursive(single),
-            _ => Scc::Mutual(scc),
-        })
-        .collect();
+    let scc = if graph.edge_count() == 0 {
+        groups.iter().copied().map(Scc::Base).collect()
+    } else {
+        for &id in &groups {
+            graph.add_node(id);
+        }
+        graph_components(&graph)
+    };
 
     LetBindingChunk::Names { bindings: groups.into(), scc }
 }
@@ -919,9 +905,18 @@ pub(crate) fn lower_equation_like<T: AstNode>(
     guarded: impl Fn(&T) -> Option<cst::GuardedExpression>,
 ) -> Equation {
     state.with_scope(|state| {
-        state.push_binder_scope();
+        let patterns = binders(&equation);
+        if patterns.is_none() && state.graph_scope.is_none() {
+            if state.empty_binder_root.is_none() {
+                state.push_binder_scope();
+                state.empty_binder_root = state.graph_scope;
+            }
+            state.graph_scope = state.empty_binder_root;
+        } else {
+            state.push_binder_scope();
+        }
         let binders = recover! {
-            binders(&equation)?
+            patterns?
                 .children()
                 .map(|cst| lower_binder(state, context, &cst))
                 .collect_arc()
@@ -1044,7 +1039,7 @@ fn lower_type_kind(
             let mut children = cst.children();
             let function = children.next().map(|cst| lower_type(state, context, &cst));
             let in_constraint = mem::replace(&mut state.in_constraint, false);
-            let arguments = children.map(|cst| lower_type(state, context, &cst)).collect_arc();
+            let arguments = children.map(|cst| lower_type(state, context, &cst)).collect();
             state.in_constraint = in_constraint;
             TypeKind::ApplicationChain { function, arguments }
         }
@@ -1144,7 +1139,7 @@ fn lower_type_kind(
         }
         cst::Type::TypeOperatorChain(cst) => {
             let head = cst.type_().map(|cst| lower_type(state, context, &cst));
-            let tail = cst
+            let tail: smallvec::SmallVec<[_; 1]> = cst
                 .children()
                 .map(|cst| {
                     let operator = cst.operator();
@@ -1152,7 +1147,10 @@ fn lower_type_kind(
                     let element = cst.type_().as_ref().map(|cst| lower_type(state, context, cst));
                     OperatorPair { id, element }
                 })
-                .collect_arc();
+                .collect();
+            if tail.len() != 1 {
+                state.tree.operator_types.push(id);
+            }
             TypeKind::OperatorChain { head, tail }
         }
         cst::Type::TypeString(cst) => {
@@ -1264,14 +1262,13 @@ pub(crate) fn lower_qualified_name<'source>(
     cst: &cst::QualifiedName,
     token: impl Fn(&cst::QualifiedName) -> Option<SyntaxToken>,
 ) -> Option<(Option<&'source str>, &'source str)> {
-    let qualifier = cst.qualifier().and_then(|cst| {
-        let token = cst.text()?;
-        Some(token.text(source).trim_end_matches('.'))
-    });
-
     let token = token(cst)?;
     let name = token.text(source).trim_start_matches('(').trim_end_matches(')');
-
+    let qualifier = if cst.syntax().text_range().start() == token.text_range().start() {
+        None
+    } else {
+        cst.qualifier().and_then(|cst| Some(cst.text()?.text(source).trim_end_matches('.')))
+    };
     Some((qualifier, name))
 }
 

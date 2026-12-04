@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::iter;
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -50,8 +49,14 @@ impl NameAllocator {
         !self.reserved.contains(candidate) && self.names.insert(candidate.clone())
     }
 
-    pub(super) fn allocated_names(&self) -> impl Iterator<Item = &SmolStr> {
-        iter::chain(self.reserved.iter(), self.names.iter())
+    pub(super) fn clear(&mut self) {
+        self.names.clear();
+        self.next_suffixes.clear();
+    }
+
+    pub(super) fn into_reserved(mut self) -> Rc<FxHashSet<SmolStr>> {
+        self.names.extend(self.reserved.iter().cloned());
+        Rc::new(self.names)
     }
 }
 
@@ -64,7 +69,7 @@ fn normalize_identifier(preferred: &str) -> Cow<'_, str> {
         return Cow::Borrowed(preferred);
     }
 
-    let mut normalized = String::new();
+    let mut normalized = String::with_capacity(preferred.len() + "value_".len());
     for (position, character) in preferred.chars().enumerate() {
         let valid_initial = character.is_ascii_alphabetic() || character == '_' || character == '$';
         let valid_subsequent = valid_initial || character.is_ascii_digit();
@@ -83,11 +88,19 @@ fn normalize_identifier(preferred: &str) -> Cow<'_, str> {
     Cow::Owned(normalized)
 }
 
-fn identifier_has_valid_syntax(identifier: &str) -> bool {
-    let mut bytes = identifier.bytes();
-    let Some(first) = bytes.next() else { return false };
-    (first.is_ascii_alphabetic() || first == b'_' || first == b'$')
-        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$')
+pub(crate) fn identifier_has_valid_syntax(identifier: &str) -> bool {
+    const VALID: [bool; 256] = {
+        let mut valid = [false; 256];
+        let mut i = 0;
+        while i < valid.len() {
+            let byte = i as u8;
+            valid[i] = byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$';
+            i += 1;
+        }
+        valid
+    };
+    let Some(first) = identifier.as_bytes().first() else { return false };
+    !first.is_ascii_digit() && identifier.bytes().all(|byte| VALID[byte as usize])
 }
 
 fn identifier_is_reserved(identifier: &str) -> bool {

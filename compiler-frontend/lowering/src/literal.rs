@@ -35,8 +35,11 @@ impl fmt::Debug for StringLiteral {
 
 impl From<&str> for StringLiteral {
     fn from(value: &str) -> StringLiteral {
-        let value = value.encode_utf16().collect::<Vec<_>>();
-        StringLiteral::from_utf16(value)
+        if value.is_ascii() {
+            StringLiteral(value.bytes().map(u16::from).collect())
+        } else {
+            StringLiteral(value.encode_utf16().collect())
+        }
     }
 }
 
@@ -58,6 +61,9 @@ fn is_string_gap_character(character: char) -> bool {
 
 pub fn decode_normal_string(original: &str) -> Option<StringLiteral> {
     let text = original.strip_prefix('"')?.strip_suffix('"')?;
+    if !text.contains(['\\', '\r', '\n']) {
+        return Some(StringLiteral::from(text));
+    }
     let mut characters = text.chars().peekable();
     let mut decoded = Vec::with_capacity(text.len());
 

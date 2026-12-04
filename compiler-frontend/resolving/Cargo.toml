@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
+either = "1.18.0"
 files = { version = "0.1.0", path = "../../compiler-core/files" }
 indexing = { version = "0.1.0", path = "../indexing" }
 rustc-hash = "2.1.3"
