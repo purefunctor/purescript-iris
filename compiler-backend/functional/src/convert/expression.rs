@@ -21,7 +21,7 @@ pub(super) fn convert_expression(
     context.with_origin(origin, |context| convert_expression_kind(context, expression_id))
 }
 
-fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
+pub(super) fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
     match source {
         checking_tree::ExpressionSource::Expression(id) => Origin::Expression(id),
         checking_tree::ExpressionSource::DoStatement(id) => Origin::DoStatement(id),
@@ -99,6 +99,9 @@ fn convert_expression_kind(
         }
         checking_tree::ExpressionKind::Variable { resolution }
         | checking_tree::ExpressionKind::RecordPun { resolution, .. } => {
+            if let Some(reference) = context.service_application(expression_id)? {
+                return Ok(reference);
+            }
             return variable(context, *resolution);
         }
         checking_tree::ExpressionKind::Section { binder } => {
@@ -314,7 +317,7 @@ fn record_pattern_field(
     Ok(RecordPatternField { field: context.label_field(label), pattern })
 }
 
-fn variable(
+pub(super) fn variable(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     resolution: checking_tree::VariableResolution,
 ) -> ConversionResult<ExpressionId> {

@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Logger :: Prim.Type
+newtype Logger
+  | Logger :: Prim.Int -> Main.Logger
+
+f :: Data.Show.Show Prim.Int => (forall @r. Iris.Effect.Has Main.Logger r => Prim.Int -> Prim.Int)
+f = \{showDict} -> \{hasDict} -> \x -> x
+
+discard :: Prim.Int
+discard =
+  let
+    _ = f {showInt}
+  in
+    17
+
+unused :: Prim.Int
+unused =
+  let
+    h :: Data.Show.Show Prim.Int =>
+(forall (@r :: Prim.Row Prim.Type). Iris.Effect.Has Main.Logger r => Prim.Int -> Prim.Int)
+    h = f
+  in
+    19
+
+used :: Prim.Int
+used =
+  let
+    h :: Iris.Effect.Has Main.Logger ( logger :: Main.Logger ) => Prim.Int -> Prim.Int
+    h = f {showInt}
+  in
+    h {service("logger")} 23
+
+reverse :: Iris.Effect.Has Main.Logger ( logger :: Main.Logger ) => (forall a. Data.Show.Show a => a -> a)
+reverse = \{hasDict} -> \{showDict} -> \x -> x
+
+nested :: Prim.Int
+nested =
+  let
+    result :: Prim.Int
+    result =
+      let
+        _ = reverse {service("logger")}
+      in
+        29
+  in
+    result

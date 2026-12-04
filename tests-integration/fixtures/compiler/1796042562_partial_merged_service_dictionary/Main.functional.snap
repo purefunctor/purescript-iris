@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export readBoth = \services%0 ->
+  \$a%4@(_) ->
+    let
+      env%1 = { logger: 31, clock: 7 }
+    in case services%0."Main.Logger" env%1, services%0."Main.Clock" env%1 of
+      logger%2, clock%3 ->
+        integer.subtract logger%2 clock%3
+
+@export partial = readBoth
+  {
+    "Main.Logger": \environment%8 -> environment%8.logger,
+    "Main.Clock": \environment%5 -> environment%5.clock
+  }
+  true
+
+@export full = readBoth
+  {
+    "Main.Logger": \environment%9 -> environment%9.logger,
+    "Main.Clock": \environment%10 -> environment%10.clock
+  }
+  0

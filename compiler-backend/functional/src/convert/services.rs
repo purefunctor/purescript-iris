@@ -11,7 +11,7 @@ use crate::error::UnsupportedState;
 use crate::tree::{ExpressionId, ExpressionKind, Parameter, RecordField};
 
 use super::evidence::evidence_variable;
-use super::expression::convert_expression;
+use super::expression::{expression_origin, variable};
 use super::{Context, ConversionResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +21,12 @@ pub(super) enum ServiceSlot {
 }
 
 pub(super) type ServicePlan = Arc<[ServiceSlot]>;
+
+#[derive(Clone, Copy)]
+enum DictionaryArgument {
+    Supplied { evidence: EvidenceVarId, constraint: checking::TypeId },
+    Deferred { local: ExpressionId },
+}
 
 impl<'c, Q> Context<'c, Q>
 where
@@ -188,7 +194,7 @@ where
         expression: checking_tree::ExpressionId,
     ) -> ConversionResult<Option<ExpressionId>> {
         let checked = Arc::clone(&self.checked);
-        let mut evidences = Vec::new();
+        let mut arguments = Vec::new();
         let mut base = expression;
         while let checking_tree::ExpressionKind::EvidenceApplication {
             function,
@@ -196,10 +202,10 @@ where
             constraint,
         } = checked.tree[base].kind
         {
-            evidences.push((evidence, constraint));
+            arguments.push(DictionaryArgument::Supplied { evidence, constraint });
             base = function;
         }
-        evidences.reverse();
+        arguments.reverse();
         let resolution = match checked.tree[base].kind {
             checking_tree::ExpressionKind::Variable { resolution }
             | checking_tree::ExpressionKind::RecordPun { resolution, .. } => resolution,
@@ -213,26 +219,43 @@ where
             return Ok(None);
         };
         let Some(plan) = self.global_service_plan(file_id, term_id)? else { return Ok(None) };
-        if plan.len() != evidences.len() {
+        let Some(remaining) = plan.get(arguments.len()..) else {
             return Err(self.unsupported(UnsupportedState::ServiceEvidenceMismatch));
+        };
+        let mut parameters = Vec::new();
+        if let Some(last_service) =
+            remaining.iter().rposition(|slot| matches!(slot, ServiceSlot::Member { .. }))
+        {
+            for _ in &remaining[..=last_service] {
+                let parameter = self.fresh_parameter("dictionary".into())?;
+                let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
+                arguments.push(DictionaryArgument::Deferred { local });
+                parameters.push(parameter);
+            }
         }
 
-        let mut function = convert_expression(self, base)?;
+        let origin = checked.tree[base].source.map(expression_origin);
+        let mut function = self.with_origin(origin, |context| variable(context, resolution))?;
         let mut emitted = Vec::new();
-        for (position, (slot, &(evidence, constraint))) in plan.iter().zip(&evidences).enumerate() {
+        for (position, (slot, &argument)) in plan.iter().zip(&arguments).enumerate() {
             let dictionary = match slot {
-                ServiceSlot::Separate => evidence_variable(self, evidence, Some(constraint))?,
+                ServiceSlot::Separate => match argument {
+                    DictionaryArgument::Supplied { evidence, constraint } => {
+                        evidence_variable(self, evidence, Some(constraint))?
+                    }
+                    DictionaryArgument::Deferred { local } => local,
+                },
                 ServiceSlot::Member { group, .. } => {
                     if emitted.contains(group) {
                         continue;
                     }
                     emitted.push(*group);
-                    let members = plan.iter().zip(&evidences).skip(position);
-                    let members = members.filter_map(|(slot, &(evidence, _))| match slot {
+                    let members = plan.iter().zip(&arguments).skip(position);
+                    let members = members.filter_map(|(slot, &argument)| match slot {
                         ServiceSlot::Member { group: member_group, key }
                             if member_group == group =>
                         {
-                            Some((evidence, SmolStr::clone(key)))
+                            Some((argument, SmolStr::clone(key)))
                         }
                         _ => None,
                     });
@@ -242,14 +265,15 @@ where
             };
             function = self.synthetic_application(function, [dictionary])?;
         }
-        Ok(Some(function))
+        Ok(Some(self.evidence_abstraction(parameters, function)))
     }
 
     fn service_dictionary(
         &mut self,
-        members: &[(EvidenceVarId, SmolStr)],
+        members: &[(DictionaryArgument, SmolStr)],
     ) -> ConversionResult<ExpressionId> {
-        let forwarded = members.iter().map(|(evidence, key)| {
+        let forwarded = members.iter().map(|(argument, key)| {
+            let DictionaryArgument::Supplied { evidence, .. } = argument else { return None };
             let binder = self.given_binder(*evidence)?;
             let (parameter, given_key) = self.service_binder(binder)?;
             (given_key == key).then(|| parameter.clone())
@@ -262,8 +286,13 @@ where
             return Ok(self.expression(ExpressionKind::Local { parameter: first.clone() }));
         }
         let mut fields = Vec::with_capacity(members.len());
-        for (evidence, key) in members {
-            let dictionary = evidence_variable(self, *evidence, None)?;
+        for (argument, key) in members {
+            let dictionary = match *argument {
+                DictionaryArgument::Supplied { evidence, .. } => {
+                    evidence_variable(self, evidence, None)?
+                }
+                DictionaryArgument::Deferred { local } => local,
+            };
             let expression = self.service_getter(dictionary)?;
             fields.push(RecordField { field: self.label_field(SmolStr::clone(key)), expression });
         }
