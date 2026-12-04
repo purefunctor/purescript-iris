@@ -3,6 +3,7 @@ mod pretty;
 
 use std::iter;
 
+use bitvec::vec::BitVec;
 use building_types::QueryResult;
 use files::FileId;
 use indexing::TermItemId;
@@ -1361,7 +1362,13 @@ where
 
 struct BranchRows {
     rows: PatternMatrix,
-    is_unconditional: Vec<bool>,
+    unconditional: BitVec,
+}
+
+impl BranchRows {
+    fn iter(&self) -> impl Iterator<Item = (&[PatternId], bool)> {
+        self.rows.iter().zip(self.unconditional.iter().by_vals())
+    }
 }
 
 fn collect_branch_rows<Q, T, F>(
@@ -1376,11 +1383,11 @@ where
     F: Fn(&T) -> (&[lowering::BinderId], &Option<lowering::GuardedExpression>),
 {
     let mut pattern_rows = PatternMatrix::new(pattern_types.len());
-    let mut is_unconditional = Vec::new();
+    let mut unconditional = BitVec::new();
     for item in items {
         let (binders, guarded) = to_binders(item);
 
-        let unconditional = match guarded {
+        let row_unconditional = match guarded {
             Some(lowering::GuardedExpression::Unconditional { .. }) | None => true,
             Some(lowering::GuardedExpression::Conditionals { pattern_guarded }) => {
                 has_trivially_true_alternative(state, context, pattern_guarded)?
@@ -1398,10 +1405,10 @@ where
 
         if !pattern_row.is_empty() {
             pattern_rows.push(&pattern_row);
-            is_unconditional.push(unconditional);
+            unconditional.push(row_unconditional);
         }
     }
-    Ok(BranchRows { rows: pattern_rows, is_unconditional })
+    Ok(BranchRows { rows: pattern_rows, unconditional })
 }
 
 fn check_exhaustiveness_core<Q>(
@@ -1416,7 +1423,7 @@ where
     let mut redundant = Vec::new();
     let mut matrix = PatternMatrix::new(branch_rows.rows.columns);
     let mut covered = false;
-    for (vector, &unconditional) in branch_rows.rows.iter().zip(&branch_rows.is_unconditional) {
+    for (vector, unconditional) in branch_rows.iter() {
         let useful = !covered && algorithm_u(state, context, &matrix, vector)?;
         if !useful {
             redundant.push(pretty::pretty_witness(context, state, vector)?);
