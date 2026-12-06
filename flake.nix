@@ -90,6 +90,8 @@
         }
       );
 
+      formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
+
       devShells = forEachSystem (
         pkgs:
         let
