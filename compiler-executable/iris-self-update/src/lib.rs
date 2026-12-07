@@ -23,6 +23,8 @@ use crate::install::{InstallError, Staged};
 
 pub use crate::release::{Channel, Release, ReleaseError};
 
+const PACKAGE_MANAGER: Option<&str> = option_env!("IRIS_PACKAGE_MANAGER");
+
 pub struct SelfUpdateConfig {
     /// The running Iris's version, whose channel is followed unless `channel` says otherwise.
     pub current: String,
@@ -51,6 +53,8 @@ pub struct Installed {
 
 #[derive(Debug, Error)]
 pub enum SelfUpdateError {
+    #[error("this Iris was packaged by {package_manager}; update it with {package_manager}")]
+    PackageManager { package_manager: &'static str },
     #[error("no Iris release is built for this platform; update Iris with the tool that built it")]
     UnsupportedPlatform,
     #[error(transparent)]
@@ -88,6 +92,7 @@ pub enum SelfUpdateError {
 
 /// Reports whether `config` selects a release other than the running one.
 pub fn check(config: SelfUpdateConfig) -> Result<Availability, SelfUpdateError> {
+    check_package_manager()?;
     // A release this platform cannot install is not available to it.
     release::release_target().ok_or(SelfUpdateError::UnsupportedPlatform)?;
     let current = Release::parse(&config.current)?;
@@ -101,6 +106,7 @@ pub fn check(config: SelfUpdateConfig) -> Result<Availability, SelfUpdateError> 
 }
 
 pub fn update(config: SelfUpdateConfig) -> Result<Update, SelfUpdateError> {
+    check_package_manager()?;
     let target = release::release_target().ok_or(SelfUpdateError::UnsupportedPlatform)?;
     let current = Release::parse(&config.current)?;
     let github = GitHub::new(&user_agent(&current));
@@ -145,6 +151,13 @@ fn resolve(
         Channel::Canary => github.latest_canary()?,
     };
     Ok(release)
+}
+
+fn check_package_manager() -> Result<(), SelfUpdateError> {
+    match PACKAGE_MANAGER {
+        Some(package_manager) => Err(SelfUpdateError::PackageManager { package_manager }),
+        None => Ok(()),
+    }
 }
 
 fn user_agent(current: &Release) -> String {
