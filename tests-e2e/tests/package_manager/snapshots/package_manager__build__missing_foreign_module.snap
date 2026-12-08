@@ -1,0 +1,17 @@
+---
+source: tests-e2e/tests/package_manager/build.rs
+expression: workspace.report(&output)
+---
+status: 1
+--- stdout
+--- stderr
+Error! · [MissingFFIModule] · src/Main.purs:3:1
+  •
+  │
+  • No JavaScript FFI module found for foreign import 'value'
+  │
+  │   foreign import value :: Int
+  │   ╰──────────────────────────
+  •
+
+compilation failed

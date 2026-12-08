@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use iris_build::{
-    BuildSession, BuildSessionConfig, InputChange, PreparedProject, RebuildOutcome,
+    BuildSession, BuildSessionConfig, InputChange, InputChanges, PreparedProject, RebuildOutcome,
     initialize_project,
 };
 use iris_progress::WatchOutcome;
@@ -28,7 +28,8 @@ use tokio::time::{Instant, sleep_until};
 use crate::filesystem::{Batch, SourceWatcher, is_access};
 use crate::{WatchConfig, WatchFailure, report};
 
-const DEBOUNCE_DURATION: Duration = Duration::from_millis(100);
+const ISOLATED_SAVE_QUIET_INTERVAL: Duration = Duration::from_millis(4);
+const BURST_QUIET_INTERVAL: Duration = Duration::from_millis(100);
 
 pub(crate) struct BuildActor {
     config: WatchConfig,
@@ -36,6 +37,7 @@ pub(crate) struct BuildActor {
     /// `None` only while a blocking task owns the session.
     session: Option<BuildSession>,
     build: BuildState,
+    initial: bool,
     /// Filesystem events that have not been applied yet.
     batch: Option<Batch>,
     /// Reading files failed, so the next batch walks every source glob again.
@@ -76,16 +78,19 @@ impl BuildActor {
             let changes = session.rescan()?;
             Ok::<_, WatchFailure>((session, initial_inputs, changes))
         });
-        let (session, initial_inputs, changes) = join(initialized.await)?;
-        report::warnings(&changes);
-        let changed_inputs =
-            if changes.inputs.is_empty() { initial_inputs } else { changes.inputs };
+        let (session, initial_inputs, mut changes) = join(initialized.await)?;
+        let changed_inputs = if changes.inputs.is_empty() {
+            initial_inputs
+        } else {
+            std::mem::take(&mut changes.inputs)
+        };
 
         let mut actor = BuildActor {
             config,
             root,
             session: Some(session),
             build: BuildState::NoInputs,
+            initial: true,
             batch: None,
             needs_rescan: false,
             needs_rebuild: false,
@@ -93,7 +98,7 @@ impl BuildActor {
             filesystem,
             sources,
         };
-        actor.rebuild(true, started).await;
+        actor.rebuild(started, &changes).await?;
         Ok(actor)
     }
 
@@ -105,61 +110,74 @@ impl BuildActor {
         loop {
             let deadline = self.batch.as_ref().map(|batch| batch.deadline);
             tokio::select! {
-                Some(event) = self.filesystem.recv() => self.add_event(event)?,
+                Some(event) = self.filesystem.recv() => { self.add_event(event)?; },
                 () = sleep_until(deadline.unwrap_or_else(Instant::now)), if deadline.is_some() => {
-                    self.synchronize(false).await?;
+                    if !self.drain_events()? { self.synchronize(false).await?; }
                 }
                 request = requests.recv() => {
                     let Some(request) = request else { return Ok(()) };
+                    self.drain_events()?;
                     if request.query == Query::Wait {
-                        self.synchronize(true).await?;
+                        while !self.synchronize(true).await? {}
                         let answer = WaitAnswer { build: BuildState::clone(&self.build) };
                         let value = iris_watch_query::to_value(&answer);
                         let response = Response::Result { value };
                         let _ = request.reply.send(response);
                     } else {
                         let everything = matches!(request.query, Query::Refactor { .. });
-                        self.synchronize(everything).await?;
-                        self.dispatch(request);
+                        if self.synchronize(everything).await? {
+                            self.dispatch(request);
+                        } else {
+                            let _ = request.reply.send(Response::Cancelled);
+                        }
                     }
                 }
             }
         }
     }
 
-    fn add_event(&mut self, event: notify::Result<Event>) -> Result<(), WatchFailure> {
+    fn add_event(&mut self, event: notify::Result<Event>) -> Result<bool, WatchFailure> {
         let event = event?;
         if is_access(&event) {
-            return Ok(());
+            return Ok(false);
         }
         let Some(event) = self.sources.source_event(event) else {
-            return Ok(());
+            return Ok(false);
         };
-        let batch =
-            self.batch.get_or_insert_with(|| Batch::new(Instant::now() + DEBOUNCE_DURATION));
+        let now = Instant::now();
+        let batch = self.batch.get_or_insert_with(|| Batch::new(now));
         batch.add(event);
-        Ok(())
+        let burst = batch.paths.len() > 1 || batch.structural || batch.rescan || self.needs_rebuild;
+        batch.deadline =
+            now + if burst { BURST_QUIET_INTERVAL } else { ISOLATED_SAVE_QUIET_INTERVAL };
+        Ok(true)
+    }
+
+    fn drain_events(&mut self) -> Result<bool, WatchFailure> {
+        let mut changed = false;
+        for _ in 0..self.filesystem.len() {
+            let Ok(event) = self.filesystem.try_recv() else { break };
+            changed |= self.add_event(event)?;
+        }
+        Ok(changed)
     }
 
     /// Applies filesystem events that have arrived, and rebuilds if the inputs changed. With
     /// `everything`, every source glob is walked again, which also finds changes whose events
     /// have not arrived yet.
-    async fn synchronize(&mut self, everything: bool) -> Result<(), WatchFailure> {
-        // New arrivals belong to the next batch, so continuous events cannot hold up a query.
-        let pending = self.filesystem.len();
-        for _ in 0..pending {
-            let Ok(event) = self.filesystem.try_recv() else { break };
-            self.add_event(event)?;
-        }
+    async fn synchronize(&mut self, everything: bool) -> Result<bool, WatchFailure> {
         let batch = self.batch.take();
+        if !everything && batch.is_none() {
+            return Ok(true);
+        }
         let batch_rescan = batch.as_ref().is_some_and(|batch| batch.rescan);
         let paths = batch.map(|batch| batch.paths.into_iter().collect::<Vec<_>>());
         let paths = paths.unwrap_or_default();
-        if !everything && !batch_rescan && paths.is_empty() {
-            return Ok(());
+        if !everything && !batch_rescan && paths.is_empty() && !self.needs_rebuild {
+            return Ok(true);
         }
         if !self.sources.watch_unwatched_roots()? {
-            let deadline = Instant::now() + DEBOUNCE_DURATION;
+            let deadline = Instant::now() + BURST_QUIET_INTERVAL;
             let retry = self.batch.get_or_insert_with(|| Batch::new(deadline));
             retry.rescan = true;
         }
@@ -172,17 +190,23 @@ impl BuildActor {
             })
             .await;
         match changes {
-            Ok(changes) => {
+            Ok(mut changes) => {
                 self.needs_rescan = false;
-                report::warnings(&changes);
                 if !changes.is_empty() {
-                    self.changed_inputs = changes.inputs;
+                    self.changed_inputs.append(&mut changes.inputs);
                     self.needs_rebuild = true;
                 }
+                if self.needs_rebuild {
+                    return self.rebuild(started, &changes).await;
+                }
+                report::warnings(&changes);
             }
             Err(error) => {
                 self.needs_rescan = true;
                 self.needs_rebuild = true;
+                if self.drain_events()? {
+                    return Ok(false);
+                }
                 self.build = BuildState::Failed { message: error.to_string() };
                 report::operational_failure(
                     &self.config,
@@ -192,17 +216,32 @@ impl BuildActor {
                     started.elapsed(),
                     &error,
                 );
-                return Ok(());
             }
         }
-        if self.needs_rebuild {
-            self.rebuild(false, started).await;
-        }
-        Ok(())
+        Ok(true)
     }
 
-    async fn rebuild(&mut self, initial: bool, started: Instant) {
-        let outcome = self.blocking(BuildSession::rebuild).await;
+    async fn rebuild(
+        &mut self,
+        started: Instant,
+        changes: &InputChanges,
+    ) -> Result<bool, WatchFailure> {
+        let draft = self.blocking(BuildSession::prepare_rebuild).await;
+        self.needs_rebuild = true;
+        if self.drain_events()? {
+            return Ok(false);
+        }
+        let initial = std::mem::replace(&mut self.initial, false);
+        self.changed_inputs.sort_by(|a, b| a.source_path.cmp(&b.source_path));
+        self.changed_inputs.dedup_by(|later, earlier| {
+            if later.source_path != earlier.source_path {
+                return false;
+            }
+            earlier.module_name = later.module_name.take();
+            true
+        });
+        report::warnings(changes);
+        let outcome = self.blocking(move |session| session.commit_rebuild(draft)).await;
         let (build, summary) = match outcome {
             Ok(RebuildOutcome::Succeeded) => (BuildState::Succeeded, WatchOutcome::Succeeded),
             Ok(RebuildOutcome::Diagnostics) => (BuildState::Diagnostics, WatchOutcome::Diagnostics),
@@ -218,13 +257,15 @@ impl BuildActor {
                 );
                 self.needs_rebuild = true;
                 self.build = BuildState::Failed { message: error.to_string() };
-                return;
+                return Ok(true);
             }
         };
         self.needs_rebuild = false;
         let duration = started.elapsed();
         report::summary(&self.config, &self.root, &self.changed_inputs, initial, duration, summary);
         self.build = build;
+        self.changed_inputs.clear();
+        Ok(true)
     }
 
     fn dispatch(&self, request: QueryRequest) {

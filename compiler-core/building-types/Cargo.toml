@@ -8,5 +8,6 @@ license.workspace = true
 files = { version = "0.1.0", path = "../files" }
 parking_lot = "0.12.5"
 rustc-hash = "2.1.3"
+smallvec = "1.16.1"
 string-interner = "0.20.0"
 thiserror = "2.0.20"

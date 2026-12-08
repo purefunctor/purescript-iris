@@ -90,6 +90,7 @@ fn rebuilds_after_edits_and_recovers_from_diagnostics() {
     watch.wait_for("diagnostic rebuild", |stdout, stderr| {
         stdout.contains("Rebuild completed with diagnostics") && stderr.contains("[NotInScope]")
     });
+    assert!(generated_module_contains(&workspace.path().join("output/Main/index.js"), "42"));
 
     workspace.write("src/Main.purs", "module Main where\n\nvalue = 43\n");
     watch.wait_for("recovered rebuild", |stdout, _| stdout.contains("Rebuild succeeded"));
@@ -126,7 +127,7 @@ fn suppresses_diagnostics_without_hiding_watch_summaries() {
 }
 
 #[test]
-fn adds_and_removes_sources_without_deleting_outputs() {
+fn retires_generated_outputs_after_module_renames_and_removals() {
     let workspace = TestWorkspace::empty();
     workspace
         .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
@@ -136,10 +137,14 @@ fn adds_and_removes_sources_without_deleting_outputs() {
     watch.wait_for("initial compilation", |stdout, _| stdout.contains("Loaded 1 input: Main"));
     insta::assert_snapshot!(workspace.metadata_modules().join("\n"), @"Main");
 
-    workspace.write("src/Extra.purs", "module Extra where\n\nvalue = 42\n");
+    workspace.write("src/Extra.purs", "module Extra where\n\nextraValue = 42\n");
     let extra_output = workspace.path().join("output/Extra/index.js");
     watch.wait_for("source addition", |stdout, _| stdout.contains("Changed 1 input: Extra"));
     assert!(extra_output.is_file());
+    insta::assert_snapshot!(run_query(&workspace, "definition Extra.extraValue"), @"
+    $ iris watch query definition Extra.extraValue
+    [0] src/Extra.purs:3:1
+    ");
     let metadata = workspace.normalized_metadata();
     insta::assert_snapshot!(metadata, @r#"
     --- output/Extra/metadata.json
@@ -162,10 +167,22 @@ fn adds_and_removes_sources_without_deleting_outputs() {
     }
     "#);
 
+    workspace.write("src/Extra.purs", "module Renamed where\n\nextraValue = 42\n");
+    watch.wait_for("module rename", |stdout, _| stdout.contains("Changed 1 input: Renamed"));
+    assert!(!workspace.path().join("output/Extra").exists());
+    assert!(workspace.path().join("output/Renamed/index.js").is_file());
+
+    workspace.write("output/Renamed/keep.txt", "not generated");
     std::fs::remove_file(workspace.path().join("src/Extra.purs")).unwrap();
-    watch.wait_for("source removal", |stdout, _| stdout.contains("Changed 1 input: Extra"));
-    assert!(extra_output.is_file());
-    assert_eq!(workspace.normalized_metadata(), metadata);
+    watch.wait_for("source removal", |stdout, _| stdout.contains("Changed 1 input: Renamed"));
+    assert!(!workspace.path().join("output/Renamed/index.js").exists());
+    assert!(!workspace.path().join("output/Renamed/index.js.map").exists());
+    assert_eq!(workspace.read("output/Renamed/keep.txt"), "not generated");
+    assert_eq!(workspace.metadata_modules(), ["Main"]);
+    insta::assert_snapshot!(run_query(&workspace, "search extraValue"), @"
+    $ iris watch query search extraValue
+    [0] No matches.
+    ");
 }
 
 #[test]
@@ -232,7 +249,7 @@ fn rebuilds_for_ffi_changes_and_records_the_foreign_module() {
     });
     insta::assert_snapshot!(workspace.read("output/Main/foreign.jsx"), @"export const value = 44;");
     insta::assert_snapshot!(workspace.module_metadata("Main").unwrap()["foreign"], @r#""foreign.jsx""#);
-    insta::assert_snapshot!(workspace.read("output/Main/foreign.js"), @"export const value = 43;");
+    assert!(!workspace.path().join("output/Main/foreign.js").exists());
 }
 
 #[test]

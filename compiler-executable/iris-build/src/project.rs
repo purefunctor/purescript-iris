@@ -203,8 +203,15 @@ fn initialize_project_inner(
     project: PreparedProject,
 ) -> Result<InitializedProject, ProjectFailure> {
     let PreparedProject { root, output, source_globs, packages } = &project;
-    let build =
-        compile::build_initial_packages(root, source_globs, output, packages, &SilentBuildEvents)?;
+    let build = compile::build_initial_packages(
+        root,
+        source_globs,
+        output,
+        packages,
+        &SilentBuildEvents,
+        None,
+        None,
+    )?;
     Ok(InitializedProject { project, build })
 }
 
