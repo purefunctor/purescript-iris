@@ -6,6 +6,7 @@ use std::{any, fmt, ops};
 use hashbrown::{Equivalent, HashTable};
 use rustc_hash::FxBuildHasher;
 
+mod arena;
 pub mod parallel;
 
 pub struct Id<T> {
