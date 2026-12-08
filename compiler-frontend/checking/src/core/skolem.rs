@@ -2,10 +2,10 @@
 //! judgments structurally dominated by that forall's typed expression.
 
 use std::iter;
-use std::sync::Arc;
 
 use building_types::QueryResult;
-use itertools::Itertools;
+use itertools::{Either, Itertools};
+use la_arena::ArenaMap;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
@@ -49,11 +49,11 @@ where
 {
     checked: &'c CheckedModule,
     context: &'context CheckContext<'queries, Q>,
-    judgments: &'c FxHashSet<ExpressionId>,
+    judgments: &'c ArenaMap<ExpressionId, ()>,
     local: Option<LocalDeclarationId>,
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
-    enclosing: Arc<[ErrorCrumb]>,
+    enclosing: Either<&'c [ErrorCrumb], ErrorCrumb>,
     discovering: bool,
     expected_skolems: FxHashSet<SkolemScope>,
     tasks: Vec<Task<'c>>,
@@ -81,7 +81,7 @@ where
         &state.judgments,
         context,
         None,
-        Arc::from([]),
+        &[],
         Pass::Audit(expected_skolems),
     );
     state.checked.errors.extend(errors);
@@ -99,13 +99,12 @@ where
     let type_id = super::zonk::zonk(state, context, type_id)?;
     state.checked.tree.set_let_type(declaration, type_id);
 
-    let enclosing = Arc::from(state.crumbs.as_slice());
     let (_, expected_skolems) = collect_errors(
         &state.checked,
         &state.judgments,
         context,
         Some(declaration),
-        Arc::clone(&enclosing),
+        &state.crumbs,
         Pass::Discover,
     );
     if expected_skolems.is_empty() {
@@ -116,7 +115,7 @@ where
         &state.judgments,
         context,
         Some(declaration),
-        enclosing,
+        &state.crumbs,
         Pass::Audit(expected_skolems),
     );
     state.checked.errors.extend(errors);
@@ -125,10 +124,10 @@ where
 
 fn new_checker<'c, 'context, 'queries, Q>(
     checked: &'c CheckedModule,
-    judgments: &'c FxHashSet<ExpressionId>,
+    judgments: &'c ArenaMap<ExpressionId, ()>,
     context: &'context CheckContext<'queries, Q>,
     local: Option<LocalDeclarationId>,
-    enclosing: Arc<[ErrorCrumb]>,
+    enclosing: &'c [ErrorCrumb],
     pass: Pass,
 ) -> SkolemChecker<'c, 'context, 'queries, Q>
 where
@@ -175,7 +174,7 @@ where
         context,
         judgments,
         local,
-        enclosing,
+        enclosing: Either::Left(enclosing),
         discovering,
         expected_skolems,
         tasks,
@@ -447,7 +446,7 @@ fn check_expression<Q>(
         checker.tasks.push(Task::ExitScope(scope));
     }
 
-    if checker.evidence_depth == 0 && checker.judgments.contains(&expression_id) {
+    if checker.evidence_depth == 0 && checker.judgments.contains_idx(expression_id) {
         inspect_type(checker, expression.type_id, crumb);
     }
 
@@ -647,7 +646,11 @@ fn inspect_type<Q>(
                     let skolem = type_id;
                     let kind =
                         UnificationErrorKind::EscapedSkolem { skolem, type_id: annotation }.into();
-                    let crumbs = checker.enclosing.iter().copied().chain([crumb]).dedup().collect();
+                    let enclosing = match &checker.enclosing {
+                        Either::Left(crumbs) => *crumbs,
+                        Either::Right(crumb) => std::slice::from_ref(crumb),
+                    };
+                    let crumbs = enclosing.iter().copied().chain([crumb]).dedup().collect();
                     checker.errors.push(CheckingError { kind, crumbs });
                 }
                 pending.push(kind);
@@ -733,10 +736,10 @@ where
 
 fn collect_errors<'c, Q>(
     checked: &'c CheckedModule,
-    judgments: &'c FxHashSet<ExpressionId>,
+    judgments: &'c ArenaMap<ExpressionId, ()>,
     context: &CheckContext<Q>,
     local: Option<LocalDeclarationId>,
-    enclosing: Arc<[ErrorCrumb]>,
+    enclosing: &'c [ErrorCrumb],
     pass: Pass,
 ) -> (Vec<CheckingError>, FxHashSet<SkolemScope>)
 where
@@ -747,7 +750,7 @@ where
     while let Some(task) = checker.tasks.pop() {
         match task {
             Task::Term(declaration, crumb) => {
-                checker.enclosing = Arc::from([crumb]);
+                checker.enclosing = Either::Right(crumb);
                 check_term(&mut checker, declaration, crumb);
             }
             Task::Member(member, crumb) => check_member(&mut checker, member, crumb),

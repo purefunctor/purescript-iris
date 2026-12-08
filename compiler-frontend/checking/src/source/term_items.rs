@@ -7,10 +7,11 @@ use indexing::{IndexedTermItemKind, InstanceItemId, InstanceSourceItemId, TermIt
 use itertools::Itertools;
 use lowering::TermItemKind;
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::ConstraintInScope;
-use crate::core::substitute::{NameToType, RigidRenaming, SubstituteName};
+use crate::core::substitute::{RigidRenaming, SubstituteName};
 use crate::core::{
     ApplicationArgument, Type, TypeId, constraint, exhaustive, generalise, normalise, signature,
     toolkit, unification, zonk,
@@ -23,11 +24,6 @@ use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
-
-#[derive(Default)]
-struct TermSccState {
-    value_groups: FxHashMap<TermItemId, PendingValueGroup>,
-}
 
 enum PendingValueGroup {
     Checked {
@@ -47,6 +43,7 @@ where
 {
     check_instance_declarations(state, context)?;
     let derive_results = derive::check_derive_declarations(state, context)?;
+    state.instance_heads_complete = true;
     check_declared_instances(state, context)?;
     check_value_groups(state, context)?;
     check_instance_members(state, context)?;
@@ -200,15 +197,15 @@ where
             prepare_binding_group(state, context, items);
         }
 
-        let mut term_scc = TermSccState::default();
-
+        let mut groups = SmallVec::<[_; 1]>::new();
         for &item in items {
-            state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
-                check_term_equation(state, context, &mut term_scc, item)
+            let group = state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
+                check_term_equation(state, context, item)
             })?;
+            groups.push((item, group));
         }
 
-        finalise_term_binding_group(state, context, &mut term_scc, items, recursive)?;
+        finalise_term_binding_group(state, context, groups, recursive)?;
     }
 
     Ok(())
@@ -264,6 +261,9 @@ fn inherit_instance_kind_names<Q>(
 where
     Q: ExternalQueries,
 {
+    if !matches!(instance_arguments.first(), Some(ApplicationArgument::Kind(_))) {
+        return Ok(());
+    }
     let Some(class) = toolkit::lookup_file_class(state, context, resolution.0, resolution.1)?
     else {
         return Ok(());
@@ -578,6 +578,9 @@ where
     let Some(class) = toolkit::lookup_file_class(state, context, class_file, class_id)? else {
         return Ok(Vec::new());
     };
+    if class.superclasses.is_empty() {
+        return Ok(Vec::new());
+    }
     let Some(substitution) =
         constraint::elaborate::superclass_substitutions(context, &class, instance_arguments)?
     else {
@@ -611,39 +614,25 @@ pub(crate) fn instantiate_class_member_type<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(class_info) = toolkit::lookup_file_class(state, context, class_file, class_id)? else {
-        return Ok(None);
-    };
-
     if member_file != class_file {
         return Ok(None);
     }
-    let Some(member) = class_info.members.iter().find(|member| member.item_id == member_id) else {
+    let dependency;
+    let checked = if class_file == context.id {
+        &state.checked
+    } else {
+        dependency = context.checked_dependency(class_file)?;
+        &dependency
+    };
+    let Some(class) = checked.classes.get(&class_id) else { return Ok(None) };
+    let Some(member) = class.members.iter().find(|member| member.item_id == member_id) else {
         return Ok(None);
     };
-
-    let mut bindings = NameToType::default();
-    let mut instance_arguments = instance_arguments.iter().copied();
-
-    for &binder_id in class_info.kind_binders.iter() {
-        let Some(ApplicationArgument::Kind(argument)) = instance_arguments.next() else {
-            return Ok(None);
-        };
-        let binder = context.lookup_forall_binder(binder_id);
-        bindings.insert(binder.name, argument);
-    }
-
-    for &binder_id in class_info.type_parameters.iter() {
-        let Some(ApplicationArgument::Type(argument)) = instance_arguments.next() else {
-            return Ok(None);
-        };
-        let binder = context.lookup_forall_binder(binder_id);
-        bindings.insert(binder.name, argument);
-    }
-
-    if instance_arguments.next().is_some() {
+    let Some(bindings) =
+        constraint::elaborate::superclass_substitutions(context, class, instance_arguments)?
+    else {
         return Ok(None);
-    }
+    };
 
     let field_type = SubstituteName::many(state, context, &bindings, member.field_type)?;
     let field_type = normalise::normalise(state, context, field_type);
@@ -746,14 +735,13 @@ where
 fn check_term_equation<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    scc: &mut TermSccState,
     item_id: TermItemId,
-) -> QueryResult<()>
+) -> QueryResult<Option<PendingValueGroup>>
 where
     Q: ExternalQueries,
 {
     let Some(item) = context.lowered.tree.get_term_item_kind(item_id) else {
-        return Ok(());
+        return Ok(None);
     };
 
     match item {
@@ -761,17 +749,14 @@ where
             check_term_operator(state, context, item_id, *resolution)?;
         }
         TermItemKind::Value { signature, equations } => {
-            let pending = state.with_implication(|state| {
+            return state.with_implication(|state| {
                 check_value_group(state, context, item_id, *signature, equations)
-            })?;
-            if let Some(pending) = pending {
-                scc.value_groups.insert(item_id, pending);
-            }
+            });
         }
         _ => (),
     }
 
-    Ok(())
+    Ok(None)
 }
 
 fn check_value_group<Q>(
@@ -860,8 +845,7 @@ where
 fn finalise_term_binding_group<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    scc: &mut TermSccState,
-    items: &[TermItemId],
+    groups: SmallVec<[(TermItemId, Option<PendingValueGroup>); 1]>,
     recursive: bool,
 ) -> QueryResult<()>
 where
@@ -876,14 +860,13 @@ where
         inferred_constraints: bool,
     }
 
-    let mut pending = Vec::new();
+    let mut pending = SmallVec::<[_; 1]>::new();
 
-    for &item_id in items {
+    for (item_id, group) in groups {
         let Some(marker) = state.checked.term_item_types.get(&item_id).copied() else {
             continue;
         };
 
-        let group = scc.value_groups.remove(&item_id);
         let marker = zonk::zonk(state, context, marker)?;
 
         let mut errors = generalise::ConstraintErrors::default();
@@ -959,13 +942,13 @@ where
         for error in errors.unsatisfied {
             state.checked.evidence.mark_error(error.evidence.wanted);
             let attached = state.canonical_errors.remove(&error.key.wanted);
+            let crumbs = state.crumb_trails.materialize(error.evidence.crumbs);
             for kind in attached.into_iter().flatten() {
-                let crumbs = Arc::clone(&error.evidence.crumbs);
+                let crumbs = Arc::clone(&crumbs);
                 state.checked.errors.push(CheckingError { kind, crumbs });
             }
 
             let kind = error.unsatisfied_error(state, context);
-            let crumbs = error.evidence.crumbs;
             state.checked.errors.push(CheckingError { kind, crumbs });
         }
     }

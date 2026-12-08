@@ -15,7 +15,7 @@ use num_bigint::BigInt;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
-use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
+use crate::core::{RowField, RowType, SmolStrId, Type, TypeFlags, TypeId, normalise};
 use crate::error::ErrorKind;
 use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
 use crate::state::CheckState;
@@ -101,6 +101,10 @@ impl RowView {
 struct RecursivelyNormalise;
 
 impl TypeFold for RecursivelyNormalise {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.may_expand_recursively()
+    }
+
     fn transform<Q>(
         &mut self,
         state: &mut CheckState,

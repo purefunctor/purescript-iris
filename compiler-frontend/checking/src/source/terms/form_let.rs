@@ -78,6 +78,9 @@ pub fn check_let_chunks<Q>(
 where
     Q: ExternalQueries,
 {
+    if chunks.is_empty() {
+        return Ok(tree::LetBindings::default());
+    }
     let checked_chunks = chunks.iter().map(|chunk| match chunk {
         lowering::LetBindingChunk::Pattern { source, binder, where_expression } => {
             check_pattern_let_binding(state, context, *source, binder, where_expression)

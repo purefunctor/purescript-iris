@@ -130,13 +130,13 @@ pub fn infer_application_arguments<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut function: FnTypeKind,
-    arguments: &[Argument],
+    arguments: impl IntoIterator<Item = Argument>,
     options: Options,
 ) -> QueryResult<FnTypeKind>
 where
     Q: ExternalQueries,
 {
-    for &argument in arguments {
+    for argument in arguments {
         function = infer_application_kind(state, context, function, argument, options)?;
     }
 

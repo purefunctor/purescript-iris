@@ -1,12 +1,15 @@
 //! Implements the algorithm's core state structures.
 
+use std::hash::BuildHasher;
 use std::mem;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use rustc_hash::{FxHashMap, FxHashSet};
+use la_arena::ArenaMap;
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraintId, Canonicals, ConstraintInScope};
@@ -16,7 +19,7 @@ use crate::core::exhaustive::{
 use crate::core::substitute::RigidRenaming;
 use crate::core::{Depth, Name, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
-use crate::evidence::{EvidenceBinderId, EvidenceVarId};
+use crate::evidence::{EvidenceBinderId, EvidenceId, EvidenceVarId, InstanceCandidateOrigin};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
 use crate::{CheckedModule, ExternalQueries, tree};
 
@@ -61,6 +64,8 @@ pub struct Unifications {
     entries: Vec<UnificationEntry>,
     unique: u32,
     frozen: bool,
+    solved: usize,
+    recent_solutions: [u32; 8],
 }
 
 impl Unifications {
@@ -89,7 +94,22 @@ impl Unifications {
             !frozen || matches!(state, UnificationState::Solved(_)),
             "invariant violated: unification solved while frozen"
         );
+        if state == UnificationState::Unsolved {
+            self.recent_solutions[self.solved % self.recent_solutions.len()] = index;
+            self.solved += 1;
+        }
         self.get_mut(index).state = UnificationState::Solved(solution);
+    }
+
+    pub(crate) fn solution_count(&self) -> usize {
+        self.solved
+    }
+
+    pub(crate) fn solved_since(&self, previous: usize) -> Option<impl Iterator<Item = u32> + '_> {
+        (self.solved - previous <= self.recent_solutions.len()).then(|| {
+            (previous..self.solved)
+                .map(|index| self.recent_solutions[index % self.recent_solutions.len()])
+        })
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &UnificationEntry> {
@@ -156,6 +176,22 @@ impl Bindings {
     }
 }
 
+pub(crate) struct KindTable([Option<(TypeId, TypeId)>; 128]);
+
+impl KindTable {
+    #[inline]
+    pub(crate) fn get(&self, id: TypeId) -> Option<TypeId> {
+        let slot = FxBuildHasher.hash_one(id) as usize % self.0.len();
+        self.0[slot].and_then(|(key, kind)| (key == id).then_some(kind))
+    }
+
+    #[inline]
+    pub(crate) fn insert(&mut self, id: TypeId, kind: TypeId) {
+        let slot = FxBuildHasher.hash_one(id) as usize % self.0.len();
+        self.0[slot] = Some((id, kind));
+    }
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -164,8 +200,17 @@ pub struct CheckState {
     pub bindings: Bindings,
     pub patterns: PatternInterner,
 
-    zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
-    pub(crate) judgments: FxHashSet<tree::ExpressionId>,
+    pub(crate) zonked_types: FxHashMap<TypeId, TypeId>,
+    pub(crate) zonked_variables: Vec<Option<TypeId>>,
+    pub(crate) instantiated_synonyms: FxHashMap<TypeId, TypeId>,
+    pub(crate) recent_kinds: KindTable,
+    pub(crate) applied_kinds: KindTable,
+    pub(crate) known_types: FxHashSet<TypeId>,
+    pub(crate) referenced_files: FxHashMap<TypeId, SmallVec<[FileId; 4]>>,
+    pub(crate) unary_dispatch: constraint::instances::UnaryDispatch,
+    pub(crate) judgments: ArenaMap<tree::ExpressionId, ()>,
+    pub(crate) instance_heads_complete: bool,
+    pub(crate) constant_instances: FxHashMap<InstanceCandidateOrigin, EvidenceId>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -178,6 +223,7 @@ pub struct CheckState {
     pub depth: Depth,
 
     pub crumbs: Vec<ErrorCrumb>,
+    pub(crate) crumb_trails: CrumbTrails,
 
     /// An internal error for the first unknown type that replaced a failure.
     ///
@@ -192,8 +238,17 @@ impl CheckState {
             names: Names::new(file_id),
             bindings: Default::default(),
             patterns: Default::default(),
-            zonk_cache: None,
+            zonked_types: FxHashMap::default(),
+            zonked_variables: Vec::new(),
+            instantiated_synonyms: Default::default(),
+            recent_kinds: KindTable([None; 128]),
+            applied_kinds: KindTable([None; 128]),
+            known_types: Default::default(),
+            referenced_files: Default::default(),
+            unary_dispatch: Default::default(),
             judgments: Default::default(),
+            instance_heads_complete: false,
+            constant_instances: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -203,6 +258,7 @@ impl CheckState {
             allow_bundle_synonym: Default::default(),
             depth: Depth(0),
             crumbs: Default::default(),
+            crumb_trails: Default::default(),
             absorbed_unknown: None,
         }
     }
@@ -211,27 +267,22 @@ impl CheckState {
     ///
     /// Existing solutions may still be path-compressed.
     pub fn with_zonk_cache<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {
-        assert!(self.zonk_cache.is_none(), "invariant violated: zonk cache enabled twice");
+        assert!(!self.unifications.frozen, "invariant violated: zonk cache enabled twice");
         self.unifications.freeze();
-        let mut zonk_cache = FxHashMap::default();
-        zonk_cache.reserve(3 * self.unifications.entries.len());
-        self.zonk_cache = Some(zonk_cache);
+        let variables = self.unifications.entries.len();
+        self.zonked_variables.resize(variables, None);
+        self.zonked_types.reserve(2 * variables);
 
         let result = f(self);
 
-        self.zonk_cache = None;
+        self.zonked_variables.clear();
+        self.zonked_types.clear();
         self.unifications.unfreeze();
         result
     }
 
-    pub(crate) fn lookup_zonk_cache(&self, id: TypeId) -> Option<TypeId> {
-        self.zonk_cache.as_ref().and_then(|cache| cache.get(&id)).copied()
-    }
-
-    pub(crate) fn insert_zonk_cache(&mut self, id: TypeId, result: TypeId) {
-        if let Some(cache) = &mut self.zonk_cache {
-            cache.insert(id, result);
-        }
+    pub(crate) fn has_zonk_cache(&self) -> bool {
+        self.unifications.frozen
     }
 
     pub fn with_depth<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {
@@ -257,6 +308,7 @@ impl CheckState {
     {
         self.crumbs.push(crumb);
         let result = f(self);
+        self.crumb_trails.leave(self.crumbs.len());
         self.crumbs.pop();
         result
     }
@@ -314,7 +366,7 @@ impl CheckState {
 
     pub fn push_wanted(&mut self, constraint: TypeId) -> EvidenceVarId {
         let evidence = self.checked.evidence.fresh_variable();
-        let crumbs = self.crumbs.iter().copied().collect();
+        let crumbs = self.crumb_trails.capture(&self.crumbs);
         self.implications.current_mut().wanted.push_back(WantedConstraint {
             constraint,
             evidence,
@@ -339,7 +391,7 @@ impl CheckState {
     }
 
     pub(crate) fn retain_expression_judgment(&mut self, expression: tree::ExpressionId) {
-        self.judgments.insert(expression);
+        self.judgments.insert(expression, ());
     }
 
     pub fn allocate_error_expression(&mut self, type_id: TypeId) -> tree::ExpressionId {
@@ -433,7 +485,7 @@ impl CheckState {
 
         for renaming in Vec::clone(&self.bindings.renamings) {
             variable.kind = renaming.substitute(self, context, variable.kind)?;
-            if let Some((name, depth)) = renaming.replacement(variable.name) {
+            if let Some((name, depth)) = renaming.replacement(context, variable.name) {
                 variable.name = name;
                 variable.depth = depth;
             }
@@ -493,5 +545,53 @@ impl CheckState {
 
     pub fn allocate_wildcard(&mut self, t: TypeId) -> PatternId {
         self.allocate_pattern(PatternKind::Wildcard, t)
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct CrumbTrail(u32);
+
+#[derive(Default)]
+pub(crate) struct CrumbTrails {
+    current: CrumbTrail,
+    depth: usize,
+    nodes: Vec<(CrumbTrail, ErrorCrumb)>,
+}
+
+impl CrumbTrails {
+    fn capture(&mut self, crumbs: &[ErrorCrumb]) -> CrumbTrail {
+        for &crumb in &crumbs[self.depth..] {
+            self.current = self.extend(self.current, crumb);
+        }
+        self.depth = crumbs.len();
+        debug_assert!(self.reversed(self.current).eq(crumbs.iter().rev().copied()));
+        self.current
+    }
+
+    fn leave(&mut self, depth: usize) {
+        if self.depth == depth {
+            self.depth -= 1;
+            self.current = self.nodes[self.current.0 as usize - 1].0;
+        }
+    }
+
+    pub(crate) fn extend(&mut self, prefix: CrumbTrail, crumb: ErrorCrumb) -> CrumbTrail {
+        self.nodes.push((prefix, crumb));
+        CrumbTrail(self.nodes.len().try_into().expect("invariant violated: crumb trail overflow"))
+    }
+
+    pub(crate) fn reversed(&self, mut trail: CrumbTrail) -> impl Iterator<Item = ErrorCrumb> {
+        std::iter::from_fn(move || {
+            let index = trail.0.checked_sub(1)?;
+            let (prefix, crumb) = self.nodes[index as usize];
+            trail = prefix;
+            Some(crumb)
+        })
+    }
+
+    pub(crate) fn materialize(&self, trail: CrumbTrail) -> Arc<[ErrorCrumb]> {
+        let mut crumbs: Vec<_> = self.reversed(trail).collect();
+        crumbs.reverse();
+        crumbs.into()
     }
 }

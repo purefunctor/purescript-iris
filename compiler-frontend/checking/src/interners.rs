@@ -61,7 +61,10 @@ impl CoreInterners {
                 expandable(left) | transitive(left) | transitive(right)
             }
             Type::ConstraintOrigin(left, right) => {
-                TypeFlags::MAY_EXPAND | transitive(left) | transitive(right)
+                TypeFlags::MAY_EXPAND
+                    | TypeFlags::HAS_SYNONYM_OR_ORIGIN
+                    | transitive(left)
+                    | transitive(right)
             }
             Type::Constrained(left, right)
             | Type::Function(left, right)
@@ -69,8 +72,9 @@ impl CoreInterners {
             Type::Forall(binder_id, inner) => {
                 transitive(self.forall_binders[binder_id].kind) | transitive(inner)
             }
-            Type::Synonym(..) => TypeFlags::MAY_EXPAND | TypeFlags::HAS_SYNONYM,
-            Type::Constructor(..) | Type::Integer(_) | Type::String(..) | Type::Free(_) => 0,
+            Type::Synonym(..) => TypeFlags::MAY_EXPAND | TypeFlags::HAS_SYNONYM_OR_ORIGIN,
+            Type::Constructor(file, _) => TypeFlags::constructor_file_bit(file),
+            Type::Integer(_) | Type::String(..) | Type::Free(_) => 0,
             Type::Unknown(_) => TypeFlags::HAS_UNKNOWN,
             Type::Row(row_id) => {
                 let row = &self.row_types[row_id];

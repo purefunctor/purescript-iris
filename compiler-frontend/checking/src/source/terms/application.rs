@@ -22,18 +22,12 @@ pub enum ImplicitApplication {
     Evidence { evidence: EvidenceVarId, constraint: TypeId, result: TypeId },
 }
 
-enum PendingImplicitApplication {
-    Type { result: TypeId },
-    Constraint { constraint: TypeId, result: TypeId },
-}
-
 enum ApplicationStep {
     Applied(ElaboratedExpression),
     Error(TypeId),
 }
 
 pub enum CallableAnalysis {
-    Forall { binder: ForallBinder, body: TypeId },
     Constraint { constraint: TypeId, result: TypeId },
     Function { argument: TypeId, result: TypeId },
     NotCallable,
@@ -42,14 +36,31 @@ pub enum CallableAnalysis {
 pub fn analyse_callable_head<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    function: TypeId,
+    mut function: TypeId,
 ) -> QueryResult<CallableAnalysis>
 where
     Q: ExternalQueries,
 {
-    let function = normalise::expand(state, context, function)?;
+    let head = safe_loop! {
+        function = normalise::expand(state, context, function)?;
+        let head = context.lookup_type(function);
+        let Type::Forall(binder_id, body) = *head else { break head };
+        let binder = context.lookup_forall_binder(binder_id);
+        let (bindings, body) = callable_bindings(state, context, binder, body)?;
+        match *context.lookup_type(body) {
+            Type::Function(argument, result) => {
+                let [argument, result] = SubstituteName::in_types(state, context, &bindings, [argument, result])?;
+                return Ok(CallableAnalysis::Function { argument, result });
+            }
+            Type::Constrained(constraint, result) => {
+                let [constraint, result] = SubstituteName::in_types(state, context, &bindings, [constraint, result])?;
+                return Ok(CallableAnalysis::Constraint { constraint, result });
+            }
+            _ => function = SubstituteName::many(state, context, &bindings, body)?,
+        }
+    };
 
-    match *context.lookup_type(function) {
+    match *head {
         Type::Function(argument, result) => Ok(CallableAnalysis::Function { argument, result }),
 
         Type::Unification(unification_id) => {
@@ -60,11 +71,6 @@ where
             unification::solve(state, context, function, unification_id, solution)?;
 
             Ok(CallableAnalysis::Function { argument, result })
-        }
-
-        Type::Forall(binder_id, inner) => {
-            let binder = context.lookup_forall_binder(binder_id);
-            Ok(CallableAnalysis::Forall { binder, body: inner })
         }
 
         Type::Constrained(constraint, result) => {
@@ -139,11 +145,21 @@ pub fn instantiate_callable_foralls<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     binder: ForallBinder,
-    mut body: TypeId,
+    body: TypeId,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
+    let (bindings, body) = callable_bindings(state, context, binder, body)?;
+    SubstituteName::many(state, context, &bindings, body)
+}
+
+fn callable_bindings<Q: ExternalQueries>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder: ForallBinder,
+    mut body: TypeId,
+) -> QueryResult<(NameToType, TypeId)> {
     let binder_kind = normalise::expand(state, context, binder.kind)?;
     let argument = state.fresh_unification(context.queries, binder_kind);
 
@@ -166,7 +182,7 @@ where
         body = inner;
     }
 
-    SubstituteName::many(state, context, &bindings, body)
+    Ok((bindings, body))
 }
 
 pub fn instantiate_expression<Q>(
@@ -235,24 +251,14 @@ where
     let mut implicit = Vec::new();
     safe_loop! {
         match analyse_callable_head(state, context, function)? {
-            CallableAnalysis::Forall { binder, body } => {
-                let result = instantiate_callable_foralls(state, context, binder, body)?;
-                implicit.push(PendingImplicitApplication::Type { result });
-                function = result;
-            }
             CallableAnalysis::Constraint { constraint, result } => {
-                implicit.push(PendingImplicitApplication::Constraint { constraint, result });
+                implicit.push((constraint, result));
                 function = result;
             }
             CallableAnalysis::Function { argument, result } => {
-                let implicit = implicit.into_iter().map(|application| match application {
-                    PendingImplicitApplication::Type { result } => {
-                        ImplicitApplication::Type { result }
-                    }
-                    PendingImplicitApplication::Constraint { constraint, result } => {
-                        let evidence = state.push_wanted(constraint);
-                        ImplicitApplication::Evidence { evidence, constraint, result }
-                    }
+                let implicit = implicit.into_iter().map(|(constraint, result)| {
+                    let evidence = state.push_wanted(constraint);
+                    ImplicitApplication::Evidence { evidence, constraint, result }
                 });
                 let implicit = implicit.collect();
                 break Ok(Some(UnanchoredApplication { implicit, argument, result }));
@@ -371,9 +377,6 @@ where
 {
     safe_loop! {
         match analyse_callable_head(state, context, function.type_id)? {
-            CallableAnalysis::Forall { binder, body } => {
-                function.type_id = instantiate_callable_foralls(state, context, binder, body)?;
-            }
             CallableAnalysis::Constraint { constraint, result } => {
                 let evidence = state.push_wanted(constraint);
                 let kind = tree::ExpressionKind::EvidenceApplication {

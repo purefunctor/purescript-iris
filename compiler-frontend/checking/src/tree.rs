@@ -295,7 +295,7 @@ pub enum LetBindingChunk {
 
 impl GuardedExpression {
     pub fn unconditional(where_expression: WhereExpression) -> GuardedExpression {
-        let alternative = GuardedAlternative { pattern_guards: Arc::from([]), where_expression };
+        let alternative = GuardedAlternative { pattern_guards: Arc::default(), where_expression };
         GuardedExpression { alternatives: Arc::from([alternative]) }
     }
 }
