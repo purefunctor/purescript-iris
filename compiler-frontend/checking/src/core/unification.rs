@@ -312,7 +312,7 @@ where
         // check is triggered because `h` was defined in a deeper scope.
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
 
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
@@ -494,10 +494,10 @@ where
 
             unify(state, context, t1_binder.kind, t2_binder.kind)?;
 
-            let text = state
-                .checked
-                .lookup_name(t1_binder.name)
-                .or_else(|| state.checked.lookup_name(t2_binder.name));
+            let text = match toolkit::lookup_name(state, context, t1_binder.name)? {
+                Some(text) => Some(text),
+                None => toolkit::lookup_name(state, context, t2_binder.name)?,
+            };
             let skolem = state.fresh_rigid_named(context.queries, t1_binder.kind, text);
 
             let t1_inner = SubstituteName::one(state, context, t1_binder.name, skolem, *t1_inner)?;
@@ -522,14 +522,14 @@ where
         // with the substitution [?a := 'b].
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, inner, t2)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, t1, inner)?

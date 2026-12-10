@@ -19,8 +19,8 @@ use sugar::{Bracketed, Sectioned};
 
 use crate::core::constraint::instances::{InstanceCandidate, InstanceCandidateOrigin};
 use crate::core::{
-    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId, Type,
-    TypeFlags, TypeId,
+    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId,
+    SmolStrId, Type, TypeFlags, TypeId,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -119,6 +119,19 @@ where
         let checked = self.queries.checked(file_id)?;
         self.checked_dependencies.borrow_mut().insert(file_id, Arc::clone(&checked));
         Ok(checked)
+    }
+
+    pub(crate) fn checked_name_dependency(&self, name: Name) -> QueryResult<Option<SmolStrId>> {
+        debug_assert_ne!(name.file, self.id);
+
+        if let Some(checked) = self.checked_dependencies.borrow().get(&name.file) {
+            return Ok(checked.lookup_name(name));
+        }
+
+        let checked = self.queries.checked(name.file)?;
+        let text = checked.lookup_name(name);
+        self.checked_dependencies.borrow_mut().insert(name.file, checked);
+        Ok(text)
     }
 
     pub(crate) fn checked_synonym_dependency(
