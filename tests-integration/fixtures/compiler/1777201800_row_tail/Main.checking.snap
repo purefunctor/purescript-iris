@@ -3,10 +3,10 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
-tail :: forall t0 (r :: t0). Main.Proxy @t0 (r :: t0) -> Prim.Int
-nonTail :: forall t0 (r :: t0). Main.Proxy @t0 (r :: t0) -> Prim.Int
-asTail :: forall t0. Prim.Array (forall (r :: t0). Main.Proxy @t0 (r :: t0) -> Prim.Int)
-asNonTail :: forall t0. Prim.Array (forall (r :: t0). Main.Proxy @t0 (r :: t0) -> Prim.Int)
+tail :: forall k (r :: k). Main.Proxy @k (r :: k) -> Prim.Int
+nonTail :: forall k (r :: k). Main.Proxy @k (r :: k) -> Prim.Int
+asTail :: forall k. Prim.Array (forall (r :: k). Main.Proxy @k (r :: k) -> Prim.Int)
+asNonTail :: forall k. Prim.Array (forall (r :: k). Main.Proxy @k (r :: k) -> Prim.Int)
 
 Types
 Proxy :: forall k. k -> Prim.Type

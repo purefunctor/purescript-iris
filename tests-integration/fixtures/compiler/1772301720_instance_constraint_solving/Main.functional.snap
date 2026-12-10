@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export test2 = eq (eqArray eqInt) [1] [2]
 
-@export test3 = \eqDict%6 -> \x%7 y%8 -> eq eqDict%6 x%7 y%8
+@export test3 = \eqADict%6 -> \x%7 y%8 -> eq eqADict%6 x%7 y%8

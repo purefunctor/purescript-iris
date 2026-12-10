@@ -29,7 +29,7 @@ multiple = \first -> \second ->
     _, (One right) -> right
     _, _ -> 0
 
-partial :: forall t0. Prim.Partial => Main.Choice t0 -> t0
+partial :: forall a. Prim.Partial => Main.Choice a -> a
 partial = \{partialDict} -> \choice ->
   case choice of
     (One value) -> value

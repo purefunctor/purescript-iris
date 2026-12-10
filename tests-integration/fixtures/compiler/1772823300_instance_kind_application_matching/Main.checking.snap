@@ -11,10 +11,10 @@ Types
 Endo :: forall k. (k -> k -> Prim.Type) -> k -> Prim.Type
 
 Instances
-instance forall t0 (c :: t0 -> t0 -> Prim.Type) (a :: t0).
+instance forall k (c :: k -> k -> Prim.Type) (a :: k).
   Data.Newtype.Newtype
-    (Main.Endo @t0 (c :: t0 -> t0 -> Prim.Type) (a :: t0))
-    ((c :: t0 -> t0 -> Prim.Type) (a :: t0) (a :: t0))
+    (Main.Endo @k (c :: k -> k -> Prim.Type) (a :: k))
+    ((c :: k -> k -> Prim.Type) (a :: k) (a :: k))
 
 Roles
 Endo = [Representational, Nominal]

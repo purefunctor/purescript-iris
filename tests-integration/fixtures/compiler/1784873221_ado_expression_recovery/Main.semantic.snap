@@ -13,7 +13,7 @@ emptyAdo = <error>
 missingAdoAction :: forall t0 t1. t0 t1
 missingAdoAction = <error> <error>
 
-missingAdoResult :: forall t0. Main.Effect t0
+missingAdoResult :: forall result. Main.Effect result
 missingAdoResult = map (\value -> <error>) (pure 1)
 
 missingAdoActionBeforeValidAction :: Main.Effect Prim.Int

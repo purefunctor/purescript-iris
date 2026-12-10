@@ -5,6 +5,6 @@ Terms
 identity :: forall @a. a -> a
 const :: forall a @b. a -> b -> a
 testIdentity :: Prim.Int -> Prim.Int
-testConst :: forall t0. t0 -> Prim.String -> t0
+testConst :: forall a. a -> Prim.String -> a
 
 Types

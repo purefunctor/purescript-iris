@@ -9,5 +9,5 @@ data Maybe @a
 checked :: Prim.Partial => Main.Maybe Prim.Int -> Prim.Int
 checked = \{partialDict} -> \(Just value) -> value
 
-inferred :: forall t0. Prim.Partial => Main.Maybe t0 -> t0
+inferred :: forall a. Prim.Partial => Main.Maybe a -> a
 inferred = \{partialDict} -> \(Just value) -> value

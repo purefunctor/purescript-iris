@@ -11,9 +11,11 @@ interface Test :: forall input. input -> Prim.Type -> Prim.Constraint
 interface Test input1 output where
 
 dictionary testTypeOuterResultA ::
-  forall t0 t1 left right.
-  Main.Test @Prim.Type (Main.Outer @t0 @t1 left right) Main.ResultA
+  forall left right left1 right1.
+  Main.Test @Prim.Type (Main.Outer @left @right left1 right1) Main.ResultA
 
 dictionary testTypeOuterTypeInnerResultB ::
-  forall t0 t1 t2 left right other.
-  Main.Test @Prim.Type (Main.Outer @Prim.Type @t0 (Main.Inner @t1 @t2 left right) other) Main.ResultB
+  forall right left right1 left1 right2 other.
+  Main.Test @Prim.Type
+  (Main.Outer @Prim.Type @right (Main.Inner @left @right1 left1 right2) other)
+  Main.ResultB

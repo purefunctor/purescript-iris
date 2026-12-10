@@ -5,7 +5,7 @@ newtype Endo :: forall k. (k -> k -> Prim.Type) -> k -> Prim.Type
 newtype Endo @c @a
   | Endo :: c a a -> Main.Endo c a
 
-dictionary newtypeEndo :: forall t0 c a. Data.Newtype.Newtype (Main.Endo @t0 c a) (c a a) where
+dictionary newtypeEndo :: forall k c a. Data.Newtype.Newtype (Main.Endo @k c a) (c a a) where
   superclass coercibleDict = trivial
 
 test :: forall b. Main.Endo @Prim.Type Prim.Function b -> b -> b

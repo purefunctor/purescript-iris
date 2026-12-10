@@ -19,5 +19,5 @@ test = eq {eqInt} 1 2
 test2 :: Prim.Boolean
 test2 = eq {eqArray {eqInt}} [1] [2]
 
-test3 :: forall t0. Main.Eq t0 => t0 -> t0 -> Prim.Boolean
+test3 :: forall a. Main.Eq a => a -> a -> Prim.Boolean
 test3 = \{eqDict} -> \x -> \y -> eq {eqDict} x y

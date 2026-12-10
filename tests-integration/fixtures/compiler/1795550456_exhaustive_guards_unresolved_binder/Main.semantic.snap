@@ -6,7 +6,7 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-unresolvedConstructorGuard :: forall t0. Prim.Partial => Main.Maybe t0 -> ?[unresolved binder]
+unresolvedConstructorGuard :: forall a. Prim.Partial => Main.Maybe a -> ?[unresolved binder]
 unresolvedConstructorGuard = \{partialDict} ->
   \v15 ->
     (\{partialDict1} ->

@@ -4,8 +4,8 @@ source: tests-integration/src/fixtures.rs
 apply :: forall a b. (a -> b) -> a -> b
 apply = \function -> \value -> function value
 
-argument :: forall t0. t0 -> t0
+argument :: forall b. b -> b
 argument = apply \value -> value
 
-functionPosition :: forall t0 t1. (t0 -> t1) -> t0 -> t1
+functionPosition :: forall a b. (a -> b) -> a -> b
 functionPosition = (\function -> function) apply

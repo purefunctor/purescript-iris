@@ -5,7 +5,7 @@ Terms
 Nothing :: forall @a. Main.Maybe a
 Just :: forall @a. a -> Main.Maybe a
 checked :: Prim.Partial => Main.Maybe Prim.Int -> Prim.Int
-inferred :: forall t0. Prim.Partial => Main.Maybe t0 -> t0
+inferred :: forall a. Prim.Partial => Main.Maybe a -> a
 
 Types
 Maybe :: Prim.Type -> Prim.Type

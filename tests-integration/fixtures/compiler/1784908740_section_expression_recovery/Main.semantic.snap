@@ -13,7 +13,7 @@ orphan = <error>
 orphanInLambda :: forall t0. t0 -> ?[missing section provenance]
 orphanInLambda = \value -> <error>
 
-failedBody :: forall t0. (?[missing variable resolution] -> t0) -> t0
+failedBody :: forall b. (?[missing variable resolution] -> b) -> b
 failedBody = \v56 -> apply v56 <error>
 
 invalidExpected :: Prim.Int

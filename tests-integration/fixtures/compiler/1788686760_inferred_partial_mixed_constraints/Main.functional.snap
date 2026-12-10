@@ -9,11 +9,11 @@ source: tests-integration/src/fixtures.rs
 
 @export instance selectInt = { select: \first%2 second%1 -> second%1 }
 
-@export mixed = \partialDict%7 selectDict%3 ->
+@export mixed = \partialDict%7 selectADict%3 ->
   \choice%6 fallback%5 ->
     let
       Just value%4 = choice%6
-    in select selectDict%3 value%4 fallback%5
+    in select selectADict%3 value%4 fallback%5
 
 @export foreign unsafePartial
 

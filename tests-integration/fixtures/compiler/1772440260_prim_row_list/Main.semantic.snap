@@ -11,8 +11,7 @@ rowToListMultiple :: forall list.
   Type.Proxy.Proxy @(Prim.RowList.RowList Prim.Type) list
 rowToListMultiple = \{rowToListDict} -> Proxy
 
-rowToListEmpty :: forall t0 list.
-  Prim.RowList.RowToList @t0 () list => Type.Proxy.Proxy @(Prim.RowList.RowList t0) list
+rowToListEmpty :: forall k list. Prim.RowList.RowToList @k () list => Type.Proxy.Proxy @(Prim.RowList.RowList k) list
 rowToListEmpty = \{rowToListDict} -> Proxy
 
 rowToListThree :: forall list.
@@ -26,11 +25,11 @@ stuckOpenRow :: forall tail list.
   Type.Proxy.Proxy @(Prim.RowList.RowList Prim.Type) list
 stuckOpenRow = \{rowToListDict} -> \_ -> Proxy
 
-forceSolve :: forall t0.
+forceSolve :: forall k.
   { nowSolved ::
       Type.Proxy.Proxy @(Prim.RowList.RowList Prim.Type)
         (Prim.RowList.Cons @Prim.Type "a" Prim.Int (Prim.RowList.Nil @Prim.Type))
-  , rowToListEmpty :: Type.Proxy.Proxy @(Prim.RowList.RowList t0) (Prim.RowList.Nil @t0)
+  , rowToListEmpty :: Type.Proxy.Proxy @(Prim.RowList.RowList k) (Prim.RowList.Nil @k)
   , rowToListMultiple ::
       Type.Proxy.Proxy @(Prim.RowList.RowList Prim.Type)
         (Prim.RowList.Cons @Prim.Type

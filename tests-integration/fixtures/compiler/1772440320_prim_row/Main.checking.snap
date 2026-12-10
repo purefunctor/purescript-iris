@@ -29,9 +29,8 @@ unionEmptyRight ::
     Prim.Row.Union @Prim.Type ( a :: Prim.Int ) () (u :: Prim.Row Prim.Type) =>
     Type.Proxy.Proxy @(Prim.Row Prim.Type) (u :: Prim.Row Prim.Type)
 unionBothEmpty ::
-  forall t0 (u :: Prim.Row t0).
-    Prim.Row.Union @t0 () () (u :: Prim.Row t0) =>
-    Type.Proxy.Proxy @(Prim.Row t0) (u :: Prim.Row t0)
+  forall k (u :: Prim.Row k).
+    Prim.Row.Union @k () () (u :: Prim.Row k) => Type.Proxy.Proxy @(Prim.Row k) (u :: Prim.Row k)
 unionMultiple ::
   forall (u :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
@@ -59,27 +58,26 @@ nestedCons ::
     Prim.Row.Cons @Prim.Type "a" Prim.Int ( b :: Prim.String ) (row :: Prim.Row Prim.Type) =>
     Type.Proxy.Proxy @(Prim.Row Prim.Type) (row :: Prim.Row Prim.Type)
 lacksSimple ::
-  forall t0 (r :: t0).
+  forall k (r :: k).
     Prim.Row.Lacks @Prim.Type "missing" ( a :: Prim.Int, b :: Prim.String ) =>
-    Type.Proxy.Proxy @t0 (r :: t0) -> Type.Proxy.Proxy @t0 (r :: t0)
+    Type.Proxy.Proxy @k (r :: k) -> Type.Proxy.Proxy @k (r :: k)
 lacksEmpty ::
-  forall t0 t1 (r :: t0).
-    Prim.Row.Lacks @t1 "anything" () =>
-    Type.Proxy.Proxy @t0 (r :: t0) -> Type.Proxy.Proxy @t0 (r :: t0)
+  forall k k1 (r :: k).
+    Prim.Row.Lacks @k1 "anything" () => Type.Proxy.Proxy @k (r :: k) -> Type.Proxy.Proxy @k (r :: k)
 nubNoDuplicates ::
   forall (nubbed :: Prim.Row Prim.Type).
     Prim.Row.Nub @Prim.Type ( a :: Prim.Int, b :: Prim.String ) (nubbed :: Prim.Row Prim.Type) =>
     Type.Proxy.Proxy @(Prim.Row Prim.Type) (nubbed :: Prim.Row Prim.Type)
 nubEmpty ::
-  forall t0 (nubbed :: Prim.Row t0).
-    Prim.Row.Nub @t0 () (nubbed :: Prim.Row t0) =>
-    Type.Proxy.Proxy @(Prim.Row t0) (nubbed :: Prim.Row t0)
+  forall k (nubbed :: Prim.Row k).
+    Prim.Row.Nub @k () (nubbed :: Prim.Row k) =>
+    Type.Proxy.Proxy @(Prim.Row k) (nubbed :: Prim.Row k)
 solveUnion ::
-  forall t0.
+  forall k.
     { deriveUnion :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
     , deriveUnionLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
     , deriveUnionRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String )
-    , unionBothEmpty :: Type.Proxy.Proxy @(Prim.Row t0) ()
+    , unionBothEmpty :: Type.Proxy.Proxy @(Prim.Row k) ()
     , unionEmptyLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
     , unionEmptyRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
     , unionMultiple ::
@@ -93,13 +91,11 @@ solveCons ::
   , nestedCons :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
   }
 solveLacks ::
-  forall t0 (t1 :: t0) t2 (t3 :: t2).
-    { lacksEmpty :: Type.Proxy.Proxy @t0 (t1 :: t0)
-    , lacksSimple :: Type.Proxy.Proxy @t2 (t3 :: t2)
-    }
+  forall k (r :: k) k1 (r1 :: k1).
+    { lacksEmpty :: Type.Proxy.Proxy @k (r :: k), lacksSimple :: Type.Proxy.Proxy @k1 (r1 :: k1) }
 solveNub ::
-  forall t0.
-    { nubEmpty :: Type.Proxy.Proxy @(Prim.Row t0) ()
+  forall k.
+    { nubEmpty :: Type.Proxy.Proxy @(Prim.Row k) ()
     , nubNoDuplicates :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
     }
 

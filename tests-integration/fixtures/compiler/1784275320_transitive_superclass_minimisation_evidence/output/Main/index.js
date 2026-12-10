@@ -1,8 +1,8 @@
 import * as $foreign from "./foreign.js";
-export function test(topDict) {
+export function test(topADict) {
   return (value) => {
-    const Middle0Dict = /* @__PURE__ */ topDict.Middle0();
-    const $scrutinee = /* @__PURE__ */ useTop(topDict)(value);
+    const Middle0Dict = /* @__PURE__ */ topADict.Middle0();
+    const $scrutinee = /* @__PURE__ */ useTop(topADict)(value);
     const $scrutinee$1 = /* @__PURE__ */ useMiddle(Middle0Dict)(value);
     return /* @__PURE__ */ useBottom(/* @__PURE__ */ Middle0Dict.Bottom0())(value);
   };

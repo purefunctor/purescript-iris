@@ -6,7 +6,7 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-inferred :: forall t0. Prim.Partial => Main.Maybe t0 -> t0
+inferred :: forall a. Prim.Partial => Main.Maybe a -> a
 inferred = \{partialDict} -> \choice ->
   let
     (Just value) = choice

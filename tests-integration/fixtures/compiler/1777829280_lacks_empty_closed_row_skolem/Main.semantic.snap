@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-useLacksEmpty :: forall t0 name. Prim.Row.Lacks @t0 name () => Type.Proxy.Proxy @Prim.Symbol name -> Prim.Int
+useLacksEmpty :: forall k name. Prim.Row.Lacks @k name () => Type.Proxy.Proxy @Prim.Symbol name -> Prim.Int
 useLacksEmpty = \{lacksDict} -> \_ -> 0
 
 forwardLacksEmpty :: forall name. Type.Proxy.Proxy @Prim.Symbol name -> Prim.Int

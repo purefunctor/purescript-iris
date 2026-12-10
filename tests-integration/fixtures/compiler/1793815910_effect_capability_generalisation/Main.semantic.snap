@@ -4,15 +4,15 @@ source: tests-integration/src/fixtures.rs
 lookup :: forall @service services. Iris.Effect.Has service services => {| services } -> service
 lookup = \{hasDict} -> getService {hasDict}
 
-inferred :: forall t0. Iris.Effect.Has Services.Console t0 => {| t0 } -> Prim.Int
+inferred :: forall services. Iris.Effect.Has Services.Console services => {| services } -> Prim.Int
 inferred = \{hasDict} -> \environment ->
   case lookup {hasDict} environment of
     (Console value) -> value
 
-multiple :: forall t0.
-  Iris.Effect.Has Services.Http t0 =>
-  Iris.Effect.Has Services.Console t0 =>
-  {| t0 } -> { console :: Services.Console, http :: Services.Http }
+multiple :: forall services.
+  Iris.Effect.Has Services.Http services =>
+  Iris.Effect.Has Services.Console services =>
+  {| services } -> { console :: Services.Console, http :: Services.Http }
 multiple = \{hasDict} -> \{hasDict1} -> \environment ->
   { console: lookup {hasDict1} environment, http: lookup {hasDict} environment }
 

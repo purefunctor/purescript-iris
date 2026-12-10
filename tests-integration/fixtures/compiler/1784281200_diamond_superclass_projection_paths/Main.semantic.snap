@@ -25,7 +25,7 @@ foreign import useRight :: forall a. Main.Right @Prim.Type a => a -> Prim.Int
 
 foreign import useTop :: forall a. Main.Top @Prim.Type a => a -> Prim.Int
 
-testDiamond :: forall t0. Main.Top @Prim.Type t0 => t0 -> Prim.Int
+testDiamond :: forall a. Main.Top @Prim.Type a => a -> Prim.Int
 testDiamond = \{topDict} -> \value ->
   let
     _ = useTop {topDict} value
@@ -34,7 +34,7 @@ testDiamond = \{topDict} -> \value ->
   in
     useBottom {topDict.leftDict.bottomDict} value
 
-testShared :: forall t0. Main.Left @Prim.Type t0 => Main.Right @Prim.Type t0 => t0 -> Prim.Int
+testShared :: forall a. Main.Left @Prim.Type a => Main.Right @Prim.Type a => a -> Prim.Int
 testShared = \{leftDict} -> \{rightDict} -> \value ->
   let
     _ = useLeft {leftDict} value

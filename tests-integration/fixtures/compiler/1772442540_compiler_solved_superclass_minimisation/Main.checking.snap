@@ -24,18 +24,18 @@ useUnion ::
     {| (r2 :: Prim.Row Prim.Type) } ->
     Prim.Int
 testMin ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type).
+  forall (r1 :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type).
     Main.Merge @Prim.Type
-      (t0 :: Prim.Row Prim.Type)
-      (t1 :: Prim.Row Prim.Type)
-      (t2 :: Prim.Row Prim.Type) =>
-    Type.Proxy.Proxy @(Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type) ->
-    {| (t0 :: Prim.Row Prim.Type) } ->
-    {| (t1 :: Prim.Row Prim.Type) } ->
+      (r1 :: Prim.Row Prim.Type)
+      (r2 :: Prim.Row Prim.Type)
+      (r3 :: Prim.Row Prim.Type) =>
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type) ->
+    {| (r1 :: Prim.Row Prim.Type) } ->
+    {| (r2 :: Prim.Row Prim.Type) } ->
     Prim.Int
 
 Types
-Merge :: forall t0. Prim.Row t0 -> Prim.Row t0 -> Prim.Row t0 -> Prim.Constraint
+Merge :: forall k. Prim.Row k -> Prim.Row k -> Prim.Row k -> Prim.Constraint
 
 Classes
-class forall (t0 :: Prim.Type) (r1 :: Prim.Row t0) (r2 :: Prim.Row t0) (r3 :: Prim.Row t0). Prim.Row.Union @t0 (r1 :: Prim.Row t0) (r2 :: Prim.Row t0) (r3 :: Prim.Row t0) <= Main.Merge @t0 (r1 :: Prim.Row t0) (r2 :: Prim.Row t0) (r3 :: Prim.Row t0)
+class forall (k :: Prim.Type) (r1 :: Prim.Row k) (r2 :: Prim.Row k) (r3 :: Prim.Row k). Prim.Row.Union @k (r1 :: Prim.Row k) (r2 :: Prim.Row k) (r3 :: Prim.Row k) <= Main.Merge @k (r1 :: Prim.Row k) (r2 :: Prim.Row k) (r3 :: Prim.Row k)

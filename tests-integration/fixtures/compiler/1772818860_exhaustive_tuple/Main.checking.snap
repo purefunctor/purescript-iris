@@ -5,11 +5,11 @@ Terms
 Tuple :: forall @a @b. a -> b -> Main.Tuple a b
 Just :: forall @a. a -> Main.Maybe a
 Nothing :: forall @a. Main.Maybe a
-complete :: forall t0 t1. Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
-incomplete1 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
-incomplete2 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
-incomplete3 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
-incomplete4 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+complete :: forall a a1. Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
+incomplete1 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
+incomplete2 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
+incomplete3 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
+incomplete4 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 
 Types
 Tuple :: Prim.Type -> Prim.Type -> Prim.Type

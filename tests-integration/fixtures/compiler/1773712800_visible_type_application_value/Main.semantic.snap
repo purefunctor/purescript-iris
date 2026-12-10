@@ -10,5 +10,5 @@ const = \a -> \_ -> a
 testIdentity :: Prim.Int -> Prim.Int
 testIdentity = identity
 
-testConst :: forall t0. t0 -> Prim.String -> t0
+testConst :: forall a. a -> Prim.String -> a
 testConst = const

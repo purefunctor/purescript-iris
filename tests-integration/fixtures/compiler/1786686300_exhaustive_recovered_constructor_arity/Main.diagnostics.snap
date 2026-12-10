@@ -4,12 +4,12 @@ source: tests-integration/src/fixtures.rs
 Error! · [CannotUnify] · Main.purs:5:1
   •
   │
-  • Could not match 'Box t0' with '?4 -> Box ?4'
+  • Could not match 'Box a' with '?4 -> Box ?4'
   │
   │   test (Box _) = 0
   │   ╰───────────────
   │
-  • While matching '(?4 -> Box ?4) -> Int' with 'Box t0 -> Int'
+  • While matching '(?4 -> Box ?4) -> Int' with 'Box a -> Int'
   •
 
 Warning! · [RedundantPattern] · Main.purs:5:1
@@ -39,12 +39,12 @@ Warning! · [MissingPatterns] · Main.purs:5:1
 Error! · [CannotUnify] · Main.purs:8:1
   •
   │
-  • Could not match 't1 -> Box t1' with 'Box ?8'
+  • Could not match 'a1 -> Box a1' with 'Box ?8'
   │
   │   test2 Box = 0
   │   ╰────────────
   │
-  • While matching 'Box ?8 -> Int' with '(t1 -> Box t1) -> Int'
+  • While matching 'Box ?8 -> Int' with '(a1 -> Box a1) -> Int'
   •
 
 Warning! · [RedundantPattern] · Main.purs:8:1

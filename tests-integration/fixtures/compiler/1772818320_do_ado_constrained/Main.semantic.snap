@@ -39,7 +39,7 @@ testDo = \{monadDict} ->
     bind {monadDict.bindDict} (pure {monadDict.bindDict.applicativeDict} "hello") \y ->
       pure {monadDict.bindDict.applicativeDict} (Tuple x y)
 
-testDo' :: forall t0. Main.Bind t0 => t0 (Main.Tuple Prim.Int Prim.String)
+testDo' :: forall m. Main.Bind m => m (Main.Tuple Prim.Int Prim.String)
 testDo' = \{bindDict} ->
   bind {bindDict} (pure {bindDict.applicativeDict} 1) \x ->
     bind {bindDict} (pure {bindDict.applicativeDict} "hello") \y ->
@@ -51,7 +51,7 @@ testAdo = \{applicativeDict} ->
     (map {applicativeDict.applyDict.functorDict} (\x y -> Tuple x y) (pure {applicativeDict} 1))
     (pure {applicativeDict} "hello")
 
-testAdo' :: forall t0. Main.Applicative t0 => t0 (Main.Tuple Prim.Int Prim.String)
+testAdo' :: forall f. Main.Applicative f => f (Main.Tuple Prim.Int Prim.String)
 testAdo' = \{applicativeDict} ->
   apply {applicativeDict.applyDict}
     (map {applicativeDict.applyDict.functorDict} (\x y -> Tuple x y) (pure {applicativeDict} 1))
@@ -62,7 +62,7 @@ testDoDiscard = \{monadDict} ->
   discard {error} (pure {monadDict.bindDict.applicativeDict} "ignored") \_ ->
     pure {monadDict.bindDict.applicativeDict} 42
 
-testDoDiscard' :: forall t0. Main.Discard t0 => t0 Prim.Int
+testDoDiscard' :: forall m. Main.Discard m => m Prim.Int
 testDoDiscard' = \{discardDict} ->
   discard {discardDict} (pure {discardDict.applicativeDict} "ignored") \_ ->
     pure {discardDict.applicativeDict} 42

@@ -3,15 +3,15 @@ export const Just = ($value0) => ({
   _1: $value0
 });
 export const Nothing = "Nothing";
-export function fromMaybe($argument0) {
+export function fromMaybe($a) {
   return ($maybe) => {
     if ($maybe.tag === "Just") {
-      const $default = $argument0;
+      const $default = $a;
       const { _1: value } = $maybe;
       return value;
     }
     if ($maybe === "Nothing") {
-      const $default$1 = $argument0;
+      const $default$1 = $a;
       return $default$1;
     }
     throw new Error("Pattern match failure");

@@ -20,10 +20,10 @@ openOutputBackwards :: forall l r.
   Main.Proxy @(Prim.Row Prim.Type) l
 openOutputBackwards = \{unionDict} -> Proxy
 
-forceSolve :: forall t0 t1.
-  Prim.Row.Union @Prim.Type t0 ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | t1 ) =>
+forceSolve :: forall l r.
+  Prim.Row.Union @Prim.Type l ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | r ) =>
   { leftmostDuplicateMismatch :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String )
-  , openOutputBackwards :: Main.Proxy @(Prim.Row Prim.Type) t0
+  , openOutputBackwards :: Main.Proxy @(Prim.Row Prim.Type) l
   , rightmostDuplicate :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
   }
 forceSolve = \{unionDict} ->

@@ -4,8 +4,8 @@ source: tests-integration/src/fixtures.rs
 Terms
 eq :: forall @a. Main.Eq a => a -> a -> Prim.Boolean
 compare :: forall @a. Main.Ord a => a -> a -> Prim.Int
-test1 :: forall t0. Main.Eq t0 => t0 -> Prim.Boolean
-test2 :: forall t0. Main.Ord t0 => Main.Eq t0 => t0 -> Prim.Int
+test1 :: forall a. Main.Eq a => a -> Prim.Boolean
+test2 :: forall a. Main.Ord a => Main.Eq a => a -> Prim.Int
 
 Types
 Eq :: Prim.Type -> Prim.Constraint

@@ -5,7 +5,7 @@ Terms
 Just :: forall @a. a -> Main.Maybe a
 Nothing :: forall @a. Main.Maybe a
 select :: forall @a. Main.Select a => a -> a -> a
-mixed :: forall t0. Prim.Partial => Main.Select t0 => Main.Maybe t0 -> t0 -> t0
+mixed :: forall a. Prim.Partial => Main.Select a => Main.Maybe a -> a -> a
 unsafePartial :: forall a. (Prim.Partial => a) -> a
 discharged :: Main.Maybe Prim.Int -> Prim.Int -> Prim.Int
 

@@ -7,14 +7,12 @@ failBasic ::
   forall a. Prim.TypeError.Fail (Prim.TypeError.Text "This operation is not allowed") => a -> a
 useFailBasic :: Prim.Int
 failComplex ::
-  forall t0 (a :: t0).
+  forall k (a :: k).
     Prim.TypeError.Fail
       (Prim.TypeError.Above
         (Prim.TypeError.Text "Error:")
-        (Prim.TypeError.Beside
-          (Prim.TypeError.Text "Type ")
-          (Prim.TypeError.Quote @t0 (a :: t0)))) =>
-    Main.Proxy @t0 (a :: t0) -> Main.Proxy @t0 (a :: t0)
+        (Prim.TypeError.Beside (Prim.TypeError.Text "Type ") (Prim.TypeError.Quote @k (a :: k)))) =>
+    Main.Proxy @k (a :: k) -> Main.Proxy @k (a :: k)
 useFailComplex :: Main.Proxy @Prim.Type Prim.String
 
 Types

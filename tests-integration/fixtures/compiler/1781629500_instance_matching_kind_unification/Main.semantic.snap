@@ -11,9 +11,9 @@ dictionary pickSame ::
 
 dictionary pickFallback :: forall t0 t1 a b. Main.Pick @t0 @t1 @t1 a b b
 
-choose :: forall t0 t1 t2 a b result.
-  Main.Pick @t0 @t1 @t2 a b result =>
-  Type.Proxy.Proxy @t0 a -> Type.Proxy.Proxy @t1 b -> Type.Proxy.Proxy @t2 result
+choose :: forall k k1 k2 a b result.
+  Main.Pick @k @k1 @k2 a b result =>
+  Type.Proxy.Proxy @k a -> Type.Proxy.Proxy @k1 b -> Type.Proxy.Proxy @k2 result
 choose = \{pickDict} -> \_ -> \_ -> Proxy
 
 x :: Type.Proxy.Proxy @Prim.Type Prim.Int

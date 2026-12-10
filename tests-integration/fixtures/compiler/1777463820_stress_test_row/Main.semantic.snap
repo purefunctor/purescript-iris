@@ -19,7 +19,7 @@ dictionary buildIntRowInt ::
   { consDict :: Prim.Row.Cons @Prim.Int actualLabel currentId minusOneResult finalResult } =>
   Main.Build @Prim.Int @(Prim.Row Prim.Int) currentId finalResult
 
-build :: forall t0 t1 n r. Main.Build @t0 @t1 n r => Main.Proxy @t0 n -> Main.Proxy @t1 r
+build :: forall k k1 n r. Main.Build @k @k1 n r => Main.Proxy @k n -> Main.Proxy @k1 r
 build = \{buildDict} -> \_ -> Proxy
 
 test :: Main.Proxy @(Prim.Row Prim.Int)

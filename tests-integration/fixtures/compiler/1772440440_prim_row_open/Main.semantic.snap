@@ -46,18 +46,18 @@ lacksPresent :: forall r.
   Type.Proxy.Proxy @(Prim.Row Prim.Type) r -> Prim.Int
 lacksPresent = \{lacksDict} -> \_ -> 0
 
-forceSolve :: forall t0 t1 t2 t3 t4 t5 t6 t7.
-  Prim.Row.Union @Prim.Type t0 ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | t1 ) =>
-  Prim.Row.Union @Prim.Type t2 ( b :: Prim.String ) t3 =>
-  { backwardLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) t0
-  , backwardRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | t4 )
-  , consOpen :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String, x :: Prim.Int | t5 )
+forceSolve :: forall l r r1 t0 u r2 r3 r4.
+  Prim.Row.Union @Prim.Type l ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | r ) =>
+  Prim.Row.Union @Prim.Type r1 ( b :: Prim.String ) t0 =>
+  { backwardLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) l
+  , backwardRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | u )
+  , consOpen :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String, x :: Prim.Int | r2 )
   , decomposeOpen :: Type.Proxy.Proxy @Prim.Type Prim.Int
-  , extractTail :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String | t6 )
+  , extractTail :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String | r3 )
   , lacksOpen :: Prim.Int
   , lacksPresent :: Prim.Int
-  , openLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t3 )
-  , openRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | t7 )
+  , openLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t0 )
+  , openRight :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | r4 )
   }
 forceSolve = \{unionDict} -> \{unionDict1} ->
   { openLeft: openLeft {trivial}, openRight: openRight {trivial}, backwardLeft: backwardLeft {unionDict}, backwardRight: backwardRight {trivial}, consOpen: consOpen {trivial}, decomposeOpen: decomposeOpen {trivial}, extractTail: extractTail {trivial}, lacksOpen: lacksOpen {trivial}

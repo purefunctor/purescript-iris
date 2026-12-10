@@ -5,6 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export compare = \dictionary%1 -> dictionary%1.compare
 
-@export test = \ordDict%2 ->
+@export test = \ordADict%2 ->
   \x%3 ->
-    if eq (ordDict%2."Eq0"()) x%3 x%3 then compare ordDict%2 x%3 x%3 else compare ordDict%2 x%3 x%3
+    if eq (ordADict%2."Eq0"()) x%3 x%3
+      then compare ordADict%2 x%3 x%3
+      else compare ordADict%2 x%3 x%3

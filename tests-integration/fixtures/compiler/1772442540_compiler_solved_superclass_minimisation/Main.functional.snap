@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export useUnion = \unionR1R2R3Dict%7 -> \$proxy%4@(_) $record%5@(_) $record%6@(_) -> unsafeCoerce 0
 
-@export testMin = \mergeDict%8 ->
+@export testMin = \mergeR1R2R3Dict%8 ->
   \p%9 r1%10 r2%11 ->
     let
-      _ = useMerge mergeDict%8 p%9 r1%10 r2%11
-    in useUnion (mergeDict%8."Union0"()) p%9 r1%10 r2%11
+      _ = useMerge mergeR1R2R3Dict%8 p%9 r1%10 r2%11
+    in useUnion (mergeR1R2R3Dict%8."Union0"()) p%9 r1%10 r2%11

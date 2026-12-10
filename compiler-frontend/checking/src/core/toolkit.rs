@@ -496,7 +496,8 @@ where
         };
         let binder_kind = normalise::normalise(state, context, binder_kind);
 
-        let replacement = state.fresh_unification(context.queries, binder_kind);
+        let text = lookup_name(state, context, binder.name)?;
+        let replacement = state.fresh_unification_named(context.queries, binder_kind, text);
         bindings.insert(binder.name, replacement);
         id = inner;
     }

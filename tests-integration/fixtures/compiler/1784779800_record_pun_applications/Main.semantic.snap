@@ -12,10 +12,10 @@ interface Capability m where
 
 foreign import interleaved :: forall a. Main.First a => (forall b. Main.Second b => a -> b)
 
-inferredPun :: forall t0 t1. Main.First t0 => Main.Second t1 => { interleaved :: t0 -> t1 }
+inferredPun :: forall a b. Main.First a => Main.Second b => { interleaved :: a -> b }
 inferredPun = \{firstDict} -> \{secondDict} -> { interleaved: interleaved {firstDict} {secondDict} }
 
-inferredExplicit :: forall t0 t1. Main.First t0 => Main.Second t1 => { interleaved :: t0 -> t1 }
+inferredExplicit :: forall a b. Main.First a => Main.Second b => { interleaved :: a -> b }
 inferredExplicit = \{firstDict} -> \{secondDict} ->
   { interleaved: interleaved {firstDict} {secondDict} }
 

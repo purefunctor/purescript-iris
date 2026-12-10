@@ -15,8 +15,8 @@ lacksPresent :: Prim.Row.Lacks @Prim.Type "b" ( a :: Prim.Int, b :: Prim.String 
 Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
 lacksPresent = \{lacksDict} -> Proxy
 
-forceSolve :: forall t0.
-  { consMissingLabel :: Type.Proxy.Proxy @(Prim.Row Prim.Type) t0
+forceSolve :: forall t.
+  { consMissingLabel :: Type.Proxy.Proxy @(Prim.Row Prim.Type) t
   , lacksPresent :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
   , unionTypeMismatch :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
   }

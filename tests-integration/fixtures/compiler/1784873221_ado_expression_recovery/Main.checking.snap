@@ -8,7 +8,7 @@ apply ::
   forall value result. Main.Effect (value -> result) -> Main.Effect value -> Main.Effect result
 emptyAdo :: ?[empty ado block]
 missingAdoAction :: forall (t0 :: Prim.Type -> Prim.Type) t1. (t0 :: Prim.Type -> Prim.Type) t1
-missingAdoResult :: forall t0. Main.Effect t0
+missingAdoResult :: forall result. Main.Effect result
 missingAdoActionBeforeValidAction :: Main.Effect Prim.Int
 
 Types

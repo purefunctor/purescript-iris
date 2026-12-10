@@ -10,10 +10,8 @@ Types
 App :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 
 Derived
-derive forall t0 (f :: t0 -> Prim.Type) (a :: t0).
-  Data.Newtype.Newtype
-    (Main.App @t0 (f :: t0 -> Prim.Type) (a :: t0))
-    ((f :: t0 -> Prim.Type) (a :: t0))
+derive forall k (f :: k -> Prim.Type) (a :: k).
+  Data.Newtype.Newtype (Main.App @k (f :: k -> Prim.Type) (a :: k)) ((f :: k -> Prim.Type) (a :: k))
 derive forall (f :: Prim.Type -> Prim.Type) a.
   Data.Eq.Eq1 (f :: Prim.Type -> Prim.Type) =>
   Data.Eq.Eq a =>

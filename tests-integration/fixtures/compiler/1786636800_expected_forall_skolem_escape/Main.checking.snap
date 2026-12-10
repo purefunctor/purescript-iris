@@ -59,8 +59,8 @@ escapedNestedUse :: forall t0. Main.Token @t0 (scope :: t0)
 escapedDiscardedOuterArgument :: forall t0 t1. t0 -> Main.Token @t1 (scope :: t1)
 escapedDiscardedArgument :: Main.Unit
 escapedEvidenceOnly ::
-  forall t0 t1 (t2 :: t1).
-    Main.EscapingEvidence @t0 @t1 (scope :: t0) (t2 :: t1) => Main.Proxy @t1 (t2 :: t1)
+  forall t0 t1 (result :: t1).
+    Main.EscapingEvidence @t0 @t1 (scope :: t0) (result :: t1) => Main.Proxy @t1 (result :: t1)
 
 Types
 Unit :: Prim.Type

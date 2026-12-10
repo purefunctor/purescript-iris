@@ -19,7 +19,7 @@ test2 = \v80 -> v80.a.b.c
 test3 :: forall t0 t1. { poly :: t0 | t1 } -> t0
 test3 = \v88 -> v88.poly
 
-test4 :: forall t0 t1. Prim.Array { prop :: t0 | t1 } -> Prim.Array t0
+test4 :: forall b t0. Prim.Array { prop :: b | t0 } -> Prim.Array b
 test4 = map \v97 -> v97.prop
 
 test5 :: Prim.Int
@@ -34,10 +34,10 @@ test7 = \r -> (\v128 -> v128.nonexistent) r
 test8 :: forall t0 t1 t2. (({ foo :: t0 | t1 } -> t0) -> t2) -> t2
 test8 = \v137 -> v137 \v140 -> v140.foo
 
-test9 :: forall t0 t1 t2. Prim.Array (({ prop :: t0 | t1 } -> t0) -> t2) -> Prim.Array t2
+test9 :: forall t0 t1 b. Prim.Array (({ prop :: t0 | t1 } -> t0) -> b) -> Prim.Array b
 test9 = map \v150 -> v150 \v153 -> v153.prop
 
-test10 :: forall t0 t1 t2. { a :: { b :: t0 | t1 } | t2 } -> t0
+test10 :: forall b t0 t1. { a :: { b :: b | t0 } | t1 } -> b
 test10 = apply \v163 -> v163.a.b
 
 test11 :: forall t0 t1 t2. t0 -> { a :: t0, b :: { foo :: t1 | t2 } -> t1 }

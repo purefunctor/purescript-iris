@@ -2,7 +2,7 @@ use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ForallBinder, Type, TypeId, normalise, unification};
+use crate::core::{ForallBinder, Type, TypeId, normalise, toolkit, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
@@ -145,7 +145,8 @@ where
     Q: ExternalQueries,
 {
     let binder_kind = normalise::expand(state, context, binder.kind)?;
-    let argument = state.fresh_unification(context.queries, binder_kind);
+    let text = toolkit::lookup_name(state, context, binder.name)?;
+    let argument = state.fresh_unification_named(context.queries, binder_kind, text);
 
     let mut bindings = NameToType::default();
     bindings.insert(binder.name, argument);
@@ -161,7 +162,8 @@ where
         }
         let binder_kind = SubstituteName::many(state, context, &bindings, binder.kind)?;
         let binder_kind = normalise::expand(state, context, binder_kind)?;
-        let argument = state.fresh_unification(context.queries, binder_kind);
+        let text = toolkit::lookup_name(state, context, binder.name)?;
+        let argument = state.fresh_unification_named(context.queries, binder_kind, text);
         bindings.insert(binder.name, argument);
         body = inner;
     }

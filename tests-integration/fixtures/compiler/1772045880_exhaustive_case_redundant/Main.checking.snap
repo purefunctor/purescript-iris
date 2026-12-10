@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 Just :: forall @a. a -> Main.Maybe a
 Nothing :: forall @a. Main.Maybe a
-test :: forall t0. Main.Maybe t0 -> Prim.Int
+test :: forall a. Main.Maybe a -> Prim.Int
 
 Types
 Maybe :: Prim.Type -> Prim.Type

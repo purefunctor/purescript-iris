@@ -17,7 +17,7 @@ first = \(Cons value _) -> value
 second :: forall a. Main.List a -> a
 second = \(Cons _ (Cons value _)) -> value
 
-inferred :: forall t0. Prim.Partial => Main.List t0 -> t0
+inferred :: forall a. Prim.Partial => Main.List a -> a
 inferred = \{partialDict} -> \(Cons value _) -> value
 
 second' :: forall a. Main.Snoc a -> a

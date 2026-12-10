@@ -9,9 +9,9 @@ data Either @a @b
 const :: forall @a b. a -> b -> a
 const = \a -> \_ -> a
 
-forceSolve :: forall t0 t1 t2.
-  { const :: Prim.Int -> t0 -> Prim.Int
-  , left :: Prim.Int -> Main.Either Prim.Int t1
-  , right :: t2 -> Main.Either Prim.Int t2
+forceSolve :: forall b b1 b2.
+  { const :: Prim.Int -> b -> Prim.Int
+  , left :: Prim.Int -> Main.Either Prim.Int b1
+  , right :: b2 -> Main.Either Prim.Int b2
   }
 forceSolve = { const: const, left: Left, right: Right }

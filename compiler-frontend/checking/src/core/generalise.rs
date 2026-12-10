@@ -232,12 +232,15 @@ where
     let depth = state.depth.increment();
 
     for &unification_id in unsolved.iter() {
-        let UnificationEntry { kind, state: unification_state, .. } =
+        let UnificationEntry { kind, state: unification_state, name: origin_name, .. } =
             *state.unifications.get(unification_id);
 
         let (rigid, name, kind) = match unification_state {
             UnificationState::Unsolved => {
                 let name = state.names.fresh();
+                if let Some(text) = origin_name {
+                    state.checked.names.insert(name, text);
+                }
                 let rigid = context.intern_rigid(name, depth, kind);
                 state.unifications.solve(unification_id, rigid);
                 (rigid, name, kind)
@@ -622,7 +625,11 @@ where
                 binders.push(ForallBinder { visible: false, name, kind })
             }
             ImplicitOrUnification::Unification(id, kind) => {
+                let origin_name = state.unifications.get(id).name;
                 let name = state.names.fresh();
+                if let Some(text) = origin_name {
+                    state.checked.names.insert(name, text);
+                }
                 let rigid = context.intern_rigid(name, depth, kind);
                 state.unifications.solve(id, rigid);
                 binders.push(ForallBinder { visible: false, name, kind })

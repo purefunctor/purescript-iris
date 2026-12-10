@@ -18,7 +18,7 @@ test' = add {error} "left" "right"
 test2 :: forall a. a -> a
 test2 = \value -> add {error} value value
 
-test2' :: forall t0. Data.Semiring.Semiring t0 => t0 -> t0
+test2' :: forall a. Data.Semiring.Semiring a => a -> a
 test2' = \{semiringDict} -> \value -> add {semiringDict} value value
 
 test3 :: forall a. Data.Semiring.Semiring a => a -> a

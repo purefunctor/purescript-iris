@@ -6,6 +6,6 @@ choose :: forall a b. a -> b -> a
 singleInfix :: Prim.Int
 multipleInfix :: Prim.Int
 identity :: forall a. a -> a
-polymorphicHead :: forall t0. t0 -> t0
+polymorphicHead :: forall a. a -> a
 
 Types

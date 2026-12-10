@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-interface Merge :: forall k0. Prim.Row k0 -> Prim.Row k0 -> Prim.Row k0 -> Prim.Constraint
+interface Merge :: forall k. Prim.Row k -> Prim.Row k -> Prim.Row k -> Prim.Constraint
 interface Merge r1 r2 r3 where
-  superclass unionDict :: Prim.Row.Union @t0 r1 r2 r3
+  superclass unionDict :: Prim.Row.Union @k r1 r2 r3
 
 foreign import unsafeCoerce :: forall a b. a -> b
 

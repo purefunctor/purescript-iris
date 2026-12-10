@@ -10,7 +10,7 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-complete :: forall t0 t1. Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+complete :: forall a a1. Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 complete = \v21 ->
   case v21 of
     (Tuple (Just _) (Just _)) -> 1
@@ -18,7 +18,7 @@ complete = \v21 ->
     (Tuple Nothing (Just _)) -> 3
     (Tuple Nothing Nothing) -> 4
 
-incomplete1 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+incomplete1 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 incomplete1 = \{partialDict} ->
   \v68 ->
     (\{partialDict1} ->
@@ -27,7 +27,7 @@ incomplete1 = \{partialDict} ->
         (Tuple Nothing (Just _)) -> 3
         (Tuple Nothing Nothing) -> 4) {partialDict}
 
-incomplete2 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+incomplete2 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 incomplete2 = \{partialDict} ->
   \v103 ->
     (\{partialDict1} ->
@@ -36,7 +36,7 @@ incomplete2 = \{partialDict} ->
         (Tuple Nothing (Just _)) -> 3
         (Tuple Nothing Nothing) -> 4) {partialDict}
 
-incomplete3 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+incomplete3 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 incomplete3 = \{partialDict} ->
   \v140 ->
     (\{partialDict1} ->
@@ -45,7 +45,7 @@ incomplete3 = \{partialDict} ->
         (Tuple (Just _) Nothing) -> 2
         (Tuple Nothing Nothing) -> 4) {partialDict}
 
-incomplete4 :: forall t0 t1. Prim.Partial => Main.Tuple (Main.Maybe t0) (Main.Maybe t1) -> Prim.Int
+incomplete4 :: forall a a1. Prim.Partial => Main.Tuple (Main.Maybe a) (Main.Maybe a1) -> Prim.Int
 incomplete4 = \{partialDict} ->
   \v177 ->
     (\{partialDict1} ->

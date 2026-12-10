@@ -9,5 +9,5 @@ dictionary functorArray :: Main.Functor Prim.Array where
   map :: forall a b. (a -> b) -> Prim.Array a -> Prim.Array b
   map = \_ -> \_ -> []
 
-testMap :: forall t0 t1. (t0 -> t1) -> Prim.Array t0 -> Prim.Array t1
+testMap :: forall a b. (a -> b) -> Prim.Array a -> Prim.Array b
 testMap = map {functorArray}

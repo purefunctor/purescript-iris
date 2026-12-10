@@ -5,7 +5,7 @@ newtype App :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 newtype App @f @a
   | App :: f a -> Main.App f a
 
-dictionary newtypeApp :: forall t0 f a. Data.Newtype.Newtype (Main.App @t0 f a) (f a) where
+dictionary newtypeApp :: forall k f a. Data.Newtype.Newtype (Main.App @k f a) (f a) where
   superclass coercibleDict = trivial
 
 dictionary eqAppType ::

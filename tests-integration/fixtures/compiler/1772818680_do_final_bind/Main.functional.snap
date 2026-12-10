@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export test = effect.pure 1
 
-@export test' = \applicativeDict%0 -> pure applicativeDict%0 1
+@export test' = \applicativeFDict%0 -> pure applicativeFDict%0 1
