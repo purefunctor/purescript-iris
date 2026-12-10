@@ -1247,7 +1247,7 @@ where
     Q: ExternalQueries,
 {
     if pattern_types.is_empty() {
-        return Ok(ExhaustivenessReport { missing: None, redundant: Vec::new() });
+        return check_nullary_equation_patterns(state, context, equations);
     }
 
     let branch_rows = collect_branch_rows(
@@ -1259,6 +1259,43 @@ where
     )?;
 
     check_exhaustiveness_core(state, context, pattern_types, branch_rows)
+}
+
+fn check_nullary_equation_patterns<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    equations: &[lowering::Equation],
+) -> QueryResult<ExhaustivenessReport>
+where
+    Q: ExternalQueries,
+{
+    let mut missing = !equations.is_empty();
+    for equation in equations {
+        if !is_partial_nullary_equation(state, context, equation)? {
+            missing = false;
+            break;
+        }
+    }
+    let missing = missing.then_some(Vec::new());
+    Ok(ExhaustivenessReport { missing, redundant: Vec::new() })
+}
+
+fn is_partial_nullary_equation<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    equation: &lowering::Equation,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if !equation.binders.is_empty() {
+        return Ok(false);
+    }
+    let Some(lowering::GuardedExpression::Conditionals { pattern_guarded }) = &equation.guarded
+    else {
+        return Ok(false);
+    };
+    Ok(!has_trivially_true_alternative(state, context, pattern_guarded)?)
 }
 
 /// Returns `true` if any alternative in a conditional guard set is trivially true.

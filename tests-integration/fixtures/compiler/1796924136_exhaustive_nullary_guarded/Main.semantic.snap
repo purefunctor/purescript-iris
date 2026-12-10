@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+inferred :: Prim.Partial => Prim.Int
+inferred = \{partialDict} -> | false -> 1
+
+annotated :: Prim.Int
+annotated = | false -> 1
+
+partial :: Prim.Partial => Prim.Int
+partial = \{partialDict} -> | false -> 1
+
+withFallback :: Prim.Int
+withFallback = | false -> 1
+withFallback = 2
+
+localGuarded :: Prim.Int
+localGuarded =
+  let
+    y :: Prim.Int
+    y = | false -> 1
+  in
+    y

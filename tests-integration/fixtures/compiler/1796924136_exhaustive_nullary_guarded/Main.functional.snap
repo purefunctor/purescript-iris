@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export inferred = \partialDict%0 ->
+  | false -> 1
+
+@export annotated = | false -> 1
+
+@export partial = \partialDict%1 ->
+  | false -> 1
+
+@export withFallback = case  of
+   ->
+    | false -> 1
+   ->
+    2
+
+@export localGuarded = let
+  y%2 = | false -> 1
+in y%2
