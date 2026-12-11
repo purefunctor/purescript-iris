@@ -505,9 +505,9 @@ where
 {
     safe_loop! {
         match application::analyse_callable_head(state, context, constructor)? {
-            application::CallableAnalysis::Forall { binder, body } => {
+            application::CallableAnalysis::Forall { binder_id, body } => {
                 constructor =
-                    application::instantiate_callable_foralls(state, context, binder, body)?;
+                    application::instantiate_callable_foralls(state, context, binder_id, body)?;
             }
             application::CallableAnalysis::Constraint { result, .. } => constructor = result,
             application::CallableAnalysis::Function { argument, result } => {

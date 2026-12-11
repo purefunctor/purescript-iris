@@ -2,7 +2,7 @@ use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ForallBinder, Type, TypeId, normalise, toolkit, unification};
+use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
@@ -33,7 +33,7 @@ enum ApplicationStep {
 }
 
 pub enum CallableAnalysis {
-    Forall { binder: ForallBinder, body: TypeId },
+    Forall { binder_id: ForallBinderId, body: TypeId },
     Constraint { constraint: TypeId, result: TypeId },
     Function { argument: TypeId, result: TypeId },
     NotCallable,
@@ -62,10 +62,7 @@ where
             Ok(CallableAnalysis::Function { argument, result })
         }
 
-        Type::Forall(binder_id, inner) => {
-            let binder = context.lookup_forall_binder(binder_id);
-            Ok(CallableAnalysis::Forall { binder, body: inner })
-        }
+        Type::Forall(binder_id, inner) => Ok(CallableAnalysis::Forall { binder_id, body: inner }),
 
         Type::Constrained(constraint, result) => {
             Ok(CallableAnalysis::Constraint { constraint, result })
@@ -138,15 +135,15 @@ where
 pub fn instantiate_callable_foralls<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    binder: ForallBinder,
+    binder_id: ForallBinderId,
     mut body: TypeId,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
+    let binder = context.lookup_forall_binder(binder_id);
     let binder_kind = normalise::expand(state, context, binder.kind)?;
-    let text = toolkit::lookup_name(state, context, binder.name)?;
-    let argument = state.fresh_unification_named(context.queries, binder_kind, text);
+    let argument = state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
 
     let mut bindings = NameToType::default();
     bindings.insert(binder.name, argument);
@@ -162,8 +159,7 @@ where
         }
         let binder_kind = SubstituteName::many(state, context, &bindings, binder.kind)?;
         let binder_kind = normalise::expand(state, context, binder_kind)?;
-        let text = toolkit::lookup_name(state, context, binder.name)?;
-        let argument = state.fresh_unification_named(context.queries, binder_kind, text);
+        let argument = state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
         bindings.insert(binder.name, argument);
         body = inner;
     }
@@ -183,8 +179,7 @@ where
         let type_id = normalise::expand(state, context, expression.type_id)?;
         match *context.lookup_type(type_id) {
             Type::Forall(binder_id, body) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                expression.type_id = instantiate_callable_foralls(state, context, binder, body)?;
+                expression.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
             }
             Type::Constrained(constraint, result) => {
                 let evidence = state.push_wanted(constraint);
@@ -237,8 +232,8 @@ where
     let mut implicit = Vec::new();
     safe_loop! {
         match analyse_callable_head(state, context, function)? {
-            CallableAnalysis::Forall { binder, body } => {
-                let result = instantiate_callable_foralls(state, context, binder, body)?;
+            CallableAnalysis::Forall { binder_id, body } => {
+                let result = instantiate_callable_foralls(state, context, binder_id, body)?;
                 implicit.push(PendingImplicitApplication::Type { result });
                 function = result;
             }
@@ -373,8 +368,8 @@ where
 {
     safe_loop! {
         match analyse_callable_head(state, context, function.type_id)? {
-            CallableAnalysis::Forall { binder, body } => {
-                function.type_id = instantiate_callable_foralls(state, context, binder, body)?;
+            CallableAnalysis::Forall { binder_id, body } => {
+                function.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
             }
             CallableAnalysis::Constraint { constraint, result } => {
                 let evidence = state.push_wanted(constraint);
@@ -428,7 +423,7 @@ where
                     break Ok(ApplicationStep::Applied(application));
                 }
 
-                function.type_id = instantiate_callable_foralls(state, context, binder, body)?;
+                function.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
             }
             Type::Constrained(constraint, result) => {
                 let evidence = state.push_wanted(constraint);

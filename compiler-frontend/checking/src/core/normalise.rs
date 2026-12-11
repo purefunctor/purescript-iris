@@ -47,7 +47,7 @@ where
         };
 
         let UnificationState::Solved(solution_id) =
-            self.state.unifications.get(unification_id).state
+            self.state.unifications.get(unification_id).state()
         else {
             return None;
         };
@@ -148,7 +148,7 @@ fn compress_unifications<Q>(
         let Type::Unification(unification_id) = *context.lookup_type(current) else {
             break;
         };
-        let UnificationState::Solved(solution_id) = state.unifications.get(unification_id).state
+        let UnificationState::Solved(solution_id) = state.unifications.get(unification_id).state()
         else {
             break;
         };

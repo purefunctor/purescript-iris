@@ -14,7 +14,7 @@ use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
 };
 use crate::core::substitute::RigidRenaming;
-use crate::core::{Depth, Name, SmolStrId, Type, TypeId, constraint};
+use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
 use crate::evidence::{EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
@@ -49,11 +49,59 @@ pub enum UnificationState {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum UnificationSlot {
+    Unsolved { depth: u16, origin: Option<ForallBinderId> },
+    Solved { depth: u16, solution: TypeId },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct UnificationEntry {
-    pub depth: Depth,
     pub kind: TypeId,
-    pub state: UnificationState,
-    pub name: Option<SmolStrId>,
+    slot: UnificationSlot,
+}
+
+impl UnificationEntry {
+    fn new(depth: Depth, kind: TypeId, origin: Option<ForallBinderId>) -> UnificationEntry {
+        let depth = u16::try_from(depth.0).expect("unification depth overflow");
+        UnificationEntry { kind, slot: UnificationSlot::Unsolved { depth, origin } }
+    }
+
+    pub fn depth(&self) -> Depth {
+        match self.slot {
+            UnificationSlot::Unsolved { depth, .. } | UnificationSlot::Solved { depth, .. } => {
+                Depth(u32::from(depth))
+            }
+        }
+    }
+
+    pub fn state(&self) -> UnificationState {
+        match self.slot {
+            UnificationSlot::Unsolved { .. } => UnificationState::Unsolved,
+            UnificationSlot::Solved { solution, .. } => UnificationState::Solved(solution),
+        }
+    }
+
+    pub fn origin(&self) -> Option<ForallBinderId> {
+        match self.slot {
+            UnificationSlot::Unsolved { origin, .. } => origin,
+            UnificationSlot::Solved { .. } => None,
+        }
+    }
+
+    fn set_origin(&mut self, origin: ForallBinderId) {
+        if let UnificationSlot::Unsolved { origin: slot_origin, .. } = &mut self.slot {
+            *slot_origin = Some(origin);
+        }
+    }
+
+    fn set_solved(&mut self, solution: TypeId) {
+        let depth = match self.slot {
+            UnificationSlot::Unsolved { depth, .. } | UnificationSlot::Solved { depth, .. } => {
+                depth
+            }
+        };
+        self.slot = UnificationSlot::Solved { depth, solution };
+    }
 }
 
 /// Manages unification variables for [`CheckState`].
@@ -66,22 +114,26 @@ pub struct Unifications {
 
 impl Unifications {
     pub fn fresh(&mut self, depth: Depth, kind: TypeId) -> u32 {
-        self.fresh_named(depth, kind, None)
+        self.fresh_with_origin(depth, kind, None)
     }
 
-    pub fn fresh_named(&mut self, depth: Depth, kind: TypeId, name: Option<SmolStrId>) -> u32 {
+    pub fn fresh_with_origin(
+        &mut self,
+        depth: Depth,
+        kind: TypeId,
+        origin: Option<ForallBinderId>,
+    ) -> u32 {
         assert!(!self.frozen, "invariant violated: fresh unification created while frozen");
         let unique = self.unique;
 
         self.unique += 1;
-        self.entries.push(UnificationEntry {
-            depth,
-            kind,
-            state: UnificationState::Unsolved,
-            name,
-        });
+        self.entries.push(UnificationEntry::new(depth, kind, origin));
 
         unique
+    }
+
+    pub fn set_origin(&mut self, index: u32, origin: ForallBinderId) {
+        self.entries[index as usize].set_origin(origin);
     }
 
     pub fn get(&self, index: u32) -> &UnificationEntry {
@@ -94,12 +146,12 @@ impl Unifications {
 
     pub fn solve(&mut self, index: u32, solution: TypeId) {
         let frozen = self.frozen;
-        let state = self.get(index).state;
+        let entry = self.get_mut(index);
         assert!(
-            !frozen || matches!(state, UnificationState::Solved(_)),
+            !frozen || matches!(entry.state(), UnificationState::Solved(_)),
             "invariant violated: unification solved while frozen"
         );
-        self.get_mut(index).state = UnificationState::Solved(solution);
+        entry.set_solved(solution);
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &UnificationEntry> {
@@ -272,16 +324,17 @@ impl CheckState {
     }
 
     pub fn fresh_unification(&mut self, queries: &impl ExternalQueries, kind: TypeId) -> TypeId {
-        self.fresh_unification_named(queries, kind, None)
+        let unification = self.unifications.fresh(self.depth, kind);
+        queries.intern_type(Type::Unification(unification))
     }
 
-    pub fn fresh_unification_named(
+    pub fn fresh_unification_from_binder(
         &mut self,
         queries: &impl ExternalQueries,
         kind: TypeId,
-        text: Option<SmolStrId>,
+        binder: ForallBinderId,
     ) -> TypeId {
-        let unification = self.unifications.fresh_named(self.depth, kind, text);
+        let unification = self.unifications.fresh_with_origin(self.depth, kind, Some(binder));
         queries.intern_type(Type::Unification(unification))
     }
 

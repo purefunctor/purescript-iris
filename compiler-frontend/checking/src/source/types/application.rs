@@ -2,7 +2,7 @@ use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
-use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::core::{Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::state::CheckState;
 use crate::{ExternalQueries, safe_loop};
@@ -97,9 +97,8 @@ where
                 let binder = context.lookup_forall_binder(binder_id);
                 let binder_kind = options.normalise(state, context, binder.kind)?;
 
-                let text = toolkit::lookup_name(state, context, binder.name)?;
                 let kind_argument =
-                    state.fresh_unification_named(context.queries, binder_kind, text);
+                    state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
 
                 function_type = context.intern_kind_application(function_type, kind_argument);
                 function_kind =

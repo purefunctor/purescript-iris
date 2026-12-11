@@ -13,7 +13,7 @@ use crate::core::{Depth, Name, RowField, RowType, RowTypeId, Type, TypeId, norma
 use crate::error::UnificationErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
-use crate::state::{CheckState, UnificationEntry};
+use crate::state::{CheckState, UnificationState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CanUnify {
@@ -177,8 +177,8 @@ where
         (_, Type::Forall(_, _)) => subtype(state, context, t1, t2),
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = toolkit::lookup_name(state, context, binder.name)?;
-            let argument = state.fresh_unification_named(context.queries, binder.kind, text);
+            let argument =
+                state.fresh_unification_from_binder(context.queries, binder.kind, *binder_id);
             let result = SubstituteName::one(state, context, binder.name, argument, *inner)?;
             applications.push(SubtypeApplication::Type { result });
             subtype_with_applications_core(state, context, result, t2, applications)
@@ -338,8 +338,8 @@ where
         // with the substitution [?a := b'].
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = toolkit::lookup_name(state, context, binder.name)?;
-            let unification = state.fresh_unification_named(context.queries, binder.kind, text);
+            let unification =
+                state.fresh_unification_from_binder(context.queries, binder.kind, *binder_id);
 
             let inner = SubstituteName::one(state, context, binder.name, unification, *inner)?;
             subtype_core::<P, Q>(state, context, inner, t2)
@@ -725,29 +725,54 @@ where
 {
     let solution = normalise::expand(state, context, solution)?;
 
-    if let PromoteResult::OccursCheck | PromoteResult::SkolemEscape =
-        promote_type(state, context, id, solution)?
-    {
-        return Ok(Unified::Mismatch { t1: unification, t2: solution });
-    }
+    let target_unification = match promote_type(state, context, id, solution)? {
+        PromoteOutcome::Ok { target_unification } => target_unification,
+        PromoteOutcome::OccursCheck | PromoteOutcome::SkolemEscape => {
+            return Ok(Unified::Mismatch { t1: unification, t2: solution });
+        }
+    };
 
     // The kinds are reported on their own, since the solution is kept.
     let unification_kind = state.unifications.get(id).kind;
     let solution_kind = types::elaborate_kind(state, context, solution)?;
     unify(state, context, unification_kind, solution_kind)?;
 
-    if let Some(name) = state.unifications.get(id).name {
-        let target = normalise::normalise(state, context, solution);
-        if let Type::Unification(target_id) = *context.lookup_type(target) {
-            let entry = state.unifications.get_mut(target_id);
-            if entry.name.is_none() {
-                entry.name = Some(name);
+    if let Some(origin) = state.unifications.get(id).origin()
+        && let Some(mut target_id) = target_unification
+    {
+        loop {
+            let target_entry = *state.unifications.get(target_id);
+            match target_entry.state() {
+                UnificationState::Unsolved => {
+                    if let Some(existing) = target_entry.origin() {
+                        let existing_name = context.lookup_forall_binder(existing).name;
+                        if toolkit::lookup_name(state, context, existing_name)?.is_none() {
+                            state.unifications.set_origin(target_id, origin);
+                        }
+                    } else {
+                        state.unifications.set_origin(target_id, origin);
+                    }
+                    break;
+                }
+                UnificationState::Solved(next) => {
+                    if let Type::Unification(next_id) = *context.lookup_type(next) {
+                        target_id = next_id;
+                    } else {
+                        break;
+                    }
+                }
             }
         }
     }
 
     state.unifications.solve(id, solution);
     Ok(Unified::Success)
+}
+
+enum PromoteOutcome {
+    Ok { target_unification: Option<u32> },
+    OccursCheck,
+    SkolemEscape,
 }
 
 enum PromoteResult {
@@ -790,7 +815,7 @@ fn promote_type<Q>(
     context: &CheckContext<Q>,
     id: u32,
     solution: TypeId,
-) -> QueryResult<PromoteResult>
+) -> QueryResult<PromoteOutcome>
 where
     Q: ExternalQueries,
 {
@@ -899,9 +924,13 @@ where
                 // This process eliminates unsolved unification variables
                 // at depth markers that are not in scope, and replaces
                 // them with unification variables that are in scope.
-                let UnificationEntry { depth, kind, name, .. } = *state.unifications.get(*id);
-                if depth > promote.depth {
-                    let promoted = state.unifications.fresh_named(promote.depth, kind, name);
+                let entry = *state.unifications.get(*id);
+                if entry.depth() > promote.depth {
+                    let promoted = state.unifications.fresh_with_origin(
+                        promote.depth,
+                        entry.kind,
+                        entry.origin(),
+                    );
                     let promoted = context.queries.intern_type(Type::Unification(promoted));
                     state.unifications.solve(*id, promoted);
                 }
@@ -913,11 +942,40 @@ where
         }
     }
 
-    let depth = state.unifications.get(id).depth;
+    if !context.lookup_type_flags(solution).has_variables() {
+        return Ok(PromoteOutcome::Ok { target_unification: None });
+    }
+
+    let depth = state.unifications.get(id).depth();
+
+    if let Type::Unification(target_id) = *context.lookup_type(solution) {
+        if target_id == id {
+            return Ok(PromoteOutcome::OccursCheck);
+        }
+        let target_entry = *state.unifications.get(target_id);
+        let target_unification = if target_entry.depth() > depth {
+            let promoted = state.unifications.fresh_with_origin(
+                depth,
+                target_entry.kind,
+                target_entry.origin(),
+            );
+            let promoted_type = context.queries.intern_type(Type::Unification(promoted));
+            state.unifications.solve(target_id, promoted_type);
+            promoted
+        } else {
+            target_id
+        };
+        return Ok(PromoteOutcome::Ok { target_unification: Some(target_unification) });
+    }
+
     let names = Vec::new();
 
     let mut promote = PromotionState { id, depth, names };
-    check(&mut promote, state, context, solution)
+    match check(&mut promote, state, context, solution)? {
+        PromoteResult::Ok => Ok(PromoteOutcome::Ok { target_unification: None }),
+        PromoteResult::OccursCheck => Ok(PromoteOutcome::OccursCheck),
+        PromoteResult::SkolemEscape => Ok(PromoteOutcome::SkolemEscape),
+    }
 }
 
 /// Unification on row types.
