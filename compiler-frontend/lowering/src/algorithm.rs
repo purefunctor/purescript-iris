@@ -1004,11 +1004,12 @@ fn lower_class_members(state: &mut State, context: &Context, id: TypeItemId) {
 pub(crate) struct EquationValidator<'a> {
     name: Option<&'a SmolStr>,
     expected: Option<(EquationSource, usize)>,
+    unconditional: Option<DuplicateDeclarationSource>,
 }
 
 impl<'a> EquationValidator<'a> {
     pub(crate) fn new(name: Option<&'a SmolStr>) -> EquationValidator<'a> {
-        EquationValidator { name, expected: None }
+        EquationValidator { name, expected: None, unconditional: None }
     }
 
     pub(crate) fn check(&mut self, state: &mut State, source: EquationSource, equation: &Equation) {
@@ -1025,6 +1026,21 @@ impl<'a> EquationValidator<'a> {
                 expected: expected as u32,
                 actual: actual as u32,
             });
+            return;
+        }
+
+        if expected != 0 {
+            return;
+        }
+
+        if let Some(existing) = self.unconditional {
+            state.errors.push(LoweringError::DuplicateDeclaration {
+                name: SmolStr::clone(name),
+                duplicate: source.into(),
+                existing,
+            });
+        } else if matches!(equation.guarded, Some(GuardedExpression::Unconditional { .. })) {
+            self.unconditional = Some(source.into());
         }
     }
 }

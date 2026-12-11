@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+unguardedThenGuarded :: Prim.Int
+unguardedThenGuarded = 1
+unguardedThenGuarded = | true -> 2
+
+guardedThenTwo :: Prim.Int
+guardedThenTwo = | false -> 1
+guardedThenTwo = 2
+guardedThenTwo = 3
+
+guardedFallback :: Prim.Int
+guardedFallback = | false -> 1
+guardedFallback = 2

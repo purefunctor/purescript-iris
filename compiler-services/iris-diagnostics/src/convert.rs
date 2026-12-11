@@ -590,6 +590,38 @@ impl ToDiagnostics for LoweringError {
                 Ok(vec![diagnostic])
             }
 
+            LoweringError::DuplicateDeclaration { name, duplicate, existing } => {
+                let span = |source| {
+                    let ptr = match source {
+                        lowering::DuplicateDeclarationSource::ValueEquation(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
+                        lowering::DuplicateDeclarationSource::LetEquation(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
+                        lowering::DuplicateDeclarationSource::InstanceEquation(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
+                    };
+                    context.span_from_syntax_ptr(&ptr?)
+                };
+                let duplicate = span(*duplicate).unwrap_or_else(|| context.fallback_span());
+
+                let message = format!("'{name}' is declared more than once");
+                let mut diagnostic = Diagnostic::new(
+                    self.severity(),
+                    "DuplicateDeclaration",
+                    message,
+                    duplicate,
+                    "lowering",
+                );
+                if let Some(existing) = span(*existing) {
+                    diagnostic = diagnostic.with_related(existing, "Previously declared here");
+                }
+
+                Ok(vec![diagnostic])
+            }
+
             LoweringError::MismatchedEquationArity { name, equation, first, expected, actual } => {
                 let span = |source| {
                     let ptr = match source {

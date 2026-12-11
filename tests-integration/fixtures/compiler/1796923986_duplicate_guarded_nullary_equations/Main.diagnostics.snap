@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DuplicateDeclaration] · Main.purs:5:1
+  •
+  │
+  • 'unguardedThenGuarded' is declared more than once
+  │
+  │   unguardedThenGuarded | true = 2
+  │   ╰──────────────────────────────
+  │
+  • Previously declared here
+  │
+  │   unguardedThenGuarded = 1
+  │   ╰───────────────────────
+  •
+
+Error! · [DuplicateDeclaration] · Main.purs:10:1
+  •
+  │
+  • 'guardedThenTwo' is declared more than once
+  │
+  │   guardedThenTwo = 3
+  │   ╰─────────────────
+  │
+  • Previously declared here
+  │
+  │   guardedThenTwo = 2
+  │   ╰─────────────────
+  •

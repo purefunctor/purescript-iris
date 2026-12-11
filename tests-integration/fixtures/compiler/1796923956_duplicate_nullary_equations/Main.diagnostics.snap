@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DuplicateDeclaration] · Main.purs:5:1
+  •
+  │
+  • 'topLevel' is declared more than once
+  │
+  │   topLevel = 2
+  │   ╰───────────
+  │
+  • Previously declared here
+  │
+  │   topLevel = 1
+  │   ╰───────────
+  •
+
+Error! · [DuplicateDeclaration] · Main.purs:11:3
+  •
+  │
+  • 'y' is declared more than once
+  │
+  │     y = 2
+  │     ╰────
+  │
+  • Previously declared here
+  │
+  │     y = 1
+  │     ╰────
+  •
+
+Error! · [DuplicateDeclaration] · Main.purs:18:3
+  •
+  │
+  • 'value' is declared more than once
+  │
+  │     value = 2
+  │     ╰────────
+  │
+  • Previously declared here
+  │
+  │     value = 1
+  │     ╰────────
+  •

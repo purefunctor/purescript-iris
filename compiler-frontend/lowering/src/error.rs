@@ -19,6 +19,11 @@ pub enum LoweringError {
         duplicate: BinderNameSource,
         existing: BinderNameSource,
     },
+    DuplicateDeclaration {
+        name: SmolStr,
+        duplicate: DuplicateDeclarationSource,
+        existing: DuplicateDeclarationSource,
+    },
     MismatchedEquationArity {
         name: SmolStr,
         equation: EquationSource,
@@ -54,6 +59,23 @@ pub enum EquationSource {
     Value(ValueEquationId),
     LetBinding(LetBindingEquationId),
     Instance(InstanceEquationId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DuplicateDeclarationSource {
+    ValueEquation(ValueEquationId),
+    LetEquation(LetBindingEquationId),
+    InstanceEquation(InstanceEquationId),
+}
+
+impl From<EquationSource> for DuplicateDeclarationSource {
+    fn from(source: EquationSource) -> DuplicateDeclarationSource {
+        match source {
+            EquationSource::Value(id) => DuplicateDeclarationSource::ValueEquation(id),
+            EquationSource::LetBinding(id) => DuplicateDeclarationSource::LetEquation(id),
+            EquationSource::Instance(id) => DuplicateDeclarationSource::InstanceEquation(id),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
