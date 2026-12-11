@@ -14,9 +14,9 @@ multiEquation :: Main.Choice -> Prim.Int
 multiEquation = \None -> 0
 multiEquation = \(Some value) -> value
 
-mixedArity :: Prim.Boolean -> Prim.Int -> Prim.Int
-mixedArity = \true -> \value -> value
-mixedArity = \false -> \value -> value
+multiArgument :: Prim.Boolean -> Prim.Int -> Prim.Int
+multiArgument = \true -> \value -> value
+multiArgument = \false -> \_ -> 0
 
 singleConstructor :: Main.Box -> Prim.Int
 singleConstructor = \(Box value) -> value

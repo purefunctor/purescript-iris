@@ -6,7 +6,7 @@ None :: Main.Choice
 Some :: Prim.Int -> Main.Choice
 Box :: Prim.Int -> Main.Box
 multiEquation :: Main.Choice -> Prim.Int
-mixedArity :: Prim.Boolean -> Prim.Int -> Prim.Int
+multiArgument :: Prim.Boolean -> Prim.Int -> Prim.Int
 singleConstructor :: Main.Box -> Prim.Int
 singleWildcards :: Prim.Int -> Prim.Int -> Prim.Boolean
 functionWildcard :: (Prim.Int -> Prim.Int) -> Prim.Int

@@ -14,21 +14,21 @@ source: tests-integration/src/fixtures.rs
     Some value%1 ->
       value%1
 
-@export mixedArity = \$boolean%2 $int%3 ->
+@export multiArgument = \$boolean%2 $int%3 ->
   case $boolean%2, $int%3 of
-    true, _ ->
-      (\value%4 -> value%4) $int%3
-    false, value%5 ->
-      value%5
+    true, value%4 ->
+      value%4
+    false, _ ->
+      0
 
-@export singleConstructor = \$box%7@(Box value%6) -> value%6
+@export singleConstructor = \$box%6@(Box value%5) -> value%5
 
-@export singleWildcards = \$int%8@(_) $int%9@(_) -> true
+@export singleWildcards = \$int%7@(_) $int%8@(_) -> true
 
-@export functionWildcard = \$function%10@(_) -> 0
+@export functionWildcard = \$function%9@(_) -> 0
 
-@export rigidWildcard = \$value%11@(_) -> true
+@export rigidWildcard = \$value%10@(_) -> true
 
-@export namedPattern = \record%12@({ value: _ }) -> record%12
+@export namedPattern = \record%11@({ value: _ }) -> record%11
 
-@export capture = \captured%13 $boolean%14@(_) -> captured%13
+@export capture = \captured%12 $boolean%13@(_) -> captured%12

@@ -17,7 +17,8 @@ export function branches($boolean) {
         return "true=" + /* @__PURE__ */ Data_Show.show(showADict)(value);
       }
       if ($boolean === false) {
-        return /* @__PURE__ */ after("false=")(showADict)($a);
+        const value$1 = $a;
+        return /* @__PURE__ */ after("false=")(showADict)(value$1);
       }
       throw new Error("Pattern match failure");
     };
