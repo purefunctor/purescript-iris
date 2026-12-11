@@ -596,7 +596,13 @@ impl ToDiagnostics for LoweringError {
                         lowering::DuplicateDeclarationSource::ValueEquation(id) => {
                             context.stabilized.syntax_ptr(id)
                         }
+                        lowering::DuplicateDeclarationSource::LetSignature(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
                         lowering::DuplicateDeclarationSource::LetEquation(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
+                        lowering::DuplicateDeclarationSource::InstanceSignature(id) => {
                             context.stabilized.syntax_ptr(id)
                         }
                         lowering::DuplicateDeclarationSource::InstanceEquation(id) => {

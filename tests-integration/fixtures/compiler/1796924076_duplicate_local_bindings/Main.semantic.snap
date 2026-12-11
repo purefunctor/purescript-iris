@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+localNonAdjacent :: Prim.Int
+localNonAdjacent =
+  let
+    y :: Prim.Int
+    y = 1
+    z :: Prim.Int
+    z = 3
+    y :: Prim.Int
+    y = 2
+  in
+    y
+
+localDuplicateSignature :: Prim.Int
+localDuplicateSignature =
+  let
+    x :: Prim.Int
+    x = 1
+  in
+    x
+
+localShadowAcrossPattern :: Prim.Int
+localShadowAcrossPattern =
+  let
+    a :: Prim.Int
+    a = 1
+    (Box _) = Box 2
+    a :: Prim.Int
+    a = 3
+  in
+    a

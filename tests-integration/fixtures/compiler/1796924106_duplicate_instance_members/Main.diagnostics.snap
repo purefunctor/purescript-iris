@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DuplicateDeclaration] · Main.purs:10:3
+  •
+  │
+  • 'first' is declared more than once
+  │
+  │     first = 3
+  │     ╰────────
+  │
+  • Previously declared here
+  │
+  │     first = 1
+  │     ╰────────
+  •
+
+Error! · [DuplicateDeclaration] · Main.purs:17:3
+  •
+  │
+  • 'single' is declared more than once
+  │
+  │     single :: Int
+  │     ╰────────────
+  │
+  • Previously declared here
+  │
+  │     single :: Int
+  │     ╰────────────
+  •

@@ -6,7 +6,9 @@ use smol_str::SmolStr;
 use stabilizing::AstId;
 use syntax::cst;
 
-use crate::source::{BinderId, LetBindingEquationId, RecordPunId};
+use crate::source::{
+    BinderId, InstanceSignatureId, LetBindingEquationId, LetBindingSignatureId, RecordPunId,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LoweringError {
@@ -64,7 +66,9 @@ pub enum EquationSource {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DuplicateDeclarationSource {
     ValueEquation(ValueEquationId),
+    LetSignature(LetBindingSignatureId),
     LetEquation(LetBindingEquationId),
+    InstanceSignature(InstanceSignatureId),
     InstanceEquation(InstanceEquationId),
 }
 

@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Pair :: Prim.Type -> Prim.Constraint
+interface Pair a where
+  first :: a
+  second :: a
+
+interface Single :: Prim.Type -> Prim.Constraint
+interface Single a where
+  single :: a
+
+dictionary pairInt :: Main.Pair Prim.Int where
+  first :: Prim.Int
+  first = 1
+  second :: Prim.Int
+  second = 2
+
+dictionary singleInt :: Main.Single Prim.Int where
+  single :: Prim.Int
+  single = 1

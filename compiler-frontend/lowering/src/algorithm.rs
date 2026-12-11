@@ -1045,6 +1045,15 @@ impl<'a> EquationValidator<'a> {
     }
 }
 
+fn instance_member_declaration(
+    signature: Option<InstanceSignatureId>,
+    equations: &[InstanceEquationId],
+) -> Option<DuplicateDeclarationSource> {
+    signature
+        .map(DuplicateDeclarationSource::InstanceSignature)
+        .or_else(|| equations.first().copied().map(DuplicateDeclarationSource::InstanceEquation))
+}
+
 fn lower_instance_statements(
     state: &mut State,
     context: &Context,
@@ -1063,18 +1072,28 @@ fn lower_instance_statements(
     });
 
     let mut in_scope: IndexMap<_, _, FxBuildHasher> = IndexMap::default();
-    for (name, mut children) in children.into_iter() {
+    for (name, children) in children.into_iter() {
         let mut statements = Vec::new();
         let mut signature = None;
         let mut equations = Vec::new();
 
-        if let Some(statement) = children.next() {
+        for statement in children {
             let id = context.stabilized.lookup_cst(&statement).expect_id();
             statements.push(id);
             match statement {
                 cst::InstanceMemberStatement::InstanceSignatureStatement(cst) => {
                     let id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(id);
+                    if let Some(existing) = signature {
+                        if let Some(name) = &name {
+                            state.errors.push(LoweringError::DuplicateDeclaration {
+                                name: SmolStr::clone(name),
+                                duplicate: DuplicateDeclarationSource::InstanceSignature(id),
+                                existing: DuplicateDeclarationSource::InstanceSignature(existing),
+                            });
+                        }
+                    } else {
+                        signature = Some(id);
+                    }
                 }
                 cst::InstanceMemberStatement::InstanceEquationStatement(cst) => {
                     let id = context.stabilized.lookup_cst(&cst).expect_id();
@@ -1083,17 +1102,23 @@ fn lower_instance_statements(
             }
         }
 
-        children.for_each(|statement| {
-            let id = context.stabilized.lookup_cst(&statement).expect_id();
-            statements.push(id);
-            if let cst::InstanceMemberStatement::InstanceEquationStatement(cst) = statement {
-                let id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(id);
-            }
-        });
-
         if let Some(name) = name {
-            in_scope.insert(name, (statements, signature, equations));
+            match in_scope.entry(name) {
+                indexmap::map::Entry::Vacant(entry) => {
+                    entry.insert((statements, signature, equations));
+                }
+                indexmap::map::Entry::Occupied(entry) => {
+                    let duplicate = instance_member_declaration(signature, &equations);
+                    let existing = instance_member_declaration(entry.get().1, &entry.get().2);
+                    if let (Some(duplicate), Some(existing)) = (duplicate, existing) {
+                        state.errors.push(LoweringError::DuplicateDeclaration {
+                            name: SmolStr::clone(entry.key()),
+                            duplicate,
+                            existing,
+                        });
+                    }
+                }
+            }
         }
     }
 

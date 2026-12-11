@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+localNonAdjacent :: Prim.Int
+localDuplicateSignature :: Prim.Int
+localShadowAcrossPattern :: Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+
+Roles
+Box = [Representational]
