@@ -854,6 +854,7 @@ fn lower_equation_chunk(
         let let_binding = &state.tree.let_binding_groups[id];
         let signature = let_binding.signature;
         let equations = Arc::clone(&let_binding.equations);
+        let binding_name = (equations.len() > 1).then(|| let_binding.name.clone()).flatten();
 
         state.with_scope(|state| {
             let signature = signature.and_then(|id| {
@@ -862,19 +863,25 @@ fn lower_equation_chunk(
                 Some(lower_forall(state, context, &cst))
             });
 
-            let equations = equations.iter().filter_map(|&id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
-                Some(lower_equation_like(
-                    state,
-                    context,
-                    None,
-                    cst,
-                    cst::LetBindingEquation::function_binders,
-                    cst::LetBindingEquation::guarded_expression,
-                ))
-            });
-
-            let equations = equations.collect_arc();
+            let mut validator = super::EquationValidator::new(binding_name.as_ref());
+            let equations = equations
+                .iter()
+                .filter_map(|&id| {
+                    let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                    let equation = lower_equation_like(
+                        state,
+                        context,
+                        None,
+                        cst,
+                        cst::LetBindingEquation::function_binders,
+                        cst::LetBindingEquation::guarded_expression,
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::LetBinding(id), &equation);
+                    }
+                    Some(equation)
+                })
+                .collect_arc();
 
             let info = LetBindingName { signature, equations };
             state.associate_let_binding_name(id, info);

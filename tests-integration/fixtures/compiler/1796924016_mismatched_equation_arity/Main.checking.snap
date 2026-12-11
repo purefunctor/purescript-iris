@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+topLevel :: Prim.Int
+localWhere :: Prim.Int
+convert :: forall @a. Main.Convert a => a -> Prim.Int
+
+Types
+Convert :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Convert a
+  convert :: forall @a. Main.Convert a => a -> Prim.Int
+
+Instances
+instance Main.Convert Prim.Int

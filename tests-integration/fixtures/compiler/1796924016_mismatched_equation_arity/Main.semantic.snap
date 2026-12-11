@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Convert :: Prim.Type -> Prim.Constraint
+interface Convert a where
+  convert :: a -> Prim.Int
+
+topLevel :: Prim.Int
+topLevel = 1
+topLevel = \x -> 2
+
+localWhere :: Prim.Int
+localWhere =
+  let
+    y :: Prim.Int
+    y = 1
+    y = \x -> 2
+  in
+    y
+
+dictionary convertInt :: Main.Convert Prim.Int where
+  convert :: Prim.Int -> Prim.Int
+  convert = \_ -> 1
+  convert = \x -> 2

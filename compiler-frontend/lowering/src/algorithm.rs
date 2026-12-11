@@ -588,6 +588,7 @@ fn lower_term_item(
                 Some(recursive::lower_forall(state, context, &cst))
             });
 
+            let mut validator = EquationValidator::new(item.name.as_ref());
             let equations = equations
                 .iter()
                 .filter_map(|id| {
@@ -595,14 +596,18 @@ fn lower_term_item(
                         .stabilized
                         .ast_ptr(*id)
                         .and_then(|cst| cst.try_to_node(context.root))?;
-                    Some(recursive::lower_equation_like(
+                    let equation = recursive::lower_equation_like(
                         state,
                         context,
                         Some(EquationSourceId::Value(*id)),
                         cst,
                         cst::ValueEquation::function_binders,
                         cst::ValueEquation::guarded_expression,
-                    ))
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::Value(*id), &equation);
+                    }
+                    Some(equation)
                 })
                 .collect_arc();
 
@@ -996,6 +1001,34 @@ fn lower_class_members(state: &mut State, context: &Context, id: TypeItemId) {
     }
 }
 
+pub(crate) struct EquationValidator<'a> {
+    name: Option<&'a SmolStr>,
+    expected: Option<(EquationSource, usize)>,
+}
+
+impl<'a> EquationValidator<'a> {
+    pub(crate) fn new(name: Option<&'a SmolStr>) -> EquationValidator<'a> {
+        EquationValidator { name, expected: None }
+    }
+
+    pub(crate) fn check(&mut self, state: &mut State, source: EquationSource, equation: &Equation) {
+        let Some(name) = self.name else { return };
+
+        let actual = equation.binders.len();
+        let (first, expected) = *self.expected.get_or_insert((source, actual));
+
+        if actual != expected {
+            state.errors.push(LoweringError::MismatchedEquationArity {
+                name: SmolStr::clone(name),
+                equation: source,
+                first,
+                expected: expected as u32,
+                actual: actual as u32,
+            });
+        }
+    }
+}
+
 fn lower_instance_statements(
     state: &mut State,
     context: &Context,
@@ -1049,7 +1082,6 @@ fn lower_instance_statements(
     }
 
     let member_groups = in_scope.into_iter().map(|(name, (statements, signature, equations))| {
-        // Resolve the class member using the class type ID
         let resolution = class_resolution.and_then(|(class_file, class_id)| {
             context.resolved.lookup_class_member(class_file, class_id, &name)
         });
@@ -1061,18 +1093,23 @@ fn lower_instance_statements(
                 let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
+            let mut validator = EquationValidator::new(Some(&name));
             let equations = equations
                 .iter()
                 .filter_map(|&id| {
                     let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
-                    Some(recursive::lower_equation_like(
+                    let equation = recursive::lower_equation_like(
                         state,
                         context,
                         Some(EquationSourceId::Instance(id)),
                         cst,
                         cst::InstanceEquationStatement::function_binders,
                         cst::InstanceEquationStatement::guarded_expression,
-                    ))
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::Instance(id), &equation);
+                    }
+                    Some(equation)
                 })
                 .collect_arc();
             InstanceMemberGroup { statements: statements.clone(), resolution, signature, equations }

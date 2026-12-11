@@ -1,4 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [MismatchedEquationArity] · Main.purs:5:1
+  •
+  │
+  • Expected 1 argument for 'choose', but found 2
+  │
+  │   choose left _ = left
+  │   ╰───────────────────
+  │
+  • First equation defined here
+  │
+  │   choose 0 = \value -> value
+  │   ╰─────────────────────────
+  •

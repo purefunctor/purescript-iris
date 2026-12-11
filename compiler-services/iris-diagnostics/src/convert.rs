@@ -590,6 +590,35 @@ impl ToDiagnostics for LoweringError {
                 Ok(vec![diagnostic])
             }
 
+            LoweringError::MismatchedEquationArity { name, equation, first, expected, actual } => {
+                let span = |source| {
+                    let ptr = match source {
+                        lowering::EquationSource::Value(id) => context.stabilized.syntax_ptr(id),
+                        lowering::EquationSource::LetBinding(id) => {
+                            context.stabilized.syntax_ptr(id)
+                        }
+                        lowering::EquationSource::Instance(id) => context.stabilized.syntax_ptr(id),
+                    };
+                    context.span_from_syntax_ptr(&ptr?)
+                };
+                let equation = span(*equation).unwrap_or_else(|| context.fallback_span());
+                let noun = if *expected == 1 { "argument" } else { "arguments" };
+                let message =
+                    format!("Expected {expected} {noun} for '{name}', but found {actual}");
+                let mut diagnostic = Diagnostic::new(
+                    self.severity(),
+                    "MismatchedEquationArity",
+                    message,
+                    equation,
+                    "lowering",
+                );
+                if let Some(first) = span(*first) {
+                    diagnostic = diagnostic.with_related(first, "First equation defined here");
+                }
+
+                Ok(vec![diagnostic])
+            }
+
             LoweringError::RecursiveSynonym(group) => Ok(convert_recursive_group(
                 context,
                 self.severity(),
