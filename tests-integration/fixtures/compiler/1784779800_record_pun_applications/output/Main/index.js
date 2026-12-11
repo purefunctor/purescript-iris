@@ -1,12 +1,12 @@
 import * as $foreign from "./foreign.js";
-export function inferredPun(firstDict) {
-  return (secondDict) => {
-    return { interleaved: /* @__PURE__ */ interleaved(firstDict)(secondDict) };
+export function inferredPun(firstADict) {
+  return (secondBDict) => {
+    return { interleaved: /* @__PURE__ */ interleaved(firstADict)(secondBDict) };
   };
 }
-export function inferredExplicit(firstDict) {
-  return (secondDict) => {
-    return { interleaved: /* @__PURE__ */ interleaved(firstDict)(secondDict) };
+export function inferredExplicit(firstADict) {
+  return (secondBDict) => {
+    return { interleaved: /* @__PURE__ */ interleaved(firstADict)(secondBDict) };
   };
 }
 export const interleaved = $foreign["interleaved"];

@@ -23,8 +23,8 @@ export function openLeftPrefixOne(unionRowRowUDict) {
 export function openLeftPrefixMany(unionRowRowUDict) {
   return "Proxy";
 }
-export function forceSolve(unionRowDict) {
-  return (unionRowDict$1) => {
+export function forceSolve(unionRestRowDict) {
+  return (unionRestRowDict$1) => {
     return {
       closedLeftOpenRight: /* @__PURE__ */ closedLeftOpenRight({}),
       closedLeftKnownFields: /* @__PURE__ */ closedLeftKnownFields({}),

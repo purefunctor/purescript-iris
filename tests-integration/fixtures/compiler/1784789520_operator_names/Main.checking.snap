@@ -9,7 +9,7 @@ operatorApplication :: forall a. Main.Combine a => a -> a -> a
 Cons :: forall @a. a -> Main.List a -> Main.List a
 Nil :: forall @a. Main.List a
 : :: forall @a. a -> Main.List a -> Main.List a
-constructorOperator :: forall t0. t0 -> Main.List t0 -> Main.List t0
+constructorOperator :: forall a. a -> Main.List a -> Main.List a
 
 Types
 Combine :: Prim.Type -> Prim.Constraint

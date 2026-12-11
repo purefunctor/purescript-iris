@@ -6,7 +6,7 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-test :: forall t0. Main.Maybe t0 -> Prim.Int
+test :: forall a. Main.Maybe a -> Prim.Int
 test = \v15 ->
   case v15 of
     (Just _) -> 1

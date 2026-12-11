@@ -199,8 +199,7 @@ where
     if name.file == context.id {
         Ok(state.checked.lookup_name(name))
     } else {
-        let checked = context.checked_dependency(name.file)?;
-        Ok(checked.lookup_name(name))
+        context.checked_name_dependency(name)
     }
 }
 
@@ -420,7 +419,7 @@ where
         let name = state.names.fresh();
         let rigid = context.intern_rigid(name, depth, kind);
 
-        if let Some(text) = state.checked.lookup_name(binder.name) {
+        if let Some(text) = lookup_name(state, context, binder.name)? {
             state.checked.names.insert(name, text);
         }
 
@@ -497,7 +496,8 @@ where
         };
         let binder_kind = normalise::normalise(state, context, binder_kind);
 
-        let replacement = state.fresh_unification(context.queries, binder_kind);
+        let text = lookup_name(state, context, binder.name)?;
+        let replacement = state.fresh_unification_named(context.queries, binder_kind, text);
         bindings.insert(binder.name, replacement);
         id = inner;
     }
@@ -534,7 +534,7 @@ where
         };
         let binder_kind = normalise::normalise(state, context, binder_kind);
 
-        let text = state.checked.lookup_name(binder.name);
+        let text = lookup_name(state, context, binder.name)?;
         let rigid = state.fresh_rigid_named(context.queries, binder_kind, text);
         bindings.insert(binder.name, rigid);
         id = inner;
@@ -957,19 +957,18 @@ where
         };
 
         let binder = context.lookup_forall_binder(binder_id);
-        let replacement = arguments
-            .next()
-            .map(|argument| match argument {
+        let replacement = if let Some(argument) = arguments.next() {
+            match argument {
                 ApplicationArgument::Kind(argument) | ApplicationArgument::Type(argument) => {
                     argument
                 }
-            })
-            .unwrap_or_else(|| {
-                let text = state.checked.lookup_name(binder.name);
-                let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);
-                rigids.push(rigid);
-                rigid
-            });
+            }
+        } else {
+            let text = lookup_name(state, context, binder.name)?;
+            let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);
+            rigids.push(rigid);
+            rigid
+        };
 
         current = SubstituteName::one(state, context, binder.name, replacement, inner)?;
     }

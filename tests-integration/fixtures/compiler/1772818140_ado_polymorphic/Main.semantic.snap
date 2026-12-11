@@ -14,5 +14,5 @@ foreign import pure :: forall f a. a -> f a
 test :: forall f. f (Main.Tuple Prim.Int Prim.String)
 test = apply (map (\x y -> Tuple x y) (pure 1)) (pure "hello")
 
-test' :: forall t0. t0 (Main.Tuple Prim.Int Prim.String)
+test' :: forall f. f (Main.Tuple Prim.Int Prim.String)
 test' = apply (map (\x y -> Tuple x y) (pure 1)) (pure "hello")

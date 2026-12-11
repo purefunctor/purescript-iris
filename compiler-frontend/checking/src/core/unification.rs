@@ -177,7 +177,8 @@ where
         (_, Type::Forall(_, _)) => subtype(state, context, t1, t2),
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let argument = state.fresh_unification(context.queries, binder.kind);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
+            let argument = state.fresh_unification_named(context.queries, binder.kind, text);
             let result = SubstituteName::one(state, context, binder.name, argument, *inner)?;
             applications.push(SubtypeApplication::Type { result });
             subtype_with_applications_core(state, context, result, t2, applications)
@@ -312,7 +313,7 @@ where
         // check is triggered because `h` was defined in a deeper scope.
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
 
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
@@ -337,7 +338,8 @@ where
         // with the substitution [?a := b'].
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let unification = state.fresh_unification(context.queries, binder.kind);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
+            let unification = state.fresh_unification_named(context.queries, binder.kind, text);
 
             let inner = SubstituteName::one(state, context, binder.name, unification, *inner)?;
             subtype_core::<P, Q>(state, context, inner, t2)
@@ -494,10 +496,10 @@ where
 
             unify(state, context, t1_binder.kind, t2_binder.kind)?;
 
-            let text = state
-                .checked
-                .lookup_name(t1_binder.name)
-                .or_else(|| state.checked.lookup_name(t2_binder.name));
+            let text = match toolkit::lookup_name(state, context, t1_binder.name)? {
+                Some(text) => Some(text),
+                None => toolkit::lookup_name(state, context, t2_binder.name)?,
+            };
             let skolem = state.fresh_rigid_named(context.queries, t1_binder.kind, text);
 
             let t1_inner = SubstituteName::one(state, context, t1_binder.name, skolem, *t1_inner)?;
@@ -522,14 +524,14 @@ where
         // with the substitution [?a := 'b].
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, inner, t2)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, t1, inner)?
@@ -734,6 +736,16 @@ where
     let solution_kind = types::elaborate_kind(state, context, solution)?;
     unify(state, context, unification_kind, solution_kind)?;
 
+    if let Some(name) = state.unifications.get(id).name {
+        let target = normalise::normalise(state, context, solution);
+        if let Type::Unification(target_id) = *context.lookup_type(target) {
+            let entry = state.unifications.get_mut(target_id);
+            if entry.name.is_none() {
+                entry.name = Some(name);
+            }
+        }
+    }
+
     state.unifications.solve(id, solution);
     Ok(Unified::Success)
 }
@@ -887,9 +899,9 @@ where
                 // This process eliminates unsolved unification variables
                 // at depth markers that are not in scope, and replaces
                 // them with unification variables that are in scope.
-                let UnificationEntry { depth, kind, .. } = *state.unifications.get(*id);
+                let UnificationEntry { depth, kind, name, .. } = *state.unifications.get(*id);
                 if depth > promote.depth {
-                    let promoted = state.unifications.fresh(promote.depth, kind);
+                    let promoted = state.unifications.fresh_named(promote.depth, kind, name);
                     let promoted = context.queries.intern_type(Type::Unification(promoted));
                     state.unifications.solve(*id, promoted);
                 }

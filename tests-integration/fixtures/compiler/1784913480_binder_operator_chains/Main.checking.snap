@@ -7,7 +7,7 @@ Nil :: forall @a. Main.List a
 : :: forall @a. a -> Main.List a -> Main.List a
 first :: forall a. Main.List a -> a
 second :: forall a. Main.List a -> a
-inferred :: forall t0. Prim.Partial => Main.List t0 -> t0
+inferred :: forall a. Prim.Partial => Main.List a -> a
 Empty :: forall @a. Main.Snoc a
 Snoc :: forall @a. Main.Snoc a -> a -> Main.Snoc a
 :> :: forall @a. Main.Snoc a -> a -> Main.Snoc a

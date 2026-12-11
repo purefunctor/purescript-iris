@@ -6,7 +6,7 @@ identity :: forall a. a -> a
 apply :: forall a b. (a -> b) -> a -> b
 orphan :: ?[missing section provenance]
 orphanInLambda :: forall t0. t0 -> ?[missing section provenance]
-failedBody :: forall t0. (?[missing variable resolution] -> t0) -> t0
+failedBody :: forall b. (?[missing variable resolution] -> b) -> b
 invalidExpected :: Prim.Int
 
 Types

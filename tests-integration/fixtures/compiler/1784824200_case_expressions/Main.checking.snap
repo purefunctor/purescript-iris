@@ -8,7 +8,7 @@ Pair :: forall @a. a -> a -> Main.Choice a
 checked :: Main.Choice Prim.Int -> Prim.Int
 inferred :: Main.Choice Prim.Int -> Prim.Int
 multiple :: Main.Choice Prim.Int -> Main.Choice Prim.Int -> Prim.Int
-partial :: forall t0. Prim.Partial => Main.Choice t0 -> t0
+partial :: forall a. Prim.Partial => Main.Choice a -> a
 
 Types
 Choice :: Prim.Type -> Prim.Type

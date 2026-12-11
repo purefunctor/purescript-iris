@@ -20,15 +20,15 @@ getTuple ::
 getWrapper ::
   forall a rep. Data.Generic.Rep.Generic (Main.Wrapper a) rep => Main.Proxy @Prim.Type rep
 forceSolve ::
-  forall t0 t1 t2 t3 t4 t5.
+  forall a b a1 a2 b1 a3.
     { getEither ::
         Main.Proxy @Prim.Type
           (Data.Generic.Rep.Sum
-            (Data.Generic.Rep.Constructor "Left" (Data.Generic.Rep.Argument t0))
-            (Data.Generic.Rep.Constructor "Right" (Data.Generic.Rep.Argument t1)))
+            (Data.Generic.Rep.Constructor "Left" (Data.Generic.Rep.Argument a))
+            (Data.Generic.Rep.Constructor "Right" (Data.Generic.Rep.Argument b)))
     , getIdentity ::
         Main.Proxy @Prim.Type
-          (Data.Generic.Rep.Constructor "Identity" (Data.Generic.Rep.Argument t2))
+          (Data.Generic.Rep.Constructor "Identity" (Data.Generic.Rep.Argument a1))
     , getMyUnit ::
         Main.Proxy @Prim.Type (Data.Generic.Rep.Constructor "MyUnit" Data.Generic.Rep.NoArguments)
     , getTuple ::
@@ -36,12 +36,12 @@ forceSolve ::
           (Data.Generic.Rep.Constructor
             "Tuple"
             (Data.Generic.Rep.Product
-              (Data.Generic.Rep.Argument t3)
-              (Data.Generic.Rep.Argument t4)))
+              (Data.Generic.Rep.Argument a2)
+              (Data.Generic.Rep.Argument b1)))
     , getVoid :: Main.Proxy @Prim.Type Data.Generic.Rep.NoConstructors
     , getWrapper ::
         Main.Proxy @Prim.Type
-          (Data.Generic.Rep.Constructor "Wrapper" (Data.Generic.Rep.Argument t5))
+          (Data.Generic.Rep.Constructor "Wrapper" (Data.Generic.Rep.Argument a3))
     }
 
 Types

@@ -15,7 +15,7 @@ Error! · [CannotUnify] · Main.purs:15:1
 Error! · [CannotUnify] · Main.purs:15:1
   •
   │
-  • Could not match '( a :: Int, b :: String )' with '( missing :: Int | (t0 :: Row Type) )'
+  • Could not match '( a :: Int, b :: String )' with '( missing :: Int | (t :: Row Type) )'
   │
   │   forceSolve =
   │   ╰───────────

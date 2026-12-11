@@ -7,7 +7,7 @@ record :: { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: Pri
 leaf :: { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }
 typeChanging ::
   { first :: Prim.String, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }
-multiple :: forall t0. { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: t0 -> t0 }
+multiple :: forall a. { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: a -> a }
 nested :: { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }
 accessValue ::
   { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }

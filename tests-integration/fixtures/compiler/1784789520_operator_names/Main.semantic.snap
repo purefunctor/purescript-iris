@@ -16,5 +16,5 @@ operatorName = \{combineDict} -> combine {combineDict}
 operatorApplication :: forall a. Main.Combine a => a -> a -> a
 operatorApplication = \{combineDict} -> \left -> \right -> combine {combineDict} left right
 
-constructorOperator :: forall t0. t0 -> Main.List t0 -> Main.List t0
+constructorOperator :: forall a. a -> Main.List a -> Main.List a
 constructorOperator = Cons

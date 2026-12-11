@@ -19,7 +19,7 @@ source: tests-integration/src/fixtures.rs
 
 @export openLeftPrefixMany = \unionRowRowUDict%7 -> "Proxy"
 
-@export forceSolve = \unionRowDict%8 unionRowDict%9 ->
+@export forceSolve = \unionRestRowDict%8 unionRestRowDict%9 ->
   {
     closedLeftOpenRight: closedLeftOpenRight <trivial evidence>,
     closedLeftKnownFields: closedLeftKnownFields <trivial evidence>,

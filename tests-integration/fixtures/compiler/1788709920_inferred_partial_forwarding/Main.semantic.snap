@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-forwarded :: forall t0 t1. Prim.Partial => Library.Maybe t0 -> Library.Maybe t1 -> { first :: t0, second :: t1 }
+forwarded :: forall a a1. Prim.Partial => Library.Maybe a -> Library.Maybe a1 -> { first :: a, second :: a1 }
 forwarded = \{partialDict} -> \first -> \second ->
   let
-    extract :: Library.Maybe t0 -> t0
+    extract :: Library.Maybe a -> a
     extract = \wrapped -> unwrap {partialDict} wrapped
   in
     { first: extract first, second: unwrap {partialDict} second }

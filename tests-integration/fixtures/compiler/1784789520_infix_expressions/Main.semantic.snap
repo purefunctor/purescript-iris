@@ -13,5 +13,5 @@ multipleInfix = choose (choose 1 "first") true
 identity :: forall a. a -> a
 identity = \value -> value
 
-polymorphicHead :: forall t0. t0 -> t0
+polymorphicHead :: forall a. a -> a
 polymorphicHead = choose identity 1

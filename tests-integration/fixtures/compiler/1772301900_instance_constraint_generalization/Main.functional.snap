@@ -5,10 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export compare = \dictionary%1 -> dictionary%1.compare
 
-@export test1 = \eqDict%2 ->
+@export test1 = \eqADict%2 ->
   \x%3 ->
-    if eq eqDict%2 x%3 x%3 then eq eqDict%2 x%3 x%3 else false
+    if eq eqADict%2 x%3 x%3 then eq eqADict%2 x%3 x%3 else false
 
-@export test2 = \ordDict%6 eqDict%4 ->
+@export test2 = \ordADict%6 eqADict%4 ->
   \x%5 ->
-    if eq eqDict%4 x%5 x%5 then compare ordDict%6 x%5 x%5 else compare ordDict%6 x%5 x%5
+    if eq eqADict%4 x%5 x%5 then compare ordADict%6 x%5 x%5 else compare ordADict%6 x%5 x%5

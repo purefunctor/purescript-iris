@@ -5,7 +5,7 @@ Terms
 bind :: forall a b. Main.Effect a -> (a -> Main.Effect b) -> Main.Effect b
 before :: Main.Effect { field :: Prim.Int }
 expectString :: Prim.String -> Prim.Int
-test :: forall t0. Main.Effect t0
+test :: forall b. Main.Effect b
 
 Types
 Effect :: Prim.Type -> Prim.Type

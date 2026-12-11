@@ -4,8 +4,8 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 build ::
-  forall t0 t1 (n :: t0) (r :: t1).
-    Main.Build @t0 @t1 (n :: t0) (r :: t1) => Main.Proxy @t0 (n :: t0) -> Main.Proxy @t1 (r :: t1)
+  forall k k1 (n :: k) (r :: k1).
+    Main.Build @k @k1 (n :: k) (r :: k1) => Main.Proxy @k (n :: k) -> Main.Proxy @k1 (r :: k1)
 test ::
   Main.Proxy @(Prim.Row Prim.Int)
     ( n1 :: 1

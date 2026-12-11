@@ -11,12 +11,12 @@ failBasic = \{failDict} -> \x -> x
 useFailBasic :: Prim.Int
 useFailBasic = failBasic {error} 42
 
-failComplex :: forall t0 a.
+failComplex :: forall k a.
   Prim.TypeError.Fail
     (Prim.TypeError.Above
       (Prim.TypeError.Text "Error:")
-      (Prim.TypeError.Beside (Prim.TypeError.Text "Type ") (Prim.TypeError.Quote @t0 a))) =>
-  Main.Proxy @t0 a -> Main.Proxy @t0 a
+      (Prim.TypeError.Beside (Prim.TypeError.Text "Type ") (Prim.TypeError.Quote @k a))) =>
+  Main.Proxy @k a -> Main.Proxy @k a
 failComplex = \{failDict} -> \p -> p
 
 useFailComplex :: Main.Proxy @Prim.Type Prim.String

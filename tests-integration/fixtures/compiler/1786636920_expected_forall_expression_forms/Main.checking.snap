@@ -18,7 +18,7 @@ apply ::
 applyValue :: forall value result. value -> (value -> result) -> result
 # :: forall value result. value -> (value -> result) -> result
 escapedOperator :: forall t0. Main.Token @t0 (scope :: t0)
-escapedSection :: forall t0 t1. (Main.Token @t0 (scope :: t0) -> t1) -> t1
+escapedSection :: forall t0 result. (Main.Token @t0 (scope :: t0) -> result) -> result
 escapedDo :: forall t0. Main.Effect (Main.Token @t0 (scope :: t0))
 escapedAdo :: forall t0. Main.Effect (Main.Token @t0 (scope :: t0))
 escapedRecord :: forall t0. { token :: Main.Token @t0 (scope :: t0) }

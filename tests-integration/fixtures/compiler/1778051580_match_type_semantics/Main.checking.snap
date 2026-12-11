@@ -9,7 +9,7 @@ testEqConcrete :: Main.Output
 testSkolemRight :: forall x. x -> Main.Output
 testSkolemLeft :: forall x. x -> Main.Output
 testSkolemIsEq :: forall x y. x -> y -> Main.Output
-typeEquals :: forall t0 (@a :: t0) (@b :: t0). Main.TypeEquals @t0 (a :: t0) (b :: t0) => Main.Unit
+typeEquals :: forall k (@a :: k) (@b :: k). Main.TypeEquals @k (a :: k) (b :: k) => Main.Unit
 testOpenRows :: Main.Unit
 rowSame :: forall k (@a :: k) (@b :: k). Main.RowSame @k (a :: k) (b :: k) => Main.Unit
 testOpenRowsNoFd :: Main.Unit

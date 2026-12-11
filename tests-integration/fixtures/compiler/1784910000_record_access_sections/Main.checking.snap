@@ -14,8 +14,8 @@ test2 ::
     t0
 test3 :: forall t0 (t1 :: Prim.Row Prim.Type). { poly :: t0 | (t1 :: Prim.Row Prim.Type) } -> t0
 test4 ::
-  forall t0 (t1 :: Prim.Row Prim.Type).
-    Prim.Array { prop :: t0 | (t1 :: Prim.Row Prim.Type) } -> Prim.Array t0
+  forall b (t0 :: Prim.Row Prim.Type).
+    Prim.Array { prop :: b | (t0 :: Prim.Row Prim.Type) } -> Prim.Array b
 test5 :: Prim.Int
 test6 ::
   forall t0 t1 (t2 :: Prim.Row Prim.Type) t3.
@@ -26,11 +26,11 @@ test8 ::
   forall t0 (t1 :: Prim.Row Prim.Type) t2.
     (({ foo :: t0 | (t1 :: Prim.Row Prim.Type) } -> t0) -> t2) -> t2
 test9 ::
-  forall t0 (t1 :: Prim.Row Prim.Type) t2.
-    Prim.Array (({ prop :: t0 | (t1 :: Prim.Row Prim.Type) } -> t0) -> t2) -> Prim.Array t2
+  forall t0 (t1 :: Prim.Row Prim.Type) b.
+    Prim.Array (({ prop :: t0 | (t1 :: Prim.Row Prim.Type) } -> t0) -> b) -> Prim.Array b
 test10 ::
-  forall t0 (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type).
-    { a :: { b :: t0 | (t1 :: Prim.Row Prim.Type) } | (t2 :: Prim.Row Prim.Type) } -> t0
+  forall b (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type).
+    { a :: { b :: b | (t0 :: Prim.Row Prim.Type) } | (t1 :: Prim.Row Prim.Type) } -> b
 test11 ::
   forall t0 t1 (t2 :: Prim.Row Prim.Type).
     t0 -> { a :: t0, b :: { foo :: t1 | (t2 :: Prim.Row Prim.Type) } -> t1 }

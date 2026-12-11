@@ -18,7 +18,7 @@ foreign import useMiddle :: forall a. Main.Middle @Prim.Type a => a -> Prim.Int
 
 foreign import useTop :: forall a. Main.Top @Prim.Type a => a -> Prim.Int
 
-test :: forall t0. Main.Top @Prim.Type t0 => t0 -> Prim.Int
+test :: forall a. Main.Top @Prim.Type a => a -> Prim.Int
 test = \{topDict} -> \value ->
   let
     _ = useTop {topDict} value

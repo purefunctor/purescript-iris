@@ -11,10 +11,10 @@ source: tests-integration/src/fixtures.rs
 
 @export backwardRight = \unionRowRRowDict%3 -> "Proxy"
 
-@export forceSolve = \unionRowRowDict%4 unionRowDict%5 ->
+@export forceSolve = \unionLRowRowDict%4 unionRRowDict%5 ->
   {
     openLeft: openLeft <trivial evidence>,
     openRight: openRight <trivial evidence>,
-    backwardLeft: backwardLeft unionRowRowDict%4,
+    backwardLeft: backwardLeft unionLRowRowDict%4,
     backwardRight: backwardRight <trivial evidence>
   }

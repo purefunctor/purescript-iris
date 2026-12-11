@@ -3,8 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 forwarded ::
-  forall t0 t1.
-    Prim.Partial => Library.Maybe t0 -> Library.Maybe t1 -> { first :: t0, second :: t1 }
+  forall a a1. Prim.Partial => Library.Maybe a -> Library.Maybe a1 -> { first :: a, second :: a1 }
 signed ::
   Prim.Partial =>
   Library.Maybe Prim.Int -> Library.Maybe Prim.Int -> { first :: Prim.Int, second :: Prim.Int }

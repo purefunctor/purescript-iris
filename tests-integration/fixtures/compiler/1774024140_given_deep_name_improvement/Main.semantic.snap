@@ -9,7 +9,7 @@ needsAdd = \{addDict} -> Proxy
 
 dictionary isIntTypeInt :: Main.IsInt @Prim.Type Prim.Int
 
-needsInt :: forall t0 value. Main.IsInt @t0 value => Type.Proxy.Proxy @t0 value
+needsInt :: forall k value. Main.IsInt @k value => Type.Proxy.Proxy @k value
 needsInt = \{isIntDict} -> Proxy
 
 nonHeadGivenImprovement :: forall n.

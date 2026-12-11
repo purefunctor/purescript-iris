@@ -4,9 +4,9 @@ source: tests-integration/src/fixtures.rs
 Terms
 test :: Effect.Effect Prim.Int
 test' ::
-  forall (t0 :: Prim.Type -> Prim.Type).
-    Control.Bind.Bind (t0 :: Prim.Type -> Prim.Type) =>
-    Control.Applicative.Applicative (t0 :: Prim.Type -> Prim.Type) =>
-    (t0 :: Prim.Type -> Prim.Type) Prim.Int
+  forall (m :: Prim.Type -> Prim.Type).
+    Control.Bind.Bind (m :: Prim.Type -> Prim.Type) =>
+    Control.Applicative.Applicative (m :: Prim.Type -> Prim.Type) =>
+    (m :: Prim.Type -> Prim.Type) Prim.Int
 
 Types

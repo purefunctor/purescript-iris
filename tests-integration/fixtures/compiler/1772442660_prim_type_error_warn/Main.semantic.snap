@@ -29,10 +29,10 @@ warnAbove = \{warnDict} -> \x -> x
 useWarnAbove :: Prim.Int
 useWarnAbove = warnAbove {trivial} 42
 
-warnQuote :: forall t0 a.
+warnQuote :: forall k a.
   Prim.TypeError.Warn
-    (Prim.TypeError.Beside (Prim.TypeError.Text "Got type: ") (Prim.TypeError.Quote @t0 a)) =>
-  Main.Proxy @t0 a -> Main.Proxy @t0 a
+    (Prim.TypeError.Beside (Prim.TypeError.Text "Got type: ") (Prim.TypeError.Quote @k a)) =>
+  Main.Proxy @k a -> Main.Proxy @k a
 warnQuote = \{warnDict} -> \p -> p
 
 useWarnQuote :: Main.Proxy @Prim.Type Prim.Int

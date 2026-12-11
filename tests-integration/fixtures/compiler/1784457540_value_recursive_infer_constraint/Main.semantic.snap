@@ -5,5 +5,5 @@ interface Semigroup :: Prim.Type -> Prim.Constraint
 interface Semigroup a where
   append :: a -> a -> a
 
-test :: forall t0. Main.Semigroup t0 => t0 -> t0
+test :: forall a. Main.Semigroup a => a -> a
 test = \{semigroupDict} -> \value -> append {semigroupDict} value (test value)

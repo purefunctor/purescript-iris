@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 const :: forall @a @b. a -> b -> a
 choose :: Prim.Int -> (forall @a @b. a -> b -> a)
-normal :: forall t0 t1. { parenthesised :: t0 -> t1 -> t0 }
+normal :: forall a b. { parenthesised :: a -> b -> a }
 prenex ::
   { application :: forall @a @b. a -> b -> a, variable :: Prim.Int -> (forall @a @b. a -> b -> a) }
 

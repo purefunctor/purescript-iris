@@ -4,5 +4,5 @@ source: tests-integration/src/fixtures.rs
 test :: Effect.Effect Prim.Int
 test = pure {applicativeEffect} 1
 
-test' :: forall t0. Control.Applicative.Applicative t0 => t0 Prim.Int
+test' :: forall f. Control.Applicative.Applicative f => f Prim.Int
 test' = \{applicativeDict} -> pure {applicativeDict} 1

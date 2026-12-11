@@ -476,7 +476,8 @@ where
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = normalise::expand(state, context, binder.kind)?;
 
-        let argument_type = state.fresh_unification(context.queries, binder_kind);
+        let text = toolkit::lookup_name(state, context, binder.name)?;
+        let argument_type = state.fresh_unification_named(context.queries, binder_kind, text);
         t = context.intern_kind_application(t, argument_type);
         k = SubstituteName::one(state, context, binder.name, argument_type, inner_kind)?;
     }

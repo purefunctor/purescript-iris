@@ -6,7 +6,7 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-test :: forall t0. Prim.Partial => Main.Maybe t0 -> Prim.Int
+test :: forall a. Prim.Partial => Main.Maybe a -> Prim.Int
 test = \{partialDict} ->
   \v15 ->
     (\{partialDict1} ->

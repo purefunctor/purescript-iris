@@ -5,8 +5,7 @@ Terms
 needsAdd ::
   forall (x :: Prim.Int).
     Prim.Int.Add 1 (x :: Prim.Int) 3 => Type.Proxy.Proxy @Prim.Int (x :: Prim.Int)
-needsInt ::
-  forall t0 (value :: t0). Main.IsInt @t0 (value :: t0) => Type.Proxy.Proxy @t0 (value :: t0)
+needsInt :: forall k (value :: k). Main.IsInt @k (value :: k) => Type.Proxy.Proxy @k (value :: k)
 nonHeadGivenImprovement ::
   forall (n :: Prim.Int).
     Prim.Row.Union @Prim.Type

@@ -102,5 +102,5 @@ escapedDiscardedOuterArgument = \_ -> leak modify
 escapedDiscardedArgument :: Main.Unit
 escapedDiscardedArgument = discardValue (leak modify)
 
-escapedEvidenceOnly :: forall t0 t1 t2. Main.EscapingEvidence @t0 @t1 scope t2 => Main.Proxy @t1 t2
+escapedEvidenceOnly :: forall t0 t1 result. Main.EscapingEvidence @t0 @t1 scope result => Main.Proxy @t1 result
 escapedEvidenceOnly = \{escapingEvidenceDict} -> leak (pokeWithoutWitness {escapingEvidenceDict})

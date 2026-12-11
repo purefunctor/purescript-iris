@@ -9,7 +9,7 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:8:1
   │   second value = append value (first value)
   │   ╰────────────────────────────────────────
   │
-  • Inferred type: 'forall t0. Semigroup t0 => t0 -> t0'
+  • Inferred type: 'forall a. Semigroup a => a -> a'
   │
   • Hint: Add an explicit type signature.
   •
@@ -22,7 +22,7 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:6:1
   │   first value = append value (second value)
   │   ╰────────────────────────────────────────
   │
-  • Inferred type: 'forall t0. Semigroup t0 => t0 -> t0'
+  • Inferred type: 'forall a. Semigroup a => a -> a'
   │
   • Hint: Add an explicit type signature.
   •

@@ -3,11 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 choose ::
-  forall t0 t1 t2 (a :: t0) (b :: t1) (result :: t2).
-    Main.Pick @t0 @t1 @t2 (a :: t0) (b :: t1) (result :: t2) =>
-    Type.Proxy.Proxy @t0 (a :: t0) ->
-    Type.Proxy.Proxy @t1 (b :: t1) ->
-    Type.Proxy.Proxy @t2 (result :: t2)
+  forall k k1 k2 (a :: k) (b :: k1) (result :: k2).
+    Main.Pick @k @k1 @k2 (a :: k) (b :: k1) (result :: k2) =>
+    Type.Proxy.Proxy @k (a :: k) ->
+    Type.Proxy.Proxy @k1 (b :: k1) ->
+    Type.Proxy.Proxy @k2 (result :: k2)
 x :: Type.Proxy.Proxy @Prim.Type Prim.Int
 
 Types

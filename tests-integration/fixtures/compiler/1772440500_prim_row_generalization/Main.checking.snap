@@ -15,11 +15,11 @@ merge ::
     {| (r2 :: Prim.Row Prim.Type) } ->
     {| (r4 :: Prim.Row Prim.Type) }
 a ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type).
+  forall (r2 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type).
     Prim.Row.Nub @Prim.Type
-      ( a :: Prim.Int | (t0 :: Prim.Row Prim.Type) )
-      (t1 :: Prim.Row Prim.Type) =>
-    {| (t0 :: Prim.Row Prim.Type) } -> {| (t1 :: Prim.Row Prim.Type) }
+      ( a :: Prim.Int | (r2 :: Prim.Row Prim.Type) )
+      (r4 :: Prim.Row Prim.Type) =>
+    {| (r2 :: Prim.Row Prim.Type) } -> {| (r4 :: Prim.Row Prim.Type) }
 b :: { a :: Prim.Int, b :: Prim.Int }
 fromUnion ::
   forall (r1 :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type).
@@ -29,12 +29,12 @@ fromUnion ::
       (r3 :: Prim.Row Prim.Type) =>
     {| (r3 :: Prim.Row Prim.Type) } -> Prim.Int
 test ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type).
+  forall (r1 :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
-      (t0 :: Prim.Row Prim.Type)
-      (t1 :: Prim.Row Prim.Type)
-      (t2 :: Prim.Row Prim.Type) =>
-    {| (t2 :: Prim.Row Prim.Type) } -> Prim.Int
+      (r1 :: Prim.Row Prim.Type)
+      (r2 :: Prim.Row Prim.Type)
+      (r3 :: Prim.Row Prim.Type) =>
+    {| (r3 :: Prim.Row Prim.Type) } -> Prim.Int
 chainedUnion ::
   forall (r1 :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type)
     (r4 :: Prim.Row Prim.Type) (r5 :: Prim.Row Prim.Type).
@@ -48,12 +48,12 @@ chainedUnion ::
       (r5 :: Prim.Row Prim.Type) =>
     {| (r1 :: Prim.Row Prim.Type) } -> {| (r5 :: Prim.Row Prim.Type) }
 testChained ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type).
+  forall (r2 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type) (t0 :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
-      (t0 :: Prim.Row Prim.Type)
-      (t1 :: Prim.Row Prim.Type)
-      (t2 :: Prim.Row Prim.Type) =>
-    { x :: Prim.Int | (t2 :: Prim.Row Prim.Type) }
+      (r2 :: Prim.Row Prim.Type)
+      (r4 :: Prim.Row Prim.Type)
+      (t0 :: Prim.Row Prim.Type) =>
+    { x :: Prim.Int | (t0 :: Prim.Row Prim.Type) }
 multiMerge ::
   forall (r1 :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type) (r3 :: Prim.Row Prim.Type)
     (r4 :: Prim.Row Prim.Type) (r5 :: Prim.Row Prim.Type) (r6 :: Prim.Row Prim.Type).
@@ -70,25 +70,25 @@ multiMerge ::
     {| (r5 :: Prim.Row Prim.Type) } ->
     {| (r6 :: Prim.Row Prim.Type) }
 testMulti1 ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type)
-    (t3 :: Prim.Row Prim.Type).
+  forall (r4 :: Prim.Row Prim.Type) (r5 :: Prim.Row Prim.Type) (r6 :: Prim.Row Prim.Type)
+    (r2 :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
-      (t0 :: Prim.Row Prim.Type)
-      (t1 :: Prim.Row Prim.Type)
-      (t2 :: Prim.Row Prim.Type) =>
+      (r4 :: Prim.Row Prim.Type)
+      (r5 :: Prim.Row Prim.Type)
+      (r6 :: Prim.Row Prim.Type) =>
     Prim.Row.Nub @Prim.Type
-      ( a :: Prim.Int | (t3 :: Prim.Row Prim.Type) )
-      (t0 :: Prim.Row Prim.Type) =>
-    {| (t1 :: Prim.Row Prim.Type) } -> {| (t2 :: Prim.Row Prim.Type) }
+      ( a :: Prim.Int | (r2 :: Prim.Row Prim.Type) )
+      (r4 :: Prim.Row Prim.Type) =>
+    {| (r5 :: Prim.Row Prim.Type) } -> {| (r6 :: Prim.Row Prim.Type) }
 testMulti2 ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type).
+  forall (r2 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type) (r6 :: Prim.Row Prim.Type).
     Prim.Row.Nub @Prim.Type
-      ( a :: Prim.Int | (t0 :: Prim.Row Prim.Type) )
-      (t1 :: Prim.Row Prim.Type) =>
+      ( a :: Prim.Int | (r2 :: Prim.Row Prim.Type) )
+      (r4 :: Prim.Row Prim.Type) =>
     Prim.Row.Union @Prim.Type
-      (t1 :: Prim.Row Prim.Type)
+      (r4 :: Prim.Row Prim.Type)
       ( b :: Prim.Int )
-      (t2 :: Prim.Row Prim.Type) =>
-    {| (t2 :: Prim.Row Prim.Type) }
+      (r6 :: Prim.Row Prim.Type) =>
+    {| (r6 :: Prim.Row Prim.Type) }
 
 Types

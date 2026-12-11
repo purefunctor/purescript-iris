@@ -20,52 +20,52 @@ Error! · [EscapedSkolem] · Main.purs:51:1
   │   escapedSection = (leak modify # _)
   │   ╰─────────────────────────────────
   │
-  • Appears in type 'forall t1 t2. (Token @t1 (scope1 :: t1) -> t2) -> t2'
+  • Appears in type 'forall t1 result. (Token @t1 (scope1 :: t1) -> result) -> result'
   •
 
 Error! · [EscapedSkolem] · Main.purs:53:1
   •
   │
-  • Rigid type variable '(scope2 :: t3)' escaped its scope
+  • Rigid type variable '(scope2 :: t2)' escaped its scope
   │
   │   escapedDo = do
   │   ╰─────────────
   │
-  • Appears in type 'forall t3. Effect (Token @t3 (scope2 :: t3))'
+  • Appears in type 'forall t2. Effect (Token @t2 (scope2 :: t2))'
   •
 
 Error! · [EscapedSkolem] · Main.purs:57:1
   •
   │
-  • Rigid type variable '(scope3 :: t4)' escaped its scope
+  • Rigid type variable '(scope3 :: t3)' escaped its scope
   │
   │   escapedAdo = ado
   │   ╰───────────────
   │
-  • Appears in type 'forall t4. Effect (Token @t4 (scope3 :: t4))'
+  • Appears in type 'forall t3. Effect (Token @t3 (scope3 :: t3))'
   •
 
 Error! · [EscapedSkolem] · Main.purs:61:1
   •
   │
-  • Rigid type variable '(scope4 :: t5)' escaped its scope
+  • Rigid type variable '(scope4 :: t4)' escaped its scope
   │
   │   escapedRecord = { token: leak modify }
   │   ╰─────────────────────────────────────
   │
-  • Appears in type 'forall t5. { token :: Token @t5 (scope4 :: t5) }'
+  • Appears in type 'forall t4. { token :: Token @t4 (scope4 :: t4) }'
   •
 
 Error! · [EscapedSkolem] · Main.purs:63:1
   •
   │
-  • Rigid type variable '(scope5 :: t6)' escaped its scope
+  • Rigid type variable '(scope5 :: t5)' escaped its scope
   │
   │   escapedRecordUpdate record = record { token = leak modify }
   │   ╰──────────────────────────────────────────────────────────
   │
-  • Appears in type 'forall t7 (t8 :: Row Type) t6.
-  │   { token :: t7 | (t8 :: Row Type) } -> { token :: Token @t6 (scope5 :: t6) | (t8 :: Row
+  • Appears in type 'forall t6 (t7 :: Row Type) t5.
+  │   { token :: t6 | (t7 :: Row Type) } -> { token :: Token @t5 (scope5 :: t5) | (t7 :: Row
   │ Type) }'
   •
 
@@ -83,12 +83,12 @@ Error! · [EscapedSkolem] · Main.purs:65:1
 Error! · [EscapedSkolem] · Main.purs:68:1
   •
   │
-  • Rigid type variable '(scope7 :: t9)' escaped its scope
+  • Rigid type variable '(scope7 :: t8)' escaped its scope
   │
   │   escapedCase value = case value of
   │   ╰────────────────────────────────
   │
-  • Appears in type 'forall t10 t9. t10 -> { token :: Token @t9 (scope7 :: t9) }'
+  • Appears in type 'forall t9 t8. t9 -> { token :: Token @t8 (scope7 :: t8) }'
   •
 
 Error! · [MissingFFIModule] · Main.purs:13:1

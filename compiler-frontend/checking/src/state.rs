@@ -53,6 +53,7 @@ pub struct UnificationEntry {
     pub depth: Depth,
     pub kind: TypeId,
     pub state: UnificationState,
+    pub name: Option<SmolStrId>,
 }
 
 /// Manages unification variables for [`CheckState`].
@@ -65,11 +66,20 @@ pub struct Unifications {
 
 impl Unifications {
     pub fn fresh(&mut self, depth: Depth, kind: TypeId) -> u32 {
+        self.fresh_named(depth, kind, None)
+    }
+
+    pub fn fresh_named(&mut self, depth: Depth, kind: TypeId, name: Option<SmolStrId>) -> u32 {
         assert!(!self.frozen, "invariant violated: fresh unification created while frozen");
         let unique = self.unique;
 
         self.unique += 1;
-        self.entries.push(UnificationEntry { depth, kind, state: UnificationState::Unsolved });
+        self.entries.push(UnificationEntry {
+            depth,
+            kind,
+            state: UnificationState::Unsolved,
+            name,
+        });
 
         unique
     }
@@ -262,7 +272,16 @@ impl CheckState {
     }
 
     pub fn fresh_unification(&mut self, queries: &impl ExternalQueries, kind: TypeId) -> TypeId {
-        let unification = self.unifications.fresh(self.depth, kind);
+        self.fresh_unification_named(queries, kind, None)
+    }
+
+    pub fn fresh_unification_named(
+        &mut self,
+        queries: &impl ExternalQueries,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId {
+        let unification = self.unifications.fresh_named(self.depth, kind, text);
         queries.intern_type(Type::Unification(unification))
     }
 

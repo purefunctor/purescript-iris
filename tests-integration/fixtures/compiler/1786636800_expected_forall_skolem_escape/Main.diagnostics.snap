@@ -64,8 +64,8 @@ Error! · [EscapedSkolem] · Main.purs:110:1
   │   escapedEvidenceOnly = leak pokeWithoutWitness
   │   ╰────────────────────────────────────────────
   │
-  • Appears in type 'forall t4 t5 (t6 :: t5). EscapingEvidence @t4 @t5 (scope4 :: t4) (t6 :: t5) =>
-  │ Proxy @t5 (t6 :: t5)'
+  • Appears in type 'forall t4 t5 (result :: t5).
+  │   EscapingEvidence @t4 @t5 (scope4 :: t4) (result :: t5) => Proxy @t5 (result :: t5)'
   •
 
 Error! · [MissingFFIModule] · Main.purs:23:1

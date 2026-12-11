@@ -11,12 +11,12 @@ export function backwardLeft(unionLRowRowDict) {
 export function backwardRight(unionRowRRowDict) {
   return "Proxy";
 }
-export function forceSolve(unionRowRowDict) {
-  return (unionRowDict) => {
+export function forceSolve(unionLRowRowDict) {
+  return (unionRRowDict) => {
     return {
       openLeft: /* @__PURE__ */ openLeft({}),
       openRight: /* @__PURE__ */ openRight({}),
-      backwardLeft: /* @__PURE__ */ backwardLeft(unionRowRowDict),
+      backwardLeft: /* @__PURE__ */ backwardLeft(unionLRowRowDict),
       backwardRight: /* @__PURE__ */ backwardRight({})
     };
   };

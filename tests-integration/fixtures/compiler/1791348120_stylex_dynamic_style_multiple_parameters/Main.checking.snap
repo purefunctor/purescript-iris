@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 styles ::
-  forall t0 t1 (t2 :: Prim.Row Prim.Type).
+  forall t0 t1 (output :: Prim.Row Prim.Type).
     Iris.StyleX.CompileStyleList
       (Prim.RowList.Cons @Prim.Type
         "at"
         (t0 -> t1 -> { left :: t0, top :: t1 })
         (Prim.RowList.Nil @Prim.Type))
-      (t2 :: Prim.Row Prim.Type) =>
-    {| (t2 :: Prim.Row Prim.Type) }
+      (output :: Prim.Row Prim.Type) =>
+    {| (output :: Prim.Row Prim.Type) }
 
 Types

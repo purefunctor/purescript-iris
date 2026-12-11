@@ -6,13 +6,13 @@ data Maybe @a
   | Just :: a -> Main.Maybe a
   | Nothing :: Main.Maybe a
 
-constructor :: forall t0 t1 t2. { example :: t0 | t1 } -> { example :: Main.Maybe t2 | t1 }
+constructor :: forall t0 t1 a. { example :: t0 | t1 } -> { example :: Main.Maybe a | t1 }
 constructor = \state -> state { example = Nothing }
 
-variable :: forall t0 t1 t2. { example :: t0 | t1 } -> { example :: Main.Maybe t2 | t1 }
+variable :: forall t0 t1 a. { example :: t0 | t1 } -> { example :: Main.Maybe a | t1 }
 variable = \state ->
   let
-    nothing :: forall @a. Main.Maybe a
+    nothing :: forall @a1. Main.Maybe a1
     nothing = Nothing
   in
     state { example = nothing }

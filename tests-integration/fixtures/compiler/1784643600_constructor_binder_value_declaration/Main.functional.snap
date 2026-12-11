@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export fromMaybe = \$argument0%0 $maybe%1 ->
-  case $argument0%0, $maybe%1 of
+@export fromMaybe = \$a%0 $maybe%1 ->
+  case $a%0, $maybe%1 of
     default%2, Just value%3 ->
       value%3
     default%4, Nothing ->

@@ -157,7 +157,7 @@ where
             let binder = context.lookup_forall_binder(binder_id);
 
             let kind = normalise::normalise(state, context, binder.kind);
-            let text = state.checked.lookup_name(binder.name);
+            let text = toolkit::lookup_name(state, context, binder.name)?;
             let (rigid, name) = state.fresh_scoped_rigid_named(context.queries, kind, text);
 
             let inner = SubstituteName::one(state, context, binder.name, rigid, inner)?;

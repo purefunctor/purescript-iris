@@ -47,17 +47,17 @@ openLeftPrefixMany :: forall rest u.
   Main.Proxy @(Prim.Row Prim.Type) u
 openLeftPrefixMany = \{unionDict} -> Proxy
 
-forceSolve :: forall t0 t1 t2 t3 t4 t5 t6.
-  Prim.Row.Union @Prim.Type t0 ( b :: Prim.String | t1 ) t2 =>
-  Prim.Row.Union @Prim.Type t3 ( c :: Prim.Boolean ) t4 =>
-  { closedLeftEmpty :: Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | t5 )
+forceSolve :: forall rest r t0 rest1 t1 r1 r2.
+  Prim.Row.Union @Prim.Type rest ( b :: Prim.String | r ) t0 =>
+  Prim.Row.Union @Prim.Type rest1 ( c :: Prim.Boolean ) t1 =>
+  { closedLeftEmpty :: Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | r1 )
   , closedLeftKnownFields :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
-  , closedLeftOpenRight :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | t6 )
+  , closedLeftOpenRight :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | r2 )
   , closedRightOutputDuplicate :: Main.Proxy @(Prim.Row Prim.Type) ( x :: Prim.Int )
   , closedRightOutputKnownLeft :: Main.Proxy @(Prim.Row Prim.Type) ( c :: Prim.Boolean )
   , closedRightOutputOpenLeft :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
-  , openLeftPrefixMany :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | t4 )
-  , openLeftPrefixOne :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t2 )
+  , openLeftPrefixMany :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | t1 )
+  , openLeftPrefixOne :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t0 )
   }
 forceSolve = \{unionDict} -> \{unionDict1} ->
   { closedLeftOpenRight: closedLeftOpenRight {trivial}, closedLeftKnownFields: closedLeftKnownFields {trivial}, closedLeftEmpty: closedLeftEmpty {trivial}, closedRightOutputOpenLeft: closedRightOutputOpenLeft {trivial}, closedRightOutputKnownLeft: closedRightOutputKnownLeft {trivial}, closedRightOutputDuplicate: closedRightOutputDuplicate {trivial}, openLeftPrefixOne: openLeftPrefixOne {trivial}, openLeftPrefixMany: openLeftPrefixMany {trivial} }

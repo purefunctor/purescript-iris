@@ -6,7 +6,7 @@ Terms
 Types
 M :: Prim.Type -> Prim.Type
 P :: forall k. k -> Prim.Type
-T :: forall t0 (k :: t0). Main.P @t0 (k :: t0) -> Prim.Type
+T :: forall k (k1 :: k). Main.P @k (k1 :: k) -> Prim.Type
 
 Roles
 M = [Nominal]

@@ -20,10 +20,10 @@ extractTail :: forall tail r.
   Main.Proxy @(Prim.Row Prim.Type) tail
 extractTail = \{consDict} -> Proxy
 
-forceSolve :: forall t0 t1.
-  { consOpen :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String, x :: Prim.Int | t0 )
+forceSolve :: forall r r1.
+  { consOpen :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String, x :: Prim.Int | r )
   , decomposeOpen :: Main.Proxy @Prim.Type Prim.Int
-  , extractTail :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String | t1 )
+  , extractTail :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.String | r1 )
   }
 forceSolve =
   { consOpen: consOpen {trivial}, decomposeOpen: decomposeOpen {trivial}, extractTail: extractTail {trivial} }

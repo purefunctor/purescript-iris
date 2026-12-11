@@ -33,7 +33,7 @@ applyValue = \value -> \function -> function value
 escapedOperator :: forall t0. Main.Token @t0 scope
 escapedOperator = applyValue (leak modify) identity
 
-escapedSection :: forall t0 t1. (Main.Token @t0 scope -> t1) -> t1
+escapedSection :: forall t0 result. (Main.Token @t0 scope -> result) -> result
 escapedSection = \v176 -> applyValue (leak modify) v176
 
 escapedDo :: forall t0. Main.Effect (Main.Token @t0 scope)

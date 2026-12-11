@@ -53,13 +53,13 @@ dictionary lookupProxyType ::
 lookup :: forall b. Main.Lookup (Main.Proxy @Prim.Type Main.Key) b => Main.Proxy @Prim.Type b
 lookup = \{lookupDict} -> Proxy
 
-warnResolved :: forall t0 b.
+warnResolved :: forall k b.
   Prim.TypeError.Warn
-    (Prim.TypeError.Beside (Prim.TypeError.Text "Resolved to ") (Prim.TypeError.Quote @t0 b)) =>
-  Main.Proxy @t0 b -> Main.Proxy @t0 b
+    (Prim.TypeError.Beside (Prim.TypeError.Text "Resolved to ") (Prim.TypeError.Quote @k b)) =>
+  Main.Proxy @k b -> Main.Proxy @k b
 warnResolved = \{warnDict} -> \p -> p
 
-consume :: forall t0 a. Main.Proxy @t0 a -> Prim.Int
+consume :: forall k a. Main.Proxy @k a -> Prim.Int
 consume = \_ -> 0
 
 test3 :: Prim.Int

@@ -9,10 +9,10 @@ reading = \{hasDict} -> \{hasDict1} -> \services ->
   case getService {hasDict} services, getService {hasDict1} services of
     (First first), (Second second) -> add {semiringInt} (mul {semiringInt} first 100) second
 
-inferred :: forall t0.
-  Iris.Effect.Has Capabilities.First t0 =>
-  Iris.Effect.Has Capabilities.Second t0 =>
-  {| t0 } -> Prim.Int
+inferred :: forall services.
+  Iris.Effect.Has Capabilities.First services =>
+  Iris.Effect.Has Capabilities.Second services =>
+  {| services } -> Prim.Int
 inferred = \{hasDict} -> \{hasDict1} -> \services -> reading {hasDict} {hasDict1} services
 
 ranked :: forall services.

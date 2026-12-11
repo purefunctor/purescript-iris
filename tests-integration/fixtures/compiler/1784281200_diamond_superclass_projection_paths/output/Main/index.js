@@ -1,19 +1,19 @@
 import * as $foreign from "./foreign.js";
-export function testDiamond(topDict) {
+export function testDiamond(topADict) {
   return (value) => {
-    const Left0Dict = /* @__PURE__ */ topDict.Left0();
-    const $scrutinee = /* @__PURE__ */ useTop(topDict)(value);
+    const Left0Dict = /* @__PURE__ */ topADict.Left0();
+    const $scrutinee = /* @__PURE__ */ useTop(topADict)(value);
     const $scrutinee$1 = /* @__PURE__ */ useLeft(Left0Dict)(value);
-    const $scrutinee$2 = /* @__PURE__ */ useRight(/* @__PURE__ */ topDict.Right1())(value);
+    const $scrutinee$2 = /* @__PURE__ */ useRight(/* @__PURE__ */ topADict.Right1())(value);
     return /* @__PURE__ */ useBottom(/* @__PURE__ */ Left0Dict.Bottom0())(value);
   };
 }
-export function testShared(leftDict) {
-  return (rightDict) => {
+export function testShared(leftADict) {
+  return (rightADict) => {
     return (value) => {
-      const $scrutinee = /* @__PURE__ */ useLeft(leftDict)(value);
-      const $scrutinee$1 = /* @__PURE__ */ useRight(rightDict)(value);
-      return /* @__PURE__ */ useBottom(/* @__PURE__ */ leftDict.Bottom0())(value);
+      const $scrutinee = /* @__PURE__ */ useLeft(leftADict)(value);
+      const $scrutinee$1 = /* @__PURE__ */ useRight(rightADict)(value);
+      return /* @__PURE__ */ useBottom(/* @__PURE__ */ leftADict.Bottom0())(value);
     };
   };
 }

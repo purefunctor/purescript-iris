@@ -7,12 +7,12 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign useTop
 
-@export test = \topDict%0 ->
+@export test = \topADict%0 ->
   \value%1 ->
     let
-      Middle0Dict%2 = topDict%0."Middle0"()
+      Middle0Dict%2 = topADict%0."Middle0"()
     in let
-      _ = useTop topDict%0 value%1
+      _ = useTop topADict%0 value%1
     in let
       _ = useMiddle Middle0Dict%2 value%1
     in useBottom (Middle0Dict%2."Bottom0"()) value%1

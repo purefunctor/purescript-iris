@@ -14,11 +14,13 @@ Classes
 class forall (input :: Prim.Type) (input1 :: input) (output :: Prim.Type). Main.Test @input (input1 :: input) output
 
 Instances
-instance forall t0 t1 (left :: t0) (right :: t1).
-  Main.Test @Prim.Type (Main.Outer @t0 @t1 (left :: t0) (right :: t1)) Main.ResultA
-instance forall t0 t1 t2 (left :: t1) (right :: t2) (other :: t0).
+instance forall left right (left1 :: left) (right1 :: right).
+  Main.Test @Prim.Type (Main.Outer @left @right (left1 :: left) (right1 :: right)) Main.ResultA
+instance forall right left right1 (left1 :: left) (right2 :: right1) (other :: right).
   Main.Test @Prim.Type
-    (Main.Outer @Prim.Type @t0 (Main.Inner @t1 @t2 (left :: t1) (right :: t2)) (other :: t0))
+    (Main.Outer @Prim.Type @right
+      (Main.Inner @left @right1 (left1 :: left) (right2 :: right1))
+      (other :: right))
     Main.ResultB
 
 Roles

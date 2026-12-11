@@ -57,31 +57,31 @@ openLeftPrefixMany ::
       (u :: Prim.Row Prim.Type) =>
     Main.Proxy @(Prim.Row Prim.Type) (u :: Prim.Row Prim.Type)
 forceSolve ::
-  forall (t0 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (t2 :: Prim.Row Prim.Type)
-    (t3 :: Prim.Row Prim.Type) (t4 :: Prim.Row Prim.Type) (t5 :: Prim.Row Prim.Type)
-    (t6 :: Prim.Row Prim.Type).
+  forall (rest :: Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) (t0 :: Prim.Row Prim.Type)
+    (rest1 :: Prim.Row Prim.Type) (t1 :: Prim.Row Prim.Type) (r1 :: Prim.Row Prim.Type)
+    (r2 :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
-      (t0 :: Prim.Row Prim.Type)
-      ( b :: Prim.String | (t1 :: Prim.Row Prim.Type) )
-      (t2 :: Prim.Row Prim.Type) =>
+      (rest :: Prim.Row Prim.Type)
+      ( b :: Prim.String | (r :: Prim.Row Prim.Type) )
+      (t0 :: Prim.Row Prim.Type) =>
     Prim.Row.Union @Prim.Type
-      (t3 :: Prim.Row Prim.Type)
+      (rest1 :: Prim.Row Prim.Type)
       ( c :: Prim.Boolean )
-      (t4 :: Prim.Row Prim.Type) =>
+      (t1 :: Prim.Row Prim.Type) =>
     { closedLeftEmpty ::
-        Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | (t5 :: Prim.Row Prim.Type) )
+        Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | (r1 :: Prim.Row Prim.Type) )
     , closedLeftKnownFields :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String )
     , closedLeftOpenRight ::
         Main.Proxy @(Prim.Row Prim.Type)
-          ( a :: Prim.Int, b :: Prim.String | (t6 :: Prim.Row Prim.Type) )
+          ( a :: Prim.Int, b :: Prim.String | (r2 :: Prim.Row Prim.Type) )
     , closedRightOutputDuplicate :: Main.Proxy @(Prim.Row Prim.Type) ( x :: Prim.Int )
     , closedRightOutputKnownLeft :: Main.Proxy @(Prim.Row Prim.Type) ( c :: Prim.Boolean )
     , closedRightOutputOpenLeft :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int )
     , openLeftPrefixMany ::
         Main.Proxy @(Prim.Row Prim.Type)
-          ( a :: Prim.Int, b :: Prim.String | (t4 :: Prim.Row Prim.Type) )
+          ( a :: Prim.Int, b :: Prim.String | (t1 :: Prim.Row Prim.Type) )
     , openLeftPrefixOne ::
-        Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (t2 :: Prim.Row Prim.Type) )
+        Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | (t0 :: Prim.Row Prim.Type) )
     }
 
 Types

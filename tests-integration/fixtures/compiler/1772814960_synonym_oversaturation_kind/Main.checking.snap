@@ -9,14 +9,14 @@ test2 :: Main.Test2 @Prim.Type @Prim.Type @Prim.Int Prim.Int Prim.String 42
 
 Types
 Proxy :: forall k. k -> Prim.Type
-Test0 :: forall t0. t0 -> Prim.Type
-Test1 :: forall t0 t1. t0 -> t1 -> Prim.Type
-Test2 :: forall t0 t1 t2. t0 -> t1 -> t2 -> Prim.Type
+Test0 :: forall k. k -> Prim.Type
+Test1 :: forall t0 k. t0 -> k -> Prim.Type
+Test2 :: forall t0 t1 k. t0 -> t1 -> k -> Prim.Type
 
 Synonyms
-type Test0 = Main.Proxy @t0
-type Test1 a = Main.Proxy @t0
-type Test2 a b = Main.Proxy @t0
+type Test0 = Main.Proxy @k
+type Test1 a = Main.Proxy @k
+type Test2 a b = Main.Proxy @k
 
 Roles
 Proxy = [Phantom]

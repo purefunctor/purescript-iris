@@ -13,7 +13,7 @@ leaf = record { first = 2 }
 typeChanging :: { first :: Prim.String, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }
 typeChanging = record { first = "two" }
 
-multiple :: forall t0. { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: t0 -> t0 }
+multiple :: forall a. { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: a -> a }
 multiple = record { first = 2, transform = identity }
 
 nested :: { first :: Prim.Int, nested :: { value :: Prim.Int }, transform :: Prim.Int -> Prim.Int }

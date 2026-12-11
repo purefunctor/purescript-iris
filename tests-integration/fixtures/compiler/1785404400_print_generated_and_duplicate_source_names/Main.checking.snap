@@ -13,14 +13,14 @@ Proxy :: forall kind (@value :: kind). Main.Proxy @kind (value :: kind)
 
 Types
 Proxy :: forall kind. kind -> Prim.Type
-GeneratedKind0 :: forall t0. t0 -> Prim.Type
-GeneratedKind1 :: forall t0 t1. t0 -> t1 -> Prim.Type
-GeneratedKind2 :: forall t0 t1 t2. t0 -> t1 -> t2 -> Prim.Type
+GeneratedKind0 :: forall kind. kind -> Prim.Type
+GeneratedKind1 :: forall t0 kind. t0 -> kind -> Prim.Type
+GeneratedKind2 :: forall t0 t1 kind. t0 -> t1 -> kind -> Prim.Type
 
 Synonyms
-type GeneratedKind0 = Main.Proxy @t0
-type GeneratedKind1 value = Main.Proxy @t0
-type GeneratedKind2 first second = Main.Proxy @t0
+type GeneratedKind0 = Main.Proxy @kind
+type GeneratedKind1 value = Main.Proxy @kind
+type GeneratedKind2 first second = Main.Proxy @kind
 
 Roles
 Proxy = [Phantom]

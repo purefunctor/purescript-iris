@@ -19,12 +19,12 @@ warnAbove ::
     a -> a
 useWarnAbove :: Prim.Int
 warnQuote ::
-  forall t0 (a :: t0).
+  forall k (a :: k).
     Prim.TypeError.Warn
       (Prim.TypeError.Beside
         (Prim.TypeError.Text "Got type: ")
-        (Prim.TypeError.Quote @t0 (a :: t0))) =>
-    Main.Proxy @t0 (a :: t0) -> Main.Proxy @t0 (a :: t0)
+        (Prim.TypeError.Quote @k (a :: k))) =>
+    Main.Proxy @k (a :: k) -> Main.Proxy @k (a :: k)
 useWarnQuote :: Main.Proxy @Prim.Type Prim.Int
 warnQuoteLabel ::
   forall a.

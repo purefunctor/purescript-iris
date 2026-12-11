@@ -42,7 +42,7 @@ testSkolemIsEq = \x -> \y -> isEq {error} y x
 
 dictionary typeEquals1 :: forall k a. Main.TypeEquals @k a a
 
-typeEquals :: forall t0 @a @b. Main.TypeEquals @t0 a b => Main.Unit
+typeEquals :: forall k @a @b. Main.TypeEquals @k a b => Main.Unit
 typeEquals = \{typeEqualsDict} -> Unit
 
 testOpenRows :: Main.Unit

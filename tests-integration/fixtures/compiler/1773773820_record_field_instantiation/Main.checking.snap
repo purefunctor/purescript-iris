@@ -5,13 +5,13 @@ Terms
 Just :: forall @a. a -> Main.Maybe a
 Nothing :: forall @a. Main.Maybe a
 constructor ::
-  forall t0 (t1 :: Prim.Row Prim.Type) t2.
+  forall t0 (t1 :: Prim.Row Prim.Type) a.
     { example :: t0 | (t1 :: Prim.Row Prim.Type) } ->
-    { example :: Main.Maybe t2 | (t1 :: Prim.Row Prim.Type) }
+    { example :: Main.Maybe a | (t1 :: Prim.Row Prim.Type) }
 variable ::
-  forall t0 (t1 :: Prim.Row Prim.Type) t2.
+  forall t0 (t1 :: Prim.Row Prim.Type) a.
     { example :: t0 | (t1 :: Prim.Row Prim.Type) } ->
-    { example :: Main.Maybe t2 | (t1 :: Prim.Row Prim.Type) }
+    { example :: Main.Maybe a | (t1 :: Prim.Row Prim.Type) }
 
 Types
 Maybe :: Prim.Type -> Prim.Type

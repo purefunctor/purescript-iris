@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+aliasFromMaybe :: forall a. a -> Data.Maybe.Maybe a -> a
+chainedFromMaybe :: forall a. a -> Data.Maybe.Maybe a -> a
+mapShow ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Functor.Functor (f :: Prim.Type -> Prim.Type) =>
+    Data.Show.Show a =>
+    (f :: Prim.Type -> Prim.Type) a -> (f :: Prim.Type -> Prim.Type) Prim.String
+unwrapWithDefault :: forall a. a -> a
+twoDefaults :: forall a a1. a -> a1 -> { first :: a, second :: a1 }
+applyDefault :: forall a t0. (a -> t0) -> a -> t0
+localIdentity :: forall t0. t0 -> t0
+applyScoped :: forall r. (forall s. s -> r) -> r
+scopedNothing :: forall s a. s -> Data.Maybe.Maybe a
+promoted :: forall a. Data.Maybe.Maybe a
+
+Types

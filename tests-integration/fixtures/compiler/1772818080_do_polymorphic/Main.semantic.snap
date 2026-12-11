@@ -14,5 +14,5 @@ foreign import pure :: forall m a. a -> m a
 test :: forall m. m (Main.Tuple Prim.Int Prim.String)
 test = bind (pure 1) \x -> bind (pure "hello") \y -> pure (Tuple x y)
 
-test' :: forall t0. t0 (Main.Tuple Prim.Int Prim.String)
+test' :: forall m. m (Main.Tuple Prim.Int Prim.String)
 test' = bind (pure 1) \x -> bind (pure "hello") \y -> pure (Tuple x y)

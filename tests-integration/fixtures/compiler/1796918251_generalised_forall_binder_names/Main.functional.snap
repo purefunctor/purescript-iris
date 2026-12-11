@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export aliasFromMaybe = fromMaybe
+
+@export chainedFromMaybe = reexportedFromMaybe
+
+@export mapShow = \functorFDict%0 showADict%1 -> map functorFDict%0 (show showADict%1)
+
+@export unwrapWithDefault = \value%2 -> fromMaybe value%2 "Nothing"
+
+@export twoDefaults = \first%3 second%4 ->
+  { first: fromMaybe first%3 "Nothing", second: fromMaybe second%4 "Nothing" }
+
+@export applyDefault = \function%5 value%6 -> function%5 (fromMaybe value%6 "Nothing")
+
+@export localIdentity = \value%7 -> value%7
+
+@export applyScoped = \f%8 -> f%8 0
+
+@export scopedNothing = \$s%9@(_) -> "Nothing"
+
+@export promoted = applyScoped scopedNothing

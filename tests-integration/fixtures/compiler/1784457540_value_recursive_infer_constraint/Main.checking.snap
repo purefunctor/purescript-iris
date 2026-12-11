@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 append :: forall @a. Main.Semigroup a => a -> a -> a
-test :: forall t0. Main.Semigroup t0 => t0 -> t0
+test :: forall a. Main.Semigroup a => a -> a
 
 Types
 Semigroup :: Prim.Type -> Prim.Constraint

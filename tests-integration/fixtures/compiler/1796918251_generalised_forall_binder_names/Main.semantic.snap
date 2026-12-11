@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+aliasFromMaybe :: forall a. a -> Data.Maybe.Maybe a -> a
+aliasFromMaybe = fromMaybe
+
+chainedFromMaybe :: forall a. a -> Data.Maybe.Maybe a -> a
+chainedFromMaybe = reexportedFromMaybe
+
+mapShow :: forall f a. Data.Functor.Functor f => Data.Show.Show a => f a -> f Prim.String
+mapShow = \{functorDict} -> \{showDict} -> map {functorDict} (show {showDict})
+
+unwrapWithDefault :: forall a. a -> a
+unwrapWithDefault = \value -> fromMaybe value Nothing
+
+twoDefaults :: forall a a1. a -> a1 -> { first :: a, second :: a1 }
+twoDefaults = \first -> \second ->
+  { first: fromMaybe first Nothing, second: fromMaybe second Nothing }
+
+applyDefault :: forall a t0. (a -> t0) -> a -> t0
+applyDefault = \function -> \value -> function (fromMaybe value Nothing)
+
+localIdentity :: forall t0. t0 -> t0
+localIdentity = \value -> value
+
+applyScoped :: forall r. (forall s. s -> r) -> r
+applyScoped = \f -> f 0
+
+scopedNothing :: forall s a. s -> Data.Maybe.Maybe a
+scopedNothing = \_ -> Nothing
+
+promoted :: forall a. Data.Maybe.Maybe a
+promoted = applyScoped scopedNothing

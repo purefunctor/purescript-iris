@@ -11,5 +11,5 @@ mk = \{consDict} -> \_ -> \_ -> Proxy
 test :: forall r. Type.Proxy.Proxy @(Prim.Row Prim.Type) (Main.CombinedRow r)
 test = mk {trivial} Proxy ""
 
-forceSolve :: forall t0. { test :: Type.Proxy.Proxy @(Prim.Row Prim.Type) (Main.CombinedRow t0) }
+forceSolve :: forall r. { test :: Type.Proxy.Proxy @(Prim.Row Prim.Type) (Main.CombinedRow r) }
 forceSolve = { test }

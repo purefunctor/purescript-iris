@@ -8,12 +8,12 @@ export function select(dictionary) {
   return dictionary.select;
 }
 export function mixed(partialDict) {
-  return (selectDict) => {
+  return (selectADict) => {
     return (choice) => {
       return (fallback) => {
         if (choice.tag === "Just") {
           const { _1: value } = choice;
-          return /* @__PURE__ */ select(selectDict)(value)(fallback);
+          return /* @__PURE__ */ select(selectADict)(value)(fallback);
         } else {
           throw new Error("Pattern match failure");
         }

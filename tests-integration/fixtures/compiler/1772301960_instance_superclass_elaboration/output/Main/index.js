@@ -4,6 +4,6 @@ export function eq(dictionary) {
 export function compare(dictionary) {
   return dictionary.compare;
 }
-export function test(ordDict) {
-  return (x) => /* @__PURE__ */ eq(/* @__PURE__ */ ordDict.Eq0())(x)(x) ? /* @__PURE__ */ compare(ordDict)(x)(x) : /* @__PURE__ */ compare(ordDict)(x)(x);
+export function test(ordADict) {
+  return (x) => /* @__PURE__ */ eq(/* @__PURE__ */ ordADict.Eq0())(x)(x) ? /* @__PURE__ */ compare(ordADict)(x)(x) : /* @__PURE__ */ compare(ordADict)(x)(x);
 }

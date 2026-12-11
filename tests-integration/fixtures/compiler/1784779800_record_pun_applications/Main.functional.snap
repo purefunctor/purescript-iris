@@ -3,11 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign interleaved
 
-@export inferredPun = \firstDict%1 secondDict%0 ->
-  { interleaved: interleaved firstDict%1 secondDict%0 }
+@export inferredPun = \firstADict%1 secondBDict%0 ->
+  { interleaved: interleaved firstADict%1 secondBDict%0 }
 
-@export inferredExplicit = \firstDict%3 secondDict%2 ->
-  { interleaved: interleaved firstDict%3 secondDict%2 }
+@export inferredExplicit = \firstADict%3 secondBDict%2 ->
+  { interleaved: interleaved firstADict%3 secondBDict%2 }
 
 @export aliased = 1
 
