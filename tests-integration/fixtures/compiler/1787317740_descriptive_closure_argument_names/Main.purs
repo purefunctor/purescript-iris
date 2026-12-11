@@ -8,9 +8,9 @@ multiEquation :: Choice -> Int
 multiEquation None = 0
 multiEquation (Some value) = value
 
-mixedArity :: Boolean -> Int -> Int
-mixedArity true = \value -> value
-mixedArity false value = value
+multiArgument :: Boolean -> Int -> Int
+multiArgument true value = value
+multiArgument false _ = 0
 
 singleConstructor :: Box -> Int
 singleConstructor (Box value) = value

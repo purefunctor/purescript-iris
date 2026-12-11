@@ -256,6 +256,10 @@ where
                 unification::subtype(state, context, inferred_type, expanded_name_type)?;
             }
 
+            let exhaustiveness =
+                exhaustive::check_equation_patterns(state, context, &[], &name.equations)?;
+            state.report_exhaustiveness(exhaustiveness);
+
             let declaration = tree::LocalDeclaration::nullary(
                 id,
                 name_type,

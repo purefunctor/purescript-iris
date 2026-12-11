@@ -30,7 +30,7 @@ eta = after
 branches :: forall a. Prim.Boolean -> Main.Transform a
 branches = \true -> \{showDict} -> \value ->
   append {semigroupString} "true=" (show {showDict} value)
-branches = \false -> \{showDict} -> after "false=" {showDict}
+branches = \false -> \{showDict} -> \value -> after "false=" {showDict} value
 
 interleaved :: forall a b. Data.Show.Show a => a -> (Data.Eq.Eq b => b -> b -> Prim.String)
 interleaved = \{showDict} -> \value -> \{eqDict} -> \left -> \right ->

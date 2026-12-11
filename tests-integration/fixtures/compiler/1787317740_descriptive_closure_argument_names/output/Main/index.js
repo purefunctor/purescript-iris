@@ -17,14 +17,14 @@ export function multiEquation($choice) {
   }
   throw new Error("Pattern match failure");
 }
-export function mixedArity($boolean) {
+export function multiArgument($boolean) {
   return ($int) => {
     if ($boolean === true) {
-      return ((value) => value)($int);
+      const value = $int;
+      return value;
     }
     if ($boolean === false) {
-      const value$1 = $int;
-      return value$1;
+      return 0 | 0;
     }
     throw new Error("Pattern match failure");
   };

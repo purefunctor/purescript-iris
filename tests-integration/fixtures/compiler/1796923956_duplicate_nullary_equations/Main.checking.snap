@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+topLevel :: Prim.Int
+localWhere :: Prim.Int
+value :: forall @a. Main.Value a => a
+
+Types
+Value :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+
+Instances
+instance Main.Value Prim.Int

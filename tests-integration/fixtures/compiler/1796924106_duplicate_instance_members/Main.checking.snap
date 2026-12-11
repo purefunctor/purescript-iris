@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+first :: forall @a. Main.Pair a => a
+second :: forall @a. Main.Pair a => a
+single :: forall @a. Main.Single a => a
+
+Types
+Pair :: Prim.Type -> Prim.Constraint
+Single :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Pair a
+  first :: forall @a. Main.Pair a => a
+  second :: forall @a. Main.Pair a => a
+class forall (a :: Prim.Type). Main.Single a
+  single :: forall @a. Main.Single a => a
+
+Instances
+instance Main.Pair Prim.Int
+instance Main.Single Prim.Int

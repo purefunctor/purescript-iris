@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+topLevel :: Prim.Int
+topLevel = 1
+topLevel = 2
+
+localWhere :: Prim.Int
+localWhere = y
+  where
+  y :: Prim.Int
+  y = 1
+  y = 2
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 1
+  value = 2

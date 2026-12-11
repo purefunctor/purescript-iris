@@ -31,7 +31,7 @@ eta = after
 
 branches :: forall a. Boolean -> Transform a
 branches true value = "true=" <> show value
-branches false = after "false="
+branches false value = after "false=" value
 
 interleaved :: forall a b. Show a => a -> Eq b => b -> b -> String
 interleaved value left right = if left == right then show value else "different"

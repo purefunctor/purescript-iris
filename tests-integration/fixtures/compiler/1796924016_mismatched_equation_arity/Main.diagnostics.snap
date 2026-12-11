@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [MismatchedEquationArity] · Main.purs:4:1
+  •
+  │
+  • Expected 0 arguments for 'topLevel', but found 1
+  │
+  │   topLevel x = 2
+  │   ╰─────────────
+  │
+  • First equation defined here
+  │
+  │   topLevel = 1
+  │   ╰───────────
+  •
+
+Error! · [MismatchedEquationArity] · Main.purs:9:5
+  •
+  │
+  • Expected 0 arguments for 'y', but found 1
+  │
+  │       y x = 2
+  │       ╰──────
+  │
+  • First equation defined here
+  │
+  │       y = 1
+  │       ╰────
+  •
+
+Error! · [MismatchedEquationArity] · Main.purs:18:3
+  •
+  │
+  • Expected 0 arguments for 'convert', but found 1
+  │
+  │     convert x = 2
+  │     ╰────────────
+  │
+  • First equation defined here
+  │
+  │     convert = \_ -> 1
+  │     ╰────────────────
+  •
+
+Warning! · [RedundantPattern] · Main.purs:16:1
+  •
+  │
+  • Pattern match contains an unreachable pattern
+  │
+  │   instance Convert Int where
+  │   ╰─────────────────────────
+  │
+  • Redundant pattern:
+  │   _
+  •

@@ -765,6 +765,13 @@ struct PendingLetBinding {
     equations: Arc<[LetBindingEquationId]>,
 }
 
+fn let_binding_declaration(group: &LetBindingNameGroup) -> Option<DuplicateDeclarationSource> {
+    group
+        .signature
+        .map(DuplicateDeclarationSource::LetSignature)
+        .or_else(|| group.equations.first().copied().map(DuplicateDeclarationSource::LetEquation))
+}
+
 fn lower_equation_chunk(
     state: &mut State,
     context: &Context,
@@ -786,11 +793,11 @@ fn lower_equation_chunk(
 
     let mut pending = Vec::new();
 
-    for (name, mut children) in children.into_iter() {
+    for (name, children) in children.into_iter() {
         let mut signature = None;
         let mut equations = Vec::new();
 
-        if let Some(cst) = children.next() {
+        for cst in children {
             match cst {
                 cst::LetBinding::LetBindingPattern(_) => {
                     unreachable!(
@@ -799,7 +806,17 @@ fn lower_equation_chunk(
                 }
                 cst::LetBinding::LetBindingSignature(cst) => {
                     let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(ast_id);
+                    if let Some(existing) = signature {
+                        if let Some(name) = &name {
+                            state.errors.push(LoweringError::DuplicateDeclaration {
+                                name: SmolStr::clone(name),
+                                duplicate: DuplicateDeclarationSource::LetSignature(ast_id),
+                                existing: DuplicateDeclarationSource::LetSignature(existing),
+                            });
+                        }
+                    } else {
+                        signature = Some(ast_id);
+                    }
                 }
                 cst::LetBinding::LetBindingEquation(cst) => {
                     let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
@@ -807,13 +824,6 @@ fn lower_equation_chunk(
                 }
             }
         }
-
-        children.for_each(|cst| {
-            if let cst::LetBinding::LetBindingEquation(cst) = cst {
-                let ast_id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(ast_id);
-            }
-        });
 
         let equations = equations.into();
         pending.push(PendingLetBinding { name, signature, equations });
@@ -828,7 +838,23 @@ fn lower_equation_chunk(
         let id = state.alloc_let_binding(group);
 
         if let Some(name) = name {
-            let_bound.insert(name, id);
+            match let_bound.entry(name) {
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    entry.insert(id);
+                }
+                std::collections::hash_map::Entry::Occupied(entry) => {
+                    let duplicate = let_binding_declaration(&state.tree.let_binding_groups[id]);
+                    let existing =
+                        let_binding_declaration(&state.tree.let_binding_groups[*entry.get()]);
+                    if let (Some(duplicate), Some(existing)) = (duplicate, existing) {
+                        state.errors.push(LoweringError::DuplicateDeclaration {
+                            name: SmolStr::clone(entry.key()),
+                            duplicate,
+                            existing,
+                        });
+                    }
+                }
+            }
         }
 
         groups.push(id);
@@ -854,6 +880,7 @@ fn lower_equation_chunk(
         let let_binding = &state.tree.let_binding_groups[id];
         let signature = let_binding.signature;
         let equations = Arc::clone(&let_binding.equations);
+        let binding_name = (equations.len() > 1).then(|| let_binding.name.clone()).flatten();
 
         state.with_scope(|state| {
             let signature = signature.and_then(|id| {
@@ -862,19 +889,25 @@ fn lower_equation_chunk(
                 Some(lower_forall(state, context, &cst))
             });
 
-            let equations = equations.iter().filter_map(|&id| {
-                let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
-                Some(lower_equation_like(
-                    state,
-                    context,
-                    None,
-                    cst,
-                    cst::LetBindingEquation::function_binders,
-                    cst::LetBindingEquation::guarded_expression,
-                ))
-            });
-
-            let equations = equations.collect_arc();
+            let mut validator = super::EquationValidator::new(binding_name.as_ref());
+            let equations = equations
+                .iter()
+                .filter_map(|&id| {
+                    let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
+                    let equation = lower_equation_like(
+                        state,
+                        context,
+                        None,
+                        cst,
+                        cst::LetBindingEquation::function_binders,
+                        cst::LetBindingEquation::guarded_expression,
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::LetBinding(id), &equation);
+                    }
+                    Some(equation)
+                })
+                .collect_arc();
 
             let info = LetBindingName { signature, equations };
             state.associate_let_binding_name(id, info);

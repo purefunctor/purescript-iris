@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+unguardedThenGuarded :: Prim.Int
+guardedThenTwo :: Prim.Int
+guardedFallback :: Prim.Int
+
+Types

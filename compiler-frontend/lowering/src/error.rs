@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
 use building_types::Severity;
-use indexing::TypeItemId;
+use indexing::{InstanceEquationId, TypeItemId, ValueEquationId};
 use smol_str::SmolStr;
 use stabilizing::AstId;
 use syntax::cst;
 
-use crate::source::{BinderId, RecordPunId};
+use crate::source::{
+    BinderId, InstanceSignatureId, LetBindingEquationId, LetBindingSignatureId, RecordPunId,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum LoweringError {
@@ -18,6 +20,18 @@ pub enum LoweringError {
         name: SmolStr,
         duplicate: BinderNameSource,
         existing: BinderNameSource,
+    },
+    DuplicateDeclaration {
+        name: SmolStr,
+        duplicate: DuplicateDeclarationSource,
+        existing: DuplicateDeclarationSource,
+    },
+    MismatchedEquationArity {
+        name: SmolStr,
+        equation: EquationSource,
+        first: EquationSource,
+        expected: u32,
+        actual: u32,
     },
     RecursiveSynonym(RecursiveGroup),
     RecursiveKinds(RecursiveGroup),
@@ -40,6 +54,32 @@ pub enum StringLiteralSource {
 pub enum BinderNameSource {
     Binder(BinderId),
     RecordPun(RecordPunId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EquationSource {
+    Value(ValueEquationId),
+    LetBinding(LetBindingEquationId),
+    Instance(InstanceEquationId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DuplicateDeclarationSource {
+    ValueEquation(ValueEquationId),
+    LetSignature(LetBindingSignatureId),
+    LetEquation(LetBindingEquationId),
+    InstanceSignature(InstanceSignatureId),
+    InstanceEquation(InstanceEquationId),
+}
+
+impl From<EquationSource> for DuplicateDeclarationSource {
+    fn from(source: EquationSource) -> DuplicateDeclarationSource {
+        match source {
+            EquationSource::Value(id) => DuplicateDeclarationSource::ValueEquation(id),
+            EquationSource::LetBinding(id) => DuplicateDeclarationSource::LetEquation(id),
+            EquationSource::Instance(id) => DuplicateDeclarationSource::InstanceEquation(id),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

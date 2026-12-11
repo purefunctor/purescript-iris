@@ -30,17 +30,17 @@ source: tests-integration/src/fixtures.rs
       case $boolean%9, $a%10 of
         true, value%11 ->
           string.append "true=" (show showADict%12 value%11)
-        false, _ ->
-          after "false=" showADict%12 $a%10
+        false, value%13 ->
+          after "false=" showADict%12 value%13
 
-@export interleaved = \showADict%16 ->
-  \value%17 ->
-    \eqBDict%13 ->
-      \left%14 right%15 ->
-        if eq eqBDict%13 left%14 right%15 then show showADict%16 value%17 else "different"
+@export interleaved = \showADict%17 ->
+  \value%18 ->
+    \eqBDict%14 ->
+      \left%15 right%16 ->
+        if eq eqBDict%14 left%15 right%16 then show showADict%17 value%18 else "different"
 
-@export local = (\prefix%19 ->
-  \showADict%20 -> \value%21 -> string.append prefix%19 (show showADict%20 value%21))
+@export local = (\prefix%20 ->
+  \showADict%21 -> \value%22 -> string.append prefix%20 (show showADict%21 value%22))
   "local="
   showInt
   13

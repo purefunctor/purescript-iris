@@ -588,6 +588,7 @@ fn lower_term_item(
                 Some(recursive::lower_forall(state, context, &cst))
             });
 
+            let mut validator = EquationValidator::new(item.name.as_ref());
             let equations = equations
                 .iter()
                 .filter_map(|id| {
@@ -595,14 +596,18 @@ fn lower_term_item(
                         .stabilized
                         .ast_ptr(*id)
                         .and_then(|cst| cst.try_to_node(context.root))?;
-                    Some(recursive::lower_equation_like(
+                    let equation = recursive::lower_equation_like(
                         state,
                         context,
                         Some(EquationSourceId::Value(*id)),
                         cst,
                         cst::ValueEquation::function_binders,
                         cst::ValueEquation::guarded_expression,
-                    ))
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::Value(*id), &equation);
+                    }
+                    Some(equation)
                 })
                 .collect_arc();
 
@@ -996,6 +1001,59 @@ fn lower_class_members(state: &mut State, context: &Context, id: TypeItemId) {
     }
 }
 
+pub(crate) struct EquationValidator<'a> {
+    name: Option<&'a SmolStr>,
+    expected: Option<(EquationSource, usize)>,
+    unconditional: Option<DuplicateDeclarationSource>,
+}
+
+impl<'a> EquationValidator<'a> {
+    pub(crate) fn new(name: Option<&'a SmolStr>) -> EquationValidator<'a> {
+        EquationValidator { name, expected: None, unconditional: None }
+    }
+
+    pub(crate) fn check(&mut self, state: &mut State, source: EquationSource, equation: &Equation) {
+        let Some(name) = self.name else { return };
+
+        let actual = equation.binders.len();
+        let (first, expected) = *self.expected.get_or_insert((source, actual));
+
+        if actual != expected {
+            state.errors.push(LoweringError::MismatchedEquationArity {
+                name: SmolStr::clone(name),
+                equation: source,
+                first,
+                expected: expected as u32,
+                actual: actual as u32,
+            });
+            return;
+        }
+
+        if expected != 0 {
+            return;
+        }
+
+        if let Some(existing) = self.unconditional {
+            state.errors.push(LoweringError::DuplicateDeclaration {
+                name: SmolStr::clone(name),
+                duplicate: source.into(),
+                existing,
+            });
+        } else if matches!(equation.guarded, Some(GuardedExpression::Unconditional { .. })) {
+            self.unconditional = Some(source.into());
+        }
+    }
+}
+
+fn instance_member_declaration(
+    signature: Option<InstanceSignatureId>,
+    equations: &[InstanceEquationId],
+) -> Option<DuplicateDeclarationSource> {
+    signature
+        .map(DuplicateDeclarationSource::InstanceSignature)
+        .or_else(|| equations.first().copied().map(DuplicateDeclarationSource::InstanceEquation))
+}
+
 fn lower_instance_statements(
     state: &mut State,
     context: &Context,
@@ -1014,18 +1072,28 @@ fn lower_instance_statements(
     });
 
     let mut in_scope: IndexMap<_, _, FxBuildHasher> = IndexMap::default();
-    for (name, mut children) in children.into_iter() {
+    for (name, children) in children.into_iter() {
         let mut statements = Vec::new();
         let mut signature = None;
         let mut equations = Vec::new();
 
-        if let Some(statement) = children.next() {
+        for statement in children {
             let id = context.stabilized.lookup_cst(&statement).expect_id();
             statements.push(id);
             match statement {
                 cst::InstanceMemberStatement::InstanceSignatureStatement(cst) => {
                     let id = context.stabilized.lookup_cst(&cst).expect_id();
-                    signature = Some(id);
+                    if let Some(existing) = signature {
+                        if let Some(name) = &name {
+                            state.errors.push(LoweringError::DuplicateDeclaration {
+                                name: SmolStr::clone(name),
+                                duplicate: DuplicateDeclarationSource::InstanceSignature(id),
+                                existing: DuplicateDeclarationSource::InstanceSignature(existing),
+                            });
+                        }
+                    } else {
+                        signature = Some(id);
+                    }
                 }
                 cst::InstanceMemberStatement::InstanceEquationStatement(cst) => {
                     let id = context.stabilized.lookup_cst(&cst).expect_id();
@@ -1034,22 +1102,27 @@ fn lower_instance_statements(
             }
         }
 
-        children.for_each(|statement| {
-            let id = context.stabilized.lookup_cst(&statement).expect_id();
-            statements.push(id);
-            if let cst::InstanceMemberStatement::InstanceEquationStatement(cst) = statement {
-                let id = context.stabilized.lookup_cst(&cst).expect_id();
-                equations.push(id);
-            }
-        });
-
         if let Some(name) = name {
-            in_scope.insert(name, (statements, signature, equations));
+            match in_scope.entry(name) {
+                indexmap::map::Entry::Vacant(entry) => {
+                    entry.insert((statements, signature, equations));
+                }
+                indexmap::map::Entry::Occupied(entry) => {
+                    let duplicate = instance_member_declaration(signature, &equations);
+                    let existing = instance_member_declaration(entry.get().1, &entry.get().2);
+                    if let (Some(duplicate), Some(existing)) = (duplicate, existing) {
+                        state.errors.push(LoweringError::DuplicateDeclaration {
+                            name: SmolStr::clone(entry.key()),
+                            duplicate,
+                            existing,
+                        });
+                    }
+                }
+            }
         }
     }
 
     let member_groups = in_scope.into_iter().map(|(name, (statements, signature, equations))| {
-        // Resolve the class member using the class type ID
         let resolution = class_resolution.and_then(|(class_file, class_id)| {
             context.resolved.lookup_class_member(class_file, class_id, &name)
         });
@@ -1061,18 +1134,23 @@ fn lower_instance_statements(
                 let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
+            let mut validator = EquationValidator::new(Some(&name));
             let equations = equations
                 .iter()
                 .filter_map(|&id| {
                     let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
-                    Some(recursive::lower_equation_like(
+                    let equation = recursive::lower_equation_like(
                         state,
                         context,
                         Some(EquationSourceId::Instance(id)),
                         cst,
                         cst::InstanceEquationStatement::function_binders,
                         cst::InstanceEquationStatement::guarded_expression,
-                    ))
+                    );
+                    if equations.len() > 1 {
+                        validator.check(state, EquationSource::Instance(id), &equation);
+                    }
+                    Some(equation)
                 })
                 .collect_arc();
             InstanceMemberGroup { statements: statements.clone(), resolution, signature, equations }

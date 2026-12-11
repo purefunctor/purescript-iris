@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DuplicateDeclaration] · Main.purs:10:5
+  •
+  │
+  • 'y' is declared more than once
+  │
+  │       y = 2
+  │       ╰────
+  │
+  • Previously declared here
+  │
+  │       y = 1
+  │       ╰────
+  •
+
+Error! · [DuplicateDeclaration] · Main.purs:18:5
+  •
+  │
+  • 'x' is declared more than once
+  │
+  │       x :: String
+  │       ╰──────────
+  │
+  • Previously declared here
+  │
+  │       x :: Int
+  │       ╰───────
+  •

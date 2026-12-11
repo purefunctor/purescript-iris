@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+inferred :: Prim.Partial => Prim.Int
+annotated :: Prim.Int
+partial :: Prim.Partial => Prim.Int
+withFallback :: Prim.Int
+localGuarded :: Prim.Int
+
+Types
