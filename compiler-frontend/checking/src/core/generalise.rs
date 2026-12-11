@@ -27,7 +27,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraintId, ConstraintInScope, compiler, elaborate};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, zonk};
+use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
 use crate::error::ErrorCrumb;
 use crate::evidence::{Evidence, EvidenceBinderId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
@@ -232,14 +232,17 @@ where
     let depth = state.depth.increment();
 
     for &unification_id in unsolved.iter() {
-        let UnificationEntry { kind, state: unification_state, name: origin_name, .. } =
-            *state.unifications.get(unification_id);
+        let entry = *state.unifications.get(unification_id);
+        let kind = entry.kind;
 
-        let (rigid, name, kind) = match unification_state {
+        let (rigid, name, kind) = match entry.state() {
             UnificationState::Unsolved => {
                 let name = state.names.fresh();
-                if let Some(text) = origin_name {
-                    state.checked.names.insert(name, text);
+                if let Some(binder_id) = entry.origin() {
+                    let binder = context.lookup_forall_binder(binder_id);
+                    if let Some(text) = toolkit::lookup_name(state, context, binder.name)? {
+                        state.checked.names.insert(name, text);
+                    }
                 }
                 let rigid = context.intern_rigid(name, depth, kind);
                 state.unifications.solve(unification_id, rigid);
@@ -625,10 +628,13 @@ where
                 binders.push(ForallBinder { visible: false, name, kind })
             }
             ImplicitOrUnification::Unification(id, kind) => {
-                let origin_name = state.unifications.get(id).name;
+                let origin = state.unifications.get(id).origin();
                 let name = state.names.fresh();
-                if let Some(text) = origin_name {
-                    state.checked.names.insert(name, text);
+                if let Some(binder_id) = origin {
+                    let binder = context.lookup_forall_binder(binder_id);
+                    if let Some(text) = toolkit::lookup_name(state, context, binder.name)? {
+                        state.checked.names.insert(name, text);
+                    }
                 }
                 let rigid = context.intern_rigid(name, depth, kind);
                 state.unifications.solve(id, rigid);

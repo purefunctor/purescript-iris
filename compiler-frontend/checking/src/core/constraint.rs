@@ -221,7 +221,7 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
     let mut awake = ConstraintSet::default();
 
     stuck.retain(|&id, constraints| {
-        if let UnificationState::Solved(_) = state.unifications.get(id).state {
+        if let UnificationState::Solved(_) = state.unifications.get(id).state() {
             for constraint in constraints.iter().cloned() {
                 insert_unique_constraint(state, &mut awake, constraint);
             }

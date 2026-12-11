@@ -476,8 +476,8 @@ where
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = normalise::expand(state, context, binder.kind)?;
 
-        let text = toolkit::lookup_name(state, context, binder.name)?;
-        let argument_type = state.fresh_unification_named(context.queries, binder_kind, text);
+        let argument_type =
+            state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
         t = context.intern_kind_application(t, argument_type);
         k = SubstituteName::one(state, context, binder.name, argument_type, inner_kind)?;
     }
@@ -606,7 +606,7 @@ where
                 Type::Function(_, result_kind) => result_kind,
 
                 Type::Unification(unification_id) => {
-                    let depth = state.unifications.get(unification_id).depth;
+                    let depth = state.unifications.get(unification_id).depth();
 
                     let argument_u = state.unifications.fresh(depth, context.prim.t);
                     let argument_u = context.queries.intern_type(Type::Unification(argument_u));
