@@ -21,7 +21,7 @@ use crate::error::ErrorCrumb;
 use crate::evidence::SuperclassId;
 use crate::source::types;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop, tree};
+use crate::{ExternalQueries, tree};
 
 struct PendingDataType {
     parameters: Vec<ForallBinder>,
@@ -73,13 +73,10 @@ impl ApplyKinds {
     where
         Q: ExternalQueries,
     {
-        safe_loop! {
-            match *context.lookup_type(function) {
-                Type::KindApplication(inner_function, _) => function = inner_function,
-                Type::Constructor(file_id, item_id) => return self.reference == (file_id, item_id),
-                _ => return false,
-            }
+        while let Type::KindApplication(inner, _) = *context.lookup_type(function) {
+            function = inner;
         }
+        matches!(*context.lookup_type(function), Type::Constructor(file_id, item_id) if self.reference == (file_id, item_id))
     }
 }
 

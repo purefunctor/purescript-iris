@@ -3,12 +3,12 @@ use std::rc::Rc;
 use building_types::QueryResult;
 use lowering::TypeVariableBinding;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::RigidRenaming;
 use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
 use crate::error::TypeErrorKind;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecomposedAbstraction {
@@ -72,60 +72,37 @@ where
     let mut abstractions = Vec::new();
     let mut argument_count = 0;
 
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-
-        match *context.lookup_type(current) {
+    current = normalise::expand(state, context, current)?;
+    loop {
+        let next = match *context.lookup_type(current) {
             Type::Forall(binder_id, inner) => {
                 abstractions.push(DecomposedAbstraction::Type { binder: binder_id });
-                current = inner;
+                inner
             }
 
             Type::Constrained(constraint, constrained) => {
                 abstractions.push(DecomposedAbstraction::Constraint { constraint });
-                current = constrained;
+                constrained
             }
 
-            Type::Function(argument, result) => {
+            _ => {
                 if let DecomposeSignatureMode::Patterns { required } = mode
                     && argument_count >= required
                 {
-                    return Ok(DecomposedSignature { abstractions, result: current });
+                    break;
                 }
-
+                let Some((argument, result)) = toolkit::function_parts(state, context, current)?
+                else {
+                    break;
+                };
                 abstractions.push(DecomposedAbstraction::Argument { argument });
                 argument_count += 1;
-                current = result;
+                result
             }
-
-            Type::Application(function_argument, result) => {
-                if let DecomposeSignatureMode::Patterns { required } = mode
-                    && argument_count >= required
-                {
-                    return Ok(DecomposedSignature { abstractions, result: current });
-                }
-
-                let function_argument =
-                    normalise::expand(state, context, function_argument)?;
-
-                let Type::Application(function, argument) = *context.lookup_type(function_argument)
-                else {
-                    return Ok(DecomposedSignature { abstractions, result: current });
-                };
-
-                let function = normalise::expand(state, context, function)?;
-                if function == context.prim.function {
-                    abstractions.push(DecomposedAbstraction::Argument { argument });
-                    argument_count += 1;
-                    current = result;
-                } else {
-                    return Ok(DecomposedSignature { abstractions, result: current });
-                }
-            }
-
-            _ => return Ok(DecomposedSignature { abstractions, result: current }),
-        }
+        };
+        current = normalise::expand(state, context, next)?;
     }
+    Ok(DecomposedSignature { abstractions, result: current })
 }
 
 pub fn expect_type_signature<Q>(

@@ -4,11 +4,30 @@ use building_types::QueryResult;
 use itertools::Itertools;
 use smallvec::SmallVec;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{ApplicationArgument, Type, TypeId, toolkit};
 use crate::state::{CheckState, UnificationState};
-use crate::{ExternalQueries, safe_loop};
+
+pub(super) struct ReductionPath {
+    checkpoint: TypeId,
+    steps: u64,
+}
+
+impl ReductionPath {
+    pub(super) fn new(id: TypeId) -> ReductionPath {
+        ReductionPath { checkpoint: id, steps: 0 }
+    }
+
+    pub(super) fn advance(&mut self, next: TypeId) {
+        assert_ne!(self.checkpoint, next, "invariant violated: cyclic type reduction");
+        self.steps += 1;
+        if self.steps.is_power_of_two() {
+            self.checkpoint = next;
+        }
+    }
+}
 
 struct ReductionContext<'a, 'q, Q>
 where
@@ -121,13 +140,11 @@ where
     let original_id = id;
     let mut reduction = ReductionContext::new(state, context);
 
-    let id = safe_loop! {
-        if let Some(reduced_id) = reduction.reduce_once(id) {
-            id = reduced_id;
-        } else {
-            break id;
-        }
-    };
+    let mut path = ReductionPath::new(id);
+    while let Some(next) = reduction.reduce_once(id) {
+        path.advance(next);
+        id = next;
+    }
 
     if reduction.pruned > 1 || reduction.last_solution.is_some_and(|solution| solution != id) {
         compress_unifications(state, context, original_id, id);
@@ -144,14 +161,10 @@ fn compress_unifications<Q>(
 ) where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        let Type::Unification(unification_id) = *context.lookup_type(current) else {
-            break;
-        };
-        let UnificationState::Solved(solution_id) = state.unifications.get(unification_id).state()
-        else {
-            break;
-        };
+    while let Type::Unification(unification_id) = *context.lookup_type(current)
+        && let UnificationState::Solved(solution_id) =
+            state.unifications.get(unification_id).state()
+    {
         if solution_id != normalised {
             state.unifications.solve(unification_id, normalised);
         }
@@ -192,29 +205,24 @@ where
     // unification pruning while discovering synonym application spines.
     id = normalise(state, context, id);
 
-    safe_loop! {
+    let mut path = ReductionPath::new(id);
+    while context.lookup_type_flags(id).may_expand() {
         let expanded = match context.lookup_type(id) {
-            Type::ConstraintOrigin(constraint, _) => {
-                id = normalise(state, context, *constraint);
-                continue;
-            }
-            Type::Synonym(..) => expand_synonym(state, context, id)?,
-            Type::Application(..) | Type::KindApplication(..)
-                if context.lookup_type_flags(id).may_expand() =>
-            {
+            Type::ConstraintOrigin(constraint, _) => *constraint,
+            Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
                 expand_synonym(state, context, id)?
             }
-            Type::Row(_) if context.lookup_type_flags(id).may_expand() => {
-                expand_row_tail(state, context, id)?
-            }
-            _ => return Ok(id),
+            Type::Row(_) => expand_row_tail(state, context, id)?,
+            _ => break,
         };
 
         if expanded == id {
-            return Ok(id);
+            break;
         }
         id = normalise(state, context, expanded);
+        path.advance(id);
     }
+    Ok(id)
 }
 
 fn expand_row_tail<Q>(
@@ -225,55 +233,28 @@ fn expand_row_tail<Q>(
 where
     Q: ExternalQueries,
 {
-    let Type::Row(_) = context.lookup_type(id) else {
+    let Type::Row(row_id) = *context.lookup_type(id) else {
         return Ok(id);
     };
 
-    let mut current_id = id;
-    let mut row_fields = Vec::new();
-
-    // This flag tracks that we've flattened at least one row tail.
-    // If we have, we will build a row from the collected fields;
-    // otherwise, we need to return the original row type.
-    let mut flattened_once = false;
-
-    let row_tail = safe_loop! {
-        let Type::Row(row_id) = *context.lookup_type(current_id) else {
-            if flattened_once {
-                break Some(current_id);
-            } else {
-                return Ok(id);
-            }
-        };
-
-        let row = context.lookup_row_type(row_id);
-
-        let Some(original_tail) = row.tail else {
-            if flattened_once {
-                row_fields.extend(row.fields.iter().cloned());
-                break None;
-            } else {
-                return Ok(id);
-            }
-        };
-
-        let normalised_tail = expand(state, context, original_tail)?;
-
-        if original_tail == normalised_tail {
-            if flattened_once {
-                row_fields.extend(row.fields.iter().cloned());
-                break Some(original_tail);
-            } else {
-                return Ok(id);
-            }
-        }
-
-        row_fields.extend(row.fields.iter().cloned());
-        current_id = normalised_tail;
-        flattened_once = true;
+    let row = context.lookup_row_type(row_id);
+    let Some(original_tail) = row.tail else {
+        return Ok(id);
     };
-
-    Ok(context.intern_row(row_fields, row_tail))
+    let tail = expand(state, context, original_tail)?;
+    if tail == original_tail {
+        return Ok(id);
+    }
+    let mut fields = row.fields.to_vec();
+    let mut tail = Some(tail);
+    while let Some(current) = tail
+        && let Type::Row(inner) = *context.lookup_type(current)
+    {
+        let row = context.lookup_row_type(inner);
+        fields.extend(row.fields.iter().cloned());
+        tail = row.tail;
+    }
+    Ok(context.intern_row(fields, tail))
 }
 
 /// Expands synonym constructor applications with respect to oversaturation.
@@ -311,19 +292,14 @@ where
     // the collected spine is discarded without further work.
     let mut arguments: SmallVec<[ApplicationArgument; 4]> = SmallVec::new();
     let mut current = id;
-    let head = safe_loop! {
-        let (function, argument) = match *context.lookup_type(current) {
-            Type::Application(function, argument) => (function, ApplicationArgument::Type(argument)),
-            Type::KindApplication(function, argument) => {
-                (function, ApplicationArgument::Kind(argument))
-            }
-            ref head => break head,
-        };
+    let mut path = ReductionPath::new(id);
+    while let Some((function, argument)) = context.lookup_type(current).application() {
         arguments.push(argument);
         current = normalise(state, context, function);
-    };
+        path.advance(current);
+    }
 
-    let Type::Synonym(file_id, type_id) = *head else {
+    let Type::Synonym(file_id, type_id) = *context.lookup_type(current) else {
         return Ok(id);
     };
 
@@ -353,13 +329,8 @@ where
     // which is later substituted into the synonym body. Without this step,
     // expansion would leave `k` rigid inside the synonym body causing
     // unification errors downstream.
-    safe_loop! {
-        kind = normalise(state, context, kind);
-
-        let Type::Forall(binder_id, inner) = *context.lookup_type(kind) else {
-            break;
-        };
-
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(normalise(state, context, kind))
+    {
         let Some(ApplicationArgument::Kind(argument)) = arguments.next() else {
             return Ok(id);
         };
@@ -387,15 +358,24 @@ where
 
     // Reconstruct applications from remaining oversaturated arguments.
     for argument in arguments {
-        substituted = match argument {
-            ApplicationArgument::Type(argument) => {
-                context.intern_application(substituted, argument)
-            }
-            ApplicationArgument::Kind(argument) => {
-                context.intern_kind_application(substituted, argument)
-            }
-        };
+        substituted = context.queries.intern_type(argument.apply_to(substituted));
     }
 
     Ok(substituted)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::CoreInterners;
+
+    #[test]
+    #[should_panic(expected = "cyclic type reduction")]
+    fn detects_a_cycle_after_an_acyclic_prefix() {
+        let interners = CoreInterners::default();
+        let mut path = ReductionPath::new(interners.intern_type(Type::Unification(0)));
+        for variable in [1, 2, 3, 4, 5, 3, 4, 5] {
+            path.advance(interners.intern_type(Type::Unification(variable)));
+        }
+    }
 }

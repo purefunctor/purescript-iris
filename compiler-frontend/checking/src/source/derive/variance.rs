@@ -218,21 +218,14 @@ where
         };
 
         let binder = context.lookup_forall_binder(binder_id);
-        let replacement = arguments
-            .next()
-            .map(|argument| match argument {
-                ApplicationArgument::Kind(argument) | ApplicationArgument::Type(argument) => {
-                    argument
-                }
-            })
-            .unwrap_or_else(|| {
-                let rigid = state.fresh_rigid(context.queries, binder.kind);
-                let Type::Rigid(name, _, _) = *context.lookup_type(rigid) else {
-                    unreachable!("fresh_rigid must create Type::Rigid")
-                };
-                names.push(name);
-                rigid
-            });
+        let replacement = arguments.next().map(ApplicationArgument::type_id).unwrap_or_else(|| {
+            let rigid = state.fresh_rigid(context.queries, binder.kind);
+            let Type::Rigid(name, _, _) = *context.lookup_type(rigid) else {
+                unreachable!("fresh_rigid must create Type::Rigid")
+            };
+            names.push(name);
+            rigid
+        });
 
         current = SubstituteName::one(state, context, binder.name, replacement, inner)?;
     }

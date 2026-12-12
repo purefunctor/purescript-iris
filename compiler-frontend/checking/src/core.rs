@@ -110,6 +110,45 @@ pub enum ApplicationArgument {
     Type(TypeId),
 }
 
+impl ApplicationArgument {
+    pub(crate) fn type_id(self) -> TypeId {
+        match self {
+            ApplicationArgument::Kind(id) | ApplicationArgument::Type(id) => id,
+        }
+    }
+
+    pub(crate) fn try_map<E>(
+        self,
+        transform: impl FnOnce(TypeId) -> Result<TypeId, E>,
+    ) -> Result<ApplicationArgument, E> {
+        match self {
+            ApplicationArgument::Kind(id) => transform(id).map(ApplicationArgument::Kind),
+            ApplicationArgument::Type(id) => transform(id).map(ApplicationArgument::Type),
+        }
+    }
+
+    fn apply_to(self, function: TypeId) -> Type {
+        match self {
+            ApplicationArgument::Kind(id) => Type::KindApplication(function, id),
+            ApplicationArgument::Type(id) => Type::Application(function, id),
+        }
+    }
+}
+
+impl Type {
+    fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
+        match *self {
+            Type::Application(function, argument) => {
+                Some((function, ApplicationArgument::Type(argument)))
+            }
+            Type::KindApplication(function, argument) => {
+                Some((function, ApplicationArgument::Kind(argument)))
+            }
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedDataDeclaration {
     pub type_parameters: Arc<[ForallBinderId]>,

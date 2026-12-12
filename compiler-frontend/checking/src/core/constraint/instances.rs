@@ -14,10 +14,7 @@ use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
 use crate::core::fd::{self, Positions, get_all_determined, get_functional_dependencies};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{
-    ApplicationArgument, CheckedInstance, InstanceHead, Type, TypeId, constraint, normalise,
-    toolkit,
-};
+use crate::core::{CheckedInstance, InstanceHead, Type, TypeId, constraint, normalise, toolkit};
 use crate::error::{ConstraintErrorKind, InstanceErrorKind};
 use crate::state::CheckState;
 use crate::{CheckedModule, ExternalQueries};
@@ -360,10 +357,13 @@ where
     let mut files = FxHashSet::from_iter([constraint.file_id]);
     let mut blocking = Vec::new();
     for &argument in constraint.arguments.iter() {
-        let argument = match argument {
-            ApplicationArgument::Kind(id) | ApplicationArgument::Type(id) => id,
-        };
-        CollectFileReferences::collect(state, context, argument, &mut files, &mut blocking)?;
+        CollectFileReferences::collect(
+            state,
+            context,
+            argument.type_id(),
+            &mut files,
+            &mut blocking,
+        )?;
     }
 
     let mut instances = Vec::new();

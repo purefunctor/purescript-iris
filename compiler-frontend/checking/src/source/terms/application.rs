@@ -7,7 +7,7 @@ use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop, tree};
+use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
 
@@ -22,7 +22,7 @@ pub enum ImplicitApplication {
     Evidence { evidence: EvidenceVarId, constraint: TypeId, result: TypeId },
 }
 
-enum PendingImplicitApplication {
+pub(crate) enum PendingImplicitApplication {
     Type { result: TypeId },
     Constraint { constraint: TypeId, result: TypeId },
 }
@@ -148,11 +148,9 @@ where
     let mut bindings = NameToType::default();
     bindings.insert(binder.name, argument);
 
-    safe_loop! {
-        let expanded = normalise::expand(state, context, body)?;
-        let Type::Forall(binder_id, inner) = *context.lookup_type(expanded) else {
-            break;
-        };
+    while let Type::Forall(binder_id, inner) =
+        *context.lookup_type(normalise::expand(state, context, body)?)
+    {
         let binder = context.lookup_forall_binder(binder_id);
         if binder.visible {
             break;
@@ -175,26 +173,14 @@ pub fn instantiate_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        let type_id = normalise::expand(state, context, expression.type_id)?;
-        match *context.lookup_type(type_id) {
-            Type::Forall(binder_id, body) => {
-                expression.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
-            }
-            Type::Constrained(constraint, result) => {
-                let evidence = state.push_wanted(constraint);
-                let kind = tree::ExpressionKind::EvidenceApplication {
-                    function: expression.expression,
-                    evidence,
-                    constraint,
-                };
-                expression = super::allocate_expression(state, result, kind);
-            }
-            _ => {
-                break Ok(expression);
-            }
-        }
+    expression = collect_expression_wanteds(state, context, expression)?;
+    while let Type::Forall(binder_id, body) =
+        *context.lookup_type(normalise::expand(state, context, expression.type_id)?)
+    {
+        expression.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
+        expression = collect_expression_wanteds(state, context, expression)?;
     }
+    Ok(expression)
 }
 
 pub fn collect_expression_wanteds<Q>(
@@ -205,11 +191,9 @@ pub fn collect_expression_wanteds<Q>(
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        let type_id = normalise::expand(state, context, expression.type_id)?;
-        let Type::Constrained(constraint, result) = *context.lookup_type(type_id) else {
-            break Ok(expression);
-        };
+    while let Type::Constrained(constraint, result) =
+        *context.lookup_type(normalise::expand(state, context, expression.type_id)?)
+    {
         let evidence = state.push_wanted(constraint);
         let kind = tree::ExpressionKind::EvidenceApplication {
             function: expression.expression,
@@ -217,6 +201,36 @@ where
             constraint,
         };
         expression = super::allocate_expression(state, result, kind);
+    }
+    Ok(expression)
+}
+
+pub(crate) fn resolve_callable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut function: TypeId,
+    mut visit: impl FnMut(&mut CheckState, PendingImplicitApplication),
+) -> QueryResult<Option<(TypeId, TypeId)>>
+where
+    Q: ExternalQueries,
+{
+    loop {
+        let application = match analyse_callable_head(state, context, function)? {
+            CallableAnalysis::Forall { binder_id, body } => {
+                let result = instantiate_callable_foralls(state, context, binder_id, body)?;
+                PendingImplicitApplication::Type { result }
+            }
+            CallableAnalysis::Constraint { constraint, result } => {
+                PendingImplicitApplication::Constraint { constraint, result }
+            }
+            CallableAnalysis::Function { argument, result } => return Ok(Some((argument, result))),
+            CallableAnalysis::NotCallable => return Ok(None),
+        };
+        function = match application {
+            PendingImplicitApplication::Type { result }
+            | PendingImplicitApplication::Constraint { result, .. } => result,
+        };
+        visit(state, application);
     }
 }
 
@@ -228,35 +242,21 @@ pub fn check_unanchored_application<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut function = function;
     let mut implicit = Vec::new();
-    safe_loop! {
-        match analyse_callable_head(state, context, function)? {
-            CallableAnalysis::Forall { binder_id, body } => {
-                let result = instantiate_callable_foralls(state, context, binder_id, body)?;
-                implicit.push(PendingImplicitApplication::Type { result });
-                function = result;
-            }
-            CallableAnalysis::Constraint { constraint, result } => {
-                implicit.push(PendingImplicitApplication::Constraint { constraint, result });
-                function = result;
-            }
-            CallableAnalysis::Function { argument, result } => {
-                let implicit = implicit.into_iter().map(|application| match application {
-                    PendingImplicitApplication::Type { result } => {
-                        ImplicitApplication::Type { result }
-                    }
-                    PendingImplicitApplication::Constraint { constraint, result } => {
-                        let evidence = state.push_wanted(constraint);
-                        ImplicitApplication::Evidence { evidence, constraint, result }
-                    }
-                });
-                let implicit = implicit.collect();
-                break Ok(Some(UnanchoredApplication { implicit, argument, result }));
-            }
-            CallableAnalysis::NotCallable => break Ok(None),
+    let Some((argument, result)) =
+        resolve_callable(state, context, function, |_, application| implicit.push(application))?
+    else {
+        return Ok(None);
+    };
+    let implicit = implicit.into_iter().map(|application| match application {
+        PendingImplicitApplication::Type { result } => ImplicitApplication::Type { result },
+        PendingImplicitApplication::Constraint { constraint, result } => {
+            let evidence = state.push_wanted(constraint);
+            ImplicitApplication::Evidence { evidence, constraint, result }
         }
-    }
+    });
+    let implicit = implicit.collect();
+    Ok(Some(UnanchoredApplication { implicit, argument, result }))
 }
 
 /// Checks an expression against an expected type while retaining implicit
@@ -366,35 +366,35 @@ fn check_expression_term_application<Q>(
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        match analyse_callable_head(state, context, function.type_id)? {
-            CallableAnalysis::Forall { binder_id, body } => {
-                function.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
-            }
-            CallableAnalysis::Constraint { constraint, result } => {
-                let evidence = state.push_wanted(constraint);
-                let kind = tree::ExpressionKind::EvidenceApplication {
-                    function: function.expression,
-                    evidence,
-                    constraint,
-                };
-                function = super::allocate_expression(state, result, kind);
-            }
-            CallableAnalysis::Function { argument, result } => {
-                let argument = super::check_expression(state, context, expression_id, argument)?;
-                let kind = tree::ExpressionKind::TermApplication {
-                    function: function.expression,
-                    argument: argument.expression,
-                };
-                let application = super::allocate_expression(state, result, kind);
-                break Ok(ApplicationStep::Applied(application));
-            }
-            CallableAnalysis::NotCallable => {
-                let type_id = context.unknown("invalid function application");
-                break Ok(ApplicationStep::Error(type_id));
-            }
-        }
-    }
+    let callable =
+        resolve_callable(
+            state,
+            context,
+            function.type_id,
+            |state, application| match application {
+                PendingImplicitApplication::Type { result } => function.type_id = result,
+                PendingImplicitApplication::Constraint { constraint, result } => {
+                    let evidence = state.push_wanted(constraint);
+                    let kind = tree::ExpressionKind::EvidenceApplication {
+                        function: function.expression,
+                        evidence,
+                        constraint,
+                    };
+                    function = super::allocate_expression(state, result, kind);
+                }
+            },
+        )?;
+    let Some((argument, result)) = callable else {
+        let type_id = context.unknown("invalid function application");
+        return Ok(ApplicationStep::Error(type_id));
+    };
+    let argument = super::check_expression(state, context, expression_id, argument)?;
+    let kind = tree::ExpressionKind::TermApplication {
+        function: function.expression,
+        argument: argument.expression,
+    };
+    let application = super::allocate_expression(state, result, kind);
+    Ok(ApplicationStep::Applied(application))
 }
 
 fn check_expression_type_application<Q>(
@@ -408,39 +408,26 @@ where
 {
     let function_type = function.type_id;
 
-    safe_loop! {
-        let type_id = normalise::expand(state, context, function.type_id)?;
-        match *context.lookup_type(type_id) {
-            Type::Forall(binder_id, body) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                if binder.visible {
-                    let binder_kind = normalise::expand(state, context, binder.kind)?;
-                    let (argument, _) = types::check_kind(state, context, argument, binder_kind)?;
-                    let result =
-                        SubstituteName::one(state, context, binder.name, argument, body)?;
-                    let application =
-                        ElaboratedExpression { type_id: result, expression: function.expression };
-                    break Ok(ApplicationStep::Applied(application));
-                }
-
-                function.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
-            }
-            Type::Constrained(constraint, result) => {
-                let evidence = state.push_wanted(constraint);
-                let kind = tree::ExpressionKind::EvidenceApplication {
-                    function: function.expression,
-                    evidence,
-                    constraint,
-                };
-                function = super::allocate_expression(state, result, kind);
-            }
-            _ => {
-                state.insert_error(TypeErrorKind::NoVisibleTypeVariable { function_type });
-                let type_id = context.unknown("invalid visible type application");
-                break Ok(ApplicationStep::Error(type_id));
-            }
+    function = collect_expression_wanteds(state, context, function)?;
+    while let Type::Forall(binder_id, body) =
+        *context.lookup_type(normalise::expand(state, context, function.type_id)?)
+    {
+        let binder = context.lookup_forall_binder(binder_id);
+        if binder.visible {
+            let binder_kind = normalise::expand(state, context, binder.kind)?;
+            let (argument, _) = types::check_kind(state, context, argument, binder_kind)?;
+            let result = SubstituteName::one(state, context, binder.name, argument, body)?;
+            let application =
+                ElaboratedExpression { type_id: result, expression: function.expression };
+            return Ok(ApplicationStep::Applied(application));
         }
+
+        function.type_id = instantiate_callable_foralls(state, context, binder_id, body)?;
+        function = collect_expression_wanteds(state, context, function)?;
     }
+    state.insert_error(TypeErrorKind::NoVisibleTypeVariable { function_type });
+    let type_id = context.unknown("invalid visible type application");
+    Ok(ApplicationStep::Error(type_id))
 }
 
 pub fn check_function_term_application<Q>(

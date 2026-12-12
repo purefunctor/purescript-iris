@@ -113,6 +113,30 @@ enum NameBindings<'a> {
 }
 
 impl SubstituteName<'_> {
+    pub(crate) fn transitive<Q>(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        substitution: &NameToType,
+        mut id: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        if substitution.is_empty() {
+            return Ok(id);
+        }
+        for _ in 0..=substitution.bindings.len() {
+            let next = SubstituteName::many(state, context, substitution, id)?;
+            if next == id {
+                return Ok(id);
+            }
+            id = next;
+        }
+        let normalised = SubstituteName::many(state, context, substitution, id)?;
+        assert_eq!(normalised, id, "invariant violated: cyclic substitution");
+        Ok(id)
+    }
+
     pub fn one<Q>(
         state: &mut CheckState,
         context: &CheckContext<Q>,

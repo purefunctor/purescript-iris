@@ -62,7 +62,7 @@ fn test_fundep_not_triggered() {
 
 #[test]
 fn test_transitive_fundeps() {
-    let fundeps = vec![Fd::new([0], [1]), Fd::new([1], [2])];
+    let fundeps = vec![Fd::new([1], [2]), Fd::new([0], [1])];
     let initial = Positions::from_iter([0]);
     let result = compute_closure(&fundeps, &initial);
     assert_eq!(result, Positions::from_iter([0, 1, 2]));

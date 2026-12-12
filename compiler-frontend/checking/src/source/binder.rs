@@ -12,7 +12,7 @@ use crate::error::{ErrorCrumb, UnificationErrorKind};
 use crate::source::terms::application;
 use crate::source::{operator, types};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop, tree};
+use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
 pub struct ElaboratedBinder {
@@ -497,34 +497,21 @@ where
 fn check_constructor_binder_application<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut constructor: TypeId,
+    constructor: TypeId,
     binder_id: lowering::BinderId,
 ) -> QueryResult<(TypeId, ElaboratedBinder)>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        match application::analyse_callable_head(state, context, constructor)? {
-            application::CallableAnalysis::Forall { binder_id, body } => {
-                constructor =
-                    application::instantiate_callable_foralls(state, context, binder_id, body)?;
-            }
-            application::CallableAnalysis::Constraint { result, .. } => constructor = result,
-            application::CallableAnalysis::Function { argument, result } => {
-                let binder = check_binder(state, context, binder_id, argument)?;
-                break Ok((result, binder));
-            }
-            application::CallableAnalysis::NotCallable => {
-                let unknown = context.unknown("invalid function application");
-                let binder = allocate_checked_binder(
-                    state,
-                    binder_id,
-                    unknown,
-                    tree::BinderKind::Error,
-                );
-                break Ok((unknown, binder));
-            }
-        }
+    if let Some((argument, result)) =
+        application::resolve_callable(state, context, constructor, |_, _| {})?
+    {
+        let binder = check_binder(state, context, binder_id, argument)?;
+        Ok((result, binder))
+    } else {
+        let unknown = context.unknown("invalid function application");
+        let binder = allocate_checked_binder(state, binder_id, unknown, tree::BinderKind::Error);
+        Ok((unknown, binder))
     }
 }
 

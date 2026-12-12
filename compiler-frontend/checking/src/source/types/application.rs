@@ -1,11 +1,11 @@
 use building_types::QueryResult;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 use super::{check_kind, infer_kind, instantiate_kind_applications};
 
@@ -55,76 +55,53 @@ pub fn infer_application_kind<Q>(
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
+    function_kind = options.normalise(state, context, function_kind)?;
+    while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(function_kind) {
+        let binder = context.lookup_forall_binder(binder_id);
+        let binder_kind = options.normalise(state, context, binder.kind)?;
+        let kind_argument =
+            state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
+        function_type = context.intern_kind_application(function_type, kind_argument);
+        function_kind =
+            SubstituteName::one(state, context, binder.name, kind_argument, inner_kind)?;
         function_kind = options.normalise(state, context, function_kind)?;
-
-        match *context.lookup_type(function_kind) {
-            Type::Function(expected_kind, result_kind) => {
-                let argument_type = check_application_argument_kind(
-                    state,
-                    context,
-                    argument,
-                    expected_kind,
-                )?;
-
-                let result_type = context.intern_application(function_type, argument_type);
-                let result_kind = options.normalise(state, context, result_kind)?;
-
-                break Ok((result_type, result_kind));
-            }
-
-            Type::Unification(unification_id) => {
-                let argument_kind = state.fresh_unification(context.queries, context.prim.t);
-                let result_kind = state.fresh_unification(context.queries, context.prim.t);
-
-                let function = context.intern_function(argument_kind, result_kind);
-                unification::solve(state, context, function_kind, unification_id, function)?;
-
-                let argument_type = check_application_argument_kind(
-                    state,
-                    context,
-                    argument,
-                    argument_kind,
-                )?;
-
-                let result_type = context.intern_application(function_type, argument_type);
-                let result_kind = options.normalise(state, context, result_kind)?;
-
-                break Ok((result_type, result_kind));
-            }
-
-            Type::Forall(binder_id, inner_kind) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                let binder_kind = options.normalise(state, context, binder.kind)?;
-
-                let kind_argument =
-                    state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
-
-                function_type = context.intern_kind_application(function_type, kind_argument);
-                function_kind =
-                    SubstituteName::one(state, context, binder.name, kind_argument, inner_kind)?;
-
-            }
-
-            _ => {
-                // The argument type must still be inferred even with an
-                // invalid function type. This is important for implicit
-                // type variables as checking them also binds them.
-                let argument_type = infer_invalid_application_argument(state, context, argument)?;
-
-                state.insert_error(TypeErrorKind::InvalidTypeApplication {
-                    function_type,
-                    function_kind,
-                    argument_type,
-                });
-
-                // Keeping the ill-kinded application would report it again
-                // wherever the type is used, unlike an unknown type.
-                let unknown = context.unknown(options.message);
-                break Ok((unknown, unknown));
-            }
-        }
     }
+
+    let (argument_kind, result_kind) = match *context.lookup_type(function_kind) {
+        Type::Function(expected_kind, result_kind) => (expected_kind, result_kind),
+
+        Type::Unification(unification_id) => {
+            let argument_kind = state.fresh_unification(context.queries, context.prim.t);
+            let result_kind = state.fresh_unification(context.queries, context.prim.t);
+
+            let function = context.intern_function(argument_kind, result_kind);
+            unification::solve(state, context, function_kind, unification_id, function)?;
+
+            (argument_kind, result_kind)
+        }
+
+        _ => {
+            // The argument type must still be inferred even with an
+            // invalid function type. This is important for implicit
+            // type variables as checking them also binds them.
+            let argument_type = infer_invalid_application_argument(state, context, argument)?;
+
+            state.insert_error(TypeErrorKind::InvalidTypeApplication {
+                function_type,
+                function_kind,
+                argument_type,
+            });
+
+            // Keeping the ill-kinded application would report it again
+            // wherever the type is used, unlike an unknown type.
+            let unknown = context.unknown(options.message);
+            return Ok((unknown, unknown));
+        }
+    };
+    let argument_type = check_application_argument_kind(state, context, argument, argument_kind)?;
+    let result_type = context.intern_application(function_type, argument_type);
+    let result_kind = options.normalise(state, context, result_kind)?;
+    Ok((result_type, result_kind))
 }
 
 pub fn infer_application_arguments<Q>(

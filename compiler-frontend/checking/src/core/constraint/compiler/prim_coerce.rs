@@ -5,6 +5,7 @@ use files::FileId;
 use indexing::TypeItemId;
 use itertools::{Itertools, izip};
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical;
 use crate::core::constraint::matching::MatchInstance;
@@ -14,7 +15,6 @@ use crate::core::{Role, Type, TypeId, normalise, toolkit};
 use crate::error::ConstraintErrorKind;
 use crate::source::types;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 enum NewtypeCoercionResult {
     Success(MatchInstance),
@@ -86,20 +86,16 @@ where
 fn unification_head<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<Option<u32>>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Unification(u) => return Ok(Some(u)),
-            Type::Application(function, _) | Type::KindApplication(function, _) => {
-                id = function;
-            }
-            _ => return Ok(None),
-        }
+    let head = toolkit::application_head(state, context, id, |_| {})?;
+    if let Type::Unification(unification_id) = *context.lookup_type(head) {
+        Ok(Some(unification_id))
+    } else {
+        Ok(None)
     }
 }
 
@@ -383,18 +379,18 @@ fn decompose_kind_for_coercion<Q>(
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
+    kind_id = normalise::expand(state, context, kind_id)?;
+    while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(kind_id) {
+        let binder = context.lookup_forall_binder(binder_id);
+        let fresh = state.fresh_rigid(context.queries, binder.kind);
+        type_id = context.intern_kind_application(type_id, fresh);
+        kind_id = SubstituteName::one(state, context, binder.name, fresh, inner_kind)?;
         kind_id = normalise::expand(state, context, kind_id)?;
-        match *context.lookup_type(kind_id) {
-            Type::Forall(binder_id, inner_kind) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                let fresh = state.fresh_rigid(context.queries, binder.kind);
-                type_id = context.intern_kind_application(type_id, fresh);
-                kind_id = SubstituteName::one(state, context, binder.name, fresh, inner_kind)?;
-            }
-            Type::Function(domain, _) => return Ok(Some((type_id, domain))),
-            _ => return Ok(None),
-        }
+    }
+    if let Type::Function(domain, _) = *context.lookup_type(kind_id) {
+        Ok(Some((type_id, domain)))
+    } else {
+        Ok(None)
     }
 }
 
