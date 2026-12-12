@@ -24,6 +24,7 @@ use petgraph::algo;
 use petgraph::prelude::DiGraphMap;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraintId, ConstraintInScope, compiler, elaborate};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
@@ -31,7 +32,6 @@ use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolki
 use crate::error::ErrorCrumb;
 use crate::evidence::{Evidence, EvidenceBinderId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
-use crate::{ExternalQueries, safe_loop};
 
 type UniGraph = DiGraphMap<u32, ()>;
 
@@ -406,7 +406,7 @@ where
     let mut constraints = ConstraintMap::default();
     let mut current = pending;
 
-    safe_loop! {
+    while !current.is_empty() {
         // A constraint is reachable if it contains unfiication variables
         // in the type being constrained, otherwise, it is unreachable.
         let (reachable, unreachable): (Vec<_>, Vec<_>) =

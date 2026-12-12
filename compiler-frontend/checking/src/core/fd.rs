@@ -5,9 +5,9 @@ use files::FileId;
 use indexing::TypeItemId;
 use smallvec::SmallVec;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Positions {
@@ -143,7 +143,7 @@ pub fn get_all_determined(functional_dependencies: &[Fd]) -> Positions {
 
 pub fn compute_closure(functional_dependencies: &[Fd], initial_positions: &Positions) -> Positions {
     let mut determined = initial_positions.clone();
-    safe_loop! {
+    for _ in functional_dependencies {
         let mut changed = false;
 
         for functional_dependency in functional_dependencies {
@@ -153,9 +153,10 @@ pub fn compute_closure(functional_dependencies: &[Fd], initial_positions: &Posit
         }
 
         if !changed {
-            return determined;
+            break;
         }
     }
+    determined
 }
 
 /// Closure monotonicity makes this equivalent to `positions` containing a covering set.
