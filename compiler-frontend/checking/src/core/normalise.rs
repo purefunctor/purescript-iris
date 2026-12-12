@@ -7,7 +7,7 @@ use smallvec::SmallVec;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ApplicationArgument, Type, TypeId, toolkit};
+use crate::core::{ApplicationArgument, RowTypeId, Type, TypeFlags, TypeId, toolkit};
 use crate::state::{CheckState, UnificationState};
 
 pub(super) struct ReductionPath {
@@ -29,81 +29,23 @@ impl ReductionPath {
     }
 }
 
-struct ReductionContext<'a, 'q, Q>
+#[inline(never)]
+fn simplify_row<Q>(context: &CheckContext<Q>, row_id: RowTypeId) -> Option<TypeId>
 where
     Q: ExternalQueries,
 {
-    state: &'a mut CheckState,
-    context: &'a CheckContext<'q, Q>,
-    pruned: u32,
-    last_solution: Option<TypeId>,
-}
-
-impl<'a, 'q, Q> ReductionContext<'a, 'q, Q>
-where
-    Q: ExternalQueries,
-{
-    fn new(state: &'a mut CheckState, context: &'a CheckContext<'q, Q>) -> Self {
-        ReductionContext { state, context, pruned: 0, last_solution: None }
+    let row = context.lookup_row_type(row_id);
+    let Type::Row(inner_row_id) = *context.lookup_type(row.tail?) else {
+        return None;
+    };
+    if inner_row_id == row_id {
+        return None;
     }
-
-    fn reduce_once(&mut self, id: TypeId) -> Option<TypeId> {
-        let t = self.context.lookup_type(id);
-
-        if let Some(next) = self.rule_prune_unifications(t) {
-            return Some(next);
-        }
-        if let Some(next) = self.rule_simplify_rows(t) {
-            return Some(next);
-        }
-
-        None
-    }
-
-    fn rule_prune_unifications(&mut self, t: &Type) -> Option<TypeId> {
-        let Type::Unification(unification_id) = *t else {
-            return None;
-        };
-
-        let UnificationState::Solved(solution_id) =
-            self.state.unifications.get(unification_id).state()
-        else {
-            return None;
-        };
-
-        self.pruned += 1;
-        self.last_solution = Some(solution_id);
-        Some(solution_id)
-    }
-
-    fn rule_simplify_rows(&self, t: &Type) -> Option<TypeId> {
-        let Type::Row(row_id) = *t else {
-            return None;
-        };
-
-        let row = self.context.lookup_row_type(row_id);
-
-        let tail_id = row.tail?;
-        let tail_t = self.context.lookup_type(tail_id);
-
-        let Type::Row(inner_row_id) = *tail_t else {
-            return None;
-        };
-
-        if inner_row_id == row_id {
-            return None;
-        }
-
-        let inner = self.context.lookup_row_type(inner_row_id);
-
-        let merged_fields = {
-            let left = row.fields.iter().cloned();
-            let right = inner.fields.iter().cloned();
-            left.merge_by(right, |left, right| left.label <= right.label)
-        };
-
-        Some(self.context.intern_row(merged_fields, inner.tail))
-    }
+    let inner = context.lookup_row_type(inner_row_id);
+    let left = row.fields.iter().cloned();
+    let right = inner.fields.iter().cloned();
+    let merged_fields = left.merge_by(right, |left, right| left.label <= right.label);
+    Some(context.intern_row(merged_fields, inner.tail))
 }
 
 /// Normalises a [`Type`] head.
@@ -137,16 +79,27 @@ pub(crate) fn normalise_head<Q>(
 where
     Q: ExternalQueries,
 {
+    let reduce_once = |id| match *context.lookup_type(id) {
+        Type::Unification(variable) => {
+            if let UnificationState::Solved(solution) = state.unifications.get(variable).state() {
+                Some(solution)
+            } else {
+                None
+            }
+        }
+        Type::Row(row_id) => simplify_row(context, row_id),
+        _ => None,
+    };
     let original_id = id;
-    let mut reduction = ReductionContext::new(state, context);
-
-    let mut path = ReductionPath::new(id);
-    while let Some(next) = reduction.reduce_once(id) {
+    let Some(first) = reduce_once(id) else { return id };
+    id = first;
+    let mut path = ReductionPath::new(first);
+    while let Some(next) = reduce_once(id) {
         path.advance(next);
         id = next;
     }
 
-    if reduction.pruned > 1 || reduction.last_solution.is_some_and(|solution| solution != id) {
+    if first != id {
         compress_unifications(state, context, original_id, id);
     }
 
@@ -186,10 +139,11 @@ pub fn expand<Q>(
 where
     Q: ExternalQueries,
 {
-    if !context.lookup_type_flags(id).may_expand() {
+    let flags = context.lookup_type_flags(id);
+    if !flags.may_expand() {
         return Ok(id);
     }
-    expand_core(state, context, id)
+    expand_core(state, context, id, flags)
 }
 
 #[inline(never)]
@@ -197,30 +151,36 @@ fn expand_core<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
+    mut flags: TypeFlags,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
     // Keeping the reduction head normalised avoids repeating the same
     // unification pruning while discovering synonym application spines.
-    id = normalise(state, context, id);
-
     let mut path = ReductionPath::new(id);
-    while context.lookup_type_flags(id).may_expand() {
-        let expanded = match context.lookup_type(id) {
-            Type::ConstraintOrigin(constraint, _) => *constraint,
-            Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
-                expand_synonym(state, context, id)?
+    while flags.may_expand() {
+        let expanded = if flags.may_normalise() {
+            normalise_head(state, context, id)
+        } else {
+            match context.lookup_type(id) {
+                Type::ConstraintOrigin(constraint, _) => *constraint,
+                Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
+                    expand_synonym(state, context, id)?
+                }
+                Type::Row(_) => expand_row_tail(state, context, id)?,
+                _ => break,
             }
-            Type::Row(_) => expand_row_tail(state, context, id)?,
-            _ => break,
         };
 
         if expanded == id {
             break;
         }
-        id = normalise(state, context, expanded);
-        path.advance(id);
+        id = expanded;
+        flags = context.lookup_type_flags(id);
+        if flags.may_expand() {
+            path.advance(id);
+        }
     }
     Ok(id)
 }
@@ -279,6 +239,7 @@ where
 ///
 /// The `Identity Array` and `Identity Tuple` will be expanded to reveal
 /// `Array` and `Tuple` which are applied to their respective arguments.
+#[inline(never)]
 fn expand_synonym<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
