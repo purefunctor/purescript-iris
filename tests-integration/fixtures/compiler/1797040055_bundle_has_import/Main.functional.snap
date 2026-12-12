@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export run = \hasClockRDict%2 hasLoggerARDict%3 hasStoreRDict%4 ->
+  \$record%1@(_) value%0 -> value%0

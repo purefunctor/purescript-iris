@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Logger :: forall k0. k0 -> Prim.Type
+data Logger @a
+
+data Clock :: Prim.Type
+data Clock
+
+data Store :: Prim.Type
+data Store
+
+run :: forall r a.
+  Iris.Effect.Has Main.Clock r =>
+  Iris.Effect.Has (Main.Logger @Prim.Type a) r =>
+  Iris.Effect.Has Main.Store r =>
+  {| r } -> a -> a
+run = \{hasDict} -> \{hasDict1} -> \{hasDict2} -> \_ -> \value -> value

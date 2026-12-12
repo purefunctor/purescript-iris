@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 8, character: 21 }
+
+```
+alias :: forall r a. Has (Id a) r => Has B r => Record r -> a -> a
+--                   .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 12, character: 22 }
+
+```
+repeated :: forall r. Has A r => Has (A) r => Record r -> Int
+--                    .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 16, character: 21 }
+
+```
+overlap :: forall r. Has (A & B) r => Has B r => Record r -> Int
+--                   .
+```
+
+<empty>
+
+
+Diagnostics
+
+<empty>

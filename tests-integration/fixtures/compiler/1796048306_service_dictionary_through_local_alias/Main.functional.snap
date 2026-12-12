@@ -1,16 +1,14 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export readBoth = \showIntDict%5 services%0 ->
-  \$a%4@(_) ->
+@export readBoth = \showIntDict%6 hasLoggerServicesDict%0 hasClockServicesDict%2 ->
+  \$a%5@(_) ->
     let
       env%1 = { logger: 31, clock: 7 }
-    in case services%0."Main.Logger" env%1, services%0."Main.Clock" env%1 of
-      logger%2, clock%3 ->
-        integer.subtract logger%2 clock%3
+    in case hasLoggerServicesDict%0.getService env%1, hasClockServicesDict%2.getService env%1 of
+      logger%3, clock%4 ->
+        integer.subtract logger%3 clock%4
 
-@export aliased = (let
-  dictionary%10 = { getService: \environment%7 -> environment%7.logger }
-in readBoth showInt
-  { "Main.Logger": dictionary%10.getService, "Main.Clock": \environment%6 -> environment%6.clock })
+@export aliased = readBoth showInt { getService: \environment%8 -> environment%8.logger }
+  { getService: \environment%7 -> environment%7.clock }
   true

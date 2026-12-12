@@ -1,30 +1,27 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-handle = \services%0 ->
-  \request%3 ->
-    \environment%4 ->
-      effect.bind (effect.pure (services%0."Main.Clock" environment%4))
-        \now%2 -> logLine services%0
-          (string.append (show showInt now%2) (string.append " " request%3))
-          environment%4
+handle = \hasLoggerServicesDict%3 hasClockServicesDict%0 ->
+  \request%4 ->
+    \environment%5 ->
+      effect.bind (effect.pure (hasClockServicesDict%0.getService environment%5))
+        \now%2 -> logLine hasLoggerServicesDict%3
+          (string.append (show showInt now%2) (string.append " " request%4))
+          environment%5
 
-labelled = \showValueDict%9 hasLabelValueServicesDict%6 services%5 ->
-  \environment%10 ->
-    effect.bind (effect.pure (hasLabelValueServicesDict%6.getService environment%10))
-      \value%8 -> logLine services%5 (show showValueDict%9 value%8) environment%10
+labelled = \showValueDict%10 hasLabelValueServicesDict%6 hasLoggerServicesDict%9 ->
+  \environment%11 ->
+    effect.bind (effect.pure (hasLabelValueServicesDict%6.getService environment%11))
+      \value%8 -> logLine hasLoggerServicesDict%9 (show showValueDict%10 value%8) environment%11
 
-@export run = \write%11 ->
+@export run = \write%12 ->
   let
-    syncArgument%17 = handle
-      {
-        "Logging.Logger": \environment%12 -> environment%12.log,
-        "Main.Clock": \environment%13 -> environment%13.clock
-      }
+    syncArgument%18 = handle { getService: \environment%14 -> environment%14.log }
+      { getService: \environment%13 -> environment%13.clock }
       "first"
   in let
-    environment%18 = { clock: 12, log: write%11, label: true }
-  in effect.bind (syncArgument%17 environment%18)
-    \$unit%14 -> labelled showBoolean { getService: \environment%15 -> environment%15.label }
-      { "Logging.Logger": \environment%16 -> environment%16.log }
-      environment%18
+    environment%19 = { clock: 12, log: write%12, label: true }
+  in effect.bind (syncArgument%18 environment%19)
+    \$unit%15 -> labelled showBoolean { getService: \environment%17 -> environment%17.label }
+      { getService: \environment%16 -> environment%16.log }
+      environment%19

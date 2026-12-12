@@ -1,7 +1,7 @@
-export function logLine(services) {
+export function logLine(hasLoggerServicesDict) {
   return (message) => {
     return (environment) => {
-      const $value = services["Logging.Logger"](environment);
+      const $value = hasLoggerServicesDict.getService(environment);
       return () => {
         const syncArgument = $value(message);
         return syncArgument();

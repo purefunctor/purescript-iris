@@ -14,14 +14,14 @@ pause = async
     effect.bind (later (\composeArgument%1 -> callback%0 { tag: "Right", _1: composeArgument%1 }))
       \$unit%2 -> effect.pure (\environment%3 -> { tag: "Pure", _1: unit }))
 
-lowered = \services%4 ->
+lowered = \hasOffsetServicesDict%4 ->
   \environment%23 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           let
-            offset%6 = services%4."Main.Offset" environment%23
+            offset%6 = hasOffsetServicesDict%4.getService environment%23
           in let
             asyncArgument%7 = record (integer.add offset%6 1)
           in uncurried.call effect.bind asyncArgument%7
@@ -61,7 +61,7 @@ generic = \monadMonadDict%24 ->
 
 @export runLowered = void functorEffect
   (launch { onUncaught: failed } { offset: 3 }
-    (lowered { "Main.Offset": \environment%32 -> environment%32.offset }))
+    (lowered { getService: \environment%32 -> environment%32.offset }))
 
 @export runGeneric = void functorEffect
   (launch { onUncaught: failed } {  }

@@ -21,7 +21,7 @@ pub(super) fn convert_expression(
     context.with_origin(origin, |context| convert_expression_kind(context, expression_id))
 }
 
-pub(super) fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
+fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
     match source {
         checking_tree::ExpressionSource::Expression(id) => Origin::Expression(id),
         checking_tree::ExpressionSource::DoStatement(id) => Origin::DoStatement(id),
@@ -99,9 +99,6 @@ fn convert_expression_kind(
         }
         checking_tree::ExpressionKind::Variable { resolution }
         | checking_tree::ExpressionKind::RecordPun { resolution, .. } => {
-            if let Some(reference) = context.service_application(expression_id)? {
-                return Ok(reference);
-            }
             return variable(context, *resolution);
         }
         checking_tree::ExpressionKind::Section { binder } => {
@@ -122,10 +119,7 @@ fn convert_expression_kind(
             return context.typed_application(function, [argument], expression.type_id);
         }
         checking_tree::ExpressionKind::EvidenceApplication { function, evidence, constraint } => {
-            if let Some(application) = context.service_application(expression_id)? {
-                return Ok(application);
-            }
-            let evidence_expression = evidence_variable(context, *evidence, Some(*constraint))?;
+            let evidence_expression = evidence_variable(context, *evidence, *constraint)?;
             let function = convert_expression(context, *function)?;
             let selection = context.synthetic_application(function, [evidence_expression])?;
             return context.record_closed_member_selection(
@@ -317,7 +311,7 @@ fn record_pattern_field(
     Ok(RecordPatternField { field: context.label_field(label), pattern })
 }
 
-pub(super) fn variable(
+fn variable(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     resolution: checking_tree::VariableResolution,
 ) -> ConversionResult<ExpressionId> {

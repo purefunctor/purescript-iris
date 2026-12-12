@@ -6,7 +6,6 @@ mod declaration;
 mod evidence;
 mod expression;
 mod known;
-mod services;
 mod stylex;
 mod synchronous;
 
@@ -102,8 +101,6 @@ struct Context<'c, Q> {
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
     referenced_stylex_modules: FxHashSet<FileId>,
-    service_binders: FxHashMap<EvidenceBinderId, (Parameter, SmolStr)>,
-    service_plans: FxHashMap<(FileId, TermItemId), Option<services::ServicePlan>>,
 
     parameters: FxHashMap<BindingSource, Parameter>,
     next_local: u32,
@@ -173,8 +170,6 @@ where
             dependencies: FxHashMap::default(),
             indexed_dependencies: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
-            service_binders: FxHashMap::default(),
-            service_plans: FxHashMap::default(),
 
             parameters: FxHashMap::default(),
             next_local: 0,

@@ -7,10 +7,10 @@ source: tests-integration/src/fixtures.rs
    | ^ 8:1 import Iris.Effect.Async (Async)
  3 | import * as $foreign from "./foreign.js";
    | ^ 13:1 foreign import record :: Int -> Effect Int
- 4 | export function program(services) {
+ 4 | export function program(hasOffsetServicesDict) {
    | ^ 23:1 program = do
    |        ^ (program) 23:1 program = do
-   |                                   ^ 23:1 program = do
+   |                                                ^ 23:1 program = do
  5 |   return (environment) => {
    |   ^ 24:3 Offset offset <- Async.service @Offset
    |           ^ (program) 24:3 Offset offset <- Async.service @Offset
@@ -21,7 +21,7 @@ source: tests-integration/src/fixtures.rs
    |       ^ 24:3 Offset offset <- Async.service @Offset
  8 |       _1: () => {
    |       ^ 24:3 Offset offset <- Async.service @Offset
- 9 |         const offset = services["Main.Offset"](environment);
+ 9 |         const offset = hasOffsetServicesDict.getService(environment);
    |         ^ 24:3 Offset offset <- Async.service @Offset
 10 |         const asyncArgument = record(offset);
    |         ^ 25:30 record offset)

@@ -240,12 +240,6 @@ impl ToDiagnostics for FunctionalModuleError {
                 hint,
                 ..
             } => (format!("'{function}' {requirement}"), None, hint.as_deref()),
-            FunctionalUnsupportedState::ServiceEvidenceMismatch => (
-                "Service dictionaries at this call do not match the declared service constraints"
-                    .to_owned(),
-                Some(INTERNAL_COMPILER_ERROR),
-                None,
-            ),
             FunctionalUnsupportedState::VirtualModuleRuntimeReference {
                 module_name,
                 item_name,

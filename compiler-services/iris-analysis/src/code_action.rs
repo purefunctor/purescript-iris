@@ -1,3 +1,4 @@
+mod bundles;
 mod holes;
 
 use std::collections::HashMap;
@@ -32,6 +33,7 @@ pub fn implementation(
 
     let mut actions = Vec::new();
     holes::collect(&request, &mut actions)?;
+    bundles::collect(&request, range, &mut actions)?;
 
     let has_actions = !actions.is_empty();
     Ok(has_actions.then_some(actions))

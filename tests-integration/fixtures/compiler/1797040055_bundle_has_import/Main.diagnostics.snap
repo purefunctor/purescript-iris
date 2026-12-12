@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [BundleHasConstraints] · Main.purs:11:6
+  •
+  │
+  • Combine these constraints as `Has (Clock & (Logger a) & Store) r`.
+  │
+  │      . Has Clock r
+  │        ╰──────────
+  │
+  • Hint: Import `type (&)` from `Iris.Effect`.
+  •

@@ -1,22 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export f = \showIntDict%2 services%0 -> \x%1 -> x%1
+@export f = \showIntDict%1 hasLoggerRDict%2 -> \x%0 -> x%0
 
 @export discard = let
-  _ = \dictionary%3 -> f showInt { "Main.Logger": dictionary%3.getService }
+  _ = f showInt
 in 17
 
 @export unused = let
-  h%4 = \dictionary%5 dictionary%6 -> f dictionary%5 { "Main.Logger": dictionary%6.getService }
+  h%3 = f
 in 19
 
-@export used = f showInt { "Main.Logger": \environment%7 -> environment%7.logger } 23
+@export used = let
+  h%5 = f showInt
+in h%5 { getService: \environment%4 -> environment%4.logger } 23
 
-@export reverse = \services%10 showADict%12 -> \x%11 -> x%11
+@export reverse = \hasLoggerRowDict%7 showADict%8 -> \x%6 -> x%6
 
 @export nested = let
-  result%13 = let
-    _ = reverse { "Main.Logger": \environment%14 -> environment%14.logger }
+  result%9 = let
+    _ = reverse { getService: \environment%10 -> environment%10.logger }
   in 29
-in result%13
+in result%9

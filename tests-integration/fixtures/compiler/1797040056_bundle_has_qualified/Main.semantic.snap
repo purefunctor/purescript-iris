@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data A :: Prim.Type
+data A
+
+data B :: Prim.Type
+data B
+
+data C :: Prim.Type
+data C
+
+interface Has :: Prim.Type -> Prim.Row Prim.Type -> Prim.Constraint
+interface Has a r where
+
+local :: forall r. Main.Has Main.A r => Main.Has Main.B r => {| r } -> Prim.Int
+local = \{hasDict} -> \{hasDict1} -> \_ -> 1
+
+run :: forall r.
+  Iris.Effect.Has Main.A r =>
+  Iris.Effect.Has Main.B r =>
+  Iris.Effect.Has Main.C r =>
+  {| r } -> Prim.Int
+run = \{hasDict} -> \{hasDict1} -> \{hasDict2} -> \_ -> 1
+
+bundled :: forall r.
+  Iris.Effect.Has Main.A r =>
+  Iris.Effect.Has Main.B r =>
+  Iris.Effect.Has Main.C r =>
+  {| r } -> Prim.Int
+bundled = \{hasDict} -> \{hasDict1} -> \{hasDict2} -> \_ -> 1

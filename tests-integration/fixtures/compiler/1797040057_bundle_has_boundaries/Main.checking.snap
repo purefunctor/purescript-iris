@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+rows ::
+  forall (r :: Prim.Row Prim.Type) (s :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has Main.B (s :: Prim.Row Prim.Type) =>
+    {| (r :: Prim.Row Prim.Type) } -> {| (s :: Prim.Row Prim.Type) } -> Prim.Int
+between ::
+  forall (r :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
+    Main.Other @Prim.Type Main.A =>
+    Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) =>
+    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+scoped ::
+  forall (r :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
+    (forall a.
+      Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) => {| (r :: Prim.Row Prim.Type) } -> a -> a)
+
+Types
+A :: Prim.Type
+B :: Prim.Type
+Other :: forall t0. t0 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Other @t0 (a :: t0)
+
+Roles
+A = []
+B = []
