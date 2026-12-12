@@ -14,7 +14,7 @@ throughMonad = \monadMonadDict%0 ->
     bind (monadMonadDict%0."Bind1"()) action%1
       (\value%2 -> pure (monadMonadDict%0."Applicative0"()) (integer.multiply value%2 3))
 
-program = \services%3 ->
+program = \hasCounterServicesDict%3 ->
   \input%6 ->
     \environment%31 ->
       {
@@ -22,7 +22,7 @@ program = \services%3 ->
         _1:
           uncurried \ ->
             let
-              offset%5 = services%3."Main.Counter" environment%31
+              offset%5 = hasCounterServicesDict%3.getService environment%31
             in let
               asyncArgument%7 = step "first" input%6
             in uncurried.call effect.bind asyncArgument%7
@@ -64,7 +64,7 @@ program = \services%3 ->
     environment%32 = mark "environment" { choice: 7 }
   in let
     stored%33 = mark "program"
-      { action: program { "Main.Counter": \environment%40 -> environment%40.choice } 11 }
+      { action: program { getService: \environment%40 -> environment%40.choice } 11 }
   in effect.bind (launch { onUncaught: failure } environment%32
     (let
       asyncArgument%37 = stored%33.action
@@ -94,7 +94,7 @@ program = \services%3 ->
 @export provided = effect.bind (launch { onUncaught: failure } {  }
   (let
     asyncArgument%43 = { renamed: 3 }
-    asyncArgument%44 = program { "Main.Counter": \environment%42 -> environment%42.renamed } 5
+    asyncArgument%44 = program { getService: \environment%42 -> environment%42.renamed } 5
   in \environment%49 ->
     {
       tag: "Run",

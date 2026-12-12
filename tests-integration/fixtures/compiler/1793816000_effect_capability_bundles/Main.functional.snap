@@ -1,57 +1,40 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export reading = \services%0 ->
+@export reading = \hasFirstServicesDict%0 hasSecondServicesDict%2 ->
   \services%1 ->
-    case services%0."Capabilities.First" services%1, services%0."Capabilities.Second" services%1 of
-      first%2, second%3 ->
-        integer.add (integer.multiply first%2 100) second%3
+    case hasFirstServicesDict%0.getService services%1, hasSecondServicesDict%2.getService
+      services%1 of
+      first%3, second%4 ->
+        integer.add (integer.multiply first%3 100) second%4
 
-@export inferred = \services%4 -> \services%5 -> reading services%4 services%5
+@export inferred = \hasFirstServicesDict%6 hasSecondServicesDict%5 ->
+  \services%7 -> reading hasFirstServicesDict%6 hasSecondServicesDict%5 services%7
 
-@export ranked = \services%6 ->
-  \action%7 ->
-    action%7 { getService: services%6."Capabilities.First" }
-      { getService: services%6."Capabilities.Second" }
+@export ranked = \hasFirstServicesDict%9 hasSecondServicesDict%8 ->
+  \action%10 -> action%10 hasFirstServicesDict%9 hasSecondServicesDict%8
 
-@export tagged = \services%8 hasTaggedValueServicesDict%9 ->
-  \services%10 ->
-    case hasTaggedValueServicesDict%9.getService services%10 of
-      value%11 ->
-        value%11
+@export tagged = \hasFirstServicesDict%14 hasTaggedValueServicesDict%11 hasSecondServicesDict%15 ->
+  \services%12 ->
+    case hasTaggedValueServicesDict%11.getService services%12 of
+      value%13 ->
+        value%13
 
-@export readingValue = reading
-  {
-    "Capabilities.First": \environment%12 -> environment%12.first,
-    "Capabilities.Second": \environment%13 -> environment%13.second
-  }
+@export readingValue = reading { getService: \environment%17 -> environment%17.first }
+  { getService: \environment%16 -> environment%16.second }
   { first: 3, second: 7 }
 
-@export inferredValue = inferred
-  {
-    "Capabilities.First": \environment%14 -> environment%14.red,
-    "Capabilities.Second": \environment%15 -> environment%15.blue
-  }
+@export inferredValue = inferred { getService: \environment%19 -> environment%19.red }
+  { getService: \environment%18 -> environment%18.blue }
   { red: 11, blue: 13 }
 
-@export rankedValue = ranked
-  {
-    "Capabilities.First": \environment%16 -> environment%16.first,
-    "Capabilities.Second": \environment%17 -> environment%17.second
-  }
-  (\hasFirstOtherDict%18 ->
-    \hasSecondOtherDict%19 ->
-      reading
-        {
-          "Capabilities.First": hasFirstOtherDict%18.getService,
-          "Capabilities.Second": hasSecondOtherDict%19.getService
-        })
+@export rankedValue = ranked { getService: \environment%21 -> environment%21.first }
+  { getService: \environment%20 -> environment%20.second }
+  (\hasFirstOtherDict%22 ->
+    \hasSecondOtherDict%23 -> reading hasFirstOtherDict%22 hasSecondOtherDict%23)
   { second: 2, first: 5 }
 
-@export taggedValue = tagged
-  {
-    "Capabilities.First": \environment%20 -> environment%20.first,
-    "Capabilities.Second": \environment%21 -> environment%21.second
-  }
-  { getService: \environment%22 -> environment%22.tagged }
+@export taggedValue = tagged { getService: \environment%26 -> environment%26.first }
+  { getService: \environment%25 -> environment%25.tagged }
+  { getService: \environment%24 -> environment%24.second }
   { first: 0, second: 0, tagged: "tagged" }

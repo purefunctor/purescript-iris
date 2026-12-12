@@ -49,7 +49,6 @@ pub(super) fn term_declaration(
     let declaration = &checked.tree[declaration_id];
     let kind = match &declaration.kind {
         checking_tree::TermDeclarationKind::Value(value) => {
-            context.register_service_binders(&value.abstractions)?;
             let value = context.with_origin(origin, |context| value_declaration(context, value))?;
             DeclarationKind::Value(value)
         }
@@ -154,13 +153,13 @@ fn instance_dictionary(
 
     let body = context.evidence_scope(|context| match &instance.implementation {
         checking_tree::InstanceImplementation::Delegate { constraint, evidence } => {
-            evidence_variable(context, *evidence, Some(*constraint))
+            evidence_variable(context, *evidence, *constraint)
         }
         checking_tree::InstanceImplementation::Members(members) => {
             let mut fields = Vec::new();
             for superclass in instance.superclasses.iter() {
                 let expression =
-                    evidence_variable(context, superclass.evidence, Some(superclass.constraint))?;
+                    evidence_variable(context, superclass.evidence, superclass.constraint)?;
                 let expression = context.expression(ExpressionKind::Abstraction {
                     parameters: Arc::from([]),
                     body: expression,
@@ -312,20 +311,11 @@ fn declaration_abstraction(
         matches!(abstraction, checking_tree::DeclarationAbstraction::Evidence { .. })
     });
     let mut parameter_groups = Vec::new();
-    let mut service_parameters = Vec::new();
     for (evidence, group) in &groups {
         let mut parameters = Vec::new();
         for abstraction in group {
             match abstraction {
                 checking_tree::DeclarationAbstraction::Evidence { binder, .. } => {
-                    if let Some((parameter, _)) = context.service_binder(*binder) {
-                        if !service_parameters.contains(&parameter.id) {
-                            service_parameters.push(parameter.id);
-                            let parameter = parameter.clone();
-                            parameters.push(context.pattern(PatternKind::Variable(parameter)));
-                        }
-                        continue;
-                    }
                     let parameter = context.evidence_parameter(*binder)?;
                     parameters.push(context.pattern(PatternKind::Variable(parameter)));
                 }

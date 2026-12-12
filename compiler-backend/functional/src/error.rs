@@ -71,8 +71,6 @@ pub enum UnsupportedState {
         hint: Option<String>,
         declaration: GlobalId,
     },
-    #[error("service evidence does not match the declared service constraints")]
-    ServiceEvidenceMismatch,
     #[error("virtual module declaration {module_name}.{item_name} cannot be used at runtime")]
     VirtualModuleRuntimeReference { module_name: String, item_name: String },
 }

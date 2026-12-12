@@ -13,7 +13,7 @@ use crate::initializers::cyclic_initializers;
 use crate::optimize::{ExpressionReachability, reachable_expressions};
 use crate::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
-    InstanceIdentity, Parameter, ReflectableEvidence, ReflectableOrdering, Storage,
+    InstanceIdentity, Parameter, RecordField, ReflectableEvidence, ReflectableOrdering, Storage,
     SynthesizedEvidence,
 };
 
@@ -358,9 +358,10 @@ enum EvidenceConversionStep {
 pub(super) fn evidence_variable(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     variable: EvidenceVarId,
-    constraint: Option<checking::TypeId>,
+    constraint: checking::TypeId,
 ) -> ConversionResult<ExpressionId> {
-    let mut steps = vec![EvidenceConversionStep::Variable { variable, constraint }];
+    let mut steps =
+        vec![EvidenceConversionStep::Variable { variable, constraint: Some(constraint) }];
     let mut expressions = Vec::new();
     let mut lowering = FxHashSet::default();
     let mut occurrence = EvidenceOccurrence::default();
@@ -396,10 +397,6 @@ pub(super) fn evidence_variable(
                         });
                     }
                     Evidence::Given(binder) => {
-                        if let Some((parameter, key)) = context.service_binder(*binder).cloned() {
-                            expressions.push(context.merged_service_evidence(parameter, key)?);
-                            continue;
-                        }
                         let parameter = context.evidence_parameter(*binder)?;
                         expressions.push(context.expression(ExpressionKind::Local { parameter }));
                     }
@@ -533,7 +530,14 @@ fn synthesized_evidence(
             SynthesizedEvidence::IsSymbol(symbol.clone())
         }
         checking::evidence::SynthesizedEvidence::Service(role) => {
-            return context.service_evidence(role.clone());
+            let parameter = context.fresh_parameter("environment".into())?;
+            let record = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
+            let field = context.label_field(role.clone());
+            let getter = context.expression(ExpressionKind::Project { record, field });
+            let getter = context.parameter_abstraction([parameter], getter);
+            let field = context.member_field(context.functional_core.iris_effect.get_service)?;
+            let fields = Arc::from([RecordField { field, expression: getter }]);
+            return Ok(context.expression(ExpressionKind::Record { fields }));
         }
         checking::evidence::SynthesizedEvidence::Reflectable(reflectable) => {
             let reflectable = match reflectable {

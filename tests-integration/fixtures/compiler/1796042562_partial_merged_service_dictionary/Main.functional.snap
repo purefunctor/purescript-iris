@@ -1,24 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export readBoth = \services%0 ->
-  \$a%4@(_) ->
+@export readBoth = \hasLoggerServicesDict%0 hasClockServicesDict%2 ->
+  \$a%5@(_) ->
     let
       env%1 = { logger: 31, clock: 7 }
-    in case services%0."Main.Logger" env%1, services%0."Main.Clock" env%1 of
-      logger%2, clock%3 ->
-        integer.subtract logger%2 clock%3
+    in case hasLoggerServicesDict%0.getService env%1, hasClockServicesDict%2.getService env%1 of
+      logger%3, clock%4 ->
+        integer.subtract logger%3 clock%4
 
-@export partial = readBoth
-  {
-    "Main.Logger": \environment%8 -> environment%8.logger,
-    "Main.Clock": \environment%5 -> environment%5.clock
-  }
-  true
+@export partial = let
+  readClock%7 = readBoth { getService: \environment%8 -> environment%8.logger }
+in readClock%7 { getService: \environment%6 -> environment%6.clock } true
 
-@export full = readBoth
-  {
-    "Main.Logger": \environment%9 -> environment%9.logger,
-    "Main.Clock": \environment%10 -> environment%10.clock
-  }
+@export full = readBoth { getService: \environment%10 -> environment%10.logger }
+  { getService: \environment%9 -> environment%9.clock }
   0

@@ -1,7 +1,7 @@
 import * as Data_Show from "../Data.Show/index.js";
-function greeting(services) {
+function greeting(hasNameServicesDict) {
   return (environment) => {
-    const $value = services["Main.Name"](environment);
+    const $value = hasNameServicesDict.getService(environment);
     return () => {
       return "hello " + $value;
     };
@@ -13,42 +13,41 @@ function say(report) {
     return (environment) => syncArgument;
   };
 }
-function program(services) {
-  return (report) => {
-    const syncArgument = say(report)("start");
-    return (environment) => {
-      const $action = syncArgument(environment);
-      return () => {
-        const $unit = $action();
-        const syncArgument$1 = /* @__PURE__ */ greeting(services);
-        const $action$1 = syncArgument$1(environment);
-        const outer = $action$1();
-        const syncArgument$2 = /* @__PURE__ */ greeting({ "Main.Name": (environment$1) => environment$1.renamed });
-        const $action$2 = syncArgument$2({ renamed: "inner" });
-        const inner = $action$2();
-        const $value = services["Main.Count"](environment);
-        const syncArgument$3 = /* @__PURE__ */ greeting(services);
-        const syncArgument$4 = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
-        const $function = (left) => (right) => left + (" & " + right);
-        const $action$3 = syncArgument$3(environment);
-        let combined;
-        let $function$1;
-        $function$1 = $function($action$3());
-        let $argument;
-        let $value$1;
-        $value$1 = $value;
-        $argument = syncArgument$4($value$1);
-        combined = $function$1($argument);
-        return say(report)(outer + (", " + (inner + (", " + combined))))(environment)();
+function program(hasNameServicesDict) {
+  return (hasCountServicesDict) => {
+    return (report) => {
+      const syncArgument = say(report)("start");
+      return (environment) => {
+        const $action = syncArgument(environment);
+        return () => {
+          const $unit = $action();
+          const syncArgument$1 = /* @__PURE__ */ greeting(hasNameServicesDict);
+          const $action$1 = syncArgument$1(environment);
+          const outer = $action$1();
+          const syncArgument$2 = /* @__PURE__ */ greeting({ getService: (environment$1) => environment$1.renamed });
+          const $action$2 = syncArgument$2({ renamed: "inner" });
+          const inner = $action$2();
+          const $value = hasCountServicesDict.getService(environment);
+          const syncArgument$3 = /* @__PURE__ */ greeting(hasNameServicesDict);
+          const syncArgument$4 = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+          const $function = (left) => (right) => left + (" & " + right);
+          const $action$3 = syncArgument$3(environment);
+          let combined;
+          let $function$1;
+          $function$1 = $function($action$3());
+          let $argument;
+          let $value$1;
+          $value$1 = $value;
+          $argument = syncArgument$4($value$1);
+          combined = $function$1($argument);
+          return say(report)(outer + (", " + (inner + (", " + combined))))(environment)();
+        };
       };
     };
   };
 }
 export function run(report) {
-  const action = /* @__PURE__ */ program({
-    "Main.Name": (environment) => environment.name,
-    "Main.Count": (environment$1) => environment$1.count
-  })(report)({
+  const action = /* @__PURE__ */ program({ getService: (environment) => environment.name })({ getService: (environment$1) => environment$1.count })(report)({
     name: "outer",
     count: 2 | 0
   });
