@@ -2,6 +2,8 @@ use files::FileId;
 use line_index::LineIndex;
 use lsp_types::{Diagnostic, Uri};
 
+use crate::code_action::bundles;
+use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerHost, common};
 
 pub struct CollectedDiagnostics {
@@ -29,6 +31,16 @@ where
         iris_diagnostics::to_lsp_diagnostic(diagnostic, &line_index, &uri, &position_encoding)
     });
 
-    let diagnostics = diagnostics.collect();
+    let mut diagnostics: Vec<_> = diagnostics.collect();
+    if context.is_editable(file_id) {
+        let positions = PositionConverter::with_line_index(
+            &collected.content,
+            &line_index,
+            context.position_encoding(),
+        );
+        for suggestion in bundles::suggestions(queries, file_id, &positions)? {
+            diagnostics.push(suggestion.diagnostic);
+        }
+    }
     Ok(CollectedDiagnostics { uri, diagnostics })
 }

@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 8, character: 38 }
+
+```
+run :: forall r. Has (A & B) r => Has C r => Record r -> Int
+--                                    .
+```
+
+Bundle Has constraints [quickfix] 8:17..8:41 => "Has ((A & B) & C) r"
+
+
+Diagnostics
+
+8:17..8:41 analyzer [BundleHasConstraints] Combine these constraints as `Has ((A & B) & C) r`.

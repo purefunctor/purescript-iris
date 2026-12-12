@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 8, character: 35 }
+
+```
+run :: forall r a. Has Clock r => Has (Logger a) r => Has Store r => Record r -> a -> a
+--                                 .
+```
+
+Bundle Has constraints [quickfix] 2:29..2:29 => ", type (&)"
+Bundle Has constraints [quickfix] 8:19..8:65 => "Has (Clock & (Logger a) & Store) r"
+
+
+Diagnostics
+
+8:19..8:65 analyzer [BundleHasConstraints] Combine these constraints as `Has (Clock & (Logger a) & Store) r`.

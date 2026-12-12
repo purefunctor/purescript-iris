@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 9, character: 17 }
+
+```
+run :: forall r. Has A r => Has B r => Record r -> Int
+--               .
+```
+
+<empty>
+
+
+Diagnostics
+
+<empty>

@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 8, character: 20 }
+
+```
+rows :: forall r s. Has A r => Has B s => Record r -> Record s -> Int
+--                  .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 12, character: 24 }
+
+```
+variable :: forall r a. Has a r => Has B r => Record r -> a -> a
+--                      .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 16, character: 21 }
+
+```
+between :: forall r. Has A r => Other A => Has B r => Record r -> Int
+--                   .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 20, character: 20 }
+
+```
+scoped :: forall r. Has A r => forall a. Has B r => Record r -> a -> a
+--                  .
+```
+
+<empty>
+
+
+CodeAction at Position { line: 24, character: 23 }
+
+```
+annotated :: forall r. Has A r => {- keep -} Has B r => Record r -> Int
+--                     .
+```
+
+<empty>
+
+
+Diagnostics
+
+<empty>
