@@ -376,6 +376,8 @@ pub enum QueryCommand {
     Instances(InstancesQuery),
     /// Print the declarations whose names match a pattern, best matches first.
     Search(SearchQuery),
+    #[usage(help = "Find values by type signature, best matches first.")]
+    SearchType(SearchTypeQuery),
     /// Print the diagnostics of one module, or of every module.
     Diagnostics(OptionalQueryName),
     /// Print the JavaScript generated for a module.
@@ -396,6 +398,13 @@ pub struct SearchQuery {
     /// Part of a name, such as foldl or fromMay; letters may be skipped.
     #[usage(value_name = "PATTERN")]
     pattern: String,
+}
+
+#[derive(Debug, Args)]
+#[usage(args_override_self = false)]
+pub struct SearchTypeQuery {
+    #[usage(value_name = "SIGNATURE", help = "PureScript type, such as 'Int -> String'.")]
+    signature: String,
 }
 
 #[derive(Debug, Args)]
@@ -470,6 +479,9 @@ impl QueryCommand {
                 }
             },
             QueryCommand::Search(SearchQuery { pattern }) => Query::Search { pattern },
+            QueryCommand::SearchType(SearchTypeQuery { signature }) => {
+                Query::SearchType { signature }
+            }
             QueryCommand::Diagnostics(OptionalQueryName { name }) => Query::Diagnostics { name },
             QueryCommand::Javascript(QueryName { name }) => Query::Javascript { name },
         };

@@ -999,6 +999,60 @@ fn run_query(workspace: &TestWorkspace, query: &str) -> String {
 }
 
 #[test]
+fn searches_by_type_through_the_running_watcher() {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+"#,
+    );
+    workspace.write(
+        "src/Main.purs",
+        r#"module Main where
+
+ignoreFlag :: Boolean -> Int -> Int
+ignoreFlag _ n = n
+
+identity :: forall a. a -> a
+identity x = x
+
+keepInt :: Int -> Int
+keepInt n = n
+"#,
+    );
+    let mut watch = WatchProcess::new(workspace.spawn(&["watch"]));
+    watch.wait_for("initial compilation", |stdout, _| stdout.contains("Build succeeded"));
+
+    let text = workspace.command(&["watch", "query", "search-type", "Int -> Int"]);
+    assert_success(&text);
+    insta::assert_snapshot!(String::from_utf8_lossy(&text.stdout), @"
+    exact: Main.keepInt :: Int -> Int
+    compatible: Main.identity :: forall a. a -> a
+    near: Main.ignoreFlag :: Boolean -> Int -> Int
+    ");
+
+    let name = workspace.command(&["watch", "query", "--json", "search", "keepInt"]);
+    assert_success(&name);
+    let response: serde_json::Value = serde_json::from_slice(&name.stdout).unwrap();
+    assert_eq!(
+        response["value"],
+        serde_json::json!({
+            "matches": 1,
+            "results": [{ "name": "Main.keepInt", "signature": "Main.keepInt :: Int -> Int" }]
+        })
+    );
+
+    let invalid = workspace.command(&["watch", "query", "--json", "search-type", "Int ->"]);
+    assert_eq!(invalid.status.code(), Some(1));
+    let response: serde_json::Value = serde_json::from_slice(&invalid.stdout).unwrap();
+    assert_eq!(response["kind"], "error");
+    assert!(!response["message"].as_str().unwrap().is_empty());
+}
+
+#[test]
 fn refactors_let_signatures_through_the_running_watcher() {
     let workspace = TestWorkspace::empty();
     workspace.write(

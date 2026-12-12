@@ -7,8 +7,8 @@ use building::lifecycle::{
     DiskObservation, DocumentKey, DocumentKind, ForeignEvent, LifecycleEvent, SourceEvent,
     SourceUnitKey,
 };
-use iris_analysis::AnalyzerError;
 use iris_analysis::position::PositionEncoding;
+use iris_analysis::{AnalyzerError, nominal, type_search};
 use iris_lsp_server::{Answer, Rejection};
 use lsp_types::*;
 use rustc_hash::FxHashSet;
@@ -393,6 +393,7 @@ pub(crate) fn analysis_job(method: &str, params: Value) -> Result<AnalysisJob, R
             job::<DocumentHighlightRequest>(params, document_highlight)
         }
         WorkspaceSymbolRequest::METHOD => job::<WorkspaceSymbolRequest>(params, workspace_symbols),
+        SearchTypeRequest::METHOD => job::<SearchTypeRequest>(params, search_type),
         DocumentSymbolRequest::METHOD => job::<DocumentSymbolRequest>(params, document_symbols),
         DocumentFormattingRequest::METHOD => formatting_job(params),
         SemanticTokensRequest::METHOD => job::<SemanticTokensRequest>(params, semantic_tokens),
@@ -431,6 +432,7 @@ fn rejection(error: AnalyzerError) -> Rejection {
             tracing::warn!("AnalyzerError: Rename rejected: {message}");
             Rejection::InvalidParams(message)
         }
+        AnalyzerError::InvalidType(message) => Rejection::InvalidParams(message),
         AnalyzerError::Formatting(iris_analysis::formatting::FormatError::InvalidConfig(
             message,
         )) => Rejection::InvalidParams(message.into()),
@@ -559,6 +561,52 @@ fn document_highlight(
         iris_analysis::document_highlight::implementation(context, uri, position)
     });
     on_non_fatal(result, None)
+}
+
+struct SearchTypeRequest;
+
+impl Request for SearchTypeRequest {
+    const METHOD: LspRequestMethod<'static> = LspRequestMethod::Custom("iris/searchType");
+    const MESSAGE_DIRECTION: MessageDirection = MessageDirection::ClientToServer;
+    type Params = SearchTypeParams;
+    type Result = Vec<SearchTypeResult>;
+}
+
+#[derive(Deserialize, Serialize)]
+struct SearchTypeParams {
+    signature: String,
+}
+
+#[derive(Deserialize, Serialize)]
+struct SearchTypeResult {
+    name: String,
+    rank: String,
+    signature: String,
+    location: Location,
+}
+
+fn search_type(
+    snapshot: &Snapshot,
+    parameters: SearchTypeParams,
+) -> Result<Vec<SearchTypeResult>, AnalyzerError> {
+    let _span = tracing::info_span!("search_type").entered();
+    snapshot.with_analyzer_context(|context| {
+        let engine = context.queries();
+        let matches = type_search::search(engine, context.source_files(), &parameters.signature)?;
+        let mut results = Vec::with_capacity(matches.len());
+        for found in matches {
+            let signature = nominal::signature_on_one_line(engine, found.item, &found.name)?;
+            let Some(signature) = signature else { continue };
+            let location = nominal::definition(context, found.item)?;
+            results.push(SearchTypeResult {
+                name: found.name,
+                rank: found.rank.as_str().to_string(),
+                signature,
+                location,
+            });
+        }
+        Ok(results)
+    })
 }
 
 fn workspace_symbols(

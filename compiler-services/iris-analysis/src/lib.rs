@@ -18,6 +18,7 @@ pub mod rename;
 pub mod scope;
 pub mod semantic_tokens;
 pub mod symbols;
+pub mod type_search;
 
 pub use context::{AnalyzerCapabilities, AnalyzerContext, AnalyzerHost, AnalyzerQueries};
 pub use error::AnalyzerError;

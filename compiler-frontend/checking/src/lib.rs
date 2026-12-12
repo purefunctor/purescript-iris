@@ -5,6 +5,7 @@ pub mod error;
 pub mod evidence;
 pub mod holes;
 pub mod implication;
+pub mod search;
 pub mod source;
 pub mod state;
 pub mod tree;

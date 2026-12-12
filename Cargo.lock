@@ -1683,6 +1683,7 @@ dependencies = [
  "smol_str",
  "stabilizing",
  "strsim",
+ "sugar",
  "syntax",
  "thiserror",
  "tracing",

@@ -215,6 +215,127 @@ fn symbol_names(symbols: &Value) -> Vec<&str> {
 }
 
 #[tokio::test]
+async fn type_search_returns_ranked_definitions_without_changing_name_search() {
+    let mut session = Session::start().await;
+    let uri = session.uri("Main.purs");
+    session.open(
+        &uri,
+        1,
+        "module Main where\nkeep :: Int -> Int\nkeep x = x\nidentity :: forall a. a -> a\nidentity x = x\n",
+    );
+
+    session.request(1, "iris/searchType", json!({"signature": "Int -> Int"}));
+    let matches = session.result(1).await;
+    assert_eq!(
+        matches[0],
+        json!({
+            "name": "Main.keep",
+            "rank": "exact",
+            "signature": "Main.keep :: Int -> Int",
+            "location": {
+                "uri": uri,
+                "range": {
+                    "start": {"line": 1, "character": 0},
+                    "end": {"line": 2, "character": 10}
+                }
+            }
+        })
+    );
+    assert_eq!(matches[1]["name"], "Main.identity");
+    assert_eq!(matches[1]["rank"], "compatible");
+
+    session.request(2, "workspace/symbol", json!({"query": ":: Int -> Int"}));
+    let symbols = session.result(2).await;
+    assert_eq!(symbol_names(&symbols), symbol_names(&matches));
+    assert_eq!(symbols[0]["location"], matches[0]["location"]);
+    assert_eq!(symbols[0]["containerName"], matches[0]["signature"]);
+
+    session.request(3, "workspace/symbol", json!({"query": "KEE"}));
+    assert_eq!(symbol_names(&session.result(3).await), ["keep"]);
+    session.request(4, "shutdown", Value::Null);
+    session.result(4).await;
+    session.notify("exit", Value::Null);
+    session.stopped().await.unwrap();
+}
+
+#[tokio::test]
+async fn type_search_specializes_higher_kinded_values_against_current_instances() {
+    let mut session = Session::start().await;
+    let uri = session.uri("Data.Maybe.purs");
+    let source = r#"module Data.Maybe where
+
+data Maybe a = Nothing | Just a
+
+class Functor f where
+  map :: forall a b. (a -> b) -> f a -> f b
+
+maybe :: forall a b. b -> (a -> b) -> Maybe a -> b
+maybe fallback _ Nothing = fallback
+maybe _ f (Just x) = f x
+
+transform :: forall x y. (x -> y) -> Maybe x -> Maybe y
+transform _ Nothing = Nothing
+transform f (Just x) = Just (f x)
+"#;
+    session.open(&uri, 1, source);
+    let query = json!({"signature": "(a -> b) -> Maybe a -> Maybe b"});
+    session.request(1, "iris/searchType", query.clone());
+    let matches = session.result(1).await;
+    assert_eq!(symbol_names(&matches), ["Data.Maybe.transform", "Data.Maybe.maybe"]);
+    assert_eq!(matches[0]["rank"], "exact");
+    assert_eq!(matches[1]["rank"], "near");
+
+    let updated = format!("{source}\ninstance Functor Maybe where\n  map = transform\n");
+    session.change(&uri, 2, &updated);
+    session.request(2, "iris/searchType", query);
+    let matches = session.result(2).await;
+    assert_eq!(
+        symbol_names(&matches),
+        ["Data.Maybe.transform", "Data.Maybe.map", "Data.Maybe.maybe"]
+    );
+    assert_eq!(matches[1]["rank"], "compatible");
+    session.request(
+        3,
+        "iris/searchType",
+        json!({"signature": "forall a. a -> Data.Maybe.Maybe a"}),
+    );
+    assert_eq!(symbol_names(&session.result(3).await), ["Data.Maybe.Just"]);
+    session.open(&session.uri("Other.purs"), 1, "module Other where\ndata Maybe a = Other a\n");
+    session.request(4, "iris/searchType", json!({"signature": "a -> Maybe a"}));
+    let error = session.response(4).await.response_result.unwrap_err();
+    assert_eq!(error.code, ErrorCode::InvalidParams as i32);
+    assert!(error.message.contains("Ambiguous name 'Maybe'"));
+    session.request(5, "workspace/symbol", json!({"query": ":: a -> Other.Maybe a"}));
+    let symbols = session.result(5).await;
+    assert_eq!(symbol_names(&symbols), ["Other.Other"]);
+    assert_eq!(symbols[0]["kind"], 9);
+    session.request(6, "shutdown", Value::Null);
+    session.result(6).await;
+    session.notify("exit", Value::Null);
+    session.stopped().await.unwrap();
+}
+
+#[tokio::test]
+async fn type_search_rejects_malformed_parameters_and_invalid_signatures() {
+    let mut session = Session::start().await;
+    session.request(1, "iris/searchType", json!({"signature": 42}));
+    session.request(2, "iris/searchType", json!({"signature": "Int ->"}));
+    session.request(3, "workspace/symbol", json!({"query": ":: Int ->"}));
+    session.request(4, "iris/searchType", json!({"signature": "Int Int"}));
+    session.request(5, "iris/searchType", json!({"signature": "UnknownType"}));
+    session.request(6, "iris/searchType", json!({"signature": "Int\nother = 1"}));
+    for id in 1..=6 {
+        let error = session.response(id).await.response_result.unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidParams as i32);
+        assert!(!error.message.is_empty());
+    }
+    session.request(7, "shutdown", Value::Null);
+    session.result(7).await;
+    session.notify("exit", Value::Null);
+    session.stopped().await.unwrap();
+}
+
+#[tokio::test]
 async fn diagnostic_tag_support_accepts_legacy_booleans_and_objects() {
     for tag_support in [json!(true), json!(false), json!({"valueSet": [1, 2]})] {
         let (mut session, result) = Session::start_with(json!({
