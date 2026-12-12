@@ -10,4 +10,3 @@ Error! · [FunctionalCodegen] · Main.purs:6:1
   │   ╰─────────────────────
   │
   • Hint: Avoid runtime parameters, lambdas, and ordinary function calls here.
-  •

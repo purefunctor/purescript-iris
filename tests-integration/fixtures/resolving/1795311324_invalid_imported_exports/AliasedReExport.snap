@@ -43,7 +43,6 @@ Error! · [InvalidExportItem] · AliasedReExport.purs:1:25
   │                   ╰────────
   │
   • Hint: Re-export 'module Lib' instead.
-  •
 
 Error! · [InvalidExportItem] · AliasedReExport.purs:1:36
   •
@@ -59,4 +58,3 @@ Error! · [InvalidExportItem] · AliasedReExport.purs:1:36
   │   ╰────────────────────────────────
   │
   • Hint: Re-export 'module Lib' instead.
-  •

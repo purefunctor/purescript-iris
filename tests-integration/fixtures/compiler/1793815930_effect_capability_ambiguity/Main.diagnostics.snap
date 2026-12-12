@@ -15,4 +15,3 @@ Error! · [AmbiguousCapability] · Main.purs:7:21
   │               ╰─────────
   │
   • Hint: Use a distinct service type for each role.
-  •

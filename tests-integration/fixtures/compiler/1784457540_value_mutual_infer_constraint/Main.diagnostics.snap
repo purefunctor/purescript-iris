@@ -12,7 +12,6 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:8:1
   • Inferred type: 'forall a. Semigroup a => a -> a'
   │
   • Hint: Add an explicit type signature.
-  •
 
 Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:6:1
   •
@@ -25,4 +24,3 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:6:1
   • Inferred type: 'forall a. Semigroup a => a -> a'
   │
   • Hint: Add an explicit type signature.
-  •
