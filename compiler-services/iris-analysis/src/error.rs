@@ -7,6 +7,8 @@ pub enum AnalyzerError {
     NonFatal,
     #[error("Rename rejected: {0}")]
     RenameRejected(String),
+    #[error("Invalid search type: {0}")]
+    InvalidType(String),
     #[error("QueryError: {0}")]
     QueryError(#[from] QueryError),
     #[error("UrlParseError: {0}")]

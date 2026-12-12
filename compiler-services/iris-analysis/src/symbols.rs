@@ -6,7 +6,7 @@ use lsp_types::*;
 use radix_trie::Trie;
 
 use crate::position::PositionConverter;
-use crate::{AnalyzerContext, AnalyzerError, common};
+use crate::{AnalyzerContext, AnalyzerError, common, nominal, type_search};
 
 fn term_symbol_kind(kind: &IndexedTermItemKind) -> SymbolKind {
     match kind {
@@ -92,6 +92,22 @@ pub fn workspace(
 ) -> Result<Option<WorkspaceSymbolResponse>, AnalyzerError> {
     if query.is_empty() {
         return Ok(None);
+    }
+
+    if let Some(signature) = query.strip_prefix("::") {
+        let engine = context.queries();
+        let matches = type_search::search(engine, context.source_files(), signature)?;
+        let mut symbols = Vec::with_capacity(matches.len());
+        for found in matches {
+            let nominal::NamedItem::Term(file, term) = found.item else { continue };
+            let kind = term_symbol_kind(&engine.indexed(file)?.items[term].kind);
+            let location = nominal::definition(context, found.item)?;
+            let mut symbol = symbol_information(&found.name, kind, location);
+            symbol.base_symbol_information.container_name =
+                nominal::signature_on_one_line(engine, found.item, &found.name)?;
+            symbols.push(symbol);
+        }
+        return Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(symbols)));
     }
 
     let query = query.to_lowercase();

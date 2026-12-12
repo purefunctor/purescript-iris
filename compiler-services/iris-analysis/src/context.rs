@@ -1,39 +1,24 @@
 use std::sync::Arc;
 
 use building_types::QueryProxy;
-use checking::core::pretty::PrettyQueries;
 use files::FileId;
 use lsp_types::{MarkupKind, Uri};
 
 use crate::position::PositionEncoding;
 
 pub trait AnalyzerQueries:
-    PrettyQueries
-    + QueryProxy<
-        LineIndex = Arc<line_index::LineIndex>,
-        Parsed = parsing::FullParsedModule,
-        Stabilized = Arc<stabilizing::StabilizedModule>,
-        Indexed = Arc<indexing::IndexedModule>,
-        Lowered = Arc<lowering::LoweredModule>,
-        Grouped = Arc<lowering::GroupedModule>,
-        Resolved = Arc<resolving::ResolvedModule>,
-        Checked = Arc<checking::CheckedModule>,
-    >
+    checking::ExternalQueries
+    + resolving::ExternalQueries
+    + sugar::ExternalQueries
+    + QueryProxy<LineIndex = Arc<line_index::LineIndex>>
 {
 }
 
 impl<Queries> AnalyzerQueries for Queries where
-    Queries: PrettyQueries
-        + QueryProxy<
-            LineIndex = Arc<line_index::LineIndex>,
-            Parsed = parsing::FullParsedModule,
-            Stabilized = Arc<stabilizing::StabilizedModule>,
-            Indexed = Arc<indexing::IndexedModule>,
-            Lowered = Arc<lowering::LoweredModule>,
-            Grouped = Arc<lowering::GroupedModule>,
-            Resolved = Arc<resolving::ResolvedModule>,
-            Checked = Arc<checking::CheckedModule>,
-        >
+    Queries: checking::ExternalQueries
+        + resolving::ExternalQueries
+        + sugar::ExternalQueries
+        + QueryProxy<LineIndex = Arc<line_index::LineIndex>>
 {
 }
 
