@@ -284,7 +284,7 @@ jobs:
 
   performance:
     name: Performance
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && !github.event.deleted
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -301,14 +301,16 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Resolve base revision
-        id: base
+      - name: Resolve first parent on main
+        if: github.ref == 'refs/heads/main'
+        id: parent
         run: echo "sha=$(git -C candidate rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout base revision
+        id: base
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.base.outputs.sha }}
+          ref: ${{ steps.parent.outputs.sha || 'refs/heads/main' }}
           path: base
           persist-credentials: false
 
@@ -328,7 +330,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: compatibility-binaries/base
-          key: v3-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ steps.base.outputs.sha }}
+          key: v3-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ steps.base.outputs.commit }}
 
       - name: Restore performance packages
         id: packages-cache
@@ -411,9 +413,11 @@ jobs:
           fi
 
       - name: Keep candidate as the next base harness
+        if: github.ref == 'refs/heads/main'
         run: cp compatibility-binaries/candidate compatibility-binaries/base
 
       - name: Save next base harness
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
           path: compatibility-binaries/base
@@ -423,7 +427,7 @@ jobs:
         id: comparison
         env:
           BASE_MEASUREMENTS: ${{ steps.measurements.outputs.base_measurements }}
-          BASE_LABEL: ${{ steps.base.outputs.sha }}
+          BASE_LABEL: ${{ steps.base.outputs.commit }}
           CANDIDATE_LABEL: ${{ github.sha }}
           REPORT_DIR: ${{ github.workspace }}/performance-artifacts
         run: |
