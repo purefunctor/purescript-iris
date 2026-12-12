@@ -9,6 +9,7 @@ use lowering::{TermItemKind, TypeItemKind};
 
 use rustc_hash::FxHashSet;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::walk::{self, TypeWalker};
@@ -17,7 +18,6 @@ use crate::core::{
     TypeFlags, TypeId, constraint, normalise, unification,
 };
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 pub struct InspectQuantified {
     pub binders: Vec<ForallBinder>,
@@ -356,17 +356,10 @@ where
     Q: ExternalQueries,
 {
     let mut binders = Vec::new();
-    let mut current = id;
-
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-
-        let Type::Forall(binder_id, inner) = *context.lookup_type(current) else {
-            break;
-        };
-
+    let mut current = normalise::expand(state, context, id)?;
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(current) {
         binders.push(context.lookup_forall_binder(binder_id));
-        current = inner;
+        current = normalise::expand(state, context, inner)?;
     }
 
     Ok(InspectQuantified { binders, quantified: current })
@@ -393,40 +386,36 @@ where
     Q: ExternalQueries,
 {
     let mut arguments = Vec::new();
-    let mut current = id;
+    let mut current = normalise::expand(state, context, id)?;
+    while !matches!(mode, InspectMode::Some(required) if arguments.len() >= required)
+        && let Some((argument, result)) = function_parts(state, context, current)?
+    {
+        arguments.push(argument);
+        current = normalise::expand(state, context, result)?;
+    }
+    Ok(InspectFunction { arguments, result: current })
+}
 
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-
-        if let InspectMode::Some(required) = mode
-            && arguments.len() >= required
-        {
-            return Ok(InspectFunction { arguments, result: current });
+pub(crate) fn function_parts<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    current: TypeId,
+) -> QueryResult<Option<(TypeId, TypeId)>>
+where
+    Q: ExternalQueries,
+{
+    match *context.lookup_type(current) {
+        Type::Function(argument, result) => Ok(Some((argument, result))),
+        Type::Application(function_argument, result) => {
+            let function_argument = normalise::expand(state, context, function_argument)?;
+            let Type::Application(function, argument) = *context.lookup_type(function_argument)
+            else {
+                return Ok(None);
+            };
+            let function = normalise::expand(state, context, function)?;
+            Ok((function == context.prim.function).then_some((argument, result)))
         }
-
-        match *context.lookup_type(current) {
-            Type::Function(argument, result) => {
-                arguments.push(argument);
-                current = result;
-            }
-            Type::Application(function_argument, result) => {
-                let function_argument = normalise::expand(state, context, function_argument)?;
-
-                let Type::Application(function, argument) = *context.lookup_type(function_argument)
-                else {
-                    return Ok(InspectFunction { arguments, result: current });
-                };
-
-                let function = normalise::expand(state, context, function)?;
-                if function == context.prim.function {
-                    arguments.push(argument);
-                    current = result;
-                } else {
-                    return Ok(InspectFunction { arguments, result: current });
-                }
-            }
-            _ => return Ok(InspectFunction { arguments, result: current }),
-        }
+        _ => Ok(None),
     }
 }
 
@@ -478,19 +467,9 @@ where
 {
     let InspectQuantified { binders, quantified } = inspect_quantified(state, context, canonical)?;
 
-    let mut current = quantified;
     let mut constraints = Vec::new();
-
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-        match *context.lookup_type(current) {
-            Type::Constrained(constraint, constrained) => {
-                constraints.push(constraint);
-                current = constrained;
-            }
-            _ => break,
-        }
-    }
+    let current =
+        peel_constraints(state, context, quantified, |_, constraint| constraints.push(constraint))?;
 
     let Some(current) = constraint::canonical::canonicalise(state, context, current)? else {
         return Ok(None);
@@ -517,13 +496,8 @@ where
     Q: ExternalQueries,
 {
     let mut bindings = NameToType::default();
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-
-        let Type::Forall(binder_id, inner) = *context.lookup_type(id) else {
-            break;
-        };
-
+    id = normalise::expand(state, context, id)?;
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(id) {
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = if bindings.is_empty() {
             binder.kind
@@ -532,9 +506,10 @@ where
         };
         let binder_kind = normalise::normalise(state, context, binder_kind);
 
-        let replacement = state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
+        let replacement =
+            state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
         bindings.insert(binder.name, replacement);
-        id = inner;
+        id = normalise::expand(state, context, inner)?;
     }
 
     if bindings.is_empty() {
@@ -554,13 +529,8 @@ where
     Q: ExternalQueries,
 {
     let mut bindings = NameToType::default();
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-
-        let Type::Forall(binder_id, inner) = *context.lookup_type(id) else {
-            break;
-        };
-
+    id = normalise::expand(state, context, id)?;
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(id) {
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = if bindings.is_empty() {
             binder.kind
@@ -572,7 +542,7 @@ where
         let text = lookup_name(state, context, binder.name)?;
         let rigid = state.fresh_rigid_named(context.queries, binder_kind, text);
         bindings.insert(binder.name, rigid);
-        id = inner;
+        id = normalise::expand(state, context, inner)?;
     }
 
     if bindings.is_empty() {
@@ -582,66 +552,61 @@ where
     normalise::expand(state, context, id)
 }
 
-/// Peels constraint layers, pushing each as a wanted.
-pub fn collect_wanteds<Q>(
+fn peel_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
+    mut visit: impl FnMut(&mut CheckState, TypeId),
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Constrained(constraint, constrained) => {
-                state.push_wanted(constraint);
-                id = constrained;
-            }
-            _ => return Ok(id),
-        }
+    id = normalise::expand(state, context, id)?;
+    while let Type::Constrained(constraint, inner) = *context.lookup_type(id) {
+        visit(state, constraint);
+        id = normalise::expand(state, context, inner)?;
     }
+    Ok(id)
+}
+
+/// Peels constraint layers, pushing each as a wanted.
+pub fn collect_wanteds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    peel_constraints(state, context, id, |state, constraint| {
+        state.push_wanted(constraint);
+    })
 }
 
 /// Peels constraint layers, pushing each as a given.
 pub fn collect_givens<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Constrained(constraint, constrained) => {
-                state.push_given(constraint);
-                id = constrained;
-            }
-            _ => return Ok(id),
-        }
-    }
+    peel_constraints(state, context, id, |state, constraint| {
+        state.push_given(constraint);
+    })
 }
 
 /// Peels constraint layers without introducing givens or wanteds.
 pub fn without_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Constrained(_, constrained) => {
-                id = constrained;
-            }
-            _ => return Ok(id),
-        }
-    }
+    peel_constraints(state, context, id, |_, _| {})
 }
 
 pub fn contains_unification<Q>(
@@ -976,16 +941,11 @@ where
 
     let (_, arguments) = extract_all_applications(state, context, newtype_type)?;
 
-    let mut current = constructor_type;
+    let mut current = normalise::expand(state, context, constructor_type)?;
     let mut arguments = arguments.iter().copied();
     let mut rigids = Vec::new();
 
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-        let Type::Forall(binder_id, inner) = *context.lookup_type(current) else {
-            break;
-        };
-
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(current) {
         let binder = context.lookup_forall_binder(binder_id);
         let replacement = if let Some(argument) = arguments.next() {
             match argument {
@@ -1001,6 +961,7 @@ where
         };
 
         current = SubstituteName::one(state, context, binder.name, replacement, inner)?;
+        current = normalise::expand(state, context, current)?;
     }
 
     current = normalise::normalise(state, context, current);
