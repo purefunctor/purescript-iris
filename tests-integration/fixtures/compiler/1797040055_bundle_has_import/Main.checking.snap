@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+run ::
+  forall (r :: Prim.Row Prim.Type) a.
+    Iris.Effect.Has Main.Clock (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has (Main.Logger @Prim.Type a) (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has Main.Store (r :: Prim.Row Prim.Type) =>
+    {| (r :: Prim.Row Prim.Type) } -> a -> a
+
+Types
+Logger :: forall t0. t0 -> Prim.Type
+Clock :: Prim.Type
+Store :: Prim.Type
+
+Roles
+Logger = [Phantom]
+Clock = []
+Store = []

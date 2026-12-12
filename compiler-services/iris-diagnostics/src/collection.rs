@@ -164,6 +164,8 @@ where
     for error in &checked.errors {
         diagnostics.extend(error.to_diagnostics(&context)?);
     }
+    let bundles = crate::bundle_suggestions(queries, file_id, &content)?;
+    diagnostics.extend(bundles.into_iter().map(|suggestion| suggestion.diagnostic));
 
     let foreign_start = diagnostics.len();
     for error in foreign_validation.errors.iter() {

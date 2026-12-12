@@ -71,7 +71,7 @@ fn last_significant_range(node: &SyntaxNode) -> Option<TextRange> {
     significant
 }
 
-fn significant_ranges(node: &SyntaxNode) -> Option<TextRange> {
+pub(crate) fn significant_ranges(node: &SyntaxNode) -> Option<TextRange> {
     let start = first_significant_range(node)?;
     let end = last_significant_range(node)?;
     Some(start.cover(end))

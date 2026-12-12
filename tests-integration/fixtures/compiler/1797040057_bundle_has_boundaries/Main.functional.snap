@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export rows = \hasARDict%2 hasBSDict%3 -> \$record%0@(_) $record%1@(_) -> 0
+
+@export between = \hasARDict%5 otherADict%6 hasBRDict%7 -> \$record%4@(_) -> 0
+
+@export scoped = \hasARDict%10 hasBRDict%11 -> \$record%9@(_) x%8 -> x%8

@@ -1,4 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Warning! · [BundleHasConstraints] · Main.purs:15:28
+  •
+  │
+  • Combine these constraints as `Has (Logger & Clock) services`.
+  │
+  │   handle :: forall services. Has Logger services => Has Clock services => String -> Sync services Unit
+  │                              ╰────────────────────────────────────────
+  │
+  • Hint: Import `type (&)` from `Iris.Effect`.
+  •
 
+Warning! · [BundleHasConstraints] · Main.purs:23:6
+  •
+  │
+  • Combine these constraints as `Has ((Label value) & Logger) services`.
+  │
+  │     => Has (Label value) services
+  │        ╰─────────────────────────
+  │
+  • Hint: Import `type (&)` from `Iris.Effect`.
+  •

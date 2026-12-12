@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export local = \hasARDict%1 hasBRDict%2 -> \$record%0@(_) -> 1
+
+@export run = \hasARDict%4 hasBRDict%5 hasCRDict%6 -> \$record%3@(_) -> 1
+
+@export bundled = \hasARDict%8 hasBRDict%9 hasCRDict%10 -> \$record%7@(_) -> 1

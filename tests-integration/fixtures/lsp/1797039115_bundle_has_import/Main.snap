@@ -14,4 +14,6 @@ Bundle Has constraints [quickfix] 8:19..8:65 => "Has (Clock & (Logger a) & Store
 
 Diagnostics
 
-8:19..8:65 analyzer [BundleHasConstraints] Combine these constraints as `Has (Clock & (Logger a) & Store) r`.
+8:19..8:65 analyzer/diagnostics [BundleHasConstraints] Combine these constraints as `Has (Clock & (Logger a) & Store) r`.
+
+Hint: Import `type (&)` from `Iris.Effect`.

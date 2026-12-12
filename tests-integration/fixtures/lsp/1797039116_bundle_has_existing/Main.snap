@@ -13,4 +13,4 @@ Bundle Has constraints [quickfix] 8:17..8:41 => "Has ((A & B) & C) r"
 
 Diagnostics
 
-8:17..8:41 analyzer [BundleHasConstraints] Combine these constraints as `Has ((A & B) & C) r`.
+8:17..8:41 analyzer/diagnostics [BundleHasConstraints] Combine these constraints as `Has ((A & B) & C) r`.

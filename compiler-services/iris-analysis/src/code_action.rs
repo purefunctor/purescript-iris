@@ -1,4 +1,4 @@
-pub(crate) mod bundles;
+mod bundles;
 mod holes;
 
 use std::collections::HashMap;
@@ -33,20 +33,7 @@ pub fn implementation(
 
     let mut actions = Vec::new();
     holes::collect(&request, &mut actions)?;
-    if kinds.includes(&CodeActionKind::QuickFix) && language.is_editable(file) {
-        for suggestion in bundles::suggestions(language.queries(), file, &positions)? {
-            let target = suggestion.diagnostic.range;
-            if range.start <= target.end && target.start <= range.end {
-                actions.push(CodeActionResponse::CodeAction(CodeAction {
-                    title: "Bundle Has constraints".to_owned(),
-                    kind: Some(CodeActionKind::QuickFix),
-                    diagnostics: Some(vec![suggestion.diagnostic]),
-                    edit: Some(workspace_edit(&uri, suggestion.edits)),
-                    ..CodeAction::default()
-                }));
-            }
-        }
-    }
+    bundles::collect(&request, range, &mut actions)?;
 
     let has_actions = !actions.is_empty();
     Ok(has_actions.then_some(actions))

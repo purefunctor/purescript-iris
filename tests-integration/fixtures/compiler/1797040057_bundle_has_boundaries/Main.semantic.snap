@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data A :: Prim.Type
+data A
+
+data B :: Prim.Type
+data B
+
+interface Other :: forall k0. k0 -> Prim.Constraint
+interface Other a where
+
+rows :: forall r s. Iris.Effect.Has Main.A r => Iris.Effect.Has Main.B s => {| r } -> {| s } -> Prim.Int
+rows = \{hasDict} -> \{hasDict1} -> \_ -> \_ -> 0
+
+between :: forall r.
+  Iris.Effect.Has Main.A r =>
+  Main.Other @Prim.Type Main.A =>
+  Iris.Effect.Has Main.B r =>
+  {| r } -> Prim.Int
+between = \{hasDict} -> \{otherDict} -> \{hasDict1} -> \_ -> 0
+
+scoped :: forall r. Iris.Effect.Has Main.A r => (forall a. Iris.Effect.Has Main.B r => {| r } -> a -> a)
+scoped = \{hasDict} -> \{hasDict1} -> \_ -> \x -> x
