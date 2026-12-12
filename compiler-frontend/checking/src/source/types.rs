@@ -10,6 +10,7 @@ use lowering::GraphNode;
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::bundles;
 use crate::core::substitute::SubstituteName;
@@ -18,7 +19,6 @@ use crate::error::{ErrorCrumb, HoleErrorKind};
 use crate::holes::{HoleBinding, TypeHole};
 use crate::source::{operator, synonym};
 use crate::state::{CheckState, SourceTypeVariableKey};
-use crate::{ExternalQueries, safe_loop};
 
 const MISSING_NAME: SmolStr = SmolStr::new_static("<MissingName>");
 
@@ -466,13 +466,8 @@ where
         return Ok((t, k));
     }
 
-    safe_loop! {
-        k = normalise::expand(state, context, k)?;
-
-        let Type::Forall(binder_id, inner_kind) = *context.lookup_type(k) else {
-            break;
-        };
-
+    k = normalise::expand(state, context, k)?;
+    while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(k) {
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = normalise::expand(state, context, binder.kind)?;
 
@@ -480,6 +475,7 @@ where
             state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
         t = context.intern_kind_application(t, argument_type);
         k = SubstituteName::one(state, context, binder.name, argument_type, inner_kind)?;
+        k = normalise::expand(state, context, k)?;
     }
 
     Ok((t, k))
