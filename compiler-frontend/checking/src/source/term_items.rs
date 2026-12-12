@@ -558,8 +558,8 @@ where
     let arguments = instance
         .arguments
         .iter()
-        .map(|&argument| substitute_kind_or_type(state, context, &renaming, argument))
-        .collect::<QueryResult<Vec<_>>>()?;
+        .map(|argument| argument.try_map(|id| renaming.substitute(state, context, id)));
+    let arguments = arguments.collect::<QueryResult<Vec<_>>>()?;
 
     let renaming = Rc::new(renaming);
     Ok(FreshenedInstanceRigids { constraints, arguments, renaming, rigids })
@@ -648,25 +648,6 @@ where
     let field_type = SubstituteName::many(state, context, &bindings, member.field_type)?;
     let field_type = normalise::normalise(state, context, field_type);
     Ok(Some(field_type))
-}
-
-fn substitute_kind_or_type<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    renaming: &RigidRenaming,
-    argument: ApplicationArgument,
-) -> QueryResult<ApplicationArgument>
-where
-    Q: ExternalQueries,
-{
-    Ok(match argument {
-        ApplicationArgument::Kind(argument) => {
-            ApplicationArgument::Kind(renaming.substitute(state, context, argument)?)
-        }
-        ApplicationArgument::Type(argument) => {
-            ApplicationArgument::Type(renaming.substitute(state, context, argument)?)
-        }
-    })
 }
 
 fn prepare_binding_group<Q>(state: &mut CheckState, context: &CheckContext<Q>, items: &[TermItemId])

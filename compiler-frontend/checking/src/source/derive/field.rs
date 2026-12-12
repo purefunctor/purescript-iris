@@ -70,11 +70,7 @@ where
         let binder = context.lookup_forall_binder(binder_id);
         let replacement = arguments
             .next()
-            .map(|argument| match argument {
-                ApplicationArgument::Kind(argument) | ApplicationArgument::Type(argument) => {
-                    argument
-                }
-            })
+            .map(ApplicationArgument::type_id)
             .unwrap_or_else(|| state.fresh_rigid(context.queries, binder.kind));
         current = SubstituteName::one(state, context, binder.name, replacement, inner)?;
     }

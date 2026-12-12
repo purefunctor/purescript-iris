@@ -109,8 +109,7 @@ where
 {
     let mut arguments = Vec::new();
     application_head(state, context, applied_type, |argument| {
-        let (ApplicationArgument::Kind(id) | ApplicationArgument::Type(id)) = argument;
-        arguments.push(id);
+        arguments.push(argument.type_id());
     })?;
     arguments.reverse();
     Ok(arguments)
@@ -948,11 +947,7 @@ where
     while let Type::Forall(binder_id, inner) = *context.lookup_type(current) {
         let binder = context.lookup_forall_binder(binder_id);
         let replacement = if let Some(argument) = arguments.next() {
-            match argument {
-                ApplicationArgument::Kind(argument) | ApplicationArgument::Type(argument) => {
-                    argument
-                }
-            }
+            argument.type_id()
         } else {
             let text = lookup_name(state, context, binder.name)?;
             let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);

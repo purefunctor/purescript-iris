@@ -79,14 +79,7 @@ impl Canonicals {
         let mut constraint = context.queries.intern_type(Type::Constructor(*file_id, *type_id));
 
         for &argument in arguments.iter() {
-            constraint = match argument {
-                ApplicationArgument::Kind(argument) => {
-                    context.intern_kind_application(constraint, argument)
-                }
-                ApplicationArgument::Type(argument) => {
-                    context.intern_application(constraint, argument)
-                }
-            };
+            constraint = context.queries.intern_type(argument.apply_to(constraint));
         }
 
         constraint
@@ -135,8 +128,7 @@ where
 {
     let arguments = Rc::clone(&state.canonicals[id].arguments);
     for &argument in arguments.iter() {
-        let (ApplicationArgument::Kind(argument) | ApplicationArgument::Type(argument)) = argument;
-        if toolkit::contains_unknown(state, context, argument)? {
+        if toolkit::contains_unknown(state, context, argument.type_id())? {
             return Ok(true);
         }
     }
@@ -152,14 +144,10 @@ where
     Q: ExternalQueries,
 {
     let canonical = state.canonicals[id].clone();
-    let arguments = canonical.arguments.iter().map(|&argument| match argument {
-        ApplicationArgument::Kind(argument) => {
-            zonk::zonk(state, context, argument).map(ApplicationArgument::Kind)
-        }
-        ApplicationArgument::Type(argument) => {
-            zonk::zonk(state, context, argument).map(ApplicationArgument::Type)
-        }
-    });
+    let arguments = canonical
+        .arguments
+        .iter()
+        .map(|argument| argument.try_map(|id| zonk::zonk(state, context, id)));
 
     let arguments = arguments.collect::<QueryResult<Rc<[_]>>>()?;
     Ok(state.canonicals.intern(CanonicalConstraint { arguments, ..canonical }))
@@ -179,15 +167,8 @@ where
     }
 
     let canonical = state.canonicals[id].clone();
-    let arguments = canonical.arguments.iter().copied().map(|argument| match argument {
-        ApplicationArgument::Kind(argument) => {
-            SubstituteName::transitive(state, context, substitution, argument)
-                .map(ApplicationArgument::Kind)
-        }
-        ApplicationArgument::Type(argument) => {
-            SubstituteName::transitive(state, context, substitution, argument)
-                .map(ApplicationArgument::Type)
-        }
+    let arguments = canonical.arguments.iter().map(|argument| {
+        argument.try_map(|id| SubstituteName::transitive(state, context, substitution, id))
     });
 
     let arguments = arguments.collect::<QueryResult<Rc<[_]>>>()?;

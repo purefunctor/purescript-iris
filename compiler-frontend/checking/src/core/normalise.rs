@@ -358,14 +358,7 @@ where
 
     // Reconstruct applications from remaining oversaturated arguments.
     for argument in arguments {
-        substituted = match argument {
-            ApplicationArgument::Type(argument) => {
-                context.intern_application(substituted, argument)
-            }
-            ApplicationArgument::Kind(argument) => {
-                context.intern_kind_application(substituted, argument)
-            }
-        };
+        substituted = context.queries.intern_type(argument.apply_to(substituted));
     }
 
     Ok(substituted)
