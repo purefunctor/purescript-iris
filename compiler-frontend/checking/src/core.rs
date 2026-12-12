@@ -110,6 +110,20 @@ pub enum ApplicationArgument {
     Type(TypeId),
 }
 
+impl Type {
+    fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
+        match *self {
+            Type::Application(function, argument) => {
+                Some((function, ApplicationArgument::Type(argument)))
+            }
+            Type::KindApplication(function, argument) => {
+                Some((function, ApplicationArgument::Kind(argument)))
+            }
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedDataDeclaration {
     pub type_parameters: Arc<[ForallBinderId]>,

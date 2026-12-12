@@ -4,12 +4,11 @@ use indexing::TermItemId;
 use lowering::StringKind;
 use smol_str::SmolStr;
 
+use crate::ExternalQueries;
 use crate::context::{CheckContext, KnownGeneric};
-use crate::core::substitute::SubstituteName;
-use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::core::{Type, TypeId, toolkit, unification};
 use crate::error::DeriveErrorKind;
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 use super::{DeriveStrategy, DerivedData, tools};
 
@@ -56,7 +55,7 @@ where
         return Ok(known_generic.no_constructors);
     };
 
-    let arguments = extract_all_applications(state, context, derived_type)?;
+    let arguments = toolkit::constructor_arguments(state, context, derived_type)?;
     let mut rep =
         build_generic_constructor(state, context, known_generic, data_file, &arguments, *last)?;
 
@@ -100,7 +99,8 @@ where
     };
 
     let constructor_type = toolkit::lookup_file_term(state, context, data_file, constructor_id)?;
-    let field_types = instantiate_constructor_fields(state, context, constructor_type, arguments)?;
+    let field_types =
+        toolkit::instantiate_constructor_fields(state, context, constructor_type, arguments)?;
     let fields_rep = build_fields_rep(context, known_generic, &field_types);
 
     let name = context.queries.intern_string_literal(constructor_name.into());
@@ -125,56 +125,4 @@ fn build_fields_rep(
         rep = context.intern_application(product, rep);
     }
     rep
-}
-
-fn extract_all_applications<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    mut applied_type: TypeId,
-) -> QueryResult<Vec<TypeId>>
-where
-    Q: ExternalQueries,
-{
-    let mut arguments = Vec::new();
-    safe_loop! {
-        applied_type = normalise::expand(state, context, applied_type)?;
-        match *context.lookup_type(applied_type) {
-            Type::Application(function, argument) | Type::KindApplication(function, argument) => {
-                arguments.push(argument);
-                applied_type = function;
-            }
-            _ => break,
-        }
-    }
-    arguments.reverse();
-    Ok(arguments)
-}
-
-fn instantiate_constructor_fields<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    constructor_type: TypeId,
-    arguments: &[TypeId],
-) -> QueryResult<Vec<TypeId>>
-where
-    Q: ExternalQueries,
-{
-    let mut current = constructor_type;
-    let mut arguments = arguments.iter().copied();
-
-    safe_loop! {
-        current = normalise::expand(state, context, current)?;
-        let Type::Forall(binder_id, inner) = *context.lookup_type(current) else {
-            break;
-        };
-
-        let binder = context.lookup_forall_binder(binder_id);
-        let argument_type =
-            arguments.next().unwrap_or_else(|| context.intern_rigid(binder.name, state.depth, binder.kind));
-        current = SubstituteName::one(state, context, binder.name, argument_type, inner)?;
-    }
-
-    let toolkit::InspectFunction { arguments, .. } =
-        toolkit::inspect_function(state, context, current)?;
-    Ok(arguments)
 }

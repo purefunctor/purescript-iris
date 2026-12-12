@@ -13,7 +13,7 @@ use crate::context::CheckContext;
 use crate::core::exhaustive::{PatternConstructor, PatternId};
 use crate::core::{RowField, Type, TypeId, normalise};
 use crate::state::CheckState;
-use crate::{ExternalQueries, OperatorBranchTypes, safe_loop};
+use crate::{ExternalQueries, OperatorBranchTypes};
 
 pub fn convert_binder<Q>(
     state: &mut CheckState,
@@ -343,7 +343,8 @@ where
 {
     let expanded_t = normalise_expand_type(state, context, t)?;
 
-    let (constructor, arguments) = extract_type_application(state, context, expanded_t)?;
+    let (constructor, arguments) =
+        crate::core::toolkit::extract_type_application(state, context, expanded_t)?;
 
     if constructor != context.prim.record {
         return Ok(None);
@@ -489,34 +490,6 @@ where
         let lowered = context.queries.lowered(file_id)?;
         Ok(on_lowered(&lowered))
     }
-}
-
-fn extract_type_application<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    mut type_id: TypeId,
-) -> QueryResult<(TypeId, Vec<TypeId>)>
-where
-    Q: ExternalQueries,
-{
-    let mut arguments = Vec::new();
-
-    safe_loop! {
-        type_id = normalise::expand(state, context, type_id)?;
-        match *context.lookup_type(type_id) {
-            Type::Application(function, argument) => {
-                arguments.push(argument);
-                type_id = function;
-            }
-            Type::KindApplication(function, _) => {
-                type_id = function;
-            }
-            _ => break,
-        }
-    }
-
-    arguments.reverse();
-    Ok((type_id, arguments))
 }
 
 fn normalise_expand_type<Q>(

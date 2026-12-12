@@ -11,11 +11,10 @@ use itertools::Itertools;
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::substitute::SubstituteName;
-use crate::core::{Type, TypeId, normalise, toolkit};
+use crate::core::{TypeId, toolkit};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Pattern {
@@ -1033,7 +1032,7 @@ where
                 return Ok(None);
             };
 
-            let arguments = extract_all_applications(state, context, scrutinee_type)?;
+            let arguments = toolkit::constructor_arguments(state, context, scrutinee_type)?;
             let fields =
                 constructor_field_types(state, context, *file_id, missing_item_id, &arguments)?;
 
@@ -1083,83 +1082,12 @@ where
     };
 
     if let Some(constructor_type) = constructor_type {
-        let constructor = instantiate_with_arguments(state, context, constructor_type, arguments)?;
-        let toolkit::InspectFunction { arguments: fields, .. } =
-            toolkit::inspect_function(state, context, constructor)?;
-        Ok(fields)
+        toolkit::instantiate_constructor_fields(state, context, constructor_type, arguments)
     } else {
         let arity = get_constructor_arity(context, file_id, term_id)?;
         let unknown = context.unknown("missing constructor field");
         Ok(iter::repeat_n(unknown, arity).collect())
     }
-}
-
-/// Extracts type and kind arguments from a type application.
-///
-/// Peels off [`Type::Application`] and [`Type::KindApplication`] layers,
-/// collecting both type and kind application arguments.
-fn extract_all_applications<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    applied_type: TypeId,
-) -> QueryResult<Vec<TypeId>>
-where
-    Q: ExternalQueries,
-{
-    let mut arguments = Vec::new();
-    let mut current_id = applied_type;
-
-    safe_loop! {
-        current_id = normalise::expand(state, context, current_id)?;
-        match *context.lookup_type(current_id) {
-            Type::Application(function, argument) => {
-                arguments.push(argument);
-                current_id = function;
-            }
-            Type::KindApplication(function, argument) => {
-                arguments.push(argument);
-                current_id = function;
-            }
-            _ => break,
-        }
-    }
-
-    arguments.reverse();
-    Ok(arguments)
-}
-
-/// Instantiates [`Type::Forall`] with the provided arguments.
-///
-/// This function falls back to constructing rigid variables if there's
-/// not enough arguments provided.
-fn instantiate_with_arguments<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    mut type_id: TypeId,
-    arguments: impl AsRef<[TypeId]>,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let mut arguments_iter = arguments.as_ref().iter().copied();
-
-    safe_loop! {
-        type_id = normalise::expand(state, context, type_id)?;
-        match *context.lookup_type(type_id) {
-            Type::Forall(binder_id, inner) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                let argument_type = if let Some(argument) = arguments_iter.next() {
-                    argument
-                } else {
-                    context.intern_rigid(binder.name, state.depth, binder.kind)
-                };
-                type_id = SubstituteName::one(state, context, binder.name, argument_type, inner)?;
-            }
-            _ => break,
-        }
-    }
-
-    Ok(type_id)
 }
 
 /// Gets the arity (number of fields) of a constructor.

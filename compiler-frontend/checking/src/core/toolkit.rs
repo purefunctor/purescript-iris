@@ -46,29 +46,38 @@ pub struct NewtypeInner {
     pub rigids: Vec<TypeId>,
 }
 
-pub fn extract_type_application<Q>(
+pub(crate) fn application_head<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
+    mut visit: impl FnMut(ApplicationArgument),
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    id = normalise::expand(state, context, id)?;
+    while let Some((function, argument)) = context.lookup_type(id).application() {
+        visit(argument);
+        id = normalise::expand(state, context, function)?;
+    }
+    Ok(id)
+}
+
+pub fn extract_type_application<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
 ) -> QueryResult<(TypeId, Vec<TypeId>)>
 where
     Q: ExternalQueries,
 {
     let mut arguments = Vec::new();
 
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Application(function, argument) => {
-                arguments.push(argument);
-                id = function;
-            }
-            Type::KindApplication(function, _) => {
-                id = function;
-            }
-            _ => break,
+    let id = application_head(state, context, id, |argument| {
+        if let ApplicationArgument::Type(argument) = argument {
+            arguments.push(argument);
         }
-    }
+    })?;
 
     arguments.reverse();
     Ok((id, arguments))
@@ -77,30 +86,57 @@ where
 pub fn extract_all_applications<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<(TypeId, Vec<ApplicationArgument>)>
 where
     Q: ExternalQueries,
 {
     let mut arguments = Vec::new();
 
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Application(function, argument) => {
-                arguments.push(crate::core::ApplicationArgument::Type(argument));
-                id = function;
-            }
-            Type::KindApplication(function, argument) => {
-                arguments.push(crate::core::ApplicationArgument::Kind(argument));
-                id = function;
-            }
-            _ => break,
-        }
-    }
+    let id = application_head(state, context, id, |argument| arguments.push(argument))?;
 
     arguments.reverse();
     Ok((id, arguments))
+}
+
+pub(crate) fn constructor_arguments<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    applied_type: TypeId,
+) -> QueryResult<Vec<TypeId>>
+where
+    Q: ExternalQueries,
+{
+    let mut arguments = Vec::new();
+    application_head(state, context, applied_type, |argument| {
+        let (ApplicationArgument::Kind(id) | ApplicationArgument::Type(id)) = argument;
+        arguments.push(id);
+    })?;
+    arguments.reverse();
+    Ok(arguments)
+}
+
+pub(crate) fn instantiate_constructor_fields<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constructor_type: TypeId,
+    arguments: &[TypeId],
+) -> QueryResult<Vec<TypeId>>
+where
+    Q: ExternalQueries,
+{
+    let mut current = normalise::expand(state, context, constructor_type)?;
+    let mut arguments = arguments.iter().copied();
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(current) {
+        let binder = context.lookup_forall_binder(binder_id);
+        let argument_type = arguments
+            .next()
+            .unwrap_or_else(|| context.intern_rigid(binder.name, state.depth, binder.kind));
+        current = SubstituteName::one(state, context, binder.name, argument_type, inner)?;
+        current = normalise::expand(state, context, current)?;
+    }
+    let InspectFunction { arguments, .. } = inspect_function(state, context, current)?;
+    Ok(arguments)
 }
 
 pub fn lookup_file_type<Q>(
@@ -875,22 +911,17 @@ where
 pub fn extract_type_constructor<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    mut id: TypeId,
+    id: TypeId,
 ) -> QueryResult<Option<(FileId, TypeItemId)>>
 where
     Q: ExternalQueries,
 {
-    safe_loop! {
-        id = normalise::expand(state, context, id)?;
-        match *context.lookup_type(id) {
-            Type::Constructor(file_id, item_id) | Type::Synonym(file_id, item_id) => {
-                return Ok(Some((file_id, item_id)));
-            }
-            Type::Application(function, _) | Type::KindApplication(function, _) => {
-                id = function;
-            }
-            _ => return Ok(None),
+    let head = application_head(state, context, id, |_| {})?;
+    match *context.lookup_type(head) {
+        Type::Constructor(file_id, item_id) | Type::Synonym(file_id, item_id) => {
+            Ok(Some((file_id, item_id)))
         }
+        _ => Ok(None),
     }
 }
 
