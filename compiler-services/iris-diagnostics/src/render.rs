@@ -94,7 +94,8 @@ pub fn format_rich_with_path(
             );
         }
 
-        for section in &diagnostic.sections {
+        let mut ends_with_single_line_hint = false;
+        for (section_index, section) in diagnostic.sections.iter().enumerate() {
             output.push_str(&format!("{stem}\n"));
             match section {
                 DiagnosticSection::Context(text) => {
@@ -113,6 +114,8 @@ pub fn format_rich_with_path(
                 DiagnosticSection::Hint(text) => {
                     let full = format!("Hint: {text}");
                     let wrapped = textwrap::wrap(&full, message_width);
+                    ends_with_single_line_hint =
+                        section_index + 1 == diagnostic.sections.len() && wrapped.len() == 1;
                     for (index, line) in wrapped.iter().enumerate() {
                         let gutter = if index == 0 { &branch } else { &stem };
                         if line.is_empty() {
@@ -131,7 +134,10 @@ pub fn format_rich_with_path(
                 }
             }
         }
-        output.push_str(&format!("{branch}\n\n"));
+        if !ends_with_single_line_hint {
+            output.push_str(&format!("{branch}\n"));
+        }
+        output.push('\n');
     }
 
     output
@@ -440,7 +446,6 @@ Error! · [SampleCode] · Main.purs:2:1
   │   Eq a
   │
   • Hint: Add an explicit type signature.
-  •
 
 "
         );

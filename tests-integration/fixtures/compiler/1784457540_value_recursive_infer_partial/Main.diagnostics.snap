@@ -12,4 +12,3 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:6:1
   • Inferred type: 'Partial => Int'
   │
   • Hint: Add an explicit type signature.
-  •

@@ -15,7 +15,6 @@ Error! · [UnresolvedCapability] · Main.purs:7:39
   │                ╰─────────
   │
   • Hint: Close the capability set or add a 'Has' constraint for 'Console'.
-  •
 
 Error! · [UnresolvedCapability] · Main.purs:10:29
   •
@@ -32,4 +31,3 @@ Error! · [UnresolvedCapability] · Main.purs:10:29
   │          ╰─────────
   │
   • Hint: Close the capability set or add a 'Has' constraint for 'Console'.
-  •

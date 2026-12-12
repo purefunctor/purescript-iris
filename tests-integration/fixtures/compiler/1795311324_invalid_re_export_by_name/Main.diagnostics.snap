@@ -15,7 +15,6 @@ Error! · [InvalidExportItem] · Files.purs:1:15
   │                ╰────────────
   │
   • Hint: Re-export 'module Size' instead.
-  •
 
 Error! · [NotInScope] · Main.purs:7:3
   •

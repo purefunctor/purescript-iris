@@ -14,4 +14,3 @@ Warning! · [UnparseableFFIModule] · Main.purs:3:1
   • Iris treated the module as opaque and skipped export validation
   │
   • Hint: Fix the JavaScript syntax error so exports can be checked.
-  •

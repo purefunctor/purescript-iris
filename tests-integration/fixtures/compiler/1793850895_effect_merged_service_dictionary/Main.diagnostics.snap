@@ -10,7 +10,6 @@ Warning! · [BundleHasConstraints] · Main.purs:15:28
   │                              ╰────────────────────────────────────────
   │
   • Hint: Import `type (&)` from `Iris.Effect`.
-  •
 
 Warning! · [BundleHasConstraints] · Main.purs:23:6
   •
@@ -21,4 +20,3 @@ Warning! · [BundleHasConstraints] · Main.purs:23:6
   │        ╰─────────────────────────
   │
   • Hint: Import `type (&)` from `Iris.Effect`.
-  •

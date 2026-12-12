@@ -48,7 +48,6 @@ Error! · [InvalidExportItem] · ImportedByName.purs:1:24
   │                   ╰────────────
   │
   • Hint: Re-export 'module Library' instead.
-  •
 
 Error! · [InvalidExportItem] · ImportedByName.purs:1:39
   •
@@ -64,7 +63,6 @@ Error! · [InvalidExportItem] · ImportedByName.purs:1:39
   │                                  ╰─────
   │
   • Hint: Re-export 'module Library' instead.
-  •
 
 Error! · [InvalidExportItem] · ImportedByName.purs:1:47
   •
@@ -80,7 +78,6 @@ Error! · [InvalidExportItem] · ImportedByName.purs:1:47
   │                                          ╰───────────
   │
   • Hint: Re-export 'module Library' instead.
-  •
 
 Error! · [InvalidExportItem] · ImportedByName.purs:1:61
   •
@@ -96,7 +93,6 @@ Error! · [InvalidExportItem] · ImportedByName.purs:1:61
   │                                                        ╰──
   │
   • Hint: Re-export 'module Library' instead.
-  •
 
 Error! · [InvalidExportItem] · ImportedByName.purs:1:66
   •
@@ -112,4 +108,3 @@ Error! · [InvalidExportItem] · ImportedByName.purs:1:66
   │                                                             ╰────────
   │
   • Hint: Re-export 'module Library' instead.
-  •

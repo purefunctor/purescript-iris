@@ -10,4 +10,3 @@ Error! · [FunctionalCodegen] · Main.purs:5:1
   │   ╰────────────────────────────────────────────────────────────
   │
   • Hint: Write a namespace that does not need a parameter as a plain record instead.
-  •

@@ -15,7 +15,6 @@ Error! · [NonAssociative] · Main.purs:11:35
   │                               ╰──
   │
   • Hint: Add parentheses to clarify the grouping.
-  •
 
 Error! · [MixedAssociativity] · Main.purs:31:39
   •
@@ -31,4 +30,3 @@ Error! · [MixedAssociativity] · Main.purs:31:39
   │                                   ╰──
   │
   • Hint: Add parentheses to clarify the grouping.
-  •
