@@ -11,11 +11,11 @@ use interner::{Id, Interner};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{ApplicationArgument, Type, TypeId, normalise, toolkit, zonk};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 /// The canonical structure of a constraint.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -181,10 +181,12 @@ where
     let canonical = state.canonicals[id].clone();
     let arguments = canonical.arguments.iter().copied().map(|argument| match argument {
         ApplicationArgument::Kind(argument) => {
-            substitute_type(state, context, substitution, argument).map(ApplicationArgument::Kind)
+            SubstituteName::transitive(state, context, substitution, argument)
+                .map(ApplicationArgument::Kind)
         }
         ApplicationArgument::Type(argument) => {
-            substitute_type(state, context, substitution, argument).map(ApplicationArgument::Type)
+            SubstituteName::transitive(state, context, substitution, argument)
+                .map(ApplicationArgument::Type)
         }
     });
 
@@ -202,22 +204,4 @@ where
     Q: ExternalQueries,
 {
     ids.iter().copied().map(|id| substitute_canonical(state, context, substitution, id)).collect()
-}
-
-fn substitute_type<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    substitution: &NameToType,
-    mut id: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    safe_loop! {
-        let substituted = SubstituteName::many(state, context, substitution, id)?;
-        if substituted == id {
-            return Ok(id);
-        }
-        id = substituted;
-    }
 }

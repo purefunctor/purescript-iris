@@ -8,6 +8,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::CanonicalConstraint;
 use crate::core::constraint::{CanonicalConstraintId, canonical, compiler};
@@ -17,7 +18,6 @@ use crate::core::{
 };
 use crate::evidence::{Evidence, EvidenceId, Evidences, SuperclassId};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 pub struct ElaboratedGiven {
     pub given: Vec<(CanonicalConstraintId, EvidenceId)>,
@@ -357,8 +357,8 @@ fn extract_improvements<Q>(
 where
     Q: ExternalQueries,
 {
-    let left = substitute_type(state, context, substitution, left)?;
-    let right = substitute_type(state, context, substitution, right)?;
+    let left = SubstituteName::transitive(state, context, substitution, left)?;
+    let right = SubstituteName::transitive(state, context, substitution, right)?;
 
     let mut improvements = Vec::new();
     let mut seen = FxHashSet::default();
@@ -389,7 +389,7 @@ where
         return Ok(false);
     }
 
-    let replacement = substitute_type(state, context, substitution, replacement)?;
+    let replacement = SubstituteName::transitive(state, context, substitution, replacement)?;
     let replacement = normalise::expand(state, context, replacement)?;
 
     match *context.lookup_type(replacement) {
@@ -403,7 +403,7 @@ where
     }
 
     if let Some(current) = substitution.get(&name).copied() {
-        let current = substitute_type(state, context, substitution, current)?;
+        let current = SubstituteName::transitive(state, context, substitution, current)?;
         let current = normalise::expand(state, context, current)?;
         if current == replacement {
             return Ok(false);
@@ -416,28 +416,6 @@ where
 
     substitution.insert(name, replacement);
     Ok(true)
-}
-
-fn substitute_type<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    substitution: &NameToType,
-    mut type_id: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    if substitution.is_empty() {
-        return Ok(type_id);
-    }
-
-    safe_loop! {
-        let substituted = SubstituteName::many(state, context, substitution, type_id)?;
-        if substituted == type_id {
-            return Ok(type_id);
-        }
-        type_id = substituted;
-    }
 }
 
 #[cfg(test)]
