@@ -57,9 +57,14 @@ pub fn implementation(
     let node = parsed.syntax_node();
     let token = node.token_at_offset(offset);
 
+    let is_term_hole = |token: &syntax::SyntaxToken| {
+        token.kind() == SyntaxKind::HOLE
+            && token.parent_ancestors().any(|node| node.kind() == SyntaxKind::ExpressionHole)
+    };
     let token = match token {
         TokenAtOffset::None => return Ok(None),
         TokenAtOffset::Single(token) => token,
+        TokenAtOffset::Between(_, right) if is_term_hole(&right) => right,
         TokenAtOffset::Between(left, right) => {
             let left_annotation = left.parent_ancestors().any(|node| {
                 let kind = node.kind();
@@ -76,7 +81,7 @@ pub fn implementation(
     let resolved = engine.resolved(current_file)?;
     let prim_resolved = engine.resolved(prim_id)?;
 
-    let context = CompletionContext {
+    let mut context = CompletionContext {
         language,
         current_file,
         positions: &positions,
@@ -91,7 +96,12 @@ pub fn implementation(
         offset,
     };
 
-    let items = collect(&context, cache)?;
+    let items = if is_term_hole(&token) {
+        context.range = positions.text_range_to_protocol(token.text_range());
+        sources::term_hole(&context, &token)?
+    } else {
+        collect(&context, cache)?
+    };
     let is_incomplete = items.len() > 5;
 
     Ok(Some(CompletionResponse::CompletionList(CompletionList {

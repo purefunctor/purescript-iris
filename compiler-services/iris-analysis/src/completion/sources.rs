@@ -1,19 +1,20 @@
 use building_types::QueryProxy;
 use files::FileId;
-use indexing::{ImportKind, TermItemId, TypeItemId};
+use indexing::{ImportKind, IndexedTermItemKind, TermItemId, TypeItemId};
 use itertools::Itertools;
 use lowering::GraphNode;
 use lsp_types::*;
 use resolving::ResolvedModule;
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
-use syntax::ast::AstNode;
-use syntax::{TokenAtOffset, cst};
+use syntax::ast::{AstNode, AstPtr};
+use syntax::{SyntaxToken, TokenAtOffset, cst};
 
-use crate::AnalyzerError;
+use crate::nominal::NamedItem;
+use crate::{AnalyzerError, type_search};
 
 use super::edit;
-use super::filter::PerfectSegmentFuzzy;
+use super::filter::{NoFilter, PerfectSegmentFuzzy};
 use super::item::CompletionItemSpec;
 use super::prelude::{CompletionContext, CompletionSource, Filter};
 use super::resolve::CompletionResolveData;
@@ -135,6 +136,17 @@ impl CompletionSource for ScopeTerms {
     ) -> Result<Self::T, AnalyzerError> {
         let Some(scope_node) = context.scope_node()? else { return Ok(()) };
 
+        ScopeTerms::collect_in_scope(context, scope_node, filter, items)
+    }
+}
+
+impl ScopeTerms {
+    fn collect_in_scope(
+        context: &CompletionContext<impl crate::AnalyzerHost>,
+        scope_node: lowering::GraphNodeId,
+        filter: impl Filter,
+        items: &mut Vec<CompletionItem>,
+    ) -> Result<(), AnalyzerError> {
         let lowered = context.language.queries().lowered(context.current_file)?;
         let mut seen = FxHashSet::default();
 
@@ -208,6 +220,126 @@ impl CompletionSource for ScopeTerms {
 
         Ok(())
     }
+}
+
+pub(super) fn term_hole(
+    context: &CompletionContext<impl crate::AnalyzerHost>,
+    token: &SyntaxToken,
+) -> Result<Vec<CompletionItem>, AnalyzerError> {
+    let engine = context.language.queries();
+    let current_file = context.current_file;
+    let mut items = Vec::new();
+    let Some(expression) = token.parent_ancestors().find_map(cst::Expression::cast) else {
+        return Ok(items);
+    };
+    let Some(id) = context.stabilized.lookup_ptr(&AstPtr::new(&expression)) else {
+        return Ok(items);
+    };
+    let checked = engine.checked(current_file)?;
+    let Some(hole) = checked.lookup_term_hole(id) else { return Ok(items) };
+    let content = context.positions.content();
+    let enclosing = token.parent_ancestors().find_map(cst::ValueEquation::cast);
+    let enclosing = enclosing.and_then(|equation| equation.name_token());
+    let enclosing = enclosing.map(|name| name.text(content));
+    let lets = token.parent_ancestors().filter_map(cst::LetBindingEquation::cast);
+    let lets = lets.filter_map(|equation| equation.name_token()).map(|name| name.text(content));
+    let enclosing_lets = lets.collect_vec();
+
+    let mut lexical = Vec::new();
+    let lowered = engine.lowered(current_file)?;
+    if let Some(scope) = lowered.nodes.expression_node(id) {
+        ScopeTerms::collect_in_scope(context, scope, NoFilter, &mut lexical)?;
+    }
+    let search = type_search::hole_search(engine)?;
+    let mut shadowed = FxHashSet::default();
+    for item in lexical {
+        shadowed.insert(item.label.clone());
+        if item.kind == Some(CompletionItemKind::Value)
+            && enclosing_lets.contains(&item.label.as_str())
+        {
+            continue;
+        }
+        let Some(binding) =
+            hole.bindings.iter().find(|binding| binding.name == item.label.as_str())
+        else {
+            continue;
+        };
+        if search.rank(hole.type_id, binding.type_id, false)?.is_some() {
+            items.push(item);
+        }
+    }
+
+    let files = context.language.source_files();
+    for found in type_search::collect(engine, files, &search, hole.type_id, Some(current_file))? {
+        let NamedItem::Term(file_id, term_id) = found.item else { continue };
+        let indexed = engine.indexed(file_id)?;
+        let term = &indexed.items[term_id];
+        let Some(name) = &term.name else { continue };
+        if shadowed.contains(name.as_str())
+            || (file_id == current_file && enclosing == Some(name.as_str()))
+        {
+            continue;
+        }
+        let operator = matches!(term.kind, IndexedTermItemKind::Operator { .. });
+        if let Some(item) = hole_candidate(context, name, file_id, term_id, operator)? {
+            items.push(item);
+        }
+    }
+
+    for (index, item) in items.iter_mut().enumerate() {
+        item.sort_text = Some(format!("{index:08}"));
+        item.filter_text = Some(token.text(content).to_string());
+    }
+    Ok(items)
+}
+
+fn hole_candidate(
+    context: &CompletionContext<impl crate::AnalyzerHost>,
+    name: &SmolStr,
+    file_id: FileId,
+    term_id: TermItemId,
+    operator: bool,
+) -> Result<Option<CompletionItem>, AnalyzerError> {
+    let target = (file_id, term_id);
+    let lookup = |prefix| context.resolved.lookup_term(context.prim_resolved, prefix, name);
+    let visible = lookup(None);
+    let prefix = match visible {
+        Some(other) if other != target => return Ok(None),
+        Some(_) => None,
+        None => {
+            let aliases = context.resolved.qualified.keys().map(SmolStr::as_str);
+            aliases.filter(|alias| lookup(Some(alias)) == Some(target)).min()
+        }
+    };
+    let mut item = if prefix.is_none() && visible.is_none() {
+        let item = SuggestedTerms.candidate(context, name, file_id, file_id, term_id)?;
+        let Some(item) = item.filter(|item| item.additional_text_edits.is_some()) else {
+            return Ok(None);
+        };
+        item
+    } else {
+        let mut item = CompletionItemSpec::new(
+            name.to_string(),
+            context.range,
+            CompletionItemKind::Value,
+            CompletionResolveData::TermItem(file_id, term_id),
+        );
+        if file_id == context.current_file {
+            item.label_description("Local".to_string());
+        } else if let Some(module) = module_name(context, file_id)? {
+            item.label_description(module);
+        }
+        item.build()
+    };
+    if let Some(CompletionItemTextEdit::TextEdit(edit)) = &mut item.text_edit {
+        if operator {
+            edit.new_text = format!("({name})");
+        }
+        if let Some(alias) = prefix {
+            edit.new_text = format!("{alias}.{}", edit.new_text);
+        }
+    }
+    Ok(Some(item))
 }
 
 /// Yields type variables visible from the current lexical scope.
