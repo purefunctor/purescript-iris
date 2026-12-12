@@ -48,8 +48,8 @@ where
     pub(crate) instance_positions: FxHashMap<InstanceCandidateOrigin, usize>,
     pub(crate) dependency_instance_candidates:
         RefCell<FxHashMap<(FileId, FileId, TypeItemId), Vec<InstanceCandidate>>>,
-    checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
-    checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
+    pub(crate) checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
+    pub(crate) checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
 }
 
 impl<'q, Q> Deref for CheckContext<'q, Q>

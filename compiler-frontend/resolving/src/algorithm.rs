@@ -25,14 +25,16 @@ pub(super) struct State {
     pub(super) errors: Vec<ResolvingError>,
 }
 
-pub(super) fn resolve_module(queries: &impl ExternalQueries, file: FileId) -> QueryResult<State> {
-    let indexed = queries.indexed(file)?;
-
+pub(super) fn resolve_module(
+    queries: &impl ExternalQueries,
+    file: FileId,
+    indexed: &IndexedModule,
+) -> QueryResult<State> {
     let mut state = State::default();
-    validate_module_name(queries, &mut state, &indexed);
-    validate_instance_names(&mut state, &indexed);
-    resolve_imports(queries, &mut state, &indexed)?;
-    resolve_exports(&mut state, &indexed, file);
+    validate_module_name(queries, &mut state, indexed);
+    validate_instance_names(&mut state, indexed);
+    resolve_imports(queries, &mut state, indexed)?;
+    resolve_exports(&mut state, indexed, file);
 
     Ok(state)
 }

@@ -561,8 +561,17 @@ impl ResolvedImport {
 }
 
 pub fn resolve_module(queries: &impl ExternalQueries, file: FileId) -> QueryResult<ResolvedModule> {
+    let indexed = queries.indexed(file)?;
+    resolve_indexed(queries, file, &indexed)
+}
+
+pub fn resolve_indexed(
+    queries: &impl ExternalQueries,
+    file: FileId,
+    indexed: &IndexedModule,
+) -> QueryResult<ResolvedModule> {
     let algorithm::State { unqualified, qualified, exports, locals, class, errors } =
-        algorithm::resolve_module(queries, file)?;
+        algorithm::resolve_module(queries, file, indexed)?;
     let exports = Arc::new(exports);
     Ok(ResolvedModule { unqualified, qualified, exports, locals, class, errors })
 }

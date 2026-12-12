@@ -21,6 +21,7 @@ use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstrai
 use crate::{CheckedModule, ExternalQueries, tree};
 
 /// Manages [`Name`] values for [`CheckState`].
+#[derive(Clone)]
 pub struct Names {
     unique: u32,
     file: FileId,
