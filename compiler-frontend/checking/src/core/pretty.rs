@@ -17,7 +17,7 @@ use crate::core::{
     ForallBinder, ForallBinderId, IntegerId, Name, RowField, RowType, RowTypeId, SmolStrId,
     StringLiteralId, Type, TypeId,
 };
-use crate::{CheckedCore, CheckedModule, safe_loop};
+use crate::{CheckedCore, CheckedModule};
 
 pub(crate) type Doc<'a> = DocBuilder<'a, Arena<'a>, ()>;
 
@@ -112,9 +112,9 @@ impl PrettyNames {
     }
 
     fn allocate_generated_display_name(&mut self, base: SmolStr) -> SmolStr {
-        let mut suffix = self.next_generated_suffix.get(&base).copied().unwrap_or(0);
+        let first = self.next_generated_suffix.get(&base).copied().unwrap_or(0);
 
-        safe_loop! {
+        for suffix in first..=u32::MAX {
             let display = format_smolstr!("{base}{suffix}");
 
             if !self.next_suffix.contains_key(&display) {
@@ -124,9 +124,8 @@ impl PrettyNames {
                 }
                 return display;
             }
-
-            suffix = suffix.checked_add(1).expect("critical failure: exhausted suffixes");
         }
+        panic!("critical failure: exhausted suffixes")
     }
 
     pub fn allocate_display_name(&mut self, base: SmolStr) -> SmolStr {
@@ -135,13 +134,13 @@ impl PrettyNames {
             return base;
         }
 
-        let mut suffix = self
+        let first = self
             .next_suffix
             .get(&base)
             .copied()
             .expect("critical failure: display name missing suffix state");
 
-        safe_loop! {
+        for suffix in std::iter::successors(Some(first), |&suffix| try_next_suffix(suffix)) {
             let display = format_smolstr!("{base}{suffix}");
 
             if !self.next_suffix.contains_key(&display) {
@@ -151,9 +150,8 @@ impl PrettyNames {
                 }
                 return display;
             }
-
-            suffix = try_next_suffix(suffix).expect("critical failure: exhausted suffixes");
         }
+        panic!("critical failure: exhausted suffixes")
     }
 
     pub(crate) fn assign_display_name(&mut self, name: Name, display: SmolStr) {
