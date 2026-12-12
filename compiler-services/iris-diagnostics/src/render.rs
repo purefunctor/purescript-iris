@@ -440,7 +440,6 @@ Error! · [SampleCode] · Main.purs:2:1
   │   Eq a
   │
   • Hint: Add an explicit type signature.
-  •
 
 "
         );
