@@ -7,7 +7,7 @@ use smallvec::SmallVec;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ApplicationArgument, RowTypeId, Type, TypeId, toolkit};
+use crate::core::{ApplicationArgument, RowTypeId, Type, TypeFlags, TypeId, toolkit};
 use crate::state::{CheckState, UnificationState};
 
 pub(super) struct ReductionPath {
@@ -139,10 +139,11 @@ pub fn expand<Q>(
 where
     Q: ExternalQueries,
 {
-    if !context.lookup_type_flags(id).may_expand() {
+    let flags = context.lookup_type_flags(id);
+    if !flags.may_expand() {
         return Ok(id);
     }
-    expand_core(state, context, id)
+    expand_core(state, context, id, flags)
 }
 
 #[inline(never)]
@@ -150,30 +151,36 @@ fn expand_core<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
+    mut flags: TypeFlags,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
 {
     // Keeping the reduction head normalised avoids repeating the same
     // unification pruning while discovering synonym application spines.
-    id = normalise(state, context, id);
-
     let mut path = ReductionPath::new(id);
-    while context.lookup_type_flags(id).may_expand() {
-        let expanded = match context.lookup_type(id) {
-            Type::ConstraintOrigin(constraint, _) => *constraint,
-            Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
-                expand_synonym(state, context, id)?
+    while flags.may_expand() {
+        let expanded = if flags.may_normalise() {
+            normalise_head(state, context, id)
+        } else {
+            match context.lookup_type(id) {
+                Type::ConstraintOrigin(constraint, _) => *constraint,
+                Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
+                    expand_synonym(state, context, id)?
+                }
+                Type::Row(_) => expand_row_tail(state, context, id)?,
+                _ => break,
             }
-            Type::Row(_) => expand_row_tail(state, context, id)?,
-            _ => break,
         };
 
         if expanded == id {
             break;
         }
-        id = normalise(state, context, expanded);
-        path.advance(id);
+        id = expanded;
+        flags = context.lookup_type_flags(id);
+        if flags.may_expand() {
+            path.advance(id);
+        }
     }
     Ok(id)
 }
@@ -232,6 +239,7 @@ where
 ///
 /// The `Identity Array` and `Identity Tuple` will be expanded to reveal
 /// `Array` and `Tuple` which are applied to their respective arguments.
+#[inline(never)]
 fn expand_synonym<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
