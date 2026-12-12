@@ -12,6 +12,7 @@ use std::sync::Arc;
 use lowering::StringLiteral;
 use num_bigint::BigInt;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
@@ -19,7 +20,6 @@ use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
 use crate::error::ErrorKind;
 use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 use building_types::QueryResult;
 
 use super::CanonicalConstraintId;
@@ -130,13 +130,14 @@ where
 {
     let mut folder = RecursivelyNormalise;
 
-    safe_loop! {
-        let next = fold_type(state, context, id, &mut folder)?;
-        if next == id {
-            return Ok(id);
-        }
+    let mut path = normalise::ReductionPath::new(id);
+    let mut next = fold_type(state, context, id, &mut folder)?;
+    while next != id {
+        path.advance(next);
         id = next;
+        next = fold_type(state, context, id, &mut folder)?;
     }
+    Ok(id)
 }
 
 pub fn extract_integer<'q, Q>(

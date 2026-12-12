@@ -2,10 +2,10 @@
 
 use building_types::QueryResult;
 
+use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{ForallBinder, RowField, RowTypeId, Type, TypeFlags, TypeId, normalise};
 use crate::state::CheckState;
-use crate::{ExternalQueries, safe_loop};
 
 pub enum FoldAction {
     Replace(TypeId),
@@ -71,23 +71,22 @@ where
     Q: ExternalQueries,
     F: TypeFold,
 {
-    let t = safe_loop! {
-        let t = context.lookup_type(id);
-        match folder.transform(state, context, id, t)? {
-            FoldAction::Replace(id) => return Ok(id),
-            FoldAction::ReplaceThen(then_id) => {
-                let then_id = normalise::normalise(state, context, then_id);
-                if then_id == id {
-                    break context.lookup_type(id);
-                }
-                id = then_id;
-                continue;
-            }
-            FoldAction::Continue => {
-                break t;
-            }
+    let mut path = normalise::ReductionPath::new(id);
+    let mut t = context.lookup_type(id);
+    let mut action = folder.transform(state, context, id, t)?;
+    while let FoldAction::ReplaceThen(next) = action {
+        let next = normalise::normalise(state, context, next);
+        if next == id {
+            break;
         }
-    };
+        path.advance(next);
+        id = next;
+        t = context.lookup_type(id);
+        action = folder.transform(state, context, id, t)?;
+    }
+    if let FoldAction::Replace(replacement) = action {
+        return Ok(replacement);
+    }
 
     macro_rules! fold_pair {
         ($first:ident, $second:ident, $intern:ident) => {{
@@ -155,7 +154,7 @@ where
     F: TypeFold,
 {
     let original_row = context.lookup_row_type(row_id);
-    let (mut fields, tail) = flatten_row(state, context, row_id)?;
+    let (mut fields, tail) = flatten_row(state, context, id, row_id)?;
     for field in fields.iter_mut() {
         field.id = fold_type(state, context, field.id, folder)?;
     }
@@ -187,6 +186,7 @@ where
 fn flatten_row<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    id: TypeId,
     row_id: RowTypeId,
 ) -> QueryResult<(Vec<RowField>, Option<TypeId>)>
 where
@@ -194,17 +194,15 @@ where
 {
     let mut row = context.lookup_row_type(row_id);
     let mut fields = row.fields.to_vec();
+    let mut path = normalise::ReductionPath::new(id);
 
-    safe_loop! {
-        let Some(tail) = row.tail else {
-            break;
-        };
-
+    while let Some(tail) = row.tail {
         let tail = normalise::normalise(state, context, tail);
         let Type::Row(row_id) = *context.lookup_type(tail) else {
             break;
         };
 
+        path.advance(tail);
         row = context.lookup_row_type(row_id);
         fields.extend(row.fields.iter().cloned());
     }
