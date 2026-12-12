@@ -3,7 +3,7 @@ use std::{env, io, iter};
 
 use iris_watch_query::{
     DeclarationsAnswer, DependentsAnswer, DiagnosticsAnswer, InstancesAnswer, JavascriptAnswer,
-    LocationsAnswer, RefactorAnswer, RefactorChanges, SearchAnswer, WaitAnswer,
+    LocationsAnswer, RefactorAnswer, RefactorChanges, SearchAnswer, TypeSearchAnswer, WaitAnswer,
 };
 use iris_watch_server::client;
 use iris_watch_server::discovery::Discovery;
@@ -71,6 +71,12 @@ struct InstancesParameters {
 struct SearchParameters {
     #[schemars(description = "Part of a name, such as foldl or fromMay; letters may be skipped.")]
     pattern: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct SearchTypeParameters {
+    #[schemars(description = "PureScript type without a declaration name, such as Int -> String.")]
+    signature: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -209,6 +215,19 @@ impl WatchTools {
         Parameters(SearchParameters { pattern }): Parameters<SearchParameters>,
     ) -> CallToolResult {
         self.ask(Query::Search { pattern }).await
+    }
+
+    #[tool(
+        description = "Find values by type signature rather than name. Lists the best 50 matches \
+                       (exact, compatible, then near) and counts every match.",
+        output_schema = schema_for_output::<TypeSearchAnswer>(),
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn search_type(
+        &self,
+        Parameters(SearchTypeParameters { signature }): Parameters<SearchTypeParameters>,
+    ) -> CallToolResult {
+        self.ask(Query::SearchType { signature }).await
     }
 
     #[tool(

@@ -221,6 +221,7 @@ fn answers_watch_queries_through_mcp_tools() {
     refactor_let_signatures(module?, preview?) idempotentHint
     references(name, namespace?) readOnlyHint
     search(pattern) readOnlyHint
+    search_type(signature) readOnlyHint
     signature(name, namespace?) readOnlyHint
     wait() idempotentHint
     ");
@@ -241,11 +242,34 @@ fn answers_watch_queries_through_mcp_tools() {
             "instances class Shapes.Area",
         ),
         ("search", json!({ "pattern": "siz" }), "search siz"),
+        ("search_type", json!({ "signature": "Shape->Int" }), "search-type Shape->Int"),
         ("diagnostics", json!({}), "diagnostics"),
         ("javascript", json!({ "module": "Main" }), "javascript Main"),
     ] {
         assert_matches_cli(&workspace, &mut client, tool, arguments, query);
     }
+
+    let found = client.call("search_type", json!({ "signature": "Shape -> Int" }));
+    assert_eq!(
+        found["structuredContent"],
+        json!({
+            "matches": 2,
+            "results": [
+                { "name": "Shapes.size", "signature": "Shapes.size :: Shape -> Int", "rank": "exact" },
+                {
+                    "name": "Shapes.area",
+                    "signature": "Shapes.area :: forall @a. Area a => a -> Int",
+                    "rank": "compatible"
+                }
+            ]
+        })
+    );
+    let absent = client.call("search_type", json!({ "signature": "Boolean -> Int" }));
+    assert_eq!(absent["structuredContent"], json!({ "matches": 0, "results": [] }));
+    assert_eq!(absent["content"][0]["text"], "No matches.");
+    let invalid = client.call("search_type", json!({ "signature": "Int ->" }));
+    assert_eq!(invalid["isError"], true);
+    assert!(invalid.get("structuredContent").is_none());
 
     let definition = client.call("definition", json!({ "name": "Shapes.size" }));
     insta::assert_snapshot!(serde_json::to_string_pretty(&definition).unwrap(), @r#"

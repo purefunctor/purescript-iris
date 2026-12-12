@@ -39,6 +39,8 @@ pub enum Query {
     Instances { name: String, search: InstanceSearch },
     /// Declarations whose names match `pattern`, best matches first.
     Search { pattern: String },
+    #[serde(rename = "search-type")]
+    SearchType { signature: String },
     /// The diagnostics of one module, or of every module.
     Diagnostics { name: Option<String> },
     /// The JavaScript generated for a module.

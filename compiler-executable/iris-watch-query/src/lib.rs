@@ -153,6 +153,25 @@ pub struct SearchResult {
     pub signature: Option<String>,
 }
 
+impl SearchResult {
+    fn into_signature(self) -> String {
+        self.signature.unwrap_or_else(|| format!("{} :: <unchecked>", self.name))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct TypeSearchAnswer {
+    pub results: Vec<TypeSearchResult>,
+    pub matches: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct TypeSearchResult {
+    #[serde(flatten)]
+    pub declaration: SearchResult,
+    pub rank: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct DiagnosticsAnswer {
     pub diagnostics: Vec<DiagnosticEntry>,
@@ -329,6 +348,9 @@ pub fn answer(query: &Query, context: &QueryContext) -> Result<Value, QueryFailu
         Query::Search { pattern } => {
             lookup::search(context, pattern).map(|answer| to_value(&answer))
         }
+        Query::SearchType { signature } => {
+            lookup::search_type(context, signature).map(|answer| to_value(&answer))
+        }
         Query::Diagnostics { name } => {
             lookup::diagnostics(context, name.as_deref()).map(|answer| to_value(&answer))
         }
@@ -339,6 +361,17 @@ pub fn answer(query: &Query, context: &QueryContext) -> Result<Value, QueryFailu
             lookup::refactor(context, *refactor, module.as_deref()).map(|answer| to_value(&answer))
         }
     }
+}
+
+fn render_search(mut lines: Vec<String>, matches: usize, hint: &str) -> String {
+    if lines.is_empty() {
+        return "No matches.".to_string();
+    }
+    if matches > lines.len() {
+        let more = matches - lines.len();
+        lines.push(format!("... and {more} more matches; {hint}"));
+    }
+    lines.join("\n")
 }
 
 /// Renders the answer to `query` as text for agents: PureScript syntax for signatures,
@@ -406,19 +439,15 @@ pub fn render(query: &Query, value: &Value) -> Result<String, serde_json::Error>
         }
         Query::Search { .. } => {
             let SearchAnswer { results, matches } = SearchAnswer::deserialize(value)?;
-            if results.is_empty() {
-                return Ok("No matches.".to_string());
-            }
-            let results = results.iter().map(|result| {
-                let signature = result.signature.as_deref();
-                signature.map_or_else(|| format!("{} :: <unchecked>", result.name), str::to_string)
-            });
-            let mut lines = results.collect::<Vec<_>>();
-            if matches > lines.len() {
-                let more = matches - lines.len();
-                lines.push(format!("... and {more} more matches; search for a longer name"));
-            }
-            lines.join("\n")
+            let lines = results.into_iter().map(SearchResult::into_signature).collect();
+            render_search(lines, matches, "search for a longer name")
+        }
+        Query::SearchType { .. } => {
+            let TypeSearchAnswer { results, matches } = TypeSearchAnswer::deserialize(value)?;
+            let lines = results
+                .into_iter()
+                .map(|result| format!("{}: {}", result.rank, result.declaration.into_signature()));
+            render_search(lines.collect(), matches, "search for a more specific type")
         }
         Query::Diagnostics { .. } => {
             let DiagnosticsAnswer { diagnostics } = DiagnosticsAnswer::deserialize(value)?;

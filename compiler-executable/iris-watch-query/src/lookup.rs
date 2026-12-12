@@ -6,7 +6,9 @@ use files::FileId;
 use iris_analysis::nominal::{self, NamedItem, QualifiedName};
 use iris_analysis::position::PositionEncoding;
 use iris_analysis::refactor::let_signatures;
-use iris_analysis::{AnalyzerCapabilities, AnalyzerContext, AnalyzerError, AnalyzerHost};
+use iris_analysis::{
+    AnalyzerCapabilities, AnalyzerContext, AnalyzerError, AnalyzerHost, type_search,
+};
 use iris_build::SourceKind;
 use iris_diagnostics::Severity;
 use iris_watch_server::protocol::{InstanceSearch, Namespace, RefactorKind};
@@ -17,7 +19,8 @@ use crate::{
     BuildState, Declaration, DeclarationsAnswer, Dependent, DependentsAnswer, DiagnosticEntry,
     DiagnosticSeverity, DiagnosticsAnswer, InstanceEntry, InstancesAnswer, JavascriptAnswer,
     LocationsAnswer, QueryContext, QueryFailure, RefactorAnswer, RefactorEdit, RefactorFile,
-    RefactorSkipped, SearchAnswer, SearchResult, SourceLocation, sha256_hex,
+    RefactorSkipped, SearchAnswer, SearchResult, SourceLocation, TypeSearchAnswer,
+    TypeSearchResult, sha256_hex,
 };
 
 pub(crate) fn signature(
@@ -156,11 +159,34 @@ pub(crate) fn search(context: &QueryContext, pattern: &str) -> Result<SearchAnsw
     let matches = found.len();
     let results = found.into_iter().take(SEARCH_RESULTS).map(|found| {
         let name = format!("{}.{}", found.module, found.name);
-        let signature = nominal::signature_on_one_line(&context.engine, found.item, &name)?;
-        Ok::<_, QueryFailure>(SearchResult { name, signature })
+        search_result(context, found.item, name)
     });
     let results = results.collect::<Result<Vec<_>, _>>()?;
     Ok(SearchAnswer { results, matches })
+}
+
+pub(crate) fn search_type(
+    context: &QueryContext,
+    signature: &str,
+) -> Result<TypeSearchAnswer, QueryFailure> {
+    let found = type_search::search(&context.engine, context.files.keys().copied(), signature)?;
+    let matches = found.len();
+    let results = found.into_iter().take(SEARCH_RESULTS).map(|found| {
+        let declaration = search_result(context, found.item, found.name)?;
+        let rank = found.rank.as_str().to_string();
+        Ok::<_, QueryFailure>(TypeSearchResult { declaration, rank })
+    });
+    let results = results.collect::<Result<Vec<_>, _>>()?;
+    Ok(TypeSearchAnswer { results, matches })
+}
+
+fn search_result(
+    context: &QueryContext,
+    item: NamedItem,
+    name: String,
+) -> Result<SearchResult, QueryFailure> {
+    let signature = nominal::signature_on_one_line(&context.engine, item, &name)?;
+    Ok(SearchResult { name, signature })
 }
 
 pub(crate) fn diagnostics(
