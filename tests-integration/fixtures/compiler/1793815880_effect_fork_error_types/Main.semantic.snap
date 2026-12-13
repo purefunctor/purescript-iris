@@ -9,7 +9,7 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-delay :: forall error. Prim.Int -> Iris.Effect.Async.Async error () Data.Unit.Unit
+delay :: forall error. Prim.Int -> Iris.Effect.Eff.Eff error () Data.Unit.Unit
 delay = \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -27,28 +27,28 @@ describeOuter = \v160 ->
     (Left (OuterError code)) -> append {semigroupString} "failed outer " (show {showInt} code)
     (Right value) -> append {semigroupString} "succeeded " (show {showInt} value)
 
-innerRelease :: Iris.Effect.Async.Async Prim.String () Prim.Int
+innerRelease :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
 innerRelease =
-  bracket (pure {applicativeAsync} unit) (\_ -> fail "release") \_ ->
-    applySecond {applyAsync} (delay 1000) (pure {applicativeAsync} 9)
+  bracket (pure {applicativeEff} unit) (\_ -> fail "release") \_ ->
+    applySecond {applyEff} (delay 1000) (pure {applicativeEff} 9)
 
-innerCanceler :: Iris.Effect.Async.Async Prim.String () Prim.Int
+innerCanceler :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
 innerCanceler = async \_ -> pure {applicativeEffect} (fail "cleanup")
 
-children :: Main.Report -> Iris.Effect.Async.Async Prim.String () Prim.Int
+children :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Prim.Int
 children = \report ->
-  bind {bindAsync} (fork (fail "detached child failure")) \_ ->
-    bind {bindAsync}
-      (fork (applySecond {applyAsync} (delay 10) (fail "joined child failure"))) \failing ->
-      bind {bindAsync}
-        (fork (applySecond {applyAsync} (delay 10) (pure {applicativeAsync} 5))) \succeeding ->
-        bind {bindAsync} (fork innerRelease) \guarded ->
-          discard {discardUnit} {bindAsync} (delay 20) \_ ->
-            discard {discardUnit} {bindAsync} (kill "killed" guarded) \_ ->
-              bind {bindAsync} (attempt (join failing)) \joinedFailing ->
-                bind {bindAsync} (attempt (join succeeding)) \joinedSucceeding ->
-                  bind {bindAsync} (attempt (join guarded)) \joinedGuarded ->
-                    discard {discardUnit} {bindAsync}
+  bind {bindEff} (fork (fail "detached child failure")) \_ ->
+    bind {bindEff}
+      (fork (applySecond {applyEff} (delay 10) (fail "joined child failure"))) \failing ->
+      bind {bindEff}
+        (fork (applySecond {applyEff} (delay 10) (pure {applicativeEff} 5))) \succeeding ->
+        bind {bindEff} (fork innerRelease) \guarded ->
+          discard {discardUnit} {bindEff} (delay 20) \_ ->
+            discard {discardUnit} {bindEff} (kill "killed" guarded) \_ ->
+              bind {bindEff} (attempt (join failing)) \joinedFailing ->
+                bind {bindEff} (attempt (join succeeding)) \joinedSucceeding ->
+                  bind {bindEff} (attempt (join guarded)) \joinedGuarded ->
+                    discard {discardUnit} {bindEff}
                       (liftEffect
                         (report
                           (append {semigroupString} (describe joinedFailing)
@@ -57,25 +57,25 @@ children = \report ->
                                 (append {semigroupString} ", " (describe joinedGuarded))))))) \_ ->
                       fail "parent failure"
 
-program :: Main.Report -> Iris.Effect.Async.Async Main.OuterError () Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Main.OuterError () Data.Unit.Unit
 program = \report ->
-  bind {bindAsync} (fork (catch innerRelease \_ -> fail (OuterError 1))) \mapped ->
-    bind {bindAsync} (fork (catch innerCanceler \_ -> fail (OuterError 2))) \cancelled ->
-      discard {discardUnit} {bindAsync} (delay 20) \_ ->
-        discard {discardUnit} {bindAsync} (kill (OuterError 7) mapped) \_ ->
-          discard {discardUnit} {bindAsync} (kill (OuterError 8) cancelled) \_ ->
-            bind {bindAsync} (attempt (join mapped)) \joinedMapped ->
-              bind {bindAsync} (attempt (join cancelled)) \joinedCancelled ->
-                discard {discardUnit} {bindAsync}
+  bind {bindEff} (fork (catch innerRelease \_ -> fail (OuterError 1))) \mapped ->
+    bind {bindEff} (fork (catch innerCanceler \_ -> fail (OuterError 2))) \cancelled ->
+      discard {discardUnit} {bindEff} (delay 20) \_ ->
+        discard {discardUnit} {bindEff} (kill (OuterError 7) mapped) \_ ->
+          discard {discardUnit} {bindEff} (kill (OuterError 8) cancelled) \_ ->
+            bind {bindEff} (attempt (join mapped)) \joinedMapped ->
+              bind {bindEff} (attempt (join cancelled)) \joinedCancelled ->
+                discard {discardUnit} {bindEff}
                   (liftEffect
                     (report
                       (append {semigroupString} (describeOuter joinedMapped)
                         (append {semigroupString} ", " (describeOuter joinedCancelled))))) \_ ->
-                  bind {bindAsync}
+                  bind {bindEff}
                     (catch (children report) \error ->
-                      discard {discardUnit} {bindAsync}
+                      discard {discardUnit} {bindEff}
                         (liftEffect (report (append {semigroupString} "caught " error))) \_ ->
-                        fail (OuterError 99)) \_ -> pure {applicativeAsync} unit
+                        fail (OuterError 99)) \_ -> pure {applicativeEff} unit
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->

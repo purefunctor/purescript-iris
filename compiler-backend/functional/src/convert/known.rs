@@ -18,7 +18,7 @@ pub struct FunctionalCore {
     pub(super) known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
     pub(super) known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
     pub(super) known_unit_term: Option<(FileId, TermItemId)>,
-    pub(super) known_asynchronous_constructors: Option<KnownAsynchronousConstructors>,
+    pub(super) known_step_constructors: Option<KnownStepConstructors>,
 }
 
 impl FunctionalCore {
@@ -29,7 +29,7 @@ impl FunctionalCore {
         let known_instances = collect_known_instances(queries)?;
         let known_thunk_instances = collect_known_thunk_instances(queries)?;
         let known_unit_term = find_term(queries, "Data.Unit", "unit")?;
-        let known_asynchronous_constructors = KnownAsynchronousConstructors::collect(queries)?;
+        let known_step_constructors = KnownStepConstructors::collect(queries)?;
         Ok(FunctionalCore {
             iris_effect,
             iris_stylex,
@@ -37,7 +37,7 @@ impl FunctionalCore {
             known_instances,
             known_thunk_instances,
             known_unit_term,
-            known_asynchronous_constructors,
+            known_step_constructors,
         })
     }
 }
@@ -113,20 +113,14 @@ pub(super) enum KnownTerm {
     EffectUnsafePerformEffect,
     EffectUntilE,
     EffectWhileE,
-    IrisEffectAsyncAttempt,
-    IrisEffectAsyncCatch,
-    IrisEffectAsyncFail,
-    IrisEffectAsyncLiftEffect,
-    IrisEffectAsyncMapError,
-    IrisEffectAsyncProvide,
-    IrisEffectAsyncService,
-    IrisEffectAsyncSync,
+    IrisEffectEffAttempt,
+    IrisEffectEffCatch,
+    IrisEffectEffFail,
+    IrisEffectEffLiftEffect,
+    IrisEffectEffMapError,
+    IrisEffectEffProvide,
+    IrisEffectEffService,
     IrisEffectGetService,
-    IrisEffectSyncLiftEffect,
-    IrisEffectSyncMake,
-    IrisEffectSyncProvide,
-    IrisEffectSyncRun,
-    IrisEffectSyncService,
     PartialUnsafeUnsafePartial,
     RecordBuilderBuild,
     RecordBuilderBuildFromScratch,
@@ -213,19 +207,13 @@ const KNOWN_TERMS: &[(&str, &str, KnownTerm)] = &[
     ("Effect.Ref", "write", KnownTerm::EffectRefWrite),
     ("Effect.Unsafe", "unsafePerformEffect", KnownTerm::EffectUnsafePerformEffect),
     ("Iris.Effect", "getService", KnownTerm::IrisEffectGetService),
-    ("Iris.Effect.Async", "attempt", KnownTerm::IrisEffectAsyncAttempt),
-    ("Iris.Effect.Async", "catch", KnownTerm::IrisEffectAsyncCatch),
-    ("Iris.Effect.Async", "fail", KnownTerm::IrisEffectAsyncFail),
-    ("Iris.Effect.Async", "liftEffect", KnownTerm::IrisEffectAsyncLiftEffect),
-    ("Iris.Effect.Async", "mapError", KnownTerm::IrisEffectAsyncMapError),
-    ("Iris.Effect.Async", "provide", KnownTerm::IrisEffectAsyncProvide),
-    ("Iris.Effect.Async", "service", KnownTerm::IrisEffectAsyncService),
-    ("Iris.Effect.Async", "sync", KnownTerm::IrisEffectAsyncSync),
-    ("Iris.Effect.Sync", "liftEffect", KnownTerm::IrisEffectSyncLiftEffect),
-    ("Iris.Effect.Sync", "make", KnownTerm::IrisEffectSyncMake),
-    ("Iris.Effect.Sync", "provide", KnownTerm::IrisEffectSyncProvide),
-    ("Iris.Effect.Sync", "run", KnownTerm::IrisEffectSyncRun),
-    ("Iris.Effect.Sync", "service", KnownTerm::IrisEffectSyncService),
+    ("Iris.Effect.Eff", "attempt", KnownTerm::IrisEffectEffAttempt),
+    ("Iris.Effect.Eff", "catch", KnownTerm::IrisEffectEffCatch),
+    ("Iris.Effect.Eff", "fail", KnownTerm::IrisEffectEffFail),
+    ("Iris.Effect.Eff", "liftEffect", KnownTerm::IrisEffectEffLiftEffect),
+    ("Iris.Effect.Eff", "mapError", KnownTerm::IrisEffectEffMapError),
+    ("Iris.Effect.Eff", "provide", KnownTerm::IrisEffectEffProvide),
+    ("Iris.Effect.Eff", "service", KnownTerm::IrisEffectEffService),
     ("Partial.Unsafe", "unsafePartial", KnownTerm::PartialUnsafeUnsafePartial),
     ("Record.Builder", "build", KnownTerm::RecordBuilderBuild),
     ("Record.Builder", "buildFromScratch", KnownTerm::RecordBuilderBuildFromScratch),
@@ -362,12 +350,9 @@ impl IrisEffectCore {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum KnownInstance {
-    ApplicativeAsync,
-    ApplicativeSync,
-    ApplyAsync,
-    ApplySync,
-    BindAsync,
-    BindSync,
+    ApplicativeEff,
+    ApplyEff,
+    BindEff,
     CategoryBuilder,
     CategoryFunction,
     DiscardUnit,
@@ -378,8 +363,7 @@ pub(super) enum KnownInstance {
     EqString,
     EuclideanRingInt,
     EuclideanRingNumber,
-    FunctorAsync,
-    FunctorSync,
+    FunctorEff,
     HeytingAlgebraBoolean,
     OrdBoolean,
     OrdChar,
@@ -397,24 +381,9 @@ pub(super) enum KnownInstance {
 }
 
 const KNOWN_INSTANCES: &[(KnownInstance, &str, &str, &str, &str)] = &[
-    (
-        KnownInstance::ApplicativeAsync,
-        "Control.Applicative",
-        "Applicative",
-        "Iris.Effect.Async",
-        "Async",
-    ),
-    (
-        KnownInstance::ApplicativeSync,
-        "Control.Applicative",
-        "Applicative",
-        "Iris.Effect.Sync",
-        "Sync",
-    ),
-    (KnownInstance::ApplyAsync, "Control.Apply", "Apply", "Iris.Effect.Async", "Async"),
-    (KnownInstance::ApplySync, "Control.Apply", "Apply", "Iris.Effect.Sync", "Sync"),
-    (KnownInstance::BindAsync, "Control.Bind", "Bind", "Iris.Effect.Async", "Async"),
-    (KnownInstance::BindSync, "Control.Bind", "Bind", "Iris.Effect.Sync", "Sync"),
+    (KnownInstance::ApplicativeEff, "Control.Applicative", "Applicative", "Iris.Effect.Eff", "Eff"),
+    (KnownInstance::ApplyEff, "Control.Apply", "Apply", "Iris.Effect.Eff", "Eff"),
+    (KnownInstance::BindEff, "Control.Bind", "Bind", "Iris.Effect.Eff", "Eff"),
     (KnownInstance::CategoryBuilder, "Control.Category", "Category", "Record.Builder", "Builder"),
     (KnownInstance::CategoryFunction, "Control.Category", "Category", "Prim", "Function"),
     (KnownInstance::DiscardUnit, "Control.Bind", "Discard", "Data.Unit", "Unit"),
@@ -425,8 +394,7 @@ const KNOWN_INSTANCES: &[(KnownInstance, &str, &str, &str, &str)] = &[
     (KnownInstance::EqString, "Data.Eq", "Eq", "Prim", "String"),
     (KnownInstance::EuclideanRingInt, "Data.EuclideanRing", "EuclideanRing", "Prim", "Int"),
     (KnownInstance::EuclideanRingNumber, "Data.EuclideanRing", "EuclideanRing", "Prim", "Number"),
-    (KnownInstance::FunctorAsync, "Data.Functor", "Functor", "Iris.Effect.Async", "Async"),
-    (KnownInstance::FunctorSync, "Data.Functor", "Functor", "Iris.Effect.Sync", "Sync"),
+    (KnownInstance::FunctorEff, "Data.Functor", "Functor", "Iris.Effect.Eff", "Eff"),
     (
         KnownInstance::HeytingAlgebraBoolean,
         "Data.HeytingAlgebra",
@@ -566,7 +534,7 @@ fn collect_known_thunk_instances(
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct KnownAsynchronousConstructors {
+pub(super) struct KnownStepConstructors {
     pub(super) pure: SmolStr,
     pub(super) throw: SmolStr,
     pub(super) run: SmolStr,
@@ -576,10 +544,10 @@ pub(super) struct KnownAsynchronousConstructors {
     pub(super) right: SmolStr,
 }
 
-impl KnownAsynchronousConstructors {
+impl KnownStepConstructors {
     fn collect(
         queries: &impl checking::ExternalQueries,
-    ) -> QueryResult<Option<KnownAsynchronousConstructors>> {
+    ) -> QueryResult<Option<KnownStepConstructors>> {
         let Some(pure) = find_constructor(queries, "Iris.Effect.Fiber", "Pure")? else {
             return Ok(None);
         };
@@ -601,7 +569,7 @@ impl KnownAsynchronousConstructors {
         let Some(right) = find_constructor(queries, "Data.Either", "Right")? else {
             return Ok(None);
         };
-        Ok(Some(KnownAsynchronousConstructors { pure, throw, run, bind, catch, left, right }))
+        Ok(Some(KnownStepConstructors { pure, throw, run, bind, catch, left, right }))
     }
 }
 

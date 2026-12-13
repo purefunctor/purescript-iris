@@ -274,7 +274,7 @@ pub enum ExpressionKind {
     Let { recursive: bool, bindings: Arc<[Binding]>, body: ExpressionId },
     LetPattern { pattern: PatternId, value: ExpressionId, body: ExpressionId },
     Effect { effect: EffectExpression },
-    Async(AsyncExpression),
+    Eff(EffExpression),
     SynthesizedEvidence { evidence: SynthesizedEvidence },
     TrivialEvidence,
 }
@@ -397,7 +397,7 @@ impl EffectLoop {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AsyncExpression {
+pub enum EffExpression {
     Program { environment: Parameter, body: ExpressionId },
     Step(ExpressionId),
     Effect(ExpressionId),

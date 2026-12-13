@@ -3,11 +3,11 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Semiring from "../Data.Semiring/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Effect from "../Effect/index.js";
-import * as Iris_Effect_Async from "../Iris.Effect.Async/index.js";
+import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function sequenced(effects) {
   return Data_Array.foldl((action) => {
     return ($int) => {
-      const asyncArgument = () => {
+      const effArgument = () => {
         const section123 = effects.value;
         const $value = section123 + (1 | 0) | 0;
         return effects.value = $value;
@@ -23,7 +23,7 @@ function sequenced(effects) {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const secondValue = asyncArgument();
+                    const secondValue = effArgument();
                     return {
                       tag: "Pure",
                       _1: secondValue
@@ -42,7 +42,7 @@ function sequenced(effects) {
   }))(Data_Array.range(1 | 0)(1e5 | 0));
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Async.launch({ onUncaught: (failure) => report("uncaught " + failure) })({})((environment) => {
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })({})((environment) => {
     return {
       tag: "Run",
       _1: () => {
@@ -53,26 +53,26 @@ export function run(report) {
             return {
               tag: "Run",
               _1: () => {
-                const asyncArgument = report("total " + /* @__PURE__ */ showIntDictShow(total));
-                const $unit = asyncArgument();
-                const asyncArgument$1 = () => {
+                const effArgument = report("total " + /* @__PURE__ */ showIntDictShow(total));
+                const $unit = effArgument();
+                const effArgument$1 = () => {
                   return { value: 0 | 0 };
                 };
-                const effects = asyncArgument$1();
-                const asyncArgument$2 = sequenced(effects);
+                const effects = effArgument$1();
+                const effArgument$2 = sequenced(effects);
                 return {
                   tag: "Bind",
-                  _1: asyncArgument$2(environment),
+                  _1: effArgument$2(environment),
                   _2: (last) => {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const asyncArgument$3 = () => {
+                        const effArgument$3 = () => {
                           return effects.value;
                         };
-                        const performed = asyncArgument$3();
-                        const asyncArgument$4 = report("effects " + (/* @__PURE__ */ showIntDictShow(last) + (" " + /* @__PURE__ */ showIntDictShow(performed))));
-                        const $unit$1 = asyncArgument$4();
+                        const performed = effArgument$3();
+                        const effArgument$4 = report("effects " + (/* @__PURE__ */ showIntDictShow(last) + (" " + /* @__PURE__ */ showIntDictShow(performed))));
+                        const $unit$1 = effArgument$4();
                         return {
                           tag: "Bind",
                           _1: mapped(environment),
@@ -80,8 +80,8 @@ export function run(report) {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const asyncArgument$5 = report("mapped " + /* @__PURE__ */ showIntDictShow(mappedTotal));
-                                const $unit$2 = asyncArgument$5();
+                                const effArgument$5 = report("mapped " + /* @__PURE__ */ showIntDictShow(mappedTotal));
+                                const $unit$2 = effArgument$5();
                                 return {
                                   tag: "Bind",
                                   _1: applied(environment),
@@ -89,8 +89,8 @@ export function run(report) {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const asyncArgument$6 = report("applied " + /* @__PURE__ */ showIntDictShow(appliedTotal));
-                                        const value = asyncArgument$6();
+                                        const effArgument$6 = report("applied " + /* @__PURE__ */ showIntDictShow(appliedTotal));
+                                        const value = effArgument$6();
                                         return {
                                           tag: "Pure",
                                           _1: value
@@ -167,7 +167,7 @@ const mapped = /* @__PURE__ */ (() => {
 const applied = /* @__PURE__ */ (() => {
   return Data_Array.foldl((action) => {
     return ($int) => {
-      const asyncArgument = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
+      const effArgument = /* @__PURE__ */ Data_Semiring.add(Data_Semiring.semiringInt);
       return (environment) => {
         return {
           tag: "Run",
@@ -179,7 +179,7 @@ const applied = /* @__PURE__ */ (() => {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const appliedFunction = asyncArgument(mappedValue);
+                    const appliedFunction = effArgument(mappedValue);
                     return {
                       tag: "Pure",
                       _1: appliedFunction(1 | 0)

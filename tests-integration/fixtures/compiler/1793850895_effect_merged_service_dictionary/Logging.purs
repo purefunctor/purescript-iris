@@ -4,12 +4,12 @@ import Prelude
 
 import Effect (Effect)
 import Iris.Effect (class Has)
-import Iris.Effect.Sync (Sync)
-import Iris.Effect.Sync as Sync
+import Iris.Effect.Eff (Eff)
+import Iris.Effect.Eff as Eff
 
 newtype Logger = Logger (String -> Effect Unit)
 
-logLine :: forall services. Has Logger services => String -> Sync services Unit
+logLine :: forall error services. Has Logger services => String -> Eff error services Unit
 logLine message = do
-  Logger write <- Sync.service @Logger
-  Sync.liftEffect (write message)
+  Logger write <- Eff.service @Logger
+  Eff.liftEffect (write message)

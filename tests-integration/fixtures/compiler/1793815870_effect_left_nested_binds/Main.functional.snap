@@ -21,7 +21,7 @@ sequenced = \effects%10 ->
   foldl
     (\action%7 $int%8@(_) ->
       let
-        asyncArgument%11 = effect.bind (reference.read effects%10)
+        effArgument%11 = effect.bind (reference.read effects%10)
           \section123%9 -> reference.write effects%10 (integer.add section123%9 1)
       in \environment%13 ->
         {
@@ -37,7 +37,7 @@ sequenced = \effects%10 ->
                       tag: "Run",
                       _1:
                         uncurried \ ->
-                          uncurried.call effect.bind asyncArgument%11
+                          uncurried.call effect.bind effArgument%11
                             \secondValue%15 -> effect.pure { tag: "Pure", _1: secondValue%15 }()
                     }
               }()
@@ -64,7 +64,7 @@ mapped = foldl
 applied = foldl
   (\action%23 $int%24@(_) ->
     let
-      asyncArgument%25 = add semiringInt
+      effArgument%25 = add semiringInt
     in \environment%29 ->
       {
         tag: "Run",
@@ -80,7 +80,7 @@ applied = foldl
                     _1:
                       uncurried \ ->
                         let
-                          appliedFunction%30 = asyncArgument%25 mappedValue%27
+                          appliedFunction%30 = effArgument%25 mappedValue%27
                         in uncurried.call effect.pure { tag: "Pure", _1: appliedFunction%30 1 }()
                   }
             }()
@@ -106,17 +106,17 @@ applied = foldl
                       _1:
                         uncurried \ ->
                           let
-                            asyncArgument%36 = report%34
+                            effArgument%36 = report%34
                               (string.append "total " (showIntDictShow total%35))
-                          in uncurried.call effect.bind asyncArgument%36
+                          in uncurried.call effect.bind effArgument%36
                             \$unit%38 -> let
-                              asyncArgument%39 = reference.new 0
-                            in effect.bind asyncArgument%39
+                              effArgument%39 = reference.new 0
+                            in effect.bind effArgument%39
                               \effects%41 -> let
-                                asyncArgument%61 = sequenced effects%41
+                                effArgument%61 = sequenced effects%41
                               in effect.pure {
                                 tag: "Bind",
-                                _1: asyncArgument%61 environment%65,
+                                _1: effArgument%61 environment%65,
                                 _2:
                                   \last%42 ->
                                     {
@@ -124,14 +124,14 @@ applied = foldl
                                       _1:
                                         uncurried \ ->
                                           let
-                                            asyncArgument%43 = reference.read effects%41
-                                          in uncurried.call effect.bind asyncArgument%43
+                                            effArgument%43 = reference.read effects%41
+                                          in uncurried.call effect.bind effArgument%43
                                             \performed%45 -> let
-                                              asyncArgument%46 = report%34
+                                              effArgument%46 = report%34
                                                 (string.append "effects " (string.append (showIntDictShow
                                                   last%42) (string.append " " (showIntDictShow
                                                   performed%45))))
-                                            in effect.bind asyncArgument%46
+                                            in effect.bind effArgument%46
                                               \$unit%48 -> effect.pure {
                                                 tag: "Bind",
                                                 _1: mapped environment%65,
@@ -142,10 +142,10 @@ applied = foldl
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            asyncArgument%50 = report%34
+                                                            effArgument%50 = report%34
                                                               (string.append "mapped " (showIntDictShow
                                                                 mappedTotal%49))
-                                                          in uncurried.call effect.bind asyncArgument%50
+                                                          in uncurried.call effect.bind effArgument%50
                                                             \$unit%52 -> effect.pure {
                                                               tag: "Bind",
                                                               _1: applied environment%65,
@@ -156,10 +156,10 @@ applied = foldl
                                                                     _1:
                                                                       uncurried \ ->
                                                                         let
-                                                                          asyncArgument%54 = report%34
+                                                                          effArgument%54 = report%34
                                                                             (string.append "applied " (showIntDictShow
                                                                               appliedTotal%53))
-                                                                        in uncurried.call effect.bind asyncArgument%54
+                                                                        in uncurried.call effect.bind effArgument%54
                                                                           \value%66 -> effect.pure {
                                                                             tag: "Pure",
                                                                             _1: value%66

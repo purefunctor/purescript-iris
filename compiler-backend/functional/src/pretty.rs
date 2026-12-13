@@ -4,7 +4,7 @@ use pretty::{Arena, DocAllocator, DocBuilder};
 
 use crate::stylex::{StyleXCallTarget, StyleXCondition, StyleXConditionalCase, StyleXExpression};
 use crate::tree::{
-    ArrayElement, AsyncExpression, BinaryOperator, Comparison, Declaration, DeclarationKind,
+    ArrayElement, BinaryOperator, Comparison, Declaration, DeclarationKind, EffExpression,
     EffectExpression, EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Field, GlobalId,
     Guard, IndirectModuleExports, Literal, Module, Parameter, PatternId, PatternKind,
     PrimitiveType, RecordUpdate, ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence,
@@ -102,10 +102,10 @@ impl<'a> Printer<'a, '_> {
             | ExpressionKind::StyleX(_)
             | ExpressionKind::Effect { .. }
             | ExpressionKind::SynthesizedEvidence { .. } => ExpressionPrecedence::Application,
-            ExpressionKind::Async(
-                AsyncExpression::Program { .. } | AsyncExpression::Catch { .. },
-            ) => ExpressionPrecedence::Abstraction,
-            ExpressionKind::Async(_) => ExpressionPrecedence::Application,
+            ExpressionKind::Eff(EffExpression::Program { .. } | EffExpression::Catch { .. }) => {
+                ExpressionPrecedence::Abstraction
+            }
+            ExpressionKind::Eff(_) => ExpressionPrecedence::Application,
             ExpressionKind::RecordUpdate { .. } => ExpressionPrecedence::RecordUpdate,
             ExpressionKind::Literal { .. }
             | ExpressionKind::Array { .. }
@@ -351,7 +351,7 @@ impl<'a> Printer<'a, '_> {
                     .append(body)
             }
             ExpressionKind::Effect { effect } => self.effect(effect),
-            ExpressionKind::Async(asynchronous) => self.asynchronous(asynchronous),
+            ExpressionKind::Eff(eff) => self.eff(eff),
             ExpressionKind::SynthesizedEvidence { evidence } => self.synthesized_evidence(evidence),
             ExpressionKind::TrivialEvidence => self.arena.text("<trivial evidence>"),
         }
@@ -587,26 +587,26 @@ impl<'a> Printer<'a, '_> {
         }
     }
 
-    fn asynchronous(&self, asynchronous: &AsyncExpression) -> Doc<'a> {
-        match asynchronous {
-            AsyncExpression::Program { environment, body } => {
+    fn eff(&self, eff: &EffExpression) -> Doc<'a> {
+        match eff {
+            EffExpression::Program { environment, body } => {
                 let environment = self.parameter(environment);
                 let body = self.arena.line().append(self.expression(*body)).nest(2);
-                self.arena.text("async \\").append(environment).append(" ->").append(body).group()
+                self.arena.text("eff \\").append(environment).append(" ->").append(body).group()
             }
-            AsyncExpression::Step(step) => {
+            EffExpression::Step(step) => {
                 let step = self.expression_at(*step, ExpressionPrecedence::Atom);
-                self.arena.text("async.step ").append(step)
+                self.arena.text("eff.step ").append(step)
             }
-            AsyncExpression::Effect(action) => {
+            EffExpression::Effect(action) => {
                 let action = self.expression_at(*action, ExpressionPrecedence::Atom);
-                self.arena.text("async.effect ").append(action)
+                self.arena.text("eff.effect ").append(action)
             }
-            AsyncExpression::Fail(error) => {
+            EffExpression::Fail(error) => {
                 let error = self.expression_at(*error, ExpressionPrecedence::Atom);
-                self.arena.text("async.fail ").append(error)
+                self.arena.text("eff.fail ").append(error)
             }
-            AsyncExpression::Catch { body, parameter, handler } => {
+            EffExpression::Catch { body, parameter, handler } => {
                 let body = self.expression_at(*body, ExpressionPrecedence::Atom);
                 let parameter = self.parameter(parameter);
                 let handler = self.expression(*handler);
@@ -618,7 +618,7 @@ impl<'a> Printer<'a, '_> {
                     .append(" -> ")
                     .append(handler)
                     .nest(2);
-                self.arena.text("async.catch ").append(body).append(handler).group()
+                self.arena.text("eff.catch ").append(body).append(handler).group()
             }
         }
     }

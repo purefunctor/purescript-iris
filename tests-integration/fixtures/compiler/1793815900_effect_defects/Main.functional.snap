@@ -16,13 +16,13 @@ delay = \milliseconds%1 ->
     (\callback%0 ->
       effect.bind (setTimeout milliseconds%1 (callback%0 { tag: "Right", _1: unit }))
         \identifier%2 -> effect.pure (let
-          asyncArgument%3 = clearTimeout identifier%2
+          effArgument%3 = clearTimeout identifier%2
         in \environment%4 ->
           {
             tag: "Run",
             _1:
               uncurried \ ->
-                uncurried.call effect.bind asyncArgument%3
+                uncurried.call effect.bind effArgument%3
                   \value%91 -> effect.pure { tag: "Pure", _1: value%91 }()
           }))
 
@@ -37,7 +37,7 @@ describe = \section144%5 ->
 
 outcome = \report%11 label%12 program%8 ->
   let
-    asyncArgument%17 = fork program%8
+    effArgument%17 = fork program%8
   in \environment%18 ->
     {
       tag: "Run",
@@ -45,7 +45,7 @@ outcome = \report%11 label%12 program%8 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%17 environment%18,
+            _1: effArgument%17 environment%18,
             _2:
               \fiber%9 ->
                 {
@@ -53,10 +53,10 @@ outcome = \report%11 label%12 program%8 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%15 = await fiber%9
+                        effArgument%15 = await fiber%9
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: asyncArgument%15 environment%18,
+                        _1: effArgument%15 environment%18,
                         _2:
                           \exit%10 ->
                             {
@@ -64,10 +64,10 @@ outcome = \report%11 label%12 program%8 ->
                               _1:
                                 uncurried \ ->
                                   let
-                                    asyncArgument%13 = report%11
+                                    effArgument%13 = report%11
                                       (string.append label%12 (string.append ": " (describe
                                         exit%10)))
-                                  in uncurried.call effect.bind asyncArgument%13
+                                  in uncurried.call effect.bind effArgument%13
                                     \value%92 -> effect.pure { tag: "Pure", _1: value%92 }()
                             }
                       }()
@@ -79,26 +79,26 @@ program = \report%30 ->
   let
     say%19 = \message%82 ->
       let
-        asyncArgument%83 = report%30 message%82
+        effArgument%83 = report%30 message%82
       in \environment%84 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind asyncArgument%83
+              uncurried.call effect.bind effArgument%83
                 \value%100 -> effect.pure { tag: "Pure", _1: value%100 }()
         }
   in let
-    asyncArgument%80 = fork
+    effArgument%80 = fork
       (finally (say%19 "released")
         (let
-          asyncArgument%20 = boom "boom"
+          effArgument%20 = boom "boom"
         in \environment%21 ->
           {
             tag: "Run",
             _1:
               uncurried \ ->
-                uncurried.call effect.bind asyncArgument%20
+                uncurried.call effect.bind effArgument%20
                   \value%93 -> effect.pure { tag: "Pure", _1: value%93 }()
           }))
   in \environment%81 ->
@@ -108,7 +108,7 @@ program = \report%30 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%80 environment%81,
+            _1: effArgument%80 environment%81,
             _2:
               \dying%22 ->
                 {
@@ -116,10 +116,10 @@ program = \report%30 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%78 = fork
+                        effArgument%78 = fork
                           (let
-                            asyncArgument%23 = delay 10
-                            asyncArgument%24 = say%19 "sibling completed"
+                            effArgument%23 = delay 10
+                            effArgument%24 = say%19 "sibling completed"
                           in \environment%25 ->
                             {
                               tag: "Run",
@@ -127,19 +127,19 @@ program = \report%30 ->
                                 uncurried \ ->
                                   uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: asyncArgument%23 environment%25,
+                                    _1: effArgument%23 environment%25,
                                     _2:
                                       \firstValue%26 ->
                                         {
                                           tag: "Bind",
-                                          _1: asyncArgument%24 environment%25,
+                                          _1: effArgument%24 environment%25,
                                           _2: \secondValue%27 -> { tag: "Pure", _1: secondValue%27 }
                                         }
                                   }()
                             })
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: asyncArgument%78 environment%81,
+                        _1: effArgument%78 environment%81,
                         _2:
                           \other%28 ->
                             {
@@ -147,10 +147,10 @@ program = \report%30 ->
                               _1:
                                 uncurried \ ->
                                   let
-                                    asyncArgument%76 = await other%28
+                                    effArgument%76 = await other%28
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: asyncArgument%76 environment%81,
+                                    _1: effArgument%76 environment%81,
                                     _2:
                                       \$exit%29 ->
                                         {
@@ -158,11 +158,11 @@ program = \report%30 ->
                                           _1:
                                             uncurried \ ->
                                               let
-                                                asyncArgument%74 = outcome report%30 "await"
+                                                effArgument%74 = outcome report%30 "await"
                                                   (join dying%22)
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: asyncArgument%74 environment%81,
+                                                _1: effArgument%74 environment%81,
                                                 _2:
                                                   \$unit%31 ->
                                                     {
@@ -170,10 +170,10 @@ program = \report%30 ->
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            asyncArgument%72 = outcome report%30
+                                                            effArgument%72 = outcome report%30
                                                               "attempt"
                                                               (let
-                                                                asyncArgument%32 = join dying%22
+                                                                effArgument%32 = join dying%22
                                                               in \environment%33 ->
                                                                 {
                                                                   tag: "Run",
@@ -185,7 +185,7 @@ program = \report%30 ->
                                                                           {
                                                                             tag: "Bind",
                                                                             _1:
-                                                                              asyncArgument%32
+                                                                              effArgument%32
                                                                                 environment%33,
                                                                             _2:
                                                                               \attemptValue%34 ->
@@ -213,7 +213,7 @@ program = \report%30 ->
                                                                 })
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: asyncArgument%72 environment%81,
+                                                            _1: effArgument%72 environment%81,
                                                             _2:
                                                               \$unit%36 ->
                                                                 {
@@ -221,19 +221,19 @@ program = \report%30 ->
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        asyncArgument%70 = outcome
+                                                                        effArgument%70 = outcome
                                                                           report%30
                                                                           "cleanup over typed"
                                                                           (finally
                                                                             (let
-                                                                              asyncArgument%37 = boom
+                                                                              effArgument%37 = boom
                                                                                 "cleanup"
                                                                             in \environment%38 ->
                                                                               {
                                                                                 tag: "Run",
                                                                                 _1:
                                                                                   uncurried \ ->
-                                                                                    uncurried.call effect.bind asyncArgument%37
+                                                                                    uncurried.call effect.bind effArgument%37
                                                                                       \value%94 -> effect.pure {
                                                                                         tag: "Pure",
                                                                                         _1: value%94
@@ -247,7 +247,7 @@ program = \report%30 ->
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          asyncArgument%70
+                                                                          effArgument%70
                                                                             environment%81,
                                                                         _2:
                                                                           \$unit%40 ->
@@ -256,12 +256,12 @@ program = \report%30 ->
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    asyncArgument%68 = outcome
+                                                                                    effArgument%68 = outcome
                                                                                       report%30
                                                                                       "body over cleanup"
                                                                                       (finally
                                                                                         (let
-                                                                                          asyncArgument%41 = boom
+                                                                                          effArgument%41 = boom
                                                                                             "cleanup"
                                                                                         in \environment%42 ->
                                                                                           {
@@ -269,7 +269,7 @@ program = \report%30 ->
                                                                                               "Run",
                                                                                             _1:
                                                                                               uncurried \ ->
-                                                                                                uncurried.call effect.bind asyncArgument%41
+                                                                                                uncurried.call effect.bind effArgument%41
                                                                                                   \value%95 -> effect.pure {
                                                                                                     tag:
                                                                                                       "Pure",
@@ -279,7 +279,7 @@ program = \report%30 ->
                                                                                                 )
                                                                                           })
                                                                                         (let
-                                                                                          asyncArgument%43 = boom
+                                                                                          effArgument%43 = boom
                                                                                             "body"
                                                                                         in \environment%44 ->
                                                                                           {
@@ -287,7 +287,7 @@ program = \report%30 ->
                                                                                               "Run",
                                                                                             _1:
                                                                                               uncurried \ ->
-                                                                                                uncurried.call effect.bind asyncArgument%43
+                                                                                                uncurried.call effect.bind effArgument%43
                                                                                                   \value%96 -> effect.pure {
                                                                                                     tag:
                                                                                                       "Pure",
@@ -299,7 +299,7 @@ program = \report%30 ->
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
-                                                                                      asyncArgument%68
+                                                                                      effArgument%68
                                                                                         environment%81,
                                                                                     _2:
                                                                                       \$unit%45 ->
@@ -309,10 +309,10 @@ program = \report%30 ->
                                                                                           _1:
                                                                                             uncurried \ ->
                                                                                               let
-                                                                                                asyncArgument%66 = fork
+                                                                                                effArgument%66 = fork
                                                                                                   (finally
                                                                                                     (let
-                                                                                                      asyncArgument%46 = boom
+                                                                                                      effArgument%46 = boom
                                                                                                         "finalizer"
                                                                                                     in \environment%47 ->
                                                                                                       {
@@ -320,7 +320,7 @@ program = \report%30 ->
                                                                                                           "Run",
                                                                                                         _1:
                                                                                                           uncurried \ ->
-                                                                                                            uncurried.call effect.bind asyncArgument%46
+                                                                                                            uncurried.call effect.bind effArgument%46
                                                                                                               \value%97 -> effect.pure {
                                                                                                                 tag:
                                                                                                                   "Pure",
@@ -335,7 +335,7 @@ program = \report%30 ->
                                                                                                 tag:
                                                                                                   "Bind",
                                                                                                 _1:
-                                                                                                  asyncArgument%66
+                                                                                                  effArgument%66
                                                                                                     environment%81,
                                                                                                 _2:
                                                                                                   \killed%48 ->
@@ -345,14 +345,14 @@ program = \report%30 ->
                                                                                                       _1:
                                                                                                         uncurried \ ->
                                                                                                           let
-                                                                                                            asyncArgument%64 = kill
+                                                                                                            effArgument%64 = kill
                                                                                                               "killed"
                                                                                                               killed%48
                                                                                                           in uncurried.call effect.pure {
                                                                                                             tag:
                                                                                                               "Bind",
                                                                                                             _1:
-                                                                                                              asyncArgument%64
+                                                                                                              effArgument%64
                                                                                                                 environment%81,
                                                                                                             _2:
                                                                                                               \$unit%49 ->
@@ -362,13 +362,13 @@ program = \report%30 ->
                                                                                                                   _1:
                                                                                                                     uncurried \ ->
                                                                                                                       let
-                                                                                                                        asyncArgument%62 = await
+                                                                                                                        effArgument%62 = await
                                                                                                                           killed%48
                                                                                                                       in uncurried.call effect.pure {
                                                                                                                         tag:
                                                                                                                           "Bind",
                                                                                                                         _1:
-                                                                                                                          asyncArgument%62
+                                                                                                                          effArgument%62
                                                                                                                             environment%81,
                                                                                                                         _2:
                                                                                                                           \killedExit%50 ->
@@ -378,14 +378,14 @@ program = \report%30 ->
                                                                                                                               _1:
                                                                                                                                 uncurried \ ->
                                                                                                                                   let
-                                                                                                                                    asyncArgument%60 = say%19
+                                                                                                                                    effArgument%60 = say%19
                                                                                                                                       (string.append "kill with failing finalizer: " (describe
                                                                                                                                         killedExit%50))
                                                                                                                                   in uncurried.call effect.pure {
                                                                                                                                     tag:
                                                                                                                                       "Bind",
                                                                                                                                     _1:
-                                                                                                                                      asyncArgument%60
+                                                                                                                                      effArgument%60
                                                                                                                                         environment%81,
                                                                                                                                     _2:
                                                                                                                                       \$unit%51 ->
@@ -395,7 +395,7 @@ program = \report%30 ->
                                                                                                                                           _1:
                                                                                                                                             uncurried \ ->
                                                                                                                                               let
-                                                                                                                                                asyncArgument%58 = outcome
+                                                                                                                                                effArgument%58 = outcome
                                                                                                                                                   report%30
                                                                                                                                                   "null"
                                                                                                                                                   (\environment%52 ->
@@ -417,7 +417,7 @@ program = \report%30 ->
                                                                                                                                                 tag:
                                                                                                                                                   "Bind",
                                                                                                                                                 _1:
-                                                                                                                                                  asyncArgument%58
+                                                                                                                                                  effArgument%58
                                                                                                                                                     environment%81,
                                                                                                                                                 _2:
                                                                                                                                                   \$unit%53 ->
@@ -427,7 +427,7 @@ program = \report%30 ->
                                                                                                                                                       _1:
                                                                                                                                                         uncurried \ ->
                                                                                                                                                           let
-                                                                                                                                                            asyncArgument%56 = outcome
+                                                                                                                                                            effArgument%56 = outcome
                                                                                                                                                               report%30
                                                                                                                                                               "hostile"
                                                                                                                                                               (\environment%54 ->
@@ -449,7 +449,7 @@ program = \report%30 ->
                                                                                                                                                             tag:
                                                                                                                                                               "Bind",
                                                                                                                                                             _1:
-                                                                                                                                                              asyncArgument%56
+                                                                                                                                                              effArgument%56
                                                                                                                                                                 environment%81,
                                                                                                                                                             _2:
                                                                                                                                                               \$unit%55 ->
@@ -497,12 +497,12 @@ program = \report%30 ->
   void functorEffect
     (launch { onUncaught: \error%87 -> report%88 (string.append "uncaught " error%87) } {  }
       (let
-        asyncArgument%89 = boom "root"
+        effArgument%89 = boom "root"
       in \environment%90 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind asyncArgument%89
+              uncurried.call effect.bind effArgument%89
                 \value%101 -> effect.pure { tag: "Pure", _1: value%101 }()
         }))

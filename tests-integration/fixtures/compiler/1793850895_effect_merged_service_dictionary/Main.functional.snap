@@ -4,24 +4,49 @@ source: tests-integration/src/fixtures.rs
 handle = \hasLoggerServicesDict%3 hasClockServicesDict%0 ->
   \request%4 ->
     \environment%5 ->
-      effect.bind (effect.pure (hasClockServicesDict%0.getService environment%5))
-        \now%2 -> logLine hasLoggerServicesDict%3
-          (string.append (show showInt now%2) (string.append " " request%4))
-          environment%5
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            let
+              now%2 = hasClockServicesDict%0.getService environment%5
+            in uncurried.call effect.pure (logLine hasLoggerServicesDict%3
+              (string.append (show showInt now%2) (string.append " " request%4))
+              environment%5)()
+      }
 
 labelled = \showValueDict%10 hasLabelValueServicesDict%6 hasLoggerServicesDict%9 ->
   \environment%11 ->
-    effect.bind (effect.pure (hasLabelValueServicesDict%6.getService environment%11))
-      \value%8 -> logLine hasLoggerServicesDict%9 (show showValueDict%10 value%8) environment%11
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          let
+            value%8 = hasLabelValueServicesDict%6.getService environment%11
+          in uncurried.call effect.pure (logLine hasLoggerServicesDict%9
+            (show showValueDict%10 value%8)
+            environment%11)()
+    }
 
 @export run = \write%12 ->
-  let
-    syncArgument%18 = handle { getService: \environment%14 -> environment%14.log }
-      { getService: \environment%13 -> environment%13.clock }
-      "first"
-  in let
-    environment%19 = { clock: 12, log: write%12, label: true }
-  in effect.bind (syncArgument%18 environment%19)
-    \$unit%15 -> labelled showBoolean { getService: \environment%17 -> environment%17.label }
-      { getService: \environment%16 -> environment%16.log }
-      environment%19
+  void functorEffect
+    (launch { onUncaught: write%12 } { clock: 12, log: write%12, label: true }
+      (let
+        effArgument%18 = handle { getService: \environment%14 -> environment%14.log }
+          { getService: \environment%13 -> environment%13.clock }
+          "first"
+      in \environment%19 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%18 environment%19,
+                _2:
+                  \$unit%15 ->
+                    labelled showBoolean { getService: \environment%17 -> environment%17.label }
+                      { getService: \environment%16 -> environment%16.log }
+                      environment%19
+              }()
+        }))

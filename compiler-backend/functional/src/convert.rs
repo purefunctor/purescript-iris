@@ -1,13 +1,13 @@
 //! Conversion from the checked semantic tree into the owned functional tree.
 
 mod application;
-mod asynchronous;
 mod declaration;
+mod eff;
+mod eff_operands;
 mod evidence;
 mod expression;
 mod known;
 mod stylex;
-mod synchronous;
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -207,7 +207,7 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
     }
     validate_runtime_exports(&context, &declarations, &surface)?;
     context.hoist_closed_evidence(&mut declarations)?;
-    context.lower_async_programs(&declarations)?;
+    context.lower_eff_programs(&declarations)?;
 
     let recursive_globals = declarations
         .iter()

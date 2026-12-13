@@ -8,7 +8,7 @@ use rustc_hash::FxHashSet;
 use smol_str::{SmolStr, format_smolstr};
 
 use crate::tree::{
-    AsyncExpression, Binding, EffectExpression, EffectLoop, EffectStatement, Expression,
+    Binding, EffExpression, EffectExpression, EffectLoop, EffectStatement, Expression,
     ExpressionId, ExpressionKind, GlobalId, Guard, Literal, LocalId, PatternKind, RecordUpdate,
     Storage, UnaryOperator,
 };
@@ -754,7 +754,7 @@ fn is_simple_expression(
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_) => return false,
+            | ExpressionKind::Eff(_) => return false,
         }
     }
     true
@@ -886,12 +886,12 @@ pub fn try_for_each_expression_child<Error>(
                 visit(*unit)?;
             }
         },
-        ExpressionKind::Async(asynchronous) => match asynchronous {
-            AsyncExpression::Program { body, .. } => visit(*body)?,
-            AsyncExpression::Step(value)
-            | AsyncExpression::Effect(value)
-            | AsyncExpression::Fail(value) => visit(*value)?,
-            AsyncExpression::Catch { body, handler, .. } => {
+        ExpressionKind::Eff(eff) => match eff {
+            EffExpression::Program { body, .. } => visit(*body)?,
+            EffExpression::Step(value)
+            | EffExpression::Effect(value)
+            | EffExpression::Fail(value) => visit(*value)?,
+            EffExpression::Catch { body, handler, .. } => {
                 visit(*body)?;
                 visit(*handler)?;
             }

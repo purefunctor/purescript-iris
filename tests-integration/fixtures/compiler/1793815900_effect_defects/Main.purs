@@ -5,8 +5,8 @@ import Prelude
 import Data.Either (Either(..))
 import Effect (Effect)
 import Effect.Exception (message)
-import Iris.Effect.Async (Async)
-import Iris.Effect.Async as Async
+import Iris.Effect.Eff (Eff)
+import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber (Exit(..))
 
 type Report = String -> Effect Unit
@@ -21,10 +21,10 @@ foreign import setTimeout :: Int -> Effect Unit -> Effect Int
 
 foreign import clearTimeout :: Int -> Effect Unit
 
-delay :: Int -> Async String () Unit
-delay milliseconds = Async.async \callback -> do
+delay :: Int -> Eff String () Unit
+delay milliseconds = Eff.async \callback -> do
   identifier <- setTimeout milliseconds (callback (Right unit))
-  pure (Async.liftEffect (clearTimeout identifier))
+  pure (Eff.liftEffect (clearTimeout identifier))
 
 describe :: forall value. Exit String value -> String
 describe = case _ of
@@ -32,35 +32,35 @@ describe = case _ of
   Failed error -> "failed " <> error
   Died defect -> "died " <> message defect
 
-outcome :: forall value. Report -> String -> Async String () value -> Async String () Unit
+outcome :: forall value. Report -> String -> Eff String () value -> Eff String () Unit
 outcome report label program = do
-  fiber <- Async.fork program
-  exit <- Async.await fiber
-  Async.liftEffect (report (label <> ": " <> describe exit))
+  fiber <- Eff.fork program
+  exit <- Eff.await fiber
+  Eff.liftEffect (report (label <> ": " <> describe exit))
 
-program :: Report -> Async String () Unit
+program :: Report -> Eff String () Unit
 program report = do
-  dying <- Async.fork (Async.finally (say "released") (Async.liftEffect (boom "boom")))
-  other <- Async.fork (delay 10 *> say "sibling completed")
-  _ <- Async.await other
-  outcome report "await" (Async.join dying)
-  outcome report "attempt" (Async.attempt (Async.join dying))
-  outcome report "cleanup over typed" (Async.finally (Async.liftEffect (boom "cleanup")) (Async.fail "typed"))
-  outcome report "body over cleanup" (Async.finally (Async.liftEffect (boom "cleanup")) (Async.liftEffect (boom "body")))
-  killed <- Async.fork (Async.finally (Async.liftEffect (boom "finalizer")) (delay 1000))
-  Async.kill "killed" killed
-  killedExit <- Async.await killed
+  dying <- Eff.fork (Eff.finally (say "released") (Eff.liftEffect (boom "boom")))
+  other <- Eff.fork (delay 10 *> say "sibling completed")
+  _ <- Eff.await other
+  outcome report "await" (Eff.join dying)
+  outcome report "attempt" (Eff.attempt (Eff.join dying))
+  outcome report "cleanup over typed" (Eff.finally (Eff.liftEffect (boom "cleanup")) (Eff.fail "typed"))
+  outcome report "body over cleanup" (Eff.finally (Eff.liftEffect (boom "cleanup")) (Eff.liftEffect (boom "body")))
+  killed <- Eff.fork (Eff.finally (Eff.liftEffect (boom "finalizer")) (delay 1000))
+  Eff.kill "killed" killed
+  killedExit <- Eff.await killed
   say ("kill with failing finalizer: " <> describe killedExit)
-  outcome report "null" (Async.liftEffect throwNull)
-  outcome report "hostile" (Async.liftEffect throwHostile)
+  outcome report "null" (Eff.liftEffect throwNull)
+  outcome report "hostile" (Eff.liftEffect throwHostile)
   say "parent continues"
   where
-  say message = Async.liftEffect (report message)
+  say message = Eff.liftEffect (report message)
 
 run :: Report -> Effect Unit
 run report = void do
-  Async.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
 
 launchDefect :: Report -> Effect Unit
 launchDefect report = void do
-  Async.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (Async.liftEffect (boom "root"))
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (Eff.liftEffect (boom "root"))

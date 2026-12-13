@@ -1,0 +1,119 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign step
+
+foreign complete
+
+foreign failure
+
+foreign mark
+
+throughMonad = \monadMonadDict%0 ->
+  \action%1 ->
+    bind (monadMonadDict%0."Bind1"()) action%1
+      (\value%2 -> pure (monadMonadDict%0."Applicative0"()) (integer.multiply value%2 3))
+
+program = \hasCounterServicesDict%3 ->
+  \input%6 ->
+    \environment%31 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            let
+              offset%5 = hasCounterServicesDict%3.getService environment%31
+            in let
+              effArgument%7 = step "first" input%6
+            in uncurried.call effect.bind effArgument%7
+              \first%9 -> let
+                effArgument%28 = throughMonad monadEff
+                  (let
+                    effArgument%10 = integer.add first%9 offset%5
+                  in \environment%11 -> { tag: "Pure", _1: effArgument%10 })
+              in effect.pure {
+                tag: "Bind",
+                _1: effArgument%28 environment%31,
+                _2:
+                  \adjusted%12 ->
+                    {
+                      tag: "Run",
+                      _1:
+                        uncurried \ ->
+                          let
+                            effArgument%15 = step "left" adjusted%12
+                          in let
+                            effArgument%19 = step "right" offset%5
+                          in uncurried.call effect.bind effArgument%15
+                            \mappedValue%18 -> let
+                              appliedFunction%22 = (\left%13 right%14 ->
+                                integer.subtract left%13 right%14)
+                                mappedValue%18
+                            in effect.bind effArgument%19
+                              \appliedArgument%23 -> let
+                                result%24 = appliedFunction%22 appliedArgument%23
+                              in if integer.greater_than result%24 0
+                                then effect.pure { tag: "Pure", _1: result%24 }
+                                else effect.pure { tag: "Throw", _1: "negative result" }()
+                    }
+              }()
+      }
+
+@export runOrdered = \$unit%41@(_) ->
+  let
+    environment%32 = mark "environment" { choice: 7 }
+  in let
+    stored%33 = mark "program"
+      { action: program { getService: \environment%40 -> environment%40.choice } 11 }
+  in effect.bind (launch { onUncaught: failure } environment%32
+    (let
+      effArgument%37 = stored%33.action
+    in \environment%38 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: effArgument%37 environment%38,
+              _2:
+                \result%34 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        let
+                          effArgument%35 = complete result%34
+                        in uncurried.call effect.bind effArgument%35
+                          \value%51 -> effect.pure { tag: "Pure", _1: value%51 }()
+                  }
+            }()
+      }))
+    \$fiber%39 -> effect.pure unit
+
+@export provided = effect.bind (launch { onUncaught: failure } {  }
+  (let
+    effArgument%43 = { renamed: 3 }
+    effArgument%44 = program { getService: \environment%42 -> environment%42.renamed } 5
+  in \environment%49 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: effArgument%44 effArgument%43,
+            _2:
+              \result%46 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        effArgument%47 = complete result%46
+                      in uncurried.call effect.bind effArgument%47
+                        \value%52 -> effect.pure { tag: "Pure", _1: value%52 }()
+                }
+          }()
+    }))
+  \$fiber%50 -> effect.pure unit

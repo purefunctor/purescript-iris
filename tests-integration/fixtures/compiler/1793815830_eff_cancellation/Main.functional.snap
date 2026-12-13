@@ -1,0 +1,288 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign setTimeout
+
+foreign clearTimeout
+
+say = \report%0 message%1 ->
+  let
+    effArgument%2 = report%0 message%1
+  in \environment%3 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%2
+            \value%61 -> effect.pure { tag: "Pure", _1: value%61 }()
+    }
+
+sleep = \report%7 milliseconds%5 ->
+  async
+    (\callback%4 ->
+      effect.bind (setTimeout milliseconds%5 (callback%4 { tag: "Right", _1: unit }))
+        \identifier%6 -> effect.pure (let
+          effArgument%10 = say report%7 "canceler"
+          effArgument%8 = clearTimeout identifier%6
+        in \environment%11 ->
+          {
+            tag: "Run",
+            _1:
+              uncurried \ ->
+                uncurried.call effect.pure {
+                  tag: "Bind",
+                  _1: effArgument%10 environment%11,
+                  _2:
+                    \firstValue%12 ->
+                      {
+                        tag: "Run",
+                        _1:
+                          uncurried \ ->
+                            uncurried.call effect.bind effArgument%8
+                              \secondValue%13 -> effect.pure { tag: "Pure", _1: secondValue%13 }()
+                      }
+                }()
+          }))
+
+describe = \section159%14 ->
+  case section159%14 of
+    Succeeded _ ->
+      "succeeded"
+    Failed error%15 ->
+      string.append "failed " error%15
+    Died _ ->
+      "died"
+
+program = \report%16 ->
+  let
+    effArgument%57 = fork
+      (let
+        effArgument%17 = sleep report%16 1000
+        effArgument%18 = say report%16 "woke"
+      in \environment%19 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%17 environment%19,
+                _2:
+                  \firstValue%20 ->
+                    {
+                      tag: "Bind",
+                      _1: effArgument%18 environment%19,
+                      _2: \secondValue%21 -> { tag: "Pure", _1: secondValue%21 }
+                    }
+              }()
+        })
+  in \environment%58 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: effArgument%57 environment%58,
+            _2:
+              \sleeping%22 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        effArgument%55 = say report%16 "forked"
+                      in uncurried.call effect.pure {
+                        tag: "Bind",
+                        _1: effArgument%55 environment%58,
+                        _2:
+                          \$unit%23 ->
+                            {
+                              tag: "Run",
+                              _1:
+                                uncurried \ ->
+                                  let
+                                    effArgument%53 = kill "stop" sleeping%22
+                                  in uncurried.call effect.pure {
+                                    tag: "Bind",
+                                    _1: effArgument%53 environment%58,
+                                    _2:
+                                      \$unit%24 ->
+                                        {
+                                          tag: "Run",
+                                          _1:
+                                            uncurried \ ->
+                                              let
+                                                effArgument%51 = say report%16 "killed"
+                                              in uncurried.call effect.pure {
+                                                tag: "Bind",
+                                                _1: effArgument%51 environment%58,
+                                                _2:
+                                                  \$unit%25 ->
+                                                    {
+                                                      tag: "Run",
+                                                      _1:
+                                                        uncurried \ ->
+                                                          let
+                                                            effArgument%49 = await sleeping%22
+                                                          in uncurried.call effect.pure {
+                                                            tag: "Bind",
+                                                            _1: effArgument%49 environment%58,
+                                                            _2:
+                                                              \sleepingExit%26 ->
+                                                                {
+                                                                  tag: "Run",
+                                                                  _1:
+                                                                    uncurried \ ->
+                                                                      let
+                                                                        effArgument%47 = say
+                                                                          report%16
+                                                                          (string.append "sleeping " (describe
+                                                                            sleepingExit%26))
+                                                                      in uncurried.call effect.pure {
+                                                                        tag: "Bind",
+                                                                        _1:
+                                                                          effArgument%47
+                                                                            environment%58,
+                                                                        _2:
+                                                                          \$unit%27 ->
+                                                                            {
+                                                                              tag: "Run",
+                                                                              _1:
+                                                                                uncurried \ ->
+                                                                                  let
+                                                                                    effArgument%45 = fork
+                                                                                      (\environment%28 ->
+                                                                                        {
+                                                                                          tag:
+                                                                                            "Pure",
+                                                                                          _1: unit
+                                                                                        })
+                                                                                  in uncurried.call effect.pure {
+                                                                                    tag: "Bind",
+                                                                                    _1:
+                                                                                      effArgument%45
+                                                                                        environment%58,
+                                                                                    _2:
+                                                                                      \finished%29 ->
+                                                                                        {
+                                                                                          tag:
+                                                                                            "Run",
+                                                                                          _1:
+                                                                                            uncurried \ ->
+                                                                                              let
+                                                                                                effArgument%43 = await
+                                                                                                  finished%29
+                                                                                              in uncurried.call effect.pure {
+                                                                                                tag:
+                                                                                                  "Bind",
+                                                                                                _1:
+                                                                                                  effArgument%43
+                                                                                                    environment%58,
+                                                                                                _2:
+                                                                                                  \$exit%30 ->
+                                                                                                    {
+                                                                                                      tag:
+                                                                                                        "Run",
+                                                                                                      _1:
+                                                                                                        uncurried \ ->
+                                                                                                          let
+                                                                                                            effArgument%41 = kill
+                                                                                                              "too late"
+                                                                                                              finished%29
+                                                                                                          in uncurried.call effect.pure {
+                                                                                                            tag:
+                                                                                                              "Bind",
+                                                                                                            _1:
+                                                                                                              effArgument%41
+                                                                                                                environment%58,
+                                                                                                            _2:
+                                                                                                              \$unit%31 ->
+                                                                                                                {
+                                                                                                                  tag:
+                                                                                                                    "Run",
+                                                                                                                  _1:
+                                                                                                                    uncurried \ ->
+                                                                                                                      let
+                                                                                                                        effArgument%39 = await
+                                                                                                                          finished%29
+                                                                                                                      in uncurried.call effect.pure {
+                                                                                                                        tag:
+                                                                                                                          "Bind",
+                                                                                                                        _1:
+                                                                                                                          effArgument%39
+                                                                                                                            environment%58,
+                                                                                                                        _2:
+                                                                                                                          \finishedExit%32 ->
+                                                                                                                            {
+                                                                                                                              tag:
+                                                                                                                                "Run",
+                                                                                                                              _1:
+                                                                                                                                uncurried \ ->
+                                                                                                                                  let
+                                                                                                                                    effArgument%37 = say
+                                                                                                                                      report%16
+                                                                                                                                      (string.append "finished " (describe
+                                                                                                                                        finishedExit%32))
+                                                                                                                                  in uncurried.call effect.pure {
+                                                                                                                                    tag:
+                                                                                                                                      "Bind",
+                                                                                                                                    _1:
+                                                                                                                                      effArgument%37
+                                                                                                                                        environment%58,
+                                                                                                                                    _2:
+                                                                                                                                      \$unit%33 ->
+                                                                                                                                        {
+                                                                                                                                          tag:
+                                                                                                                                            "Run",
+                                                                                                                                          _1:
+                                                                                                                                            uncurried \ ->
+                                                                                                                                              let
+                                                                                                                                                effArgument%35 = sleep
+                                                                                                                                                  report%16
+                                                                                                                                                  20
+                                                                                                                                              in uncurried.call effect.pure {
+                                                                                                                                                tag:
+                                                                                                                                                  "Bind",
+                                                                                                                                                _1:
+                                                                                                                                                  effArgument%35
+                                                                                                                                                    environment%58,
+                                                                                                                                                _2:
+                                                                                                                                                  \$unit%34 ->
+                                                                                                                                                    say
+                                                                                                                                                      report%16
+                                                                                                                                                      "done"
+                                                                                                                                                      environment%58
+                                                                                                                                              }(
+                                                                                                                                              )
+                                                                                                                                        }
+                                                                                                                                  }(
+                                                                                                                                  )
+                                                                                                                            }
+                                                                                                                      }(
+                                                                                                                      )
+                                                                                                                }
+                                                                                                          }(
+                                                                                                          )
+                                                                                                    }
+                                                                                              }()
+                                                                                        }
+                                                                                  }()
+                                                                            }
+                                                                      }()
+                                                                }
+                                                          }()
+                                                    }
+                                              }()
+                                        }
+                                  }()
+                            }
+                      }()
+                }
+          }()
+    }
+
+@export run = \report%60 ->
+  void functorEffect
+    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) } {  }
+      (program report%60))

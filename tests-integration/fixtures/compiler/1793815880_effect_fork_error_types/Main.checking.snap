@@ -5,13 +5,13 @@ Terms
 OuterError :: Prim.Int -> Main.OuterError
 setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.Effect Prim.Int
 clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
-delay :: forall error. Prim.Int -> Iris.Effect.Async.Async error () Data.Unit.Unit
+delay :: forall error. Prim.Int -> Iris.Effect.Eff.Eff error () Data.Unit.Unit
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
 describeOuter :: Data.Either.Either Main.OuterError Prim.Int -> Prim.String
-innerRelease :: Iris.Effect.Async.Async Prim.String () Prim.Int
-innerCanceler :: Iris.Effect.Async.Async Prim.String () Prim.Int
-children :: Main.Report -> Iris.Effect.Async.Async Prim.String () Prim.Int
-program :: Main.Report -> Iris.Effect.Async.Async Main.OuterError () Data.Unit.Unit
+innerRelease :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
+innerCanceler :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
+children :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Prim.Int
+program :: Main.Report -> Iris.Effect.Eff.Eff Main.OuterError () Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types

@@ -11,7 +11,7 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-delay :: Prim.Int -> Iris.Effect.Async.Async Prim.String () Data.Unit.Unit
+delay :: Prim.Int -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
 delay = \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -27,43 +27,42 @@ describe = \v144 ->
 outcome :: forall value.
   Main.Report ->
   Prim.String ->
-  Iris.Effect.Async.Async Prim.String () value ->
-  Iris.Effect.Async.Async Prim.String () Data.Unit.Unit
+  Iris.Effect.Eff.Eff Prim.String () value ->
+  Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
 outcome = \report -> \label -> \program ->
-  bind {bindAsync} (fork program) \fiber ->
-    bind {bindAsync} (await fiber) \exit ->
+  bind {bindEff} (fork program) \fiber ->
+    bind {bindEff} (await fiber) \exit ->
       liftEffect
         (report (append {semigroupString} label (append {semigroupString} ": " (describe exit))))
 
-program :: Main.Report -> Iris.Effect.Async.Async Prim.String () Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
 program = \report ->
-  bind {bindAsync} (fork (finally (say "released") (liftEffect (boom "boom")))) \dying ->
-    bind {bindAsync}
-      (fork (applySecond {applyAsync} (delay 10) (say "sibling completed"))) \other ->
-      bind {bindAsync} (await other) \_ ->
-        discard {discardUnit} {bindAsync} (outcome report "await" (join dying)) \_ ->
-          discard {discardUnit} {bindAsync} (outcome report "attempt" (attempt (join dying))) \_ ->
-            discard {discardUnit} {bindAsync}
+  bind {bindEff} (fork (finally (say "released") (liftEffect (boom "boom")))) \dying ->
+    bind {bindEff} (fork (applySecond {applyEff} (delay 10) (say "sibling completed"))) \other ->
+      bind {bindEff} (await other) \_ ->
+        discard {discardUnit} {bindEff} (outcome report "await" (join dying)) \_ ->
+          discard {discardUnit} {bindEff} (outcome report "attempt" (attempt (join dying))) \_ ->
+            discard {discardUnit} {bindEff}
               (outcome report "cleanup over typed"
                 (finally (liftEffect (boom "cleanup")) (fail "typed"))) \_ ->
-              discard {discardUnit} {bindAsync}
+              discard {discardUnit} {bindEff}
                 (outcome report "body over cleanup"
                   (finally (liftEffect (boom "cleanup")) (liftEffect (boom "body")))) \_ ->
-                bind {bindAsync}
+                bind {bindEff}
                   (fork (finally (liftEffect (boom "finalizer")) (delay 1000))) \killed ->
-                  discard {discardUnit} {bindAsync} (kill "killed" killed) \_ ->
-                    bind {bindAsync} (await killed) \killedExit ->
-                      discard {discardUnit} {bindAsync}
+                  discard {discardUnit} {bindEff} (kill "killed" killed) \_ ->
+                    bind {bindEff} (await killed) \killedExit ->
+                      discard {discardUnit} {bindEff}
                         (say
                           (append {semigroupString} "kill with failing finalizer: "
                             (describe killedExit))) \_ ->
-                        discard {discardUnit} {bindAsync}
+                        discard {discardUnit} {bindEff}
                           (outcome report "null" (liftEffect throwNull)) \_ ->
-                          discard {discardUnit} {bindAsync}
+                          discard {discardUnit} {bindEff}
                             (outcome report "hostile" (liftEffect throwHostile)) \_ ->
                             say "parent continues"
   where
-  say :: Prim.String -> Iris.Effect.Async.Async Prim.String () Data.Unit.Unit
+  say :: Prim.String -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
   say = \message -> liftEffect (report message)
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit

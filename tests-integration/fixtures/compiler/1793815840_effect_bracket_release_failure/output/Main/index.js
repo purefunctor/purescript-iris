@@ -2,7 +2,7 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
-import * as Iris_Effect_Async from "../Iris.Effect.Async/index.js";
+import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 function describe(section48) {
   if (section48.tag === "Left") {
     const { _1: error } = section48;
@@ -16,7 +16,7 @@ function describe(section48) {
 }
 function guarded(release) {
   return (body) => {
-    const asyncArgument = Iris_Effect_Async.bracket((environment) => ({
+    const effArgument = Iris_Effect_Eff.bracket((environment) => ({
       tag: "Pure",
       _1: Data_Unit.unit
     }))(($unit) => release)(($unit$1) => body);
@@ -28,7 +28,7 @@ function guarded(release) {
             tag: "Catch",
             _1: {
               tag: "Bind",
-              _1: asyncArgument(environment$1),
+              _1: effArgument(environment$1),
               _2: (attemptValue) => ({
                 tag: "Pure",
                 _1: {
@@ -52,12 +52,12 @@ function guarded(release) {
 }
 function program(report) {
   const report_ = (message) => {
-    const asyncArgument = report(message);
+    const effArgument = report(message);
     return (environment) => {
       return {
         tag: "Run",
         _1: () => {
-          const value = asyncArgument();
+          const value = effArgument();
           return {
             tag: "Pure",
             _1: value
@@ -66,7 +66,7 @@ function program(report) {
       };
     };
   };
-  const asyncArgument$1 = guarded((environment$1) => ({
+  const effArgument$1 = guarded((environment$1) => ({
     tag: "Throw",
     _1: "release"
   }))((environment$2) => ({
@@ -79,20 +79,20 @@ function program(report) {
       _1: () => {
         return {
           tag: "Bind",
-          _1: asyncArgument$1(environment$3),
+          _1: effArgument$1(environment$3),
           _2: (releaseFailed) => {
             return {
               tag: "Run",
               _1: () => {
-                const asyncArgument$2 = report_("release fails: " + describe(releaseFailed));
+                const effArgument$2 = report_("release fails: " + describe(releaseFailed));
                 return {
                   tag: "Bind",
-                  _1: asyncArgument$2(environment$3),
+                  _1: effArgument$2(environment$3),
                   _2: ($unit) => {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const asyncArgument$3 = guarded((environment$4) => ({
+                        const effArgument$3 = guarded((environment$4) => ({
                           tag: "Pure",
                           _1: Data_Unit.unit
                         }))((environment$5) => ({
@@ -101,20 +101,20 @@ function program(report) {
                         }));
                         return {
                           tag: "Bind",
-                          _1: asyncArgument$3(environment$3),
+                          _1: effArgument$3(environment$3),
                           _2: (bodyFailed) => {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const asyncArgument$4 = report_("body fails: " + describe(bodyFailed));
+                                const effArgument$4 = report_("body fails: " + describe(bodyFailed));
                                 return {
                                   tag: "Bind",
-                                  _1: asyncArgument$4(environment$3),
+                                  _1: effArgument$4(environment$3),
                                   _2: ($unit$1) => {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const asyncArgument$5 = guarded((environment$6) => ({
+                                        const effArgument$5 = guarded((environment$6) => ({
                                           tag: "Throw",
                                           _1: "release"
                                         }))((environment$7) => ({
@@ -123,20 +123,20 @@ function program(report) {
                                         }));
                                         return {
                                           tag: "Bind",
-                                          _1: asyncArgument$5(environment$3),
+                                          _1: effArgument$5(environment$3),
                                           _2: (bothFailed) => {
                                             return {
                                               tag: "Run",
                                               _1: () => {
-                                                const asyncArgument$6 = report_("both fail: " + describe(bothFailed));
+                                                const effArgument$6 = report_("both fail: " + describe(bothFailed));
                                                 return {
                                                   tag: "Bind",
-                                                  _1: asyncArgument$6(environment$3),
+                                                  _1: effArgument$6(environment$3),
                                                   _2: ($unit$2) => {
                                                     return {
                                                       tag: "Run",
                                                       _1: () => {
-                                                        const asyncArgument$7 = guarded((environment$8) => ({
+                                                        const effArgument$7 = guarded((environment$8) => ({
                                                           tag: "Pure",
                                                           _1: Data_Unit.unit
                                                         }))((environment$9) => ({
@@ -145,7 +145,7 @@ function program(report) {
                                                         }));
                                                         return {
                                                           tag: "Bind",
-                                                          _1: asyncArgument$7(environment$3),
+                                                          _1: effArgument$7(environment$3),
                                                           _2: (neitherFailed) => report_("neither fails: " + describe(neitherFailed))(environment$3)
                                                         };
                                                       }
@@ -177,5 +177,5 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Async.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
 }
