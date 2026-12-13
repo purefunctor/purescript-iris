@@ -15,6 +15,7 @@ module Iris.Effect.Fiber
   , bracketStep
   , mapStep
   , forkStep
+  , killStep
   , deferStep
   ) where
 
@@ -37,7 +38,7 @@ data Step error value
   | Sync (Effect value)
   | Fallible (Effect (Either error value))
   | Run (Effect (Step error value))
-  | Async ((Either error value -> Effect Unit) -> Effect (Canceler error))
+  | Async (Runtime -> (Either error value -> Effect Unit) -> Effect (Canceler error))
   | Bind (Step error Opaque) (Opaque -> Step error value)
   | Catch (Step Opaque value) (Opaque -> Step error value)
   | Bracket (Step error Opaque) (BracketConditions error Opaque value) (Opaque -> Step error value)
@@ -88,6 +89,11 @@ forkStep ::
   Step error forked -> (Fiber error forked -> value) -> Step other value
 forkStep child continuation = Fork (unsafeCoerce child) (unsafeCoerce continuation)
 
+killStep :: forall error value. error -> Fiber error value -> Step error Unit
+killStep error fiber = Async \(Runtime runtime) callback -> do
+  cancel <- interruptFiber (prioritize runtime.scheduler) error fiber (callback (Right unit))
+  pure (Sync cancel)
+
 deferStep :: forall error value. (Unit -> Step error value) -> Step error value
 deferStep thunk = Run (map thunk (pure unit))
 
@@ -106,7 +112,14 @@ data Attempt
   | AttemptFinalizer (Step Opaque Opaque)
   | AttemptFinalized (Maybe Opaque) (Maybe Opaque) (Maybe Error)
 
-data Status = Suspended | Running | Runnable | Pending | Return | Completed
+data Status
+  = Suspended
+  | Running
+  | Runnable
+  | Registering
+  | Pending (Canceler Opaque)
+  | Return
+  | Completed
 
 type Join = Exit Opaque Opaque -> Effect Unit
 
@@ -185,7 +198,6 @@ newtype Fiber error value =
     { runtime :: Runtime
     , status :: Ref Status
     , runnableResult :: Ref (Either Opaque Opaque)
-    , pendingCanceler :: Ref (Maybe (Canceler Opaque))
     , exit :: Ref (Exit Opaque Opaque)
     , current :: Ref (Step Opaque Opaque)
     , returnValue :: Ref (Maybe Opaque)
@@ -216,7 +228,6 @@ makeFiber :: forall error value. Runtime -> Step error value -> Effect (Fiber er
 makeFiber runtime step = do
   status <- Ref.new Suspended
   runnableResult <- Ref.new noResult
-  pendingCanceler <- Ref.new Nothing
   exit <- Ref.new noExit
   current <- Ref.new (opaqueStep step)
   returnValue <- Ref.new Nothing
@@ -234,7 +245,6 @@ makeFiber runtime step = do
         { runtime
         , status
         , runnableResult
-        , pendingCanceler
         , exit
         , current
         , returnValue
@@ -250,22 +260,30 @@ makeFiber runtime step = do
         }
     )
 
+schedule :: forall error value. Fiber error value -> Effect Unit
+schedule (Fiber fiber) = do
+  let
+    Runtime runtime = fiber.runtime
+  prioritize runtime.scheduler (run (Fiber fiber))
+  drainUnlessDraining runtime.scheduler
+
 joinFiber ::
   forall error value. Fiber error value -> (Exit error value -> Effect Unit) -> Effect (Effect Unit)
 joinFiber (Fiber fiber) callback = do
-  let
-    Runtime runtime = fiber.runtime
   canceler <- onComplete (Fiber fiber) (unsafeCoerce callback)
   status <- Ref.read fiber.status
   case status of
-    Suspended -> do
-      prioritize runtime.scheduler (run (Fiber fiber))
-      drainUnlessDraining runtime.scheduler
+    Suspended -> schedule (Fiber fiber)
     _ -> pure unit
   pure canceler
 
 killFiber :: forall error value. error -> Fiber error value -> Effect Unit -> Effect (Effect Unit)
-killFiber error (Fiber fiber) callback = do
+killFiber = interruptFiber identity
+
+interruptFiber ::
+  forall error value.
+  (Effect Unit -> Effect Unit) -> error -> Fiber error value -> Effect Unit -> Effect (Effect Unit)
+interruptFiber dispatch error (Fiber fiber) callback = do
   status <- Ref.read fiber.status
   case status of
     Completed -> do
@@ -273,39 +291,31 @@ killFiber error (Fiber fiber) callback = do
       pure (pure unit)
     _ -> do
       canceler <- onComplete (Fiber fiber) \_ -> callback
+      interrupt <- Ref.read fiber.interrupt
+      when (isNothing interrupt) (Ref.write (Just (toOpaque error)) fiber.interrupt)
+      bracketCount <- Ref.read fiber.bracketCount
       let
-        markInterrupted = do
-          interrupt <- Ref.read fiber.interrupt
-          when (isNothing interrupt) (Ref.write (Just (toOpaque error)) fiber.interrupt)
         abandon = do
           Ref.write Return fiber.status
           Ref.write Nothing fiber.returnValue
           Ref.write Nothing fiber.failure
-      case status of
+        abandonRegistration = do
+          abandon
+          runTick <- Ref.read fiber.runTick
+          Ref.write (runTick + 1) fiber.runTick
+      when (bracketCount == 0) case status of
         Suspended -> do
-          Ref.write (Just (toOpaque error)) fiber.interrupt
           Ref.write (Failed (toOpaque error)) fiber.exit
           Ref.write noStep fiber.current
           Ref.write Completed fiber.status
-          run (Fiber fiber)
-        Pending -> do
-          markInterrupted
-          bracketCount <- Ref.read fiber.bracketCount
-          when (bracketCount == 0) do
-            pendingCanceler <- Ref.read fiber.pendingCanceler
-            Ref.write Nothing fiber.pendingCanceler
-            case pendingCanceler of
-              Just pending -> pushAttempt (Fiber fiber) (AttemptFinalizer (opaqueStep pending))
-              Nothing -> pure unit
-            abandon
-            runTick <- Ref.read fiber.runTick
-            Ref.write (runTick + 1) fiber.runTick
-            run (Fiber fiber)
-        Runnable -> do
-          markInterrupted
-          bracketCount <- Ref.read fiber.bracketCount
-          when (bracketCount == 0) abandon
-        _ -> markInterrupted
+          dispatch (schedule (Fiber fiber))
+        Registering -> abandonRegistration
+        Pending pending -> do
+          abandonRegistration
+          pushAttempt (Fiber fiber) (AttemptFinalizer (opaqueStep pending))
+          dispatch (schedule (Fiber fiber))
+        Runnable -> abandon
+        _ -> pure unit
       pure canceler
 
 onComplete :: forall error value. Fiber error value -> Join -> Effect (Effect Unit)
@@ -393,7 +403,8 @@ runFromStatus (Fiber fiber) = do
       stop <- returnStep (Fiber fiber)
       unless stop (runSteps (Fiber fiber))
     Running -> pure unit
-    Pending -> pure unit
+    Registering -> pure unit
+    Pending _ -> pure unit
     Completed -> pure unit
 
 deliver :: forall error value. Fiber error value -> Either Opaque Opaque -> Effect Boolean
@@ -478,28 +489,28 @@ runSteps (Fiber fiber) = untilE do
       continueWith (Fiber fiber) next
     Async register -> do
       localRunTick <- Ref.read fiber.runTick
-      Ref.write Pending fiber.status
-      Ref.write Nothing fiber.pendingCanceler
+      Ref.write Registering fiber.status
       let
         Runtime runtime = fiber.runtime
-      canceler <- register \result -> do
+      canceler <- register fiber.runtime \result -> do
         tick <- Ref.read fiber.runTick
         when (tick == localRunTick) do
           Ref.write (tick + 1) fiber.runTick
           enqueue runtime.scheduler do
             resumeTick <- Ref.read fiber.runTick
             when (resumeTick == localRunTick + 1) do
-              Ref.write Nothing fiber.pendingCanceler
               Ref.write result fiber.runnableResult
               Ref.write Runnable fiber.status
               run (Fiber fiber)
       status <- Ref.read fiber.status
       case status of
-        Pending -> do
-          pendingCanceler <- Ref.read fiber.pendingCanceler
-          when (isNothing pendingCanceler) (Ref.write (Just canceler) fiber.pendingCanceler)
-        _ -> pure unit
-      pure true
+        Return -> do
+          pushAttempt (Fiber fiber) (AttemptFinalizer (opaqueStep canceler))
+          Ref.write Running fiber.status
+          returnStep (Fiber fiber)
+        _ -> do
+          Ref.write (Pending canceler) fiber.status
+          pure true
     Catch inner handler -> do
       interrupt <- Ref.read fiber.interrupt
       suspendContinuations (Fiber fiber)

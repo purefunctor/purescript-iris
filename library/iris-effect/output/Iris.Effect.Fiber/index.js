@@ -1,3 +1,4 @@
+import * as Control_Category from "../Control.Category/index.js";
 import * as Data_List from "../Data.List/index.js";
 import * as Data_Maybe from "../Data.Maybe/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
@@ -96,7 +97,11 @@ const AttemptFinalized = ($value0) => ($value1) => ($value2) => ({
 const Suspended = "Suspended";
 const Running = "Running";
 const Runnable = "Runnable";
-const Pending = "Pending";
+const Registering = "Registering";
+const Pending = ($value0) => ({
+  tag: "Pending",
+  _1: $value0
+});
 const Return = "Return";
 const Completed = "Completed";
 export function bindStep(step) {
@@ -150,6 +155,28 @@ export function forkStep(child) {
       tag: "Fork",
       _1: child,
       _2: continuation
+    };
+  };
+}
+export function killStep(error) {
+  return (fiber) => {
+    return {
+      tag: "Async",
+      _1: (runtime) => {
+        return (callback) => {
+          const $action = interruptFiber(prioritize(runtime.scheduler))(error)(fiber)(callback({
+            tag: "Right",
+            _1: Data_Unit.unit
+          }));
+          return () => {
+            const cancel = $action();
+            return {
+              tag: "Sync",
+              _1: cancel
+            };
+          };
+        };
+      }
     };
   };
 }
@@ -295,7 +322,6 @@ export function makeFiber(runtime) {
     return () => {
       const status = { value: "Suspended" };
       const runnableResult = { value: noResult };
-      const pendingCanceler = { value: "Nothing" };
       const exit = { value: noExit };
       const $value = opaqueStep(step);
       const current = { value: $value };
@@ -313,7 +339,6 @@ export function makeFiber(runtime) {
         runtime,
         status,
         runnableResult,
-        pendingCanceler,
         exit,
         current,
         returnValue,
@@ -330,10 +355,17 @@ export function makeFiber(runtime) {
     };
   };
 }
+function schedule(fiber) {
+  const $scrutinee = fiber.runtime;
+  const runtime = $scrutinee;
+  const $action = prioritize(runtime.scheduler)(run(fiber));
+  return () => {
+    const $unit = $action();
+    return drainUnlessDraining(runtime.scheduler)();
+  };
+}
 export function joinFiber(fiber) {
   return (callback) => {
-    const $scrutinee = fiber.runtime;
-    const runtime = $scrutinee;
     const $action = onComplete(fiber)(callback);
     return () => {
       const canceler = $action();
@@ -341,9 +373,7 @@ export function joinFiber(fiber) {
       const status = $reference.value;
       $case: {
         if (status === "Suspended") {
-          const $action$1 = prioritize(runtime.scheduler)(run(fiber));
-          const $unit = $action$1();
-          drainUnlessDraining(runtime.scheduler)();
+          schedule(fiber)();
           break $case;
         }
         break $case;
@@ -352,23 +382,23 @@ export function joinFiber(fiber) {
     };
   };
 }
-export function killFiber(error) {
-  return (fiber) => {
-    return (callback) => {
-      const $reference = fiber.status;
-      return () => {
-        const status = $reference.value;
-        if (status === "Completed") {
-          const $unit = callback();
-          const $value = Data_Unit.unit;
-          return () => {
-            return $value;
-          };
-        }
-        const $action = onComplete(fiber)(($exit) => callback);
-        const canceler = $action();
-        const $reference$1 = fiber.interrupt;
-        const markInterrupted = () => {
+function interruptFiber(dispatch) {
+  return (error) => {
+    return (fiber) => {
+      return (callback) => {
+        const $reference = fiber.status;
+        return () => {
+          const status = $reference.value;
+          if (status === "Completed") {
+            const $unit = callback();
+            const $value = Data_Unit.unit;
+            return () => {
+              return $value;
+            };
+          }
+          const $action = onComplete(fiber)(($exit) => callback);
+          const canceler = $action();
+          const $reference$1 = fiber.interrupt;
           const interrupt = $reference$1.value;
           const $condition = Data_Maybe.isNothing(interrupt);
           const $reference$2 = fiber.interrupt;
@@ -379,86 +409,77 @@ export function killFiber(error) {
           if ($condition) {
             $reference$2.value = $value$1;
           }
-          return Data_Unit.unit;
-        };
-        const $reference$3 = fiber.status;
-        const abandon = () => {
-          $reference$3.value = "Return";
-          const $reference$4 = fiber.returnValue;
-          $reference$4.value = "Nothing";
-          const $reference$5 = fiber.failure;
-          $reference$5.value = "Nothing";
-          return Data_Unit.unit;
-        };
-        $case: {
-          if (status === "Suspended") {
-            const $reference$6 = fiber.interrupt;
-            const $value$2 = {
-              tag: "Just",
-              _1: toOpaque(error)
-            };
-            $reference$6.value = $value$2;
-            const $reference$7 = fiber.exit;
-            const $value$3 = {
-              tag: "Failed",
-              _1: toOpaque(error)
-            };
-            $reference$7.value = $value$3;
-            const $reference$8 = fiber.current;
-            $reference$8.value = noStep;
-            const $reference$9 = fiber.status;
-            $reference$9.value = "Completed";
-            run(fiber)();
-            break $case;
-          }
-          if (status === "Pending") {
-            const $unit$1 = markInterrupted();
-            const $reference$10 = fiber.bracketCount;
-            const bracketCount = $reference$10.value;
-            const $condition$1 = bracketCount === (0 | 0);
-            const $reference$11 = fiber.pendingCanceler;
-            if ($condition$1) {
-              const pendingCanceler = $reference$11.value;
-              const $reference$12 = fiber.pendingCanceler;
-              $reference$12.value = "Nothing";
-              $case$1: {
-                if (pendingCanceler.tag === "Just") {
-                  const { _1: pending } = pendingCanceler;
-                  pushAttempt(fiber)({
-                    tag: "AttemptFinalizer",
-                    _1: opaqueStep(pending)
-                  })();
-                  break $case$1;
-                }
-                if (pendingCanceler === "Nothing") {
-                  break $case$1;
-                }
-                throw new Error("Pattern match failure");
-              }
-              const $unit$2 = abandon();
-              const $reference$13 = fiber.runTick;
-              const runTick = $reference$13.value;
-              const $reference$14 = fiber.runTick;
-              const $value$4 = runTick + (1 | 0) | 0;
-              $reference$14.value = $value$4;
-              run(fiber)();
+          const $reference$3 = fiber.bracketCount;
+          const bracketCount = $reference$3.value;
+          const $reference$4 = fiber.status;
+          const abandon = () => {
+            $reference$4.value = "Return";
+            const $reference$5 = fiber.returnValue;
+            $reference$5.value = "Nothing";
+            const $reference$6 = fiber.failure;
+            $reference$6.value = "Nothing";
+            return Data_Unit.unit;
+          };
+          const abandonRegistration = () => {
+            const $unit$1 = abandon();
+            const $reference$7 = fiber.runTick;
+            const runTick = $reference$7.value;
+            const $reference$8 = fiber.runTick;
+            const $value$2 = runTick + (1 | 0) | 0;
+            $reference$8.value = $value$2;
+            return Data_Unit.unit;
+          };
+          const $condition$1 = bracketCount === (0 | 0);
+          let $result;
+          $case: {
+            if (status === "Suspended") {
+              const $reference$9 = fiber.exit;
+              const $value$3 = {
+                tag: "Failed",
+                _1: toOpaque(error)
+              };
+              $result = () => {
+                $reference$9.value = $value$3;
+                const $reference$10 = fiber.current;
+                $reference$10.value = noStep;
+                const $reference$11 = fiber.status;
+                $reference$11.value = "Completed";
+                return dispatch(schedule(fiber))();
+              };
+              break $case;
             }
-            break $case;
-          }
-          if (status === "Runnable") {
-            const $unit$3 = markInterrupted();
-            const $reference$15 = fiber.bracketCount;
-            const bracketCount$1 = $reference$15.value;
-            const $condition$2 = bracketCount$1 === (0 | 0);
-            if ($condition$2) {
-              abandon();
+            if (status === "Registering") {
+              $result = abandonRegistration;
+              break $case;
             }
+            if (status.tag === "Pending") {
+              const { _1: pending } = status;
+              $result = () => {
+                const $unit$2 = abandonRegistration();
+                const $action$1 = pushAttempt(fiber)({
+                  tag: "AttemptFinalizer",
+                  _1: opaqueStep(pending)
+                });
+                const $unit$3 = $action$1();
+                return dispatch(schedule(fiber))();
+              };
+              break $case;
+            }
+            if (status === "Runnable") {
+              $result = abandon;
+              break $case;
+            }
+            const $value$4 = Data_Unit.unit;
+            $result = () => {
+              return $value$4;
+            };
             break $case;
           }
-          markInterrupted();
-          break $case;
-        }
-        return canceler;
+          if ($condition$1) {
+            $result();
+          }
+          return canceler;
+        };
       };
     };
   };
@@ -669,7 +690,10 @@ function runFromStatus(fiber) {
     if (status === "Running") {
       return Data_Unit.unit;
     }
-    if (status === "Pending") {
+    if (status === "Registering") {
+      return Data_Unit.unit;
+    }
+    if (status.tag === "Pending") {
       return Data_Unit.unit;
     }
     if (status === "Completed") {
@@ -884,32 +908,28 @@ function runSteps(fiber) {
           const $reference$1 = fiber.runTick;
           const localRunTick = $reference$1.value;
           const $reference$2 = fiber.status;
-          $reference$2.value = "Pending";
-          const $reference$3 = fiber.pendingCanceler;
-          $reference$3.value = "Nothing";
+          $reference$2.value = "Registering";
           const $scrutinee = fiber.runtime;
           const runtime = $scrutinee;
-          const $action$2 = register((result$3) => {
-            const $reference$4 = fiber.runTick;
+          const $action$2 = register(fiber.runtime)((result$3) => {
+            const $reference$3 = fiber.runTick;
             return () => {
-              const tick = $reference$4.value;
+              const tick = $reference$3.value;
               const $condition$1 = tick === localRunTick;
-              const $reference$5 = fiber.runTick;
+              const $reference$4 = fiber.runTick;
               const $value = tick + (1 | 0) | 0;
               if ($condition$1) {
-                $reference$5.value = $value;
+                $reference$4.value = $value;
                 const $function = enqueue(runtime.scheduler);
-                const $reference$6 = fiber.runTick;
+                const $reference$5 = fiber.runTick;
                 $function(() => {
-                  const resumeTick = $reference$6.value;
+                  const resumeTick = $reference$5.value;
                   const $condition$2 = resumeTick === (localRunTick + (1 | 0) | 0);
-                  const $reference$7 = fiber.pendingCanceler;
+                  const $reference$6 = fiber.runnableResult;
                   if ($condition$2) {
-                    $reference$7.value = "Nothing";
-                    const $reference$8 = fiber.runnableResult;
-                    $reference$8.value = result$3;
-                    const $reference$9 = fiber.status;
-                    $reference$9.value = "Runnable";
+                    $reference$6.value = result$3;
+                    const $reference$7 = fiber.status;
+                    $reference$7.value = "Runnable";
                     run(fiber)();
                   }
                   return Data_Unit.unit;
@@ -919,84 +939,84 @@ function runSteps(fiber) {
             };
           });
           const canceler = $action$2();
-          const $reference$10 = fiber.status;
-          const status = $reference$10.value;
-          $case$1: {
-            if (status === "Pending") {
-              const $reference$11 = fiber.pendingCanceler;
-              const pendingCanceler = $reference$11.value;
-              const $condition$3 = Data_Maybe.isNothing(pendingCanceler);
-              const $reference$12 = fiber.pendingCanceler;
-              const $value$1 = {
-                tag: "Just",
-                _1: canceler
-              };
-              if ($condition$3) {
-                $reference$12.value = $value$1;
-              }
-              break $case$1;
-            }
-            break $case$1;
+          const $reference$8 = fiber.status;
+          const status = $reference$8.value;
+          if (status === "Return") {
+            const $action$3 = pushAttempt(fiber)({
+              tag: "AttemptFinalizer",
+              _1: opaqueStep(canceler)
+            });
+            const $unit$2 = $action$3();
+            const $reference$9 = fiber.status;
+            $reference$9.value = "Running";
+            $condition = returnStep(fiber)();
+            break $case;
           }
+          const $reference$10 = fiber.status;
+          const $value$1 = {
+            tag: "Pending",
+            _1: canceler
+          };
+          $reference$10.value = $value$1;
           $condition = true;
           break $case;
         }
         if (step.tag === "Catch") {
           const { _1: inner$1, _2: handler } = step;
-          const $reference$13 = fiber.interrupt;
-          const interrupt = $reference$13.value;
-          const $action$3 = suspendContinuations(fiber);
-          const $unit$2 = $action$3();
-          const $action$4 = pushAttempt(fiber)({
+          const $reference$11 = fiber.interrupt;
+          const interrupt = $reference$11.value;
+          const $action$4 = suspendContinuations(fiber);
+          const $unit$3 = $action$4();
+          const $action$5 = pushAttempt(fiber)({
             tag: "AttemptCatch",
             _1: handler,
             _2: Data_Maybe.isJust(interrupt)
           });
-          const $unit$3 = $action$4();
+          const $unit$4 = $action$5();
           $condition = continueWith(fiber)(opaqueStep(inner$1))();
           break $case;
         }
         if (step.tag === "Bracket") {
           const { _1: acquire, _2: conditions, _3: use } = step;
-          const $reference$14 = fiber.bracketCount;
-          const bracketCount = $reference$14.value;
-          const $reference$15 = fiber.bracketCount;
+          const $reference$12 = fiber.bracketCount;
+          const bracketCount = $reference$12.value;
+          const $reference$13 = fiber.bracketCount;
           const $value$2 = bracketCount + (1 | 0) | 0;
-          $reference$15.value = $value$2;
-          const $reference$16 = fiber.interrupt;
-          const interrupt$1 = $reference$16.value;
-          const $action$5 = suspendContinuations(fiber);
-          const $unit$4 = $action$5();
-          const $action$6 = pushAttempt(fiber)({
+          $reference$13.value = $value$2;
+          const $reference$14 = fiber.interrupt;
+          const interrupt$1 = $reference$14.value;
+          const $action$6 = suspendContinuations(fiber);
+          const $unit$5 = $action$6();
+          const $action$7 = pushAttempt(fiber)({
             tag: "AttemptBracket",
             _1: conditions,
             _2: use,
             _3: Data_Maybe.isJust(interrupt$1)
           });
-          const $unit$5 = $action$6();
+          const $unit$6 = $action$7();
           $condition = continueWith(fiber)(acquire)();
           break $case;
         }
         if (step.tag === "Fork") {
           const { _1: child, _2: continuation$1 } = step;
-          const $action$7 = makeFiber(fiber.runtime)(child);
-          const forked = $action$7();
+          const $action$8 = makeFiber(fiber.runtime)(child);
+          const forked = $action$8();
           const $scrutinee$1 = fiber.runtime;
           const runtime$1 = $scrutinee$1;
-          const $reference$17 = fiber.runnableResult;
+          const $reference$15 = fiber.runnableResult;
           const $value$3 = {
             tag: "Right",
             _1: continuation$1(forked)
           };
-          $reference$17.value = $value$3;
-          const $reference$18 = fiber.status;
-          $reference$18.value = "Runnable";
-          const $action$8 = prioritize(runtime$1.scheduler)(run(fiber));
-          const $unit$6 = $action$8();
-          const $action$9 = prioritize(runtime$1.scheduler)(run(forked));
+          $reference$15.value = $value$3;
+          const $reference$16 = fiber.status;
+          $reference$16.value = "Runnable";
+          const $action$9 = prioritize(runtime$1.scheduler)(run(fiber));
           const $unit$7 = $action$9();
-          const $action$10 = drainUnlessDraining(runtime$1.scheduler);
+          const $action$10 = prioritize(runtime$1.scheduler)(run(forked));
           const $unit$8 = $action$10();
+          const $action$11 = drainUnlessDraining(runtime$1.scheduler);
+          const $unit$9 = $action$11();
           $condition = true;
           break $case;
         }
@@ -1296,6 +1316,19 @@ function complete(fiber) {
 const tryHost = $foreign["tryHost"];
 const toOpaque = Unsafe_Coerce.unsafeCoerce;
 const opaqueStep = Unsafe_Coerce.unsafeCoerce;
+const noStep = {
+  tag: "Pure",
+  _1: toOpaque(Data_Unit.unit)
+};
+const noResult = {
+  tag: "Right",
+  _1: toOpaque(Data_Unit.unit)
+};
+const orUnit = Data_Maybe.fromMaybe(toOpaque(Data_Unit.unit));
+const noExit = {
+  tag: "Succeeded",
+  _1: toOpaque(Data_Unit.unit)
+};
 export const newRuntime = /* @__PURE__ */ (() => {
   return () => {
     const front = { value: "Nil" };
@@ -1310,16 +1343,4 @@ export const newRuntime = /* @__PURE__ */ (() => {
     } };
   };
 })();
-const noResult = {
-  tag: "Right",
-  _1: toOpaque(Data_Unit.unit)
-};
-const noExit = {
-  tag: "Succeeded",
-  _1: toOpaque(Data_Unit.unit)
-};
-const noStep = {
-  tag: "Pure",
-  _1: toOpaque(Data_Unit.unit)
-};
-const orUnit = Data_Maybe.fromMaybe(toOpaque(Data_Unit.unit));
+export const killFiber = interruptFiber(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));

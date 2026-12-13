@@ -1,4 +1,4 @@
-import { deepStrictEqual } from "node:assert/strict";
+import { deepStrictEqual, throws } from "node:assert/strict";
 import * as Eff from "./output/Iris.Effect.Eff/index.js";
 import { run } from "./output/Main/index.js";
 
@@ -32,8 +32,8 @@ events.length = 0;
 const target = start(Eff.async(() => () => canceler))(() => () => {
   throw new Error("observer");
 })();
-start(Eff.kill("stop")(target))(record)();
-deepStrictEqual(events, ["cancel", "Died"]);
+throws(start(Eff.kill("stop")(target))(record), { message: "observer" });
+deepStrictEqual(events, ["cancel", "Succeeded"]);
 
 events.length = 0;
 let resume;
@@ -41,10 +41,11 @@ const wait = Eff.async(done => () => {
   resume = done({ tag: "Right", _1: undefined });
   return canceler;
 });
-const self = start(Eff.bindEff.bind(wait)(() => Eff.async(() => () => {
+const self = start(Eff.bindEff.bind(wait)(() => Eff.async(done => () => {
+  done({ tag: "Right", _1: undefined })();
   start(Eff.kill("self")(self))(record)();
   events.push("registered");
   return canceler;
 })))(record)();
 resume();
-deepStrictEqual(events, ["Failed", "Succeeded", "registered"]);
+deepStrictEqual(events, ["registered", "cancel", "Failed", "Succeeded"]);

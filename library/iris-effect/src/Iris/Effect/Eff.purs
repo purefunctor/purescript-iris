@@ -70,7 +70,7 @@ async ::
   forall error services value.
   ((Either error value -> Effect Unit) -> Effect (Eff error services Unit)) ->
   Eff error services value
-async register = Eff \environment -> Fiber.Async \callback -> do
+async register = Eff \environment -> Fiber.Async \_ callback -> do
   canceler <- register callback
   pure (deferred environment canceler)
 
@@ -90,14 +90,12 @@ await ::
 await fiber = Eff \_ -> awaitStep fiber
 
 awaitStep :: forall error other value. Fiber error value -> Step other (Exit error value)
-awaitStep fiber = Fiber.Async \callback -> do
+awaitStep fiber = Fiber.Async \_ callback -> do
   cancel <- Fiber.joinFiber fiber \exit -> callback (Right exit)
   pure (Fiber.Sync cancel)
 
 kill :: forall error services value. error -> Fiber error value -> Eff error services Unit
-kill error fiber = Eff \_ -> Fiber.Async \callback -> do
-  cancel <- Fiber.killFiber error fiber (callback (Right unit))
-  pure (Fiber.Sync cancel)
+kill error fiber = Eff \_ -> Fiber.killStep error fiber
 
 bracket ::
   forall error services resource value.

@@ -102,11 +102,13 @@ export function async(register) {
   return (environment) => {
     return {
       tag: "Async",
-      _1: (callback) => {
-        const $action = register(callback);
-        return () => {
-          const canceler = $action();
-          return deferred(environment)(canceler);
+      _1: ($runtime) => {
+        return (callback) => {
+          const $action = register(callback);
+          return () => {
+            const canceler = $action();
+            return deferred(environment)(canceler);
+          };
         };
       }
     };
@@ -117,23 +119,23 @@ export function fork(program) {
 }
 export function join(fiber) {
   return ($record) => {
-    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section549) => {
-      if (section549.tag === "Succeeded") {
-        const { _1: value } = section549;
+    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section550) => {
+      if (section550.tag === "Succeeded") {
+        const { _1: value } = section550;
         return {
           tag: "Pure",
           _1: value
         };
       }
-      if (section549.tag === "Failed") {
-        const { _1: error } = section549;
+      if (section550.tag === "Failed") {
+        const { _1: error } = section550;
         return {
           tag: "Throw",
           _1: error
         };
       }
-      if (section549.tag === "Died") {
-        const { _1: defect } = section549;
+      if (section550.tag === "Died") {
+        const { _1: defect } = section550;
         return {
           tag: "Sync",
           _1: Effect_Exception.throwException(defect)
@@ -149,16 +151,18 @@ function $await(fiber) {
 function awaitStep(fiber) {
   return {
     tag: "Async",
-    _1: (callback) => {
-      const $action = Iris_Effect_Fiber.joinFiber(fiber)((exit) => callback({
-        tag: "Right",
-        _1: exit
-      }));
-      return () => {
-        const cancel = $action();
-        return {
-          tag: "Sync",
-          _1: cancel
+    _1: ($runtime) => {
+      return (callback) => {
+        const $action = Iris_Effect_Fiber.joinFiber(fiber)((exit) => callback({
+          tag: "Right",
+          _1: exit
+        }));
+        return () => {
+          const cancel = $action();
+          return {
+            tag: "Sync",
+            _1: cancel
+          };
         };
       };
     }
@@ -166,24 +170,7 @@ function awaitStep(fiber) {
 }
 export function kill(error) {
   return (fiber) => {
-    return ($record) => {
-      return {
-        tag: "Async",
-        _1: (callback) => {
-          const $action = Iris_Effect_Fiber.killFiber(error)(fiber)(callback({
-            tag: "Right",
-            _1: Data_Unit.unit
-          }));
-          return () => {
-            const cancel = $action();
-            return {
-              tag: "Sync",
-              _1: cancel
-            };
-          };
-        }
-      };
-    };
+    return ($record) => Iris_Effect_Fiber.killStep(error)(fiber);
   };
 }
 export function bracket(acquire) {
@@ -233,19 +220,19 @@ export function launch($record) {
   const onUncaught = $record.onUncaught;
   return (environment) => {
     return (program) => {
-      return run(environment)(program)((section1029) => {
-        if (section1029.tag === "Succeeded") {
+      return run(environment)(program)((section1000) => {
+        if (section1000.tag === "Succeeded") {
           const $value = Data_Unit.unit;
           return () => {
             return $value;
           };
         }
-        if (section1029.tag === "Failed") {
-          const { _1: error } = section1029;
+        if (section1000.tag === "Failed") {
+          const { _1: error } = section1000;
           return onUncaught(error);
         }
-        if (section1029.tag === "Died") {
-          const { _1: defect } = section1029;
+        if (section1000.tag === "Died") {
+          const { _1: defect } = section1000;
           return Effect_Exception.throwException(defect);
         }
         throw new Error("Pattern match failure");
