@@ -4,10 +4,10 @@ source: tests-integration/src/fixtures.rs
 Terms
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
 guarded ::
-  Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit ->
-  Iris.Effect.Eff.Eff Prim.String () Prim.Int ->
-  Iris.Effect.Eff.Eff Prim.String () (Data.Either.Either Prim.String Prim.Int)
-program :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+  Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit ->
+  Iris.Effect.Eff.Eff () Prim.String Prim.Int ->
+  Iris.Effect.Eff.Eff () Prim.String (Data.Either.Either Prim.String Prim.Int)
+program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types

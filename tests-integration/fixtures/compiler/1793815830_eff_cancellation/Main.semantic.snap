@@ -5,10 +5,10 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
-sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 sleep = \report -> \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -23,7 +23,7 @@ describe = \v159 ->
     Cancelled -> "cancelled"
     (Died _) -> "died"
 
-program :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 program = \report ->
   bind {bindEff}
     (fork (applySecond {applyEff} (sleep report 1000) (say report "woke"))) \sleeping ->

@@ -22,7 +22,7 @@ throughMonad action = do
   value <- action
   pure (value * 3)
 
-program :: forall services. Has Counter services => Int -> Eff String services Int
+program :: forall services. Has Counter services => Int -> Eff services String Int
 program input = do
   Counter offset <- Eff.service @Counter
   first <- Eff.liftEffect (step "first" input)

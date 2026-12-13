@@ -7,7 +7,7 @@ Logger :: Prim.Int -> Main.Logger
 combined ::
   forall (services :: Prim.Row Prim.Type) error.
     Iris.Effect.Has (Main.Clock & Main.Logger) (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff error (services :: Prim.Row Prim.Type) Prim.Int
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Prim.Int
 run ::
   forall error.
     (Iris.Effect.Fiber.Exit error Prim.Int -> Effect.Effect Data.Unit.Unit) ->
@@ -16,8 +16,8 @@ separate ::
   forall (services :: Prim.Row Prim.Type) (services1 :: Prim.Row Prim.Type) error error1.
     Iris.Effect.Has Main.Clock (services :: Prim.Row Prim.Type) =>
     Iris.Effect.Has Main.Time (services1 :: Prim.Row Prim.Type) =>
-    { first :: Iris.Effect.Eff.Eff error (services :: Prim.Row Prim.Type) Main.Clock
-    , second :: Iris.Effect.Eff.Eff error1 (services1 :: Prim.Row Prim.Type) Main.Time
+    { first :: Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Main.Clock
+    , second :: Iris.Effect.Eff.Eff (services1 :: Prim.Row Prim.Type) error1 Main.Time
     }
 
 Types

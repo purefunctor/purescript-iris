@@ -20,7 +20,7 @@ throughMonad = \{monadDict} -> \action ->
 
 program :: forall services.
   Iris.Effect.Has Main.Counter services =>
-  Prim.Int -> Iris.Effect.Eff.Eff Prim.String services Prim.Int
+  Prim.Int -> Iris.Effect.Eff.Eff services Prim.String Prim.Int
 program = \{hasDict} -> \input ->
   bind {bindEff} (service {hasDict}) \(Counter offset) ->
     bind {bindEff} (liftEffect (step "first" input)) \first ->
@@ -42,7 +42,7 @@ runOrdered = \_ ->
   let
     environment :: { choice :: Main.Counter }
     environment = mark "environment" { choice: Counter 7 }
-    stored :: { action :: Iris.Effect.Eff.Eff Prim.String ( choice :: Main.Counter ) Prim.Int }
+    stored :: { action :: Iris.Effect.Eff.Eff ( choice :: Main.Counter ) Prim.String Prim.Int }
     stored = mark "program" { action: program {service("choice")} 11 }
   in
     bind {bindEffect}

@@ -31,59 +31,59 @@ import Iris.Effect.Fiber as Fiber
 
 type Fiber error value = Fiber.Fiber error value
 
-newtype Eff :: Type -> Row Type -> Type -> Type
-newtype Eff error services value = Eff (Record services -> Step error value)
+newtype Eff :: Row Type -> Type -> Type -> Type
+newtype Eff services error value = Eff (Record services -> Step error value)
 
 toStep ::
-  forall error services value. Record services -> Eff error services value -> Step error value
+  forall services error value. Record services -> Eff services error value -> Step error value
 toStep environment (Eff program) = program environment
 
-liftEffect :: forall error services value. Effect value -> Eff error services value
+liftEffect :: forall services error value. Effect value -> Eff services error value
 liftEffect effect = Eff \_ -> Fiber.Sync effect
 
-service :: forall @service error services. Has service services => Eff error services service
+service :: forall @service services error. Has service services => Eff services error service
 service = Eff \environment -> Fiber.Pure (getService environment)
 
 provide ::
-  forall error inner outer value. Record inner -> Eff error inner value -> Eff error outer value
+  forall inner outer error value. Record inner -> Eff inner error value -> Eff outer error value
 provide environment (Eff program) = Eff \_ -> program environment
 
-fail :: forall error services value. error -> Eff error services value
+fail :: forall services error value. error -> Eff services error value
 fail error = Eff \_ -> Fiber.Throw error
 
 catch ::
-  forall inner error services value.
-  Eff inner services value -> (inner -> Eff error services value) -> Eff error services value
+  forall services inner error value.
+  Eff services inner value -> (inner -> Eff services error value) -> Eff services error value
 catch (Eff program) handler = Eff \environment ->
   Fiber.catchStep (program environment) \error -> toStep environment (handler error)
 
 mapError ::
-  forall inner error services value.
-  (inner -> error) -> Eff inner services value -> Eff error services value
+  forall services inner error value.
+  (inner -> error) -> Eff services inner value -> Eff services error value
 mapError function program = catch program (fail <<< function)
 
 attempt ::
-  forall inner error services value.
-  Eff inner services value -> Eff error services (Either inner value)
+  forall services inner error value.
+  Eff services inner value -> Eff services error (Either inner value)
 attempt program = catch (map Right program) (pure <<< Left)
 
 async ::
-  forall error services value.
-  ((Either error value -> Effect Unit) -> Effect (Eff error services Unit)) ->
-  Eff error services value
+  forall services error value.
+  ((Either error value -> Effect Unit) -> Effect (Eff services error Unit)) ->
+  Eff services error value
 async register = Eff \environment -> Fiber.Async \_ callback -> do
   canceler <- register callback
   pure (deferred environment canceler)
 
 fork ::
-  forall error other services value.
-  Eff error services value -> Eff other services (Fiber error value)
+  forall services error other value.
+  Eff services error value -> Eff services other (Fiber error value)
 fork program = Eff \environment -> Fiber.forkStep (deferred environment program) identity
 
-supervise :: forall error services value. Eff error services value -> Eff error services value
+supervise :: forall services error value. Eff services error value -> Eff services error value
 supervise program = Eff \environment -> Fiber.Supervise (deferred environment program)
 
-join :: forall error services value. Fiber error value -> Eff error services value
+join :: forall services error value. Fiber error value -> Eff services error value
 join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) case _ of
   Succeeded value -> Fiber.Pure value
   Failed error -> Fiber.Throw error
@@ -91,7 +91,7 @@ join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) case _ of
   Died defect -> Fiber.Sync (throwException defect)
 
 await ::
-  forall error other services value. Fiber error value -> Eff other services (Exit error value)
+  forall services error other value. Fiber error value -> Eff services other (Exit error value)
 await fiber = Eff \_ -> awaitStep fiber
 
 awaitStep :: forall error other value. Fiber error value -> Step other (Exit error value)
@@ -99,15 +99,15 @@ awaitStep fiber = Fiber.Async \_ callback -> do
   cancel <- Fiber.joinFiber fiber \exit -> callback (Right exit)
   pure (Fiber.Sync cancel)
 
-kill :: forall error other services value. Fiber error value -> Eff other services Unit
+kill :: forall services error other value. Fiber error value -> Eff services other Unit
 kill fiber = Eff \_ -> Fiber.killStep fiber
 
 bracket ::
-  forall error services resource value.
-  Eff error services resource ->
-  (resource -> Eff error services Unit) ->
-  (resource -> Eff error services value) ->
-  Eff error services value
+  forall services error resource value.
+  Eff services error resource ->
+  (resource -> Eff services error Unit) ->
+  (resource -> Eff services error value) ->
+  Eff services error value
 bracket acquire release use = Eff \environment ->
   let
     releaseStep resource = toStep environment (release resource)
@@ -121,14 +121,14 @@ bracket acquire release use = Eff \environment ->
     Fiber.bracketStep (toStep environment acquire) conditions (toStep environment <<< use)
 
 finally ::
-  forall error services value.
-  Eff error services Unit -> Eff error services value -> Eff error services value
+  forall services error value.
+  Eff services error Unit -> Eff services error value -> Eff services error value
 finally release program = bracket (pure unit) (\_ -> release) (\_ -> program)
 
 run ::
-  forall error services value.
+  forall services error value.
   Record services ->
-  Eff error services value ->
+  Eff services error value ->
   (Exit error value -> Effect Unit) ->
   Effect (Fiber error value)
 run environment program callback = do
@@ -138,10 +138,10 @@ run environment program callback = do
   pure fiber
 
 launch ::
-  forall error services value.
+  forall services error value.
   { onUncaught :: error -> Effect Unit } ->
   Record services ->
-  Eff error services value ->
+  Eff services error value ->
   Effect (Fiber error value)
 launch { onUncaught } environment program = do
   runtime <- Fiber.newRuntime
@@ -150,22 +150,22 @@ launch { onUncaught } environment program = do
   pure fiber
 
 deferred ::
-  forall error services value. Record services -> Eff error services value -> Step error value
+  forall services error value. Record services -> Eff services error value -> Step error value
 deferred environment (Eff program) = Fiber.deferStep \_ -> program environment
 
-instance functorEff :: Functor (Eff error services) where
+instance functorEff :: Functor (Eff services error) where
   map function program = Eff \environment -> Fiber.mapStep function (deferred environment program)
 
-instance applyEff :: Apply (Eff error services) where
+instance applyEff :: Apply (Eff services error) where
   apply function argument = Eff \environment ->
     Fiber.bindStep (deferred environment function) \apply ->
       Fiber.mapStep apply (deferred environment argument)
 
-instance applicativeEff :: Applicative (Eff error services) where
+instance applicativeEff :: Applicative (Eff services error) where
   pure value = Eff \_ -> Fiber.Pure value
 
-instance bindEff :: Bind (Eff error services) where
+instance bindEff :: Bind (Eff services error) where
   bind program continuation = Eff \environment ->
     Fiber.bindStep (deferred environment program) \value -> toStep environment (continuation value)
 
-instance monadEff :: Monad (Eff error services)
+instance monadEff :: Monad (Eff services error)

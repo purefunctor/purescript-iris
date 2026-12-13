@@ -11,14 +11,14 @@ foreign import later :: (Prim.Int -> Effect.Effect Data.Unit.Unit) -> Effect.Eff
 
 foreign import complete :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-pause :: forall services. Iris.Effect.Eff.Eff Prim.String services Prim.Int
+pause :: forall services. Iris.Effect.Eff.Eff services Prim.String Prim.Int
 pause =
   async \callback ->
     discard {discardUnit} {bindEffect} (later (compose {semigroupoidFn} callback Right)) \_ ->
       pure {applicativeEffect} (pure {applicativeEff} unit)
 
 lowered :: forall services.
-  Iris.Effect.Has Main.Offset services => Iris.Effect.Eff.Eff Prim.String services Data.Unit.Unit
+  Iris.Effect.Has Main.Offset services => Iris.Effect.Eff.Eff services Prim.String Data.Unit.Unit
 lowered = \{hasDict} ->
   bind {bindEff} (service {hasDict}) \(Offset offset) ->
     bind {bindEff} (liftEffect (record (add {semiringInt} offset 1))) \first ->

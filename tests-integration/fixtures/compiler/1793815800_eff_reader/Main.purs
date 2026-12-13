@@ -13,15 +13,15 @@ newtype Name = Name String
 
 newtype Count = Count Int
 
-greeting :: forall error services. Has Name services => Eff error services String
+greeting :: forall services error. Has Name services => Eff services error String
 greeting = do
   Name name <- Eff.service @Name
   pure ("hello " <> name)
 
-say :: forall error services. Report -> String -> Eff error services Unit
+say :: forall services error. Report -> String -> Eff services error Unit
 say report message = Eff.liftEffect (report message)
 
-program :: forall error services. Has (Name & Count) services => Report -> Eff error services Unit
+program :: forall services error. Has (Name & Count) services => Report -> Eff services error Unit
 program report = do
   say report "start"
   outer <- greeting

@@ -10,7 +10,7 @@ newtype Logger
   | Logger :: Prim.Int -> Main.Logger
 
 combined :: forall services error.
-  Iris.Effect.Has (Main.Clock & Main.Logger) services => Iris.Effect.Eff.Eff error services Prim.Int
+  Iris.Effect.Has (Main.Clock & Main.Logger) services => Iris.Effect.Eff.Eff services error Prim.Int
 combined = \{hasDict} ->
   bind {bindEff} (service {hasDict.service0}) \(Clock first) ->
     bind {bindEff} (service {hasDict.service1}) \(Logger offset) ->
@@ -27,7 +27,7 @@ run =
 separate :: forall services services1 error error1.
   Iris.Effect.Has Main.Clock services =>
   Iris.Effect.Has Main.Time services1 =>
-  { first :: Iris.Effect.Eff.Eff error services Main.Clock
-  , second :: Iris.Effect.Eff.Eff error1 services1 Main.Time
+  { first :: Iris.Effect.Eff.Eff services error Main.Clock
+  , second :: Iris.Effect.Eff.Eff services1 error1 Main.Time
   }
 separate = \{hasDict} -> \{hasDict1} -> { first: service {hasDict}, second: service {hasDict1} }

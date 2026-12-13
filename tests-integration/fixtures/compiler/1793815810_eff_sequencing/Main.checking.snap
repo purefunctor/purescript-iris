@@ -14,7 +14,7 @@ throughMonad ::
 program ::
   forall (services :: Prim.Row Prim.Type).
     Iris.Effect.Has Main.Counter (services :: Prim.Row Prim.Type) =>
-    Prim.Int -> Iris.Effect.Eff.Eff Prim.String (services :: Prim.Row Prim.Type) Prim.Int
+    Prim.Int -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Prim.Int
 runOrdered :: Data.Unit.Unit -> Effect.Effect Data.Unit.Unit
 provided :: Effect.Effect Data.Unit.Unit
 

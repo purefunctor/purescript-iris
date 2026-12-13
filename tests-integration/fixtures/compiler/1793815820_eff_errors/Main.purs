@@ -11,7 +11,7 @@ type Report = String -> Effect Unit
 
 newtype Code = Code Int
 
-say :: forall error. Report -> String -> Eff error () Unit
+say :: forall error. Report -> String -> Eff () error Unit
 say report message = Eff.liftEffect (report message)
 
 describe :: Either String Int -> String
@@ -19,19 +19,19 @@ describe = case _ of
   Left error -> "left " <> error
   Right value -> "right " <> show value
 
-program :: Report -> Eff Code () Unit
+program :: Report -> Eff () Code Unit
 program report = do
   recovered <- Eff.catch (say report "before fail" *> Eff.fail "boom" *> say report "after fail" *> pure 0) \error -> do
     say report ("caught " <> error)
     pure 7
   say report ("recovered " <> show recovered)
-  mapped <- Eff.attempt (Eff.mapError (\error -> "mapped " <> error) (Eff.fail "inner" :: Eff String () Int))
+  mapped <- Eff.attempt (Eff.mapError (\error -> "mapped " <> error) (Eff.fail "inner" :: Eff () String Int))
   say report (describe mapped)
   rethrown <- Eff.attempt (Eff.catch (Eff.fail "first") \error -> Eff.fail ("handled " <> error))
   say report (describe rethrown)
   succeeded <- Eff.attempt (pure 3)
   say report (describe succeeded)
-  Eff.mapError Code (Eff.fail 42 :: Eff Int () Unit)
+  Eff.mapError Code (Eff.fail 42 :: Eff () Int Unit)
   say report "after uncaught"
 
 run :: Report -> Effect Unit

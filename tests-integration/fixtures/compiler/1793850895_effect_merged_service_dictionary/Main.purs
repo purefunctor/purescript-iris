@@ -12,17 +12,17 @@ newtype Clock = Clock Int
 
 newtype Label value = Label value
 
-handle :: forall error services. Has Logger services => Has Clock services => String -> Eff error services Unit
+handle :: forall services error. Has Logger services => Has Clock services => String -> Eff services error Unit
 handle request = do
   Clock now <- Eff.service @Clock
   logLine (show now <> " " <> request)
 
 labelled
-  :: forall @value error services
+  :: forall @value services error
    . Show value
   => Has (Label value) services
   => Has Logger services
-  => Eff error services Unit
+  => Eff services error Unit
 labelled = do
   Label value <- Eff.service @(Label value)
   logLine (show value)

@@ -4,18 +4,18 @@ source: tests-integration/src/fixtures.rs
 foreign import later :: Effect.Effect Data.Unit.Unit -> Effect.Effect Data.Unit.Unit
 
 say :: forall services.
-  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Prim.String services Data.Unit.Unit
+  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff services Prim.String Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
 killSelf :: forall services.
   Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
-  Iris.Effect.Eff.Eff Prim.String services Data.Unit.Unit
+  Iris.Effect.Eff.Eff services Prim.String Data.Unit.Unit
 killSelf = \fiber ->
   liftEffect (void {functorEffect} (killFiber fiber (pure {applicativeEffect} unit)))
 
 withSelf :: Main.Report ->
 (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
-Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit) ->
+Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
 Effect.Effect Data.Unit.Unit
 withSelf = \report -> \body ->
   void {functorEffect}

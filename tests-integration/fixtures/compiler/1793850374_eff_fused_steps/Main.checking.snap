@@ -8,11 +8,11 @@ later :: (Prim.Int -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.U
 complete :: Prim.Int -> Effect.Effect Data.Unit.Unit
 pause ::
   forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Eff.Eff Prim.String (services :: Prim.Row Prim.Type) Prim.Int
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Prim.Int
 lowered ::
   forall (services :: Prim.Row Prim.Type).
     Iris.Effect.Has Main.Offset (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff Prim.String (services :: Prim.Row Prim.Type) Data.Unit.Unit
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Data.Unit.Unit
 generic ::
   forall (monad :: Prim.Type -> Prim.Type).
     Control.Monad.Monad (monad :: Prim.Type -> Prim.Type) =>

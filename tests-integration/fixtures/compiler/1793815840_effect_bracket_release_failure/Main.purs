@@ -14,10 +14,10 @@ describe = case _ of
   Left error -> "failed " <> error
   Right value -> "succeeded " <> show value
 
-guarded :: Eff String () Unit -> Eff String () Int -> Eff String () (Either String Int)
+guarded :: Eff () String Unit -> Eff () String Int -> Eff () String (Either String Int)
 guarded release body = Eff.attempt (Eff.bracket (pure unit) (\_ -> release) (\_ -> body))
 
-program :: Report -> Eff String () Unit
+program :: Report -> Eff () String Unit
 program report = do
   releaseFailed <- guarded (Eff.fail "release") (pure 1)
   report' ("release fails: " <> describe releaseFailed)
