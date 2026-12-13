@@ -241,22 +241,23 @@ where
     }
 
     let names = parameters.iter().map(|parameter| parameter.name);
-    let mut missing = names.collect::<SmallVec<[_; 4]>>();
+    let mut binders = names.collect::<SmallVec<[_; 4]>>();
     while let Type::Forall(binder, inner) = *context.lookup_type(kind) {
-        missing.push(context.lookup_forall_binder(binder).name);
+        binders.push(context.lookup_forall_binder(binder).name);
         kind = inner;
     }
-    if missing.is_empty() {
+    if binders.is_empty() {
         return Ok(SynonymBehaviour::Preserving);
     }
 
-    struct Occurrences {
+    struct Occurrences<'a> {
+        binders: &'a [Name],
         missing: SmallVec<[Name; 4]>,
         visited: FxHashSet<TypeId>,
         may_forget: bool,
     }
 
-    impl TypeFold for Occurrences {
+    impl TypeFold for Occurrences<'_> {
         fn transform<Q>(
             &mut self,
             state: &mut CheckState,
@@ -284,10 +285,17 @@ where
                 Type::Rigid(name, ..) => {
                     self.missing.retain(|parameter| *parameter != name);
                 }
-                Type::Application(function, _) | Type::KindApplication(function, _)
-                    if matches!(context.lookup_type(function), Type::Rigid(..)) =>
-                {
-                    self.may_forget = true;
+                Type::Application(function, _) | Type::KindApplication(function, _) => {
+                    let mut head = context.lookup_type(function);
+                    while let Type::Application(inner, _) | Type::KindApplication(inner, _) = *head
+                    {
+                        head = context.lookup_type(inner);
+                    }
+                    if let Type::Rigid(name, ..) = head
+                        && self.binders.contains(name)
+                    {
+                        return Ok(FoldAction::Replace(id));
+                    }
                 }
                 Type::Synonym(file, item) => {
                     let synonym = toolkit::lookup_file_synonym(state, context, file, item)?;
@@ -301,7 +309,12 @@ where
         }
     }
 
-    let mut occurrences = Occurrences { missing, visited: FxHashSet::default(), may_forget: false };
+    let mut occurrences = Occurrences {
+        binders: &binders,
+        missing: binders.clone(),
+        visited: FxHashSet::default(),
+        may_forget: false,
+    };
     fold_type(state, context, expansion, &mut occurrences)?;
     if occurrences.may_forget || !occurrences.missing.is_empty() {
         Ok(SynonymBehaviour::Forgetful)

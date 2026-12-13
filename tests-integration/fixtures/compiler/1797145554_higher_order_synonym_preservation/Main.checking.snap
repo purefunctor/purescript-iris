@@ -7,14 +7,8 @@ keep ::
   forall a.
     a -> { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } -> a
 result ::
-  { independent :: Main.Box Prim.Array -> Prim.Array Prim.Int -> Prim.Int
-  , local ::
-      forall (f :: Prim.Type -> Prim.Type). (f :: Prim.Type -> Prim.Type) Prim.Int -> Prim.Int
-  } ->
-  { independent :: Main.Box Prim.Array -> Prim.Array Prim.Int -> Prim.Int
-  , local ::
-      forall (f :: Prim.Type -> Prim.Type). (f :: Prim.Type -> Prim.Type) Prim.Int -> Prim.Int
-  }
+  { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } ->
+  { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int }
 
 Types
 Box :: (Prim.Type -> Prim.Type) -> Prim.Type
