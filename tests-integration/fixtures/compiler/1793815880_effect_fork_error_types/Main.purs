@@ -6,6 +6,7 @@ import Data.Either (Either(..))
 import Effect (Effect)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
+import Iris.Effect.Fiber (Exit(..))
 
 type Report = String -> Effect Unit
 
@@ -25,10 +26,12 @@ describe = case _ of
   Left error -> "failed " <> error
   Right value -> "succeeded " <> show value
 
-describeOuter :: Either OuterError Int -> String
-describeOuter = case _ of
-  Left (OuterError code) -> "failed outer " <> show code
-  Right value -> "succeeded " <> show value
+describeExit :: forall error value. Exit error value -> String
+describeExit = case _ of
+  Cancelled -> "cancelled"
+  Failed _ -> "failed"
+  Succeeded _ -> "succeeded"
+  Died _ -> "died"
 
 innerRelease :: Eff String () Int
 innerRelease = Eff.bracket (pure unit) (\_ -> Eff.fail "release") \_ -> delay 1000 *> pure 9
@@ -43,11 +46,12 @@ children report = do
   succeeding <- Eff.fork (delay 10 *> pure 5)
   guarded <- Eff.fork innerRelease
   delay 20
-  Eff.kill "killed" guarded
+  Eff.kill guarded
   joinedFailing <- Eff.attempt (Eff.join failing)
   joinedSucceeding <- Eff.attempt (Eff.join succeeding)
-  joinedGuarded <- Eff.attempt (Eff.join guarded)
-  Eff.liftEffect (report (describe joinedFailing <> ", " <> describe joinedSucceeding <> ", " <> describe joinedGuarded))
+  joining <- Eff.fork (Eff.attempt (Eff.join guarded))
+  joinedGuarded <- Eff.await joining
+  Eff.liftEffect (report (describe joinedFailing <> ", " <> describe joinedSucceeding <> ", " <> describeExit joinedGuarded))
   Eff.fail "parent failure"
 
 program :: Report -> Eff OuterError () Unit
@@ -55,11 +59,11 @@ program report = do
   mapped <- Eff.fork (Eff.catch innerRelease \_ -> Eff.fail (OuterError 1))
   cancelled <- Eff.fork (Eff.catch innerCanceler \_ -> Eff.fail (OuterError 2))
   delay 20
-  Eff.kill (OuterError 7) mapped
-  Eff.kill (OuterError 8) cancelled
-  joinedMapped <- Eff.attempt (Eff.join mapped)
-  joinedCancelled <- Eff.attempt (Eff.join cancelled)
-  Eff.liftEffect (report (describeOuter joinedMapped <> ", " <> describeOuter joinedCancelled))
+  Eff.kill mapped
+  Eff.kill cancelled
+  joinedMapped <- Eff.await mapped
+  joinedCancelled <- Eff.await cancelled
+  Eff.liftEffect (report (describeExit joinedMapped <> ", " <> describeExit joinedCancelled))
   _ <- Eff.catch (children report) \error -> do
     Eff.liftEffect (report ("caught " <> error))
     Eff.fail (OuterError 99)

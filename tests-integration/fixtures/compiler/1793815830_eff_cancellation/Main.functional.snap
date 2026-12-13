@@ -50,6 +50,8 @@ describe = \section159%14 ->
       "succeeded"
     Failed error%15 ->
       string.append "failed " error%15
+    Cancelled ->
+      "cancelled"
     Died _ ->
       "died"
 
@@ -102,7 +104,7 @@ program = \report%16 ->
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%53 = kill "stop" sleeping%22
+                                    effArgument%53 = kill sleeping%22
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
                                     _1: effArgument%53 environment%58,
@@ -188,7 +190,6 @@ program = \report%16 ->
                                                                                                         uncurried \ ->
                                                                                                           let
                                                                                                             effArgument%41 = kill
-                                                                                                              "too late"
                                                                                                               finished%29
                                                                                                           in uncurried.call effect.pure {
                                                                                                             tag:

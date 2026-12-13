@@ -10,6 +10,7 @@ module Iris.Effect.Eff
   , async
   , Fiber
   , fork
+  , supervise
   , join
   , await
   , kill
@@ -79,10 +80,14 @@ fork ::
   Eff error services value -> Eff other services (Fiber error value)
 fork program = Eff \environment -> Fiber.forkStep (deferred environment program) identity
 
+supervise :: forall error services value. Eff error services value -> Eff error services value
+supervise program = Eff \environment -> Fiber.Supervise (deferred environment program)
+
 join :: forall error services value. Fiber error value -> Eff error services value
 join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) case _ of
   Succeeded value -> Fiber.Pure value
   Failed error -> Fiber.Throw error
+  Cancelled -> Fiber.Cancel
   Died defect -> Fiber.Sync (throwException defect)
 
 await ::
@@ -94,8 +99,8 @@ awaitStep fiber = Fiber.Async \_ callback -> do
   cancel <- Fiber.joinFiber fiber \exit -> callback (Right exit)
   pure (Fiber.Sync cancel)
 
-kill :: forall error services value. error -> Fiber error value -> Eff error services Unit
-kill error fiber = Eff \_ -> Fiber.killStep error fiber
+kill :: forall error other services value. Fiber error value -> Eff other services Unit
+kill fiber = Eff \_ -> Fiber.killStep fiber
 
 bracket ::
   forall error services resource value.
@@ -138,11 +143,11 @@ launch ::
   Record services ->
   Eff error services value ->
   Effect (Fiber error value)
-launch { onUncaught } environment program =
-  run environment program case _ of
-    Succeeded _ -> pure unit
-    Failed error -> onUncaught error
-    Died defect -> throwException defect
+launch { onUncaught } environment program = do
+  runtime <- Fiber.newRuntime
+  fiber <- Fiber.makeFiber runtime (deferred environment program)
+  Fiber.launchFiber fiber onUncaught
+  pure fiber
 
 deferred ::
   forall error services value. Record services -> Eff error services value -> Step error value

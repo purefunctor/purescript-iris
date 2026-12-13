@@ -66,6 +66,9 @@ function describe(section159) {
     const { _1: error } = section159;
     return "failed " + error;
   }
+  if (section159 === "Cancelled") {
+    return "cancelled";
+  }
   if (section159.tag === "Died") {
     return "died";
   }
@@ -114,7 +117,7 @@ function program(report) {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const effArgument$4 = Iris_Effect_Eff.kill("stop")(sleeping);
+                        const effArgument$4 = Iris_Effect_Eff.kill(sleeping);
                         return {
                           tag: "Bind",
                           _1: effArgument$4(environment$1),
@@ -165,7 +168,7 @@ function program(report) {
                                                                     return {
                                                                       tag: "Run",
                                                                       _1: () => {
-                                                                        const effArgument$10 = Iris_Effect_Eff.kill("too late")(finished);
+                                                                        const effArgument$10 = Iris_Effect_Eff.kill(finished);
                                                                         return {
                                                                           tag: "Bind",
                                                                           _1: effArgument$10(environment$1),

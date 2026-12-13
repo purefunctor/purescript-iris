@@ -1,4 +1,4 @@
-import { deepStrictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual } from "node:assert/strict";
 import * as Eff from "./output/Iris.Effect.Eff/index.js";
 import { boom } from "./output/Main/foreign.js";
 import { launchDefect, run } from "./output/Main/index.js";
@@ -9,8 +9,8 @@ run(report)();
 await new Promise((resolve) => setTimeout(resolve, 100));
 deepStrictEqual(reports, [
   "released",
-  "sibling completed",
   "await: died boom",
+  "sibling completed",
   "attempt: died boom",
   "cleanup over typed: died cleanup",
   "body over cleanup: died body",
@@ -21,7 +21,18 @@ deepStrictEqual(reports, [
 ]);
 
 reports.length = 0;
-throws(() => launchDefect(report)(), { message: "root" });
+const defects = [];
+const capture = error => defects.push(error.message);
+process.on("uncaughtException", capture);
+launchDefect(report)();
+Eff.run({})(Eff.supervise(Eff.fork(Eff.liftEffect(boom("child")))))(() => () => {})();
+const launch = Eff.launch({ onUncaught: report })({});
+const observedRoot = launch(Eff.liftEffect(boom("observed")))();
+await Promise.resolve();
+Eff.run({})(Eff.await(observedRoot))(() => () => {})();
+const target = launch(Eff.async(() => () => Eff.liftEffect(boom("canceler"))))();
+Eff.run({})(Eff.kill(target))(() => () => {})();
+deepStrictEqual(defects, []);
 deepStrictEqual(reports, []);
 
 const exits = [];
@@ -55,8 +66,12 @@ for (const [message, callback] of [["construct", boom("construct")], ["execute",
   const fiber = Eff.run({})(pending)(callback)();
   const observed = [];
   Eff.run({})(Eff.await(fiber))(exit => () => { observed.push(exit); })();
-  throws(resume, { message });
+  await Promise.resolve().then(resume).catch(() => reports.push(message));
   deepStrictEqual(observed, [
     { tag: "Succeeded", _1: { tag: "Succeeded", _1: 42 } },
   ]);
 }
+await new Promise(resolve => setTimeout(resolve, 0));
+process.off("uncaughtException", capture);
+deepStrictEqual(defects, ["root", "child", "canceler", "construct", "execute"]);
+deepStrictEqual(reports, []);

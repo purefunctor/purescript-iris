@@ -21,6 +21,7 @@ describe = \v167 ->
   case v167 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
+    Cancelled -> "cancelled"
     (Died _) -> "died"
 
 killed :: Main.Report ->
@@ -29,7 +30,7 @@ Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit ->
 Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
 killed = \report -> \label -> \body ->
   bind {bindEff} (fork body) \fiber ->
-    discard {discardUnit} {bindEff} (kill (append {semigroupString} "kill " label) fiber) \_ ->
+    discard {discardUnit} {bindEff} (kill fiber) \_ ->
       bind {bindEff} (await fiber) \exit ->
         say report (append {semigroupString} label (append {semigroupString} " " (describe exit)))
 

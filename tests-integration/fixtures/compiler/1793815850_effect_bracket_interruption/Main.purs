@@ -26,12 +26,13 @@ describe :: Exit String Unit -> String
 describe = case _ of
   Succeeded _ -> "succeeded"
   Failed error -> "failed " <> error
+  Cancelled -> "cancelled"
   Died _ -> "died"
 
 killed :: Report -> String -> Eff String () Unit -> Eff String () Unit
 killed report label body = do
   fiber <- Eff.fork body
-  Eff.kill ("kill " <> label) fiber
+  Eff.kill fiber
   exit <- Eff.await fiber
   say report (label <> " " <> describe exit)
 

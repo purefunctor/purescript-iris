@@ -1,4 +1,4 @@
-module Main (insideCatch, beforeImmediateCallback) where
+module Main (insideCatch, beforeImmediateCallback, beforeSuspension) where
 
 import Prelude
 
@@ -18,7 +18,7 @@ say :: forall services. Report -> String -> Eff String services Unit
 say report message = Eff.liftEffect (report message)
 
 killSelf :: forall services. Eff.Fiber String Unit -> Eff String services Unit
-killSelf fiber = Eff.liftEffect (void (Fiber.killFiber "self" fiber (pure unit)))
+killSelf fiber = Eff.liftEffect (void (Fiber.killFiber fiber (pure unit)))
 
 withSelf :: Report -> (Eff.Fiber String Unit -> Eff String () Unit) -> Effect Unit
 withSelf report body = void do
@@ -37,6 +37,7 @@ withSelf report body = void do
     say report case exit of
       Fiber.Succeeded _ -> "succeeded"
       Fiber.Failed failure -> "failed " <> failure
+      Fiber.Cancelled -> "cancelled"
       Fiber.Died _ -> "died"
 
 insideCatch :: Report -> Effect Unit
@@ -58,3 +59,9 @@ beforeImmediateCallback report = withSelf report \me -> do
     callback (Right 5)
     pure (pure unit)
   say report ("after callback " <> show (value :: Int))
+
+beforeSuspension :: Report -> Effect Unit
+beforeSuspension report = withSelf report \me -> do
+  killSelf me
+  _ <- Eff.async \_ -> pure (say report "canceler")
+  say report "resumed"

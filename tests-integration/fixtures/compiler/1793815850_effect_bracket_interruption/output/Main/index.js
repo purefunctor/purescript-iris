@@ -68,6 +68,9 @@ function describe(section167) {
     const { _1: error } = section167;
     return "failed " + error;
   }
+  if (section167 === "Cancelled") {
+    return "cancelled";
+  }
   if (section167.tag === "Died") {
     return "died";
   }
@@ -88,7 +91,7 @@ function killed(report) {
                 return {
                   tag: "Run",
                   _1: () => {
-                    const effArgument$1 = Iris_Effect_Eff.kill("kill " + label)(fiber);
+                    const effArgument$1 = Iris_Effect_Eff.kill(fiber);
                     return {
                       tag: "Bind",
                       _1: effArgument$1(environment),

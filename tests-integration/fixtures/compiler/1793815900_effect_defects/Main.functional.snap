@@ -32,6 +32,8 @@ describe = \section144%5 ->
       "succeeded"
     Failed error%6 ->
       string.append "failed " error%6
+    Cancelled ->
+      "cancelled"
     Died defect%7 ->
       string.append "died " (message defect%7)
 
@@ -75,11 +77,11 @@ outcome = \report%11 label%12 program%8 ->
           }()
     }
 
-program = \report%30 ->
+program = \report%29 ->
   let
     say%19 = \message%82 ->
       let
-        effArgument%83 = report%30 message%82
+        effArgument%83 = report%29 message%82
       in \environment%84 ->
         {
           tag: "Run",
@@ -147,30 +149,29 @@ program = \report%30 ->
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%76 = await other%28
+                                    effArgument%76 = outcome report%29 "await" (join dying%22)
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
                                     _1: effArgument%76 environment%81,
                                     _2:
-                                      \$exit%29 ->
+                                      \$unit%30 ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               let
-                                                effArgument%74 = outcome report%30 "await"
-                                                  (join dying%22)
+                                                effArgument%74 = await other%28
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
                                                 _1: effArgument%74 environment%81,
                                                 _2:
-                                                  \$unit%31 ->
+                                                  \$exit%31 ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%72 = outcome report%30
+                                                            effArgument%72 = outcome report%29
                                                               "attempt"
                                                               (let
                                                                 effArgument%32 = join dying%22
@@ -222,7 +223,7 @@ program = \report%30 ->
                                                                     uncurried \ ->
                                                                       let
                                                                         effArgument%70 = outcome
-                                                                          report%30
+                                                                          report%29
                                                                           "cleanup over typed"
                                                                           (finally
                                                                             (let
@@ -257,7 +258,7 @@ program = \report%30 ->
                                                                                 uncurried \ ->
                                                                                   let
                                                                                     effArgument%68 = outcome
-                                                                                      report%30
+                                                                                      report%29
                                                                                       "body over cleanup"
                                                                                       (finally
                                                                                         (let
@@ -346,7 +347,6 @@ program = \report%30 ->
                                                                                                         uncurried \ ->
                                                                                                           let
                                                                                                             effArgument%64 = kill
-                                                                                                              "killed"
                                                                                                               killed%48
                                                                                                           in uncurried.call effect.pure {
                                                                                                             tag:
@@ -396,7 +396,7 @@ program = \report%30 ->
                                                                                                                                             uncurried \ ->
                                                                                                                                               let
                                                                                                                                                 effArgument%58 = outcome
-                                                                                                                                                  report%30
+                                                                                                                                                  report%29
                                                                                                                                                   "null"
                                                                                                                                                   (\environment%52 ->
                                                                                                                                                     {
@@ -428,7 +428,7 @@ program = \report%30 ->
                                                                                                                                                         uncurried \ ->
                                                                                                                                                           let
                                                                                                                                                             effArgument%56 = outcome
-                                                                                                                                                              report%30
+                                                                                                                                                              report%29
                                                                                                                                                               "hostile"
                                                                                                                                                               (\environment%54 ->
                                                                                                                                                                 {

@@ -36,6 +36,9 @@ function describe(section144) {
     const { _1: error } = section144;
     return "failed " + error;
   }
+  if (section144 === "Cancelled") {
+    return "cancelled";
+  }
   if (section144.tag === "Died") {
     const { _1: defect } = section144;
     return "died " + Effect_Exception.message(defect);
@@ -158,19 +161,19 @@ function program(report) {
                     return {
                       tag: "Run",
                       _1: () => {
-                        const effArgument$6 = Iris_Effect_Eff.await(other);
+                        const effArgument$6 = outcome(report)("await")(Iris_Effect_Eff.join(dying));
                         return {
                           tag: "Bind",
                           _1: effArgument$6(environment$2),
-                          _2: ($exit) => {
+                          _2: ($unit) => {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const effArgument$7 = outcome(report)("await")(Iris_Effect_Eff.join(dying));
+                                const effArgument$7 = Iris_Effect_Eff.await(other);
                                 return {
                                   tag: "Bind",
                                   _1: effArgument$7(environment$2),
-                                  _2: ($unit) => {
+                                  _2: ($exit) => {
                                     return {
                                       tag: "Run",
                                       _1: () => {
@@ -298,7 +301,7 @@ function program(report) {
                                                                     return {
                                                                       tag: "Run",
                                                                       _1: () => {
-                                                                        const effArgument$17 = Iris_Effect_Eff.kill("killed")(killed);
+                                                                        const effArgument$17 = Iris_Effect_Eff.kill(killed);
                                                                         return {
                                                                           tag: "Bind",
                                                                           _1: effArgument$17(environment$2),

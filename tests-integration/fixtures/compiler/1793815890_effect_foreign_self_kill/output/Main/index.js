@@ -24,7 +24,7 @@ function say(report) {
 }
 function killSelf(fiber) {
   const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Fiber.killFiber("self")(fiber);
+  const $function$1 = Iris_Effect_Fiber.killFiber(fiber);
   const $value = Data_Unit.unit;
   const effArgument = /* @__PURE__ */ $function($function$1(() => {
     return $value;
@@ -130,6 +130,10 @@ function withSelf(report) {
                         if (exit.tag === "Failed") {
                           const { _1: failure$1 } = exit;
                           $result$2 = "failed " + failure$1;
+                          break $case;
+                        }
+                        if (exit === "Cancelled") {
+                          $result$2 = "cancelled";
                           break $case;
                         }
                         if (exit.tag === "Died") {
@@ -243,6 +247,40 @@ export function beforeImmediateCallback(report) {
                         }
                       };
                     }
+                  };
+                }
+              };
+            }
+          };
+        }
+      };
+    };
+  });
+}
+export function beforeSuspension(report) {
+  return withSelf(report)((me) => {
+    const effArgument = killSelf(me);
+    return (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          return {
+            tag: "Bind",
+            _1: effArgument(environment),
+            _2: ($unit) => {
+              return {
+                tag: "Run",
+                _1: () => {
+                  const effArgument$1 = Iris_Effect_Eff.async(($function) => {
+                    const $value = say(report)("canceler");
+                    return () => {
+                      return $value;
+                    };
+                  });
+                  return {
+                    tag: "Bind",
+                    _1: effArgument$1(environment),
+                    _2: ($argument0) => say(report)("resumed")(environment)
                   };
                 }
               };

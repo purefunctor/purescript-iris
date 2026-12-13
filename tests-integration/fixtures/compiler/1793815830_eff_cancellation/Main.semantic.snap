@@ -20,6 +20,7 @@ describe = \v159 ->
   case v159 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
+    Cancelled -> "cancelled"
     (Died _) -> "died"
 
 program :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
@@ -27,14 +28,14 @@ program = \report ->
   bind {bindEff}
     (fork (applySecond {applyEff} (sleep report 1000) (say report "woke"))) \sleeping ->
     discard {discardUnit} {bindEff} (say report "forked") \_ ->
-      discard {discardUnit} {bindEff} (kill "stop" sleeping) \_ ->
+      discard {discardUnit} {bindEff} (kill sleeping) \_ ->
         discard {discardUnit} {bindEff} (say report "killed") \_ ->
           bind {bindEff} (await sleeping) \sleepingExit ->
             discard {discardUnit} {bindEff}
               (say report (append {semigroupString} "sleeping " (describe sleepingExit))) \_ ->
               bind {bindEff} (fork (pure {applicativeEff} unit)) \finished ->
                 bind {bindEff} (await finished) \_ ->
-                  discard {discardUnit} {bindEff} (kill "too late" finished) \_ ->
+                  discard {discardUnit} {bindEff} (kill finished) \_ ->
                     bind {bindEff} (await finished) \finishedExit ->
                       discard {discardUnit} {bindEff}
                         (say report

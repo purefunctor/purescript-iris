@@ -12,19 +12,19 @@ say = \report%0 message%1 ->
       _1:
         uncurried \ ->
           uncurried.call effect.bind effArgument%2
-            \value%63 -> effect.pure { tag: "Pure", _1: value%63 }()
+            \value%72 -> effect.pure { tag: "Pure", _1: value%72 }()
     }
 
 killSelf = \fiber%4 ->
   let
-    effArgument%5 = void functorEffect (killFiber "self" fiber%4 (effect.pure unit))
+    effArgument%5 = void functorEffect (killFiber fiber%4 (effect.pure unit))
   in \environment%6 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.bind effArgument%5
-            \value%64 -> effect.pure { tag: "Pure", _1: value%64 }()
+            \value%73 -> effect.pure { tag: "Pure", _1: value%73 }()
     }
 
 withSelf = \report%8 body%20 ->
@@ -98,6 +98,8 @@ withSelf = \report%8 body%20 ->
                                           "succeeded"
                                         Failed failure%29 ->
                                           string.append "failed " failure%29
+                                        Cancelled ->
+                                          "cancelled"
                                         Died _ ->
                                           "died")
                                       environment%35
@@ -207,6 +209,37 @@ withSelf = \report%8 body%20 ->
                                               environment%62
                                       }()
                                 }
+                          }()
+                    }
+              }()
+        })
+
+@export beforeSuspension = \report%63 ->
+  withSelf report%63
+    (\me%64 ->
+      let
+        effArgument%70 = killSelf me%64
+      in \environment%71 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%70 environment%71,
+                _2:
+                  \$unit%65 ->
+                    {
+                      tag: "Run",
+                      _1:
+                        uncurried \ ->
+                          let
+                            effArgument%68 = async
+                              (\$function%66@(_) -> effect.pure (say report%63 "canceler"))
+                          in uncurried.call effect.pure {
+                            tag: "Bind",
+                            _1: effArgument%68 environment%71,
+                            _2: \$argument0%67 -> say report%63 "resumed" environment%71
                           }()
                     }
               }()

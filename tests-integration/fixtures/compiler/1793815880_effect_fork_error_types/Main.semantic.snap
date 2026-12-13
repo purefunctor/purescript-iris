@@ -16,16 +16,18 @@ delay = \milliseconds ->
       pure {applicativeEffect} (liftEffect (clearTimeout identifier))
 
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
-describe = \v121 ->
-  case v121 of
+describe = \v127 ->
+  case v127 of
     (Left error) -> append {semigroupString} "failed " error
     (Right value) -> append {semigroupString} "succeeded " (show {showInt} value)
 
-describeOuter :: Data.Either.Either Main.OuterError Prim.Int -> Prim.String
-describeOuter = \v160 ->
-  case v160 of
-    (Left (OuterError code)) -> append {semigroupString} "failed outer " (show {showInt} code)
-    (Right value) -> append {semigroupString} "succeeded " (show {showInt} value)
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+describeExit = \v169 ->
+  case v169 of
+    Cancelled -> "cancelled"
+    (Failed _) -> "failed"
+    (Succeeded _) -> "succeeded"
+    (Died _) -> "died"
 
 innerRelease :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
 innerRelease =
@@ -44,33 +46,34 @@ children = \report ->
         (fork (applySecond {applyEff} (delay 10) (pure {applicativeEff} 5))) \succeeding ->
         bind {bindEff} (fork innerRelease) \guarded ->
           discard {discardUnit} {bindEff} (delay 20) \_ ->
-            discard {discardUnit} {bindEff} (kill "killed" guarded) \_ ->
+            discard {discardUnit} {bindEff} (kill guarded) \_ ->
               bind {bindEff} (attempt (join failing)) \joinedFailing ->
                 bind {bindEff} (attempt (join succeeding)) \joinedSucceeding ->
-                  bind {bindEff} (attempt (join guarded)) \joinedGuarded ->
-                    discard {discardUnit} {bindEff}
-                      (liftEffect
-                        (report
-                          (append {semigroupString} (describe joinedFailing)
-                            (append {semigroupString} ", "
-                              (append {semigroupString} (describe joinedSucceeding)
-                                (append {semigroupString} ", " (describe joinedGuarded))))))) \_ ->
-                      fail "parent failure"
+                  bind {bindEff} (fork (attempt (join guarded))) \joining ->
+                    bind {bindEff} (await joining) \joinedGuarded ->
+                      discard {discardUnit} {bindEff}
+                        (liftEffect
+                          (report
+                            (append {semigroupString} (describe joinedFailing)
+                              (append {semigroupString} ", "
+                                (append {semigroupString} (describe joinedSucceeding)
+                                  (append {semigroupString} ", "
+                                    (describeExit joinedGuarded))))))) \_ -> fail "parent failure"
 
 program :: Main.Report -> Iris.Effect.Eff.Eff Main.OuterError () Data.Unit.Unit
 program = \report ->
   bind {bindEff} (fork (catch innerRelease \_ -> fail (OuterError 1))) \mapped ->
     bind {bindEff} (fork (catch innerCanceler \_ -> fail (OuterError 2))) \cancelled ->
       discard {discardUnit} {bindEff} (delay 20) \_ ->
-        discard {discardUnit} {bindEff} (kill (OuterError 7) mapped) \_ ->
-          discard {discardUnit} {bindEff} (kill (OuterError 8) cancelled) \_ ->
-            bind {bindEff} (attempt (join mapped)) \joinedMapped ->
-              bind {bindEff} (attempt (join cancelled)) \joinedCancelled ->
+        discard {discardUnit} {bindEff} (kill mapped) \_ ->
+          discard {discardUnit} {bindEff} (kill cancelled) \_ ->
+            bind {bindEff} (await mapped) \joinedMapped ->
+              bind {bindEff} (await cancelled) \joinedCancelled ->
                 discard {discardUnit} {bindEff}
                   (liftEffect
                     (report
-                      (append {semigroupString} (describeOuter joinedMapped)
-                        (append {semigroupString} ", " (describeOuter joinedCancelled))))) \_ ->
+                      (append {semigroupString} (describeExit joinedMapped)
+                        (append {semigroupString} ", " (describeExit joinedCancelled))))) \_ ->
                   bind {bindEff}
                     (catch (children report) \error ->
                       discard {discardUnit} {bindEff}

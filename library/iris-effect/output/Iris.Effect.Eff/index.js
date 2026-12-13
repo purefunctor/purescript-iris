@@ -117,25 +117,34 @@ export function async(register) {
 export function fork(program) {
   return (environment) => Iris_Effect_Fiber.forkStep(deferred(environment)(program))(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
 }
+export function supervise(program) {
+  return (environment) => ({
+    tag: "Supervise",
+    _1: deferred(environment)(program)
+  });
+}
 export function join(fiber) {
   return ($record) => {
-    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section550) => {
-      if (section550.tag === "Succeeded") {
-        const { _1: value } = section550;
+    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section589) => {
+      if (section589.tag === "Succeeded") {
+        const { _1: value } = section589;
         return {
           tag: "Pure",
           _1: value
         };
       }
-      if (section550.tag === "Failed") {
-        const { _1: error } = section550;
+      if (section589.tag === "Failed") {
+        const { _1: error } = section589;
         return {
           tag: "Throw",
           _1: error
         };
       }
-      if (section550.tag === "Died") {
-        const { _1: defect } = section550;
+      if (section589 === "Cancelled") {
+        return "Cancel";
+      }
+      if (section589.tag === "Died") {
+        const { _1: defect } = section589;
         return {
           tag: "Sync",
           _1: Effect_Exception.throwException(defect)
@@ -168,10 +177,8 @@ function awaitStep(fiber) {
     }
   };
 }
-export function kill(error) {
-  return (fiber) => {
-    return ($record) => Iris_Effect_Fiber.killStep(error)(fiber);
-  };
+export function kill(fiber) {
+  return ($record) => Iris_Effect_Fiber.killStep(fiber);
 }
 export function bracket(acquire) {
   return (release) => {
@@ -220,23 +227,15 @@ export function launch($record) {
   const onUncaught = $record.onUncaught;
   return (environment) => {
     return (program) => {
-      return run(environment)(program)((section1000) => {
-        if (section1000.tag === "Succeeded") {
-          const $value = Data_Unit.unit;
-          return () => {
-            return $value;
-          };
-        }
-        if (section1000.tag === "Failed") {
-          const { _1: error } = section1000;
-          return onUncaught(error);
-        }
-        if (section1000.tag === "Died") {
-          const { _1: defect } = section1000;
-          return Effect_Exception.throwException(defect);
-        }
-        throw new Error("Pattern match failure");
-      });
+      const $action = Iris_Effect_Fiber.newRuntime;
+      return () => {
+        const runtime = $action();
+        const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(environment)(program));
+        const fiber = $action$1();
+        const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
+        const $unit = $action$2();
+        return fiber;
+      };
     };
   };
 }

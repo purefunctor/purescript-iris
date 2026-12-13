@@ -22,6 +22,7 @@ describe = \v144 ->
   case v144 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
+    Cancelled -> "cancelled"
     (Died defect) -> append {semigroupString} "died " (message defect)
 
 outcome :: forall value.
@@ -39,8 +40,8 @@ program :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
 program = \report ->
   bind {bindEff} (fork (finally (say "released") (liftEffect (boom "boom")))) \dying ->
     bind {bindEff} (fork (applySecond {applyEff} (delay 10) (say "sibling completed"))) \other ->
-      bind {bindEff} (await other) \_ ->
-        discard {discardUnit} {bindEff} (outcome report "await" (join dying)) \_ ->
+      discard {discardUnit} {bindEff} (outcome report "await" (join dying)) \_ ->
+        bind {bindEff} (await other) \_ ->
           discard {discardUnit} {bindEff} (outcome report "attempt" (attempt (join dying))) \_ ->
             discard {discardUnit} {bindEff}
               (outcome report "cleanup over typed"
@@ -50,7 +51,7 @@ program = \report ->
                   (finally (liftEffect (boom "cleanup")) (liftEffect (boom "body")))) \_ ->
                 bind {bindEff}
                   (fork (finally (liftEffect (boom "finalizer")) (delay 1000))) \killed ->
-                  discard {discardUnit} {bindEff} (kill "killed" killed) \_ ->
+                  discard {discardUnit} {bindEff} (kill killed) \_ ->
                     bind {bindEff} (await killed) \killedExit ->
                       discard {discardUnit} {bindEff}
                         (say

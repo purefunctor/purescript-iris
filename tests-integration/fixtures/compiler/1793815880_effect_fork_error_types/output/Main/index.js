@@ -28,25 +28,29 @@ function delay(milliseconds) {
     };
   });
 }
-function describe(section121) {
-  if (section121.tag === "Left") {
-    const { _1: error } = section121;
+function describe(section127) {
+  if (section127.tag === "Left") {
+    const { _1: error } = section127;
     return "failed " + error;
   }
-  if (section121.tag === "Right") {
-    const { _1: value } = section121;
+  if (section127.tag === "Right") {
+    const { _1: value } = section127;
     return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
   }
   throw new Error("Pattern match failure");
 }
-function describeOuter(section160) {
-  if (section160.tag === "Left") {
-    const { _1: code } = section160;
-    return "failed outer " + /* @__PURE__ */ showIntDictShow(code);
+function describeExit(section169) {
+  if (section169 === "Cancelled") {
+    return "cancelled";
   }
-  if (section160.tag === "Right") {
-    const { _1: value } = section160;
-    return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
+  if (section169.tag === "Failed") {
+    return "failed";
+  }
+  if (section169.tag === "Succeeded") {
+    return "succeeded";
+  }
+  if (section169.tag === "Died") {
+    return "died";
   }
   throw new Error("Pattern match failure");
 }
@@ -139,7 +143,7 @@ function children(report) {
                                             return {
                                               tag: "Run",
                                               _1: () => {
-                                                const effArgument$7 = Iris_Effect_Eff.kill("killed")(guarded);
+                                                const effArgument$7 = Iris_Effect_Eff.kill(guarded);
                                                 return {
                                                   tag: "Bind",
                                                   _1: effArgument$7(environment$1),
@@ -203,39 +207,61 @@ function children(report) {
                                                                     return {
                                                                       tag: "Run",
                                                                       _1: () => {
-                                                                        const effArgument$10 = Iris_Effect_Eff.join(guarded);
+                                                                        const $function$2 = Iris_Effect_Eff.fork;
+                                                                        const effArgument$11 = Iris_Effect_Eff.join(guarded);
+                                                                        const $result$2 = (environment$4) => {
+                                                                          return {
+                                                                            tag: "Run",
+                                                                            _1: () => {
+                                                                              return {
+                                                                                tag: "Catch",
+                                                                                _1: {
+                                                                                  tag: "Bind",
+                                                                                  _1: effArgument$11(environment$4),
+                                                                                  _2: (attemptValue$2) => ({
+                                                                                    tag: "Pure",
+                                                                                    _1: {
+                                                                                      tag: "Right",
+                                                                                      _1: attemptValue$2
+                                                                                    }
+                                                                                  })
+                                                                                },
+                                                                                _2: (caughtError$2) => ({
+                                                                                  tag: "Pure",
+                                                                                  _1: {
+                                                                                    tag: "Left",
+                                                                                    _1: caughtError$2
+                                                                                  }
+                                                                                })
+                                                                              };
+                                                                            }
+                                                                          };
+                                                                        };
+                                                                        const effArgument$10 = $function$2($result$2);
                                                                         return {
                                                                           tag: "Bind",
-                                                                          _1: {
-                                                                            tag: "Catch",
-                                                                            _1: {
-                                                                              tag: "Bind",
-                                                                              _1: effArgument$10(environment$1),
-                                                                              _2: (attemptValue$2) => ({
-                                                                                tag: "Pure",
-                                                                                _1: {
-                                                                                  tag: "Right",
-                                                                                  _1: attemptValue$2
-                                                                                }
-                                                                              })
-                                                                            },
-                                                                            _2: (caughtError$2) => ({
-                                                                              tag: "Pure",
-                                                                              _1: {
-                                                                                tag: "Left",
-                                                                                _1: caughtError$2
-                                                                              }
-                                                                            })
-                                                                          },
-                                                                          _2: (joinedGuarded) => {
+                                                                          _1: effArgument$10(environment$1),
+                                                                          _2: (joining) => {
                                                                             return {
                                                                               tag: "Run",
                                                                               _1: () => {
-                                                                                const effArgument$11 = report(describe(joinedFailing) + (", " + (describe(joinedSucceeding) + (", " + describe(joinedGuarded)))));
-                                                                                const $unit$2 = effArgument$11();
+                                                                                const effArgument$12 = Iris_Effect_Eff.await(joining);
                                                                                 return {
-                                                                                  tag: "Throw",
-                                                                                  _1: "parent failure"
+                                                                                  tag: "Bind",
+                                                                                  _1: effArgument$12(environment$1),
+                                                                                  _2: (joinedGuarded) => {
+                                                                                    return {
+                                                                                      tag: "Run",
+                                                                                      _1: () => {
+                                                                                        const effArgument$13 = report(describe(joinedFailing) + (", " + (describe(joinedSucceeding) + (", " + describeExit(joinedGuarded)))));
+                                                                                        const $unit$2 = effArgument$13();
+                                                                                        return {
+                                                                                          tag: "Throw",
+                                                                                          _1: "parent failure"
+                                                                                        };
+                                                                                      }
+                                                                                    };
+                                                                                  }
                                                                                 };
                                                                               }
                                                                             };
@@ -334,7 +360,7 @@ function program(report) {
                             return {
                               tag: "Run",
                               _1: () => {
-                                const effArgument$3 = Iris_Effect_Eff.kill(7 | 0)(mapped);
+                                const effArgument$3 = Iris_Effect_Eff.kill(mapped);
                                 return {
                                   tag: "Bind",
                                   _1: effArgument$3(environment$1),
@@ -342,7 +368,7 @@ function program(report) {
                                     return {
                                       tag: "Run",
                                       _1: () => {
-                                        const effArgument$4 = Iris_Effect_Eff.kill(8 | 0)(cancelled);
+                                        const effArgument$4 = Iris_Effect_Eff.kill(cancelled);
                                         return {
                                           tag: "Bind",
                                           _1: effArgument$4(environment$1),
@@ -350,63 +376,23 @@ function program(report) {
                                             return {
                                               tag: "Run",
                                               _1: () => {
-                                                const effArgument$5 = Iris_Effect_Eff.join(mapped);
+                                                const effArgument$5 = Iris_Effect_Eff.await(mapped);
                                                 return {
                                                   tag: "Bind",
-                                                  _1: {
-                                                    tag: "Catch",
-                                                    _1: {
-                                                      tag: "Bind",
-                                                      _1: effArgument$5(environment$1),
-                                                      _2: (attemptValue) => ({
-                                                        tag: "Pure",
-                                                        _1: {
-                                                          tag: "Right",
-                                                          _1: attemptValue
-                                                        }
-                                                      })
-                                                    },
-                                                    _2: (caughtError$2) => ({
-                                                      tag: "Pure",
-                                                      _1: {
-                                                        tag: "Left",
-                                                        _1: caughtError$2
-                                                      }
-                                                    })
-                                                  },
+                                                  _1: effArgument$5(environment$1),
                                                   _2: (joinedMapped) => {
                                                     return {
                                                       tag: "Run",
                                                       _1: () => {
-                                                        const effArgument$6 = Iris_Effect_Eff.join(cancelled);
+                                                        const effArgument$6 = Iris_Effect_Eff.await(cancelled);
                                                         return {
                                                           tag: "Bind",
-                                                          _1: {
-                                                            tag: "Catch",
-                                                            _1: {
-                                                              tag: "Bind",
-                                                              _1: effArgument$6(environment$1),
-                                                              _2: (attemptValue$1) => ({
-                                                                tag: "Pure",
-                                                                _1: {
-                                                                  tag: "Right",
-                                                                  _1: attemptValue$1
-                                                                }
-                                                              })
-                                                            },
-                                                            _2: (caughtError$3) => ({
-                                                              tag: "Pure",
-                                                              _1: {
-                                                                tag: "Left",
-                                                                _1: caughtError$3
-                                                              }
-                                                            })
-                                                          },
+                                                          _1: effArgument$6(environment$1),
                                                           _2: (joinedCancelled) => {
                                                             return {
                                                               tag: "Run",
                                                               _1: () => {
-                                                                const effArgument$7 = report(describeOuter(joinedMapped) + (", " + describeOuter(joinedCancelled)));
+                                                                const effArgument$7 = report(describeExit(joinedMapped) + (", " + describeExit(joinedCancelled)));
                                                                 const $unit$3 = effArgument$7();
                                                                 const effArgument$8 = children(report);
                                                                 return {
@@ -414,11 +400,11 @@ function program(report) {
                                                                   _1: {
                                                                     tag: "Catch",
                                                                     _1: effArgument$8(environment$1),
-                                                                    _2: (caughtError$4) => {
+                                                                    _2: (caughtError$2) => {
                                                                       return {
                                                                         tag: "Run",
                                                                         _1: () => {
-                                                                          const effArgument$9 = report("caught " + caughtError$4);
+                                                                          const effArgument$9 = report("caught " + caughtError$2);
                                                                           const $unit$4 = effArgument$9();
                                                                           return {
                                                                             tag: "Throw",

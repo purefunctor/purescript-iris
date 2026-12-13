@@ -11,7 +11,7 @@ killSelf :: forall services.
   Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
   Iris.Effect.Eff.Eff Prim.String services Data.Unit.Unit
 killSelf = \fiber ->
-  liftEffect (void {functorEffect} (killFiber "self" fiber (pure {applicativeEffect} unit)))
+  liftEffect (void {functorEffect} (killFiber fiber (pure {applicativeEffect} unit)))
 
 withSelf :: Main.Report ->
 (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
@@ -36,6 +36,7 @@ withSelf = \report -> \body ->
               say report case exit of
                 (Succeeded _) -> "succeeded"
                 (Failed failure) -> append {semigroupString} "failed " failure
+                Cancelled -> "cancelled"
                 (Died _) -> "died"))
 
 insideCatch :: Main.Report -> Effect.Effect Data.Unit.Unit
@@ -57,3 +58,10 @@ beforeImmediateCallback = \report ->
             discard {discardUnit} {bindEffect} (callback (Right 5)) \_ ->
               pure {applicativeEffect} (pure {applicativeEff} unit)) \value ->
           say report (append {semigroupString} "after callback " (show {showInt} value))
+
+beforeSuspension :: Main.Report -> Effect.Effect Data.Unit.Unit
+beforeSuspension = \report ->
+  withSelf report \me ->
+    discard {discardUnit} {bindEff} (killSelf me) \_ ->
+      bind {bindEff} (async \_ -> pure {applicativeEffect} (say report "canceler")) \_ ->
+        say report "resumed"

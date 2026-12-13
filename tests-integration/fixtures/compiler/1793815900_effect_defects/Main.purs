@@ -30,6 +30,7 @@ describe :: forall value. Exit String value -> String
 describe = case _ of
   Succeeded _ -> "succeeded"
   Failed error -> "failed " <> error
+  Cancelled -> "cancelled"
   Died defect -> "died " <> message defect
 
 outcome :: forall value. Report -> String -> Eff String () value -> Eff String () Unit
@@ -42,13 +43,13 @@ program :: Report -> Eff String () Unit
 program report = do
   dying <- Eff.fork (Eff.finally (say "released") (Eff.liftEffect (boom "boom")))
   other <- Eff.fork (delay 10 *> say "sibling completed")
-  _ <- Eff.await other
   outcome report "await" (Eff.join dying)
+  _ <- Eff.await other
   outcome report "attempt" (Eff.attempt (Eff.join dying))
   outcome report "cleanup over typed" (Eff.finally (Eff.liftEffect (boom "cleanup")) (Eff.fail "typed"))
   outcome report "body over cleanup" (Eff.finally (Eff.liftEffect (boom "cleanup")) (Eff.liftEffect (boom "body")))
   killed <- Eff.fork (Eff.finally (Eff.liftEffect (boom "finalizer")) (delay 1000))
-  Eff.kill "killed" killed
+  Eff.kill killed
   killedExit <- Eff.await killed
   say ("kill with failing finalizer: " <> describe killedExit)
   outcome report "null" (Eff.liftEffect throwNull)

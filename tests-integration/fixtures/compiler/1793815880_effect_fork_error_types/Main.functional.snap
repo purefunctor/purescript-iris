@@ -17,38 +17,42 @@ delay = \milliseconds%1 ->
             _1:
               uncurried \ ->
                 uncurried.call effect.bind effArgument%3
-                  \value%129 -> effect.pure { tag: "Pure", _1: value%129 }()
+                  \value%125 -> effect.pure { tag: "Pure", _1: value%125 }()
           }))
 
-describe = \section121%5 ->
-  case section121%5 of
+describe = \section127%5 ->
+  case section127%5 of
     Left error%6 ->
       string.append "failed " error%6
     Right value%7 ->
       string.append "succeeded " (showIntDictShow value%7)
 
-describeOuter = \section160%8 ->
-  case section160%8 of
-    Left code%9 ->
-      string.append "failed outer " (showIntDictShow code%9)
-    Right value%10 ->
-      string.append "succeeded " (showIntDictShow value%10)
+describeExit = \section169%8 ->
+  case section169%8 of
+    Cancelled ->
+      "cancelled"
+    Failed _ ->
+      "failed"
+    Succeeded _ ->
+      "succeeded"
+    Died _ ->
+      "died"
 
-innerRelease = bracket (\environment%11 -> { tag: "Pure", _1: unit })
-  (\$unit%12@(_) -> \environment%13 -> { tag: "Throw", _1: "release" })
-  (\$unit%14@(_) ->
+innerRelease = bracket (\environment%9 -> { tag: "Pure", _1: unit })
+  (\$unit%10@(_) -> \environment%11 -> { tag: "Throw", _1: "release" })
+  (\$unit%12@(_) ->
     let
-      effArgument%16 = delay 1000
-    in \environment%17 ->
+      effArgument%14 = delay 1000
+    in \environment%15 ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: effArgument%16 environment%17,
+              _1: effArgument%14 environment%15,
               _2:
-                \firstValue%18 ->
+                \firstValue%16 ->
                   {
                     tag: "Run",
                     _1: uncurried \ -> uncurried.call effect.pure { tag: "Pure", _1: 9 }()
@@ -57,64 +61,64 @@ innerRelease = bracket (\environment%11 -> { tag: "Pure", _1: unit })
       })
 
 innerCanceler = async
-  (\$function%20@(_) -> effect.pure (\environment%21 -> { tag: "Throw", _1: "cleanup" }))
+  (\$function%18@(_) -> effect.pure (\environment%19 -> { tag: "Throw", _1: "cleanup" }))
 
-children = \report%54 ->
+children = \report%53 ->
   let
-    effArgument%73 = fork (\environment%22 -> { tag: "Throw", _1: "detached child failure" })
-  in \environment%74 ->
+    effArgument%75 = fork (\environment%20 -> { tag: "Throw", _1: "detached child failure" })
+  in \environment%76 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%73 environment%74,
+            _1: effArgument%75 environment%76,
             _2:
-              \$fiber%23 ->
+              \$fiber%21 ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%71 = fork
+                        effArgument%73 = fork
                           (let
-                            effArgument%25 = delay 10
-                          in \environment%26 ->
+                            effArgument%23 = delay 10
+                          in \environment%24 ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: effArgument%25 environment%26,
+                                    _1: effArgument%23 environment%24,
                                     _2:
-                                      \firstValue%27 -> { tag: "Throw", _1: "joined child failure" }
+                                      \firstValue%25 -> { tag: "Throw", _1: "joined child failure" }
                                   }()
                             })
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: effArgument%71 environment%74,
+                        _1: effArgument%73 environment%76,
                         _2:
-                          \failing%29 ->
+                          \failing%27 ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%69 = fork
+                                    effArgument%71 = fork
                                       (let
-                                        effArgument%31 = delay 10
-                                      in \environment%32 ->
+                                        effArgument%29 = delay 10
+                                      in \environment%30 ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: effArgument%31 environment%32,
+                                                _1: effArgument%29 environment%30,
                                                 _2:
-                                                  \firstValue%33 ->
+                                                  \firstValue%31 ->
                                                     {
                                                       tag: "Run",
                                                       _1:
@@ -128,53 +132,52 @@ children = \report%54 ->
                                         })
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: effArgument%69 environment%74,
+                                    _1: effArgument%71 environment%76,
                                     _2:
-                                      \succeeding%35 ->
+                                      \succeeding%33 ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               let
-                                                effArgument%67 = fork innerRelease
+                                                effArgument%69 = fork innerRelease
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: effArgument%67 environment%74,
+                                                _1: effArgument%69 environment%76,
                                                 _2:
-                                                  \guarded%36 ->
+                                                  \guarded%34 ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%65 = delay 20
+                                                            effArgument%67 = delay 20
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: effArgument%65 environment%74,
+                                                            _1: effArgument%67 environment%76,
                                                             _2:
-                                                              \$unit%37 ->
+                                                              \$unit%35 ->
                                                                 {
                                                                   tag: "Run",
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        effArgument%63 = kill
-                                                                          "killed"
-                                                                          guarded%36
+                                                                        effArgument%65 = kill
+                                                                          guarded%34
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          effArgument%63
-                                                                            environment%74,
+                                                                          effArgument%65
+                                                                            environment%76,
                                                                         _2:
-                                                                          \$unit%38 ->
+                                                                          \$unit%36 ->
                                                                             {
                                                                               tag: "Run",
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    effArgument%39 = join
-                                                                                      failing%29
+                                                                                    effArgument%37 = join
+                                                                                      failing%27
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
@@ -186,10 +189,10 @@ children = \report%54 ->
                                                                                             tag:
                                                                                               "Bind",
                                                                                             _1:
-                                                                                              effArgument%39
-                                                                                                environment%74,
+                                                                                              effArgument%37
+                                                                                                environment%76,
                                                                                             _2:
-                                                                                              \attemptValue%41 ->
+                                                                                              \attemptValue%39 ->
                                                                                                 {
                                                                                                   tag:
                                                                                                     "Pure",
@@ -198,12 +201,12 @@ children = \report%54 ->
                                                                                                       tag:
                                                                                                         "Right",
                                                                                                       _1:
-                                                                                                        attemptValue%41
+                                                                                                        attemptValue%39
                                                                                                     }
                                                                                                 }
                                                                                           },
                                                                                         _2:
-                                                                                          \caughtError%42 ->
+                                                                                          \caughtError%40 ->
                                                                                             {
                                                                                               tag:
                                                                                                 "Pure",
@@ -212,20 +215,20 @@ children = \report%54 ->
                                                                                                   tag:
                                                                                                     "Left",
                                                                                                   _1:
-                                                                                                    caughtError%42
+                                                                                                    caughtError%40
                                                                                                 }
                                                                                             }
                                                                                       },
                                                                                     _2:
-                                                                                      \joinedFailing%43 ->
+                                                                                      \joinedFailing%41 ->
                                                                                         {
                                                                                           tag:
                                                                                             "Run",
                                                                                           _1:
                                                                                             uncurried \ ->
                                                                                               let
-                                                                                                effArgument%44 = join
-                                                                                                  succeeding%35
+                                                                                                effArgument%42 = join
+                                                                                                  succeeding%33
                                                                                               in uncurried.call effect.pure {
                                                                                                 tag:
                                                                                                   "Bind",
@@ -238,10 +241,10 @@ children = \report%54 ->
                                                                                                         tag:
                                                                                                           "Bind",
                                                                                                         _1:
-                                                                                                          effArgument%44
-                                                                                                            environment%74,
+                                                                                                          effArgument%42
+                                                                                                            environment%76,
                                                                                                         _2:
-                                                                                                          \attemptValue%46 ->
+                                                                                                          \attemptValue%44 ->
                                                                                                             {
                                                                                                               tag:
                                                                                                                 "Pure",
@@ -250,12 +253,12 @@ children = \report%54 ->
                                                                                                                   tag:
                                                                                                                     "Right",
                                                                                                                   _1:
-                                                                                                                    attemptValue%46
+                                                                                                                    attemptValue%44
                                                                                                                 }
                                                                                                             }
                                                                                                       },
                                                                                                     _2:
-                                                                                                      \caughtError%47 ->
+                                                                                                      \caughtError%45 ->
                                                                                                         {
                                                                                                           tag:
                                                                                                             "Pure",
@@ -264,82 +267,113 @@ children = \report%54 ->
                                                                                                               tag:
                                                                                                                 "Left",
                                                                                                               _1:
-                                                                                                                caughtError%47
+                                                                                                                caughtError%45
                                                                                                             }
                                                                                                         }
                                                                                                   },
                                                                                                 _2:
-                                                                                                  \joinedSucceeding%48 ->
+                                                                                                  \joinedSucceeding%46 ->
                                                                                                     {
                                                                                                       tag:
                                                                                                         "Run",
                                                                                                       _1:
                                                                                                         uncurried \ ->
                                                                                                           let
-                                                                                                            effArgument%49 = join
-                                                                                                              guarded%36
+                                                                                                            effArgument%61 = fork
+                                                                                                              (let
+                                                                                                                effArgument%47 = join
+                                                                                                                  guarded%34
+                                                                                                              in \environment%48 ->
+                                                                                                                {
+                                                                                                                  tag:
+                                                                                                                    "Run",
+                                                                                                                  _1:
+                                                                                                                    uncurried \ ->
+                                                                                                                      uncurried.call effect.pure {
+                                                                                                                        tag:
+                                                                                                                          "Catch",
+                                                                                                                        _1:
+                                                                                                                          {
+                                                                                                                            tag:
+                                                                                                                              "Bind",
+                                                                                                                            _1:
+                                                                                                                              effArgument%47
+                                                                                                                                environment%48,
+                                                                                                                            _2:
+                                                                                                                              \attemptValue%49 ->
+                                                                                                                                {
+                                                                                                                                  tag:
+                                                                                                                                    "Pure",
+                                                                                                                                  _1:
+                                                                                                                                    {
+                                                                                                                                      tag:
+                                                                                                                                        "Right",
+                                                                                                                                      _1:
+                                                                                                                                        attemptValue%49
+                                                                                                                                    }
+                                                                                                                                }
+                                                                                                                          },
+                                                                                                                        _2:
+                                                                                                                          \caughtError%50 ->
+                                                                                                                            {
+                                                                                                                              tag:
+                                                                                                                                "Pure",
+                                                                                                                              _1:
+                                                                                                                                {
+                                                                                                                                  tag:
+                                                                                                                                    "Left",
+                                                                                                                                  _1:
+                                                                                                                                    caughtError%50
+                                                                                                                                }
+                                                                                                                            }
+                                                                                                                      }(
+                                                                                                                      )
+                                                                                                                })
                                                                                                           in uncurried.call effect.pure {
                                                                                                             tag:
                                                                                                               "Bind",
                                                                                                             _1:
-                                                                                                              {
-                                                                                                                tag:
-                                                                                                                  "Catch",
-                                                                                                                _1:
-                                                                                                                  {
-                                                                                                                    tag:
-                                                                                                                      "Bind",
-                                                                                                                    _1:
-                                                                                                                      effArgument%49
-                                                                                                                        environment%74,
-                                                                                                                    _2:
-                                                                                                                      \attemptValue%51 ->
-                                                                                                                        {
-                                                                                                                          tag:
-                                                                                                                            "Pure",
-                                                                                                                          _1:
-                                                                                                                            {
-                                                                                                                              tag:
-                                                                                                                                "Right",
-                                                                                                                              _1:
-                                                                                                                                attemptValue%51
-                                                                                                                            }
-                                                                                                                        }
-                                                                                                                  },
-                                                                                                                _2:
-                                                                                                                  \caughtError%52 ->
-                                                                                                                    {
-                                                                                                                      tag:
-                                                                                                                        "Pure",
-                                                                                                                      _1:
-                                                                                                                        {
-                                                                                                                          tag:
-                                                                                                                            "Left",
-                                                                                                                          _1:
-                                                                                                                            caughtError%52
-                                                                                                                        }
-                                                                                                                    }
-                                                                                                              },
+                                                                                                              effArgument%61
+                                                                                                                environment%76,
                                                                                                             _2:
-                                                                                                              \joinedGuarded%53 ->
+                                                                                                              \joining%51 ->
                                                                                                                 {
                                                                                                                   tag:
                                                                                                                     "Run",
                                                                                                                   _1:
                                                                                                                     uncurried \ ->
                                                                                                                       let
-                                                                                                                        effArgument%55 = report%54
-                                                                                                                          (string.append (describe
-                                                                                                                            joinedFailing%43) (string.append ", " (string.append (describe
-                                                                                                                            joinedSucceeding%48) (string.append ", " (describe
-                                                                                                                            joinedGuarded%53)))))
-                                                                                                                      in uncurried.call effect.bind effArgument%55
-                                                                                                                        \$unit%57 -> effect.pure {
-                                                                                                                          tag:
-                                                                                                                            "Throw",
-                                                                                                                          _1:
-                                                                                                                            "parent failure"
-                                                                                                                        }(
+                                                                                                                        effArgument%59 = await
+                                                                                                                          joining%51
+                                                                                                                      in uncurried.call effect.pure {
+                                                                                                                        tag:
+                                                                                                                          "Bind",
+                                                                                                                        _1:
+                                                                                                                          effArgument%59
+                                                                                                                            environment%76,
+                                                                                                                        _2:
+                                                                                                                          \joinedGuarded%52 ->
+                                                                                                                            {
+                                                                                                                              tag:
+                                                                                                                                "Run",
+                                                                                                                              _1:
+                                                                                                                                uncurried \ ->
+                                                                                                                                  let
+                                                                                                                                    effArgument%54 = report%53
+                                                                                                                                      (string.append (describe
+                                                                                                                                        joinedFailing%41) (string.append ", " (string.append (describe
+                                                                                                                                        joinedSucceeding%46) (string.append ", " (describeExit
+                                                                                                                                        joinedGuarded%52)))))
+                                                                                                                                  in uncurried.call effect.bind effArgument%54
+                                                                                                                                    \$unit%56 -> effect.pure {
+                                                                                                                                      tag:
+                                                                                                                                        "Throw",
+                                                                                                                                      _1:
+                                                                                                                                        "parent failure"
+                                                                                                                                    }(
+                                                                                                                                  )
+                                                                                                                            }
+                                                                                                                      }(
                                                                                                                       )
                                                                                                                 }
                                                                                                           }(
@@ -362,194 +396,127 @@ children = \report%54 ->
           }()
     }
 
-program = \report%98 ->
+program = \report%92 ->
   let
-    effArgument%125 = fork
-      (\environment%77 ->
+    effArgument%121 = fork
+      (\environment%79 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Catch",
-                _1: innerRelease environment%77,
-                _2: \caughtError%78 -> { tag: "Throw", _1: 1 }
+                _1: innerRelease environment%79,
+                _2: \caughtError%80 -> { tag: "Throw", _1: 1 }
               }()
         })
-  in \environment%126 ->
+  in \environment%122 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%125 environment%126,
+            _1: effArgument%121 environment%122,
             _2:
-              \mapped%79 ->
+              \mapped%81 ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%123 = fork
-                          (\environment%82 ->
+                        effArgument%119 = fork
+                          (\environment%84 ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   uncurried.call effect.pure {
                                     tag: "Catch",
-                                    _1: innerCanceler environment%82,
-                                    _2: \caughtError%83 -> { tag: "Throw", _1: 2 }
+                                    _1: innerCanceler environment%84,
+                                    _2: \caughtError%85 -> { tag: "Throw", _1: 2 }
                                   }()
                             })
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: effArgument%123 environment%126,
+                        _1: effArgument%119 environment%122,
                         _2:
-                          \cancelled%84 ->
+                          \cancelled%86 ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%121 = delay 20
+                                    effArgument%117 = delay 20
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: effArgument%121 environment%126,
+                                    _1: effArgument%117 environment%122,
                                     _2:
-                                      \$unit%85 ->
+                                      \$unit%87 ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               let
-                                                effArgument%119 = kill 7 mapped%79
+                                                effArgument%115 = kill mapped%81
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: effArgument%119 environment%126,
+                                                _1: effArgument%115 environment%122,
                                                 _2:
-                                                  \$unit%86 ->
+                                                  \$unit%88 ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%117 = kill 8 cancelled%84
+                                                            effArgument%113 = kill cancelled%86
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: effArgument%117 environment%126,
+                                                            _1: effArgument%113 environment%122,
                                                             _2:
-                                                              \$unit%87 ->
+                                                              \$unit%89 ->
                                                                 {
                                                                   tag: "Run",
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        effArgument%88 = join
-                                                                          mapped%79
+                                                                        effArgument%111 = await
+                                                                          mapped%81
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          {
-                                                                            tag: "Catch",
-                                                                            _1:
-                                                                              {
-                                                                                tag: "Bind",
-                                                                                _1:
-                                                                                  effArgument%88
-                                                                                    environment%126,
-                                                                                _2:
-                                                                                  \attemptValue%90 ->
-                                                                                    {
-                                                                                      tag: "Pure",
-                                                                                      _1:
-                                                                                        {
-                                                                                          tag:
-                                                                                            "Right",
-                                                                                          _1:
-                                                                                            attemptValue%90
-                                                                                        }
-                                                                                    }
-                                                                              },
-                                                                            _2:
-                                                                              \caughtError%91 ->
-                                                                                {
-                                                                                  tag: "Pure",
-                                                                                  _1:
-                                                                                    {
-                                                                                      tag: "Left",
-                                                                                      _1:
-                                                                                        caughtError%91
-                                                                                    }
-                                                                                }
-                                                                          },
+                                                                          effArgument%111
+                                                                            environment%122,
                                                                         _2:
-                                                                          \joinedMapped%92 ->
+                                                                          \joinedMapped%90 ->
                                                                             {
                                                                               tag: "Run",
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    effArgument%93 = join
-                                                                                      cancelled%84
+                                                                                    effArgument%109 = await
+                                                                                      cancelled%86
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
-                                                                                      {
-                                                                                        tag:
-                                                                                          "Catch",
-                                                                                        _1:
-                                                                                          {
-                                                                                            tag:
-                                                                                              "Bind",
-                                                                                            _1:
-                                                                                              effArgument%93
-                                                                                                environment%126,
-                                                                                            _2:
-                                                                                              \attemptValue%95 ->
-                                                                                                {
-                                                                                                  tag:
-                                                                                                    "Pure",
-                                                                                                  _1:
-                                                                                                    {
-                                                                                                      tag:
-                                                                                                        "Right",
-                                                                                                      _1:
-                                                                                                        attemptValue%95
-                                                                                                    }
-                                                                                                }
-                                                                                          },
-                                                                                        _2:
-                                                                                          \caughtError%96 ->
-                                                                                            {
-                                                                                              tag:
-                                                                                                "Pure",
-                                                                                              _1:
-                                                                                                {
-                                                                                                  tag:
-                                                                                                    "Left",
-                                                                                                  _1:
-                                                                                                    caughtError%96
-                                                                                                }
-                                                                                            }
-                                                                                      },
+                                                                                      effArgument%109
+                                                                                        environment%122,
                                                                                     _2:
-                                                                                      \joinedCancelled%97 ->
+                                                                                      \joinedCancelled%91 ->
                                                                                         {
                                                                                           tag:
                                                                                             "Run",
                                                                                           _1:
                                                                                             uncurried \ ->
                                                                                               let
-                                                                                                effArgument%99 = report%98
-                                                                                                  (string.append (describeOuter
-                                                                                                    joinedMapped%92) (string.append ", " (describeOuter
-                                                                                                    joinedCancelled%97)))
-                                                                                              in uncurried.call effect.bind effArgument%99
-                                                                                                \$unit%101 -> let
-                                                                                                  effArgument%108 = children
-                                                                                                    report%98
+                                                                                                effArgument%93 = report%92
+                                                                                                  (string.append (describeExit
+                                                                                                    joinedMapped%90) (string.append ", " (describeExit
+                                                                                                    joinedCancelled%91)))
+                                                                                              in uncurried.call effect.bind effArgument%93
+                                                                                                \$unit%95 -> let
+                                                                                                  effArgument%102 = children
+                                                                                                    report%92
                                                                                                 in effect.pure {
                                                                                                   tag:
                                                                                                     "Bind",
@@ -558,20 +525,20 @@ program = \report%98 ->
                                                                                                       tag:
                                                                                                         "Catch",
                                                                                                       _1:
-                                                                                                        effArgument%108
-                                                                                                          environment%126,
+                                                                                                        effArgument%102
+                                                                                                          environment%122,
                                                                                                       _2:
-                                                                                                        \caughtError%110 ->
+                                                                                                        \caughtError%104 ->
                                                                                                           {
                                                                                                             tag:
                                                                                                               "Run",
                                                                                                             _1:
                                                                                                               uncurried \ ->
                                                                                                                 let
-                                                                                                                  effArgument%103 = report%98
-                                                                                                                    (string.append "caught " caughtError%110)
-                                                                                                                in uncurried.call effect.bind effArgument%103
-                                                                                                                  \$unit%105 -> effect.pure {
+                                                                                                                  effArgument%97 = report%92
+                                                                                                                    (string.append "caught " caughtError%104)
+                                                                                                                in uncurried.call effect.bind effArgument%97
+                                                                                                                  \$unit%99 -> effect.pure {
                                                                                                                     tag:
                                                                                                                       "Throw",
                                                                                                                     _1:
@@ -581,7 +548,7 @@ program = \report%98 ->
                                                                                                           }
                                                                                                     },
                                                                                                   _2:
-                                                                                                    \$int%111 ->
+                                                                                                    \$int%105 ->
                                                                                                       {
                                                                                                         tag:
                                                                                                           "Pure",
@@ -605,11 +572,11 @@ program = \report%98 ->
           }()
     }
 
-@export run = \report%128 ->
+@export run = \report%124 ->
   void functorEffect
     (launch
-      { onUncaught: \code%127 -> report%128 (string.append "uncaught " (showIntDictShow code%127)) }
+      { onUncaught: \code%123 -> report%124 (string.append "uncaught " (showIntDictShow code%123)) }
       {  }
-      (program report%128))
+      (program report%124))
 
 showIntDictShow = show showInt

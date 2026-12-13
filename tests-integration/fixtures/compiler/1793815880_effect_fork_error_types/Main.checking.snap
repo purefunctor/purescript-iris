@@ -7,7 +7,7 @@ setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.Effect Prim.Int
 clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 delay :: forall error. Prim.Int -> Iris.Effect.Eff.Eff error () Data.Unit.Unit
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
-describeOuter :: Data.Either.Either Main.OuterError Prim.Int -> Prim.String
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
 innerRelease :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
 innerCanceler :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
 children :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Prim.Int

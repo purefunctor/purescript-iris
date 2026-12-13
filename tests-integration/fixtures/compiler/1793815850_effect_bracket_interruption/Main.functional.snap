@@ -50,10 +50,12 @@ describe = \section167%15 ->
       "succeeded"
     Failed error%16 ->
       string.append "failed " error%16
+    Cancelled ->
+      "cancelled"
     Died _ ->
       "died"
 
-killed = \report%22 label%19 body%17 ->
+killed = \report%21 label%22 body%17 ->
   let
     effArgument%27 = fork body%17
   in \environment%28 ->
@@ -71,12 +73,12 @@ killed = \report%22 label%19 body%17 ->
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%25 = kill (string.append "kill " label%19) fiber%18
+                        effArgument%25 = kill fiber%18
                       in uncurried.call effect.pure {
                         tag: "Bind",
                         _1: effArgument%25 environment%28,
                         _2:
-                          \$unit%20 ->
+                          \$unit%19 ->
                             {
                               tag: "Run",
                               _1:
@@ -87,10 +89,10 @@ killed = \report%22 label%19 body%17 ->
                                     tag: "Bind",
                                     _1: effArgument%23 environment%28,
                                     _2:
-                                      \exit%21 ->
-                                        say report%22
-                                          (string.append label%19 (string.append " " (describe
-                                            exit%21)))
+                                      \exit%20 ->
+                                        say report%21
+                                          (string.append label%22 (string.append " " (describe
+                                            exit%20)))
                                           environment%28
                                   }()
                             }
