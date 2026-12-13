@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+combine :: forall a.
+  a ->
+  { both :: Main.Both Prim.Int
+  , erased :: Main.Via @Prim.Type a
+  , kept :: Main.Identity @Prim.Type Prim.Int
+  } ->
+  a
+combine = \x -> \_ -> x
+
+result :: { both :: Main.Both Prim.Int
+, erased :: Prim.Array Prim.String
+, kept :: Main.Identity @Prim.Type Prim.Int
+} ->
+{ both :: Main.Both Prim.Int
+, erased :: Prim.Array Prim.String
+, kept :: Main.Identity @Prim.Type Prim.Int
+}
+result = \x -> combine x x

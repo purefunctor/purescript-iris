@@ -8,7 +8,7 @@ styles ::
   , sized :: { height :: Prim.String, width :: Prim.Int } -> Iris.StyleX.DynamicStyle
   }
 sizedProps :: Iris.StyleX.DynamicProps
-fadedProps :: { className :: Prim.String, style :: Iris.StyleX.InlineStyle }
+fadedProps :: Iris.StyleX.DynamicProps
 fadedAttrs :: Iris.StyleX.Attrs
 baseProps :: Iris.StyleX.Props
 

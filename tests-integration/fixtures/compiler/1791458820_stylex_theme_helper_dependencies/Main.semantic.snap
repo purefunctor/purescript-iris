@@ -20,5 +20,5 @@ gapStyles =
   create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListNilTypeRow} {trivial}}}
     { root: { margin: gap, color: variables.accent } }
 
-gapProps :: { className :: Prim.String }
+gapProps :: Iris.StyleX.Props
 gapProps = props {propsInputStyleProps} gapStyles.root

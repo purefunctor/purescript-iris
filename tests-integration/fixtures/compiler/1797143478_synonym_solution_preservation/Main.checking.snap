@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+combine ::
+  forall a.
+    a ->
+    { both :: Main.Both Prim.Int
+    , erased :: Main.Via @Prim.Type a
+    , kept :: Main.Identity @Prim.Type Prim.Int
+    } ->
+    a
+result ::
+  { both :: Main.Both Prim.Int
+  , erased :: Prim.Array Prim.String
+  , kept :: Main.Identity @Prim.Type Prim.Int
+  } ->
+  { both :: Main.Both Prim.Int
+  , erased :: Prim.Array Prim.String
+  , kept :: Main.Identity @Prim.Type Prim.Int
+  }
+
+Types
+Ignore :: forall t0. t0 -> Prim.Type
+Via :: forall t0. t0 -> Prim.Type
+Identity :: forall k. k -> k
+Both :: Prim.Type -> Prim.Type
+
+Synonyms
+type Ignore a = Prim.String
+type Via a = Prim.Array (Main.Ignore @t0 (a :: t0))
+type Identity a = (a :: k)
+type Both a = a -> Main.Ignore @Prim.Type a

@@ -5,8 +5,8 @@ Terms
 run :: forall r. (forall s. s -> r) -> r
 erase :: forall a. a -> Prim.Array (Main.Ignore @Prim.Type a)
 keep :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a)
-direct :: Prim.Array (Main.Ignore @Prim.Type s)
-wrapped :: Prim.Array (Main.Ignore @Prim.Type s)
+direct :: Prim.Array Prim.String
+wrapped :: Prim.Array Prim.String
 escape :: Prim.Array (Main.Identity @Prim.Type s)
 
 Types

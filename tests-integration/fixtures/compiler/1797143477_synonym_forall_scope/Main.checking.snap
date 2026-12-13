@@ -5,7 +5,7 @@ Terms
 Box :: forall @a. a -> Main.Box a
 apply :: forall r. Main.Box (forall a b. a -> b -> r) -> r
 boxed :: Main.Box (forall a b. a -> b -> Prim.Array (Main.Ignore @Prim.Type b))
-result :: Prim.Array (Main.Ignore @Prim.Type b)
+result :: Prim.Array Prim.String
 
 Types
 Ignore :: forall t0. t0 -> Prim.Type

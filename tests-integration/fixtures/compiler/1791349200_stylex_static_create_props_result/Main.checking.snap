@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 base :: { root :: Iris.StyleX.Style }
-properties :: { className :: Prim.String }
+properties :: Iris.StyleX.Props
 styles :: { root :: Iris.StyleX.Style }
 
 Types

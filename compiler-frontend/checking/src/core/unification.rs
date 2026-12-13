@@ -9,11 +9,13 @@ use smol_str::SmolStr;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
-use crate::core::{Depth, Name, RowField, RowType, RowTypeId, Type, TypeId, normalise, toolkit};
+use crate::core::{
+    Depth, Name, RowField, RowType, RowTypeId, Type, TypeFlags, TypeId, normalise, toolkit,
+};
 use crate::error::UnificationErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
-use crate::state::{CheckState, UnificationState};
+use crate::state::CheckState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CanUnify {
@@ -161,17 +163,17 @@ fn subtype_with_applications_core<Q>(
 where
     Q: ExternalQueries,
 {
-    let t1 = normalise::expand(state, context, t1)?;
-    let t2 = normalise::expand(state, context, t2)?;
+    let t1_expanded = normalise::expand(state, context, t1)?;
+    let t2_expanded = normalise::expand(state, context, t2)?;
 
-    if t1 == t2 {
+    if t1_expanded == t2_expanded {
         return Ok(true);
     }
 
-    match (context.lookup_type(t1), context.lookup_type(t2)) {
+    match (context.lookup_type(t1_expanded), context.lookup_type(t2_expanded)) {
         // Instantiating against an unknown type would leave constraints
         // that nothing solves, and the unknown type is already an error.
-        (_, Type::Unknown(_)) => subtype(state, context, t1, t2),
+        (_, Type::Unknown(_)) => subtype(state, context, t1_expanded, t2_expanded),
         // The inferred expression remains polymorphic at this boundary, so
         // ordinary subtyping handles it without collecting applications.
         (_, Type::Forall(_, _)) => subtype(state, context, t1, t2),
@@ -234,20 +236,22 @@ where
     P: SubtypePolicy<Q>,
     Q: ExternalQueries,
 {
-    let t1 = normalise::expand(state, context, t1)?;
-    let t2 = normalise::expand(state, context, t2)?;
+    let t1_expanded = normalise::expand(state, context, t1)?;
+    let t2_expanded = normalise::expand(state, context, t2)?;
 
-    if t1 == t2 {
+    if t1_expanded == t2_expanded {
         return Ok(Unified::Success);
     }
 
-    let t1_core = context.lookup_type(t1);
-    let t2_core = context.lookup_type(t2);
+    let t1_core = context.lookup_type(t1_expanded);
+    let t2_core = context.lookup_type(t2_expanded);
 
     match (t1_core, t2_core) {
         // Unknown types are unified before quantifiers are instantiated, so
         // that no constraints are left for the error that they replace.
-        (Type::Unknown(_), _) | (_, Type::Unknown(_)) => unify_core(state, context, t1, t2),
+        (Type::Unknown(_), _) | (_, Type::Unknown(_)) => {
+            unify_core(state, context, t1_expanded, t2_expanded)
+        }
 
         // Function subtyping is contravariant on the argument type and
         // covariant on the result type. It must also be non-elaborating
@@ -264,7 +268,8 @@ where
 
         // Preserve function subtyping on the application representation.
         (Type::Application(_, _), Type::Function(t2_argument, t2_result)) => {
-            if let Some((t1_argument, t1_result)) = toolkit::decompose_function(state, context, t1)?
+            if let Some((t1_argument, t1_result)) =
+                toolkit::decompose_function(state, context, t1_expanded)?
             {
                 subtype_function::<Q>(
                     state,
@@ -273,11 +278,12 @@ where
                     (*t2_argument, *t2_result),
                 )
             } else {
-                unify_core(state, context, t1, t2)
+                unify_core(state, context, t1_expanded, t2_expanded)
             }
         }
         (Type::Function(t1_argument, t1_result), Type::Application(_, _)) => {
-            if let Some((t2_argument, t2_result)) = toolkit::decompose_function(state, context, t2)?
+            if let Some((t2_argument, t2_result)) =
+                toolkit::decompose_function(state, context, t2_expanded)?
             {
                 subtype_function::<Q>(
                     state,
@@ -286,7 +292,7 @@ where
                     (t2_argument, t2_result),
                 )
             } else {
-                unify_core(state, context, t1, t2)
+                unify_core(state, context, t1_expanded, t2_expanded)
             }
         }
 
@@ -367,11 +373,11 @@ where
             {
                 subtype_rows::<NonElaborating, Q>(state, context, *t1_row_id, *t2_row_id)
             } else {
-                unify_core(state, context, t1, t2)
+                unify_core(state, context, t1_expanded, t2_expanded)
             }
         }
 
-        (_, _) => unify_core(state, context, t1, t2),
+        (_, _) => unify_expanded(state, context, t1, t2, t1_expanded, t2_expanded),
     }
 }
 
@@ -441,31 +447,45 @@ where
         return Ok(Unified::Success);
     }
 
-    let t1 = normalise::expand(state, context, t1)?;
-    let t2 = normalise::expand(state, context, t2)?;
+    let t1_expanded = normalise::expand(state, context, t1)?;
+    let t2_expanded = normalise::expand(state, context, t2)?;
 
-    if t1 == t2 {
+    if t1_expanded == t2_expanded {
         return Ok(Unified::Success);
     }
 
-    let t1_core = context.lookup_type(t1);
-    let t2_core = context.lookup_type(t2);
+    unify_expanded(state, context, t1, t2, t1_expanded, t2_expanded)
+}
+
+fn unify_expanded<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    t1: TypeId,
+    t2: TypeId,
+    t1_expanded: TypeId,
+    t2_expanded: TypeId,
+) -> QueryResult<Unified>
+where
+    Q: ExternalQueries,
+{
+    let t1_core = context.lookup_type(t1_expanded);
+    let t2_core = context.lookup_type(t2_expanded);
 
     let unified = match (t1_core, t2_core) {
         // PureScript has an impredicative type system i.e. unification
         // variables can be solved to Type::Forall. These rules must
         // be placed before the one-sided Type::Forall skolemisation.
-        (Type::Unification(id), _) => solve_core(state, context, t1, *id, t2)?,
-        (_, Type::Unification(id)) => solve_core(state, context, t2, *id, t1)?,
+        (Type::Unification(id), _) => solve_core(state, context, t1_expanded, *id, t2)?,
+        (_, Type::Unification(id)) => solve_core(state, context, t2_expanded, *id, t1)?,
 
         // Unknown types replace syntax and types whose errors are reported
         // elsewhere, so they unify with anything instead of reporting again.
         (Type::Unknown(_), _) => {
-            state.absorb_unknown(t1);
+            state.absorb_unknown(t1_expanded);
             Unified::Success
         }
         (_, Type::Unknown(_)) => {
-            state.absorb_unknown(t2);
+            state.absorb_unknown(t2_expanded);
             Unified::Success
         }
 
@@ -527,14 +547,14 @@ where
             let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
-            unify_core(state, context, inner, t2)?
+            unify_core(state, context, inner, t2_expanded)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
-            unify_core(state, context, t1, inner)?
+            unify_core(state, context, t1_expanded, inner)?
         }
 
         (
@@ -548,15 +568,15 @@ where
         // inside of the rewritten type are reported on the original types.
         (Type::Application(_, _), Type::Function(t2_argument, t2_result)) => {
             let t2_application = context.intern_function_application(*t2_argument, *t2_result);
-            match unify_core(state, context, t1, t2_application)? {
-                Unified::Mismatch { .. } => Unified::Mismatch { t1, t2 },
+            match unify_core(state, context, t1_expanded, t2_application)? {
+                Unified::Mismatch { .. } => Unified::Mismatch { t1: t1_expanded, t2: t2_expanded },
                 unified => unified,
             }
         }
         (Type::Function(t1_argument, t1_result), Type::Application(_, _)) => {
             let t1_application = context.intern_function_application(*t1_argument, *t1_result);
-            match unify_core(state, context, t1_application, t2)? {
-                Unified::Mismatch { .. } => Unified::Mismatch { t1, t2 },
+            match unify_core(state, context, t1_application, t2_expanded)? {
+                Unified::Mismatch { .. } => Unified::Mismatch { t1: t1_expanded, t2: t2_expanded },
                 unified => unified,
             }
         }
@@ -587,7 +607,7 @@ where
         }
 
         (Type::Row(t1_row_id), Type::Row(t2_row_id)) => {
-            unify_rows(state, context, (t1, *t1_row_id), (t2, *t2_row_id))?
+            unify_rows(state, context, (t1_expanded, *t1_row_id), (t2_expanded, *t2_row_id))?
         }
 
         (Type::Rigid(t1_name, _, t1_kind), Type::Rigid(t2_name, _, t2_kind))
@@ -596,7 +616,7 @@ where
             unify_core(state, context, *t1_kind, *t2_kind)?
         }
 
-        _ => Unified::Mismatch { t1, t2 },
+        _ => Unified::Mismatch { t1: t1_expanded, t2: t2_expanded },
     };
 
     Ok(unified)
@@ -723,13 +743,8 @@ fn solve_core<Q>(
 where
     Q: ExternalQueries,
 {
-    let solution = normalise::expand(state, context, solution)?;
-
-    let target_unification = match promote_type(state, context, id, solution)? {
-        PromoteOutcome::Ok { target_unification } => target_unification,
-        PromoteOutcome::OccursCheck | PromoteOutcome::SkolemEscape => {
-            return Ok(Unified::Mismatch { t1: unification, t2: solution });
-        }
+    let PromoteResult::Ok(solution) = promote_type(state, context, id, solution)? else {
+        return Ok(Unified::Mismatch { t1: unification, t2: solution });
     };
 
     // The kinds are reported on their own, since the solution is kept.
@@ -738,30 +753,17 @@ where
     unify(state, context, unification_kind, solution_kind)?;
 
     if let Some(origin) = state.unifications.get(id).origin()
-        && let Some(mut target_id) = target_unification
+        && let Type::Unification(target_id) =
+            *context.lookup_type(normalise::expand(state, context, solution)?)
     {
-        loop {
-            let target_entry = *state.unifications.get(target_id);
-            match target_entry.state() {
-                UnificationState::Unsolved => {
-                    if let Some(existing) = target_entry.origin() {
-                        let existing_name = context.lookup_forall_binder(existing).name;
-                        if toolkit::lookup_name(state, context, existing_name)?.is_none() {
-                            state.unifications.set_origin(target_id, origin);
-                        }
-                    } else {
-                        state.unifications.set_origin(target_id, origin);
-                    }
-                    break;
-                }
-                UnificationState::Solved(next) => {
-                    if let Type::Unification(next_id) = *context.lookup_type(next) {
-                        target_id = next_id;
-                    } else {
-                        break;
-                    }
-                }
-            }
+        let named = if let Some(existing) = state.unifications.get(target_id).origin() {
+            let name = context.lookup_forall_binder(existing).name;
+            toolkit::lookup_name(state, context, name)?.is_some()
+        } else {
+            false
+        };
+        if !named {
+            state.unifications.set_origin(target_id, origin);
         }
     }
 
@@ -769,28 +771,10 @@ where
     Ok(Unified::Success)
 }
 
-enum PromoteOutcome {
-    Ok { target_unification: Option<u32> },
-    OccursCheck,
-    SkolemEscape,
-}
-
 enum PromoteResult {
-    Ok,
+    Ok(TypeId),
     OccursCheck,
     SkolemEscape,
-}
-
-impl PromoteResult {
-    fn and_then(
-        self,
-        f: impl FnOnce() -> QueryResult<PromoteResult>,
-    ) -> QueryResult<PromoteResult> {
-        match self {
-            PromoteResult::Ok => f(),
-            result => Ok(result),
-        }
-    }
 }
 
 /// Checks that solving a unification variable is safe.
@@ -815,7 +799,7 @@ fn promote_type<Q>(
     context: &CheckContext<Q>,
     id: u32,
     solution: TypeId,
-) -> QueryResult<PromoteOutcome>
+) -> QueryResult<PromoteResult>
 where
     Q: ExternalQueries,
 {
@@ -825,157 +809,173 @@ where
         names: Vec<Name>,
     }
 
-    fn check<Q>(
-        promote: &mut PromotionState,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        id: TypeId,
-    ) -> QueryResult<PromoteResult>
-    where
-        Q: ExternalQueries,
-    {
-        // Synonym expansion substitutes arguments into a body whose own
-        // variables are bound by its parameters or quantifiers, so it cannot
-        // introduce a variable that could fail the occurs or escape checks.
-        if !context.lookup_type_flags(id).has_variables() {
-            return Ok(PromoteResult::Ok);
+    impl PromotionState {
+        #[inline(always)]
+        fn check<Q>(
+            &mut self,
+            state: &mut CheckState,
+            context: &CheckContext<Q>,
+            original: TypeId,
+        ) -> QueryResult<PromoteResult>
+        where
+            Q: ExternalQueries,
+        {
+            let flags = context.lookup_type_flags(original);
+            if !flags.has_variables() && !flags.has_synonym() {
+                return Ok(PromoteResult::Ok(original));
+            }
+            if flags.may_normalise() {
+                let id = normalise::normalise_head(state, context, original);
+                if id != original {
+                    let flags = context.lookup_type_flags(id);
+                    return match self.check_core(state, context, id, flags)? {
+                        PromoteResult::Ok(checked) if checked == id => {
+                            Ok(PromoteResult::Ok(original))
+                        }
+                        result => Ok(result),
+                    };
+                }
+            }
+            self.check_core(state, context, original, flags)
         }
 
-        let id = normalise::expand(state, context, id)?;
-        let t = context.lookup_type(id);
-
-        match t {
-            Type::Application(function, argument) | Type::KindApplication(function, argument) => {
-                check(promote, state, context, *function)?
-                    .and_then(|| check(promote, state, context, *argument))
+        fn check_core<Q>(
+            &mut self,
+            state: &mut CheckState,
+            context: &CheckContext<Q>,
+            id: TypeId,
+            flags: TypeFlags,
+        ) -> QueryResult<PromoteResult>
+        where
+            Q: ExternalQueries,
+        {
+            macro_rules! check {
+                ($child:expr) => {
+                    match self.check(state, context, $child)? {
+                        PromoteResult::Ok(checked) => checked,
+                        failure => return Ok(failure),
+                    }
+                };
+            }
+            macro_rules! check_pair {
+                ($left:ident, $right:ident, $intern:ident) => {{
+                    let left = check!($left);
+                    let right = check!($right);
+                    if left == $left && right == $right { id } else { context.$intern(left, right) }
+                }};
             }
 
-            Type::Forall(binder_id, inner) => {
-                let binder = context.lookup_forall_binder(*binder_id);
-
-                let on_kind = check(promote, state, context, binder.kind)?;
-                if !matches!(on_kind, PromoteResult::Ok) {
-                    return Ok(on_kind);
+            let t = context.lookup_type(id);
+            if flags.may_expand() {
+                let expanded = normalise::expand_for_promotion(state, context, id, t)?;
+                if expanded != id {
+                    return self.check(state, context, expanded);
                 }
-
-                promote.names.push(binder.name);
-                let on_inner = check(promote, state, context, *inner)?;
-                promote.names.pop();
-
-                Ok(on_inner)
             }
 
-            Type::Constrained(constraint, inner) => check(promote, state, context, *constraint)?
-                .and_then(|| check(promote, state, context, *inner)),
-
-            Type::ConstraintOrigin(constraint, _) => check(promote, state, context, *constraint),
-
-            Type::Function(argument, result) => check(promote, state, context, *argument)?
-                .and_then(|| check(promote, state, context, *result)),
-
-            Type::Kinded(inner, kind) => check(promote, state, context, *inner)?
-                .and_then(|| check(promote, state, context, *kind)),
-
-            Type::Constructor(_, _) | Type::Synonym(_, _) => Ok(PromoteResult::Ok),
-            Type::Integer(_) | Type::String(_, _) => Ok(PromoteResult::Ok),
-
-            Type::Row(row_id) => {
-                let row = context.lookup_row_type(*row_id);
-                for field in row.fields.iter() {
-                    let on_field = check(promote, state, context, field.id)?;
-                    if !matches!(on_field, PromoteResult::Ok) {
-                        return Ok(on_field);
+            let checked = match *t {
+                Type::Application(function, argument) => {
+                    check_pair!(function, argument, intern_application)
+                }
+                Type::KindApplication(function, argument) => {
+                    check_pair!(function, argument, intern_kind_application)
+                }
+                Type::Constrained(constraint, inner) => {
+                    check_pair!(constraint, inner, intern_constrained)
+                }
+                Type::Function(argument, result) => check_pair!(argument, result, intern_function),
+                Type::Kinded(inner, kind) => check_pair!(inner, kind, intern_kinded),
+                Type::ConstraintOrigin(constraint, _) => check!(constraint),
+                Type::Forall(binder_id, inner) => {
+                    let mut binder = context.lookup_forall_binder(binder_id);
+                    let kind = check!(binder.kind);
+                    self.names.push(binder.name);
+                    let body = check!(inner);
+                    self.names.pop();
+                    if kind == binder.kind && body == inner {
+                        id
+                    } else {
+                        binder.kind = kind;
+                        context.intern_forall(context.intern_forall_binder(binder), body)
                     }
                 }
-                if let Some(tail) = row.tail {
-                    check(promote, state, context, tail)
-                } else {
-                    Ok(PromoteResult::Ok)
+                Type::Rigid(name, depth, kind) => {
+                    if depth > self.depth && !self.names.contains(&name) {
+                        return Ok(PromoteResult::SkolemEscape);
+                    }
+                    let checked = check!(kind);
+                    if checked == kind { id } else { context.intern_rigid(name, depth, checked) }
                 }
-            }
-
-            Type::Rigid(name, rigid_depth, kind) => {
-                if promote.names.contains(name) {
-                    check(promote, state, context, *kind)
-                } else if *rigid_depth > promote.depth {
-                    Ok(PromoteResult::SkolemEscape)
-                } else {
-                    check(promote, state, context, *kind)
+                Type::Row(row_id) => {
+                    let row = context.lookup_row_type(row_id);
+                    let mut fields = None;
+                    for (index, field) in row.fields.iter().enumerate() {
+                        let checked = check!(field.id);
+                        if checked != field.id {
+                            fields.get_or_insert_with(|| row.fields.to_vec())[index].id = checked;
+                        }
+                    }
+                    let tail = match row.tail {
+                        Some(tail) => Some(check!(tail)),
+                        None => None,
+                    };
+                    if fields.is_none() && tail == row.tail {
+                        id
+                    } else {
+                        context.intern_row(fields.unwrap_or_else(|| row.fields.to_vec()), tail)
+                    }
                 }
-            }
-
-            Type::Unification(id) => {
-                // Disallow `?t := ?t`
-                if *id == promote.id {
-                    return Ok(PromoteResult::OccursCheck);
+                Type::Unification(variable) => {
+                    // Disallow `?t := ?t`
+                    if variable == self.id {
+                        return Ok(PromoteResult::OccursCheck);
+                    }
+                    // When solving `a` to a deeper unification variable `b`,
+                    //
+                    //   ?a[0] := ?b[1]
+                    //
+                    // we create a fresh variable `c` as shallow as `a`,
+                    //
+                    //   ?b[1] := ?c[0]
+                    //
+                    // which would be pruned into the final solution
+                    //
+                    //   ?a[0] := ?c[0]
+                    //
+                    // This process eliminates unsolved unification variables
+                    // at depth markers that are not in scope, and replaces
+                    // them with unification variables that are in scope.
+                    let entry = *state.unifications.get(variable);
+                    if entry.depth() > self.depth {
+                        let promoted = state.unifications.fresh_with_origin(
+                            self.depth,
+                            entry.kind,
+                            entry.origin(),
+                        );
+                        let promoted = context.queries.intern_type(Type::Unification(promoted));
+                        state.unifications.solve(variable, promoted);
+                    }
+                    id
                 }
-                // When solving `a` to a deeper unification variable `b`,
-                //
-                //   ?a[0] := ?b[1]
-                //
-                // we create a fresh variable `c` as shallow as `a`,
-                //
-                //   ?b[1] := ?c[0]
-                //
-                // which would be pruned into the final solution
-                //
-                //   ?a[0] := ?c[0]
-                //
-                // This process eliminates unsolved unification variables
-                // at depth markers that are not in scope, and replaces
-                // them with unification variables that are in scope.
-                let entry = *state.unifications.get(*id);
-                if entry.depth() > promote.depth {
-                    let promoted = state.unifications.fresh_with_origin(
-                        promote.depth,
-                        entry.kind,
-                        entry.origin(),
-                    );
-                    let promoted = context.queries.intern_type(Type::Unification(promoted));
-                    state.unifications.solve(*id, promoted);
-                }
-
-                Ok(PromoteResult::Ok)
-            }
-
-            Type::Free(_) | Type::Unknown(_) => Ok(PromoteResult::Ok),
+                Type::Constructor(..)
+                | Type::Synonym(..)
+                | Type::Integer(_)
+                | Type::String(..)
+                | Type::Free(_)
+                | Type::Unknown(_) => id,
+            };
+            Ok(PromoteResult::Ok(checked))
         }
     }
 
-    if !context.lookup_type_flags(solution).has_variables() {
-        return Ok(PromoteOutcome::Ok { target_unification: None });
+    let solution = normalise::normalise(state, context, solution);
+    let flags = context.lookup_type_flags(solution);
+    if !flags.has_variables() && !flags.has_synonym() {
+        return Ok(PromoteResult::Ok(solution));
     }
-
     let depth = state.unifications.get(id).depth();
-
-    if let Type::Unification(target_id) = *context.lookup_type(solution) {
-        if target_id == id {
-            return Ok(PromoteOutcome::OccursCheck);
-        }
-        let target_entry = *state.unifications.get(target_id);
-        let target_unification = if target_entry.depth() > depth {
-            let promoted = state.unifications.fresh_with_origin(
-                depth,
-                target_entry.kind,
-                target_entry.origin(),
-            );
-            let promoted_type = context.queries.intern_type(Type::Unification(promoted));
-            state.unifications.solve(target_id, promoted_type);
-            promoted
-        } else {
-            target_id
-        };
-        return Ok(PromoteOutcome::Ok { target_unification: Some(target_unification) });
-    }
-
-    let names = Vec::new();
-
-    let mut promote = PromotionState { id, depth, names };
-    match check(&mut promote, state, context, solution)? {
-        PromoteResult::Ok => Ok(PromoteOutcome::Ok { target_unification: None }),
-        PromoteResult::OccursCheck => Ok(PromoteOutcome::OccursCheck),
-        PromoteResult::SkolemEscape => Ok(PromoteOutcome::SkolemEscape),
-    }
+    let mut promote = PromotionState { id, depth, names: Vec::new() };
+    promote.check_core(state, context, solution, flags)
 }
 
 /// Unification on row types.

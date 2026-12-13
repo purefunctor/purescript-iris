@@ -11,5 +11,5 @@ apply = \(Box f) -> f 0 0
 boxed :: Main.Box (forall a b. a -> b -> Prim.Array (Main.Ignore @Prim.Type b))
 boxed = Box \_ _ -> []
 
-result :: Prim.Array (Main.Ignore @Prim.Type b)
+result :: Prim.Array Prim.String
 result = apply boxed

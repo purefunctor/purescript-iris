@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+direct :: forall a. a -> Prim.Array (Main.Ignore @Prim.Type a) -> a
+applied ::
+  forall a. a -> Prim.Array (Main.Apply @Prim.Type @Prim.Type (Main.Ignore @Prim.Type) a) -> a
+oversaturated ::
+  forall a.
+    a -> Prim.Array (Main.Identity @(Prim.Type -> Prim.Type) (Main.Ignore @Prim.Type) a) -> a
+preserved :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a) -> a
+testDirect :: Prim.Array Prim.String -> Prim.Array Prim.String
+testApplied :: Prim.Array Prim.String -> Prim.Array Prim.String
+testOversaturated :: Prim.Array Prim.String -> Prim.Array Prim.String
+testCycle :: forall a. a -> a
+
+Types
+Ignore :: forall t0. t0 -> Prim.Type
+Apply :: forall t0 t1. (t0 -> t1) -> t0 -> t1
+Identity :: forall k. k -> k
+
+Synonyms
+type Ignore a = Prim.String
+type Apply f a = (f :: t0 -> t1) (a :: t0)
+type Identity a = (a :: k)

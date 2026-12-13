@@ -159,6 +159,14 @@ pub struct CheckedSynonym {
     pub kind: TypeId,
     pub parameters: Vec<ForallBinder>,
     pub expansion: TypeId,
+    pub(crate) behaviour: SynonymBehaviour,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SynonymBehaviour {
+    Preserving,
+    Forgetful,
+    Recursive,
 }
 
 /// Represents a checked class declaration.
@@ -373,6 +381,10 @@ impl TypeFlags {
 
     pub fn may_expand(self) -> bool {
         self.0 & (TypeFlags::MAY_NORMALISE | TypeFlags::MAY_EXPAND) != 0
+    }
+
+    pub(crate) fn has_synonym(self) -> bool {
+        self.0 & TypeFlags::HAS_SYNONYM != 0
     }
 
     pub fn may_contain_unknown(self) -> bool {

@@ -4,6 +4,6 @@ source: tests-integration/src/fixtures.rs
 Terms
 theme :: Iris.StyleX.Style
 styles :: { root :: Iris.StyleX.Style }
-awaitProps :: { className :: Prim.String }
+awaitProps :: Iris.StyleX.Props
 
 Types

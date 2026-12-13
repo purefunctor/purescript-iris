@@ -10,10 +10,10 @@ erase = \_ -> []
 keep :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a)
 keep = \x -> [x]
 
-direct :: Prim.Array (Main.Ignore @Prim.Type s)
+direct :: Prim.Array Prim.String
 direct = run erase
 
-wrapped :: Prim.Array (Main.Ignore @Prim.Type s)
+wrapped :: Prim.Array Prim.String
 wrapped = run \x -> erase x
 
 escape :: Prim.Array (Main.Identity @Prim.Type s)
