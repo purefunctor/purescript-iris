@@ -32,3 +32,14 @@ Error! · [CapabilityNotDeclared] · Main.purs:8:27
   │
   • Required via capability bundle 'Shop'
   •
+
+Error! · [CapabilityNotDeclared] · Main.purs:12:19
+  •
+  │
+  • Capability 'Second' is not declared in '()'
+  │
+  │   missingRepeated = repeated {}
+  │                     ╰──────────
+  │
+  • Required via capability bundle 'Repeated'
+  •

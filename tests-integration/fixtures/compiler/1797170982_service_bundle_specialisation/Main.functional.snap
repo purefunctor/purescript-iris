@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export read = \hasBundleTagABundleDict%0 ->
+  \env%1 ->
+    {
+      tag: hasBundleTagABundleDict%0.service1.getService env%1,
+      clock: hasBundleTagABundleDict%0.service2.getService env%1
+    }
+
+@export reordered = \hasBundleClockTagIntDict%2 ->
+  \env%4 ->
+    let
+      service1Dict%3 = hasBundleClockTagIntDict%2.service1
+    in read
+      {
+        service0: service1Dict%3,
+        service1: service1Dict%3,
+        service2: hasBundleClockTagIntDict%2.service0
+      }
+      env%4
+
+@export result = reordered
+  {
+    service0: { getService: \environment%5 -> environment%5.clock },
+    service1: { getService: \environment%6 -> environment%6.tag }
+  }
+  { tag: 7, clock: 31 }

@@ -183,7 +183,6 @@ pub(crate) enum SynonymBehaviour {
 pub struct CheckedSuperclass {
     /// Stable source identity of this occurrence in the defining file.
     pub source_id: lowering::TypeId,
-    pub member: usize,
     /// Constraint expressed in terms of the class head's rigids.
     pub constraint: TypeId,
 }

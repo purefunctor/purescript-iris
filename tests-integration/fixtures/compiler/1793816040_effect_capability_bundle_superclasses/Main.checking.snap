@@ -15,12 +15,11 @@ Second :: Prim.Type
 Both :: Prim.Row Prim.Type -> Prim.Constraint
 
 Classes
-class forall (services :: Prim.Row Prim.Type). Iris.Effect.Has Main.First (services :: Prim.Row Prim.Type), Iris.Effect.Has Main.Second (services :: Prim.Row Prim.Type) <= Main.Both (services :: Prim.Row Prim.Type)
+class forall (services :: Prim.Row Prim.Type). Iris.Effect.Has (Main.First & Main.Second) (services :: Prim.Row Prim.Type) <= Main.Both (services :: Prim.Row Prim.Type)
 
 Instances
 instance forall (services :: Prim.Row Prim.Type).
-  Iris.Effect.Has Main.First (services :: Prim.Row Prim.Type) =>
-  Iris.Effect.Has Main.Second (services :: Prim.Row Prim.Type) =>
+  Iris.Effect.Has (Main.First & Main.Second) (services :: Prim.Row Prim.Type) =>
   Main.Both (services :: Prim.Row Prim.Type)
 
 Roles

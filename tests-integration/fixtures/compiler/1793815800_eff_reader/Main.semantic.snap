@@ -20,20 +20,19 @@ say :: forall error services.
 say = \report -> \message -> liftEffect (report message)
 
 program :: forall error services.
-  Iris.Effect.Has Main.Name services =>
-  Iris.Effect.Has Main.Count services =>
+  Iris.Effect.Has (Main.Name & Main.Count) services =>
   Main.Report -> Iris.Effect.Eff.Eff error services Data.Unit.Unit
-program = \{hasDict} -> \{hasDict1} -> \report ->
+program = \{hasDict} -> \report ->
   discard {discardUnit} {bindEff} (say report "start") \_ ->
-    bind {bindEff} (greeting {hasDict}) \outer ->
+    bind {bindEff} (greeting {hasDict.service0}) \outer ->
       bind {bindEff} (provide { renamed: Name "inner" } (greeting {service("renamed")})) \inner ->
-        bind {bindEff} (service {hasDict1}) \(Count count) ->
+        bind {bindEff} (service {hasDict.service1}) \(Count count) ->
           bind {bindEff}
             (apply {applyEff}
               (map {functorEff}
                 (\left right ->
                   append {semigroupString} left (append {semigroupString} " & " right))
-                (greeting {hasDict}))
+                (greeting {hasDict.service0}))
               (map {functorEff} (show {showInt}) (pure {applicativeEff} count))) \combined ->
             say report
               (append {semigroupString} outer
@@ -47,7 +46,7 @@ run = \report ->
     action =
       void {functorEffect}
         (launch { onUncaught: report } { name: Name "outer", count: Count 2 }
-          (program {service("name")} {service("count")} report))
+          (program {bundle {service("name")} {service("count")}} report))
   in
     discard {discardUnit} {bindEffect} (report "built") \_ ->
       discard {discardUnit} {bindEffect} action \_ -> action

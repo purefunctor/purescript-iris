@@ -9,15 +9,12 @@ local ::
     {| (r :: Prim.Row Prim.Type) } -> Prim.Int
 run ::
   forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has (Main.A & Main.B) (r :: Prim.Row Prim.Type) =>
     Iris.Effect.Has Main.C (r :: Prim.Row Prim.Type) =>
     {| (r :: Prim.Row Prim.Type) } -> Prim.Int
 bundled ::
   forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.C (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has ((Main.A & Main.B) & Main.C) (r :: Prim.Row Prim.Type) =>
     {| (r :: Prim.Row Prim.Type) } -> Prim.Int
 
 Types

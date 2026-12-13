@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tag :: forall @a. a -> Main.Tag a
+Clock :: Prim.Int -> Main.Clock
+read ::
+  forall @a @b (r :: Prim.Row Prim.Type).
+    Iris.Effect.Has (Main.Tag a & Main.Tag b & Main.Clock) (r :: Prim.Row Prim.Type) =>
+    {| (r :: Prim.Row Prim.Type) } -> { clock :: Main.Clock, tag :: Main.Tag b }
+reordered ::
+  forall (r :: Prim.Row Prim.Type).
+    Iris.Effect.Has (Main.Clock & Main.Tag Prim.Int) (r :: Prim.Row Prim.Type) =>
+    {| (r :: Prim.Row Prim.Type) } -> { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
+result :: { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
+
+Types
+Tag :: Prim.Type -> Prim.Type
+Clock :: Prim.Type
+
+Roles
+Tag = [Representational]
+Clock = []

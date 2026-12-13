@@ -11,7 +11,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::CanonicalConstraint;
-use crate::core::constraint::{CanonicalConstraintId, canonical, compiler};
+use crate::core::constraint::{CanonicalConstraintId, bundles, canonical, compiler};
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedSuperclass, Name, Type, TypeId, normalise, toolkit,
@@ -67,7 +67,10 @@ where
     for edge in edges {
         let parent = evidence_by_constraint[&edge.parent];
 
-        let evidence = Evidence::Superclass { parent, superclass: edge.superclass_id };
+        let evidence = match edge.projection {
+            Projection::Superclass(superclass) => Evidence::Superclass { parent, superclass },
+            Projection::ServiceMember(index) => Evidence::ServiceMember { parent, index },
+        };
         let projection = state.checked.evidence.allocate(evidence);
 
         evidence_by_constraint.insert(edge.child, projection);
@@ -102,10 +105,15 @@ where
     Ok(elaborated)
 }
 
+enum Projection {
+    Superclass(SuperclassId),
+    ServiceMember(usize),
+}
+
 struct SuperclassEdge {
     parent: CanonicalConstraintId,
     child: CanonicalConstraintId,
-    superclass_id: SuperclassId,
+    projection: Projection,
 }
 
 fn superclass_edges<Q>(
@@ -127,13 +135,21 @@ where
     }
 
     while let Some(parent) = pending.pop_front() {
+        let members = bundles::members(state, context, parent)?;
+        for (index, child) in members.into_iter().enumerate() {
+            if seen.insert(child) {
+                let projection = Projection::ServiceMember(index);
+                edges.push(SuperclassEdge { parent, child, projection });
+            }
+        }
+
         let CanonicalConstraint { file_id, type_id, .. } = state.canonicals[parent];
         let Some((substitutions, superclasses)) = class_superclasses(state, context, parent)?
         else {
             continue;
         };
 
-        for CheckedSuperclass { source_id, member, constraint } in superclasses {
+        for CheckedSuperclass { source_id, constraint } in superclasses {
             let child = SubstituteName::many(state, context, &substitutions, constraint)?;
             if toolkit::contains_unknown(state, context, child)? {
                 state.absorb_unknown(child);
@@ -142,8 +158,9 @@ where
             if let Some(child) = canonical::canonicalise(state, context, child)?
                 && seen.insert(child)
             {
-                let superclass_id = SuperclassId { file_id, type_id, source_id, member };
-                edges.push(SuperclassEdge { parent, child, superclass_id });
+                let superclass = SuperclassId { file_id, type_id, source_id };
+                let projection = Projection::Superclass(superclass);
+                edges.push(SuperclassEdge { parent, child, projection });
                 pending.push_back(child);
             }
         }

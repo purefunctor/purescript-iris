@@ -28,7 +28,7 @@ say = \report%6 message%7 ->
             \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
     }
 
-program = \hasNameServicesDict%12 hasCountServicesDict%19 ->
+program = \hasBundleNameCountServicesDict%12 ->
   \report%10 ->
     let
       effArgument%40 = say report%10 "start"
@@ -47,7 +47,7 @@ program = \hasNameServicesDict%12 hasCountServicesDict%19 ->
                     _1:
                       uncurried \ ->
                         let
-                          effArgument%38 = greeting hasNameServicesDict%12
+                          effArgument%38 = greeting hasBundleNameCountServicesDict%12.service0
                         in uncurried.call effect.pure {
                           tag: "Bind",
                           _1: effArgument%38 environment%41,
@@ -72,10 +72,11 @@ program = \hasNameServicesDict%12 hasCountServicesDict%19 ->
                                             _1:
                                               uncurried \ ->
                                                 let
-                                                  count%21 = hasCountServicesDict%19.getService
+                                                  count%21 = hasBundleNameCountServicesDict%12.service1.getService
                                                     environment%41
                                                 in let
-                                                  effArgument%24 = greeting hasNameServicesDict%12
+                                                  effArgument%24 = greeting
+                                                    hasBundleNameCountServicesDict%12.service0
                                                 in let
                                                   effArgument%28 = show showInt
                                                 in uncurried.call effect.pure {
@@ -115,7 +116,10 @@ program = \hasNameServicesDict%12 hasCountServicesDict%19 ->
   let
     action%44 = void functorEffect
       (launch { onUncaught: report%42 } { name: "outer", count: 2 }
-        (program { getService: \environment%47 -> environment%47.name }
-          { getService: \environment%46 -> environment%46.count }
+        (program
+          {
+            service0: { getService: \environment%46 -> environment%46.name },
+            service1: { getService: \environment%47 -> environment%47.count }
+          }
           report%42))
   in effect.bind (report%42 "built") \$unit%43 -> effect.bind action%44 \$unit%45 -> action%44

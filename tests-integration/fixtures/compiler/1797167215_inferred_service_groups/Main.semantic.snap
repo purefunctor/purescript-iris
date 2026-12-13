@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Clock :: Prim.Type
+newtype Clock
+  | Clock :: Prim.Int -> Main.Clock
+
+newtype Logger :: Prim.Type
+newtype Logger
+  | Logger :: Prim.Int -> Main.Logger
+
+combined :: forall services error.
+  Iris.Effect.Has (Main.Clock & Main.Logger) services => Iris.Effect.Eff.Eff error services Prim.Int
+combined = \{hasDict} ->
+  bind {bindEff} (service {hasDict.service0}) \(Clock first) ->
+    bind {bindEff} (service {hasDict.service1}) \(Logger offset) ->
+      bind {bindEff} (service {hasDict.service0}) \(Clock second) ->
+        pure {applicativeEff} (add {semiringInt} (add {semiringInt} first offset) second)
+
+run :: forall error.
+  (Iris.Effect.Fiber.Exit error Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect (Iris.Effect.Eff.Fiber error Prim.Int)
+run =
+  run { clock: Clock 7, logger: Logger 31 }
+    (combined {bundle {service("clock")} {service("logger")}})
+
+separate :: forall services services1 error error1.
+  Iris.Effect.Has Main.Clock services =>
+  Iris.Effect.Has Main.Time services1 =>
+  { first :: Iris.Effect.Eff.Eff error services Main.Clock
+  , second :: Iris.Effect.Eff.Eff error1 services1 Main.Time
+  }
+separate = \{hasDict} -> \{hasDict1} -> { first: service {hasDict}, second: service {hasDict1} }

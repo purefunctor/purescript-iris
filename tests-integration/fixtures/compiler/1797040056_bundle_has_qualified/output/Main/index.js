@@ -3,17 +3,11 @@ export function local(hasARDict) {
     return ($record) => 1 | 0;
   };
 }
-export function run(hasARDict) {
-  return (hasBRDict) => {
-    return (hasCRDict) => {
-      return ($record) => 1 | 0;
-    };
+export function run(hasBundleABRDict) {
+  return (hasCRDict) => {
+    return ($record) => 1 | 0;
   };
 }
-export function bundled(hasARDict) {
-  return (hasBRDict) => {
-    return (hasCRDict) => {
-      return ($record) => 1 | 0;
-    };
-  };
+export function bundled(hasBundleBundleABDict) {
+  return ($record) => 1 | 0;
 }

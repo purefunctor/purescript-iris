@@ -26,11 +26,12 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::constraint::{CanonicalConstraintId, ConstraintInScope, compiler, elaborate};
+use crate::core::constraint::{
+    CanonicalConstraintId, ConstraintInScope, bundles, compiler, elaborate, matching,
+};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
-use crate::error::ErrorCrumb;
-use crate::evidence::{Evidence, EvidenceBinderId};
+use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
 
 type UniGraph = DiGraphMap<u32, ()>;
@@ -451,6 +452,53 @@ pub struct GeneralisedConstraint {
     pub binder: EvidenceBinderId,
 }
 
+enum Residual {
+    Single(CanonicalConstraintId, EvidenceVarId),
+    Services { row: TypeId, members: Vec<(TypeId, EvidenceVarId)> },
+}
+
+fn group_services<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    retained: Vec<ConstraintInScope>,
+) -> QueryResult<Vec<Residual>>
+where
+    Q: ExternalQueries,
+{
+    let mut residuals = Vec::new();
+
+    'constraints: for constraint in retained {
+        let wanted = constraint.evidence.wanted;
+        let Some([service, row]) = bundles::inferred_service(state, context, &constraint)? else {
+            residuals.push(Residual::Single(constraint.key.wanted, wanted));
+            continue;
+        };
+
+        for residual in &mut residuals {
+            let Residual::Services { row: existing, members } = residual else { continue };
+            if *existing != row
+                && !matching::types_equal(state, context, *existing, row)?.is_match()
+            {
+                continue;
+            }
+
+            for &(member, representative) in members.iter() {
+                if matching::types_equal(state, context, member, service)?.is_match() {
+                    state.checked.evidence.merge_duplicate(wanted, representative);
+                    continue 'constraints;
+                }
+            }
+
+            members.push((service, wanted));
+            continue 'constraints;
+        }
+
+        residuals.push(Residual::Services { row, members: vec![(service, wanted)] });
+    }
+
+    Ok(residuals)
+}
+
 fn finalise_generalised_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -474,23 +522,47 @@ where
 
     let mut evidences = Vec::new();
     let mut generalised = Vec::new();
-    for constraint in &retained {
-        let ConstraintInScope { key, evidence } = constraint;
-        let canonical = state.canonicals.type_id(context, key.wanted);
-        // These binders belong to the declaration, not the surrounding implication.
-        let binder = state.checked.evidence.fresh_binder(canonical);
-        let proof = state.checked.evidence.allocate(Evidence::Given(binder));
-        state.checked.evidence.solve(evidence.wanted, proof);
 
-        evidences.push((key.wanted, proof));
-        let constraint = evidence.crumbs.iter().rev().fold(canonical, |constraint, crumb| {
-            if let ErrorCrumb::CapabilityBundle(origin) = *crumb {
-                context.intern_constraint_origin(constraint, origin)
-            } else {
-                constraint
-            }
-        });
+    let mut bind = |state: &mut CheckState, canonical| {
+        let constraint = state.canonicals.type_id(context, canonical);
+
+        // These binders belong to the declaration, not the surrounding implication.
+        let binder = state.checked.evidence.fresh_binder(constraint);
+        let proof = state.checked.evidence.allocate(Evidence::Given(binder));
+
+        evidences.push((canonical, proof));
         generalised.push(GeneralisedConstraint { constraint, binder });
+        proof
+    };
+
+    for residual in group_services(state, context, retained)? {
+        match residual {
+            Residual::Single(constraint, wanted) => {
+                let proof = bind(state, constraint);
+                state.checked.evidence.solve(wanted, proof);
+            }
+            Residual::Services { row, members } => {
+                let services = members.iter().map(|&(service, _)| service);
+                let bundle = bundles::bundle(context, services);
+                let constraint = bundles::has_constraint(state, context, bundle, row);
+                let parent = bind(state, constraint);
+
+                if let &[(_, wanted)] = members.as_slice() {
+                    state.checked.evidence.solve(wanted, parent);
+                    continue;
+                }
+
+                for (index, (_, wanted)) in members.into_iter().enumerate() {
+                    let member = Evidence::ServiceMember { parent, index };
+                    let projection = state.checked.evidence.allocate(member);
+                    state.checked.evidence.solve(wanted, projection);
+                }
+            }
+        }
+    }
+
+    if dropped.is_empty() {
+        return Ok(generalised);
     }
 
     let projections = elaborate::elaborate_superclasses_with_evidence(state, context, &evidences)?;

@@ -1,40 +1,56 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export reading = \hasFirstServicesDict%0 hasSecondServicesDict%2 ->
+@export reading = \hasBundleFirstSecondServicesDict%0 ->
   \services%1 ->
-    case hasFirstServicesDict%0.getService services%1, hasSecondServicesDict%2.getService
-      services%1 of
-      first%3, second%4 ->
-        integer.add (integer.multiply first%3 100) second%4
+    case hasBundleFirstSecondServicesDict%0.service0.getService
+      services%1, hasBundleFirstSecondServicesDict%0.service1.getService services%1 of
+      first%2, second%3 ->
+        integer.add (integer.multiply first%2 100) second%3
 
-@export inferred = \hasFirstServicesDict%6 hasSecondServicesDict%5 ->
-  \services%7 -> reading hasFirstServicesDict%6 hasSecondServicesDict%5 services%7
+@export inferred = \hasBundleFirstSecondServicesDict%4 ->
+  \services%5 ->
+    reading
+      {
+        service0: hasBundleFirstSecondServicesDict%4.service0,
+        service1: hasBundleFirstSecondServicesDict%4.service1
+      }
+      services%5
 
-@export ranked = \hasFirstServicesDict%9 hasSecondServicesDict%8 ->
-  \action%10 -> action%10 hasFirstServicesDict%9 hasSecondServicesDict%8
+@export ranked = \hasShopServicesDict%6 -> \action%7 -> action%7 hasShopServicesDict%6
 
-@export tagged = \hasFirstServicesDict%14 hasTaggedValueServicesDict%11 hasSecondServicesDict%15 ->
-  \services%12 ->
-    case hasTaggedValueServicesDict%11.getService services%12 of
-      value%13 ->
-        value%13
+@export tagged = \hasBundleFirstBundleTaggedDict%8 ->
+  \services%9 ->
+    case hasBundleFirstBundleTaggedDict%8.service1.getService services%9 of
+      value%10 ->
+        value%10
 
-@export readingValue = reading { getService: \environment%17 -> environment%17.first }
-  { getService: \environment%16 -> environment%16.second }
+@export readingValue = reading
+  {
+    service0: { getService: \environment%11 -> environment%11.first },
+    service1: { getService: \environment%12 -> environment%12.second }
+  }
   { first: 3, second: 7 }
 
-@export inferredValue = inferred { getService: \environment%19 -> environment%19.red }
-  { getService: \environment%18 -> environment%18.blue }
+@export inferredValue = inferred
+  {
+    service0: { getService: \environment%13 -> environment%13.red },
+    service1: { getService: \environment%14 -> environment%14.blue }
+  }
   { red: 11, blue: 13 }
 
-@export rankedValue = ranked { getService: \environment%21 -> environment%21.first }
-  { getService: \environment%20 -> environment%20.second }
-  (\hasFirstOtherDict%22 ->
-    \hasSecondOtherDict%23 -> reading hasFirstOtherDict%22 hasSecondOtherDict%23)
+@export rankedValue = ranked
+  {
+    service0: { getService: \environment%15 -> environment%15.first },
+    service1: { getService: \environment%16 -> environment%16.second }
+  }
+  (\hasBundleFirstSecondOtherDict%17 -> reading hasBundleFirstSecondOtherDict%17)
   { second: 2, first: 5 }
 
-@export taggedValue = tagged { getService: \environment%26 -> environment%26.first }
-  { getService: \environment%25 -> environment%25.tagged }
-  { getService: \environment%24 -> environment%24.second }
+@export taggedValue = tagged
+  {
+    service0: { getService: \environment%18 -> environment%18.first },
+    service1: { getService: \environment%19 -> environment%19.tagged },
+    service2: { getService: \environment%20 -> environment%20.second }
+  }
   { first: 0, second: 0, tagged: "tagged" }

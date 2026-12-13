@@ -1824,7 +1824,7 @@ where
             Variable(EvidenceVarId),
             Text(&'static str),
             Precedence(EvidencePrecedence),
-            Superclass { prefix: SmolStrBuilder, superclass: SuperclassId },
+            Projection { prefix: SmolStrBuilder, field: SmolStr },
         }
 
         let mut rendered = SmolStrBuilder::new();
@@ -1866,10 +1866,26 @@ where
                         pending.push(Pending::Text(" {"));
                     }
                 }
-                Pending::Evidence(Evidence::Superclass { parent, superclass }) => {
-                    pending.push(Pending::Superclass {
+                Pending::Evidence(Evidence::ServiceBundle { members }) => {
+                    rendered.push_str("bundle");
+                    pending.push(Pending::Precedence(EvidencePrecedence::Application));
+                    for member in members.iter().rev() {
+                        pending.push(Pending::Text("}"));
+                        pending.push(Pending::Variable(*member));
+                        pending.push(Pending::Text(" {"));
+                    }
+                }
+                Pending::Evidence(Evidence::ServiceMember { parent, index }) => {
+                    pending.push(Pending::Projection {
                         prefix: std::mem::take(&mut rendered),
-                        superclass: *superclass,
+                        field: format_smolstr!("service{index}"),
+                    });
+                    pending.push(Pending::Evidence(&self.checked.evidence[*parent]));
+                }
+                Pending::Evidence(Evidence::Superclass { parent, superclass }) => {
+                    pending.push(Pending::Projection {
+                        prefix: std::mem::take(&mut rendered),
+                        field: self.superclass_field_name(*superclass)?,
                     });
                     pending.push(Pending::Evidence(&self.checked.evidence[*parent]));
                 }
@@ -1883,10 +1899,9 @@ where
                 }
                 Pending::Text(text) => rendered.push_str(text),
                 Pending::Precedence(completed) => precedence = completed,
-                Pending::Superclass { prefix, superclass } => {
+                Pending::Projection { prefix, field } => {
                     let parent = rendered.finish();
                     rendered = prefix;
-                    let field = self.superclass_field_name(superclass)?;
                     precedence.append_projection(&mut rendered, &parent, &field);
                     precedence = EvidencePrecedence::Atom;
                 }

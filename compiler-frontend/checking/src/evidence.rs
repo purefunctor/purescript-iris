@@ -31,7 +31,6 @@ pub struct SuperclassId {
     pub file_id: FileId,
     pub type_id: TypeItemId,
     pub source_id: lowering::TypeId,
-    pub member: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,9 +80,22 @@ pub enum Evidence {
     /// A dictionary parameter in scope.
     Given(EvidenceBinderId),
     /// A declared or derived instance applied to its prerequisite dictionaries.
-    Instance { origin: InstanceCandidateOrigin, subgoals: Vec<EvidenceVarId> },
+    Instance {
+        origin: InstanceCandidateOrigin,
+        subgoals: Vec<EvidenceVarId>,
+    },
     /// A superclass dictionary projected from another dictionary.
-    Superclass { parent: EvidenceId, superclass: SuperclassId },
+    Superclass {
+        parent: EvidenceId,
+        superclass: SuperclassId,
+    },
+    ServiceBundle {
+        members: Vec<EvidenceVarId>,
+    },
+    ServiceMember {
+        parent: EvidenceId,
+        index: usize,
+    },
     /// Compiler-solved evidence with no materialised dictionary contents.
     ///
     /// This proof does not remove its evidence application. Evidence

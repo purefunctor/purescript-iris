@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export combined = \hasBundleClockLoggerServicesDict%0 ->
+  let
+    effArgument%1 = hasBundleClockLoggerServicesDict%0.service0
+  in \environment%14 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Pure",
+            _1:
+              let
+                first%3 = effArgument%1.getService environment%14
+              in let
+                offset%6 = hasBundleClockLoggerServicesDict%0.service1.getService environment%14
+              in let
+                second%9 = hasBundleClockLoggerServicesDict%0.service0.getService environment%14
+              in integer.add (integer.add first%3 offset%6) second%9
+          }()
+    }
+
+@export run = run { clock: 7, logger: 31 }
+  (combined
+    {
+      service0: { getService: \environment%15 -> environment%15.clock },
+      service1: { getService: \environment%16 -> environment%16.logger }
+    })
+
+@export separate = \hasClockServicesDict%17 hasTimeServicesDict%19 ->
+  {
+    first:
+      \environment%18 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasClockServicesDict%17.getService environment%18
+              }()
+        },
+    second:
+      \environment%20 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasTimeServicesDict%19.getService environment%20
+              }()
+        }
+  }
