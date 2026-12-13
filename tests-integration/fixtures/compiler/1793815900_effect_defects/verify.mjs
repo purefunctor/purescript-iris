@@ -37,9 +37,14 @@ Eff.run(environment)(service)(onExit)();
 deepStrictEqual(exits, [["Died", "action"], ["Died", "startup"]]);
 
 exits.length = 0;
-Eff.run(environment)(Eff.fork(service))(onExit)();
+Eff.run(environment)(Eff.fork(service))(parent => () => {
+  exits.push([parent.tag]);
+  Eff.run({})(Eff.await(parent._1))(child => () => {
+    exits.push([child.tag, child._1.tag, child._1._1.message]);
+  })();
+})();
 Eff.run(environment)(Eff.finally(service)(Eff.liftEffect(boom("body"))))(onExit)();
-deepStrictEqual(exits, [["Died", "startup"], ["Died", "startup"]]);
+deepStrictEqual(exits, [["Succeeded"], ["Succeeded", "Died", "startup"], ["Died", "body"]]);
 
 for (const [message, callback] of [["construct", boom("construct")], ["execute", () => boom("execute")]]) {
   let resume;
@@ -51,7 +56,7 @@ for (const [message, callback] of [["construct", boom("construct")], ["execute",
   const observed = [];
   Eff.run({})(Eff.await(fiber))(exit => () => { observed.push(exit); })();
   throws(resume, { message });
-  deepStrictEqual(observed, message === "construct" ? [] : [
+  deepStrictEqual(observed, [
     { tag: "Succeeded", _1: { tag: "Succeeded", _1: 42 } },
   ]);
 }

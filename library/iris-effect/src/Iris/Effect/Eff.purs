@@ -71,13 +71,13 @@ async ::
   ((Either error value -> Effect Unit) -> Effect (Eff error services Unit)) ->
   Eff error services value
 async register = Eff \environment -> Fiber.Async \callback -> do
-  Eff canceler <- register callback
-  pure (canceler environment)
+  canceler <- register callback
+  pure (deferred environment canceler)
 
 fork ::
   forall error other services value.
   Eff error services value -> Eff other services (Fiber error value)
-fork (Eff program) = Eff \environment -> Fiber.forkStep (program environment) identity
+fork program = Eff \environment -> Fiber.forkStep (deferred environment program) identity
 
 join :: forall error services value. Fiber error value -> Eff error services value
 join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) case _ of

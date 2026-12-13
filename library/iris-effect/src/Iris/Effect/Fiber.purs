@@ -584,13 +584,13 @@ returnStep (Fiber fiber) = do
               else pure false
           AttemptRelease conditions resource enqueuedInterrupted -> do
             returnValue <- Ref.read fiber.returnValue
+            enterFinalizer (Fiber fiber)
             let
               finalizer = case defect, failure of
                 _, _ | killed enqueuedInterrupted -> conditions.killed resource
                 Just error, _ -> conditions.died error resource
                 _, Just error -> conditions.failed error resource
                 _, _ -> conditions.completed (orUnit returnValue) resource
-            enterFinalizer (Fiber fiber)
             Ref.write (opaqueStep finalizer) fiber.current
             pure true
           AttemptFinalizer finalizer -> do
@@ -628,7 +628,7 @@ complete (Fiber fiber) exit = do
     case pending of
       Cons entry rest -> do
         Ref.write rest remaining
-        outcome <- tryEffect (entry.join exit)
+        outcome <- tryEffect (pure unit >>= \_ -> entry.join exit)
         recordFirstEscape escaped outcome
         pure false
       Nil -> pure true

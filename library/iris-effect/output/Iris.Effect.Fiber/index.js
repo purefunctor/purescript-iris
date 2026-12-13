@@ -1164,6 +1164,8 @@ function returnStep(fiber) {
             const { _1: conditions$1, _2: resource$1, _3: enqueuedInterrupted$5 } = attempt;
             const $reference$22 = fiber.returnValue;
             const returnValue$3 = $reference$22.value;
+            const $action$1 = enterFinalizer(fiber);
+            const $unit$1 = $action$1();
             let $result$1;
             $case$2: {
               {
@@ -1186,8 +1188,6 @@ function returnStep(fiber) {
               break $case$2;
             }
             const finalizer = $result$1;
-            const $action$1 = enterFinalizer(fiber);
-            const $unit$1 = $action$1();
             const $reference$23 = fiber.current;
             const $value$4 = opaqueStep(finalizer);
             $reference$23.value = $value$4;
@@ -1269,7 +1269,10 @@ function complete(fiber) {
           if (pending.tag === "Cons") {
             const { _1: entry, _2: rest } = pending;
             remaining = rest;
-            const $action = tryEffect(entry.join(exit));
+            const $value$1 = Data_Unit.unit;
+            const $action = tryEffect(() => {
+              return entry.join(exit)();
+            });
             const outcome = $action();
             const $action$1 = recordFirstEscape(escaped)(outcome);
             const $unit = $action$1();

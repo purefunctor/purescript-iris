@@ -106,34 +106,34 @@ export function async(register) {
         const $action = register(callback);
         return () => {
           const canceler = $action();
-          return canceler(environment);
+          return deferred(environment)(canceler);
         };
       }
     };
   };
 }
 export function fork(program) {
-  return (environment) => Iris_Effect_Fiber.forkStep(program(environment))(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
+  return (environment) => Iris_Effect_Fiber.forkStep(deferred(environment)(program))(/* @__PURE__ */ Control_Category.identity(Control_Category.categoryFn));
 }
 export function join(fiber) {
   return ($record) => {
-    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section548) => {
-      if (section548.tag === "Succeeded") {
-        const { _1: value } = section548;
+    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section549) => {
+      if (section549.tag === "Succeeded") {
+        const { _1: value } = section549;
         return {
           tag: "Pure",
           _1: value
         };
       }
-      if (section548.tag === "Failed") {
-        const { _1: error } = section548;
+      if (section549.tag === "Failed") {
+        const { _1: error } = section549;
         return {
           tag: "Throw",
           _1: error
         };
       }
-      if (section548.tag === "Died") {
-        const { _1: defect } = section548;
+      if (section549.tag === "Died") {
+        const { _1: defect } = section549;
         return {
           tag: "Sync",
           _1: Effect_Exception.throwException(defect)
@@ -233,19 +233,19 @@ export function launch($record) {
   const onUncaught = $record.onUncaught;
   return (environment) => {
     return (program) => {
-      return run(environment)(program)((section1028) => {
-        if (section1028.tag === "Succeeded") {
+      return run(environment)(program)((section1029) => {
+        if (section1029.tag === "Succeeded") {
           const $value = Data_Unit.unit;
           return () => {
             return $value;
           };
         }
-        if (section1028.tag === "Failed") {
-          const { _1: error } = section1028;
+        if (section1029.tag === "Failed") {
+          const { _1: error } = section1029;
           return onUncaught(error);
         }
-        if (section1028.tag === "Died") {
-          const { _1: defect } = section1028;
+        if (section1029.tag === "Died") {
+          const { _1: defect } = section1029;
           return Effect_Exception.throwException(defect);
         }
         throw new Error("Pattern match failure");

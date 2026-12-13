@@ -24,6 +24,6 @@ start(Eff.async(done => () => {
   return canceler;
 }))(record)();
 const pending = start(Eff.async(() => () => canceler))(record)();
-deepStrictEqual(events, ["cancel", "Succeeded", "cancel"]);
+deepStrictEqual(events, ["Succeeded"]);
 start(Eff.kill("stop")(pending))(record)();
-deepStrictEqual(events, ["cancel", "Succeeded", "cancel", "Failed", "Succeeded"]);
+deepStrictEqual(events, ["Succeeded", "cancel", "Failed", "Succeeded"]);
