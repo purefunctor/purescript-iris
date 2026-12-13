@@ -12,9 +12,9 @@ use crate::error::UnsupportedState;
 use crate::initializers::cyclic_initializers;
 use crate::optimize::{ExpressionReachability, reachable_expressions};
 use crate::tree::{
-    Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId,
-    InstanceIdentity, Parameter, RecordField, ReflectableEvidence, ReflectableOrdering, Storage,
-    SynthesizedEvidence,
+    Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity,
+    Global, GlobalId, InstanceIdentity, Parameter, RecordField, ReflectableEvidence,
+    ReflectableOrdering, Storage, SynthesizedEvidence,
 };
 
 use super::{BindingSource, Context, ConversionResult, lowercase_initial};
@@ -55,6 +55,8 @@ enum EvidenceKeyKind {
     Given(EvidenceBinderId),
     Instance { origin: InstanceCandidateOrigin, subgoals: Vec<EvidenceKey> },
     Superclass { parent: EvidenceKey, superclass: checking::evidence::SuperclassId },
+    ServiceBundle { members: Vec<EvidenceKey> },
+    ServiceMember { parent: EvidenceKey, index: usize },
     Opaque(EvidenceId),
     InvalidEvidence(EvidenceId),
     InvalidVariable(EvidenceVarId),
@@ -77,9 +79,7 @@ pub(super) struct EvidenceKeys {
 enum EvidenceKeyStep {
     Enter(EvidenceId),
     InvalidVariable(EvidenceVarId),
-    FinishVariable(EvidenceId),
-    FinishInstance { evidence: EvidenceId, origin: InstanceCandidateOrigin, subgoals: usize },
-    FinishSuperclass { evidence: EvidenceId, superclass: checking::evidence::SuperclassId },
+    Finish(EvidenceId),
 }
 
 impl EvidenceKeys {
@@ -91,6 +91,12 @@ impl EvidenceKeys {
         let mut steps = vec![EvidenceKeyStep::Enter(root)];
         let mut results = Vec::new();
         let mut visiting = FxHashSet::default();
+        let variable_step = |&variable: &EvidenceVarId| match evidences[variable].state {
+            EvidenceState::Solved(evidence) => EvidenceKeyStep::Enter(evidence),
+            EvidenceState::Unsolved | EvidenceState::Error => {
+                EvidenceKeyStep::InvalidVariable(variable)
+            }
+        };
 
         while let Some(step) = steps.pop() {
             match step {
@@ -104,80 +110,55 @@ impl EvidenceKeys {
                         continue;
                     }
 
+                    steps.push(EvidenceKeyStep::Finish(evidence));
                     match &evidences[evidence] {
-                        Evidence::Variable(variable) => {
-                            let EvidenceState::Solved(child) = evidences[*variable].state else {
-                                let key = self.intern(EvidenceKeyKind::InvalidVariable(*variable));
-                                self.evidence.insert(evidence, key);
-                                visiting.remove(&evidence);
-                                results.push(key);
-                                continue;
-                            };
-                            steps.push(EvidenceKeyStep::FinishVariable(evidence));
-                            steps.push(EvidenceKeyStep::Enter(child));
+                        Evidence::Variable(variable) => steps.push(variable_step(variable)),
+                        Evidence::Instance { subgoals, .. }
+                        | Evidence::ServiceBundle { members: subgoals } => {
+                            steps.extend(subgoals.iter().rev().map(variable_step));
                         }
-                        Evidence::Given(binder) => {
-                            let key = self.intern(EvidenceKeyKind::Given(*binder));
-                            self.evidence.insert(evidence, key);
-                            visiting.remove(&evidence);
-                            results.push(key);
-                        }
-                        Evidence::Instance { origin, subgoals } => {
-                            steps.push(EvidenceKeyStep::FinishInstance {
-                                evidence,
-                                origin: *origin,
-                                subgoals: subgoals.len(),
-                            });
-                            steps.extend(subgoals.iter().rev().map(|subgoal| {
-                                match evidences[*subgoal].state {
-                                    EvidenceState::Solved(evidence) => {
-                                        EvidenceKeyStep::Enter(evidence)
-                                    }
-                                    EvidenceState::Unsolved | EvidenceState::Error => {
-                                        EvidenceKeyStep::InvalidVariable(*subgoal)
-                                    }
-                                }
-                            }));
-                        }
-                        Evidence::Superclass { parent, superclass } => {
-                            steps.push(EvidenceKeyStep::FinishSuperclass {
-                                evidence,
-                                superclass: *superclass,
-                            });
+                        Evidence::Superclass { parent, .. }
+                        | Evidence::ServiceMember { parent, .. } => {
                             steps.push(EvidenceKeyStep::Enter(*parent));
                         }
-                        Evidence::Trivial | Evidence::Synthesized(_) => {
-                            let key = self.intern(EvidenceKeyKind::Opaque(evidence));
-                            self.evidence.insert(evidence, key);
-                            visiting.remove(&evidence);
-                            results.push(key);
-                        }
+                        Evidence::Given(_) | Evidence::Trivial | Evidence::Synthesized(_) => (),
                     }
                 }
                 EvidenceKeyStep::InvalidVariable(variable) => {
                     results.push(self.intern(EvidenceKeyKind::InvalidVariable(variable)));
                 }
-                EvidenceKeyStep::FinishVariable(evidence) => {
-                    let key = results
-                        .pop()
-                        .expect("invariant violated: evidence variable has no child key");
-                    self.evidence.insert(evidence, key);
-                    visiting.remove(&evidence);
-                    results.push(key);
-                }
-                EvidenceKeyStep::FinishInstance { evidence, origin, subgoals } => {
-                    let first = results.len() - subgoals;
-                    let subgoals = results.drain(first..).collect();
-                    let key = self.intern(EvidenceKeyKind::Instance { origin, subgoals });
-                    self.evidence.insert(evidence, key);
-                    visiting.remove(&evidence);
-                    results.push(key);
-                }
-                EvidenceKeyStep::FinishSuperclass { evidence, superclass } => {
-                    let parent = results
-                        .pop()
-                        .expect("invariant violated: superclass evidence has no parent key");
-                    let key = self.intern(EvidenceKeyKind::Superclass { parent, superclass });
+                EvidenceKeyStep::Finish(evidence) => {
+                    let key = match &evidences[evidence] {
+                        Evidence::Variable(_) => {
+                            results.pop().expect("invariant violated: missing child evidence key")
+                        }
+                        Evidence::Given(binder) => self.intern(EvidenceKeyKind::Given(*binder)),
+                        Evidence::Instance { origin, subgoals } => {
+                            let origin = *origin;
+                            let subgoals = results.split_off(results.len() - subgoals.len());
+                            self.intern(EvidenceKeyKind::Instance { origin, subgoals })
+                        }
+                        Evidence::ServiceBundle { members } => {
+                            let members = results.split_off(results.len() - members.len());
+                            self.intern(EvidenceKeyKind::ServiceBundle { members })
+                        }
+                        Evidence::Superclass { superclass, .. } => {
+                            let parent = results
+                                .pop()
+                                .expect("invariant violated: missing parent evidence key");
+                            let superclass = *superclass;
+                            self.intern(EvidenceKeyKind::Superclass { parent, superclass })
+                        }
+                        Evidence::ServiceMember { index, .. } => {
+                            let parent = results
+                                .pop()
+                                .expect("invariant violated: missing parent evidence key");
+                            self.intern(EvidenceKeyKind::ServiceMember { parent, index: *index })
+                        }
+                        Evidence::Trivial | Evidence::Synthesized(_) => {
+                            self.intern(EvidenceKeyKind::Opaque(evidence))
+                        }
+                    };
                     self.evidence.insert(evidence, key);
                     visiting.remove(&evidence);
                     results.push(key);
@@ -185,9 +166,7 @@ impl EvidenceKeys {
             }
         }
 
-        let key = results.pop().expect("invariant violated: evidence has no key");
-        self.evidence.insert(root, key);
-        key
+        self.evidence[&root]
     }
 
     fn intern(&mut self, kind: EvidenceKeyKind) -> EvidenceKey {
@@ -201,7 +180,8 @@ impl EvidenceKeys {
             EvidenceKeyKind::InvalidEvidence(_) | EvidenceKeyKind::InvalidVariable(_) => {
                 (false, 0, 0)
             }
-            EvidenceKeyKind::Instance { subgoals, .. } => {
+            EvidenceKeyKind::Instance { subgoals, .. }
+            | EvidenceKeyKind::ServiceBundle { members: subgoals } => {
                 let closed = subgoals.iter().all(|key| self.data(*key).closed);
                 let dependency_order = subgoals
                     .iter()
@@ -218,7 +198,8 @@ impl EvidenceKeys {
                     % MAX_INLINE_EVIDENCE_DEPTH;
                 (closed, dependency_order, inline_height)
             }
-            EvidenceKeyKind::Superclass { parent, .. } => {
+            EvidenceKeyKind::Superclass { parent, .. }
+            | EvidenceKeyKind::ServiceMember { parent, .. } => {
                 let parent = self.data(*parent);
                 let dependency_order = parent.dependency_order.saturating_add(1);
                 let inline_height =
@@ -332,27 +313,20 @@ struct OccurrenceBinding {
 }
 
 enum EvidenceConversionStep {
-    Variable {
-        variable: EvidenceVarId,
-        constraint: Option<checking::TypeId>,
-    },
-    Evidence {
-        evidence: EvidenceId,
-        constraint: Option<checking::TypeId>,
-    },
+    Variable { variable: EvidenceVarId, constraint: Option<checking::TypeId> },
+    Evidence { evidence: EvidenceId, constraint: Option<checking::TypeId> },
     FinishVariable(EvidenceVarId),
-    FinishInstance {
-        evidence: EvidenceKey,
-        function: ExpressionId,
-        name: SmolStr,
-        arguments: usize,
-        constraint: Option<checking::TypeId>,
-    },
-    FinishSuperclass {
-        evidence: EvidenceKey,
-        superclass: checking::evidence::SuperclassId,
-        constraint: Option<checking::TypeId>,
-    },
+    Finish { evidence: EvidenceKey, construction: Dictionary, constraint: Option<checking::TypeId> },
+}
+
+enum Dictionary {
+    Instance { function: ExpressionId, name: SmolStr, arguments: usize },
+    Bundle(usize),
+    Projection(Field),
+}
+
+fn service_label(index: usize) -> SmolStr {
+    format_smolstr!("service{index}")
 }
 
 pub(super) fn evidence_variable(
@@ -365,6 +339,10 @@ pub(super) fn evidence_variable(
     let mut expressions = Vec::new();
     let mut lowering = FxHashSet::default();
     let mut occurrence = EvidenceOccurrence::default();
+    let checked = Arc::clone(&context.checked);
+    let variable_step =
+        |&variable: &EvidenceVarId| EvidenceConversionStep::Variable { variable, constraint: None };
+    let parent_step = |evidence| EvidenceConversionStep::Evidence { evidence, constraint: None };
 
     while let Some(step) = steps.pop() {
         match step {
@@ -372,7 +350,7 @@ pub(super) fn evidence_variable(
                 if !lowering.insert(variable) {
                     return Err(context.unsupported(UnsupportedState::CyclicEvidence(variable)));
                 }
-                match context.checked.evidence[variable].state {
+                match checked.evidence[variable].state {
                     EvidenceState::Unsolved => {
                         return Err(
                             context.unsupported(UnsupportedState::UnsolvedEvidence(variable))
@@ -388,112 +366,120 @@ pub(super) fn evidence_variable(
                 }
             }
             EvidenceConversionStep::Evidence { evidence, constraint } => {
-                let checked = Arc::clone(&context.checked);
-                match &checked.evidence[evidence] {
+                let proof = &checked.evidence[evidence];
+                match proof {
                     Evidence::Variable(variable) => {
                         steps.push(EvidenceConversionStep::Variable {
                             variable: *variable,
                             constraint,
                         });
+                        continue;
                     }
                     Evidence::Given(binder) => {
                         let parameter = context.evidence_parameter(*binder)?;
                         expressions.push(context.expression(ExpressionKind::Local { parameter }));
-                    }
-                    Evidence::Instance { origin, subgoals } => {
-                        let evidence = context.evidence_key(evidence);
-                        if let Some(expression) =
-                            context.shared_evidence(&mut occurrence, evidence)?
-                        {
-                            expressions.push(expression);
-                            continue;
-                        }
-                        let global = context.instance_global(*origin)?;
-                        let name = format_smolstr!("{}Dict", global.item_name);
-                        let function = context.expression(ExpressionKind::Global { global });
-                        steps.push(EvidenceConversionStep::FinishInstance {
-                            evidence,
-                            function,
-                            name,
-                            arguments: subgoals.len(),
-                            constraint,
-                        });
-                        steps.extend(subgoals.iter().rev().map(|variable| {
-                            EvidenceConversionStep::Variable {
-                                variable: *variable,
-                                constraint: None,
-                            }
-                        }));
-                    }
-                    Evidence::Superclass { parent, superclass } => {
-                        let evidence = context.evidence_key(evidence);
-                        if let Some(expression) =
-                            context.shared_evidence(&mut occurrence, evidence)?
-                        {
-                            expressions.push(expression);
-                            continue;
-                        }
-                        steps.push(EvidenceConversionStep::FinishSuperclass {
-                            evidence,
-                            superclass: *superclass,
-                            constraint,
-                        });
-                        steps.push(EvidenceConversionStep::Evidence {
-                            evidence: *parent,
-                            constraint: None,
-                        });
+                        continue;
                     }
                     Evidence::Trivial => {
                         expressions.push(context.expression(ExpressionKind::TrivialEvidence));
+                        continue;
                     }
                     Evidence::Synthesized(evidence) => {
                         expressions.push(synthesized_evidence(context, evidence)?);
+                        continue;
                     }
+                    Evidence::Instance { .. }
+                    | Evidence::ServiceBundle { .. }
+                    | Evidence::ServiceMember { .. }
+                    | Evidence::Superclass { .. } => (),
+                }
+
+                let evidence = context.evidence_key(evidence);
+                if let Some(expression) = context.shared_evidence(&mut occurrence, evidence)? {
+                    expressions.push(expression);
+                    continue;
+                }
+
+                let finish = |construction| EvidenceConversionStep::Finish {
+                    evidence,
+                    construction,
+                    constraint,
+                };
+                match proof {
+                    Evidence::Instance { origin, subgoals } => {
+                        let global = context.instance_global(*origin)?;
+                        let name = format_smolstr!("{}Dict", global.item_name);
+                        let function = context.expression(ExpressionKind::Global { global });
+                        if subgoals.is_empty() {
+                            expressions.push(function);
+                            continue;
+                        }
+                        let arguments = subgoals.len();
+                        steps.push(finish(Dictionary::Instance { function, name, arguments }));
+                        steps.extend(subgoals.iter().rev().map(variable_step));
+                    }
+                    Evidence::ServiceBundle { members } => {
+                        steps.push(finish(Dictionary::Bundle(members.len())));
+                        steps.extend(members.iter().rev().map(variable_step));
+                    }
+                    Evidence::ServiceMember { parent, index } => {
+                        let field = context.label_field(service_label(*index));
+                        steps.push(finish(Dictionary::Projection(field)));
+                        steps.push(parent_step(*parent));
+                    }
+                    Evidence::Superclass { parent, superclass } => {
+                        let field = context.superclass_field(*superclass)?;
+                        steps.push(finish(Dictionary::Projection(field)));
+                        steps.push(parent_step(*parent));
+                    }
+                    _ => unreachable!("invariant violated: leaf evidence already converted"),
                 }
             }
             EvidenceConversionStep::FinishVariable(variable) => {
                 lowering.remove(&variable);
             }
-            EvidenceConversionStep::FinishInstance {
-                evidence,
-                function,
-                name,
-                arguments,
-                constraint,
-            } => {
-                let first = expressions.len() - arguments;
-                let arguments = expressions.drain(first..).collect::<Vec<_>>();
-                let has_arguments = !arguments.is_empty();
-                let construction = context.synthetic_application(function, arguments)?;
-                let expression = if has_arguments {
-                    context.record_evidence(
-                        &mut occurrence,
-                        evidence,
-                        construction,
-                        name,
-                        constraint,
-                    )?
-                } else {
-                    construction
+            EvidenceConversionStep::Finish { evidence, construction, constraint } => {
+                let (expression, name) = match construction {
+                    Dictionary::Instance { function, name, arguments } => {
+                        let first = expressions.len() - arguments;
+                        let application =
+                            context.synthetic_application(function, expressions.drain(first..))?;
+                        (application, name)
+                    }
+                    Dictionary::Bundle(count) => {
+                        let first = expressions.len() - count;
+                        let fields =
+                            expressions.drain(first..).enumerate().map(|(index, expression)| {
+                                let field = context.label_field(service_label(index));
+                                RecordField { field, expression }
+                            });
+                        let fields = fields.collect();
+                        let record = context.expression(ExpressionKind::Record { fields });
+                        (record, SmolStr::new("serviceBundleDict"))
+                    }
+                    Dictionary::Projection(field) => {
+                        let record =
+                            expressions.pop().expect("invariant violated: missing dictionary");
+                        let name = format_smolstr!("{}Dict", field.name);
+                        let superclass = matches!(field.identity, FieldIdentity::Superclass(_));
+                        let projection =
+                            context.expression(ExpressionKind::Project { record, field });
+                        let member = if superclass {
+                            context.expression(ExpressionKind::Application {
+                                function: projection,
+                                arguments: Arc::from([]),
+                                synthetic: true,
+                            })
+                        } else {
+                            projection
+                        };
+                        (member, name)
+                    }
                 };
-                expressions.push(expression);
-            }
-            EvidenceConversionStep::FinishSuperclass { evidence, superclass, constraint } => {
-                let record = expressions
-                    .pop()
-                    .expect("invariant violated: superclass evidence has no parent expression");
-                let field = context.superclass_field(superclass)?;
-                let name = format_smolstr!("{}Dict", field.name);
-                let accessor = context.expression(ExpressionKind::Project { record, field });
-                let construction = context.expression(ExpressionKind::Application {
-                    function: accessor,
-                    arguments: Arc::from([]),
-                    synthetic: true,
-                });
                 let expression = context.record_evidence(
                     &mut occurrence,
                     evidence,
-                    construction,
+                    expression,
                     name,
                     constraint,
                 )?;
@@ -878,6 +864,8 @@ where
                 let field = self.superclass_field(*superclass)?;
                 format!("{parent}{}", uppercase_initial(&field.name))
             }
+            EvidenceKeyKind::ServiceBundle { .. } => String::from("serviceBundle"),
+            EvidenceKeyKind::ServiceMember { index, .. } => format!("service{index}"),
             EvidenceKeyKind::Given(_)
             | EvidenceKeyKind::Opaque(_)
             | EvidenceKeyKind::InvalidEvidence(_)
@@ -1019,7 +1007,11 @@ fn evidence_contains_unsafe_instance(
                     evidence_contains_unsafe_instance(keys, *subgoal, unsafe_instances)
                 })
         }
-        EvidenceKeyKind::Superclass { parent, .. } => {
+        EvidenceKeyKind::ServiceBundle { members } => members
+            .iter()
+            .any(|member| evidence_contains_unsafe_instance(keys, *member, unsafe_instances)),
+        EvidenceKeyKind::Superclass { parent, .. }
+        | EvidenceKeyKind::ServiceMember { parent, .. } => {
             evidence_contains_unsafe_instance(keys, *parent, unsafe_instances)
         }
     }
@@ -1167,6 +1159,27 @@ mod tests {
 
         assert_eq!(keys.dependency_order(root), DEPTH);
         assert_eq!(keys.evidence.len(), DEPTH + 1);
+    }
+
+    #[test]
+    fn service_projections_depend_on_the_entire_bundle() {
+        let mut evidences = Evidences::default();
+        let local = evidences.fresh_variable();
+        let given = evidences.allocate(Evidence::Given(EvidenceBinderId(0)));
+        evidences.solve(local, given);
+        let closed = evidences.fresh_variable();
+        let trivial = evidences.allocate(Evidence::Trivial);
+        evidences.solve(closed, trivial);
+        let parent = evidences.allocate(Evidence::ServiceBundle { members: vec![closed, local] });
+        let first = evidences.allocate(Evidence::ServiceMember { parent, index: 0 });
+        let second = evidences.allocate(Evidence::ServiceMember { parent, index: 1 });
+
+        let mut keys = EvidenceKeys::default();
+        let first = keys.key(&evidences, first);
+        let second = keys.key(&evidences, second);
+        assert!(first != second);
+        assert!(!keys.is_closed(first));
+        assert_eq!(keys.dependency_order(first), 2);
     }
 
     #[test]
