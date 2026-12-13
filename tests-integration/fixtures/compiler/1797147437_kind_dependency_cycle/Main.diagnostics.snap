@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [CannotUnify] · Main.purs:16:23
+  •
+  │
+  • Could not match 'k' with '?8 ?9'
+  │
+  │   cycle x = dependent x x
+  │                         ╰
+  │
+  • While matching 'Proxy k' with 'Proxy (?8 ?9)'
+  •

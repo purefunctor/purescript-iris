@@ -952,14 +952,14 @@ where
                     // at depth markers that are not in scope, and replaces
                     // them with unification variables that are in scope.
                     let entry = *state.unifications.get(variable);
+                    let kind = check!(entry.kind);
                     if entry.depth() > self.depth {
-                        let promoted = state.unifications.fresh_with_origin(
-                            self.depth,
-                            entry.kind,
-                            entry.origin(),
-                        );
+                        let promoted =
+                            state.unifications.fresh_with_origin(self.depth, kind, entry.origin());
                         let promoted = context.queries.intern_type(Type::Unification(promoted));
                         state.unifications.solve(variable, promoted);
+                    } else if kind != entry.kind {
+                        state.unifications.get_mut(variable).kind = kind;
                     }
                     id
                 }

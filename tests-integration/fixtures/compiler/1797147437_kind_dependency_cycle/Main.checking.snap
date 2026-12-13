@@ -14,11 +14,13 @@ erased ::
     Main.Proxy k ->
     Main.Proxy ((f :: Main.Ignore k -> Prim.Type) (a :: Main.Ignore k)) ->
     Main.Proxy k
-cycle :: Main.Proxy (?8 ?9) -> Main.Proxy (?8 ?9)
+cycle :: forall k. Main.Proxy k -> Main.Proxy k
 valid ::
   forall (f :: Prim.Type -> Prim.Type) a.
     Main.Proxy ((f :: Prim.Type -> Prim.Type) a) -> Main.Proxy ((f :: Prim.Type -> Prim.Type) a)
-ignored :: Main.Proxy (?20 ?21) -> Main.Proxy (?20 ?21)
+ignored ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Main.Proxy ((f :: Prim.Type -> Prim.Type) a) -> Main.Proxy ((f :: Prim.Type -> Prim.Type) a)
 
 Types
 Proxy :: Prim.Type -> Prim.Type
