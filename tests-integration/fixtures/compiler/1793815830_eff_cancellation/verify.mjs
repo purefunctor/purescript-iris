@@ -27,3 +27,24 @@ const pending = start(Eff.async(() => () => canceler))(record)();
 deepStrictEqual(events, ["Succeeded"]);
 start(Eff.kill("stop")(pending))(record)();
 deepStrictEqual(events, ["Succeeded", "cancel", "Failed", "Succeeded"]);
+
+events.length = 0;
+const target = start(Eff.async(() => () => canceler))(() => () => {
+  throw new Error("observer");
+})();
+start(Eff.kill("stop")(target))(record)();
+deepStrictEqual(events, ["cancel", "Died"]);
+
+events.length = 0;
+let resume;
+const wait = Eff.async(done => () => {
+  resume = done({ tag: "Right", _1: undefined });
+  return canceler;
+});
+const self = start(Eff.bindEff.bind(wait)(() => Eff.async(() => () => {
+  start(Eff.kill("self")(self))(record)();
+  events.push("registered");
+  return canceler;
+})))(record)();
+resume();
+deepStrictEqual(events, ["Failed", "Succeeded", "registered"]);
