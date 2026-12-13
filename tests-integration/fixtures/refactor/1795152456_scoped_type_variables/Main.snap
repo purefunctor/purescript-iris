@@ -45,7 +45,7 @@ source: tests-integration/src/fixtures.rs
  instance Wrap (Pair elem) where
    wrapIt value =
      let
-+      same :: Box elem
++      same :: Pair elem
        same = value
      in
        same

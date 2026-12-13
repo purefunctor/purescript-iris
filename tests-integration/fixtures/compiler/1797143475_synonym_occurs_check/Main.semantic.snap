@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+direct :: forall a. a -> Prim.Array (Main.Ignore @Prim.Type a) -> a
+direct = \x -> \_ -> x
+
+applied :: forall a. a -> Prim.Array (Main.Apply @Prim.Type @Prim.Type (Main.Ignore @Prim.Type) a) -> a
+applied = \x -> \_ -> x
+
+oversaturated :: forall a. a -> Prim.Array (Main.Identity @(Prim.Type -> Prim.Type) (Main.Ignore @Prim.Type) a) -> a
+oversaturated = \x -> \_ -> x
+
+preserved :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a) -> a
+preserved = \x -> \_ -> x
+
+testDirect :: Prim.Array Prim.String -> Prim.Array Prim.String
+testDirect = \x -> direct x x
+
+testApplied :: Prim.Array Prim.String -> Prim.Array Prim.String
+testApplied = \x -> applied x x
+
+testOversaturated :: Prim.Array Prim.String -> Prim.Array Prim.String
+testOversaturated = \x -> oversaturated x x
+
+testCycle :: forall a. a -> a
+testCycle = \x -> preserved x x

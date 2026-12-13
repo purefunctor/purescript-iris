@@ -13,5 +13,5 @@ styles =
     { root: { color: conditionalValue "blue"
       [ancestorMarker ":hover" rowMarker "red"], padding: spacing.gap } }
 
-awaitProps :: { className :: Prim.String }
+awaitProps :: Iris.StyleX.Props
 awaitProps = props {propsInputStyleProps} await

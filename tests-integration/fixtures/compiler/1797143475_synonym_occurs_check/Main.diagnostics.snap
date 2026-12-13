@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:25:27
+  •
+  │
+  • Could not match 'a' with 'Array (Identity @Type a)'
+  │
+  │   testCycle x = preserved x x
+  │                             ╰
+  •

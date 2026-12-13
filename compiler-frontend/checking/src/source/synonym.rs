@@ -5,10 +5,15 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::TypeItemId;
 use itertools::Itertools;
+use rustc_hash::FxHashSet;
+use smallvec::SmallVec;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{CheckedSynonym, Type, TypeId, toolkit};
+use crate::core::fold::{FoldAction, TypeFold, fold_type};
+use crate::core::{
+    CheckedSynonym, ForallBinder, Name, SynonymBehaviour, Type, TypeId, normalise, toolkit,
+};
 use crate::error::TypeErrorKind;
 use crate::source::types::application;
 use crate::state::CheckState;
@@ -218,6 +223,104 @@ where
     )?;
 
     Ok((synonym_type, synonym_kind))
+}
+
+pub(super) fn classify<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item: TypeItemId,
+    mut kind: TypeId,
+    parameters: &[ForallBinder],
+    expansion: TypeId,
+) -> QueryResult<SynonymBehaviour>
+where
+    Q: ExternalQueries,
+{
+    if is_recursive_synonym(context, context.id, item)? {
+        return Ok(SynonymBehaviour::Recursive);
+    }
+
+    let names = parameters.iter().map(|parameter| parameter.name);
+    let mut binders = names.collect::<SmallVec<[_; 4]>>();
+    while let Type::Forall(binder, inner) = *context.lookup_type(kind) {
+        binders.push(context.lookup_forall_binder(binder).name);
+        kind = inner;
+    }
+    if binders.is_empty() {
+        return Ok(SynonymBehaviour::Preserving);
+    }
+
+    struct Occurrences<'a> {
+        binders: &'a [Name],
+        missing: SmallVec<[Name; 4]>,
+        visited: FxHashSet<TypeId>,
+        may_forget: bool,
+    }
+
+    impl TypeFold for Occurrences<'_> {
+        fn transform<Q>(
+            &mut self,
+            state: &mut CheckState,
+            context: &CheckContext<Q>,
+            id: TypeId,
+            t: &Type,
+        ) -> QueryResult<FoldAction>
+        where
+            Q: ExternalQueries,
+        {
+            if self.may_forget {
+                return Ok(FoldAction::Replace(id));
+            }
+            if context.lookup_type_flags(id).may_expand() {
+                if !self.visited.insert(id) {
+                    return Ok(FoldAction::Replace(id));
+                }
+                let expanded = normalise::expand_for_promotion(state, context, id, t)?;
+                if expanded != id {
+                    fold_type(state, context, expanded, self)?;
+                    return Ok(FoldAction::Replace(id));
+                }
+            }
+            match *t {
+                Type::Rigid(name, ..) => {
+                    self.missing.retain(|parameter| *parameter != name);
+                }
+                Type::Application(function, _) | Type::KindApplication(function, _) => {
+                    let mut head = context.lookup_type(function);
+                    while let Type::Application(inner, _) | Type::KindApplication(inner, _) = *head
+                    {
+                        head = context.lookup_type(inner);
+                    }
+                    if let Type::Rigid(name, ..) = head
+                        && self.binders.contains(name)
+                    {
+                        return Ok(FoldAction::Replace(id));
+                    }
+                }
+                Type::Synonym(file, item) => {
+                    let synonym = toolkit::lookup_file_synonym(state, context, file, item)?;
+                    self.may_forget = synonym
+                        .is_none_or(|synonym| synonym.behaviour == SynonymBehaviour::Recursive);
+                }
+                Type::Unknown(_) => self.may_forget = true,
+                _ => (),
+            }
+            Ok(FoldAction::Continue)
+        }
+    }
+
+    let mut occurrences = Occurrences {
+        binders: &binders,
+        missing: binders.clone(),
+        visited: FxHashSet::default(),
+        may_forget: false,
+    };
+    fold_type(state, context, expansion, &mut occurrences)?;
+    if occurrences.may_forget || !occurrences.missing.is_empty() {
+        Ok(SynonymBehaviour::Forgetful)
+    } else {
+        Ok(SynonymBehaviour::Preserving)
+    }
 }
 
 pub fn is_recursive_synonym<Q>(

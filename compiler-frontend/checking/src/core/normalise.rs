@@ -7,7 +7,9 @@ use smallvec::SmallVec;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ApplicationArgument, RowTypeId, Type, TypeFlags, TypeId, toolkit};
+use crate::core::{
+    ApplicationArgument, RowTypeId, SynonymBehaviour, Type, TypeFlags, TypeId, toolkit,
+};
 use crate::state::{CheckState, UnificationState};
 
 pub(super) struct ReductionPath {
@@ -166,7 +168,7 @@ where
             match context.lookup_type(id) {
                 Type::ConstraintOrigin(constraint, _) => *constraint,
                 Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
-                    expand_synonym(state, context, id)?
+                    expand_synonym(state, context, id, Expansion::Inspect)?
                 }
                 Type::Row(_) => expand_row_tail(state, context, id)?,
                 _ => break,
@@ -217,6 +219,29 @@ where
     Ok(context.intern_row(fields, tail))
 }
 
+enum Expansion {
+    Inspect,
+    Promote,
+}
+
+pub(crate) fn expand_for_promotion<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    t: &Type,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    match *t {
+        Type::ConstraintOrigin(constraint, _) => Ok(constraint),
+        Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
+            expand_synonym(state, context, id, Expansion::Promote)
+        }
+        _ => Ok(id),
+    }
+}
+
 /// Expands synonym constructor applications with respect to oversaturation.
 ///
 /// In certain cases, type synonyms can be oversaturated or applied with more
@@ -244,6 +269,7 @@ fn expand_synonym<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: TypeId,
+    expansion: Expansion,
 ) -> QueryResult<TypeId>
 where
     Q: ExternalQueries,
@@ -268,6 +294,9 @@ where
     let Some(checked_synonym) = checked_synonym else {
         return Ok(id);
     };
+    if checked_synonym.behaviour == SynonymBehaviour::Recursive {
+        return Ok(id);
+    }
 
     let mut bindings = NameToType::default();
     let mut kind = checked_synonym.kind;
@@ -308,6 +337,13 @@ where
             return Ok(id);
         };
         bindings.insert(parameter.name, argument);
+    }
+
+    if matches!(expansion, Expansion::Promote)
+        && arguments.len() == 0
+        && checked_synonym.behaviour == SynonymBehaviour::Preserving
+    {
+        return Ok(id);
     }
 
     // Apply the substitutions if there are any.

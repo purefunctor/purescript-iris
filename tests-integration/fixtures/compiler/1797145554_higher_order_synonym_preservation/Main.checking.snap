@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall (@f :: Prim.Type -> Prim.Type). Main.Box (f :: Prim.Type -> Prim.Type)
+keep ::
+  forall a.
+    a -> { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } -> a
+result ::
+  { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } ->
+  { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int }
+
+Types
+Box :: (Prim.Type -> Prim.Type) -> Prim.Type
+Local :: Prim.Type -> Prim.Type
+Independent :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
+
+Synonyms
+type Local a = forall (f :: Prim.Type -> Prim.Type). (f :: Prim.Type -> Prim.Type) a -> Prim.Int
+type Independent f a = Main.Box (f :: Prim.Type -> Prim.Type) -> (f :: Prim.Type -> Prim.Type) a -> a
+
+Roles
+Box = [Phantom]

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:17:1
+  •
+  │
+  • Rigid type variable 's' escaped its scope
+  │
+  │   escape = run keep
+  │   ╰────────────────
+  │
+  • Appears in type 'Array (Identity @Type s)'
+  •

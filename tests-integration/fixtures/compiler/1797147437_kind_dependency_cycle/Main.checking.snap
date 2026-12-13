@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+dependent ::
+  forall k (f :: k -> Prim.Type) (a :: k).
+    Main.Proxy k -> Main.Proxy ((f :: k -> Prim.Type) (a :: k)) -> Main.Proxy k
+independent ::
+  forall k (f :: Prim.Type -> Prim.Type) a.
+    Main.Proxy k -> Main.Proxy ((f :: Prim.Type -> Prim.Type) a) -> Main.Proxy k
+erased ::
+  forall k (f :: Main.Ignore k -> Prim.Type) (a :: Main.Ignore k).
+    Main.Proxy k ->
+    Main.Proxy ((f :: Main.Ignore k -> Prim.Type) (a :: Main.Ignore k)) ->
+    Main.Proxy k
+cycle :: forall k. Main.Proxy k -> Main.Proxy k
+valid ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Main.Proxy ((f :: Prim.Type -> Prim.Type) a) -> Main.Proxy ((f :: Prim.Type -> Prim.Type) a)
+ignored ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Main.Proxy ((f :: Prim.Type -> Prim.Type) a) -> Main.Proxy ((f :: Prim.Type -> Prim.Type) a)
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Ignore :: Prim.Type -> Prim.Type
+
+Synonyms
+type Ignore k = Prim.Type
+
+Roles
+Proxy = [Phantom]

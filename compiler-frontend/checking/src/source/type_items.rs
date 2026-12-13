@@ -758,8 +758,16 @@ where
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
-        let synonym = zonk::zonk(state, context, synonym)?;
-        let synonym = CheckedSynonym { kind, parameters, expansion: synonym };
+        let expansion = zonk::zonk(state, context, synonym)?;
+        let behaviour = crate::source::synonym::classify(
+            state,
+            context,
+            item_id,
+            kind,
+            &parameters,
+            expansion,
+        )?;
+        let synonym = CheckedSynonym { kind, parameters, expansion, behaviour };
         state.checked.synonyms.insert(item_id, synonym);
     }
     Ok(())

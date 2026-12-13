@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export wrap = \x%0 -> { tag: "Box", _1: x%0 }
+
+@export unbox = \$box%2@(Box x%1) -> x%1
+
+@export result = \x%3 -> unbox (wrap x%3)
+
+@export unwrap = \$box%5@(Box x%4) -> x%4
+
+@export reverse = \x%6 -> unwrap { tag: "Box", _1: x%6 }

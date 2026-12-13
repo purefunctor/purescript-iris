@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+run :: forall r. (forall s. s -> r) -> r
+run = \callback -> callback 0
+
+erase :: forall a. a -> Prim.Array (Main.Ignore @Prim.Type a)
+erase = \_ -> []
+
+keep :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a)
+keep = \x -> [x]
+
+direct :: Prim.Array Prim.String
+direct = run erase
+
+wrapped :: Prim.Array Prim.String
+wrapped = run \x -> erase x
+
+escape :: Prim.Array (Main.Identity @Prim.Type s)
+escape = run keep

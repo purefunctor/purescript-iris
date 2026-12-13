@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export apply = \$box%1@(Box f%0) -> f%0 0 0
+
+@export boxed = { tag: "Box", _1: \$a%2@(_) $b%3@(_) -> [] }
+
+@export result = apply boxed

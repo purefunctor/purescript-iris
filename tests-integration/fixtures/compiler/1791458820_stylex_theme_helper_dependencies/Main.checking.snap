@@ -7,6 +7,6 @@ sizes :: { gap :: Prim.String }
 spacing :: { gap :: Prim.String }
 variables :: { accent :: Iris.StyleX.Variable Prim.String }
 gapStyles :: { root :: Iris.StyleX.Style }
-gapProps :: { className :: Prim.String }
+gapProps :: Iris.StyleX.Props
 
 Types

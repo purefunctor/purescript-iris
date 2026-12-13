@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: (Prim.Type -> Prim.Type) -> Prim.Type
+data Box @f
+  | Box :: Main.Box f
+
+keep :: forall a.
+  a -> { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } -> a
+keep = \x -> \_ -> x
+
+result :: { independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int } ->
+{ independent :: Main.Independent Prim.Array Prim.Int, local :: Main.Local Prim.Int }
+result = \x -> keep x x

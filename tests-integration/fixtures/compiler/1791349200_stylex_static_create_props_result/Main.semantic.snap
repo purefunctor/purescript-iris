@@ -6,7 +6,7 @@ base =
   create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListNilTypeRow} {trivial}}}
     { root: { color: "red" } }
 
-properties :: { className :: Prim.String }
+properties :: Iris.StyleX.Props
 properties = props {propsInputStyleProps} base.root
 
 styles :: { root :: Iris.StyleX.Style }
