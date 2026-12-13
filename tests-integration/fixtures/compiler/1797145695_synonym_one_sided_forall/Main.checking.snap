@@ -5,10 +5,10 @@ Terms
 Box :: forall @a. a -> Main.Box a
 unbox :: forall r. Main.Box (forall s. r) -> r
 boxed :: Main.Box (Main.Identity @Prim.Type Prim.Int)
-result :: Prim.Int
+result :: Main.Identity @Prim.Type Prim.Int
 box :: forall r. r -> Main.Box (forall s. r)
 consume :: Main.Box (Main.Identity @Prim.Type Prim.Int) -> Prim.Int
-argument :: Prim.Int -> Prim.Int
+argument :: Main.Identity @Prim.Type Prim.Int -> Prim.Int
 
 Types
 Identity :: forall t0. t0 -> t0

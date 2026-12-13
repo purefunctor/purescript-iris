@@ -11,7 +11,7 @@ unbox = \(Box x) -> x
 boxed :: Main.Box (Main.Identity @Prim.Type Prim.Int)
 boxed = Box 0
 
-result :: Prim.Int
+result :: Main.Identity @Prim.Type Prim.Int
 result = unbox boxed
 
 box :: forall r. r -> Main.Box (forall s. r)
@@ -20,5 +20,5 @@ box = \x -> Box x
 consume :: Main.Box (Main.Identity @Prim.Type Prim.Int) -> Prim.Int
 consume = \(Box x) -> x
 
-argument :: Prim.Int -> Prim.Int
+argument :: Main.Identity @Prim.Type Prim.Int -> Prim.Int
 argument = \x -> consume (box x)

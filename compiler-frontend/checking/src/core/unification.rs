@@ -547,14 +547,14 @@ where
             let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
-            unify_core(state, context, inner, t2_expanded)?
+            unify_core(state, context, inner, t2)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
             let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
-            unify_core(state, context, t1_expanded, inner)?
+            unify_core(state, context, t1, inner)?
         }
 
         (
