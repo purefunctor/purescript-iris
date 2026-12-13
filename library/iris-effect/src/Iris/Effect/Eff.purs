@@ -130,7 +130,7 @@ run ::
   Effect (Fiber error value)
 run environment program callback = do
   runtime <- Fiber.newRuntime
-  fiber <- Fiber.makeFiber runtime (toStep environment program)
+  fiber <- Fiber.makeFiber runtime (deferred environment program)
   _ <- Fiber.joinFiber fiber callback
   pure fiber
 

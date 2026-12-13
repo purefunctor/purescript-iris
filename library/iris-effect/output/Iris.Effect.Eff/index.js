@@ -220,7 +220,7 @@ export function run(environment) {
       const $action = Iris_Effect_Fiber.newRuntime;
       return () => {
         const runtime = $action();
-        const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(toStep(environment)(program));
+        const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(environment)(program));
         const fiber = $action$1();
         const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
         const $effect = $action$2();

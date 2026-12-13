@@ -33,6 +33,5 @@ deepStrictEqual(exits, [["Died", "action"]]);
 
 const environment = { get service() { throw new Error("startup"); } };
 const service = Eff.service({ getService: env => env.service });
-const start = Eff.run(environment)(service)(onExit);
-throws(start, { message: "startup" });
-deepStrictEqual(exits, [["Died", "action"]]);
+Eff.run(environment)(service)(onExit)();
+deepStrictEqual(exits, [["Died", "action"], ["Died", "startup"]]);
