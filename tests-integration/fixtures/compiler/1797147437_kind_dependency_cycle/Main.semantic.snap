@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+dependent :: forall k f a. Main.Proxy k -> Main.Proxy (f a) -> Main.Proxy k
+dependent = \x -> \_ -> x
+
+independent :: forall k f a. Main.Proxy k -> Main.Proxy (f a) -> Main.Proxy k
+independent = \x -> \_ -> x
+
+erased :: forall k f a. Main.Proxy k -> Main.Proxy (f a) -> Main.Proxy k
+erased = \x -> \_ -> x
+
+cycle :: Main.Proxy (?8 ?9) -> Main.Proxy (?8 ?9)
+cycle = \x -> dependent x x
+
+valid :: forall f a. Main.Proxy (f a) -> Main.Proxy (f a)
+valid = \x -> independent x x
+
+ignored :: Main.Proxy (?20 ?21) -> Main.Proxy (?20 ?21)
+ignored = \x -> erased x x

@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export dependent = \x%0 $proxy%1@(_) -> x%0
+
+@export independent = \x%2 $proxy%3@(_) -> x%2
+
+@export erased = \x%4 $proxy%5@(_) -> x%4
+
+@export cycle = \x%6 -> dependent x%6 x%6
+
+@export valid = \x%7 -> independent x%7 x%7
+
+@export ignored = \x%8 -> erased x%8 x%8
