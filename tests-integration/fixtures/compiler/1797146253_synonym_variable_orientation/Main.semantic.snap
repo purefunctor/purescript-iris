@@ -11,7 +11,7 @@ wrap = \x -> Box x
 unbox :: forall b. Main.Box b -> b
 unbox = \(Box x) -> x
 
-result :: forall b. b -> b
+result :: forall a. a -> Main.Identity @Prim.Type a
 result = \x -> unbox (wrap x)
 
 unwrap :: forall a. Main.Box (Main.Identity @Prim.Type a) -> a

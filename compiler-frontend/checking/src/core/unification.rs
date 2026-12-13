@@ -475,6 +475,12 @@ where
         // PureScript has an impredicative type system i.e. unification
         // variables can be solved to Type::Forall. These rules must
         // be placed before the one-sided Type::Forall skolemisation.
+        (Type::Unification(_), Type::Unification(id))
+            if normalise::normalise(state, context, t1) != t1_expanded
+                && normalise::normalise(state, context, t2) == t2_expanded =>
+        {
+            solve_core(state, context, t2_expanded, *id, t1)?
+        }
         (Type::Unification(id), _) => solve_core(state, context, t1_expanded, *id, t2)?,
         (_, Type::Unification(id)) => solve_core(state, context, t2_expanded, *id, t1)?,
 

@@ -5,7 +5,7 @@ Terms
 Box :: forall @a. a -> Main.Box a
 wrap :: forall a. a -> Main.Box (Main.Identity @Prim.Type a)
 unbox :: forall b. Main.Box b -> b
-result :: forall b. b -> b
+result :: forall a. a -> Main.Identity @Prim.Type a
 unwrap :: forall a. Main.Box (Main.Identity @Prim.Type a) -> a
 reverse :: forall a. Main.Identity @Prim.Type a -> a
 
