@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+run :: forall r. (forall s. s -> r) -> r
+erase :: forall a. a -> Prim.Array (Main.Ignore @Prim.Type a)
+keep :: forall a. a -> Prim.Array (Main.Identity @Prim.Type a)
+direct :: Prim.Array (Main.Ignore @Prim.Type s)
+wrapped :: Prim.Array (Main.Ignore @Prim.Type s)
+escape :: Prim.Array (Main.Identity @Prim.Type s)
+
+Types
+Ignore :: forall t0. t0 -> Prim.Type
+Identity :: forall t0. t0 -> t0
+
+Synonyms
+type Ignore a = Prim.String
+type Identity a = (a :: t0)

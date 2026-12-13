@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+apply :: forall r. Main.Box (forall a b. a -> b -> r) -> r
+apply = \(Box f) -> f 0 0
+
+boxed :: Main.Box (forall a b. a -> b -> Prim.Array (Main.Ignore @Prim.Type b))
+boxed = Box \_ _ -> []
+
+result :: Prim.Array (Main.Ignore @Prim.Type b)
+result = apply boxed

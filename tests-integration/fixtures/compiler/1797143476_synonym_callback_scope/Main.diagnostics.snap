@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:15:1
+  •
+  │
+  • Rigid type variable 's' escaped its scope
+  │
+  │   direct = run erase
+  │   ╰─────────────────
+  │
+  • Appears in type 'Array (Ignore @Type s)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:16:1
+  •
+  │
+  • Rigid type variable 's1' escaped its scope
+  │
+  │   wrapped = run (\x -> erase x)
+  │   ╰────────────────────────────
+  │
+  • Appears in type 'Array (Ignore @Type s1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:17:1
+  •
+  │
+  • Rigid type variable 's2' escaped its scope
+  │
+  │   escape = run keep
+  │   ╰────────────────
+  │
+  • Appears in type 'Array (Identity @Type s2)'
+  •
