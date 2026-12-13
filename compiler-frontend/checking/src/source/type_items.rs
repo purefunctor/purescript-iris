@@ -798,10 +798,8 @@ where
     for &source_id in constraints.iter() {
         let (constraint, _) =
             types::check_kind(state, context, source_id, context.prim.constraint)?;
-        let constraints = bundles::expand_constraint(state, context, constraint)?;
-        for (member, constraint) in constraints.into_iter().enumerate() {
-            superclasses.push(CheckedSuperclass { source_id, member, constraint });
-        }
+        let constraint = bundles::deduplicate(state, context, constraint)?;
+        superclasses.push(CheckedSuperclass { source_id, constraint });
     }
 
     let functional_dependencies =
@@ -970,7 +968,6 @@ where
                 file_id: context.id,
                 type_id: item_id,
                 source_id: superclass.source_id,
-                member: superclass.member,
             },
             constraint: superclass.constraint,
         });

@@ -11,23 +11,22 @@ newtype Second
 
 interface Both :: Prim.Row Prim.Type -> Prim.Constraint
 interface Both services where
-  superclass hasDict :: Iris.Effect.Has Main.First services
-  superclass hasDict1 :: Iris.Effect.Has Main.Second services
+  superclass hasDict :: Iris.Effect.Has (Main.First & Main.Second) services
 
 dictionary both ::
   forall services.
-  { hasDict :: Iris.Effect.Has Main.First services } =>
-  { hasDict1 :: Iris.Effect.Has Main.Second services } =>
+  { hasDict :: Iris.Effect.Has (Main.First & Main.Second) services } =>
   Main.Both services
   where
   superclass hasDict = hasDict
-  superclass hasDict1 = hasDict1
 
 reading :: forall services. Main.Both services => {| services } -> Prim.Int
 reading = \{bothDict} -> \services ->
-  case getService {bothDict.hasDict} services, getService {bothDict.hasDict1} services of
+  case getService {bothDict.hasDict.service0} services, getService {bothDict.hasDict.service1}
+    services of
     (First first), (Second second) -> add {semiringInt} (mul {semiringInt} first 100) second
 
 readingValue :: Prim.Int
 readingValue =
-  reading {both {service("first")} {service("second")}} { first: First 3, second: Second 7 }
+  reading {both {bundle {service("first")} {service("second")}}}
+    { first: First 3, second: Second 7 }

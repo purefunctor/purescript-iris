@@ -12,8 +12,9 @@ metrics ::
     {| (r :: Prim.Row Prim.Type) } -> Prim.Int
 shared ::
   forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Metrics ( clock :: Main.Time | (r :: Prim.Row Prim.Type) ) =>
-    Iris.Effect.Has Main.Logger ( clock :: Main.Clock | (r :: Prim.Row Prim.Type) ) =>
+    Iris.Effect.Has
+      (Main.Metrics & Main.Logger)
+      ( clock :: Main.Time | (r :: Prim.Row Prim.Type) ) =>
     {| (r :: Prim.Row Prim.Type) } -> { count :: Prim.Int, log :: Prim.Int }
 separate ::
   forall (r :: Prim.Row Prim.Type) (r1 :: Prim.Row Prim.Type).

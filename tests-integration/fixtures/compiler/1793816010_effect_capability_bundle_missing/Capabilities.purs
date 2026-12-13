@@ -15,3 +15,8 @@ reading services = case getService services, getService services of
   First first, Second second -> first * 100 + second
 
 inferred services = reading services
+
+type Repeated = Second & Second
+
+repeated :: forall r. Has Repeated r => Record r -> Second
+repeated = getService

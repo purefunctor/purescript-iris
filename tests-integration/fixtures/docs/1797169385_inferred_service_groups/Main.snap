@@ -220,52 +220,7 @@ source: tests-integration/src/fixtures.rs
             },
             "body": {
               "body": {
-                "body": {
-                  "argument": {
-                    "argument": {
-                      "kind": {
-                        "argument": {
-                          "reference": {
-                            "module": "Prim",
-                            "name": "Type",
-                            "package": null
-                          },
-                          "tag": "constructor"
-                        },
-                        "function": {
-                          "reference": {
-                            "module": "Prim",
-                            "name": "Row",
-                            "package": null
-                          },
-                          "tag": "constructor"
-                        },
-                        "tag": "application"
-                      },
-                      "name": "r",
-                      "tag": "rigid"
-                    },
-                    "function": {
-                      "reference": {
-                        "module": "Prim",
-                        "name": "Record",
-                        "package": null
-                      },
-                      "tag": "constructor"
-                    },
-                    "tag": "application"
-                  },
-                  "result": {
-                    "reference": {
-                      "module": "Prim",
-                      "name": "Int",
-                      "package": null
-                    },
-                    "tag": "constructor"
-                  },
-                  "tag": "function"
-                },
-                "constraint": {
+                "argument": {
                   "argument": {
                     "kind": {
                       "argument": {
@@ -290,27 +245,24 @@ source: tests-integration/src/fixtures.rs
                     "tag": "rigid"
                   },
                   "function": {
-                    "argument": {
-                      "reference": {
-                        "module": "Main",
-                        "name": "Logger",
-                        "package": "docs-fixture"
-                      },
-                      "tag": "constructor"
+                    "reference": {
+                      "module": "Prim",
+                      "name": "Record",
+                      "package": null
                     },
-                    "function": {
-                      "reference": {
-                        "module": "Iris.Effect",
-                        "name": "Has",
-                        "package": null
-                      },
-                      "tag": "constructor"
-                    },
-                    "tag": "application"
+                    "tag": "constructor"
                   },
                   "tag": "application"
                 },
-                "tag": "constrained"
+                "result": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Int",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "tag": "function"
               },
               "constraint": {
                 "argument": {
@@ -338,12 +290,34 @@ source: tests-integration/src/fixtures.rs
                 },
                 "function": {
                   "argument": {
-                    "reference": {
-                      "module": "Main",
-                      "name": "Clock",
-                      "package": "docs-fixture"
+                    "argument": {
+                      "reference": {
+                        "module": "Main",
+                        "name": "Logger",
+                        "package": "docs-fixture"
+                      },
+                      "tag": "constructor"
                     },
-                    "tag": "constructor"
+                    "function": {
+                      "argument": {
+                        "reference": {
+                          "module": "Main",
+                          "name": "Clock",
+                          "package": "docs-fixture"
+                        },
+                        "tag": "constructor"
+                      },
+                      "function": {
+                        "reference": {
+                          "module": "Iris.Effect",
+                          "name": "Bundle",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "tag": "application"
+                    },
+                    "tag": "application"
                   },
                   "function": {
                     "reference": {

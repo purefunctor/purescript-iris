@@ -10,14 +10,11 @@ newtype Logger
   | Logger :: Prim.Int -> Main.Logger
 
 combined :: forall services error.
-  Iris.Effect.Has Main.Clock services =>
-  Iris.Effect.Has Main.Logger services =>
-  Iris.Effect.Has Main.Time services =>
-  Iris.Effect.Eff.Eff error services Prim.Int
-combined = \{hasDict} -> \{hasDict1} -> \{hasDict2} ->
-  bind {bindEff} (service {hasDict}) \(Clock first) ->
-    bind {bindEff} (service {hasDict1}) \(Logger offset) ->
-      bind {bindEff} (service {hasDict2}) \(Clock second) ->
+  Iris.Effect.Has (Main.Clock & Main.Logger) services => Iris.Effect.Eff.Eff error services Prim.Int
+combined = \{hasDict} ->
+  bind {bindEff} (service {hasDict.service0}) \(Clock first) ->
+    bind {bindEff} (service {hasDict.service1}) \(Logger offset) ->
+      bind {bindEff} (service {hasDict.service0}) \(Clock second) ->
         pure {applicativeEff} (add {semiringInt} (add {semiringInt} first offset) second)
 
 separate :: forall services services1 error error1.

@@ -10,11 +10,10 @@ inferred = \{hasDict} -> \environment ->
     (Console value) -> value
 
 multiple :: forall services.
-  Iris.Effect.Has Services.Http services =>
-  Iris.Effect.Has Services.Console services =>
+  Iris.Effect.Has (Services.Http & Services.Console) services =>
   {| services } -> { console :: Services.Console, http :: Services.Http }
-multiple = \{hasDict} -> \{hasDict1} -> \environment ->
-  { console: lookup {hasDict1} environment, http: lookup {hasDict} environment }
+multiple = \{hasDict} -> \environment ->
+  { console: lookup {hasDict.service1} environment, http: lookup {hasDict.service0} environment }
 
 delayed :: forall tail.
   Iris.Effect.Has Services.Console ( network :: Services.Http | tail ) =>
@@ -26,7 +25,8 @@ inferredValue = inferred {service("logger")} { logger: Console 37 }
 
 multipleValue :: { console :: Services.Console, http :: Services.Http }
 multipleValue =
-  multiple {service("network")} {service("logger")} { logger: Console 19, network: Http 23 }
+  multiple {bundle {service("network")} {service("logger")}}
+    { logger: Console 19, network: Http 23 }
 
 delayedValue :: Services.Console
 delayedValue = delayed {service("logger")} { network: Http 4, logger: Console 61 }

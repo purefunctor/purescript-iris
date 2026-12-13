@@ -1,23 +1,20 @@
-export function combined(hasClockServicesDict) {
-  return (hasLoggerServicesDict) => {
-    return (hasTimeServicesDict) => {
-      return (environment) => {
+export function combined(hasBundleClockLoggerServicesDict) {
+  const effArgument = hasBundleClockLoggerServicesDict.service0;
+  return (environment) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        const first = effArgument.getService(environment);
+        const offset = hasBundleClockLoggerServicesDict.service1.getService(environment);
+        const second = hasBundleClockLoggerServicesDict.service0.getService(environment);
+        const $result$2 = (first + offset | 0) + second | 0;
+        const $result$1 = $result$2;
+        const $result = $result$1;
         return {
-          tag: "Run",
-          _1: () => {
-            const first = hasClockServicesDict.getService(environment);
-            const offset = hasLoggerServicesDict.getService(environment);
-            const second = hasTimeServicesDict.getService(environment);
-            const $result$2 = (first + offset | 0) + second | 0;
-            const $result$1 = $result$2;
-            const $result = $result$1;
-            return {
-              tag: "Pure",
-              _1: $result
-            };
-          }
+          tag: "Pure",
+          _1: $result
         };
-      };
+      }
     };
   };
 }

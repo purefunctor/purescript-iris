@@ -9,21 +9,24 @@ source: tests-integration/src/fixtures.rs
       value%3 ->
         value%3
 
-@export multiple = \hasHttpServicesDict%6 hasConsoleServicesDict%4 ->
+@export multiple = \hasBundleHttpConsoleServicesDict%4 ->
   \environment%5 ->
     {
-      console: lookup hasConsoleServicesDict%4 environment%5,
-      http: lookup hasHttpServicesDict%6 environment%5
+      console: lookup hasBundleHttpConsoleServicesDict%4.service1 environment%5,
+      http: lookup hasBundleHttpConsoleServicesDict%4.service0 environment%5
     }
 
-@export delayed = \hasConsoleRowDict%7 -> lookup hasConsoleRowDict%7
+@export delayed = \hasConsoleRowDict%6 -> lookup hasConsoleRowDict%6
 
-@export inferredValue = inferred { getService: \environment%8 -> environment%8.logger }
+@export inferredValue = inferred { getService: \environment%7 -> environment%7.logger }
   { logger: 37 }
 
-@export multipleValue = multiple { getService: \environment%10 -> environment%10.network }
-  { getService: \environment%9 -> environment%9.logger }
+@export multipleValue = multiple
+  {
+    service0: { getService: \environment%8 -> environment%8.network },
+    service1: { getService: \environment%9 -> environment%9.logger }
+  }
   { logger: 19, network: 23 }
 
-@export delayedValue = delayed { getService: \environment%11 -> environment%11.logger }
+@export delayedValue = delayed { getService: \environment%10 -> environment%10.logger }
   { network: 4, logger: 61 }

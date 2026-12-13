@@ -633,7 +633,6 @@ where
             file_id: superclass.file_id,
             class: superclass.type_id,
             source: superclass.source_id,
-            member: superclass.member,
         };
         let checked = if superclass.file_id == self.file_id {
             Arc::clone(&self.checked)

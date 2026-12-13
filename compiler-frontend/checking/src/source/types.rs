@@ -156,10 +156,8 @@ where
                 context.unknown("missing constrained")
             };
 
-            let constraints = bundles::expand_constraint(state, context, constraint)?;
-            let t = constraints.into_iter().rev().fold(constrained, |constrained, constraint| {
-                context.intern_constrained(constraint, constrained)
-            });
+            let constraint = bundles::deduplicate(state, context, constraint)?;
+            let t = context.intern_constrained(constraint, constrained);
             let k = context.prim.t;
 
             Ok((t, k))

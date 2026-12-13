@@ -1,8 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export combined = \hasClockServicesDict%0 hasLoggerServicesDict%3 hasTimeServicesDict%6 ->
-  \environment%13 ->
+@export combined = \hasBundleClockLoggerServicesDict%0 ->
+  let
+    effArgument%1 = hasBundleClockLoggerServicesDict%0.service0
+  in \environment%14 ->
     {
       tag: "Run",
       _1:
@@ -11,37 +13,37 @@ source: tests-integration/src/fixtures.rs
             tag: "Pure",
             _1:
               let
-                first%2 = hasClockServicesDict%0.getService environment%13
+                first%3 = effArgument%1.getService environment%14
               in let
-                offset%5 = hasLoggerServicesDict%3.getService environment%13
+                offset%6 = hasBundleClockLoggerServicesDict%0.service1.getService environment%14
               in let
-                second%8 = hasTimeServicesDict%6.getService environment%13
-              in integer.add (integer.add first%2 offset%5) second%8
+                second%9 = hasBundleClockLoggerServicesDict%0.service0.getService environment%14
+              in integer.add (integer.add first%3 offset%6) second%9
           }()
     }
 
-@export separate = \hasClockServicesDict%14 hasTimeServicesDict%16 ->
+@export separate = \hasClockServicesDict%15 hasTimeServicesDict%17 ->
   {
     first:
-      \environment%15 ->
+      \environment%16 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Pure",
-                _1: hasClockServicesDict%14.getService environment%15
+                _1: hasClockServicesDict%15.getService environment%16
               }()
         },
     second:
-      \environment%17 ->
+      \environment%18 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Pure",
-                _1: hasTimeServicesDict%16.getService environment%17
+                _1: hasTimeServicesDict%17.getService environment%18
               }()
         }
   }

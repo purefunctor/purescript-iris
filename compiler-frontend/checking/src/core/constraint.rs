@@ -279,10 +279,11 @@ where
             work.extend_constraints(mem::take(&mut skolem));
         }
 
-        let Some(constraint) = work.pop_next(state, context)? else {
+        let Some(mut constraint) = work.pop_next(state, context)? else {
             break 'work;
         };
 
+        bundles::collect_origins(state, context, &mut constraint);
         if ignore_unknown_wanted(state, context, &mut work, &constraint)? {
             continue 'work;
         }
@@ -306,6 +307,16 @@ where
                 }
                 matching::MatchInstance::Apart => (),
             }
+        }
+
+        let members = bundles::members(state, context, constraint.key.wanted)?;
+        if !members.is_empty() {
+            let goals = fresh_scoped_constraints(state, &constraint, members);
+            let members = goals.iter().map(|goal| goal.evidence.wanted).collect();
+            let proof = state.checked.evidence.allocate(Evidence::ServiceBundle { members });
+            state.checked.evidence.solve(constraint.evidence.wanted, proof);
+            work.extend_constraints(goals);
+            continue 'work;
         }
 
         let given = constraint.key.given.iter().copied();
@@ -569,11 +580,7 @@ impl ConstraintInScope {
     where
         Q: ExternalQueries,
     {
-        let canonical = &state.canonicals[self.key.wanted];
-        if (canonical.file_id, canonical.type_id)
-            == (context.iris_effect.file_id, context.iris_effect.has)
-            && let Some([service, services]) = canonical.expect_type_arguments::<2>()
-        {
+        if let Some([service, services]) = bundles::arguments(state, context, self.key.wanted) {
             return CapabilityErrorKind::UnresolvedCapability { service, services }.into();
         }
 
@@ -679,14 +686,7 @@ where
             let given: Rc<[CanonicalConstraintId]> = Rc::from(given);
             let given_evidence: Rc<[EvidenceId]> = Rc::from(given_evidence);
 
-            for WantedConstraint { mut constraint, evidence: wanted_evidence, mut crumbs } in wanted
-            {
-                while let Type::ConstraintOrigin(inner, origin) = *context.lookup_type(constraint) {
-                    let mut with_origin = crumbs.to_vec();
-                    with_origin.push(ErrorCrumb::CapabilityBundle(origin));
-                    crumbs = with_origin.into();
-                    constraint = inner;
-                }
+            for WantedConstraint { constraint, evidence: wanted_evidence, crumbs } in wanted {
                 if let Some(wanted) = canonical::canonicalise(state, context, constraint)? {
                     let given = Rc::clone(&given);
                     let given_evidence = Rc::clone(&given_evidence);
