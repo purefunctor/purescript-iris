@@ -35,3 +35,23 @@ const environment = { get service() { throw new Error("startup"); } };
 const service = Eff.service({ getService: env => env.service });
 Eff.run(environment)(service)(onExit)();
 deepStrictEqual(exits, [["Died", "action"], ["Died", "startup"]]);
+
+exits.length = 0;
+Eff.run(environment)(Eff.fork(service))(onExit)();
+Eff.run(environment)(Eff.finally(service)(Eff.liftEffect(boom("body"))))(onExit)();
+deepStrictEqual(exits, [["Died", "startup"], ["Died", "startup"]]);
+
+for (const [message, callback] of [["construct", boom("construct")], ["execute", () => boom("execute")]]) {
+  let resume;
+  const pending = Eff.async(done => () => {
+    resume = done({ tag: "Right", _1: 42 });
+    return Eff.liftEffect(() => {});
+  });
+  const fiber = Eff.run({})(pending)(callback)();
+  const observed = [];
+  Eff.run({})(Eff.await(fiber))(exit => () => { observed.push(exit); })();
+  throws(resume, { message });
+  deepStrictEqual(observed, message === "construct" ? [] : [
+    { tag: "Succeeded", _1: { tag: "Succeeded", _1: 42 } },
+  ]);
+}
