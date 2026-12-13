@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+wrap :: forall a. a -> Main.Box (Main.Identity @Prim.Type a)
+wrap = \x -> Box x
+
+unbox :: forall b. Main.Box b -> b
+unbox = \(Box x) -> x
+
+result :: forall b. b -> b
+result = \x -> unbox (wrap x)
+
+unwrap :: forall a. Main.Box (Main.Identity @Prim.Type a) -> a
+unwrap = \(Box x) -> x
+
+reverse :: forall a. Main.Identity @Prim.Type a -> a
+reverse = \x -> unwrap (Box x)

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+wrap :: forall a. a -> Main.Box (Main.Identity @Prim.Type a)
+unbox :: forall b. Main.Box b -> b
+result :: forall b. b -> b
+unwrap :: forall a. Main.Box (Main.Identity @Prim.Type a) -> a
+reverse :: forall a. Main.Identity @Prim.Type a -> a
+
+Types
+Identity :: forall t0. t0 -> t0
+Box :: Prim.Type -> Prim.Type
+
+Synonyms
+type Identity a = (a :: t0)
+
+Roles
+Box = [Representational]
