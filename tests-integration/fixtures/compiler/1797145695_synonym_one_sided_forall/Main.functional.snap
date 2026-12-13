@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export unbox = \$box%1@(Box x%0) -> x%0
+
+@export boxed = { tag: "Box", _1: 0 }
+
+@export result = unbox boxed
+
+@export box = \x%2 -> { tag: "Box", _1: x%2 }
+
+@export consume = \$box%4@(Box x%3) -> x%3
+
+@export argument = \x%5 -> consume (box x%5)
