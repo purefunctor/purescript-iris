@@ -6,7 +6,7 @@ Warning! · [BundleHasConstraints] · Main.purs:15:34
   │
   • Combine these constraints as `Has (Logger & Clock) services`.
   │
-  │   handle :: forall error services. Has Logger services => Has Clock services => String -> Eff error services Unit
+  │   handle :: forall services error. Has Logger services => Has Clock services => String -> Eff services error Unit
   │                                    ╰────────────────────────────────────────
   │
   • Hint: Import `type (&)` from `Iris.Effect`.

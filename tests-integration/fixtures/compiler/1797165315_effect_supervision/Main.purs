@@ -5,7 +5,7 @@ import Prelude
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 
-type Action = Eff String () Unit
+type Action = Eff () String Unit
 
 worker :: Action -> Action
 worker cleanup = Eff.async \_ -> pure cleanup

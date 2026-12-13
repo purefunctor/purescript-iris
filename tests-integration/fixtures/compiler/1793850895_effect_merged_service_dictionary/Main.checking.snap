@@ -5,16 +5,16 @@ Terms
 Clock :: Prim.Int -> Main.Clock
 Label :: forall @value. value -> Main.Label value
 handle ::
-  forall error (services :: Prim.Row Prim.Type).
+  forall (services :: Prim.Row Prim.Type) error.
     Iris.Effect.Has Logging.Logger (services :: Prim.Row Prim.Type) =>
     Iris.Effect.Has Main.Clock (services :: Prim.Row Prim.Type) =>
-    Prim.String -> Iris.Effect.Eff.Eff error (services :: Prim.Row Prim.Type) Data.Unit.Unit
+    Prim.String -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Data.Unit.Unit
 labelled ::
-  forall @value error (services :: Prim.Row Prim.Type).
+  forall @value (services :: Prim.Row Prim.Type) error.
     Data.Show.Show value =>
     Iris.Effect.Has (Main.Label value) (services :: Prim.Row Prim.Type) =>
     Iris.Effect.Has Logging.Logger (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff error (services :: Prim.Row Prim.Type) Data.Unit.Unit
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Data.Unit.Unit
 run :: (Prim.String -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
 
 Types

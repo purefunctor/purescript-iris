@@ -14,13 +14,13 @@ type Report = String -> Effect Unit
 
 foreign import later :: Effect Unit -> Effect Unit
 
-say :: forall services. Report -> String -> Eff String services Unit
+say :: forall services. Report -> String -> Eff services String Unit
 say report message = Eff.liftEffect (report message)
 
-killSelf :: forall services. Eff.Fiber String Unit -> Eff String services Unit
+killSelf :: forall services. Eff.Fiber String Unit -> Eff services String Unit
 killSelf fiber = Eff.liftEffect (void (Fiber.killFiber fiber (pure unit)))
 
-withSelf :: Report -> (Eff.Fiber String Unit -> Eff String () Unit) -> Effect Unit
+withSelf :: Report -> (Eff.Fiber String Unit -> Eff () String Unit) -> Effect Unit
 withSelf report body = void do
   Eff.launch { onUncaught: \failure -> report ("uncaught " <> failure) } {} do
     self <- Eff.liftEffect (Ref.new Nothing)

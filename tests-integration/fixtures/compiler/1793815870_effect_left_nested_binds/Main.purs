@@ -8,19 +8,19 @@ import Effect.Ref as Ref
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 
-counted :: Eff String () Int
+counted :: Eff () String Int
 counted =
   Array.foldl (\action _ -> action >>= \value -> pure (value + 1)) (pure 0) (Array.range 1 100000)
 
-sequenced :: Ref.Ref Int -> Eff String () Int
+sequenced :: Ref.Ref Int -> Eff () String Int
 sequenced effects =
   Array.foldl (\action _ -> action *> Eff.liftEffect (Ref.modify (_ + 1) effects)) (pure 0)
     (Array.range 1 100000)
 
-mapped :: Eff String () Int
+mapped :: Eff () String Int
 mapped = Array.foldl (\action _ -> map (_ + 1) action) (pure 0) (Array.range 1 100000)
 
-applied :: Eff String () Int
+applied :: Eff () String Int
 applied = Array.foldl (\action _ -> (+) <$> action <*> pure 1) (pure 0) (Array.range 1 100000)
 
 run :: (String -> Effect Unit) -> Effect Unit

@@ -9,19 +9,19 @@ newtype Count :: Prim.Type
 newtype Count
   | Count :: Prim.Int -> Main.Count
 
-greeting :: forall error services.
-  Iris.Effect.Has Main.Name services => Iris.Effect.Eff.Eff error services Prim.String
+greeting :: forall services error.
+  Iris.Effect.Has Main.Name services => Iris.Effect.Eff.Eff services error Prim.String
 greeting = \{hasDict} ->
   bind {bindEff} (service {hasDict}) \(Name name) ->
     pure {applicativeEff} (append {semigroupString} "hello " name)
 
-say :: forall error services.
-  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff error services Data.Unit.Unit
+say :: forall services error.
+  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff services error Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
-program :: forall error services.
+program :: forall services error.
   Iris.Effect.Has (Main.Name & Main.Count) services =>
-  Main.Report -> Iris.Effect.Eff.Eff error services Data.Unit.Unit
+  Main.Report -> Iris.Effect.Eff.Eff services error Data.Unit.Unit
 program = \{hasDict} -> \report ->
   discard {discardUnit} {bindEff} (say report "start") \_ ->
     bind {bindEff} (greeting {hasDict.service0}) \outer ->

@@ -17,12 +17,12 @@ foreign import later :: (Int -> Effect Unit) -> Effect Unit
 
 foreign import complete :: Int -> Effect Unit
 
-pause :: forall services. Eff String services Int
+pause :: forall services. Eff services String Int
 pause = Eff.async \callback -> do
   later (callback <<< Right)
   pure (pure unit)
 
-lowered :: forall services. Has Offset services => Eff String services Unit
+lowered :: forall services. Has Offset services => Eff services String Unit
 lowered = do
   Offset offset <- Eff.service @Offset
   first <- Eff.liftEffect (record (offset + 1))

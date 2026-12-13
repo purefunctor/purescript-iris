@@ -3,20 +3,20 @@ source: tests-integration/src/fixtures.rs
 ---
 whenConfigured :: { enabled :: Prim.Boolean, value :: Prim.Int } ->
 Effect.Ref.Ref Prim.Int ->
-Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 whenConfigured = \configuration -> \reference ->
   when {applicativeEff} configuration.enabled (liftEffect (write configuration.value reference))
 
 unlessConfigured :: { enabled :: Prim.Boolean, value :: Prim.Int } ->
 Effect.Ref.Ref Prim.Int ->
-Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 unlessConfigured = \configuration -> \reference ->
   unless {applicativeEff} configuration.enabled (liftEffect (write configuration.value reference))
 
-failWhen :: Prim.Boolean -> Iris.Effect.Eff.Eff Prim.String () Data.Unit.Unit
+failWhen :: Prim.Boolean -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
 failWhen = \condition -> when {applicativeEff} condition (fail "failure")
 
-step :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Iris.Effect.Eff.Eff Prim.String () Prim.Int
+step :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
 step = \reference -> \limit ->
   bind {bindEff} (liftEffect (read reference)) \current ->
     discard {discardUnit} {bindEff}
@@ -27,7 +27,7 @@ step = \reference -> \limit ->
           (liftEffect (write 0 reference))) \_ -> liftEffect (read reference)
 
 run :: forall value.
-  Iris.Effect.Eff.Eff Prim.String () value ->
+  Iris.Effect.Eff.Eff () Prim.String value ->
   (Iris.Effect.Fiber.Exit Prim.String value -> Effect.Effect Data.Unit.Unit) ->
   Effect.Effect (Iris.Effect.Eff.Fiber Prim.String value)
 run = run { }

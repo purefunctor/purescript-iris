@@ -8,23 +8,23 @@ import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber (Exit)
 
-whenConfigured :: { enabled :: Boolean, value :: Int } -> Ref.Ref Int -> Eff String () Unit
+whenConfigured :: { enabled :: Boolean, value :: Int } -> Ref.Ref Int -> Eff () String Unit
 whenConfigured configuration reference =
   when configuration.enabled (Eff.liftEffect (Ref.write configuration.value reference))
 
-unlessConfigured :: { enabled :: Boolean, value :: Int } -> Ref.Ref Int -> Eff String () Unit
+unlessConfigured :: { enabled :: Boolean, value :: Int } -> Ref.Ref Int -> Eff () String Unit
 unlessConfigured configuration reference =
   unless configuration.enabled (Eff.liftEffect (Ref.write configuration.value reference))
 
-failWhen :: Boolean -> Eff String () Unit
+failWhen :: Boolean -> Eff () String Unit
 failWhen condition = when condition (Eff.fail "failure")
 
-step :: Ref.Ref Int -> Int -> Eff String () Int
+step :: Ref.Ref Int -> Int -> Eff () String Int
 step reference limit = do
   current <- Eff.liftEffect (Ref.read reference)
   when (current < limit) (Eff.liftEffect (Ref.write (current + 1) reference))
   unless (current < limit) (Eff.liftEffect (Ref.write 0 reference))
   Eff.liftEffect (Ref.read reference)
 
-run :: forall value. Eff String () value -> (Exit String value -> Effect Unit) -> Effect (Eff.Fiber String value)
+run :: forall value. Eff () String value -> (Exit String value -> Effect Unit) -> Effect (Eff.Fiber String value)
 run = Eff.run {}

@@ -9,7 +9,7 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-delay :: forall error. Prim.Int -> Iris.Effect.Eff.Eff error () Data.Unit.Unit
+delay :: forall error. Prim.Int -> Iris.Effect.Eff.Eff () error Data.Unit.Unit
 delay = \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -29,15 +29,15 @@ describeExit = \v169 ->
     (Succeeded _) -> "succeeded"
     (Died _) -> "died"
 
-innerRelease :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
+innerRelease :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
 innerRelease =
   bracket (pure {applicativeEff} unit) (\_ -> fail "release") \_ ->
     applySecond {applyEff} (delay 1000) (pure {applicativeEff} 9)
 
-innerCanceler :: Iris.Effect.Eff.Eff Prim.String () Prim.Int
+innerCanceler :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
 innerCanceler = async \_ -> pure {applicativeEffect} (fail "cleanup")
 
-children :: Main.Report -> Iris.Effect.Eff.Eff Prim.String () Prim.Int
+children :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
 children = \report ->
   bind {bindEff} (fork (fail "detached child failure")) \_ ->
     bind {bindEff}
@@ -60,7 +60,7 @@ children = \report ->
                                   (append {semigroupString} ", "
                                     (describeExit joinedGuarded))))))) \_ -> fail "parent failure"
 
-program :: Main.Report -> Iris.Effect.Eff.Eff Main.OuterError () Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff () Main.OuterError Data.Unit.Unit
 program = \report ->
   bind {bindEff} (fork (catch innerRelease \_ -> fail (OuterError 1))) \mapped ->
     bind {bindEff} (fork (catch innerCanceler \_ -> fail (OuterError 2))) \cancelled ->
