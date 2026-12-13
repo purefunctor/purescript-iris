@@ -1,3 +1,4 @@
+import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 export function combined(hasBundleClockLoggerServicesDict) {
   const effArgument = hasBundleClockLoggerServicesDict.service0;
   return (environment) => {
@@ -46,3 +47,10 @@ export function separate(hasClockServicesDict) {
     };
   };
 }
+export const run = Iris_Effect_Eff.run({
+  clock: 7 | 0,
+  logger: 31 | 0
+})(/* @__PURE__ */ combined({
+  service0: { getService: (environment) => environment.clock },
+  service1: { getService: (environment$1) => environment$1.logger }
+}));

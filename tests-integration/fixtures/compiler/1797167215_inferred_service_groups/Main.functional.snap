@@ -22,20 +22,16 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-@export separate = \hasClockServicesDict%15 hasTimeServicesDict%17 ->
+@export run = run { clock: 7, logger: 31 }
+  (combined
+    {
+      service0: { getService: \environment%15 -> environment%15.clock },
+      service1: { getService: \environment%16 -> environment%16.logger }
+    })
+
+@export separate = \hasClockServicesDict%17 hasTimeServicesDict%19 ->
   {
     first:
-      \environment%16 ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Pure",
-                _1: hasClockServicesDict%15.getService environment%16
-              }()
-        },
-    second:
       \environment%18 ->
         {
           tag: "Run",
@@ -43,7 +39,18 @@ source: tests-integration/src/fixtures.rs
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Pure",
-                _1: hasTimeServicesDict%17.getService environment%18
+                _1: hasClockServicesDict%17.getService environment%18
+              }()
+        },
+    second:
+      \environment%20 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasTimeServicesDict%19.getService environment%20
               }()
         }
   }

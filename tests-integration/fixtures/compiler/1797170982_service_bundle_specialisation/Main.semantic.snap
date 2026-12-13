@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Tag :: Prim.Type -> Prim.Type
+newtype Tag @a
+  | Tag :: a -> Main.Tag a
+
+newtype Clock :: Prim.Type
+newtype Clock
+  | Clock :: Prim.Int -> Main.Clock
+
+read :: forall @a @b r.
+  Iris.Effect.Has (Main.Tag a & Main.Tag b & Main.Clock) r =>
+  {| r } -> { clock :: Main.Clock, tag :: Main.Tag b }
+read = \{hasDict} -> \env ->
+  { tag: getService {hasDict.service1} env, clock: getService {hasDict.service2} env }
+
+reordered :: forall r.
+  Iris.Effect.Has (Main.Clock & Main.Tag Prim.Int) r =>
+  {| r } -> { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
+reordered = \{hasDict} -> \env ->
+  read {bundle {hasDict.service1} {hasDict.service1} {hasDict.service0}} env
+
+result :: { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
+result = reordered {bundle {service("clock")} {service("tag")}} { tag: Tag 7, clock: Clock 31 }
