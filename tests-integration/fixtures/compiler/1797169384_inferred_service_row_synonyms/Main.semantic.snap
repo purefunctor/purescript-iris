@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Clock :: Prim.Type
+data Clock
+
+data Logger :: Prim.Type
+data Logger
+
+data Metrics :: Prim.Type
+data Metrics
+
+logger :: forall r. Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) => {| r } -> Prim.Int
+logger = \{hasDict} -> \_ -> 1
+
+metrics :: forall r. Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r ) => {| r } -> Prim.Int
+metrics = \{hasDict} -> \_ -> 2
+
+shared :: forall r.
+  Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r ) =>
+  Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) =>
+  {| r } -> { count :: Prim.Int, log :: Prim.Int }
+shared = \{hasDict} -> \{hasDict1} -> \env ->
+  { log: logger {hasDict1} env, count: metrics {hasDict} env }
+
+separate :: forall r r1.
+  Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) =>
+  Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r1 ) =>
+  {| r } -> {| r1 } -> { count :: Prim.Int, log :: Prim.Int }
+separate = \{hasDict} -> \{hasDict1} -> \left -> \right ->
+  { log: logger {hasDict} left, count: metrics {hasDict1} right }

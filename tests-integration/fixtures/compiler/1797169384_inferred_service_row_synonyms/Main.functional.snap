@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export logger = \hasLoggerRowDict%1 -> \$record%0@(_) -> 1
+
+@export metrics = \hasMetricsRowDict%3 -> \$record%2@(_) -> 2
+
+@export shared = \hasMetricsRowDict%6 hasLoggerRowDict%4 ->
+  \env%5 -> { log: logger hasLoggerRowDict%4 env%5, count: metrics hasMetricsRowDict%6 env%5 }
+
+@export separate = \hasLoggerRowDict%7 hasMetricsRowDict%9 ->
+  \left%8 right%10 ->
+    { log: logger hasLoggerRowDict%7 left%8, count: metrics hasMetricsRowDict%9 right%10 }

@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export combined = \hasClockServicesDict%0 hasLoggerServicesDict%3 hasTimeServicesDict%6 ->
+  \environment%13 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Pure",
+            _1:
+              let
+                first%2 = hasClockServicesDict%0.getService environment%13
+              in let
+                offset%5 = hasLoggerServicesDict%3.getService environment%13
+              in let
+                second%8 = hasTimeServicesDict%6.getService environment%13
+              in integer.add (integer.add first%2 offset%5) second%8
+          }()
+    }
+
+@export separate = \hasClockServicesDict%14 hasTimeServicesDict%16 ->
+  {
+    first:
+      \environment%15 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasClockServicesDict%14.getService environment%15
+              }()
+        },
+    second:
+      \environment%17 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasTimeServicesDict%16.getService environment%17
+              }()
+        }
+  }

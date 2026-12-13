@@ -1,0 +1,410 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+{
+  "manifest": {
+    "dependencies": {},
+    "description": null,
+    "license": null,
+    "location": null,
+    "modules": [
+      "Main"
+    ],
+    "name": "docs-fixture",
+    "version": "0.0.0"
+  },
+  "modules": [
+    {
+      "documentation": null,
+      "name": "Main",
+      "terms": [
+        {
+          "documentation": null,
+          "kind": "Value",
+          "name": "written",
+          "signature": {
+            "binder": {
+              "kind": {
+                "argument": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Type",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "function": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Row",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "tag": "application"
+              },
+              "name": "r",
+              "visible": false
+            },
+            "body": {
+              "body": {
+                "body": {
+                  "argument": {
+                    "argument": {
+                      "kind": {
+                        "argument": {
+                          "reference": {
+                            "module": "Prim",
+                            "name": "Type",
+                            "package": null
+                          },
+                          "tag": "constructor"
+                        },
+                        "function": {
+                          "reference": {
+                            "module": "Prim",
+                            "name": "Row",
+                            "package": null
+                          },
+                          "tag": "constructor"
+                        },
+                        "tag": "application"
+                      },
+                      "name": "r",
+                      "tag": "rigid"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Record",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "result": {
+                    "reference": {
+                      "module": "Prim",
+                      "name": "Int",
+                      "package": null
+                    },
+                    "tag": "constructor"
+                  },
+                  "tag": "function"
+                },
+                "constraint": {
+                  "argument": {
+                    "kind": {
+                      "argument": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "function": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Row",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "tag": "application"
+                    },
+                    "name": "r",
+                    "tag": "rigid"
+                  },
+                  "function": {
+                    "argument": {
+                      "reference": {
+                        "module": "Main",
+                        "name": "Logger",
+                        "package": "docs-fixture"
+                      },
+                      "tag": "constructor"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Iris.Effect",
+                        "name": "Has",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "tag": "application"
+                },
+                "tag": "constrained"
+              },
+              "constraint": {
+                "argument": {
+                  "kind": {
+                    "argument": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Type",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Row",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "name": "r",
+                  "tag": "rigid"
+                },
+                "function": {
+                  "argument": {
+                    "reference": {
+                      "module": "Main",
+                      "name": "Clock",
+                      "package": "docs-fixture"
+                    },
+                    "tag": "constructor"
+                  },
+                  "function": {
+                    "reference": {
+                      "module": "Iris.Effect",
+                      "name": "Has",
+                      "package": null
+                    },
+                    "tag": "constructor"
+                  },
+                  "tag": "application"
+                },
+                "tag": "application"
+              },
+              "tag": "constrained"
+            },
+            "tag": "forall"
+          }
+        },
+        {
+          "documentation": null,
+          "kind": "Value",
+          "name": "inferred",
+          "signature": {
+            "binder": {
+              "kind": {
+                "argument": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Type",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "function": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Row",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "tag": "application"
+              },
+              "name": "r",
+              "visible": false
+            },
+            "body": {
+              "body": {
+                "body": {
+                  "argument": {
+                    "argument": {
+                      "kind": {
+                        "argument": {
+                          "reference": {
+                            "module": "Prim",
+                            "name": "Type",
+                            "package": null
+                          },
+                          "tag": "constructor"
+                        },
+                        "function": {
+                          "reference": {
+                            "module": "Prim",
+                            "name": "Row",
+                            "package": null
+                          },
+                          "tag": "constructor"
+                        },
+                        "tag": "application"
+                      },
+                      "name": "r",
+                      "tag": "rigid"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Record",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "result": {
+                    "reference": {
+                      "module": "Prim",
+                      "name": "Int",
+                      "package": null
+                    },
+                    "tag": "constructor"
+                  },
+                  "tag": "function"
+                },
+                "constraint": {
+                  "argument": {
+                    "kind": {
+                      "argument": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "function": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Row",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "tag": "application"
+                    },
+                    "name": "r",
+                    "tag": "rigid"
+                  },
+                  "function": {
+                    "argument": {
+                      "reference": {
+                        "module": "Main",
+                        "name": "Logger",
+                        "package": "docs-fixture"
+                      },
+                      "tag": "constructor"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Iris.Effect",
+                        "name": "Has",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "tag": "application"
+                },
+                "tag": "constrained"
+              },
+              "constraint": {
+                "argument": {
+                  "kind": {
+                    "argument": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Type",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "function": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Row",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "tag": "application"
+                  },
+                  "name": "r",
+                  "tag": "rigid"
+                },
+                "function": {
+                  "argument": {
+                    "reference": {
+                      "module": "Main",
+                      "name": "Clock",
+                      "package": "docs-fixture"
+                    },
+                    "tag": "constructor"
+                  },
+                  "function": {
+                    "reference": {
+                      "module": "Iris.Effect",
+                      "name": "Has",
+                      "package": null
+                    },
+                    "tag": "constructor"
+                  },
+                  "tag": "application"
+                },
+                "tag": "application"
+              },
+              "tag": "constrained"
+            },
+            "tag": "forall"
+          }
+        }
+      ],
+      "types": [
+        {
+          "documentation": null,
+          "form": {
+            "constructors": [],
+            "declaration": {
+              "binders": []
+            },
+            "instances": [],
+            "signature": {
+              "reference": {
+                "module": "Prim",
+                "name": "Type",
+                "package": null
+              },
+              "tag": "constructor"
+            },
+            "tag": "data"
+          },
+          "name": "Clock"
+        },
+        {
+          "documentation": null,
+          "form": {
+            "constructors": [],
+            "declaration": {
+              "binders": []
+            },
+            "instances": [],
+            "signature": {
+              "reference": {
+                "module": "Prim",
+                "name": "Type",
+                "package": null
+              },
+              "tag": "constructor"
+            },
+            "tag": "data"
+          },
+          "name": "Logger"
+        }
+      ]
+    }
+  ]
+}
