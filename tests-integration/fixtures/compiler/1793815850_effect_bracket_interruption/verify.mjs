@@ -7,11 +7,11 @@ await new Promise((resolve) => setTimeout(resolve, 200));
 deepStrictEqual(reports, [
   "acquired",
   "released",
-  "during acquire failed kill during acquire",
+  "during acquire cancelled",
   "acquired",
   "cancel use",
   "released",
-  "during use failed kill during use",
+  "during use cancelled",
   "cancel use",
-  "with failing release failed kill with failing release",
+  "with failing release cancelled",
 ]);

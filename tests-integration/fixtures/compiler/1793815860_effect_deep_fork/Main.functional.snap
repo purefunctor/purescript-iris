@@ -10,10 +10,10 @@ recursive[0] nestedForks = \depth%0 ->
           if integer.equal depth%0 0
             then uncurried.call effect.pure { tag: "Pure", _1: 719 }()
             else let
-              asyncArgument%5 = fork (nestedForks (integer.subtract depth%0 1))
+              effArgument%5 = fork (nestedForks (integer.subtract depth%0 1))
             in uncurried.call effect.pure {
               tag: "Bind",
-              _1: asyncArgument%5 environment%7,
+              _1: effArgument%5 environment%7,
               _2: \child%4 -> join child%4 environment%7
             }()
     }
@@ -27,17 +27,17 @@ recursive[1] countdown = \remaining%8 ->
         _1:
           uncurried \ ->
             let
-              asyncArgument%15 = countdown (integer.subtract remaining%8 1)
+              effArgument%15 = countdown (integer.subtract remaining%8 1)
             in uncurried.call effect.pure {
               tag: "Bind",
-              _1: asyncArgument%15 environment%17,
+              _1: effArgument%15 environment%17,
               _2: \next%12 -> { tag: "Pure", _1: integer.add next%12 1 }
             }()
       }
 
 program = \report%19 ->
   let
-    asyncArgument%29 = nestedForks 10000
+    effArgument%29 = nestedForks 10000
   in \environment%30 ->
     {
       tag: "Run",
@@ -45,7 +45,7 @@ program = \report%19 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%29 environment%30,
+            _1: effArgument%29 environment%30,
             _2:
               \forked%18 ->
                 {
@@ -53,14 +53,14 @@ program = \report%19 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%20 = report%19
+                        effArgument%20 = report%19
                           (string.append "nested forks " (showIntDictShow forked%18))
-                      in uncurried.call effect.bind asyncArgument%20
+                      in uncurried.call effect.bind effArgument%20
                         \$unit%22 -> let
-                          asyncArgument%26 = countdown 100000
+                          effArgument%26 = countdown 100000
                         in effect.pure {
                           tag: "Bind",
-                          _1: asyncArgument%26 environment%30,
+                          _1: effArgument%26 environment%30,
                           _2:
                             \counted%23 ->
                               {
@@ -68,9 +68,9 @@ program = \report%19 ->
                                 _1:
                                   uncurried \ ->
                                     let
-                                      asyncArgument%24 = report%19
+                                      effArgument%24 = report%19
                                         (string.append "binds " (showIntDictShow counted%23))
-                                    in uncurried.call effect.bind asyncArgument%24
+                                    in uncurried.call effect.bind effArgument%24
                                       \value%33 -> effect.pure { tag: "Pure", _1: value%33 }()
                               }
                         }()

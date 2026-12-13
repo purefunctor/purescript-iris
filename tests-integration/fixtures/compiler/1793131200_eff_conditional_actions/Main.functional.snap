@@ -1,0 +1,66 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export whenConfigured = \configuration%0 reference%1 ->
+  let
+    effArgument%4 = configuration%0.enabled
+    effArgument%2 = reference.write.unit reference%1 configuration%0.value
+  in \environment%5 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind (if effArgument%4 then effArgument%2 else effect.pure unit)
+            \value%35 -> effect.pure { tag: "Pure", _1: value%35 }()
+    }
+
+@export unlessConfigured = \configuration%6 reference%7 ->
+  let
+    effArgument%10 = boolean.not configuration%6.enabled
+    effArgument%8 = reference.write.unit reference%7 configuration%6.value
+  in \environment%11 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind (if effArgument%10 then effArgument%8 else effect.pure unit)
+            \value%36 -> effect.pure { tag: "Pure", _1: value%36 }()
+    }
+
+@export failWhen = \condition%12 ->
+  \environment%14 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          if condition%12
+            then uncurried.call effect.pure { tag: "Throw", _1: "failure" }()
+            else uncurried.call effect.pure { tag: "Pure", _1: unit }()
+    }
+
+@export step = \reference%15 limit%19 ->
+  let
+    effArgument%16 = reference.read reference%15
+  in \environment%34 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%16
+            \current%18 -> let
+              effArgument%20 = reference.write.unit reference%15 (integer.add current%18 1)
+            in effect.bind (if integer.less_than current%18 limit%19
+              then effArgument%20
+              else effect.pure unit)
+              \$unit%24 -> let
+                effArgument%25 = reference.write.unit reference%15 0
+              in effect.bind (if boolean.not (integer.less_than current%18 limit%19)
+                then effArgument%25
+                else effect.pure unit)
+                \$unit%29 -> let
+                  effArgument%30 = reference.read reference%15
+                in effect.bind effArgument%30
+                  \value%37 -> effect.pure { tag: "Pure", _1: value%37 }()
+    }
+
+@export run = run {  }

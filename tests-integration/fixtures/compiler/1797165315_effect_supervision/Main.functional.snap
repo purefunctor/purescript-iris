@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+worker = \cleanup%1 -> async (\$function%0@(_) -> effect.pure cleanup%1)
+
+@export scoped = \first%2 second%4 body%6 ->
+  supervise
+    (let
+      effArgument%9 = fork (worker first%2)
+    in \environment%10 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: effArgument%9 environment%10,
+              _2:
+                \$fiber%3 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        let
+                          effArgument%7 = fork (fork (worker second%4))
+                        in uncurried.call effect.pure {
+                          tag: "Bind",
+                          _1: effArgument%7 environment%10,
+                          _2: \$fiber%5 -> body%6 environment%10
+                        }()
+                  }
+            }()
+      })
+
+@export nested = \outer%11 inner%13 between%15 ->
+  supervise
+    (let
+      effArgument%18 = fork (worker outer%11)
+    in \environment%19 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: effArgument%18 environment%19,
+              _2:
+                \$fiber%12 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        let
+                          effArgument%16 = supervise (fork (worker inner%13))
+                        in uncurried.call effect.pure {
+                          tag: "Bind",
+                          _1: effArgument%16 environment%19,
+                          _2: \$fiber%14 -> between%15 environment%19
+                        }()
+                  }
+            }()
+      })

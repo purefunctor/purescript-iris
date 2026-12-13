@@ -220,8 +220,8 @@ impl Generator<'_> {
     ) -> ModuleResult<RenderedExpression> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
         match &self.module.storage[expression].kind {
-            ExpressionKind::Async(_) => {
-                unreachable!("invariant violated: Async program was not lowered to steps")
+            ExpressionKind::Eff(_) => {
+                unreachable!("invariant violated: Eff program was not lowered to steps")
             }
             ExpressionKind::Array { elements } => {
                 let items = elements.iter().copied().map(SequenceItem::Expression);
@@ -612,7 +612,7 @@ impl Generator<'_> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_) => true,
+            | ExpressionKind::Eff(_) => true,
         }
     }
 
@@ -652,7 +652,7 @@ impl Generator<'_> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_)
+            | ExpressionKind::Eff(_)
             | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => false,
         }

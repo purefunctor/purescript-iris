@@ -16,6 +16,10 @@ const describeThrown = (thrown) => {
 
 const hostDefect = (thrown) => (isError(thrown) ? thrown : new Error(describeThrown(thrown), { cause: thrown }));
 
+export const nextTurn = (effect) => () => {
+  setTimeout(effect, 0);
+};
+
 export const tryHost = (onDefect, onSuccess, effect) => {
   try {
     effect();

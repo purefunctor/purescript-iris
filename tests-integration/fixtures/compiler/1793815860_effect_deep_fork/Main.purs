@@ -3,20 +3,20 @@ module Main (run) where
 import Prelude
 
 import Effect (Effect)
-import Iris.Effect.Async (Async)
-import Iris.Effect.Async as Async
+import Iris.Effect.Eff (Eff)
+import Iris.Effect.Eff as Eff
 
 type Report = String -> Effect Unit
 
-nestedForks :: Int -> Async String () Int
+nestedForks :: Int -> Eff String () Int
 nestedForks depth = do
   value <- pure depth
   if value == 0 then pure 719
   else do
-    child <- Async.fork (nestedForks (value - 1))
-    Async.join child
+    child <- Eff.fork (nestedForks (value - 1))
+    Eff.join child
 
-countdown :: Int -> Async String () Int
+countdown :: Int -> Eff String () Int
 countdown remaining =
   if remaining == 0 then pure 0
   else do
@@ -24,13 +24,13 @@ countdown remaining =
     next <- countdown (value - 1)
     pure (next + 1)
 
-program :: Report -> Async String () Unit
+program :: Report -> Eff String () Unit
 program report = do
   forked <- nestedForks 10000
-  Async.liftEffect (report ("nested forks " <> show forked))
+  Eff.liftEffect (report ("nested forks " <> show forked))
   counted <- countdown 100000
-  Async.liftEffect (report ("binds " <> show counted))
+  Eff.liftEffect (report ("binds " <> show counted))
 
 run :: Report -> Effect Unit
 run report = void do
-  Async.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)

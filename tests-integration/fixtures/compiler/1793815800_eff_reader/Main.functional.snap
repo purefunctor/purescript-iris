@@ -1,0 +1,121 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+greeting = \hasNameServicesDict%0 ->
+  \environment%5 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Pure",
+            _1:
+              let
+                name%2 = hasNameServicesDict%0.getService environment%5
+              in string.append "hello " name%2
+          }()
+    }
+
+say = \report%6 message%7 ->
+  let
+    effArgument%8 = report%6 message%7
+  in \environment%9 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%8
+            \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
+    }
+
+program = \hasNameServicesDict%12 hasCountServicesDict%19 ->
+  \report%10 ->
+    let
+      effArgument%40 = say report%10 "start"
+    in \environment%41 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: effArgument%40 environment%41,
+              _2:
+                \$unit%11 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        let
+                          effArgument%38 = greeting hasNameServicesDict%12
+                        in uncurried.call effect.pure {
+                          tag: "Bind",
+                          _1: effArgument%38 environment%41,
+                          _2:
+                            \outer%13 ->
+                              {
+                                tag: "Run",
+                                _1:
+                                  uncurried \ ->
+                                    let
+                                      effArgument%15 = { renamed: "inner" }
+                                    in let
+                                      effArgument%16 = greeting
+                                        { getService: \environment%14 -> environment%14.renamed }
+                                    in uncurried.call effect.pure {
+                                      tag: "Bind",
+                                      _1: effArgument%16 effArgument%15,
+                                      _2:
+                                        \inner%18 ->
+                                          {
+                                            tag: "Run",
+                                            _1:
+                                              uncurried \ ->
+                                                let
+                                                  count%21 = hasCountServicesDict%19.getService
+                                                    environment%41
+                                                in let
+                                                  effArgument%24 = greeting hasNameServicesDict%12
+                                                in let
+                                                  effArgument%28 = show showInt
+                                                in uncurried.call effect.pure {
+                                                  tag: "Bind",
+                                                  _1: effArgument%24 environment%41,
+                                                  _2:
+                                                    \mappedValue%26 ->
+                                                      {
+                                                        tag: "Run",
+                                                        _1:
+                                                          uncurried \ ->
+                                                            let
+                                                              appliedFunction%32 = (\left%22 right%23 ->
+                                                                string.append left%22 (string.append " & " right%23))
+                                                                mappedValue%26
+                                                            in let
+                                                              appliedArgument%33 = effArgument%28
+                                                                count%21
+                                                            in let
+                                                              combined%34 = appliedFunction%32
+                                                                appliedArgument%33
+                                                            in uncurried.call effect.pure (say
+                                                              report%10
+                                                              (string.append outer%13 (string.append ", " (string.append inner%18 (string.append ", " combined%34))))
+                                                              environment%41)()
+                                                      }
+                                                }()
+                                          }
+                                    }()
+                              }
+                        }()
+                  }
+            }()
+      }
+
+@export run = \report%42 ->
+  let
+    action%44 = void functorEffect
+      (launch { onUncaught: report%42 } { name: "outer", count: 2 }
+        (program { getService: \environment%47 -> environment%47.name }
+          { getService: \environment%46 -> environment%46.count }
+          report%42))
+  in effect.bind (report%42 "built") \$unit%43 -> effect.bind action%44 \$unit%45 -> action%44

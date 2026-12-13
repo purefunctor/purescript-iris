@@ -4,8 +4,8 @@ import Prelude
 
 import Data.Either (Either(..))
 import Effect (Effect)
-import Iris.Effect.Async (Async)
-import Iris.Effect.Async as Async
+import Iris.Effect.Eff (Eff)
+import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber (Exit(..))
 
 type Report = String -> Effect Unit
@@ -14,42 +14,43 @@ foreign import setTimeout :: Int -> Effect Unit -> Effect Int
 
 foreign import clearTimeout :: Int -> Effect Unit
 
-say :: Report -> String -> Async String () Unit
-say report message = Async.liftEffect (report message)
+say :: Report -> String -> Eff String () Unit
+say report message = Eff.liftEffect (report message)
 
-sleep :: Report -> String -> Int -> Async String () Unit
-sleep report label milliseconds = Async.async \callback -> do
+sleep :: Report -> String -> Int -> Eff String () Unit
+sleep report label milliseconds = Eff.async \callback -> do
   identifier <- setTimeout milliseconds (callback (Right unit))
-  pure (say report ("cancel " <> label) *> Async.liftEffect (clearTimeout identifier))
+  pure (say report ("cancel " <> label) *> Eff.liftEffect (clearTimeout identifier))
 
 describe :: Exit String Unit -> String
 describe = case _ of
   Succeeded _ -> "succeeded"
   Failed error -> "failed " <> error
+  Cancelled -> "cancelled"
   Died _ -> "died"
 
-killed :: Report -> String -> Async String () Unit -> Async String () Unit
+killed :: Report -> String -> Eff String () Unit -> Eff String () Unit
 killed report label body = do
-  fiber <- Async.fork body
-  Async.kill ("kill " <> label) fiber
-  exit <- Async.await fiber
+  fiber <- Eff.fork body
+  Eff.kill fiber
+  exit <- Eff.await fiber
   say report (label <> " " <> describe exit)
 
-program :: Report -> Async String () Unit
+program :: Report -> Eff String () Unit
 program report = do
   killed report "during acquire" do
-    Async.bracket (sleep report "acquire" 10 *> say report "acquired")
+    Eff.bracket (sleep report "acquire" 10 *> say report "acquired")
       (\_ -> say report "released")
       (\_ -> say report "used")
   killed report "during use" do
-    Async.bracket (say report "acquired")
+    Eff.bracket (say report "acquired")
       (\_ -> sleep report "release" 10 *> say report "released")
       (\_ -> sleep report "use" 1000 *> say report "used")
   killed report "with failing release" do
-    Async.bracket (pure unit)
-      (\_ -> Async.fail "release failure")
+    Eff.bracket (pure unit)
+      (\_ -> Eff.fail "release failure")
       (\_ -> sleep report "use" 1000)
 
 run :: Report -> Effect Unit
 run report = void do
-  Async.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)

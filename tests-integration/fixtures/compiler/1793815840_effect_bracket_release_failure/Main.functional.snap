@@ -10,7 +10,7 @@ describe = \section48%0 ->
 
 guarded = \release%5 body%7 ->
   let
-    asyncArgument%8 = bracket (\environment%3 -> { tag: "Pure", _1: unit })
+    effArgument%8 = bracket (\environment%3 -> { tag: "Pure", _1: unit })
       (\$unit%4@(_) -> release%5)
       (\$unit%6@(_) -> body%7)
   in \environment%9 ->
@@ -23,7 +23,7 @@ guarded = \release%5 body%7 ->
             _1:
               {
                 tag: "Bind",
-                _1: asyncArgument%8 environment%9,
+                _1: effArgument%8 environment%9,
                 _2: \attemptValue%10 -> { tag: "Pure", _1: { tag: "Right", _1: attemptValue%10 } }
               },
             _2: \caughtError%11 -> { tag: "Pure", _1: { tag: "Left", _1: caughtError%11 } }
@@ -34,17 +34,17 @@ program = \report%42 ->
   let
     report'%15 = \message%43 ->
       let
-        asyncArgument%44 = report%42 message%43
+        effArgument%44 = report%42 message%43
       in \environment%45 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind asyncArgument%44
+              uncurried.call effect.bind effArgument%44
                 \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
         }
   in let
-    asyncArgument%40 = guarded (\environment%12 -> { tag: "Throw", _1: "release" })
+    effArgument%40 = guarded (\environment%12 -> { tag: "Throw", _1: "release" })
       (\environment%13 -> { tag: "Pure", _1: 1 })
   in \environment%41 ->
     {
@@ -53,7 +53,7 @@ program = \report%42 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%40 environment%41,
+            _1: effArgument%40 environment%41,
             _2:
               \releaseFailed%14 ->
                 {
@@ -61,11 +61,11 @@ program = \report%42 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%38 = report'%15
+                        effArgument%38 = report'%15
                           (string.append "release fails: " (describe releaseFailed%14))
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: asyncArgument%38 environment%41,
+                        _1: effArgument%38 environment%41,
                         _2:
                           \$unit%16 ->
                             {
@@ -73,12 +73,12 @@ program = \report%42 ->
                               _1:
                                 uncurried \ ->
                                   let
-                                    asyncArgument%36 = guarded
+                                    effArgument%36 = guarded
                                       (\environment%17 -> { tag: "Pure", _1: unit })
                                       (\environment%18 -> { tag: "Throw", _1: "body" })
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: asyncArgument%36 environment%41,
+                                    _1: effArgument%36 environment%41,
                                     _2:
                                       \bodyFailed%19 ->
                                         {
@@ -86,12 +86,12 @@ program = \report%42 ->
                                           _1:
                                             uncurried \ ->
                                               let
-                                                asyncArgument%34 = report'%15
+                                                effArgument%34 = report'%15
                                                   (string.append "body fails: " (describe
                                                     bodyFailed%19))
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: asyncArgument%34 environment%41,
+                                                _1: effArgument%34 environment%41,
                                                 _2:
                                                   \$unit%20 ->
                                                     {
@@ -99,14 +99,14 @@ program = \report%42 ->
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            asyncArgument%32 = guarded
+                                                            effArgument%32 = guarded
                                                               (\environment%21 ->
                                                                 { tag: "Throw", _1: "release" })
                                                               (\environment%22 ->
                                                                 { tag: "Throw", _1: "body" })
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: asyncArgument%32 environment%41,
+                                                            _1: effArgument%32 environment%41,
                                                             _2:
                                                               \bothFailed%23 ->
                                                                 {
@@ -114,13 +114,13 @@ program = \report%42 ->
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        asyncArgument%30 = report'%15
+                                                                        effArgument%30 = report'%15
                                                                           (string.append "both fail: " (describe
                                                                             bothFailed%23))
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          asyncArgument%30
+                                                                          effArgument%30
                                                                             environment%41,
                                                                         _2:
                                                                           \$unit%24 ->
@@ -129,7 +129,7 @@ program = \report%42 ->
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    asyncArgument%28 = guarded
+                                                                                    effArgument%28 = guarded
                                                                                       (\environment%25 ->
                                                                                         {
                                                                                           tag:
@@ -145,7 +145,7 @@ program = \report%42 ->
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
-                                                                                      asyncArgument%28
+                                                                                      effArgument%28
                                                                                         environment%41,
                                                                                     _2:
                                                                                       \neitherFailed%27 ->

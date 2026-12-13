@@ -14,8 +14,8 @@ pub(super) fn collect_expression_references(
     globals: &mut Vec<Global>,
 ) {
     match &module.storage[expression].kind {
-        ExpressionKind::Async(_) => {
-            unreachable!("invariant violated: Async program was not lowered to steps")
+        ExpressionKind::Eff(_) => {
+            unreachable!("invariant violated: Eff program was not lowered to steps")
         }
         ExpressionKind::Literal { .. }
         | ExpressionKind::Local { .. }
@@ -229,8 +229,8 @@ fn collect_expression_children(
         return;
     }
     match &module.storage[expression].kind {
-        ExpressionKind::Async(_) => {
-            unreachable!("invariant violated: Async program was not lowered to steps")
+        ExpressionKind::Eff(_) => {
+            unreachable!("invariant violated: Eff program was not lowered to steps")
         }
         ExpressionKind::Literal { .. }
         | ExpressionKind::Constructor { .. }

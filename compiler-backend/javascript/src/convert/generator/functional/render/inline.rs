@@ -196,7 +196,7 @@ impl Generator<'_> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_) => return Ok(None),
+            | ExpressionKind::Eff(_) => return Ok(None),
         };
         Ok(Some(expression))
     }
@@ -265,7 +265,7 @@ impl Generator<'_> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Async(_) => false,
+            | ExpressionKind::Eff(_) => false,
         }
     }
 

@@ -7,13 +7,13 @@ foreign clearTimeout
 
 say = \report%0 message%1 ->
   let
-    asyncArgument%2 = report%0 message%1
+    effArgument%2 = report%0 message%1
   in \environment%3 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
-          uncurried.call effect.bind asyncArgument%2
+          uncurried.call effect.bind effArgument%2
             \value%61 -> effect.pure { tag: "Pure", _1: value%61 }()
     }
 
@@ -22,8 +22,8 @@ sleep = \report%7 label%8 milliseconds%5 ->
     (\callback%4 ->
       effect.bind (setTimeout milliseconds%5 (callback%4 { tag: "Right", _1: unit }))
         \identifier%6 -> effect.pure (let
-          asyncArgument%11 = say report%7 (string.append "cancel " label%8)
-          asyncArgument%9 = clearTimeout identifier%6
+          effArgument%11 = say report%7 (string.append "cancel " label%8)
+          effArgument%9 = clearTimeout identifier%6
         in \environment%12 ->
           {
             tag: "Run",
@@ -31,14 +31,14 @@ sleep = \report%7 label%8 milliseconds%5 ->
               uncurried \ ->
                 uncurried.call effect.pure {
                   tag: "Bind",
-                  _1: asyncArgument%11 environment%12,
+                  _1: effArgument%11 environment%12,
                   _2:
                     \firstValue%13 ->
                       {
                         tag: "Run",
                         _1:
                           uncurried \ ->
-                            uncurried.call effect.bind asyncArgument%9
+                            uncurried.call effect.bind effArgument%9
                               \secondValue%14 -> effect.pure { tag: "Pure", _1: secondValue%14 }()
                       }
                 }()
@@ -50,12 +50,14 @@ describe = \section167%15 ->
       "succeeded"
     Failed error%16 ->
       string.append "failed " error%16
+    Cancelled ->
+      "cancelled"
     Died _ ->
       "died"
 
-killed = \report%22 label%19 body%17 ->
+killed = \report%21 label%22 body%17 ->
   let
-    asyncArgument%27 = fork body%17
+    effArgument%27 = fork body%17
   in \environment%28 ->
     {
       tag: "Run",
@@ -63,7 +65,7 @@ killed = \report%22 label%19 body%17 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%27 environment%28,
+            _1: effArgument%27 environment%28,
             _2:
               \fiber%18 ->
                 {
@@ -71,26 +73,26 @@ killed = \report%22 label%19 body%17 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%25 = kill (string.append "kill " label%19) fiber%18
+                        effArgument%25 = kill fiber%18
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: asyncArgument%25 environment%28,
+                        _1: effArgument%25 environment%28,
                         _2:
-                          \$unit%20 ->
+                          \$unit%19 ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   let
-                                    asyncArgument%23 = await fiber%18
+                                    effArgument%23 = await fiber%18
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: asyncArgument%23 environment%28,
+                                    _1: effArgument%23 environment%28,
                                     _2:
-                                      \exit%21 ->
-                                        say report%22
-                                          (string.append label%19 (string.append " " (describe
-                                            exit%21)))
+                                      \exit%20 ->
+                                        say report%21
+                                          (string.append label%22 (string.append " " (describe
+                                            exit%20)))
                                           environment%28
                                   }()
                             }
@@ -101,11 +103,11 @@ killed = \report%22 label%19 body%17 ->
 
 program = \report%29 ->
   let
-    asyncArgument%57 = killed report%29 "during acquire"
+    effArgument%57 = killed report%29 "during acquire"
       (bracket
         (let
-          asyncArgument%30 = sleep report%29 "acquire" 10
-          asyncArgument%31 = say report%29 "acquired"
+          effArgument%30 = sleep report%29 "acquire" 10
+          effArgument%31 = say report%29 "acquired"
         in \environment%32 ->
           {
             tag: "Run",
@@ -113,12 +115,12 @@ program = \report%29 ->
               uncurried \ ->
                 uncurried.call effect.pure {
                   tag: "Bind",
-                  _1: asyncArgument%30 environment%32,
+                  _1: effArgument%30 environment%32,
                   _2:
                     \firstValue%33 ->
                       {
                         tag: "Bind",
-                        _1: asyncArgument%31 environment%32,
+                        _1: effArgument%31 environment%32,
                         _2: \secondValue%34 -> { tag: "Pure", _1: secondValue%34 }
                       }
                 }()
@@ -132,7 +134,7 @@ program = \report%29 ->
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: asyncArgument%57 environment%58,
+            _1: effArgument%57 environment%58,
             _2:
               \$unit%37 ->
                 {
@@ -140,12 +142,12 @@ program = \report%29 ->
                   _1:
                     uncurried \ ->
                       let
-                        asyncArgument%55 = killed report%29 "during use"
+                        effArgument%55 = killed report%29 "during use"
                           (bracket (say report%29 "acquired")
                             (\$unit%38@(_) ->
                               let
-                                asyncArgument%39 = sleep report%29 "release" 10
-                                asyncArgument%40 = say report%29 "released"
+                                effArgument%39 = sleep report%29 "release" 10
+                                effArgument%40 = say report%29 "released"
                               in \environment%41 ->
                                 {
                                   tag: "Run",
@@ -153,12 +155,12 @@ program = \report%29 ->
                                     uncurried \ ->
                                       uncurried.call effect.pure {
                                         tag: "Bind",
-                                        _1: asyncArgument%39 environment%41,
+                                        _1: effArgument%39 environment%41,
                                         _2:
                                           \firstValue%42 ->
                                             {
                                               tag: "Bind",
-                                              _1: asyncArgument%40 environment%41,
+                                              _1: effArgument%40 environment%41,
                                               _2:
                                                 \secondValue%43 ->
                                                   { tag: "Pure", _1: secondValue%43 }
@@ -167,8 +169,8 @@ program = \report%29 ->
                                 })
                             (\$unit%44@(_) ->
                               let
-                                asyncArgument%45 = sleep report%29 "use" 1000
-                                asyncArgument%46 = say report%29 "used"
+                                effArgument%45 = sleep report%29 "use" 1000
+                                effArgument%46 = say report%29 "used"
                               in \environment%47 ->
                                 {
                                   tag: "Run",
@@ -176,12 +178,12 @@ program = \report%29 ->
                                     uncurried \ ->
                                       uncurried.call effect.pure {
                                         tag: "Bind",
-                                        _1: asyncArgument%45 environment%47,
+                                        _1: effArgument%45 environment%47,
                                         _2:
                                           \firstValue%48 ->
                                             {
                                               tag: "Bind",
-                                              _1: asyncArgument%46 environment%47,
+                                              _1: effArgument%46 environment%47,
                                               _2:
                                                 \secondValue%49 ->
                                                   { tag: "Pure", _1: secondValue%49 }
@@ -190,7 +192,7 @@ program = \report%29 ->
                                 }))
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: asyncArgument%55 environment%58,
+                        _1: effArgument%55 environment%58,
                         _2:
                           \$unit%50 ->
                             killed report%29 "with failing release"

@@ -1,5 +1,5 @@
 import { deepStrictEqual } from "node:assert/strict";
-import { beforeImmediateCallback, insideCatch } from "./output/Main/index.js";
+import { beforeImmediateCallback, beforeSuspension, insideCatch } from "./output/Main/index.js";
 
 const collect = async (program) => {
   const reports = [];
@@ -8,5 +8,6 @@ const collect = async (program) => {
   return reports;
 };
 
-deepStrictEqual(await collect(insideCatch), ["before kill", "after kill", "failed self"]);
-deepStrictEqual(await collect(beforeImmediateCallback), ["before kill", "after callback 5", "failed self"]);
+deepStrictEqual(await collect(insideCatch), ["before kill", "after kill", "cancelled"]);
+deepStrictEqual(await collect(beforeImmediateCallback), ["before kill", "after callback 5", "cancelled"]);
+deepStrictEqual(await collect(beforeSuspension), ["canceler", "cancelled"]);

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+worker :: Main.Action -> Main.Action
+worker = \cleanup -> async \_ -> pure {applicativeEffect} cleanup
+
+scoped :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+scoped = \first -> \second -> \body ->
+  supervise
+    (bind {bindEff} (fork (worker first)) \_ ->
+      bind {bindEff} (fork (fork (worker second))) \_ -> body)
+
+nested :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+nested = \outer -> \inner -> \between ->
+  supervise
+    (bind {bindEff} (fork (worker outer)) \_ ->
+      bind {bindEff} (supervise (fork (worker inner))) \_ -> between)

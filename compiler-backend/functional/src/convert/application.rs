@@ -263,10 +263,7 @@ where
         if let Some(expression) = self.known_service_application(known, known_arguments)? {
             return Ok(Some(expression));
         }
-        if let Some(expression) = self.known_sync_application(known, known_arguments)? {
-            return Ok(Some(expression));
-        }
-        if let Some(expression) = self.known_async_application(known, known_arguments)? {
+        if let Some(expression) = self.known_eff_application(known, known_arguments)? {
             return Ok(Some(expression));
         }
         if let Some(effect) =

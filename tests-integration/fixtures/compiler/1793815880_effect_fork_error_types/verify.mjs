@@ -5,8 +5,8 @@ const reports = [];
 run((message) => () => reports.push(message))();
 await new Promise((resolve) => setTimeout(resolve, 200));
 deepStrictEqual(reports, [
-  "failed outer 7, failed outer 8",
-  "failed joined child failure, succeeded 5, failed killed",
+  "cancelled, cancelled",
+  "failed joined child failure, succeeded 5, cancelled",
   "caught parent failure",
   "uncaught 99",
 ]);
