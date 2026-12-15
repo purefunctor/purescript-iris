@@ -1,0 +1,10 @@
+---
+source: tests-integration/tests/incremental.rs
+---
+Keys: generated with runtime
+import * as Iris_Unique from "../Iris.Unique/index.js";
+import * as $runtime from "../runtime.js";
+export const extra = /* @__PURE__ */ Iris_Unique.unique(/* @__PURE__ */ $runtime.unique());
+export const first = /* @__PURE__ */ Iris_Unique.unique(/* @__PURE__ */ $runtime.unique());
+Main: reused
+Public: reused
