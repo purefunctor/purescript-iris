@@ -1,4 +1,11 @@
 {
+  nixConfig = {
+    extra-substituters = [ "https://purescript-iris.cachix.org" ];
+    extra-trusted-public-keys = [
+      "purescript-iris.cachix.org-1:ncKYJ/ktZcmgsvkCjlnNBZgMH5oivq1t5yEbtSZXt+U="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     rust-overlay = {
