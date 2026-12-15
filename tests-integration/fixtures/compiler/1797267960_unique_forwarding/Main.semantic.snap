@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+configuredKey :: Iris.Unique.Key Prim.Int
+configuredKey = unique {unique}
+
+configured :: forall r e. Iris.Effect.Has Prim.Int r => Iris.Effect.Build.Build r e Prim.Int
+configured = \{hasDict} -> sharedKeyed configuredKey (lift (service {hasDict}))
+
+sharer :: forall a.
+  Iris.Unique.Unique a =>
+  { run ::
+      Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String a ->
+      Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String a
+  }
+sharer = \{uniqueDict} -> { run: shared {uniqueDict} }
+
+cached :: { run ::
+    Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String Prim.Int ->
+    Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String Prim.Int
+}
+cached = sharer {unique}
+
+program :: Iris.Effect.Eff.Eff ( config :: Prim.Int ) Prim.String Prim.Int
+program = run dependencies (service {service("result")})
+  where
+  dependencies :: Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String { result :: Prim.Int }
+  dependencies =
+    bind {bindBuild} (cached.run (configured {service("config")})) \first ->
+      bind {bindBuild} (cached.run (pure {applicativeBuild} 9)) \second ->
+        pure {applicativeBuild} { result: add {semiringInt} (mul {semiringInt} first 10) second }

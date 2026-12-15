@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+checkout :: Iris.Effect.Build.Build () Prim.String Inventory.Inventory ->
+Iris.Effect.Eff.Eff () Prim.String { first :: Prim.Int, second :: Prim.Int }
+checkout = \inventory ->
+  let
+    application :: Iris.Effect.Build.Build () Prim.String { finance :: Finance.Finance, stock :: Inventory.Inventory }
+    application =
+      sequential {parallelBuild}
+        (apply {applyParBuild}
+          (map {functorParBuild} (\finance stock -> { finance, stock })
+            (parallel {parallelBuild} production))
+          (parallel {parallelBuild} inventory))
+  in
+    run application
+      (bind {bindEff} (service {service("finance")}) \(Finance first) ->
+        bind {bindEff} (service {service("stock")}) \(Inventory second) ->
+          pure {applicativeEff} { first, second })
+
+shared :: Iris.Effect.Eff.Eff () Prim.String { first :: Prim.Int, second :: Prim.Int }
+shared = checkout production
+
+separate :: Iris.Effect.Eff.Eff () Prim.String { first :: Prim.Int, second :: Prim.Int }
+separate = checkout (fresh production)
+
+replica :: Iris.Effect.Eff.Eff () Prim.String { first :: Prim.Int, second :: Prim.Int }
+replica = checkout replica
+
+key :: Iris.Unique.Key Prim.Int
+key = unique {unique}
+
+keyed :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
+keyed = run dependencies (service {service("result")})
+  where
+  dependencies :: Iris.Effect.Build.Build () Prim.String { result :: Prim.Int }
+  dependencies =
+    bind {bindBuild} (sharedKeyed key (pure {applicativeBuild} 7)) \first ->
+      bind {bindBuild} (sharedKeyed key (pure {applicativeBuild} 9)) \second ->
+        pure {applicativeBuild} { result: add {semiringInt} (mul {semiringInt} first 10) second }
