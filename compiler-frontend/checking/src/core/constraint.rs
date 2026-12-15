@@ -32,7 +32,7 @@ use crate::core::{TypeId, generalise, toolkit, unification};
 use crate::error::{
     CapabilityErrorKind, CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, TermErrorKind,
 };
-use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceId, EvidenceVarId, SynthesizedEvidence};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, Type};
@@ -337,6 +337,12 @@ where
                             context,
                             constraint.key.wanted,
                         )?;
+                        if matches!(evidence, SynthesizedEvidence::Unique) {
+                            state.unique_sites.push((
+                                constraint.evidence.wanted,
+                                Arc::clone(&constraint.evidence.crumbs),
+                            ));
+                        }
                         solve_with_evidence(state, Evidence::Synthesized(evidence));
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
@@ -432,7 +438,15 @@ where
             state.absorb_unknown(wanted);
             state.checked.evidence.mark_error(residual.evidence.wanted);
         } else {
-            reported_residuals.push(residual);
+            let wanted = &state.canonicals[residual.key.wanted];
+            if (wanted.file_id, wanted.type_id) == context.iris_unique.class {
+                let kind = ConstraintErrorKind::OpenUniqueType.into();
+                let crumbs = residual.evidence.crumbs;
+                state.checked.errors.push(CheckingError { kind, crumbs });
+                state.checked.evidence.mark_error(residual.evidence.wanted);
+            } else {
+                reported_residuals.push(residual);
+            }
         }
     }
 

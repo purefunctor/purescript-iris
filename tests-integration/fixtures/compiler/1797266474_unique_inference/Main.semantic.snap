@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface First :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface First a b where
+
+interface Second :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Second a b where
+
+dictionary firstTypeTypeIntString :: Main.First @Prim.Type @Prim.Type Prim.Int Prim.String
+
+dictionary secondTypeTypeStringBoolean :: Main.Second @Prim.Type @Prim.Type Prim.String Prim.Boolean
+
+chained :: forall k t0 a b c.
+  Iris.Unique.Unique c =>
+  Main.Second @t0 @Prim.Type b c =>
+  Main.First @k @t0 a b =>
+  Type.Proxy.Proxy @k a -> Iris.Unique.Key c
+chained = \{uniqueDict} -> \{secondDict} -> \{firstDict} -> \_ -> unique {uniqueDict}
+
+key :: Iris.Unique.Key Prim.Boolean
+key = chained {unique} {secondTypeTypeStringBoolean} {firstTypeTypeIntString} Proxy

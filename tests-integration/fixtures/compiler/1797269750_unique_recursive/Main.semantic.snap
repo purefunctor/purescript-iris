@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+node :: Iris.Unique.Unique Prim.Int => (Prim.Int -> Iris.Unique.Key Prim.Int) -> Main.Node
+node = \{uniqueDict} -> \other -> { key: unique {uniqueDict}, other }
+
+left :: Main.Node
+left = node {unique} \_ -> right.key
+
+right :: Main.Node
+right = node {unique} \_ -> left.key

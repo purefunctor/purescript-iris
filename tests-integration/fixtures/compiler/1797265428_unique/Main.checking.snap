@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+first :: Iris.Unique.Key Prim.Int
+exported :: Iris.Unique.Key Prim.Int
+keys ::
+  { alias :: Iris.Unique.Key Prim.Int
+  , exported :: Iris.Unique.Key Prim.Int
+  , first :: Iris.Unique.Key Prim.Int
+  , other :: Iris.Unique.Key Prim.Int
+  }
+
+Types

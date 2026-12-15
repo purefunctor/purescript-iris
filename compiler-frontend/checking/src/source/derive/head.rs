@@ -7,7 +7,7 @@ use smol_str::SmolStr;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, constraint, generalise, signature, toolkit, unification, zonk};
-use crate::error::{DeriveErrorKind, ErrorCrumb};
+use crate::error::{ConstraintErrorKind, DeriveErrorKind, ErrorCrumb};
 use crate::source::types;
 use crate::source::types::application;
 use crate::state::CheckState;
@@ -166,6 +166,11 @@ where
     Q: ExternalQueries,
 {
     let CheckDeriveDeclaration { derive_id, item_id, class_file, class_id, kind } = item;
+
+    if (class_file, class_id) == context.iris_unique.class {
+        state.insert_error(ConstraintErrorKind::UniqueInstance);
+        return Ok(None);
+    }
 
     let (newtype, constraints, arguments) = match kind {
         lowering::DeriveItemKind::Declaration { newtype, constraints, arguments } => {

@@ -175,7 +175,7 @@ impl Generator<'_> {
                 expression
             }
             ExpressionKind::SynthesizedEvidence { evidence } => {
-                synthesized_evidence_expression(tree, evidence)
+                synthesized_evidence_expression(tree, self.runtime_namespace.as_ref(), evidence)
             }
             ExpressionKind::TrivialEvidence => tree.object(Vec::new()),
             ExpressionKind::IfThenElse { condition, then, else_ } => {

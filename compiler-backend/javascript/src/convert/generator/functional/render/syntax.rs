@@ -144,7 +144,7 @@ fn runtime_call_expression(
     arguments: Vec<ExpressionId>,
 ) -> ExpressionId {
     let runtime_namespace = runtime_namespace
-        .expect("invariant violated: runtime operators require the JavaScript runtime");
+        .expect("invariant violated: runtime calls require the JavaScript runtime");
     let runtime = tree.identifier(runtime_namespace);
     let helper = tree.member(runtime, helper);
     tree.pure_call(helper, arguments)
@@ -208,9 +208,13 @@ pub(super) fn constructor_expression(tree: &mut Tree, name: &str, arity: usize) 
 
 pub(super) fn synthesized_evidence_expression(
     tree: &mut Tree,
+    runtime_namespace: Option<&SmolStr>,
     evidence: &SynthesizedEvidence,
 ) -> ExpressionId {
     match evidence {
+        SynthesizedEvidence::Unique => {
+            runtime_call_expression(tree, runtime_namespace, "unique", Vec::new())
+        }
         SynthesizedEvidence::IsSymbol(symbol) => {
             let symbol = tree.string_utf16(symbol.as_utf16());
             let reflect = tree.arrow(None, vec![SmolStr::new_static("$proxy")], symbol);

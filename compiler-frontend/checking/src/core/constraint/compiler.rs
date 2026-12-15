@@ -6,6 +6,7 @@ pub mod prim_row;
 pub mod prim_row_list;
 pub mod prim_symbol;
 pub mod prim_type_error;
+pub mod unique;
 
 use std::sync::Arc;
 
@@ -16,7 +17,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
-use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
+use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, generalise, normalise};
 use crate::error::ErrorKind;
 use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
 use crate::state::CheckState;
@@ -243,6 +244,17 @@ where
     let file_id = canonical.file_id;
     let item_id = canonical.type_id;
 
+    if (file_id, item_id) == context.iris_unique.class {
+        let Some([value]) = canonical.expect_type_arguments::<1>() else { return Ok(None) };
+        let value = recursively_normalise(state, context, value)?;
+        let flags = context.lookup_type_flags(value);
+        if flags.has_variables() {
+            let stuck = generalise::unsolved_unifications(state, context, value)?;
+            return Ok(Some(CompilerMatch::Stuck { stuck, skolem: flags.has_rigid() }));
+        }
+        return Ok(Some(CompilerMatch::resolved(CompilerResolution::Synthesized)));
+    }
+
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.has {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
@@ -436,6 +448,10 @@ where
             unreachable!("invariant violated: solved Reflectable constraint has no value");
         };
         return Ok(SynthesizedEvidence::Reflectable(reflected));
+    }
+
+    if class == context.iris_unique.class {
+        return Ok(SynthesizedEvidence::Unique);
     }
 
     if class == (context.iris_effect.file_id, context.iris_effect.has) {
