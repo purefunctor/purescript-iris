@@ -7,6 +7,11 @@ on:
       - '!v[0-9]+.*-dev.*'
 
 jobs:
+  nix:
+    uses: ./.github/workflows/nix.yml
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
   create-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
