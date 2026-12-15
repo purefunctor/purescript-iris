@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidUniqueSite] · Main.purs:6:17
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │   nested = { key: unique }
+  │                   ╰─────
+  •
+
+Error! · [InvalidUniqueSite] · Main.purs:9:20
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │   multiple = { left: unique, right: unique }
+  │                      ╰─────
+  •
+
+Error! · [InvalidUniqueSite] · Main.purs:9:35
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │   multiple = { left: unique, right: unique }
+  │                                     ╰─────
+  •
+
+Error! · [InvalidUniqueSite] · Main.purs:15:16
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │   mixed = choose unique
+  │                  ╰─────
+  •

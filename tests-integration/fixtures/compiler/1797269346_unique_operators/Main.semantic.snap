@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+capture :: Iris.Unique.Unique Prim.Int => Prim.Int -> Iris.Unique.Key Prim.Int
+capture = \{uniqueDict} -> \_ -> unique {uniqueDict}
+
+operator :: Iris.Unique.Key Prim.Int
+operator = apply (capture {unique}) 1
+
+flipped :: Iris.Unique.Key Prim.Int
+flipped = applyFlipped 1 (capture {unique})

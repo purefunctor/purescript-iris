@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Named :: Prim.Type -> Prim.Constraint
+interface Named a where
+  superclass uniqueDict :: Iris.Unique.Unique a
+
+interface Stored :: Prim.Type -> Prim.Constraint
+interface Stored a where
+  stored :: Iris.Unique.Key a
+
+dictionary namedInt :: Main.Named Prim.Int where
+  superclass uniqueDict = unique
+
+dictionary storedInt :: Main.Stored Prim.Int where
+  stored :: Iris.Unique.Key Prim.Int
+  stored = unique {unique}

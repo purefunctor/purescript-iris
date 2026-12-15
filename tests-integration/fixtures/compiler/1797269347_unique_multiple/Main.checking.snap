@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+both ::
+  Iris.Unique.Unique Prim.Int =>
+  Iris.Unique.Unique Prim.String =>
+  { left :: Iris.Unique.Key Prim.Int, right :: Iris.Unique.Key Prim.String }
+ambiguous :: { left :: Iris.Unique.Key Prim.Int, right :: Iris.Unique.Key Prim.String }
+
+Types

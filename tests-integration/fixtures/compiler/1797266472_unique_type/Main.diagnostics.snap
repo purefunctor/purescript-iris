@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [OpenUniqueType] · Main.purs:9:8
+  •
+  │
+  • Unique requires a closed key type or an explicit Unique constraint
+  │
+  │   poly = unique
+  │          ╰─────
+  •
+
+Error! · [OpenUniqueType] · Main.purs:11:14
+  •
+  │
+  • Unique requires a closed key type or an explicit Unique constraint
+  │
+  │   unresolved = unique
+  │                ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:8
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Key Int) (Key Label)'
+  │
+  │   cast = coerce
+  │          ╰─────
+  •

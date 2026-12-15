@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidUniqueSite] · Main.purs:6:18
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │   guarded | true = unique
+  │                    ╰─────
+  •
+
+Error! · [InvalidUniqueSite] · Main.purs:12:9
+  •
+  │
+  • Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance
+  │ dependencies or nested uses, including '$' and '#'
+  │
+  │     key = unique
+  │           ╰─────
+  •
