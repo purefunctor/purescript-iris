@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [OpenUniqueType] · Main.purs:9:7
+  •
+  │
+  • Unique requires a closed key type or an explicit Unique constraint
+  │
+  │   bad = both
+  │         ╰───
+  •
+
+Error! · [OpenUniqueType] · Main.purs:9:7
+  •
+  │
+  • Unique requires a closed key type or an explicit Unique constraint
+  │
+  │   bad = both
+  │         ╰───
+  •
