@@ -430,6 +430,7 @@ where
     }
 
     let mut reported_residuals = Vec::with_capacity(unique_residuals.len());
+    let mut open_unique_sites = FxHashSet::default();
     for residual in unique_residuals.into_iter().map(ConstraintInScope::from_parts) {
         // Unknown types replace errors that are reported elsewhere, so the
         // constraints that mention them are left unsolved without an error.
@@ -440,9 +441,11 @@ where
         } else {
             let wanted = &state.canonicals[residual.key.wanted];
             if (wanted.file_id, wanted.type_id) == context.iris_unique.class {
-                let kind = ConstraintErrorKind::OpenUniqueType.into();
                 let crumbs = residual.evidence.crumbs;
-                state.checked.errors.push(CheckingError { kind, crumbs });
+                if open_unique_sites.insert(Arc::clone(&crumbs)) {
+                    let kind = ConstraintErrorKind::OpenUniqueType.into();
+                    state.checked.errors.push(CheckingError { kind, crumbs });
+                }
                 state.checked.evidence.mark_error(residual.evidence.wanted);
             } else {
                 reported_residuals.push(residual);
