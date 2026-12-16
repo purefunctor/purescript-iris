@@ -74,9 +74,6 @@ jobs:
         with:
           tool: cargo-nextest,just
 
-      - name: Build workspace
-        run: cargo build --workspace --locked --verbose
-
       # The build artifact cache restores all of target/, which can include an incomplete copy of
       # the integration packages. The packages cache below owns that directory, so start it empty.
       - name: Clear restored integration packages
