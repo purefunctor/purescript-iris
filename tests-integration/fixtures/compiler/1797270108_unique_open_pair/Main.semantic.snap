@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+both :: forall a b.
+  Iris.Unique.Unique a =>
+  Iris.Unique.Unique b =>
+  { left :: Iris.Unique.Key a, right :: Iris.Unique.Key b }
+both = \{uniqueDict} -> \{uniqueDict1} -> { left: unique {uniqueDict}, right: unique {uniqueDict1} }
+
+bad :: forall a b. { left :: Iris.Unique.Key a, right :: Iris.Unique.Key b }
+bad = both {error} {error}

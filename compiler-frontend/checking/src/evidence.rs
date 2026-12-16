@@ -56,6 +56,7 @@ pub enum SynthesizedEvidence {
     IsSymbol(lowering::StringLiteral),
     Reflectable(ReflectableEvidence),
     Service(SmolStr),
+    Unique,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

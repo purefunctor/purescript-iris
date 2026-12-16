@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ParameterizedUnique] · Main.purs:9:13
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   dynamic _ = unique
+  │               ╰─────
+  •
+
+Error! · [ParameterizedUnique] · Main.purs:12:15
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   constrained = unique
+  │                 ╰─────
+  •
+
+Error! · [ParameterizedUnique] · Main.purs:20:13
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   pointFree = capture
+  │               ╰──────
+  •
+
+Error! · [ParameterizedUnique] · Main.purs:22:12
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   inferred = capture
+  │              ╰──────
+  •
+
+Error! · [ParameterizedUnique] · Main.purs:27:12
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   shareInt = Build.shared
+  │              ╰───────────
+  •
+
+Error! · [ParameterizedUnique] · Main.purs:30:14
+  •
+  │
+  • A function or constrained value cannot allocate a declaration key. Pass a key or forward a
+  │ Unique constraint
+  │
+  │   configured = Build.shared (Build.lift (Eff.service @Int))
+  │                ╰───────────────────────────────────────────
+  •

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+concurrent :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+serial :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+
+Types
+Action :: Prim.Type
+
+Synonyms
+type Action = Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit

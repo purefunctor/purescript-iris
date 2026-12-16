@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+concurrent :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+concurrent = \left -> \right ->
+  run
+    (sequential {parallelBuild}
+      (apply {applyParBuild}
+        (map {functorParBuild} (\_ _ -> { }) (parallel {parallelBuild} (lift left)))
+        (parallel {parallelBuild} (lift right))))
+
+serial :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+serial = \left -> \right ->
+  run (apply {applyBuild} (map {functorBuild} (\_ _ -> { }) (lift left)) (lift right))

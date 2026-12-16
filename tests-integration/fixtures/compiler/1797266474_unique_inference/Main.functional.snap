@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance firstTypeTypeIntString = {  }
+
+@export instance secondTypeTypeStringBoolean = {  }
+
+@export chained = \uniqueCDict%0 secondBCDict%2 firstABDict%3 ->
+  \$proxy%1@(_) -> unique uniqueCDict%0
+
+@export key = chained (unique) secondTypeTypeStringBoolean firstTypeTypeIntString "Proxy"

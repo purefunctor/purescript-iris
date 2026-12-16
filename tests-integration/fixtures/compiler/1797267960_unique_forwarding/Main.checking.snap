@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+configuredKey :: Iris.Unique.Key Prim.Int
+configured ::
+  forall (r :: Prim.Row Prim.Type) e.
+    Iris.Effect.Has Prim.Int (r :: Prim.Row Prim.Type) =>
+    Iris.Effect.Build.Build (r :: Prim.Row Prim.Type) e Prim.Int
+sharer ::
+  forall a.
+    Iris.Unique.Unique a =>
+    { run ::
+        Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String a ->
+        Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String a
+    }
+cached ::
+  { run ::
+      Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String Prim.Int ->
+      Iris.Effect.Build.Build ( config :: Prim.Int ) Prim.String Prim.Int
+  }
+program :: Iris.Effect.Eff.Eff ( config :: Prim.Int ) Prim.String Prim.Int
+
+Types

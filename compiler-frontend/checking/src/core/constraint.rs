@@ -32,7 +32,7 @@ use crate::core::{TypeId, generalise, toolkit, unification};
 use crate::error::{
     CapabilityErrorKind, CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, TermErrorKind,
 };
-use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceId, EvidenceVarId, SynthesizedEvidence};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, Type};
@@ -337,6 +337,12 @@ where
                             context,
                             constraint.key.wanted,
                         )?;
+                        if matches!(evidence, SynthesizedEvidence::Unique) {
+                            state.unique_sites.push((
+                                constraint.evidence.wanted,
+                                Arc::clone(&constraint.evidence.crumbs),
+                            ));
+                        }
                         solve_with_evidence(state, Evidence::Synthesized(evidence));
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
@@ -424,6 +430,7 @@ where
     }
 
     let mut reported_residuals = Vec::with_capacity(unique_residuals.len());
+    let mut open_unique_sites = FxHashSet::default();
     for residual in unique_residuals.into_iter().map(ConstraintInScope::from_parts) {
         // Unknown types replace errors that are reported elsewhere, so the
         // constraints that mention them are left unsolved without an error.
@@ -432,7 +439,17 @@ where
             state.absorb_unknown(wanted);
             state.checked.evidence.mark_error(residual.evidence.wanted);
         } else {
-            reported_residuals.push(residual);
+            let wanted = &state.canonicals[residual.key.wanted];
+            if (wanted.file_id, wanted.type_id) == context.iris_unique.class {
+                let crumbs = residual.evidence.crumbs;
+                if open_unique_sites.insert(Arc::clone(&crumbs)) {
+                    let kind = ConstraintErrorKind::OpenUniqueType.into();
+                    state.checked.errors.push(CheckingError { kind, crumbs });
+                }
+                state.checked.evidence.mark_error(residual.evidence.wanted);
+            } else {
+                reported_residuals.push(residual);
+            }
         }
     }
 

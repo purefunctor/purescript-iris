@@ -13,6 +13,10 @@ export function binding(name, initialize) {
   };
 }
 
+export function unique() {
+  return { unique: {} };
+}
+
 export function intDiv(x, y) {
   if (y === 0) return 0;
   return y > 0 ? Math.floor(x / y) : -Math.floor(x / -y);

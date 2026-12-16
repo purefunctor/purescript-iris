@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Label :: Prim.Type
+newtype Label
+  | Label :: Prim.Int -> Main.Label
+
+poly :: forall a. Iris.Unique.Key (Prim.Array a)
+poly = unique {error}
+
+unresolved :: forall a. Iris.Unique.Key a
+unresolved = unique {error}
+
+cast :: Iris.Unique.Key Prim.Int -> Iris.Unique.Key Main.Label
+cast = coerce {error}

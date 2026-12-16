@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+program :: Main.Action ->
+Main.Action ->
+Main.Action ->
+Main.Action ->
+Main.Action ->
+Main.Action ->
+Main.Action
+program = \open -> \close -> \disconnect -> \startup -> \child -> \use ->
+  let
+    services :: Iris.Effect.Build.Build () Prim.String {}
+    services =
+      bind {bindBuild} (resource open \_ -> close) \_ ->
+        bind {bindBuild} (resource (pure {applicativeEff} unit) \_ -> disconnect) \_ ->
+          discard {discardUnit} {bindBuild} (lift startup) \_ -> pure {applicativeBuild} { }
+  in
+    run services (bind {bindEff} (fork (fork child)) \_ -> use)

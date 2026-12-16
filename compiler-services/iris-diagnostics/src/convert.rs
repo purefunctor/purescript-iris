@@ -1322,6 +1322,34 @@ where
             let message = context.queries.lookup_checking_smol_str(*message_id);
             checking_diagnostic(context, error, span, "CustomFailure", message.as_str())
         }
+        ConstraintErrorKind::UniqueInstance => checking_diagnostic(
+            context,
+            error,
+            span,
+            "UniqueInstance",
+            "Only the compiler can provide instances of Iris.Unique.Unique",
+        ),
+        ConstraintErrorKind::OpenUniqueType => checking_diagnostic(
+            context,
+            error,
+            span,
+            "OpenUniqueType",
+            "Unique requires a closed key type or an explicit Unique constraint",
+        ),
+        ConstraintErrorKind::InvalidUniqueSite => checking_diagnostic(
+            context,
+            error,
+            span,
+            "InvalidUniqueSite",
+            "Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance dependencies or nested uses, including '$' and '#'",
+        ),
+        ConstraintErrorKind::ParameterizedUnique => checking_diagnostic(
+            context,
+            error,
+            span,
+            "ParameterizedUnique",
+            "A function or constrained value cannot allocate a declaration key. Pass a key or forward a Unique constraint",
+        ),
         ConstraintErrorKind::ReflectedIntegerOutOfRange { integer } => {
             let integer = context.queries.lookup_integer(*integer);
             let message = format!(

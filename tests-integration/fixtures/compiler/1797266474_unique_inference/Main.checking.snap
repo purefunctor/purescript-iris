@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+chained ::
+  forall k t0 (a :: k) (b :: t0) c.
+    Iris.Unique.Unique c =>
+    Main.Second @t0 @Prim.Type (b :: t0) c =>
+    Main.First @k @t0 (a :: k) (b :: t0) =>
+    Type.Proxy.Proxy @k (a :: k) -> Iris.Unique.Key c
+key :: Iris.Unique.Key Prim.Boolean
+
+Types
+First :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+Second :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.First @t0 @t1 (a :: t0) (b :: t1)
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.Second @t0 @t1 (a :: t0) (b :: t1)
+
+Instances
+instance Main.First @Prim.Type @Prim.Type Prim.Int Prim.String
+instance Main.Second @Prim.Type @Prim.Type Prim.String Prim.Boolean

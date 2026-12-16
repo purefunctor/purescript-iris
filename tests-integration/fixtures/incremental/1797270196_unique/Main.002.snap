@@ -1,0 +1,17 @@
+---
+source: tests-integration/tests/incremental.rs
+---
+Error! · [CannotUnify] · Keys.purs:6:9
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   first = unique @String
+  │           ╰─────────────
+  │
+  • While matching 'Key String' with 'Key Int'
+  •
+
+Keys: rejected
+Main: reused
+Public: reused

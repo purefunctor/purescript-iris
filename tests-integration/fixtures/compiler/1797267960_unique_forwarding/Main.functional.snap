@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export configuredKey = unique (unique)
+
+@export configured = \hasIntRDict%0 ->
+  sharedKeyed configuredKey
+    (lift
+      (\environment%1 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Pure",
+                _1: hasIntRDict%0.getService environment%1
+              }()
+        }))
+
+@export sharer = \uniqueADict%2 -> { run: shared uniqueADict%2 }
+
+@export cached = sharer (unique)
+
+@export program = let
+  dependencies%3 = bindBuildRowStringDictBind
+    (cached.run (configured { getService: \environment%6 -> environment%6.config }))
+    (\first%7 ->
+      bindBuildRowStringDictBind (cached.run (applicativeBuildRowStringDictPure 9))
+        (\second%8 ->
+          applicativeBuildRowStringDictPure
+            { result: integer.add (integer.multiply first%7 10) second%8 }))
+in run dependencies%3
+  (\environment%5 ->
+    {
+      tag: "Run",
+      _1: uncurried \ -> uncurried.call effect.pure { tag: "Pure", _1: environment%5.result }()
+    })
+
+bindBuildRowStringDictBind = bind bindBuild
+
+applicativeBuildRowStringDictPure = pure applicativeBuild
