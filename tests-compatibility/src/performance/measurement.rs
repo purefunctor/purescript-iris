@@ -229,6 +229,7 @@ pub fn measure(corpus: &Corpus, method: Method, threads: usize) -> Result<Measur
 
     let mut file_ids = files.iter_id().collect::<Vec<_>>();
     file_ids.sort();
+    let package_start = file_ids.len();
     for (uri, content) in &corpus.sources {
         let id = files.insert(uri.as_str(), content.as_str());
         engine.set_content(id, content.as_str());
@@ -283,7 +284,7 @@ pub fn measure(corpus: &Corpus, method: Method, threads: usize) -> Result<Measur
     let mut stage_measurements =
         Query::ALL.map(|query| measure_stage(Stage::Build(query))).to_vec();
     let interned = interned_counts(&workload.engine);
-    let output_digest = output_digest_of(&workload);
+    let output_digest = output_digest_of(&workload.engine, &workload.files[package_start..]);
     let (edited_file, original) = edited_module(&workload)?;
     for edit in edits(edited_file, &original)? {
         stage_measurements.push(measure_stage(Stage::Edit(&edit)));
@@ -354,10 +355,9 @@ fn interned_counts(engine: &QueryEngine) -> InternedCounts {
     }
 }
 
-fn output_digest_of(workload: &Workload) -> String {
-    let engine = &workload.engine;
+fn output_digest_of(engine: &QueryEngine, package_files: &[FileId]) -> String {
     let mut hasher = DefaultHasher::new();
-    for &id in &workload.files {
+    for &id in package_files {
         match engine.javascript(id) {
             Ok(Ok(module)) => {
                 module.name().hash(&mut hasher);

@@ -330,7 +330,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: compatibility-binaries/base
-          key: v3-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ steps.base.outputs.commit }}
+          key: v4-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ hashFiles('candidate/tests-compatibility/src/performance/measurement.rs') }}-${{ steps.base.outputs.commit }}
 
       - name: Restore performance packages
         id: packages-cache
@@ -348,6 +348,10 @@ jobs:
         if: steps.base-harness-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p compatibility-binaries
+          measurement=tests-compatibility/src/performance/measurement.rs
+          if [[ -f "base/$measurement" ]]; then
+            cp "candidate/$measurement" "base/$measurement"
+          fi
           cargo build --release --manifest-path base/Cargo.toml \
             --target-dir performance-target/base -p tests-compatibility
           cp performance-target/base/release/tests-compatibility compatibility-binaries/base
@@ -421,7 +425,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: compatibility-binaries/base
-          key: v3-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ github.sha }}
+          key: v4-performance-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.rustc }}-${{ hashFiles('candidate/tests-compatibility/src/performance/measurement.rs') }}-${{ github.sha }}
 
       - name: Compare measurements
         id: comparison

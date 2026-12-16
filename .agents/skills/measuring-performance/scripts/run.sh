@@ -95,6 +95,8 @@ git -C "$workspace" worktree add --detach "$base_workspace" "$base_commit" >/dev
   setup_failure "creating the base worktree"
 
 printf 'Building base harness in release mode...\n'
+measurement=tests-compatibility/src/performance/measurement.rs
+cp "$workspace/$measurement" "$base_workspace/$measurement" || setup_failure "aligning measurement code"
 cargo build --manifest-path "$base_workspace/Cargo.toml" \
   --target-dir "$base_target" \
   --release \
