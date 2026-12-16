@@ -18,82 +18,20 @@
     { nixpkgs, rust-overlay, ... }:
     let
       lib = nixpkgs.lib;
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "x86_64-darwin"
-        "aarch64-darwin"
-      ];
-      forEachSystem =
-        function:
-        lib.genAttrs systems (
-          system:
-          function (
-            import nixpkgs {
-              inherit system;
-              overlays = [ rust-overlay.overlays.default ];
-            }
-          )
-        );
-      stableRust = pkgs: pkgs.rust-bin.stable."1.100.0".minimal;
-      cliManifest = lib.importTOML ./compiler-executable/iris-cli/Cargo.toml;
+      systems = import ./nix/systems.nix;
+      forEachSystem = function: lib.genAttrs systems (system: function nixpkgs.legacyPackages.${system});
     in
     {
       packages = forEachSystem (
         pkgs:
         let
-          rustPlatform = pkgs.makeRustPlatform {
-            cargo = stableRust pkgs;
-            rustc = stableRust pkgs;
-          };
-          iris = rustPlatform.buildRustPackage {
-            pname = "iris";
-            version = cliManifest.package.version;
-            src = lib.fileset.toSource {
-              root = ./.;
-              fileset = lib.fileset.unions [
-                ./Cargo.toml
-                ./Cargo.lock
-                ./compiler-backend
-                ./compiler-core
-                ./compiler-executable
-                ./compiler-frontend
-                ./compiler-services
-                ./tests-compatibility
-                ./tests-e2e
-                ./tests-support
-                (lib.fileset.difference ./tests-integration ./tests-integration/fixtures)
-              ];
-            };
-            cargoLock.lockFile = ./Cargo.lock;
-            buildType = "dist";
-            cargoBuildFlags = [
-              "--package"
-              "iris-cli"
-            ];
-            env.IRIS_PACKAGE_MANAGER = "Nix";
-            doCheck = false;
-            nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
-            doInstallCheck = true;
-            postInstallCheck = ''
-              if "$out/bin/iris" self update 2> self-update.log; then
-                echo "expected iris self update to fail in a Nix build" >&2
-                exit 1
-              fi
-              grep -Fx "this Iris was packaged by Nix; update it with Nix" self-update.log
-            '';
-            meta = {
-              description = "PureScript compiler";
-              homepage = cliManifest.package.homepage;
-              license = lib.licenses.bsd3;
-              mainProgram = "iris";
-              platforms = systems;
-            };
+          purescript-iris = pkgs.callPackage ./nix/package.nix {
+            inherit (pkgs.rustPackages_1_100) rustPlatform;
           };
         in
         {
-          inherit iris;
-          default = iris;
+          inherit purescript-iris;
+          default = purescript-iris;
         }
       );
 
@@ -102,14 +40,15 @@
       devShells = forEachSystem (
         pkgs:
         let
-          rust = (stableRust pkgs).override {
+          rustBin = rust-overlay.lib.mkRustBin { } pkgs;
+          rust = rustBin.stable."1.100.0".minimal.override {
             extensions = [
               "clippy"
               "rustfmt"
             ];
             targets = [ "wasm32-unknown-unknown" ];
           };
-          nightlyRust = pkgs.rust-bin.nightly."2026-11-16".minimal.override {
+          nightlyRust = rustBin.nightly."2026-11-16".minimal.override {
             extensions = [ "rustfmt" ];
           };
         in
