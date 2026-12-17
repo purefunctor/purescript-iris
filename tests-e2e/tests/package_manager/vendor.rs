@@ -21,7 +21,7 @@ fn vendors_an_editable_package_before_adding_it_as_a_dependency() {
     assert_eq!(workspace.read(path), edited);
     assert!(!workspace.path().join("iris-effect").exists());
 
-    assert_success(&workspace.command(&["add", "--package", "app", "iris-effect"]));
+    assert_success(&workspace.command(&["add", "iris-effect"]));
     workspace.write(
         "src/Main.purs",
         "module Main where\nimport Iris.Effect.Build as Build\nrecipe = Build.customFresh\n",

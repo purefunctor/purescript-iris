@@ -41,11 +41,8 @@ fn adds_a_workspace_dependency_with_real_spago() {
 #[test]
 fn adds_a_workspace_dependency_with_local_spago() {
     let workspace = TestWorkspace::empty();
-    workspace.write(
-        "spago.yaml",
-        r#"workspace: {}
-"#,
-    );
+    let root = "package:\n  name: root\n  dependencies: []\nworkspace: {}\n";
+    workspace.write("spago.yaml", root);
     workspace.write(
         "packages/application/spago.yaml",
         r#"package:
@@ -69,6 +66,7 @@ fn adds_a_workspace_dependency_with_local_spago() {
     command.env_remove("IRIS_SPAGO");
     let output = command.output().unwrap();
     assert_success(&output);
+    assert_eq!(workspace.read("spago.yaml"), root);
     assert!(workspace.path().join("spago.lock").is_file());
     insta::assert_snapshot!(workspace.spago_calls(), @r#"packages/application: spago "fetch" "-p" "application" "library""#);
 

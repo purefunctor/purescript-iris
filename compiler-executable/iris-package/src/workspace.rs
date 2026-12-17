@@ -118,13 +118,14 @@ pub(super) fn find_root(
             continue;
         }
         let manifest = read_manifest(&path)?;
-        if manifest.workspace.is_some() {
-            return Ok((directory.to_path_buf(), inferred_package));
-        }
         if inferred_package.is_none()
             && let Some(package) = manifest.package
         {
             inferred_package = Some(package.name);
+        }
+
+        if manifest.workspace.is_some() {
+            return Ok((directory.to_path_buf(), inferred_package));
         }
     }
     Err(WorkspaceError::MissingWorkspace(current_directory.to_path_buf()))
