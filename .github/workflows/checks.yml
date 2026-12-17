@@ -10,26 +10,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  linux_tests:
-    uses: ./.github/workflows/platform-tests.yml
-    with:
-      os: ubuntu-latest
-      partitions: '["1/4","2/4","3/4","4/4"]'
-
-  macos_tests:
-    uses: ./.github/workflows/platform-tests.yml
-    with:
-      os: macos-latest
-      partitions: '["1/3","2/3","3/3"]'
-
-  windows_tests:
-    uses: ./.github/workflows/platform-tests.yml
-    with:
-      os: windows-latest
-      partitions: '["1/5","2/5","3/5","4/5","5/5"]'
-
-  end_to_end:
-    name: End-to-end tests (${{ matrix.os }})
+  platform_tests:
+    name: Tests (${{ matrix.os }})
     permissions:
       attestations: read
       contents: read
@@ -46,6 +28,13 @@ jobs:
             spago_cache: ~/AppData/Local/spago-nodejs/Cache
 
     steps:
+      - name: Keep temporary files on the runner's temporary drive
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
@@ -78,12 +67,32 @@ jobs:
           cache-bin: "false"
           prefix-key: "v9-workspace"
           shared-key: "build-e2e"
-          save-if: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install tools
         uses: taiki-e/install-action@v2.90.19
         with:
           tool: cargo-nextest,just
+
+      # The build artifact cache restores all of target/, which can include an incomplete copy of
+      # the integration packages. The packages cache below owns that directory, so start it empty.
+      - name: Clear restored integration packages
+        shell: bash
+        run: rm -rf target/integration-packages
+
+      - name: Cache integration packages
+        uses: actions/cache@v6
+        with:
+          path: target/integration-packages
+          key: integration-packages-v3-${{ runner.os }}-${{ hashFiles('tests-integration/packages.json', 'tests-support/src/**') }}
+
+      - name: Prepare integration packages
+        run: cargo run -p tests-support --locked -- prepare tests-integration/packages.json target/integration-packages
+
+      - name: Run tests
+        run: >-
+          cargo nextest run --workspace --exclude tests-compatibility
+          -E 'not package(tests-e2e)' --locked
 
       - name: Cache Spago registry
         uses: actions/cache@v6

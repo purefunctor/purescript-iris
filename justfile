@@ -36,7 +36,7 @@ coverage-html:
 
 [doc("Run end-to-end tests")]
 @e2e *args="":
-  cargo nextest run -p tests-e2e -j 1 "$@"
+  cargo nextest run --workspace --exclude tests-compatibility -E 'package(tests-e2e)' -j 1 "$@"
 
 [doc("Run integration tests and update expectations in place: compiler (c)|lowering (l)|resolving (r)|lsp|docs|formatting|sourcemap|library|refactor")]
 t category *filters: integration-prepare
