@@ -19,6 +19,7 @@ fn prints_help_for_every_command_path() {
         ("help_root", &["--help"]),
         ("help_new", &["new", "--help"]),
         ("help_add", &["add", "--help"]),
+        ("help_vendor", &["vendor", "--help"]),
         ("help_build", &["build", "--help"]),
         ("help_watch", &["watch", "--help"]),
         ("help_watch_query", &["watch", "query", "--help"]),

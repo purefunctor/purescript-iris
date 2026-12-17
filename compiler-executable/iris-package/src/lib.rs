@@ -40,6 +40,10 @@ pub enum PackageManagerError {
     ExistingPaths(String),
     #[error("cannot create a project inside the existing Spago workspace at {0}")]
     ExistingWorkspace(PathBuf),
+    #[error("this workspace already contains iris-effect at {0}")]
+    ExistingLibrary(PathBuf),
+    #[error("--dir must be relative to the workspace and cannot contain '..'")]
+    InvalidDirectory,
     #[error("failed to determine the current directory: {0}")]
     CurrentDirectory(io::Error),
     #[error("failed to write {path}: {source}")]
@@ -103,6 +107,48 @@ workspace:
     write_file(&targets[2], TEST_SOURCE)?;
     write_file(&targets[3], GITIGNORE)?;
     Ok(CreatedPackage { name, package_set })
+}
+
+pub fn vendor_iris_effect(directory: &Path) -> Result<PathBuf, PackageManagerError> {
+    use std::path::Component;
+
+    if !directory.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
+    {
+        return Err(PackageManagerError::InvalidDirectory);
+    }
+
+    let current_directory = env::current_dir().map_err(PackageManagerError::CurrentDirectory)?;
+    let (root, _) = workspace::find_root(&current_directory)?;
+    if let Some(existing) = workspace::discover_packages(&root)?.get("iris-effect") {
+        return Err(PackageManagerError::ExistingLibrary(existing.clone()));
+    }
+
+    let parent = root.join(directory);
+    fs::create_dir_all(&parent)
+        .map_err(|source| PackageManagerError::Write { path: parent.clone(), source })?;
+    let package = parent.join("iris-effect");
+    fs::create_dir(&package)
+        .map_err(|source| PackageManagerError::Write { path: package.clone(), source })?;
+
+    macro_rules! source {
+        ($path:literal) => {
+            ($path, include_str!(concat!("../../../library/iris-effect/", $path)))
+        };
+    }
+
+    for (path, content) in [
+        ("LICENSE", include_str!("../../../LICENSE")),
+        source!("src/Iris/Effect/Build.js"),
+        source!("src/Iris/Effect/Build.purs"),
+        source!("src/Iris/Effect/Eff.purs"),
+        source!("src/Iris/Effect/Fiber.js"),
+        source!("src/Iris/Effect/Fiber.purs"),
+        source!("spago.yaml"),
+    ] {
+        write_file(&package.join(path), content)?;
+    }
+
+    Ok(package)
 }
 
 pub fn add(config: AddConfig) -> Result<(), PackageManagerError> {

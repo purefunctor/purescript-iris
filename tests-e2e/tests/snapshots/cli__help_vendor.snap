@@ -1,0 +1,18 @@
+---
+source: tests-e2e/tests/cli.rs
+---
+status: 0
+--- stdout
+Copy an editable library into the Spago workspace.
+
+Usage: iris vendor [--dir <DIR>] <LIBRARY>
+
+Arguments:
+  <LIBRARY>
+             [possible values: iris-effect]
+
+Flags:
+      --dir <DIR>  Parent directory relative to the workspace root.
+                   (default: lib)
+  -h, --help       Print help
+--- stderr
