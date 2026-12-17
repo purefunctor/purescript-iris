@@ -32,6 +32,8 @@ pub enum Command {
     New(NewOptions),
     /// Add dependencies to a Spago package.
     Add(AddOptions),
+    #[usage(help = "Copy an editable library into the Spago workspace.")]
+    Vendor(VendorOptions),
     /// Build a Spago workspace or package.
     Build(BuildOptions),
     /// Build a Spago workspace or package and rebuild when inputs change.
@@ -105,6 +107,26 @@ impl NewOptions {
     pub fn into_config(self) -> NewConfig {
         NewConfig { name: self.name }
     }
+}
+
+#[derive(Debug, Args)]
+#[usage(args_override_self = false)]
+pub struct VendorOptions {
+    #[usage(value_enum, value_name = "LIBRARY")]
+    pub library: Library,
+
+    #[usage(
+        long,
+        default = "lib",
+        value_name = "DIR",
+        help = "Parent directory relative to the workspace root."
+    )]
+    pub dir: PathBuf,
+}
+
+#[derive(Debug, ValueEnum)]
+pub enum Library {
+    IrisEffect,
 }
 
 #[derive(Debug, Args)]

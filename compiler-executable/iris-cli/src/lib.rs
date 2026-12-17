@@ -43,6 +43,24 @@ fn run_program() -> i32 {
                 1
             }
         },
+        cli::Command::Vendor(options) => {
+            let result = match options.library {
+                cli::Library::IrisEffect => iris_package::vendor_iris_effect(&options.dir),
+            };
+            match result {
+                Ok(path) => {
+                    println!(
+                        "Created {}.\nRun `iris add --package <NAME> iris-effect` to use it.",
+                        path.display()
+                    );
+                    0
+                }
+                Err(error) => {
+                    eprintln!("{error}");
+                    1
+                }
+            }
+        }
         cli::Command::Build(options) => match iris_build::build(options.into_config()) {
             Ok(()) => 0,
             Err(error) => {

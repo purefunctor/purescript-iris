@@ -18,6 +18,7 @@ Commands:
   self    Manage this installation of Iris.
   skills  Print agent skills for using Iris, which match this version.
   test    Build and test one or more Spago packages with Node.js.
+  vendor  Copy an editable library into the Spago workspace.
   watch   Build a Spago workspace or package and rebuild when inputs change.
   help    Print this message or the help of the given subcommand(s)
 
