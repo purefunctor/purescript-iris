@@ -1,0 +1,14 @@
+package:
+  name: iris-effect
+  dependencies:
+    - control
+    - effect
+    - either
+    - exceptions
+    - lists
+    - maybe
+    - ordered-collections
+    - parallel
+    - prelude
+    - refs
+    - unsafe-coerce

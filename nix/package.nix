@@ -14,11 +14,14 @@ rustPlatform.buildRustPackage {
     fileset = lib.fileset.unions [
       ../Cargo.toml
       ../Cargo.lock
+      ../LICENSE
       ../compiler-backend
       ../compiler-core
       ../compiler-executable
       ../compiler-frontend
       ../compiler-services
+      ../library/iris-effect/spago.yaml
+      ../library/iris-effect/src
       ../tests-compatibility
       ../tests-e2e
       ../tests-support

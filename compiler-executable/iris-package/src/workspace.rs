@@ -108,7 +108,9 @@ impl Workspace {
     }
 }
 
-fn find_root(current_directory: &Path) -> Result<(PathBuf, Option<String>), WorkspaceError> {
+pub(super) fn find_root(
+    current_directory: &Path,
+) -> Result<(PathBuf, Option<String>), WorkspaceError> {
     let mut inferred_package = None;
     for directory in current_directory.ancestors() {
         let path = directory.join(MANIFEST);
@@ -128,7 +130,7 @@ fn find_root(current_directory: &Path) -> Result<(PathBuf, Option<String>), Work
     Err(WorkspaceError::MissingWorkspace(current_directory.to_path_buf()))
 }
 
-fn discover_packages(root: &Path) -> Result<BTreeMap<String, PathBuf>, WorkspaceError> {
+pub(super) fn discover_packages(root: &Path) -> Result<BTreeMap<String, PathBuf>, WorkspaceError> {
     let mut builder = WalkBuilder::new(root);
     builder.hidden(false);
     builder.ignore(false);
