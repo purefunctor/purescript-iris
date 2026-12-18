@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+concurrent :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+concurrent = \left -> \right -> \use ->
+  discard {discardUnit} {bindEff}
+    (sequential {parallelEff}
+      (apply {applyParEff} (map {functorParEff} (\_ _ -> unit) (parallel {parallelEff} left))
+        (parallel {parallelEff} right))) \_ -> use
+
+serial :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+serial = \left -> \right -> \use ->
+  discard {discardUnit} {bindEff}
+    (apply {applyEff} (map {functorEff} (\_ _ -> unit) left) right) \_ -> use

@@ -18,13 +18,16 @@ module Iris.Effect.Eff
   , finally
   , run
   , launch
+  , ParEff
   ) where
 
 import Prelude
 
+import Control.Parallel.Class (class Parallel)
 import Data.Either (Either(..))
 import Effect (Effect)
 import Effect.Exception (throwException)
+import Effect.Ref as Ref
 import Iris.Effect (class Has, getService)
 import Iris.Effect.Fiber (Exit(..), Step)
 import Iris.Effect.Fiber as Fiber
@@ -84,7 +87,13 @@ supervise :: forall services error value. Eff services error value -> Eff servic
 supervise program = Eff \environment -> Fiber.Supervise (deferred environment program)
 
 join :: forall services error value. Fiber error value -> Eff services error value
-join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) case _ of
+join fiber = Eff \_ -> Fiber.bindStep (awaitStep fiber) exitStep
+
+fromExit :: forall services error value. Exit error value -> Eff services error value
+fromExit exit = Eff \_ -> exitStep exit
+
+exitStep :: forall error value. Exit error value -> Step error value
+exitStep = case _ of
   Succeeded value -> Fiber.Pure value
   Failed error -> Fiber.Throw error
   Cancelled -> Fiber.Cancel
@@ -169,3 +178,49 @@ instance bindEff :: Bind (Eff services error) where
     Fiber.bindStep (deferred environment program) \value -> toStep environment (continuation value)
 
 instance monadEff :: Monad (Eff services error)
+
+newtype ParEff services error value = ParEff (Eff services error value)
+
+instance functorParEff :: Functor (ParEff services error) where
+  map function (ParEff program) = ParEff (map function program)
+
+instance applyParEff :: Apply (ParEff services error) where
+  apply (ParEff function) (ParEff argument) = ParEff $ supervise do
+    left <- fork function
+    right <- fork argument
+    async \resume -> do
+      pending <- Ref.new 2
+      let
+        settle succeeded
+          | succeeded = do
+              remaining <- Ref.modify (_ - 1) pending
+              when (remaining == 0) (resume (Right unit))
+          | otherwise = resume (Right unit)
+      detachLeft <- Fiber.joinFiber left (settle <<< isSucceeded)
+      detachRight <- Fiber.joinFiber right (settle <<< isSucceeded)
+      pure (liftEffect (detachLeft *> detachRight))
+    kill left
+    kill right
+    leftExit <- await left
+    rightExit <- await right
+    let
+      leftFirst = fromExit leftExit <*> fromExit rightExit
+      rightFirst = (\value apply -> apply value) <$> fromExit rightExit <*> fromExit leftExit
+    case leftExit, rightExit of
+      Died _, _ -> leftFirst
+      _, Died _ -> rightFirst
+      Failed _, _ -> leftFirst
+      _, Failed _ -> rightFirst
+      _, _ -> leftFirst
+
+instance applicativeParEff :: Applicative (ParEff services error) where
+  pure value = ParEff (pure value)
+
+instance parallelEff :: Parallel (ParEff services error) (Eff services error) where
+  parallel = ParEff
+  sequential (ParEff program) = program
+
+isSucceeded :: forall error value. Exit error value -> Boolean
+isSucceeded = case _ of
+  Succeeded _ -> true
+  _ -> false

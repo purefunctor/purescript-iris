@@ -1,6 +1,9 @@
 import * as Control_Applicative from "../Control.Applicative/index.js";
+import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
+import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
+import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function toStep(environment) {
@@ -124,35 +127,37 @@ export function supervise(program) {
   });
 }
 export function join(fiber) {
-  return ($record) => {
-    return Iris_Effect_Fiber.bindStep(awaitStep(fiber))((section589) => {
-      if (section589.tag === "Succeeded") {
-        const { _1: value } = section589;
-        return {
-          tag: "Pure",
-          _1: value
-        };
-      }
-      if (section589.tag === "Failed") {
-        const { _1: error } = section589;
-        return {
-          tag: "Throw",
-          _1: error
-        };
-      }
-      if (section589 === "Cancelled") {
-        return "Cancel";
-      }
-      if (section589.tag === "Died") {
-        const { _1: defect } = section589;
-        return {
-          tag: "Sync",
-          _1: Effect_Exception.throwException(defect)
-        };
-      }
-      throw new Error("Pattern match failure");
-    });
-  };
+  return ($record) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
+}
+function fromExit(exit) {
+  return ($record) => exitStep(exit);
+}
+function exitStep(section647) {
+  if (section647.tag === "Succeeded") {
+    const { _1: value } = section647;
+    return {
+      tag: "Pure",
+      _1: value
+    };
+  }
+  if (section647.tag === "Failed") {
+    const { _1: error } = section647;
+    return {
+      tag: "Throw",
+      _1: error
+    };
+  }
+  if (section647 === "Cancelled") {
+    return "Cancel";
+  }
+  if (section647.tag === "Died") {
+    const { _1: defect } = section647;
+    return {
+      tag: "Sync",
+      _1: Effect_Exception.throwException(defect)
+    };
+  }
+  throw new Error("Pattern match failure");
 }
 function $await(fiber) {
   return ($record) => awaitStep(fiber);
@@ -244,6 +249,12 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
+function isSucceeded(section1699) {
+  if (section1699.tag === "Succeeded") {
+    return true;
+  }
+  return false;
+}
 export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment)(program)) };
 export const applyEff = {
   Functor0: () => functorEff,
@@ -263,6 +274,252 @@ export const bindEff = {
 export const monadEff = {
   Applicative0: () => applicativeEff,
   Bind1: () => bindEff
+};
+export const functorParEff = /* @__PURE__ */ (() => {
+  return { map: ($function) => {
+    return (program) => {
+      return (environment) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            return {
+              tag: "Bind",
+              _1: program(environment),
+              _2: (mappedValue) => ({
+                tag: "Pure",
+                _1: $function(mappedValue)
+              })
+            };
+          }
+        };
+      };
+    };
+  } };
+})();
+export const applyParEff = /* @__PURE__ */ (() => {
+  return {
+    Functor0: () => functorParEff,
+    apply: ($function) => {
+      return (argument) => {
+        const $function$1 = (value) => value;
+        const effArgument = fork($function);
+        const $result = (environment) => {
+          return {
+            tag: "Run",
+            _1: () => {
+              return {
+                tag: "Bind",
+                _1: effArgument(environment),
+                _2: (left) => {
+                  return {
+                    tag: "Run",
+                    _1: () => {
+                      const effArgument$1 = fork(argument);
+                      return {
+                        tag: "Bind",
+                        _1: effArgument$1(environment),
+                        _2: (right) => {
+                          return {
+                            tag: "Run",
+                            _1: () => {
+                              const effArgument$2 = async((resume) => {
+                                return () => {
+                                  let pending = 2 | 0;
+                                  const settle = (succeeded) => {
+                                    if (succeeded) {
+                                      return () => {
+                                        let remaining;
+                                        const section1446 = pending;
+                                        const $value = section1446 - (1 | 0) | 0;
+                                        remaining = pending = $value;
+                                        const $condition = remaining === (0 | 0);
+                                        const $action = resume({
+                                          tag: "Right",
+                                          _1: Data_Unit.unit
+                                        });
+                                        if ($condition) {
+                                          $action();
+                                        }
+                                        return Data_Unit.unit;
+                                      };
+                                    }
+                                    if (Data_Boolean.otherwise) {
+                                      return resume({
+                                        tag: "Right",
+                                        _1: Data_Unit.unit
+                                      });
+                                    }
+                                    throw new Error("Pattern match failure");
+                                  };
+                                  const $action$1 = Iris_Effect_Fiber.joinFiber(left)((composeArgument) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument)));
+                                  const detachLeft = $action$1();
+                                  const $action$2 = Iris_Effect_Fiber.joinFiber(right)((composeArgument$1) => /* @__PURE__ */ settle(/* @__PURE__ */ isSucceeded(composeArgument$1)));
+                                  const detachRight = $action$2();
+                                  const effArgument$3 = /* @__PURE__ */ Control_Apply.applySecond(Effect.applyEffect)(detachLeft)(detachRight);
+                                  return (environment$1) => {
+                                    return {
+                                      tag: "Run",
+                                      _1: () => {
+                                        const value$1 = effArgument$3();
+                                        return {
+                                          tag: "Pure",
+                                          _1: value$1
+                                        };
+                                      }
+                                    };
+                                  };
+                                };
+                              });
+                              return {
+                                tag: "Bind",
+                                _1: effArgument$2(environment),
+                                _2: ($unit) => {
+                                  return {
+                                    tag: "Run",
+                                    _1: () => {
+                                      const effArgument$4 = kill(left);
+                                      return {
+                                        tag: "Bind",
+                                        _1: effArgument$4(environment),
+                                        _2: ($unit$1) => {
+                                          return {
+                                            tag: "Run",
+                                            _1: () => {
+                                              const effArgument$5 = kill(right);
+                                              return {
+                                                tag: "Bind",
+                                                _1: effArgument$5(environment),
+                                                _2: ($unit$2) => {
+                                                  return {
+                                                    tag: "Run",
+                                                    _1: () => {
+                                                      const effArgument$6 = $await(left);
+                                                      return {
+                                                        tag: "Bind",
+                                                        _1: effArgument$6(environment),
+                                                        _2: (leftExit) => {
+                                                          return {
+                                                            tag: "Run",
+                                                            _1: () => {
+                                                              const effArgument$7 = $await(right);
+                                                              return {
+                                                                tag: "Bind",
+                                                                _1: effArgument$7(environment),
+                                                                _2: (rightExit) => {
+                                                                  return {
+                                                                    tag: "Run",
+                                                                    _1: () => {
+                                                                      const effArgument$8 = fromExit(leftExit);
+                                                                      const effArgument$9 = fromExit(rightExit);
+                                                                      const leftFirst = (environment$2) => {
+                                                                        return {
+                                                                          tag: "Run",
+                                                                          _1: () => {
+                                                                            return {
+                                                                              tag: "Bind",
+                                                                              _1: effArgument$8(environment$2),
+                                                                              _2: (appliedFunction) => ({
+                                                                                tag: "Bind",
+                                                                                _1: effArgument$9(environment$2),
+                                                                                _2: (appliedArgument) => ({
+                                                                                  tag: "Pure",
+                                                                                  _1: appliedFunction(appliedArgument)
+                                                                                })
+                                                                              })
+                                                                            };
+                                                                          }
+                                                                        };
+                                                                      };
+                                                                      const effArgument$10 = fromExit(rightExit);
+                                                                      const effArgument$11 = fromExit(leftExit);
+                                                                      const rightFirst = (environment$3) => {
+                                                                        return {
+                                                                          tag: "Run",
+                                                                          _1: () => {
+                                                                            return {
+                                                                              tag: "Bind",
+                                                                              _1: effArgument$10(environment$3),
+                                                                              _2: (mappedValue) => {
+                                                                                return {
+                                                                                  tag: "Run",
+                                                                                  _1: () => {
+                                                                                    const appliedFunction$1 = ((value$2) => (apply) => apply(value$2))(mappedValue);
+                                                                                    return {
+                                                                                      tag: "Bind",
+                                                                                      _1: effArgument$11(environment$3),
+                                                                                      _2: (appliedArgument$1) => ({
+                                                                                        tag: "Pure",
+                                                                                        _1: appliedFunction$1(appliedArgument$1)
+                                                                                      })
+                                                                                    };
+                                                                                  }
+                                                                                };
+                                                                              }
+                                                                            };
+                                                                          }
+                                                                        };
+                                                                      };
+                                                                      if (leftExit.tag === "Died") {
+                                                                        return leftFirst(environment);
+                                                                      }
+                                                                      if (rightExit.tag === "Died") {
+                                                                        return rightFirst(environment);
+                                                                      }
+                                                                      if (leftExit.tag === "Failed") {
+                                                                        return leftFirst(environment);
+                                                                      }
+                                                                      if (rightExit.tag === "Failed") {
+                                                                        return rightFirst(environment);
+                                                                      }
+                                                                      return leftFirst(environment);
+                                                                    }
+                                                                  };
+                                                                }
+                                                              };
+                                                            }
+                                                          };
+                                                        }
+                                                      };
+                                                    }
+                                                  };
+                                                }
+                                              };
+                                            }
+                                          };
+                                        }
+                                      };
+                                    }
+                                  };
+                                }
+                              };
+                            }
+                          };
+                        }
+                      };
+                    }
+                  };
+                }
+              };
+            }
+          };
+        };
+        return $function$1(supervise($result));
+      };
+    }
+  };
+})();
+export const applicativeParEff = {
+  Apply0: () => applyParEff,
+  pure: (value) => (environment) => ({
+    tag: "Pure",
+    _1: value
+  })
+};
+export const parallelEff = {
+  Apply0: () => applyEff,
+  Apply1: () => applyParEff,
+  parallel: (value) => value,
+  sequential: (program) => program
 };
 export { $catch as "catch" };
 export { $await as "await" };

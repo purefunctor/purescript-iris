@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export concurrent = \left%2 right%3 use%5 ->
+  let
+    effArgument%6 = sequential parallelEff
+      (apply applyParEff
+        (map functorParEff (\$unit%0@(_) $unit%1@(_) -> unit)
+          (parallelParEffRowStringEffDictParallel left%2))
+        (parallelParEffRowStringEffDictParallel right%3))
+  in \environment%7 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: effArgument%6 environment%7,
+            _2: \$unit%4 -> use%5 environment%7
+          }()
+    }
+
+@export serial = \left%10 right%13 use%18 ->
+  \environment%19 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: left%10 environment%19,
+            _2:
+              \mappedValue%12 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        appliedFunction%15 = (\$unit%8@(_) $unit%9@(_) -> unit) mappedValue%12
+                      in uncurried.call effect.pure {
+                        tag: "Bind",
+                        _1: right%13 environment%19,
+                        _2:
+                          \appliedArgument%16 ->
+                            {
+                              tag: "Run",
+                              _1:
+                                uncurried \ ->
+                                  let
+                                    $unit%17 = appliedFunction%15 appliedArgument%16
+                                  in uncurried.call effect.pure (use%18 environment%19)()
+                            }
+                      }()
+                }
+          }()
+    }
+
+parallelParEffRowStringEffDictParallel = parallel parallelEff
