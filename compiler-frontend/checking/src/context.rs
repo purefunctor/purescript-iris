@@ -165,7 +165,6 @@ pub struct CheckedCore {
     pub prim_row_list: PrimRowListCore,
     pub prim_coerce: PrimCoerceCore,
     pub iris_effect: IrisEffectCore,
-    pub iris_unique: IrisUniqueCore,
     pub prim_type_error: PrimTypeErrorCore,
     pub known_types: KnownTypesCore,
     pub known_terms: KnownTermsCore,
@@ -186,7 +185,6 @@ impl CheckedCore {
         let prim_row_list = PrimRowListCore::collect(queries)?;
         let prim_coerce = PrimCoerceCore::collect(queries)?;
         let iris_effect = IrisEffectCore::collect(queries)?;
-        let iris_unique = IrisUniqueCore::collect(queries)?;
         let prim_type_error = PrimTypeErrorCore::collect(queries)?;
         let known_types = KnownTypesCore::collect(queries)?;
         let known_terms = KnownTermsCore::collect(queries)?;
@@ -207,7 +205,6 @@ impl CheckedCore {
             prim_row_list,
             prim_coerce,
             iris_effect,
-            iris_unique,
             prim_type_error,
             known_types,
             known_terms,
@@ -684,22 +681,6 @@ impl IrisEffectCore {
             bundle: lookup.type_constructor("Bundle"),
             bundle_operator: lookup.type_item("&"),
         })
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct IrisUniqueCore {
-    pub class: (FileId, TypeItemId),
-}
-
-impl IrisUniqueCore {
-    fn collect(queries: &impl ExternalQueries) -> QueryResult<IrisUniqueCore> {
-        let file_id = queries
-            .module_file("Iris.Unique")
-            .unwrap_or_else(|| unreachable!("invariant violated: Iris.Unique not found"));
-        let resolved = queries.resolved(file_id)?;
-        let lookup = PrimLookup::new(&resolved, queries, "Iris.Unique");
-        Ok(IrisUniqueCore { class: (file_id, lookup.class_item("Unique")) })
     }
 }
 

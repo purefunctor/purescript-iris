@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export node = \uniqueIntDict%0 -> \other%1 -> { key: unique uniqueIntDict%0, other: other%1 }
-
-@export recursive[1] left = node (unique) (\$int%2@(_) -> right.key)
-
-@export recursive[1] right = node (unique) (\$int%3@(_) -> left.key)

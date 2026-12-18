@@ -6,7 +6,6 @@ use functional::initializers::cyclic_initializers;
 use functional::optimize::for_each_expression_child;
 use functional::tree::{
     BinaryOperator, DeclarationKind, ExpressionId, ExpressionKind, Global, GlobalId, Module,
-    SynthesizedEvidence,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -131,14 +130,14 @@ pub(super) fn has_local_lazy_initializers(
     })
 }
 
-pub(super) fn has_runtime_calls(reachable: &ReachableExpressions<'_>) -> bool {
+pub(super) fn has_runtime_operators(reachable: &ReachableExpressions<'_>) -> bool {
     reachable.any(|kind| {
         matches!(
             kind,
             ExpressionKind::Binary {
                 operator: BinaryOperator::IntegerDivide | BinaryOperator::IntegerModulo,
                 ..
-            } | ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::Unique }
+            }
         )
     })
 }

@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export first = unique (unique)
-
-@export exported = first
-
-@export keys = { first: first, alias: first, other: second, exported: exported }

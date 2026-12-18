@@ -7,7 +7,7 @@ use smol_str::SmolStr;
 
 use crate::core::{IntegerId, SmolStrId, TypeId};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCrumb {
     TermDeclaration(indexing::TermItemId),
     TypeDeclaration(indexing::TypeItemId),
@@ -58,10 +58,6 @@ pub enum ConstraintErrorKind {
     CoercibleConstructorNotInScope { file_id: files::FileId, item_id: indexing::TypeItemId },
     CustomWarning { message_id: SmolStrId },
     CustomFailure { message_id: SmolStrId },
-    UniqueInstance,
-    OpenUniqueType,
-    InvalidUniqueSite,
-    ParameterizedUnique,
     ReflectedIntegerOutOfRange { integer: IntegerId },
 }
 

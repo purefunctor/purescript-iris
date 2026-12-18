@@ -44,7 +44,7 @@ t category *filters: integration-prepare
   set -uo pipefail
   shift
   case "{{category}}" in
-    c|compiler) targets=(--test compiler --test incremental) ;;
+    c|compiler) targets=(--test compiler) ;;
     l|lowering) targets=(--test lowering --test lowering_unit) ;;
     r|resolving) targets=(--test resolving) ;;
     lsp|docs|formatting|sourcemap|library|refactor) targets=(--test "{{category}}") ;;

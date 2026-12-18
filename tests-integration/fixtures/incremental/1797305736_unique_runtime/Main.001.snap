@@ -1,8 +1,0 @@
----
-source: tests-integration/tests/incremental.rs
----
-Keys: reused
-Main: generated
-import * as Keys from "../Keys/index.js";
-export const first = Keys.first;
-Public: reused

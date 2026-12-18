@@ -515,7 +515,6 @@ fn synthesized_evidence(
         checking::evidence::SynthesizedEvidence::IsSymbol(symbol) => {
             SynthesizedEvidence::IsSymbol(symbol.clone())
         }
-        checking::evidence::SynthesizedEvidence::Unique => SynthesizedEvidence::Unique,
         checking::evidence::SynthesizedEvidence::Service(role) => {
             let parameter = context.fresh_parameter("environment".into())?;
             let record = context.expression(ExpressionKind::Local { parameter: parameter.clone() });

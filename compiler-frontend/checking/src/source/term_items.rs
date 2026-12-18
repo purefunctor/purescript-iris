@@ -116,11 +116,6 @@ where
         return Ok(());
     };
 
-    if (class_file, class_id) == context.iris_unique.class {
-        state.insert_error(ConstraintErrorKind::UniqueInstance);
-        return Ok(());
-    }
-
     let instance_id = context.indexed.items[item_id].id;
 
     let class_kind = toolkit::lookup_file_type(state, context, class_file, class_id)?;

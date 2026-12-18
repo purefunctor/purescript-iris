@@ -10,7 +10,7 @@ use smol_str::{SmolStr, format_smolstr};
 use crate::tree::{
     Binding, EffExpression, EffectExpression, EffectLoop, EffectStatement, Expression,
     ExpressionId, ExpressionKind, GlobalId, Guard, Literal, LocalId, PatternKind, RecordUpdate,
-    Storage, SynthesizedEvidence, UnaryOperator,
+    Storage, UnaryOperator,
 };
 
 pub fn inline_simple_bindings(
@@ -696,9 +696,7 @@ fn is_trivial_expression(
     match &storage[expression].kind {
         ExpressionKind::Literal { .. }
         | ExpressionKind::Constructor { .. }
-        | ExpressionKind::SynthesizedEvidence {
-            evidence: SynthesizedEvidence::IsSymbol(_) | SynthesizedEvidence::Reflectable(_),
-        }
+        | ExpressionKind::SynthesizedEvidence { .. }
         | ExpressionKind::TrivialEvidence => true,
         ExpressionKind::Local { parameter } => !recursion.lazy_locals.contains(&parameter.id),
         ExpressionKind::Global { global } => !recursion.globals.contains(&global.id),
@@ -718,9 +716,7 @@ fn is_simple_expression(
             | ExpressionKind::Constructor { .. }
             | ExpressionKind::Abstraction { .. }
             | ExpressionKind::UncurriedAbstraction { .. }
-            | ExpressionKind::SynthesizedEvidence {
-                evidence: SynthesizedEvidence::IsSymbol(_) | SynthesizedEvidence::Reflectable(_),
-            }
+            | ExpressionKind::SynthesizedEvidence { .. }
             | ExpressionKind::TrivialEvidence => {}
             ExpressionKind::Local { parameter } => {
                 if recursion.lazy_locals.contains(&parameter.id) {
@@ -748,8 +744,7 @@ fn is_simple_expression(
                 pending.push(*right);
                 pending.push(*left);
             }
-            ExpressionKind::SynthesizedEvidence { evidence: SynthesizedEvidence::Unique }
-            | ExpressionKind::RecordUpdate { .. }
+            ExpressionKind::RecordUpdate { .. }
             | ExpressionKind::Application { .. }
             | ExpressionKind::UncurriedApplication { .. }
             | ExpressionKind::StyleX(_)

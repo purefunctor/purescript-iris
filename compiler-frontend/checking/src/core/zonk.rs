@@ -355,10 +355,6 @@ where
         kind @ (ConstraintErrorKind::CoercibleConstructorNotInScope { .. }
         | ConstraintErrorKind::CustomWarning { .. }
         | ConstraintErrorKind::CustomFailure { .. }
-        | ConstraintErrorKind::UniqueInstance
-        | ConstraintErrorKind::OpenUniqueType
-        | ConstraintErrorKind::InvalidUniqueSite
-        | ConstraintErrorKind::ParameterizedUnique
         | ConstraintErrorKind::ReflectedIntegerOutOfRange { .. }) => kind,
     })
 }

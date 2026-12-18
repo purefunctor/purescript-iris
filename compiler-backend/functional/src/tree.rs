@@ -468,7 +468,6 @@ pub struct RecordPatternField {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SynthesizedEvidence {
-    Unique,
     IsSymbol(lowering::StringLiteral),
     Reflectable(ReflectableEvidence),
 }

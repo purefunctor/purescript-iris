@@ -29,7 +29,7 @@ use super::declaration::{
 use super::references::GlobalTraversal;
 use super::structure::{
     ReachableExpressions, collect_module_references, cyclic_instance_initializers,
-    has_local_lazy_initializers, has_runtime_calls,
+    has_local_lazy_initializers, has_runtime_operators,
 };
 use super::stylex::{collect_stylex_references, collect_stylex_theme};
 use super::tail_call::{TailCallIdentity, TailCallProfile, global_profiles, tail_call_groups};
@@ -100,7 +100,7 @@ impl<'m> Generator<'m> {
         let lazy_globals = cyclic_instance_initializers(module);
         let requires_runtime = !lazy_globals.is_empty()
             || has_local_lazy_initializers(module, &reachable)
-            || has_runtime_calls(&reachable);
+            || has_runtime_operators(&reachable);
         let runtime_namespace = requires_runtime.then(|| allocator.allocate("$runtime"));
         let lazy_global_names = lazy_globals.into_iter().map(|id| {
             let global_name = &global_names[&id];

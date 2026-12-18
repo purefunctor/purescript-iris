@@ -233,7 +233,6 @@ pub struct CheckState {
     pub unifications: Unifications,
     pub implications: Implications,
     pub canonicals: Canonicals,
-    pub unique_sites: Vec<(EvidenceVarId, Arc<[ErrorCrumb]>)>,
     pub canonical_errors: FxHashMap<CanonicalConstraintId, Vec<ErrorKind>>,
 
     pub defer_expansion: bool,
@@ -261,7 +260,6 @@ impl CheckState {
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
-            unique_sites: Vec::new(),
             canonical_errors: Default::default(),
             defer_expansion: Default::default(),
             type_nesting: Default::default(),
