@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use num_bigint::BigInt;
 use smol_str::SmolStr;
 
@@ -7,9 +9,26 @@ use crate::core::{
 };
 
 const TYPE_CAPACITY: usize = 1 << 18;
+const CACHED_UNIFICATIONS: usize = 1 << 12;
+
+impl interner::parallel::TreeNode for Type {
+    fn index_child(&self) -> Option<TypeId> {
+        match *self {
+            Type::Application(left, right)
+            | Type::KindApplication(left, right)
+            | Type::Function(left, right)
+            | Type::ConstraintOrigin(left, right)
+            | Type::Constrained(left, right)
+            | Type::Kinded(left, right) => Some(left.max(right)),
+            Type::Forall(_, inner) => Some(inner),
+            _ => None,
+        }
+    }
+}
 
 pub struct CoreInterners {
-    types: interner::parallel::Interner<Type, TypeFlags>,
+    types: interner::parallel::TreeInterner<Type>,
+    unifications: Box<[OnceLock<TypeId>]>,
     forall_binders: interner::parallel::Interner<ForallBinder>,
     row_types: interner::parallel::Interner<RowType>,
     integers: interner::parallel::Interner<BigInt>,
@@ -20,7 +39,8 @@ pub struct CoreInterners {
 impl Default for CoreInterners {
     fn default() -> CoreInterners {
         CoreInterners {
-            types: interner::parallel::Interner::with_capacity(TYPE_CAPACITY),
+            types: interner::parallel::TreeInterner::with_capacity(TYPE_CAPACITY),
+            unifications: (0..CACHED_UNIFICATIONS).map(|_| OnceLock::new()).collect(),
             forall_binders: interner::parallel::Interner::default(),
             row_types: interner::parallel::Interner::default(),
             integers: interner::parallel::Interner::default(),
@@ -32,6 +52,17 @@ impl Default for CoreInterners {
 
 impl CoreInterners {
     pub fn intern_type(&self, t: Type) -> TypeId {
+        if let Type::Unification(variable) = t
+            && let Some(slot) = self.unifications.get(variable as usize)
+        {
+            let id = *slot.get_or_init(|| self.intern_type_uncached(Type::Unification(variable)));
+            debug_assert_eq!(self.intern_type_uncached(t), id);
+            return id;
+        }
+        self.intern_type_uncached(t)
+    }
+
+    fn intern_type_uncached(&self, t: Type) -> TypeId {
         let id = self.types.intern_with_metadata(t, |t| self.type_flags(t));
         debug_assert_eq!(
             self.types.metadata(id),
@@ -48,13 +79,13 @@ impl CoreInterners {
 
     #[inline]
     pub fn lookup_type_flags(&self, id: TypeId) -> TypeFlags {
-        self.types.metadata(id)
+        TypeFlags::from_bits(self.types.metadata(id) as _)
     }
 
-    fn type_flags(&self, t: &Type) -> TypeFlags {
-        let transitive = |id: TypeId| self.types.metadata(id).transitive();
+    fn type_flags(&self, t: &Type) -> u16 {
+        let transitive = |id: TypeId| self.lookup_type_flags(id).transitive();
         let expandable = |id: TypeId| {
-            if self.types.metadata(id).may_expand() { TypeFlags::MAY_EXPAND } else { 0 }
+            if self.lookup_type_flags(id).may_expand() { TypeFlags::MAY_EXPAND } else { 0 }
         };
         let bits = match *t {
             Type::Application(left, right) | Type::KindApplication(left, right) => {
@@ -90,8 +121,7 @@ impl CoreInterners {
             }
             Type::Unification(_) => TypeFlags::MAY_NORMALISE | TypeFlags::HAS_UNIFICATION,
         };
-
-        TypeFlags::from_bits(bits)
+        bits.into()
     }
 
     pub fn intern_forall_binder(&self, b: ForallBinder) -> ForallBinderId {
@@ -140,10 +170,15 @@ impl CoreInterners {
     }
 
     pub fn statistics(&self) -> InternerStatistics {
-        let types_with_unification =
-            self.types.metadata_values().filter(|flags| flags.has_unification()).count();
+        let mut types = 0;
+        let mut types_with_unification = 0;
+        for flags in self.types.metadata_values() {
+            types += 1;
+            types_with_unification +=
+                usize::from(TypeFlags::from_bits(flags as _).has_unification());
+        }
         InternerStatistics {
-            types: self.types.count(),
+            types,
             types_with_unification,
             forall_binders: self.forall_binders.count(),
             row_types: self.row_types.count(),
@@ -172,6 +207,35 @@ mod tests {
 
     use super::CoreInterners;
     use crate::core::{Depth, ForallBinder, Name, RowField, RowType, Type};
+
+    #[test]
+    fn concurrent_types_with_common_children_share_ids() {
+        let interners = CoreInterners::default();
+        let left = interners.intern_type(Type::Unification(0));
+        let right = interners.intern_type(Type::Unification(1));
+        let types = [
+            Type::Application(left, right),
+            Type::Application(right, left),
+            Type::Function(left, right),
+            Type::Kinded(right, left),
+        ];
+        let barrier = std::sync::Barrier::new(8);
+        std::thread::scope(|scope| {
+            for offset in 0..8 {
+                let (interners, types, barrier) = (&interners, &types, &barrier);
+                scope.spawn(move || {
+                    barrier.wait();
+                    for step in 0..types.len() {
+                        let index = (step + offset) % types.len();
+                        let id = interners.intern_type(types[index].clone());
+                        assert_eq!(interners.lookup_type(id), &types[index]);
+                        assert_eq!(interners.intern_type(types[index].clone()), id);
+                    }
+                });
+            }
+        });
+        assert_eq!(interners.statistics().types, 2 + types.len());
+    }
 
     #[test]
     fn borrowed_values_remain_stable_during_concurrent_interning() {
