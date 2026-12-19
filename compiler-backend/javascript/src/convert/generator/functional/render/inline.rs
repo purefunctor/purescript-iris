@@ -17,6 +17,8 @@ use super::syntax::{
 };
 use super::{FunctionContext, Generator};
 
+pub(super) const MAX_INLINE_BINARY_DEPTH: usize = 32;
+
 pub(super) fn is_abstraction(kind: &ExpressionKind) -> bool {
     matches!(kind, ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. })
 }
@@ -235,8 +237,10 @@ impl Generator<'_> {
             }
             ExpressionKind::Project { record, .. }
             | ExpressionKind::Unary { value: record, .. } => self.expression_can_inline(*record),
-            ExpressionKind::Binary { left, right, .. }
-            | ExpressionKind::Index { value: left, index: right } => {
+            ExpressionKind::Binary { .. } => {
+                self.binary_can_inline(expression, MAX_INLINE_BINARY_DEPTH)
+            }
+            ExpressionKind::Index { value: left, index: right } => {
                 self.expression_can_inline(*left) && self.expression_can_inline(*right)
             }
             ExpressionKind::Abstraction { parameters, body, .. }
@@ -266,6 +270,21 @@ impl Generator<'_> {
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
             | ExpressionKind::Eff(_) => false,
+        }
+    }
+
+    pub(super) fn binary_can_inline(
+        &self,
+        expression: FunctionalExpressionId,
+        remaining: usize,
+    ) -> bool {
+        match &self.module.storage[expression].kind {
+            ExpressionKind::Binary { left, right, .. } => {
+                remaining > 0
+                    && self.binary_can_inline(*left, remaining - 1)
+                    && self.binary_can_inline(*right, remaining - 1)
+            }
+            _ => self.expression_can_inline(expression),
         }
     }
 

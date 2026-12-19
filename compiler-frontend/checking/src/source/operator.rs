@@ -6,11 +6,15 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::TermItemId;
 use lowering::IsElement;
+use smallvec::SmallVec;
 use sugar::OperatorTree;
 use sugar::bracketing::BracketingResult;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::evidence::EvidenceBinderId;
+use crate::implication::ImplicationId;
+use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
 use crate::source::types::application;
 use crate::source::{binder, synonym, terms, types};
 use crate::state::CheckState;
@@ -90,18 +94,14 @@ where
     Q: ExternalQueries,
     E: IsOperator<Q>,
 {
-    if let OperatorKindMode::Check { expected_type } = mode {
-        return E::check_expected_subtree(state, context, expected_type, |state, expected_type| {
-            traverse_operator_tree_core(
-                state,
-                context,
-                operator_tree,
-                OperatorKindMode::Check { expected_type },
-            )
-        });
+    let enclosing = state.implications.current();
+    let defer_expansion = state.defer_expansion;
+    let result = traverse_operator_tree_core(state, context, operator_tree, mode);
+    state.defer_expansion = defer_expansion;
+    while state.implications.current() != enclosing {
+        state.implications.pop(state.implications.current());
     }
-
-    traverse_operator_tree_core(state, context, operator_tree, mode)
+    result
 }
 
 fn traverse_operator_tree_core<Q, E>(
@@ -114,143 +114,133 @@ where
     Q: ExternalQueries,
     E: IsOperator<Q>,
 {
-    let unknown_elaborated = || E::unknown_elaborated(context);
-
-    match operator_tree {
-        OperatorTree::Leaf(None) => match mode {
-            OperatorKindMode::Infer => {
-                Ok((unknown_elaborated(), context.unknown("missing operator leaf")))
-            }
-            OperatorKindMode::Check { expected_type } => Ok((unknown_elaborated(), expected_type)),
+    enum Step<'a, E: IsElement, Item> {
+        Visit(&'a OperatorTree<E>, OperatorKindMode),
+        Apply {
+            operator_id: E::OperatorId,
+            operator: ((FileId, Item), TypeId),
+            left: UnanchoredApplication,
+            right: UnanchoredApplication,
+            mode: OperatorKindMode,
+            defer_expansion: bool,
         },
+        Abstract(ImplicationId, EvidenceBinderId, TypeId),
+    }
 
-        OperatorTree::Leaf(Some(type_id)) => match mode {
-            OperatorKindMode::Infer => E::infer_surface(state, context, *type_id),
-            OperatorKindMode::Check { expected_type } => {
-                // Peel constraints from the expected type as givens,
-                // so operator arguments like `unsafePartial $ expr`
-                // can discharge constraints like Partial properly.
-                let expected_type = toolkit::collect_givens(state, context, expected_type)?;
-                E::check_surface(state, context, *type_id, expected_type)
+    let mut pending = SmallVec::<[_; 5]>::new();
+    let mut results = SmallVec::<[_; 4]>::new();
+    pending.push(Step::Visit(operator_tree, mode));
+    while let Some(step) = pending.pop() {
+        let (tree, mode) = match step {
+            Step::Visit(tree, mode) => (tree, mode),
+            Step::Abstract(implication, binder, expected) => {
+                let (body, _) = results
+                    .pop()
+                    .expect("invariant violated: missing constrained operator subtree");
+                let value = E::abstract_given(state, binder, expected, body);
+                state.implications.pop(implication);
+                results.push((value, expected));
+                continue;
             }
-        },
-
-        OperatorTree::Branch(operator_id, children) => {
-            let Some((file_id, item_id)) = E::lookup_operator(context, *operator_id) else {
-                return match mode {
-                    OperatorKindMode::Infer => {
-                        Ok((unknown_elaborated(), context.unknown("missing operator resolution")))
-                    }
+            Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
+                state.defer_expansion = defer_expansion;
+                let (right_value, _) =
+                    results.pop().expect("invariant violated: missing right operator argument");
+                let (left_value, _) =
+                    results.pop().expect("invariant violated: missing left operator argument");
+                let branch = OperatorBranch {
+                    operator_id,
+                    operator,
+                    left: OperatorApplication {
+                        implicit: left.implicit,
+                        argument: (left_value, left.argument),
+                        result_type: left.result,
+                    },
+                    right: OperatorApplication {
+                        implicit: right.implicit,
+                        argument: (right_value, right.argument),
+                        result_type: right.result,
+                    },
+                };
+                let result = match mode {
+                    OperatorKindMode::Infer => E::build(state, context, branch)?,
                     OperatorKindMode::Check { expected_type } => {
-                        Ok((unknown_elaborated(), expected_type))
+                        let expected = toolkit::collect_givens(state, context, expected_type)?;
+                        E::check_result(state, context, branch, expected)?
                     }
                 };
+                results.push(result);
+                continue;
+            }
+        };
+        let mode = match mode {
+            OperatorKindMode::Infer => OperatorKindMode::Infer,
+            OperatorKindMode::Check { expected_type } => {
+                let expected_type =
+                    E::enter_expected(state, context, expected_type, |id, binder, expected| {
+                        pending.push(Step::Abstract(id, binder, expected));
+                    })?;
+                OperatorKindMode::Check { expected_type }
+            }
+        };
+        let unknown = |reason| {
+            let type_id = match mode {
+                OperatorKindMode::Infer => context.unknown(reason),
+                OperatorKindMode::Check { expected_type } => expected_type,
             };
-
-            let operator_type = E::lookup_item(state, context, file_id, item_id)?;
-
-            traverse_operator_branch(
-                state,
-                context,
-                *operator_id,
-                (file_id, item_id),
-                operator_type,
-                children,
-                mode,
-            )
+            (E::unknown_elaborated(context), type_id)
+        };
+        match tree {
+            OperatorTree::Leaf(None) => results.push(unknown("missing operator leaf")),
+            OperatorTree::Leaf(Some(id)) => {
+                let result = match mode {
+                    OperatorKindMode::Infer => E::infer_surface(state, context, *id)?,
+                    OperatorKindMode::Check { expected_type } => {
+                        let expected = toolkit::collect_givens(state, context, expected_type)?;
+                        E::check_surface(state, context, *id, expected)?
+                    }
+                };
+                results.push(result);
+            }
+            OperatorTree::Branch(operator_id, children) => {
+                let Some(operator) = E::lookup_operator(context, *operator_id) else {
+                    results.push(unknown("missing operator resolution"));
+                    continue;
+                };
+                let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
+                let Some(left) = check_unanchored_application(state, context, operator_type)?
+                else {
+                    results.push(unknown("invalid operator kind"));
+                    continue;
+                };
+                let Some(right) = check_unanchored_application(state, context, left.result)? else {
+                    results.push(unknown("invalid operator kind"));
+                    continue;
+                };
+                E::record_branch_types(
+                    state,
+                    *operator_id,
+                    left.argument,
+                    right.argument,
+                    right.result,
+                );
+                let left_mode = OperatorKindMode::Check { expected_type: left.argument };
+                let right_mode = OperatorKindMode::Check { expected_type: right.argument };
+                pending.push(Step::Apply {
+                    operator_id: *operator_id,
+                    operator: (operator, operator_type),
+                    left,
+                    right,
+                    mode,
+                    defer_expansion: state.defer_expansion,
+                });
+                state.defer_expansion |= E::should_defer_expansion(state, context, operator)?;
+                pending.push(Step::Visit(&children[1], right_mode));
+                pending.push(Step::Visit(&children[0], left_mode));
+            }
         }
     }
-}
-
-fn traverse_operator_branch<Q, E>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    operator_id: E::OperatorId,
-    operator: (FileId, E::ItemId),
-    operator_type: TypeId,
-    children: &[OperatorTree<E>; 2],
-    mode: OperatorKindMode,
-) -> QueryResult<(E::Elaborated, TypeId)>
-where
-    Q: ExternalQueries,
-    E: IsOperator<Q>,
-{
-    let unknown = || match mode {
-        OperatorKindMode::Infer => {
-            (E::unknown_elaborated(context), context.unknown("invalid operator kind"))
-        }
-        OperatorKindMode::Check { expected_type } => {
-            (E::unknown_elaborated(context), expected_type)
-        }
-    };
-
-    let Some(terms::application::UnanchoredApplication {
-        implicit: left_implicit,
-        argument: left_type,
-        result: right_function_type,
-    }) = terms::application::check_unanchored_application(state, context, operator_type)?
-    else {
-        return Ok(unknown());
-    };
-
-    let Some(terms::application::UnanchoredApplication {
-        implicit: right_implicit,
-        argument: right_type,
-        result: result_type,
-    }) = terms::application::check_unanchored_application(state, context, right_function_type)?
-    else {
-        return Ok(unknown());
-    };
-
-    E::record_branch_types(state, operator_id, left_type, right_type, result_type);
-
-    let check_left_right = |state: &mut CheckState| {
-        let [left_tree, right_tree] = children;
-
-        let (left, _) = traverse_operator_tree(
-            state,
-            context,
-            left_tree,
-            OperatorKindMode::Check { expected_type: left_type },
-        )?;
-
-        let (right, _) = traverse_operator_tree(
-            state,
-            context,
-            right_tree,
-            OperatorKindMode::Check { expected_type: right_type },
-        )?;
-
-        Ok((left, right))
-    };
-
-    let (left, right) = if E::should_defer_expansion(state, context, operator)? {
-        state.with_defer_expansion(check_left_right)?
-    } else {
-        check_left_right(state)?
-    };
-
-    let branch = OperatorBranch {
-        operator_id,
-        operator: (operator, operator_type),
-        left: OperatorApplication {
-            implicit: left_implicit,
-            argument: (left, left_type),
-            result_type: right_function_type,
-        },
-        right: OperatorApplication {
-            implicit: right_implicit,
-            argument: (right, right_type),
-            result_type,
-        },
-    };
-    match mode {
-        OperatorKindMode::Infer => E::build(state, context, branch),
-        OperatorKindMode::Check { expected_type } => {
-            let expected_type = toolkit::collect_givens(state, context, expected_type)?;
-            E::check_result(state, context, branch, expected_type)
-        }
-    }
+    Ok(results.pop().expect("invariant violated: missing operator chain result"))
 }
 
 pub trait IsOperator<Q: ExternalQueries>: IsElement {
@@ -299,16 +289,22 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         Self::build(state, context, branch)
     }
 
-    fn check_expected_subtree<F>(
-        state: &mut CheckState,
+    fn enter_expected(
+        _state: &mut CheckState,
         _context: &CheckContext<Q>,
         expected: TypeId,
-        check: F,
-    ) -> QueryResult<(Self::Elaborated, TypeId)>
-    where
-        F: FnOnce(&mut CheckState, TypeId) -> QueryResult<(Self::Elaborated, TypeId)>,
-    {
-        check(state, expected)
+        _enter: impl FnMut(ImplicationId, EvidenceBinderId, TypeId),
+    ) -> QueryResult<TypeId> {
+        Ok(expected)
+    }
+
+    fn abstract_given(
+        _state: &mut CheckState,
+        _binder: EvidenceBinderId,
+        _expected: TypeId,
+        _body: Self::Elaborated,
+    ) -> Self::Elaborated {
+        unreachable!("invariant violated: only expressions introduce evidence abstractions")
     }
 
     fn should_defer_expansion(
@@ -399,33 +395,36 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         Ok((Some(checked), checked.type_id))
     }
 
-    fn check_expected_subtree<F>(
+    fn enter_expected(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        expected: TypeId,
-        check: F,
-    ) -> QueryResult<(Self::Elaborated, TypeId)>
-    where
-        F: FnOnce(&mut CheckState, TypeId) -> QueryResult<(Self::Elaborated, TypeId)>,
-    {
-        let expected = normalise::expand(state, context, expected)?;
-        let Type::Constrained(constraint, constrained) = *context.lookup_type(expected) else {
-            return check(state, expected);
-        };
-
-        state.with_implication(|state| {
+        mut expected: TypeId,
+        mut enter: impl FnMut(ImplicationId, EvidenceBinderId, TypeId),
+    ) -> QueryResult<TypeId> {
+        loop {
+            expected = normalise::expand(state, context, expected)?;
+            let Type::Constrained(constraint, constrained) = *context.lookup_type(expected) else {
+                return Ok(expected);
+            };
+            let implication = state.implications.push();
             let binder = state.push_given(constraint);
-            let (checked, _) = Self::check_expected_subtree(state, context, constrained, check)?;
+            enter(implication, binder, expected);
+            expected = constrained;
+        }
+    }
 
-            let checked = checked.map(|checked| {
-                let kind = tree::ExpressionKind::EvidenceAbstraction {
-                    binder,
-                    expression: checked.expression,
-                };
-                terms::allocate_expression(state, expected, kind)
-            });
-
-            Ok((checked, expected))
+    fn abstract_given(
+        state: &mut CheckState,
+        binder: EvidenceBinderId,
+        expected: TypeId,
+        body: Self::Elaborated,
+    ) -> Self::Elaborated {
+        body.map(|checked| {
+            let kind = tree::ExpressionKind::EvidenceAbstraction {
+                binder,
+                expression: checked.expression,
+            };
+            terms::allocate_expression(state, expected, kind)
         })
     }
 

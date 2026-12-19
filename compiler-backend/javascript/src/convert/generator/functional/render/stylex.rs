@@ -101,6 +101,7 @@ pub(super) fn collect_stylex_theme(module: &Module) -> Option<StyleXTheme> {
     let mut declarations = FxHashSet::default();
     let mut imports = FxHashSet::default();
     let mut pending = definitions.iter().copied().collect::<Vec<_>>();
+    let mut traversal = super::references::GlobalTraversal::default();
     while let Some(id) = pending.pop() {
         if !declarations.insert(id) {
             continue;
@@ -108,15 +109,13 @@ pub(super) fn collect_stylex_theme(module: &Module) -> Option<StyleXTheme> {
         let expression = values
             .get(&id)
             .expect("invariant violated: StyleX theme definition reads a non-value declaration");
-        let mut globals = FxHashSet::default();
-        super::references::collect_expression_globals(module, *expression, true, &mut globals);
-        for global in globals {
-            if global_file(global) == module.file_id {
-                pending.push(global);
+        traversal.visit(module, *expression, true, |global| {
+            if global_file(global.id) == module.file_id {
+                pending.push(global.id);
             } else {
-                imports.insert(global);
+                imports.insert(global.id);
             }
-        }
+        });
     }
     Some(StyleXTheme { definitions, declarations, imports })
 }

@@ -13,18 +13,23 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::global_file;
 use super::inline::is_abstraction;
-use super::references::{collect_expression_globals, collect_expression_references};
+use super::references::GlobalTraversal;
 
 pub(super) fn collect_module_references(module: &Module) -> Vec<Global> {
     let mut seen = FxHashSet::default();
     let mut globals = Vec::new();
+    let mut traversal = GlobalTraversal::default();
     for declaration in module.declarations.iter() {
         let DeclarationKind::Value(expression) = declaration.kind else {
             continue;
         };
-        collect_expression_references(module, expression, &mut seen, &mut globals);
+        traversal.visit(module, expression, true, |global| {
+            if global_file(global.id) != module.file_id && seen.insert(global.id) {
+                globals.push(global.clone());
+            }
+        });
     }
-    globals.into_iter().filter(|global| global_file(global.id) != module.file_id).collect()
+    globals
 }
 
 pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalId> {
@@ -46,12 +51,13 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
     let initializer_positions = initializer_positions.collect::<FxHashMap<_, _>>();
 
     let mut initializer_dependencies = vec![Vec::new(); initializers.len()];
+    let mut traversal = GlobalTraversal::default();
     for (position, (_, expression)) in initializers.iter().enumerate() {
-        let mut globals = FxHashSet::default();
-        collect_expression_globals(module, *expression, true, &mut globals);
-        let referenced_initializer_positions =
-            globals.into_iter().filter_map(|global| initializer_positions.get(&global).copied());
-        initializer_dependencies[position].extend(referenced_initializer_positions);
+        traversal.visit(module, *expression, true, |global| {
+            if let Some(&dependency) = initializer_positions.get(&global.id) {
+                initializer_dependencies[position].push(dependency);
+            }
+        });
         initializer_dependencies[position].sort_unstable();
         initializer_dependencies[position].dedup();
     }

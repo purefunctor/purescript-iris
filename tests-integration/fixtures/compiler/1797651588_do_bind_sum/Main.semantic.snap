@@ -1,0 +1,193 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+go :: Effect.Effect Prim.Int
+go =
+  bind {bindEffect} (pure {applicativeEffect} 0) \v0 ->
+    bind {bindEffect} (pure {applicativeEffect} 1) \v1 ->
+      bind {bindEffect} (pure {applicativeEffect} 2) \v2 ->
+        bind {bindEffect} (pure {applicativeEffect} 3) \v3 ->
+          bind {bindEffect} (pure {applicativeEffect} 4) \v4 ->
+            bind {bindEffect} (pure {applicativeEffect} 5) \v5 ->
+              bind {bindEffect} (pure {applicativeEffect} 6) \v6 ->
+                bind {bindEffect} (pure {applicativeEffect} 7) \v7 ->
+                  bind {bindEffect} (pure {applicativeEffect} 8) \v8 ->
+                    bind {bindEffect} (pure {applicativeEffect} 9) \v9 ->
+                      bind {bindEffect} (pure {applicativeEffect} 10) \v10 ->
+                        bind {bindEffect} (pure {applicativeEffect} 11) \v11 ->
+                          bind {bindEffect} (pure {applicativeEffect} 12) \v12 ->
+                            bind {bindEffect} (pure {applicativeEffect} 13) \v13 ->
+                              bind {bindEffect} (pure {applicativeEffect} 14) \v14 ->
+                                bind {bindEffect} (pure {applicativeEffect} 15) \v15 ->
+                                  bind {bindEffect} (pure {applicativeEffect} 16) \v16 ->
+                                    bind {bindEffect} (pure {applicativeEffect} 17) \v17 ->
+                                      bind {bindEffect} (pure {applicativeEffect} 18) \v18 ->
+                                        bind {bindEffect} (pure {applicativeEffect} 19) \v19 ->
+                                          bind {bindEffect} (pure {applicativeEffect} 20) \v20 ->
+                                            bind {bindEffect} (pure {applicativeEffect} 21) \v21 ->
+                                              bind {bindEffect}
+                                                (pure {applicativeEffect} 22) \v22 ->
+                                                bind {bindEffect}
+                                                  (pure {applicativeEffect} 23) \v23 ->
+                                                  bind {bindEffect}
+                                                    (pure {applicativeEffect} 24) \v24 ->
+                                                    bind {bindEffect}
+                                                      (pure {applicativeEffect} 25) \v25 ->
+                                                      bind {bindEffect}
+                                                        (pure {applicativeEffect} 26) \v26 ->
+                                                        bind {bindEffect}
+                                                          (pure {applicativeEffect} 27) \v27 ->
+                                                          bind {bindEffect}
+                                                            (pure {applicativeEffect} 28) \v28 ->
+                                                            bind {bindEffect}
+                                                              (pure {applicativeEffect} 29) \v29 ->
+                                                              bind {bindEffect}
+                                                                (pure {applicativeEffect}
+                                                                  30) \v30 ->
+                                                                bind {bindEffect}
+                                                                  (pure {applicativeEffect}
+                                                                    31) \v31 ->
+                                                                  bind {bindEffect}
+                                                                    (pure {applicativeEffect}
+                                                                      32) \v32 ->
+                                                                    bind {bindEffect}
+                                                                      (pure {applicativeEffect}
+                                                                        33) \v33 ->
+                                                                      bind {bindEffect}
+                                                                        (pure {applicativeEffect}
+                                                                          34) \v34 ->
+                                                                        bind {bindEffect}
+                                                                          (pure {applicativeEffect}
+                                                                            35) \v35 ->
+                                                                          bind {bindEffect}
+                                                                            (pure {applicativeEffect}
+                                                                              36) \v36 ->
+                                                                            bind {bindEffect}
+                                                                              (pure {applicativeEffect}
+                                                                                37) \v37 ->
+                                                                              bind {bindEffect}
+                                                                                (pure {applicativeEffect}
+                                                                                  38) \v38 ->
+                                                                                bind {bindEffect}
+                                                                                  (pure {applicativeEffect}
+                                                                                    39) \v39 ->
+                                                                                  bind {bindEffect}
+                                                                                    (pure {applicativeEffect}
+                                                                                      40) \v40 ->
+                                                                                    bind {bindEffect}
+                                                                                      (pure {applicativeEffect}
+                                                                                        41) \v41 ->
+                                                                                      bind {bindEffect}
+                                                                                        (pure {applicativeEffect}
+                                                                                          42) \v42 ->
+                                                                                        bind {bindEffect}
+                                                                                          (pure {applicativeEffect}
+                                                                                            43) \v43 ->
+                                                                                          bind {bindEffect}
+                                                                                            (pure {applicativeEffect}
+                                                                                              44) \v44 ->
+                                                                                            bind {bindEffect}
+                                                                                              (pure {applicativeEffect}
+                                                                                                45) \v45 ->
+                                                                                              bind {bindEffect}
+                                                                                                (pure {applicativeEffect}
+                                                                                                  46) \v46 ->
+                                                                                                bind {bindEffect}
+                                                                                                  (pure {applicativeEffect}
+                                                                                                    47) \v47 ->
+                                                                                                  pure {applicativeEffect}
+                                                                                                    (add {semiringInt}
+                                                                                                      (add {semiringInt}
+                                                                                                        (add {semiringInt}
+                                                                                                          (add {semiringInt}
+                                                                                                            (add {semiringInt}
+                                                                                                              (add {semiringInt}
+                                                                                                                (add {semiringInt}
+                                                                                                                  (add {semiringInt}
+                                                                                                                    (add {semiringInt}
+                                                                                                                      (add {semiringInt}
+                                                                                                                        (add {semiringInt}
+                                                                                                                          (add {semiringInt}
+                                                                                                                            (add {semiringInt}
+                                                                                                                              (add {semiringInt}
+                                                                                                                                (add {semiringInt}
+                                                                                                                                  (add {semiringInt}
+                                                                                                                                    (add {semiringInt}
+                                                                                                                                      (add {semiringInt}
+                                                                                                                                        (add {semiringInt}
+                                                                                                                                          (add {semiringInt}
+                                                                                                                                            (add {semiringInt}
+                                                                                                                                              (add {semiringInt}
+                                                                                                                                                (add {semiringInt}
+                                                                                                                                                  (add {semiringInt}
+                                                                                                                                                    (add {semiringInt}
+                                                                                                                                                      (add {semiringInt}
+                                                                                                                                                        (add {semiringInt}
+                                                                                                                                                          (add {semiringInt}
+                                                                                                                                                            (add {semiringInt}
+                                                                                                                                                              (add {semiringInt}
+                                                                                                                                                                (add {semiringInt}
+                                                                                                                                                                  (add {semiringInt}
+                                                                                                                                                                    (add {semiringInt}
+                                                                                                                                                                      (add {semiringInt}
+                                                                                                                                                                        (add {semiringInt}
+                                                                                                                                                                          (add {semiringInt}
+                                                                                                                                                                            (add {semiringInt}
+                                                                                                                                                                              (add {semiringInt}
+                                                                                                                                                                                (add {semiringInt}
+                                                                                                                                                                                  (add {semiringInt}
+                                                                                                                                                                                    (add {semiringInt}
+                                                                                                                                                                                      (add {semiringInt}
+                                                                                                                                                                                        (add {semiringInt}
+                                                                                                                                                                                          (add {semiringInt}
+                                                                                                                                                                                            (add {semiringInt}
+                                                                                                                                                                                              (add {semiringInt}
+                                                                                                                                                                                                (add {semiringInt}
+                                                                                                                                                                                                  v0
+                                                                                                                                                                                                  v1)
+                                                                                                                                                                                                v2)
+                                                                                                                                                                                              v3)
+                                                                                                                                                                                            v4)
+                                                                                                                                                                                          v5)
+                                                                                                                                                                                        v6)
+                                                                                                                                                                                      v7)
+                                                                                                                                                                                    v8)
+                                                                                                                                                                                  v9)
+                                                                                                                                                                                v10)
+                                                                                                                                                                              v11)
+                                                                                                                                                                            v12)
+                                                                                                                                                                          v13)
+                                                                                                                                                                        v14)
+                                                                                                                                                                      v15)
+                                                                                                                                                                    v16)
+                                                                                                                                                                  v17)
+                                                                                                                                                                v18)
+                                                                                                                                                              v19)
+                                                                                                                                                            v20)
+                                                                                                                                                          v21)
+                                                                                                                                                        v22)
+                                                                                                                                                      v23)
+                                                                                                                                                    v24)
+                                                                                                                                                  v25)
+                                                                                                                                                v26)
+                                                                                                                                              v27)
+                                                                                                                                            v28)
+                                                                                                                                          v29)
+                                                                                                                                        v30)
+                                                                                                                                      v31)
+                                                                                                                                    v32)
+                                                                                                                                  v33)
+                                                                                                                                v34)
+                                                                                                                              v35)
+                                                                                                                            v36)
+                                                                                                                          v37)
+                                                                                                                        v38)
+                                                                                                                      v39)
+                                                                                                                    v40)
+                                                                                                                  v41)
+                                                                                                                v42)
+                                                                                                              v43)
+                                                                                                            v44)
+                                                                                                          v45)
+                                                                                                        v46)
+                                                                                                      v47)

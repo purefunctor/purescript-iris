@@ -339,7 +339,7 @@ pub(super) fn evidence_variable(
     let mut expressions = Vec::new();
     let mut lowering = FxHashSet::default();
     let mut occurrence = EvidenceOccurrence::default();
-    let checked = Arc::clone(&context.checked);
+    let checked = context.checked;
     let variable_step =
         |&variable: &EvidenceVarId| EvidenceConversionStep::Variable { variable, constraint: None };
     let parent_step = |evidence| EvidenceConversionStep::Evidence { evidence, constraint: None };
@@ -577,6 +577,13 @@ where
     ) -> ConversionResult<ExpressionId> {
         self.evidence_scopes.push(EvidenceScope::default());
         let result = convert(self);
+        self.finish_evidence_scope(result)
+    }
+
+    pub(super) fn finish_evidence_scope(
+        &mut self,
+        result: ConversionResult<ExpressionId>,
+    ) -> ConversionResult<ExpressionId> {
         let scope = self
             .evidence_scopes
             .pop()

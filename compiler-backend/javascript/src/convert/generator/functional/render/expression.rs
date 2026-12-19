@@ -1,7 +1,7 @@
 use functional::tree::{
     ArrayElement as FunctionalArrayElement, BinaryOperator as FunctionalBinaryOperator, Binding,
-    ExpressionId as FunctionalExpressionId, ExpressionKind, Global, Parameter, RecordField,
-    RecordUpdate,
+    EffectExpression, ExpressionId as FunctionalExpressionId, ExpressionKind, Global, Parameter,
+    RecordField, RecordUpdate,
 };
 use itertools::Itertools;
 use rustc_hash::FxHashSet;
@@ -14,7 +14,7 @@ use crate::writer::{BindingCallTarget, Writer};
 
 use super::case::{render_case, render_guarded};
 use super::effect::effect_expression;
-use super::inline::is_abstraction;
+use super::inline::{MAX_INLINE_BINARY_DEPTH, is_abstraction};
 use super::syntax::{binary_expression, unary_expression};
 use super::tail_call::{
     TailCallContext, TailCallIdentity, TailCallProfile, local_profiles, tail_call_groups,
@@ -35,104 +35,131 @@ impl Generator<'_> {
         &self,
         tree: &mut Tree<'t>,
         writer: &mut Writer<'t>,
-        expression: FunctionalExpressionId,
+        mut expression: FunctionalExpressionId,
         destination: Destination<'_>,
         context: &mut FunctionContext,
     ) -> ModuleResult<()> {
-        let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        if matches!(
-            destination,
-            Destination::Return
-                | Destination::TailEffectThunkReturn
-                | Destination::EffectTailEffectReturn
-        ) && let Some(tail_call) = context
-            .tail_calls
-            .as_ref()
-            .and_then(|tail_calls| tail_calls.call(self.module, expression))
-        {
-            return self.render_tail_call(tree, writer, tail_call, destination, context);
-        }
+        let mut origin = None;
+        loop {
+            origin = self.module.storage[expression].origin.or(origin);
+            let _origin = tree.enter_origin(origin);
+            if matches!(
+                destination,
+                Destination::Return
+                    | Destination::TailEffectThunkReturn
+                    | Destination::EffectTailEffectReturn
+            ) && let Some(tail_call) = context
+                .tail_calls
+                .as_ref()
+                .and_then(|tail_calls| tail_calls.call(self.module, expression))
+            {
+                return self.render_tail_call(tree, writer, tail_call, destination, context);
+            }
 
-        match &self.module.storage[expression].kind {
-            ExpressionKind::IfThenElse { condition, then, else_ } => {
-                let condition = self.expression_value(tree, writer, *condition, context)?;
-                writer.if_else_with_state(
-                    tree,
-                    condition,
-                    context,
-                    |tree, writer, context| {
-                        self.render_expression(tree, writer, *then, destination, context)
-                    },
-                    |tree, writer, context| {
-                        self.render_expression(tree, writer, *else_, destination, context)
-                    },
-                )
-            }
-            ExpressionKind::Case { scrutinees, alternatives } => {
-                let mut renderer = self.renderer(tree, writer, context);
-                render_case(&mut renderer, scrutinees, alternatives, destination)
-            }
-            ExpressionKind::Guarded { alternatives } => {
-                let mut renderer = self.renderer(tree, writer, context);
-                render_guarded(&mut renderer, alternatives, destination)
-            }
-            ExpressionKind::Let { recursive, bindings, body } => {
-                let mut renderer = self.renderer(tree, writer, context);
-                render_let(&mut renderer, *recursive, bindings)?;
-                self.render_expression(tree, writer, *body, destination, context)
-            }
-            ExpressionKind::LetPattern { pattern, value, body } => {
-                let source = *value;
-                let value = self.rendered_expression(tree, writer, source, context)?;
-                let value = self.materialize_pattern_value(tree, writer, source, value, context);
-                let plan = self.pattern_plan(tree, *pattern, value, None, context)?;
-                self.render_pattern_scope(tree, writer, plan, context, |tree, writer, context| {
-                    self.render_expression(tree, writer, *body, destination, context)
-                })
-            }
-            ExpressionKind::Effect { effect } if !destination.is_effect() => self
-                .render_effect_expression_destination(tree, writer, effect, destination, context),
-            ExpressionKind::UncurriedApplication { function, arguments, .. }
-                if arguments.is_empty()
-                    && matches!(
-                        self.module.storage[*function].kind,
-                        ExpressionKind::Effect { .. }
+            return match &self.module.storage[expression].kind {
+                ExpressionKind::IfThenElse { condition, then, else_ } => {
+                    let condition = self.expression_value(tree, writer, *condition, context)?;
+                    writer.if_else_with_state(
+                        tree,
+                        condition,
+                        context,
+                        |tree, writer, context| {
+                            self.render_expression(tree, writer, *then, destination, context)
+                        },
+                        |tree, writer, context| {
+                            self.render_expression(tree, writer, *else_, destination, context)
+                        },
                     )
-                    && matches!(
-                        destination,
-                        Destination::Return
-                            | Destination::Assign(_)
-                            | Destination::AssignAndBreak { .. }
-                            | Destination::Discard
-                            | Destination::DiscardAndBreak { .. }
-                            | Destination::Continue
-                    ) =>
-            {
-                self.render_expression(tree, writer, *function, destination.effect(), context)
-            }
-            ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. }
-                if matches!(destination, Destination::Return) =>
-            {
-                self.render_returned_function(tree, writer, expression, context)
-            }
-            _ => {
-                if matches!(destination, Destination::TailEffectThunkReturn) {
-                    return self
-                        .render_tail_effect_thunk_destination(tree, writer, expression, context);
                 }
-                if destination.is_effect() {
-                    return self.render_effect_destination(
+                ExpressionKind::Case { scrutinees, alternatives } => {
+                    let mut renderer = self.renderer(tree, writer, context);
+                    render_case(&mut renderer, scrutinees, alternatives, destination)
+                }
+                ExpressionKind::Guarded { alternatives } => {
+                    let mut renderer = self.renderer(tree, writer, context);
+                    render_guarded(&mut renderer, alternatives, destination)
+                }
+                ExpressionKind::Let { recursive, bindings, body } => {
+                    let mut renderer = self.renderer(tree, writer, context);
+                    render_let(&mut renderer, *recursive, bindings)?;
+                    expression = *body;
+                    continue;
+                }
+                ExpressionKind::Effect {
+                    effect: EffectExpression::Bind { action, parameter, body },
+                } if destination.is_effect() => {
+                    self.render_effect_bind(tree, writer, *action, parameter, *body, context)?;
+                    expression = *body;
+                    continue;
+                }
+                ExpressionKind::LetPattern { pattern, value, body } => {
+                    let source = *value;
+                    let value = self.rendered_expression(tree, writer, source, context)?;
+                    let value =
+                        self.materialize_pattern_value(tree, writer, source, value, context);
+                    let plan = self.pattern_plan(tree, *pattern, value, None, context)?;
+                    self.render_pattern_scope(
                         tree,
                         writer,
-                        expression,
-                        destination.value(),
+                        plan,
                         context,
-                    );
+                        |tree, writer, context| {
+                            self.render_expression(tree, writer, *body, destination, context)
+                        },
+                    )
                 }
-                let value = self.expression_value(tree, writer, expression, context)?;
-                self.render_destination(tree, writer, value, destination);
-                Ok(())
-            }
+                ExpressionKind::Effect { effect } if !destination.is_effect() => self
+                    .render_effect_expression_destination(
+                        tree,
+                        writer,
+                        effect,
+                        destination,
+                        context,
+                    ),
+                ExpressionKind::UncurriedApplication { function, arguments, .. }
+                    if arguments.is_empty()
+                        && matches!(
+                            self.module.storage[*function].kind,
+                            ExpressionKind::Effect { .. }
+                        )
+                        && matches!(
+                            destination,
+                            Destination::Return
+                                | Destination::Assign(_)
+                                | Destination::AssignAndBreak { .. }
+                                | Destination::Discard
+                                | Destination::DiscardAndBreak { .. }
+                                | Destination::Continue
+                        ) =>
+                {
+                    self.render_expression(tree, writer, *function, destination.effect(), context)
+                }
+                ExpressionKind::Abstraction { .. }
+                | ExpressionKind::UncurriedAbstraction { .. }
+                    if matches!(destination, Destination::Return) =>
+                {
+                    self.render_returned_function(tree, writer, expression, context)
+                }
+                _ => {
+                    if matches!(destination, Destination::TailEffectThunkReturn) {
+                        return self.render_tail_effect_thunk_destination(
+                            tree, writer, expression, context,
+                        );
+                    }
+                    if destination.is_effect() {
+                        return self.render_effect_destination(
+                            tree,
+                            writer,
+                            expression,
+                            destination.value(),
+                            context,
+                        );
+                    }
+                    let value = self.expression_value(tree, writer, expression, context)?;
+                    self.render_destination(tree, writer, value, destination);
+                    Ok(())
+                }
+            };
         }
     }
 
@@ -264,32 +291,8 @@ impl Generator<'_> {
                 let value = unary_expression(tree, *operator, value.value);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
-            ExpressionKind::Binary { operator, left, right } => {
-                if matches!(
-                    operator,
-                    FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr
-                ) && !self.expression_can_inline(*right)
-                {
-                    return self.render_short_circuit_expression(
-                        tree, writer, *operator, *left, *right, context,
-                    );
-                }
-                let mut left = self.rendered_expression(tree, writer, *left, context)?;
-                let right =
-                    if let Some(value) = self.try_inline_expression(tree, *right, context)? {
-                        RenderedExpression { value, pending_evaluation: true }
-                    } else {
-                        if self.expression_rendering_is_eager(*right, context) {
-                            self.materialize_rendered_expression(
-                                tree, writer, &mut left, "$left", context,
-                            );
-                        }
-                        self.render_non_inline_expression(tree, writer, *right, context)?
-                    };
-                let runtime_namespace = self.runtime_namespace.as_ref();
-                let value =
-                    binary_expression(tree, runtime_namespace, *operator, left.value, right.value);
-                Ok(RenderedExpression { value, pending_evaluation: true })
+            ExpressionKind::Binary { .. } => {
+                self.render_binary_expression(tree, writer, expression, context)
             }
             ExpressionKind::Index { value, index } => {
                 let mut value = self.rendered_expression(tree, writer, *value, context)?;
@@ -507,16 +510,111 @@ impl Generator<'_> {
         Ok(RenderedExpression { value, pending_evaluation: false })
     }
 
+    fn render_binary_expression<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        mut expression: FunctionalExpressionId,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<RenderedExpression> {
+        enum Step {
+            Right(FunctionalBinaryOperator, FunctionalExpressionId),
+            Combine(FunctionalBinaryOperator, ExpressionId, usize),
+        }
+
+        let mut pending = Vec::new();
+        let mut origin = None;
+        loop {
+            while let ExpressionKind::Binary { operator, left, right } =
+                self.module.storage[expression].kind
+            {
+                origin = self.module.storage[expression].origin.or(origin);
+                pending.push((origin, Step::Right(operator, right)));
+                expression = left;
+            }
+            let mut value = {
+                let _origin = tree.enter_origin(origin);
+                self.rendered_expression(tree, writer, expression, context)?
+            };
+            let mut depth = 0;
+            loop {
+                let Some((parent, step)) = pending.pop() else { return Ok(value) };
+                origin = parent;
+                let _origin = tree.enter_origin(origin);
+                match step {
+                    Step::Right(operator, right) => {
+                        let inline = self.expression_can_inline(right);
+                        if !inline
+                            && matches!(
+                                operator,
+                                FunctionalBinaryOperator::BooleanAnd
+                                    | FunctionalBinaryOperator::BooleanOr
+                            )
+                        {
+                            let operand = &self.module.storage[right];
+                            if let ExpressionKind::Binary { operator: next, left, right } =
+                                operand.kind
+                                && next == operator
+                            {
+                                pending.push((
+                                    operand.origin.or(origin),
+                                    Step::Right(operator, right),
+                                ));
+                                pending.push((origin, Step::Right(operator, left)));
+                                continue;
+                            }
+                            value = self.render_short_circuit_expression(
+                                tree,
+                                writer,
+                                operator,
+                                value.value,
+                                right,
+                                context,
+                            )?;
+                            depth = 0;
+                            continue;
+                        }
+                        if !inline && self.expression_rendering_is_eager(right, context) {
+                            self.materialize_rendered_expression(
+                                tree, writer, &mut value, "$left", context,
+                            );
+                            depth = 0;
+                        }
+                        pending.push((origin, Step::Combine(operator, value.value, depth)));
+                        expression = right;
+                        break;
+                    }
+                    Step::Combine(operator, left, left_depth) => {
+                        let result = binary_expression(
+                            tree,
+                            self.runtime_namespace.as_ref(),
+                            operator,
+                            left,
+                            value.value,
+                        );
+                        value = RenderedExpression { value: result, pending_evaluation: true };
+                        depth = left_depth.max(depth) + 1;
+                        if depth > MAX_INLINE_BINARY_DEPTH {
+                            self.materialize_rendered_expression(
+                                tree, writer, &mut value, "$operand", context,
+                            );
+                            depth = 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn render_short_circuit_expression<'t>(
         &self,
         tree: &mut Tree<'t>,
         writer: &mut Writer<'t>,
         operator: FunctionalBinaryOperator,
-        left: FunctionalExpressionId,
+        condition: ExpressionId,
         right: FunctionalExpressionId,
         context: &mut FunctionContext,
     ) -> ModuleResult<RenderedExpression> {
-        let condition = self.expression_value(tree, writer, left, context)?;
         let name = context.allocate("$result");
         writer.mutable(&name);
         let evaluate_right =
@@ -571,17 +669,7 @@ impl Generator<'_> {
             | ExpressionKind::Unary { value: record, .. } => {
                 self.expression_rendering_is_eager(*record, context)
             }
-            ExpressionKind::Binary { operator, left, right } => {
-                self.expression_rendering_is_eager(*left, context)
-                    || if matches!(
-                        operator,
-                        FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr
-                    ) {
-                        !self.expression_can_inline(*right)
-                    } else {
-                        self.expression_rendering_is_eager(*right, context)
-                    }
-            }
+            ExpressionKind::Binary { .. } => self.binary_rendering_is_eager(expression, context),
             ExpressionKind::Index { value, index } => {
                 self.expression_rendering_is_eager(*value, context)
                     || self.expression_rendering_is_eager(*index, context)
@@ -614,6 +702,36 @@ impl Generator<'_> {
             | ExpressionKind::Effect { .. }
             | ExpressionKind::Eff(_) => true,
         }
+    }
+
+    fn binary_rendering_is_eager(
+        &self,
+        expression: FunctionalExpressionId,
+        context: &FunctionContext,
+    ) -> bool {
+        fn aux(
+            generator: &Generator<'_>,
+            expression: FunctionalExpressionId,
+            context: &FunctionContext,
+            remaining: usize,
+        ) -> bool {
+            let ExpressionKind::Binary { operator, left, right } =
+                generator.module.storage[expression].kind
+            else {
+                return generator.expression_rendering_is_eager(expression, context);
+            };
+            if remaining == 0 || aux(generator, left, context, remaining - 1) {
+                return true;
+            }
+            match operator {
+                FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr => {
+                    !generator.binary_can_inline(right, remaining - 1)
+                }
+                _ => aux(generator, right, context, remaining - 1),
+            }
+        }
+
+        aux(self, expression, context, MAX_INLINE_BINARY_DEPTH)
     }
 
     pub(super) fn functional_expression_is_reusable(

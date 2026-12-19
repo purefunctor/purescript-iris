@@ -81,7 +81,8 @@ fn convert_module_inner(
     file_id: FileId,
 ) -> ConversionResult<Module> {
     let functional_core = queries.functional_core()?;
-    let context = Context::new(queries, file_id, functional_core)?;
+    let checked = queries.checked(file_id)?;
+    let context = Context::new(queries, file_id, functional_core, &checked)?;
     convert(context)
 }
 
@@ -93,7 +94,7 @@ struct Context<'c, Q> {
     lowered: Arc<lowering::LoweredModule>,
     checked_core: Arc<checking::CheckedCore>,
     functional_core: Arc<FunctionalCore>,
-    checked: Arc<checking::CheckedModule>,
+    checked: &'c checking::CheckedModule,
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
     dependencies: FxHashMap<FileId, Dependency>,
@@ -110,6 +111,7 @@ struct Context<'c, Q> {
     evidence_hoisting: EvidenceHoisting,
     instance_names: RefCell<checking_tree::pretty::InstanceNames>,
 
+    expression_steps: Vec<(Option<Origin>, expression::Step<'c>)>,
     origin: Option<Origin>,
     storage: Storage,
 }
@@ -122,6 +124,7 @@ where
         queries: &'c Q,
         file_id: FileId,
         functional_core: Arc<FunctionalCore>,
+        checked: &'c checking::CheckedModule,
     ) -> ConversionResult<Context<'c, Q>> {
         let content = queries.content(file_id)?;
         let (parsed, _) = queries.parsed(file_id)?;
@@ -132,7 +135,6 @@ where
         let lowered = queries.lowered(file_id)?;
         let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
-        let checked = queries.checked(file_id)?;
 
         let mut recursive_groups = FxHashMap::default();
         for (position, group) in grouped.term_scc.iter().enumerate() {
@@ -179,6 +181,7 @@ where
             evidence_hoisting: EvidenceHoisting::default(),
             instance_names: RefCell::new(checking_tree::pretty::InstanceNames::default()),
 
+            expression_steps: Vec::new(),
             origin: None,
             storage: Storage::default(),
         })
@@ -514,9 +517,9 @@ where
 
     fn rigid_type_name(&self, rigid: checking::core::Name) -> QueryResult<Option<SmolStr>> {
         let checked = if rigid.file == self.file_id {
-            Arc::clone(&self.checked)
+            self.checked
         } else {
-            self.queries.checked(rigid.file)?
+            &*self.queries.checked(rigid.file)?
         };
         Ok(checked
             .lookup_name(rigid)
@@ -635,9 +638,9 @@ where
             source: superclass.source_id,
         };
         let checked = if superclass.file_id == self.file_id {
-            Arc::clone(&self.checked)
+            self.checked
         } else {
-            self.queries.checked(superclass.file_id)?
+            &*self.queries.checked(superclass.file_id)?
         };
         let declaration = checked.tree.lookup_type_declaration(superclass.type_id);
         let class = declaration.and_then(|declaration| {
@@ -791,11 +794,8 @@ where
     }
 
     fn constructor_arity(&self, file_id: FileId, term_id: TermItemId) -> ConversionResult<usize> {
-        let checked = if file_id == self.file_id {
-            Arc::clone(&self.checked)
-        } else {
-            self.queries.checked(file_id)?
-        };
+        let checked =
+            if file_id == self.file_id { self.checked } else { &*self.queries.checked(file_id)? };
         let declaration_id = checked
             .tree
             .lookup_term(term_id)
@@ -848,7 +848,7 @@ where
             }
             InstanceIdentity::Derived(file_id, id) => InstanceCandidateOrigin::Derive(file_id, id),
         };
-        let pretty = checking::tree::pretty::Pretty::new(self.queries, &self.checked);
+        let pretty = checking::tree::pretty::Pretty::new(self.queries, self.checked);
         pretty.render_instance_name_with_cache(
             self.file_id,
             origin,

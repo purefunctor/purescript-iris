@@ -4018,6 +4018,7 @@ dependencies = [
  "lowering",
  "resolving",
  "rustc-hash",
+ "smallvec",
 ]
 
 [[package]]

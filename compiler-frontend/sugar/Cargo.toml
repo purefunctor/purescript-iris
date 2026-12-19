@@ -11,3 +11,4 @@ indexing = { version = "0.1.0", path = "../indexing" }
 lowering = { version = "0.1.0", path = "../lowering" }
 resolving = { version = "0.1.0", path = "../resolving" }
 rustc-hash = "2.1.3"
+smallvec = "1.16.1"

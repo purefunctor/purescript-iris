@@ -58,6 +58,47 @@ impl CapturedOperation {
 }
 
 impl Generator<'_> {
+    pub(super) fn render_effect_bind<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        action: FunctionalExpressionId,
+        parameter: &Parameter,
+        body: FunctionalExpressionId,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<()> {
+        if matches!(
+            self.module.storage[action].kind,
+            ExpressionKind::IfThenElse { .. }
+                | ExpressionKind::Case { .. }
+                | ExpressionKind::Guarded { .. }
+        ) {
+            if local_uses(&self.module.storage, body, parameter.id) == 0 {
+                return self.render_expression(
+                    tree,
+                    writer,
+                    action,
+                    Destination::EffectDiscard,
+                    context,
+                );
+            }
+            let name = context.allocate(&parameter.name);
+            writer.mutable(&name);
+            self.render_expression(
+                tree,
+                writer,
+                action,
+                Destination::EffectAssign(&name),
+                context,
+            )?;
+            context.bind_direct(parameter, name);
+            return Ok(());
+        }
+        let mut renderer = self.renderer(tree, writer, context);
+        let action = capture_effect_action(&mut renderer, action, "$action")?;
+        execute_bind(&mut renderer, action, parameter, body)
+    }
+
     pub(super) fn render_effect_destination<'t>(
         &self,
         tree: &mut Tree<'t>,
@@ -80,36 +121,6 @@ impl Generator<'_> {
             return self.render_expression(tree, writer, *value, destination, context);
         }
         if let ExpressionKind::Effect { effect } = &self.module.storage[expression].kind {
-            if let EffectExpression::Bind { action, parameter, body } = effect
-                && matches!(
-                    self.module.storage[*action].kind,
-                    ExpressionKind::IfThenElse { .. }
-                        | ExpressionKind::Case { .. }
-                        | ExpressionKind::Guarded { .. }
-                )
-            {
-                if local_uses(&self.module.storage, *body, parameter.id) == 0 {
-                    self.render_expression(
-                        tree,
-                        writer,
-                        *action,
-                        Destination::EffectDiscard,
-                        context,
-                    )?;
-                } else {
-                    let name = context.allocate(&parameter.name);
-                    writer.mutable(&name);
-                    self.render_expression(
-                        tree,
-                        writer,
-                        *action,
-                        Destination::EffectAssign(&name),
-                        context,
-                    )?;
-                    context.bind_direct(parameter, name);
-                }
-                return self.render_expression(tree, writer, *body, destination.effect(), context);
-            }
             let mut renderer = self.renderer(tree, writer, context);
             let effect = capture_effect(&mut renderer, effect)?;
             return execute_effect(&mut renderer, effect, destination);
@@ -390,6 +401,50 @@ pub(super) fn capture_effect_value(
     Ok(tree.identifier(name))
 }
 
+fn execute_bind(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    action: CapturedEffectAction,
+    parameter: &Parameter,
+    body: FunctionalExpressionId,
+) -> ModuleResult<()> {
+    if let CapturedEffectAction::Effect(effect) = &action
+        && let CapturedEffect::Pure { value } = effect.as_ref()
+        && local_uses(&renderer.generator.module.storage, body, parameter.id) <= 1
+        && (renderer.tree.expression_is_atomic(value)
+            || !local_is_captured(
+                &renderer.generator.module.storage,
+                body,
+                EffectPosition::Executed,
+                parameter.id,
+            ))
+    {
+        let value = renderer.tree.duplicate(value);
+        renderer.context.bind_inline(parameter, value);
+    } else if let CapturedEffectAction::Effect(effect) = &action
+        && let CapturedEffect::Operation(CapturedOperation::ReferenceNew { value }) =
+            effect.as_ref()
+        && reference_stays_local(&renderer.generator.module.storage, body, parameter.id)
+    {
+        let name = renderer.context.allocate(&parameter.name);
+        let value = renderer.tree.duplicate(value);
+        renderer.writer.mutable_value(renderer.tree, &name, value);
+        renderer.context.bind_reference(parameter, name);
+    } else if let CapturedEffectAction::Effect(effect) = &action
+        && let CapturedEffect::Statement { .. } = effect.as_ref()
+    {
+        if local_uses(&renderer.generator.module.storage, body, parameter.id) == 0 {
+            execute_effect_action_destination(renderer, action, Destination::Discard)?;
+        } else {
+            let result = execute_effect_action_value(renderer, action, &parameter.name)?;
+            renderer.context.bind_inline(parameter, result);
+        }
+    } else {
+        let (_, parameter_name) = execute_effect_action(renderer, action, &parameter.name)?;
+        renderer.context.bind_direct(parameter, parameter_name);
+    }
+    Ok(())
+}
+
 fn execute_effect(
     renderer: &mut FunctionRenderer<'_, '_, '_>,
     effect: CapturedEffect,
@@ -406,41 +461,7 @@ fn execute_effect(
             Ok(())
         }
         CapturedEffect::Bind { action, parameter, body } => {
-            if let CapturedEffectAction::Effect(effect) = &action
-                && let CapturedEffect::Pure { value } = effect.as_ref()
-                && local_uses(&renderer.generator.module.storage, body, parameter.id) <= 1
-                && (renderer.tree.expression_is_atomic(value)
-                    || !local_is_captured(
-                        &renderer.generator.module.storage,
-                        body,
-                        EffectPosition::Executed,
-                        parameter.id,
-                    ))
-            {
-                let value = renderer.tree.duplicate(value);
-                renderer.context.bind_inline(&parameter, value);
-            } else if let CapturedEffectAction::Effect(effect) = &action
-                && let CapturedEffect::Operation(CapturedOperation::ReferenceNew { value }) =
-                    effect.as_ref()
-                && reference_stays_local(&renderer.generator.module.storage, body, parameter.id)
-            {
-                let name = renderer.context.allocate(&parameter.name);
-                let value = renderer.tree.duplicate(value);
-                renderer.writer.mutable_value(renderer.tree, &name, value);
-                renderer.context.bind_reference(&parameter, name);
-            } else if let CapturedEffectAction::Effect(effect) = &action
-                && let CapturedEffect::Statement { .. } = effect.as_ref()
-            {
-                if local_uses(&renderer.generator.module.storage, body, parameter.id) == 0 {
-                    execute_effect_action_destination(renderer, action, Destination::Discard)?;
-                } else {
-                    let result = execute_effect_action_value(renderer, action, &parameter.name)?;
-                    renderer.context.bind_inline(&parameter, result);
-                }
-            } else {
-                let (_, parameter_name) = execute_effect_action(renderer, action, &parameter.name)?;
-                renderer.context.bind_direct(&parameter, parameter_name);
-            }
+            execute_bind(renderer, action, &parameter, body)?;
             renderer.generator.render_expression(
                 renderer.tree,
                 renderer.writer,
