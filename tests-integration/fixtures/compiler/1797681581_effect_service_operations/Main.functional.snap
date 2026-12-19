@@ -13,7 +13,7 @@ record = \hasMetricsServicesDict%0 ->
             effArgument%4 = effect.bind (reference.read lookups%2)
               \section114%3 -> reference.write.unit lookups%2 (integer.add section114%3 1)
           in uncurried.call effect.bind effArgument%4
-            \value%62 -> effect.pure { tag: "Pure", _1: value%62 }()
+            \value%60 -> effect.pure { tag: "Pure", _1: value%60 }()
     }
 
 lookup = \hasPoolServicesDict%7 ->
@@ -89,22 +89,13 @@ live = \hasBundlePoolMetricsServicesDict%14 ->
     }
 
 title = \hasCatalogueServicesDict%33 ->
-  \bookId%36 ->
-    \environment%37 ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            let
-              api%35 = hasCatalogueServicesDict%33.getService environment%37
-            in uncurried.call effect.pure (expand (api%35.title bookId%36) environment%37)()
-      }
+  \bookId%35 -> call hasCatalogueServicesDict%33 (\api%34 -> api%34.title bookId%35)
 
-@export run = \report%42 ->
+@export run = \report%40 ->
   effect.bind (reference.new 0)
-    \lookups%38 -> let
-      program%39 = let
-        effArgument%45 = join
+    \lookups%36 -> let
+      program%37 = let
+        effArgument%43 = join
           (join1
             <trivial evidence>
             (symbol "Main.Pool")
@@ -114,28 +105,28 @@ title = \hasCatalogueServicesDict%33 ->
             <trivial evidence>
             <trivial evidence>)
           "primary"
-          lookups%38
-        effArgument%46 = live
+          lookups%36
+        effArgument%44 = live
           {
-            service0: { getService: \environment%43 -> environment%43."Main.Pool" },
-            service1: { getService: \environment%44 -> environment%44."Main.Metrics" }
+            service0: { getService: \environment%41 -> environment%41."Main.Pool" },
+            service1: { getService: \environment%42 -> environment%42."Main.Metrics" }
           }
-      in \environment%61 ->
+      in \environment%59 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: effArgument%46 effArgument%45,
+                _1: effArgument%44 effArgument%43,
                 _2:
-                  \catalogue%48 ->
+                  \catalogue%46 ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
                           let
-                            effArgument%59 = join
+                            effArgument%57 = join
                               (join1
                                 <trivial evidence>
                                 (symbol "Main.Catalogue")
@@ -144,44 +135,44 @@ title = \hasCatalogueServicesDict%33 ->
                                 (symbol "Main.Unrelated")
                                 <trivial evidence>
                                 <trivial evidence>)
-                              catalogue%48
+                              catalogue%46
                               0
                           in let
-                            effArgument%57 = title
-                              { getService: \environment%49 -> environment%49."Main.Catalogue" }
+                            effArgument%55 = title
+                              { getService: \environment%47 -> environment%47."Main.Catalogue" }
                               1
                           in uncurried.call effect.pure {
                             tag: "Bind",
-                            _1: effArgument%57 effArgument%59,
+                            _1: effArgument%55 effArgument%57,
                             _2:
-                              \first%50 ->
+                              \first%48 ->
                                 {
                                   tag: "Run",
                                   _1:
                                     uncurried \ ->
                                       let
-                                        effArgument%55 = title
+                                        effArgument%53 = title
                                           {
                                             getService:
-                                              \environment%51 -> environment%51."Main.Catalogue"
+                                              \environment%49 -> environment%49."Main.Catalogue"
                                           }
                                           2
                                       in uncurried.call effect.pure {
                                         tag: "Bind",
-                                        _1: effArgument%55 effArgument%59,
+                                        _1: effArgument%53 effArgument%57,
                                         _2:
-                                          \second%52 ->
+                                          \second%50 ->
                                             {
                                               tag: "Run",
                                               _1:
                                                 uncurried \ ->
                                                   let
-                                                    effArgument%53 = report%42
-                                                      (string.append first%50 (string.append " " second%52))
-                                                  in uncurried.call effect.bind effArgument%53
-                                                    \value%63 -> effect.pure {
+                                                    effArgument%51 = report%40
+                                                      (string.append first%48 (string.append " " second%50))
+                                                  in uncurried.call effect.bind effArgument%51
+                                                    \value%61 -> effect.pure {
                                                       tag: "Pure",
-                                                      _1: value%63
+                                                      _1: value%61
                                                     }()
                                             }
                                       }()
@@ -191,9 +182,9 @@ title = \hasCatalogueServicesDict%33 ->
               }()
         }
     in void functorEffect
-      (run program%39
-        (\$exit%40@(_) ->
-          effect.bind (reference.read lookups%38)
-            \count%41 -> report%42 (string.append "lookups " (showIntDictShow count%41))))
+      (run program%37
+        (\$exit%38@(_) ->
+          effect.bind (reference.read lookups%36)
+            \count%39 -> report%40 (string.append "lookups " (showIntDictShow count%39))))
 
 showIntDictShow = show showInt

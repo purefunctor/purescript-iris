@@ -53,6 +53,19 @@ export function within(hasServiceServicesDict) {
     };
   };
 }
+export function call(hasServiceServicesDict) {
+  return (operation) => {
+    return (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const composeArgument = hasServiceServicesDict.getService(environment);
+          return /* @__PURE__ */ expand(/* @__PURE__ */ operation(composeArgument))(environment);
+        }
+      };
+    };
+  };
+}
 export function local(hasServiceServicesDict) {
   return (serviceKeyServiceKeyDict) => {
     return (isSymbolKeyDict) => {
@@ -164,26 +177,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section854) {
-  if (section854.tag === "Succeeded") {
-    const { _1: value } = section854;
+function exitStep(section896) {
+  if (section896.tag === "Succeeded") {
+    const { _1: value } = section896;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section854.tag === "Failed") {
-    const { _1: error } = section854;
+  if (section896.tag === "Failed") {
+    const { _1: error } = section896;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section854 === "Cancelled") {
+  if (section896 === "Cancelled") {
     return "Cancel";
   }
-  if (section854.tag === "Died") {
-    const { _1: defect } = section854;
+  if (section896.tag === "Died") {
+    const { _1: defect } = section896;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -277,8 +290,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1896) {
-  if (section1896.tag === "Succeeded") {
+function isSucceeded(section1938) {
+  if (section1938.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -358,8 +371,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1643 = pending;
-                                        const $value = section1643 - (1 | 0) | 0;
+                                        const section1685 = pending;
+                                        const $value = section1685 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

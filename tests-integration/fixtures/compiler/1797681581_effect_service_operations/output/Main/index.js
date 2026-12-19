@@ -79,17 +79,7 @@ function live(hasBundlePoolMetricsServicesDict) {
   };
 }
 function title(hasCatalogueServicesDict) {
-  return (bookId) => {
-    return (environment) => {
-      return {
-        tag: "Run",
-        _1: () => {
-          const api = hasCatalogueServicesDict.getService(environment);
-          return Iris_Effect_Eff.expand(api.title(bookId))(environment);
-        }
-      };
-    };
-  };
+  return (bookId) => /* @__PURE__ */ Iris_Effect_Eff.call(hasCatalogueServicesDict)((api) => api.title(bookId));
 }
 export function run(report) {
   return () => {

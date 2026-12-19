@@ -42,9 +42,7 @@ live = do
     }
 
 title :: forall services. Has Catalogue services => Int -> Eff services String String
-title bookId = do
-  Catalogue api <- Eff.service @Catalogue
-  Eff.expand (api.title bookId)
+title bookId = Eff.call \(Catalogue api) -> api.title bookId
 
 run :: Report -> Effect Unit
 run report = do

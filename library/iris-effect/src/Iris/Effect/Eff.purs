@@ -6,6 +6,7 @@ module Iris.Effect.Eff
   , expand
   , capture
   , within
+  , call
   , local
   , fail
   , catch
@@ -78,6 +79,13 @@ within ::
 within action = do
   environment <- unwrap <$> service @service
   provide environment action
+
+call ::
+  forall @service services error value.
+  Has service services =>
+  (service -> Eff None error value) ->
+  Eff services error value
+call operation = service @service >>= operation >>> expand
 
 local ::
   forall @service key services error value.

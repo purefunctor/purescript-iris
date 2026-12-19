@@ -55,8 +55,7 @@ live = \{hasDict} ->
 title :: forall services.
   Iris.Effect.Has Main.Catalogue services =>
   Prim.Int -> Iris.Effect.Eff.Eff services Prim.String Prim.String
-title = \{hasDict} -> \bookId ->
-  bind {bindEff} (service {hasDict}) \(Catalogue api) -> expand (api.title bookId)
+title = \{hasDict} -> \bookId -> call {hasDict} \(Catalogue api) -> api.title bookId
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
