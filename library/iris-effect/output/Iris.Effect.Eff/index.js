@@ -2,6 +2,7 @@ import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Apply from "../Control.Apply/index.js";
 import * as Control_Category from "../Control.Category/index.js";
 import * as Data_Boolean from "../Data.Boolean/index.js";
+import * as Data_Newtype from "../Data.Newtype/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -27,6 +28,29 @@ export function service(hasServiceServicesDict) {
 export function provide(environment) {
   return (program) => {
     return ($environment) => program(environment);
+  };
+}
+export function capture(subsetSubsetServicesDict) {
+  return (environment) => ({
+    tag: "Pure",
+    _1: environment
+  });
+}
+export function within(hasServiceServicesDict) {
+  return (newtypeServiceEnvironmentInnerDict) => {
+    return (action) => {
+      const effArgument = /* @__PURE__ */ Data_Newtype.unwrap(newtypeServiceEnvironmentInnerDict);
+      return (environment) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            const mappedValue = hasServiceServicesDict.getService(environment);
+            const environment$1 = effArgument(mappedValue);
+            return action(environment$1);
+          }
+        };
+      };
+    };
   };
 }
 export function local(hasServiceServicesDict) {
@@ -140,26 +164,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section749) {
-  if (section749.tag === "Succeeded") {
-    const { _1: value } = section749;
+function exitStep(section854) {
+  if (section854.tag === "Succeeded") {
+    const { _1: value } = section854;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section749.tag === "Failed") {
-    const { _1: error } = section749;
+  if (section854.tag === "Failed") {
+    const { _1: error } = section854;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section749 === "Cancelled") {
+  if (section854 === "Cancelled") {
     return "Cancel";
   }
-  if (section749.tag === "Died") {
-    const { _1: defect } = section749;
+  if (section854.tag === "Died") {
+    const { _1: defect } = section854;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -253,8 +277,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1791) {
-  if (section1791.tag === "Succeeded") {
+function isSucceeded(section1896) {
+  if (section1896.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -334,8 +358,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1538 = pending;
-                                        const $value = section1538 - (1 | 0) | 0;
+                                        const section1643 = pending;
+                                        const $value = section1643 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

@@ -4,6 +4,8 @@ module Iris.Effect.Eff
   , service
   , provide
   , expand
+  , capture
+  , within
   , local
   , fail
   , catch
@@ -27,14 +29,17 @@ import Prelude
 
 import Control.Parallel.Class (class Parallel)
 import Data.Either (Either(..))
+import Data.Newtype (class Newtype, unwrap)
 import Data.Symbol (class IsSymbol)
 import Effect (Effect)
 import Effect.Exception (throwException)
 import Effect.Ref as Ref
-import Iris.Effect (class Has, class ServiceKey, Environment, None, Services, getService)
+import Iris.Effect
+  (class Has, class ServiceKey, class Subset, Environment, None, Services, getService)
 import Iris.Effect.Environment as Environment
 import Iris.Effect.Fiber (Exit(..), Step)
 import Iris.Effect.Fiber as Fiber
+import Unsafe.Coerce (unsafeCoerce)
 
 type Fiber error value = Fiber.Fiber error value
 
@@ -57,6 +62,22 @@ provide environment (Eff program) = Eff \_ -> program environment
 
 expand :: forall services error value. Eff None error value -> Eff services error value
 expand = provide Environment.none
+
+capture ::
+  forall @subset services error.
+  Subset subset services =>
+  Eff services error (Environment subset)
+capture = Eff \environment -> Fiber.Pure (unsafeCoerce environment)
+
+within ::
+  forall @service inner services error value.
+  Has service services =>
+  Newtype service (Environment inner) =>
+  Eff inner error value ->
+  Eff services error value
+within action = do
+  environment <- unwrap <$> service @service
+  provide environment action
 
 local ::
   forall @service key services error value.

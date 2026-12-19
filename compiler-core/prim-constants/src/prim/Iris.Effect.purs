@@ -16,6 +16,9 @@ class Has service services where
 class Fresh :: Type -> Services -> Constraint
 class Fresh service services
 
+class Subset :: Services -> Services -> Constraint
+class Subset subset services
+
 class Extend :: Services -> Services -> Services -> Constraint
 class Extend services added extended | services added -> extended
 

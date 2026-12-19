@@ -1,0 +1,77 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Pool :: Prim.Type
+newtype Pool
+  | Pool :: Prim.String -> Main.Pool
+
+newtype Metrics :: Prim.Type
+newtype Metrics
+  | Metrics :: Effect.Ref.Ref Prim.Int -> Main.Metrics
+
+newtype Unrelated :: Prim.Type
+newtype Unrelated
+  | Unrelated :: Prim.Int -> Main.Unrelated
+
+newtype Catalogue :: Prim.Type
+newtype Catalogue
+  | Catalogue :: Iris.Effect.Environment (Main.Metrics & Main.Pool) -> Main.Catalogue
+
+dictionary newtypeCatalogueEnvironmentServices ::
+  Data.Newtype.Newtype Main.Catalogue (Iris.Effect.Environment (Main.Metrics & Main.Pool))
+  where
+  superclass coercibleDict = trivial
+
+record :: forall services error.
+  Iris.Effect.Has Main.Metrics services => Iris.Effect.Eff.Eff services error Data.Unit.Unit
+record = \{hasDict} ->
+  bind {bindEff} (service {hasDict}) \(Metrics lookups) ->
+    liftEffect (modify_ (\v123 -> add {semiringInt} v123 1) lookups)
+
+lookup :: forall services error.
+  Iris.Effect.Has Main.Pool services => Prim.Int -> Iris.Effect.Eff.Eff services error Prim.String
+lookup = \{hasDict} -> \bookId ->
+  bind {bindEff} (service {hasDict}) \(Pool name) ->
+    pure {applicativeEff}
+      (append {semigroupString} name (append {semigroupString} "#" (show {showInt} bookId)))
+
+live :: forall services error.
+  Iris.Effect.Has (Main.Pool & Main.Metrics) services =>
+  Iris.Effect.Eff.Eff services error Main.Catalogue
+live = \{hasDict} -> map {functorEff} Catalogue (capture {trivial})
+
+title :: forall services error.
+  Iris.Effect.Has Main.Catalogue services =>
+  Prim.Int -> Iris.Effect.Eff.Eff services error Prim.String
+title = \{hasDict} -> \bookId ->
+  within {hasDict} {newtypeCatalogueEnvironmentServices}
+    (discard {discardUnit} {bindEff} (record {service("Main.Metrics")}) \_ ->
+      lookup {service("Main.Pool")} bookId)
+
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+run = \report ->
+  bind {bindEffect} (new 0) \lookups ->
+    let
+      program :: Iris.Effect.Eff.Eff Iris.Effect.None ?112 Data.Unit.Unit
+      program =
+        bind {bindEff}
+          (provide
+            (join {joinEnvironment1 {trivial} {isSymbol("Main.Pool")} {trivial} {trivial}}
+              (Pool "primary")
+              (join {join1 {trivial} {isSymbol("Main.Metrics")} {trivial} {trivial} {isSymbol("Main.Unrelated")} {trivial} {trivial}}
+                (Metrics lookups)
+                (Unrelated 0)))
+            (live {bundle {service("Main.Pool")} {service("Main.Metrics")}})) \catalogue ->
+          provide
+            (join {join1 {trivial} {isSymbol("Main.Catalogue")} {trivial} {trivial} {isSymbol("Main.Pool")} {trivial} {trivial}}
+              catalogue
+              (Pool "shadow"))
+            (bind {bindEff} (title {service("Main.Catalogue")} 1) \first ->
+              bind {bindEff} (title {service("Main.Catalogue")} 2) \second ->
+                liftEffect
+                  (report (append {semigroupString} first (append {semigroupString} " " second))))
+    in
+      apply (void {functorEffect})
+        (run program \_ ->
+          bind {bindEffect} (read lookups) \count ->
+            report (append {semigroupString} "lookups " (show {showInt} count)))

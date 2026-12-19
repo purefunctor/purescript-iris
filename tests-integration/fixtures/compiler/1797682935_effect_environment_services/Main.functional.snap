@@ -1,0 +1,178 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance newtypeCatalogueEnvironmentServices = { "Coercible0": \() -> <trivial evidence> }
+
+record = \hasMetricsServicesDict%0 ->
+  \environment%6 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          let
+            lookups%2 = hasMetricsServicesDict%0.getService environment%6
+          in let
+            effArgument%4 = effect.bind (reference.read lookups%2)
+              \section123%3 -> reference.write.unit lookups%2 (integer.add section123%3 1)
+          in uncurried.call effect.bind effArgument%4
+            \value%50 -> effect.pure { tag: "Pure", _1: value%50 }()
+    }
+
+lookup = \hasPoolServicesDict%7 ->
+  \bookId%10 ->
+    \environment%13 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Pure",
+              _1:
+                let
+                  name%9 = hasPoolServicesDict%7.getService environment%13
+                in let
+                  effArgument%11 = string.append name%9 (string.append "#" (showIntDictShow
+                    bookId%10))
+                in effArgument%11
+            }()
+      }
+
+live = \hasBundlePoolMetricsServicesDict%18 ->
+  let
+    effArgument%15 = capture <trivial evidence>
+  in \environment%16 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: effArgument%15 environment%16,
+            _2: \mappedValue%17 -> { tag: "Pure", _1: mappedValue%17 }
+          }()
+    }
+
+title = \hasCatalogueServicesDict%19 ->
+  \bookId%23 ->
+    within hasCatalogueServicesDict%19 newtypeCatalogueEnvironmentServices
+      (let
+        effArgument%24 = record { getService: \environment%20 -> environment%20."Main.Metrics" }
+      in \environment%25 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%24 environment%25,
+                _2:
+                  \$unit%21 ->
+                    lookup { getService: \environment%22 -> environment%22."Main.Pool" } bookId%23
+                      environment%25
+              }()
+        })
+
+@export run = \report%30 ->
+  effect.bind (reference.new 0)
+    \lookups%26 -> let
+      program%27 = let
+        effArgument%33 = join
+          (joinEnvironment1
+            <trivial evidence>
+            (symbol "Main.Pool")
+            <trivial evidence>
+            <trivial evidence>)
+          "primary"
+          (join
+            (join1
+              <trivial evidence>
+              (symbol "Main.Metrics")
+              <trivial evidence>
+              <trivial evidence>
+              (symbol "Main.Unrelated")
+              <trivial evidence>
+              <trivial evidence>)
+            lookups%26
+            0)
+        effArgument%34 = live
+          {
+            service0: { getService: \environment%31 -> environment%31."Main.Pool" },
+            service1: { getService: \environment%32 -> environment%32."Main.Metrics" }
+          }
+      in \environment%49 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%34 effArgument%33,
+                _2:
+                  \catalogue%36 ->
+                    {
+                      tag: "Run",
+                      _1:
+                        uncurried \ ->
+                          let
+                            effArgument%47 = join
+                              (join1
+                                <trivial evidence>
+                                (symbol "Main.Catalogue")
+                                <trivial evidence>
+                                <trivial evidence>
+                                (symbol "Main.Pool")
+                                <trivial evidence>
+                                <trivial evidence>)
+                              catalogue%36
+                              "shadow"
+                          in let
+                            effArgument%45 = title
+                              { getService: \environment%37 -> environment%37."Main.Catalogue" }
+                              1
+                          in uncurried.call effect.pure {
+                            tag: "Bind",
+                            _1: effArgument%45 effArgument%47,
+                            _2:
+                              \first%38 ->
+                                {
+                                  tag: "Run",
+                                  _1:
+                                    uncurried \ ->
+                                      let
+                                        effArgument%43 = title
+                                          {
+                                            getService:
+                                              \environment%39 -> environment%39."Main.Catalogue"
+                                          }
+                                          2
+                                      in uncurried.call effect.pure {
+                                        tag: "Bind",
+                                        _1: effArgument%43 effArgument%47,
+                                        _2:
+                                          \second%40 ->
+                                            {
+                                              tag: "Run",
+                                              _1:
+                                                uncurried \ ->
+                                                  let
+                                                    effArgument%41 = report%30
+                                                      (string.append first%38 (string.append " " second%40))
+                                                  in uncurried.call effect.bind effArgument%41
+                                                    \value%51 -> effect.pure {
+                                                      tag: "Pure",
+                                                      _1: value%51
+                                                    }()
+                                            }
+                                      }()
+                                }
+                          }()
+                    }
+              }()
+        }
+    in void functorEffect
+      (run program%27
+        (\$exit%28@(_) ->
+          effect.bind (reference.read lookups%26)
+            \count%29 -> report%30 (string.append "lookups " (showIntDictShow count%29))))
+
+showIntDictShow = show showInt

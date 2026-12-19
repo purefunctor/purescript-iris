@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Pool :: Prim.Type
+newtype Pool
+  | Pool :: Prim.String -> Main.Pool
+
+newtype Metrics :: Prim.Type
+newtype Metrics
+  | Metrics :: Prim.Int -> Main.Metrics
+
+newtype Catalogue :: Prim.Type
+newtype Catalogue
+  | Catalogue :: Iris.Effect.Environment (Main.Metrics & Main.Pool) -> Main.Catalogue
+
+dictionary newtypeCatalogueEnvironmentServices ::
+  Data.Newtype.Newtype Main.Catalogue (Iris.Effect.Environment (Main.Metrics & Main.Pool))
+  where
+  superclass coercibleDict = trivial
+
+live :: forall services error.
+  Iris.Effect.Has Main.Pool services => Iris.Effect.Eff.Eff services error Main.Catalogue
+live = \{hasDict} -> map {functorEff} Catalogue (capture {trivial})

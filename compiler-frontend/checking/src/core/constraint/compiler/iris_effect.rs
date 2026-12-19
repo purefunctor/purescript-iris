@@ -235,6 +235,30 @@ where
     Ok(Some(CompilerMatch::Match { unifications, constraints, resolution }))
 }
 
+pub fn match_subset<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    arguments: &[TypeId],
+) -> QueryResult<Option<CompilerMatch>>
+where
+    Q: ExternalQueries,
+{
+    let &[subset, services] = arguments else { return Ok(None) };
+
+    let RowView::Closed { fields } = extract_services(state, context, subset)? else {
+        let blocking = matching::blocking_constraint(state, context, &[subset])?;
+        return Ok(Some(CompilerMatch::from_instance(blocking, CompilerResolution::Trivial)));
+    };
+
+    let constraints = fields
+        .iter()
+        .map(|field| delegate(state, context, context.iris_effect.has, [field.id, services]))
+        .collect();
+
+    let resolution = CompilerResolution::Trivial;
+    Ok(Some(CompilerMatch::Match { unifications: Vec::new(), constraints, resolution }))
+}
+
 pub fn match_singleton<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

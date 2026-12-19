@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnresolvedService] · Main.purs:18:41
+  •
+  │
+  • Cannot find service 'Metrics' in open service set '(services :: Services)'
+  │
+  │   live :: forall services error. Has Pool services => Eff services error Catalogue
+  │                                           ╰───────
+  │
+  • Required by this expression
+  │
+  │   live = Catalogue <$> Eff.capture
+  │                        ╰──────────
+  │
+  • Hint: Add 'Metrics' to the set or add a 'Has Metrics' constraint.

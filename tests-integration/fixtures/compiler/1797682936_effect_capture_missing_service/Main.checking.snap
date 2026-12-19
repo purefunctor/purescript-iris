@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pool :: Prim.String -> Main.Pool
+Metrics :: Prim.Int -> Main.Metrics
+Catalogue :: Iris.Effect.Environment (Main.Metrics & Main.Pool) -> Main.Catalogue
+live ::
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Main.Catalogue
+
+Types
+Pool :: Prim.Type
+Metrics :: Prim.Type
+Catalogue :: Prim.Type
+
+Derived
+derive Data.Newtype.Newtype Main.Catalogue (Iris.Effect.Environment (Main.Metrics & Main.Pool))
+
+Roles
+Pool = []
+Metrics = []
+Catalogue = []

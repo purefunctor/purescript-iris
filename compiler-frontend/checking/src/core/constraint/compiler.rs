@@ -281,6 +281,13 @@ where
         return iris_effect::match_fresh(state, context, &arguments);
     }
 
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.subset {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_subset(state, context, &arguments);
+    }
+
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.singleton {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
