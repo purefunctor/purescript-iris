@@ -30,6 +30,7 @@ use lowering::{
     OperatorPair, TermItemKind, TermOperatorId, TypeId, TypeItemKind, TypeKind, TypeOperatorId,
 };
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 
 // section: utilities
 
@@ -172,7 +173,7 @@ where
     Id::OperatorId: ForOperatorId,
 {
     let mut tree = OperatorTree::Leaf(item);
-    let mut pending: Vec<(OperatorTree<Id>, OperatorInfo<Id::OperatorId>, u8)> = Vec::new();
+    let mut pending = SmallVec::<[(_, OperatorInfo<Id::OperatorId>, _); 16]>::new();
 
     for &OperatorPair { id, element } in items {
         let Some(id) = id else {
@@ -203,7 +204,7 @@ where
             if left_binding_power >= minimum_binding_power {
                 break;
             }
-            let (left, _, _) = pending.pop().expect("missing pending operator");
+            let (left, _, _) = pending.pop().expect("invariant violated: missing pending operator");
             tree = OperatorTree::Branch(previous.id, [left, tree].into());
         }
 
