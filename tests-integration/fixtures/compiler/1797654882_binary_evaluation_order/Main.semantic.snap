@@ -5,6 +5,20 @@ updated :: (Prim.Int -> Prim.Int) -> { value :: Prim.Int } -> Prim.Int
 updated = \mark -> \record ->
   sub {ringInt} (mark 0) (add {semiringInt} (mark 1) (record { value = mark 2 }).value)
 
+withCase :: (Prim.Int -> Prim.Int) -> Prim.Int
+withCase = \mark ->
+  sub {ringInt} (mark 0)
+    (add {semiringInt}
+      (add {semiringInt} (mark 1) case mark 2 of
+        0 -> 10
+        n -> n)
+      (mark 3))
+
+beforeOr :: (Prim.Int -> Prim.Boolean) -> { value :: Prim.Boolean } -> Prim.Boolean
+beforeOr = \match -> \record ->
+  eq {eqBoolean} (match 0)
+    (disj {heytingAlgebraBoolean} (match 1) (record { value = match 2 }).value)
+
 subtractSum :: (Prim.Int -> Prim.Int) -> Prim.Int
 subtractSum = \mark ->
   sub {ringInt} (mark 0)
@@ -40,42 +54,85 @@ subtractSum = \mark ->
                                                               (add {semiringInt}
                                                                 (add {semiringInt}
                                                                   (add {semiringInt}
-                                                                    (add {semiringInt}
-                                                                      (add {semiringInt} (mark 1)
-                                                                        (mark 2))
-                                                                      (mark 3))
-                                                                    (mark 4))
-                                                                  (mark 5))
-                                                                (mark 6))
-                                                              (mark 7))
-                                                            (mark 8))
-                                                          (mark 9))
-                                                        (mark 10))
-                                                      (mark 11))
-                                                    (mark 12))
-                                                  (mark 13))
-                                                (mark 14))
-                                              (mark 15))
-                                            (mark 16))
-                                          (mark 17))
-                                        (mark 18))
-                                      (mark 19))
-                                    (mark 20))
-                                  (mark 21))
-                                (mark 22))
-                              (mark 23))
-                            (mark 24))
-                          (mark 25))
-                        (mark 26))
-                      (mark 27))
-                    (mark 28))
-                  (mark 29))
-                (mark 30))
-              (mark 31))
-            (mark 32))
-          (mark 33))
-        (mark 34))
-      (mark 35))
+                                                                    (add {semiringInt} (mark 1)
+                                                                      (mark 2))
+                                                                    (mark 3))
+                                                                  (mark 4))
+                                                                (mark 5))
+                                                              (mark 6))
+                                                            (mark 7))
+                                                          (mark 8))
+                                                        (mark 9))
+                                                      (mark 10))
+                                                    (mark 11))
+                                                  (mark 12))
+                                                (mark 13))
+                                              (mark 14))
+                                            (mark 15))
+                                          (mark 16))
+                                        (mark 17))
+                                      (mark 18))
+                                    (mark 19))
+                                  (mark 20))
+                                (mark 21))
+                              (mark 22))
+                            (mark 23))
+                          (mark 24))
+                        (mark 25))
+                      (mark 26))
+                    (mark 27))
+                  (mark 28))
+                (mark 29))
+              (mark 30))
+            (mark 31))
+          (mark 32))
+        (mark 33))
+      (mark 34))
+
+allMatch :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+allMatch = \match ->
+  conj {heytingAlgebraBoolean} (match 0)
+    (conj {heytingAlgebraBoolean} (match 1)
+      (conj {heytingAlgebraBoolean} (match 2)
+        (conj {heytingAlgebraBoolean} (match 3)
+          (conj {heytingAlgebraBoolean} (match 4)
+            (conj {heytingAlgebraBoolean} (match 5)
+              (conj {heytingAlgebraBoolean} (match 6)
+                (conj {heytingAlgebraBoolean} (match 7)
+                  (conj {heytingAlgebraBoolean} (match 8)
+                    (conj {heytingAlgebraBoolean} (match 9)
+                      (conj {heytingAlgebraBoolean} (match 10)
+                        (conj {heytingAlgebraBoolean} (match 11)
+                          (conj {heytingAlgebraBoolean} (match 12)
+                            (conj {heytingAlgebraBoolean} (match 13)
+                              (conj {heytingAlgebraBoolean} (match 14)
+                                (conj {heytingAlgebraBoolean} (match 15)
+                                  (conj {heytingAlgebraBoolean} (match 16)
+                                    (conj {heytingAlgebraBoolean} (match 17)
+                                      (conj {heytingAlgebraBoolean} (match 18)
+                                        (conj {heytingAlgebraBoolean} (match 19)
+                                          (conj {heytingAlgebraBoolean} (match 20)
+                                            (conj {heytingAlgebraBoolean} (match 21)
+                                              (conj {heytingAlgebraBoolean} (match 22)
+                                                (conj {heytingAlgebraBoolean} (match 23)
+                                                  (conj {heytingAlgebraBoolean} (match 24)
+                                                    (conj {heytingAlgebraBoolean} (match 25)
+                                                      (conj {heytingAlgebraBoolean} (match 26)
+                                                        (conj {heytingAlgebraBoolean} (match 27)
+                                                          (conj {heytingAlgebraBoolean} (match 28)
+                                                            (conj {heytingAlgebraBoolean} (match 29)
+                                                              (conj {heytingAlgebraBoolean}
+                                                                (match 30)
+                                                                (conj {heytingAlgebraBoolean}
+                                                                  (match 31)
+                                                                  (conj {heytingAlgebraBoolean}
+                                                                    (match 32)
+                                                                    (conj {heytingAlgebraBoolean}
+                                                                      (match 33)
+                                                                      (conj {heytingAlgebraBoolean}
+                                                                        (match 34)
+                                                                        (match
+                                                                          35)))))))))))))))))))))))))))))))))))
 
 anyMatch :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
 anyMatch = \match ->
