@@ -6,6 +6,7 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::TermItemId;
 use lowering::IsElement;
+use smallvec::SmallVec;
 use sugar::OperatorTree;
 use sugar::bracketing::BracketingResult;
 
@@ -126,13 +127,16 @@ where
         Abstract(ImplicationId, EvidenceBinderId, TypeId),
     }
 
-    let mut pending = vec![Step::Visit(operator_tree, mode)];
-    let mut results = Vec::new();
+    let mut pending = SmallVec::<[_; 5]>::new();
+    let mut results = SmallVec::<[_; 4]>::new();
+    pending.push(Step::Visit(operator_tree, mode));
     while let Some(step) = pending.pop() {
         let (tree, mode) = match step {
             Step::Visit(tree, mode) => (tree, mode),
             Step::Abstract(implication, binder, expected) => {
-                let (body, _) = results.pop().expect("missing constrained operator subtree");
+                let (body, _) = results
+                    .pop()
+                    .expect("invariant violated: missing constrained operator subtree");
                 let value = E::abstract_given(state, binder, expected, body);
                 state.implications.pop(implication);
                 results.push((value, expected));
@@ -140,8 +144,10 @@ where
             }
             Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
                 state.defer_expansion = defer_expansion;
-                let (right_value, _) = results.pop().expect("missing right operator argument");
-                let (left_value, _) = results.pop().expect("missing left operator argument");
+                let (right_value, _) =
+                    results.pop().expect("invariant violated: missing right operator argument");
+                let (left_value, _) =
+                    results.pop().expect("invariant violated: missing left operator argument");
                 let branch = OperatorBranch {
                     operator_id,
                     operator,
@@ -234,7 +240,7 @@ where
             }
         }
     }
-    Ok(results.pop().expect("missing operator chain result"))
+    Ok(results.pop().expect("invariant violated: missing operator chain result"))
 }
 
 pub trait IsOperator<Q: ExternalQueries>: IsElement {
@@ -298,7 +304,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         _expected: TypeId,
         _body: Self::Elaborated,
     ) -> Self::Elaborated {
-        unreachable!("only term expressions introduce evidence abstractions")
+        unreachable!("invariant violated: only expressions introduce evidence abstractions")
     }
 
     fn should_defer_expansion(
