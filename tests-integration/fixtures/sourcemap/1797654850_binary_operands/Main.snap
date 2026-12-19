@@ -1,0 +1,100 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+ 1 | export function both(a) {
+   | ^ 6:1 both a b =
+   |        ^ (both) 6:1 both a b =
+   |                         ^ 6:1 both a b =
+ 2 |   return (b) => {
+   |   ^ (both) 6:1 both a b =
+   |                 ^ 6:1 both a b =
+ 3 |     let $result;
+   |     ^ 8:6 (case b of
+ 4 |     if (a) {
+   |     ^ 8:6 (case b of
+   |         ^ 7:3 a &&
+   |            ^ 8:6 (case b of
+ 5 |       $case: {
+   |       ^ 8:7 case b of
+ 6 |         if (b === true) {
+   |         ^ 9:9 true -> true
+   |             ^ 8:12 b of
+   |                   ^ 9:9 true -> true
+ 7 |           $result = true;
+   |           ^ 9:17 true
+ 8 |           break $case;
+   |           ^ 9:17 true
+ 9 |         }
+   |         ^ 9:9 true -> true
+10 |         if (b === false) {
+   |         ^ 10:9 false -> false) &&
+   |             ^ 8:12 b of
+   |                   ^ 10:9 false -> false) &&
+11 |           $result = false;
+   |           ^ 10:18 false) &&
+12 |           break $case;
+   |           ^ 10:18 false) &&
+13 |         }
+   |         ^ 10:9 false -> false) &&
+14 |         throw new Error("Pattern match failure");
+   |         ^ 8:7 case b of
+15 |       }
+   |       ^ 8:7 case b of
+16 |     } else {
+   |     ^ 8:6 (case b of
+17 |       $result = false;
+   |       ^ 8:6 (case b of
+18 |     }
+   |     ^ 8:6 (case b of
+19 |     return $result && b;
+   |     ^ 7:3 a &&
+   |            ^ 8:6 (case b of
+   |                       ^ 11:7 b)
+20 |   };
+   |   ^ 6:1 both a b =
+21 | }
+   | ^ 6:1 both a b =
+22 | export function sum(x) {
+   | ^ 14:1 sum x =
+   |        ^ (sum) 14:1 sum x =
+   |                        ^ 14:1 sum x =
+23 |   const $operand = x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x + x;
+   |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
+   |                        ^ 15:7 x + x + x + x + x + x + x + x + x + x + x +
+   |                            ^ 15:11 x + x + x + x + x + x + x + x + x + x +
+   |                                ^ 15:15 x + x + x + x + x + x + x + x + x +
+   |                                    ^ 15:19 x + x + x + x + x + x + x + x +
+   |                                        ^ 15:23 x + x + x + x + x + x + x +
+   |                                            ^ 15:27 x + x + x + x + x + x +
+   |                                                ^ 15:31 x + x + x + x + x +
+   |                                                    ^ 15:35 x + x + x + x +
+   |                                                        ^ 15:39 x + x + x +
+   |                                                            ^ 15:43 x + x +
+   |                                                                ^ 15:47 x +
+   |                                                                    ^ 16:3 x + x + x + x + x + x + x + x + x + x + x + x +
+   |                                                                        ^ 16:7 x + x + x + x + x + x + x + x + x + x + x +
+   |                                                                            ^ 16:11 x + x + x + x + x + x + x + x + x + x +
+   |                                                                                ^ 16:15 x + x + x + x + x + x + x + x + x +
+   |                                                                                    ^ 16:19 x + x + x + x + x + x + x + x +
+   |                                                                                        ^ 16:23 x + x + x + x + x + x + x +
+   |                                                                                            ^ 16:27 x + x + x + x + x + x +
+   |                                                                                                ^ 16:31 x + x + x + x + x +
+   |                                                                                                    ^ 16:35 x + x + x + x +
+   |                                                                                                        ^ 16:39 x + x + x +
+   |                                                                                                            ^ 16:43 x + x +
+   |                                                                                                                ^ 16:47 x +
+   |                                                                                                                    ^ 17:3 x + x + x + x + x + x + x + x + x + x + x
+   |                                                                                                                        ^ 17:7 x + x + x + x + x + x + x + x + x + x
+   |                                                                                                                            ^ 17:11 x + x + x + x + x + x + x + x + x
+   |                                                                                                                                ^ 17:15 x + x + x + x + x + x + x + x
+   |                                                                                                                                    ^ 17:19 x + x + x + x + x + x + x
+   |                                                                                                                                        ^ 17:23 x + x + x + x + x + x
+   |                                                                                                                                            ^ 17:27 x + x + x + x + x
+   |                                                                                                                                                ^ 17:31 x + x + x + x
+   |                                                                                                                                                    ^ 17:35 x + x + x
+   |                                                                                                                                                        ^ 17:39 x + x
+24 |   return $operand + x;
+   |   ^ 15:3 x + x + x + x + x + x + x + x + x + x + x + x +
+   |                     ^ 17:43 x
+25 | }
+   | ^ 14:1 sum x =
