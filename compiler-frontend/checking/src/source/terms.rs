@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{ImportKind, TermItemId};
+use indexing::{ImportKind, IndexedTermItemKind, TermItemId};
 use itertools::Itertools;
 use lowering::GraphNode;
 use rustc_hash::FxHashSet;
@@ -21,7 +21,7 @@ use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, HoleErrorKind};
-use crate::holes::{HoleBinding, TermHole};
+use crate::holes::{HoleBinding, TermHole, constructor_spelling};
 use crate::source::{operator, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -753,23 +753,23 @@ fn collect_resolved_term_hole_binding<Q>(
 where
     Q: ExternalQueries,
 {
-    if seen.contains(name) {
-        return Ok(());
-    }
-
-    let Some((resolved_file_id, resolved_term_id)) =
-        context.resolved.lookup_term(&context.prim_resolved, None, name)
-    else {
-        return Ok(());
+    let indexed = context.queries.indexed(file_id)?;
+    let spelling = match indexed.items[term_id].kind {
+        IndexedTermItemKind::Constructor { .. } => {
+            constructor_spelling(&context.resolved, &context.prim_resolved, name, file_id, term_id)
+        }
+        _ => {
+            let visible = context.resolved.lookup_term(&context.prim_resolved, None, name);
+            (visible == Some((file_id, term_id))).then(|| SmolStr::clone(name))
+        }
     };
 
-    if (resolved_file_id, resolved_term_id) != (file_id, term_id) {
+    let Some(name) = spelling else { return Ok(()) };
+    if !seen.insert(SmolStr::clone(&name)) {
         return Ok(());
     }
 
-    let type_id = toolkit::lookup_file_term(state, context, resolved_file_id, resolved_term_id)?;
-    let name = SmolStr::clone(name);
-    seen.insert(SmolStr::clone(&name));
+    let type_id = toolkit::lookup_file_term(state, context, file_id, term_id)?;
     result.push(HoleBinding { name, type_id });
 
     Ok(())

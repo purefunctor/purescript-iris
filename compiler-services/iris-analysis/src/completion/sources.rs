@@ -1,4 +1,5 @@
 use building_types::QueryProxy;
+use checking::holes::constructor_spelling;
 use files::FileId;
 use indexing::{ImportKind, IndexedTermItemKind, TermItemId, TypeItemId};
 use itertools::Itertools;
@@ -280,8 +281,7 @@ pub(super) fn term_hole(
         {
             continue;
         }
-        let operator = matches!(term.kind, IndexedTermItemKind::Operator { .. });
-        if let Some(item) = hole_candidate(context, name, file_id, term_id, operator)? {
+        if let Some(item) = hole_candidate(context, name, file_id, term_id, &term.kind)? {
             items.push(item);
         }
     }
@@ -298,48 +298,59 @@ fn hole_candidate(
     name: &SmolStr,
     file_id: FileId,
     term_id: TermItemId,
-    operator: bool,
+    kind: &IndexedTermItemKind,
 ) -> Result<Option<CompletionItem>, AnalyzerError> {
-    let target = (file_id, term_id);
-    let lookup = |prefix| context.resolved.lookup_term(context.prim_resolved, prefix, name);
-    let visible = lookup(None);
-    let prefix = match visible {
-        Some(other) if other != target => return Ok(None),
-        Some(_) => None,
-        None => {
-            let aliases = context.resolved.qualified.keys().map(SmolStr::as_str);
-            aliases.filter(|alias| lookup(Some(alias)) == Some(target)).min()
+    let term_text = || match kind {
+        IndexedTermItemKind::Operator { .. } => format!("({name})"),
+        _ => name.to_string(),
+    };
+
+    let spelling = if matches!(kind, IndexedTermItemKind::Constructor { .. }) {
+        constructor_spelling(context.resolved, context.prim_resolved, name, file_id, term_id)
+            .map(|spelling| spelling.to_string())
+    } else {
+        let target = (file_id, term_id);
+        let lookup = |prefix| context.resolved.lookup_term(context.prim_resolved, prefix, name);
+
+        match lookup(None) {
+            Some(other) if other != target => return Ok(None),
+            Some(_) => Some(term_text()),
+            None => {
+                let aliases = context.resolved.qualified.keys().map(SmolStr::as_str);
+                let alias = aliases.filter(|alias| lookup(Some(alias)) == Some(target)).min();
+                alias.map(|alias| format!("{alias}.{}", term_text()))
+            }
         }
     };
-    let mut item = if prefix.is_none() && visible.is_none() {
+
+    let Some(spelling) = spelling else {
         let item = SuggestedTerms.candidate(context, name, file_id, file_id, term_id)?;
-        let Some(item) = item.filter(|item| item.additional_text_edits.is_some()) else {
+        let Some(mut item) = item.filter(|item| item.additional_text_edits.is_some()) else {
             return Ok(None);
         };
-        item
-    } else {
-        let mut item = CompletionItemSpec::new(
-            name.to_string(),
-            context.range,
-            CompletionItemKind::Value,
-            CompletionResolveData::TermItem(file_id, term_id),
-        );
-        if file_id == context.current_file {
-            item.label_description("Local".to_string());
-        } else if let Some(module) = module_name(context, file_id)? {
-            item.label_description(module);
+
+        if let Some(CompletionItemTextEdit::TextEdit(edit)) = &mut item.text_edit {
+            edit.new_text = term_text();
         }
-        item.build()
+
+        return Ok(Some(item));
     };
-    if let Some(CompletionItemTextEdit::TextEdit(edit)) = &mut item.text_edit {
-        if operator {
-            edit.new_text = format!("({name})");
-        }
-        if let Some(alias) = prefix {
-            edit.new_text = format!("{alias}.{}", edit.new_text);
-        }
+
+    let mut item = CompletionItemSpec::new(
+        name.to_string(),
+        context.range,
+        CompletionItemKind::Value,
+        CompletionResolveData::TermItem(file_id, term_id),
+    );
+    item.edit_text(spelling);
+
+    if file_id == context.current_file {
+        item.label_description("Local".to_string());
+    } else if let Some(module) = module_name(context, file_id)? {
+        item.label_description(module);
     }
-    Ok(Some(item))
+
+    Ok(Some(item.build()))
 }
 
 /// Yields type variables visible from the current lexical scope.

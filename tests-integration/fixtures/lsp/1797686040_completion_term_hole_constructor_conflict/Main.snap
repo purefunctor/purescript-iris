@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 11, character: 8 }
+
+```
+local = ?result
+--      .   ^
+```
+
+Replace hole with 'Accepted' [quickfix] 11:8..11:15 => "Accepted"
+Replace hole with 'local' [quickfix] 11:8..11:15 => "local"
+
+
+Completion at Position { line: 11, character: 12 }
+
+```
+local = ?result
+--      .   ^
+```
+
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬─────────────────────┬───────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail             │  text_edit    │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼─────────────────────┼───────────────┼─────────────────────────┤
+│  Accepted  │   ...          │  Local              │  00000000   │  ?result      │  Accepted :: Local  │  11:8..11:15  │  ...                    │
+│            │                │                     │             │               │                     │  Accepted     │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴─────────────────────┴───────────────┴─────────────────────────╯
+
+
+CodeAction at Position { line: 15, character: 9 }
+
+```
+remote = ?result
+--       .  ^
+```
+
+Replace hole with 'R.Declined' [quickfix] 15:9..15:16 => "R.Declined"
+Replace hole with 'remote' [quickfix] 15:9..15:16 => "remote"
+
+
+Completion at Position { line: 15, character: 12 }
+
+```
+remote = ?result
+--       .  ^
+```
+
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬──────────────────────┬───────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail              │  text_edit    │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼──────────────────────┼───────────────┼─────────────────────────┤
+│  Declined  │   ...          │  Remote             │  00000000   │  ?result      │  Declined :: Remote  │  15:9..15:16  │  ...                    │
+│            │                │                     │             │               │                      │  R.Declined   │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴──────────────────────┴───────────────┴─────────────────────────╯
+
+
+Diagnostics
+
+11:8..11:15 analyzer/checking [TermHole] Hole '?result' has inferred type 'Local'
+
+In scope:
+  Accepted :: Local
+  local :: Local
+15:9..15:16 analyzer/checking [TermHole] Hole '?result' has inferred type 'Remote'
+
+In scope:
+  R.Declined :: Remote
+  remote :: Remote

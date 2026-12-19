@@ -1,0 +1,72 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 9, character: 9 }
+
+```
+chosen = ?result
+--       .  ^
+```
+
+Replace hole with 'Selected' [quickfix] 9:9..9:16 => "Selected"
+Replace hole with 'chosen' [quickfix] 9:9..9:16 => "chosen"
+
+
+Completion at Position { line: 9, character: 12 }
+
+```
+chosen = ?result
+--       .  ^
+```
+
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬──────────────────────┬─────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail              │  text_edit  │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼──────────────────────┼─────────────┼─────────────────────────┤
+│  Selected  │   ...          │  Explicit           │  00000000   │  ?result      │  Selected :: Choice  │  9:9..9:16  │  ...                    │
+│            │                │                     │             │               │                      │  Selected   │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴──────────────────────┴─────────────┴─────────────────────────╯
+
+
+CodeAction at Position { line: 13, character: 8 }
+
+```
+other = ?result
+--      .   ^
+```
+
+Replace hole with 'Alternative' [quickfix] 13:8..13:15 => "Alternative"
+Replace hole with 'other' [quickfix] 13:8..13:15 => "other"
+Replace hole with 'Σ.Selected' [quickfix] 13:8..13:15 => "Σ.Selected"
+
+
+Completion at Position { line: 13, character: 12 }
+
+```
+other = ?result
+--      .   ^
+```
+
+╭───────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬────────────────────────┬───────────────┬─────────────────────────╮
+│  label        │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail                │  text_edit    │  additional_text_edits  │
+├───────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼────────────────────────┼───────────────┼─────────────────────────┤
+│  Alternative  │   ...          │  Open               │  00000000   │  ?result      │  Alternative :: Other  │  13:8..13:15  │  ...                    │
+│               │                │                     │             │               │                        │  Alternative  │                         │
+├───────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼────────────────────────┼───────────────┼─────────────────────────┤
+│  Selected     │   ...          │  Open               │  00000001   │  ?result      │  Selected :: Other     │  13:8..13:15  │  ...                    │
+│               │                │                     │             │               │                        │  Σ.Selected   │                         │
+╰───────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴────────────────────────┴───────────────┴─────────────────────────╯
+
+
+Diagnostics
+
+9:9..9:16 analyzer/checking [TermHole] Hole '?result' has inferred type 'Choice'
+
+In scope:
+  Selected :: Choice
+  chosen :: Choice
+13:8..13:15 analyzer/checking [TermHole] Hole '?result' has inferred type 'Other'
+
+In scope:
+  Alternative :: Other
+  other :: Other
+  Σ.Selected :: Other
