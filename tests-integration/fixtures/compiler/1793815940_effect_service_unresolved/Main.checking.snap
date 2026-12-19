@@ -4,10 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 Console :: Prim.Int -> Main.Console
 undeclared ::
-  forall (services :: Prim.Row Prim.Type). {| (services :: Prim.Row Prim.Type) } -> Main.Console
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Console
 open ::
-  forall (tail :: Prim.Row Prim.Type).
-    { console :: Main.Console | (tail :: Prim.Row Prim.Type) } -> Main.Console
+  forall (tail :: Iris.Effect.Services).
+    Iris.Effect.Environment (Main.Console & (tail :: Iris.Effect.Services)) -> Main.Console
 
 Types
 Console :: Prim.Type

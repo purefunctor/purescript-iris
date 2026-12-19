@@ -13,8 +13,8 @@ say = \report%0 message%1 ->
             \value%76 -> effect.pure { tag: "Pure", _1: value%76 }()
     }
 
-describe = \section78%4 ->
-  case section78%4 of
+describe = \section88%4 ->
+  case section88%4 of
     Left error%5 ->
       string.append "left " error%5
     Right value%6 ->
@@ -309,7 +309,7 @@ program = \report%7 ->
   void functorEffect
     (launch
       { onUncaught: \code%74 -> report%75 (string.append "uncaught " (showIntDictShow code%74)) }
-      {  }
+      none
       (program report%75))
 
 showIntDictShow = show showInt

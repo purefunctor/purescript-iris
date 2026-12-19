@@ -25,7 +25,7 @@ primitive = key (Proxy :: Proxy Int)
 
 polymorphic service = key service
 
-instantiated :: Proxy "Cache.Cache Main.User"
+instantiated :: Proxy "Cache.Cache"
 instantiated = polymorphic (Proxy :: Proxy (Cache User))
 
 record = key (Proxy :: Proxy { name :: String })

@@ -63,10 +63,7 @@ pub enum ConstraintErrorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServiceErrorKind {
-    AmbiguousService { service: TypeId, services: TypeId, roles: Arc<[SmolStr]> },
     ServiceNotDeclared { service: TypeId, services: TypeId },
-    ShadowedService { service: TypeId, services: TypeId, role: SmolStr, visible: TypeId },
-    RoleAlreadyProvided { services: TypeId, role: SmolStr, provided: TypeId },
     ServiceAlreadyProvided { services: TypeId, service: TypeId },
     UnnamedService { service: TypeId },
     OpenServicesUnion { left: TypeId, right: TypeId },

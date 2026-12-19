@@ -5,22 +5,21 @@ Terms
 Console :: Prim.Int -> Main.Console
 Http :: Prim.Int -> Main.Http
 visible ::
-  forall (tail :: Prim.Row Prim.Type).
-    { console :: Main.Console | (tail :: Prim.Row Prim.Type) } -> Main.Console
+  forall (tail :: Iris.Effect.Services).
+    Iris.Effect.Environment (Main.Console & (tail :: Iris.Effect.Services)) -> Main.Console
 delegated ::
-  forall (input :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (input :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "console" (input :: Prim.Row Prim.Type) =>
-    { console :: Main.Console | (input :: Prim.Row Prim.Type) } -> Main.Http
+  forall (input :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (Main.Console & (input :: Iris.Effect.Services)) -> Main.Http
 http ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Main.Http
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Http
 segment ::
-  forall (r1 :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (r1 :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "console" (r1 :: Prim.Row Prim.Type) =>
-    {| (r1 :: Prim.Row Prim.Type) } -> Main.Http
+  forall (input :: Iris.Effect.Services).
+    Iris.Effect.Fresh Main.Console (input :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (input :: Iris.Effect.Services) -> Main.Http
 closed :: Main.Http
 fromTail :: Main.Http
 fromVisible :: Main.Console

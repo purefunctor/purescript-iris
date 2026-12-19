@@ -6,6 +6,8 @@ import Effect (Effect)
 import Iris.Effect (class Has, type (&))
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
+import Iris.Effect.Environment ((&))
+import Iris.Effect.Environment as Environment
 
 type Report = String -> Effect Unit
 
@@ -25,7 +27,7 @@ program :: forall services error. Has (Name & Count) services => Report -> Eff s
 program report = do
   say report "start"
   outer <- greeting
-  inner <- Eff.provide { renamed: Name "inner" } greeting
+  inner <- Eff.provide (Environment.singleton (Name "inner")) greeting
   Count count <- Eff.service @Count
   combined <- (\left right -> left <> " & " <> right) <$> greeting <*> map show (pure count)
   say report (outer <> ", " <> inner <> ", " <> combined)
@@ -33,7 +35,7 @@ program report = do
 run :: Report -> Effect Unit
 run report = do
   let
-    action = void (Eff.launch { onUncaught: report } { name: Name "outer", count: Count 2 } (program report))
+    action = void (Eff.launch { onUncaught: report } (Name "outer" & Count 2) (program report))
   report "built"
   action
   action

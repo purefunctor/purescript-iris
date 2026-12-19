@@ -10,15 +10,20 @@ data B
 interface Other :: forall k0. k0 -> Prim.Constraint
 interface Other a where
 
-rows :: forall r s. Iris.Effect.Has Main.A r => Iris.Effect.Has Main.B s => {| r } -> {| s } -> Prim.Int
+rows :: forall r s.
+  Iris.Effect.Has Main.A r =>
+  Iris.Effect.Has Main.B s =>
+  Iris.Effect.Environment r -> Iris.Effect.Environment s -> Prim.Int
 rows = \{hasDict} -> \{hasDict1} -> \_ -> \_ -> 0
 
 between :: forall r.
   Iris.Effect.Has Main.A r =>
   Main.Other @Prim.Type Main.A =>
   Iris.Effect.Has Main.B r =>
-  {| r } -> Prim.Int
+  Iris.Effect.Environment r -> Prim.Int
 between = \{hasDict} -> \{otherDict} -> \{hasDict1} -> \_ -> 0
 
-scoped :: forall r. Iris.Effect.Has Main.A r => (forall a. Iris.Effect.Has Main.B r => {| r } -> a -> a)
+scoped :: forall r.
+  Iris.Effect.Has Main.A r =>
+  (forall a. Iris.Effect.Has Main.B r => Iris.Effect.Environment r -> a -> a)
 scoped = \{hasDict} -> \{hasDict1} -> \_ -> \x -> x

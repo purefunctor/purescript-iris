@@ -1382,14 +1382,6 @@ where
     Q: ExternalQueries,
 {
     let (services, mut diagnostic) = match kind {
-        ServiceErrorKind::AmbiguousService { service, services, roles } => {
-            let service = context.render_type(*service)?;
-            let roles = roles.iter().map(|role| format!("'{role}'")).join(", ");
-            let message = format!("Service '{service}' is declared under multiple roles: {roles}");
-            let diagnostic =
-                checking_diagnostic(context, error, span, "AmbiguousService", message)?;
-            (Some(services), diagnostic.with_hint("Use a distinct service type for each role."))
-        }
         ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = context.render_type(*service)?;
             let message = format!("Service '{service}' is not declared");
@@ -1402,24 +1394,6 @@ where
                 diagnostic.with_list("Declared services:", declared)
             };
             (Some(services), diagnostic)
-        }
-        ServiceErrorKind::ShadowedService { service, services, role, visible } => {
-            let service = context.render_type(*service)?;
-            let visible = context.render_type(*visible)?;
-            let message = format!("Service '{service}' is shadowed by an earlier '{role}' field");
-            let diagnostic = checking_diagnostic(context, error, span, "ShadowedService", message)?;
-            let hint = format!(
-                "Only the first '{role}' field is visible, and it has type '{visible}'. Give '{service}' its own role."
-            );
-            (Some(services), diagnostic.with_hint(hint))
-        }
-        ServiceErrorKind::RoleAlreadyProvided { services, role, provided } => {
-            let provided = context.render_type(*provided)?;
-            let message = format!("Role '{role}' is already provided with type '{provided}'");
-            let diagnostic =
-                checking_diagnostic(context, error, span, "RoleAlreadyProvided", message)?;
-            let hint = "Each step must add new roles. To swap an implementation, replace the step that provides it.";
-            (Some(services), diagnostic.with_hint(hint))
         }
         ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
             let service = context.render_type(*service)?;
@@ -1471,7 +1445,7 @@ fn declared_services<Q>(
 where
     Q: ExternalQueries,
 {
-    let Type::Row(row) = *context.queries.lookup_type(services) else {
+    let Type::Services(row) = *context.queries.lookup_type(services) else {
         return Ok(vec![context.render_type(services)?.to_string()]);
     };
     let row = context.queries.lookup_row_type(row);

@@ -5,19 +5,23 @@ Terms
 Console :: Prim.Int -> Main.Console
 Http :: Prim.Int -> Main.Http
 unguarded ::
-  forall (input :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (input :: Prim.Row Prim.Type) =>
-    { console :: Main.Console | (input :: Prim.Row Prim.Type) } -> Main.Http
+  forall (input :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (Main.Console & (input :: Iris.Effect.Services)) -> Main.Http
 http ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Main.Http
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Http
 segment ::
-  forall (r1 :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Http (r1 :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "console" (r1 :: Prim.Row Prim.Type) =>
-    {| (r1 :: Prim.Row Prim.Type) } -> Main.Http
+  forall (input :: Iris.Effect.Services).
+    Iris.Effect.Fresh Main.Console (input :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (input :: Iris.Effect.Services) -> Main.Http
 repeated :: Main.Http
+visible ::
+  forall (input :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (Main.Console & (input :: Iris.Effect.Services)) -> Main.Http
 
 Types
 Console :: Prim.Type

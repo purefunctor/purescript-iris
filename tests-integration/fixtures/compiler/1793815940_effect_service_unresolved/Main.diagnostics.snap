@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [UnresolvedService] · Main.purs:7:39
+Error! · [UnresolvedService] · Main.purs:7:44
   •
   │
-  • Cannot resolve service 'Console' from open service row '(services :: Row Type)'
+  • Cannot resolve service 'Console' from open service row '(services :: Services)'
   │
-  │   undeclared :: forall services. Record services -> Console
-  │                                         ╰───────
+  │   undeclared :: forall services. Environment services -> Console
+  │                                              ╰───────
   │
   • Required by this expression
   │

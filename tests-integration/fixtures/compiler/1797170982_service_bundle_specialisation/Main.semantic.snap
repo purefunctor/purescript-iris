@@ -11,15 +11,19 @@ newtype Clock
 
 read :: forall @a @b r.
   Iris.Effect.Has (Main.Tag a & Main.Tag b & Main.Clock) r =>
-  {| r } -> { clock :: Main.Clock, tag :: Main.Tag b }
+  Iris.Effect.Environment r -> { clock :: Main.Clock, tag :: Main.Tag b }
 read = \{hasDict} -> \env ->
   { tag: getService {hasDict.service1} env, clock: getService {hasDict.service2} env }
 
 reordered :: forall r.
   Iris.Effect.Has (Main.Clock & Main.Tag Prim.Int) r =>
-  {| r } -> { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
+  Iris.Effect.Environment r -> { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
 reordered = \{hasDict} -> \env ->
   read {bundle {hasDict.service1} {hasDict.service1} {hasDict.service0}} env
 
 result :: { clock :: Main.Clock, tag :: Main.Tag Prim.Int }
-result = reordered {bundle {service("clock")} {service("tag")}} { tag: Tag 7, clock: Clock 31 }
+result =
+  reordered {bundle {service("Main.Clock")} {service("Main.Tag")}}
+    (join {join1 {trivial} {isSymbol("Main.Tag")} {trivial} {trivial} {isSymbol("Main.Clock")} {trivial} {trivial}}
+      (Tag 7)
+      (Clock 31))

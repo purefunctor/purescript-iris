@@ -26,8 +26,8 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:17:19
   │
   • Service bundle 'Shop' cannot be used as a service type
   │
-  │   invalidService :: Record (first :: First, second :: Second) -> Shop
-  │                     ╰────────────────────────────────────────────────
+  │   invalidService :: Environment (First & Second) -> Shop
+  │                     ╰───────────────────────────────────
   │
   • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
 

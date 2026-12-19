@@ -32,12 +32,8 @@ report = \{hasDict} -> map {functorEff} Report (pure {applicativeEff} "report")
 
 misordered :: Iris.Effect.Assembly.Assembly
   Prim.String
-  ()
-  ( Main.Orders :: Main.Orders
-  , Main.Pool :: Main.Pool
-  , Main.Report :: Main.Report
-  , Main.Users :: Main.Users
-  )
+  Iris.Effect.None
+  (Main.Orders & Main.Pool & Main.Report & Main.Users)
 misordered =
   closed
     (discard (provide {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} (Pool "primary")) \_ ->
@@ -45,46 +41,34 @@ misordered =
         (Both (orders {service("Main.Pool")})
           (Both (report {bundle {error} {error}}) (users {service("Main.Pool")}))))
 
-missing :: Iris.Effect.Assembly.Assembly
-  Prim.String
-  ()
-  ( Main.Orders :: Main.Orders, Main.Users :: Main.Users )
+missing :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Orders & Main.Users)
 missing =
   closed
     (parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Orders")} {trivial}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {trivial}} {trivial}
       (Both (orders {error}) (users {error})))
 
-provided :: forall error.
-  Iris.Effect.Assembly.Assembly error () ( Main.Pool :: Main.Pool, Main.Pool :: Main.Pool )
+provided :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None Main.Pool
 provided =
   closed
     (discard (provide {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} (Pool "primary")) \_ ->
       provide {trivial} {isSymbol("Main.Pool")} {trivial} {error} (Pool "replica"))
 
-repeated :: Iris.Effect.Assembly.Assembly
-  Prim.String
-  ()
-  ( Main.Pool :: Main.Pool, Main.Users :: Main.Users, Main.Users :: Main.Users )
+repeated :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
 repeated =
   closed
     (discard (provide {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} (Pool "primary")) \_ ->
-      parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {trivial}} {error}
+      parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {error}} {trivial}
         (Both (users {service("Main.Pool")}) (users {service("Main.Pool")})))
 
-notConstructor :: forall added output added1.
-  Iris.Effect.Extend ( Main.Pool :: Main.Pool ) added output =>
-  Prim.Row.Union @Prim.Type added1 ( Main.Users :: Main.Users ) added =>
-  Iris.Effect.Assembly.Assembly Prim.String () output
-notConstructor = \{extendDict} -> \{unionDict} ->
+notConstructor :: forall added output.
+  Iris.Effect.Fresh Main.Users added =>
+  Iris.Effect.Extend Main.Pool (Main.Users & added) output =>
+  Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None output
+notConstructor = \{freshDict} -> \{extendDict} ->
   closed
     (discard (provide {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} (Pool "primary")) \_ ->
-      parallel {groupBoth {group1 {error}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {unionDict}} {extendDict}
+      parallel {groupBoth {group1 {error}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {trivial}} {extendDict}
         (Both (Orders "orders") (users {service("Main.Pool")})))
 
-unnamed :: forall key added output error.
-  Data.Symbol.IsSymbol key =>
-  Prim.Row.Cons @Prim.Type key { name :: Prim.String } () added =>
-  Iris.Effect.Extend () added output =>
-  Iris.Effect.Assembly.Assembly error () output
-unnamed = \{isSymbolDict} -> \{consDict} -> \{extendDict} ->
-  closed (provide {error} {isSymbolDict} {consDict} {extendDict} { name: "pool" })
+unnamed :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None ?[ignored constraint]
+unnamed = closed (provide {error} {error} {error} {error} { name: "pool" })

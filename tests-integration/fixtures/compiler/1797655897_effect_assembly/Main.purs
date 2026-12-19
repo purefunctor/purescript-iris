@@ -2,7 +2,7 @@ module Main (program, testProgram) where
 
 import Prelude
 
-import Iris.Effect (class Has, type (&))
+import Iris.Effect (None, class Has, type (&))
 import Iris.Effect.Assembly ((&))
 import Iris.Effect.Assembly as Assembly
 import Iris.Effect.Eff (Eff)
@@ -51,8 +51,8 @@ use log = do
   Report value <- Eff.service @Report
   say log ("report " <> value)
 
-program :: Log -> Eff () String Unit
+program :: Log -> Eff None String Unit
 program log = Assembly.run (app log) (use log)
 
-testProgram :: Log -> Eff () String Unit
+testProgram :: Log -> Eff None String Unit
 testProgram log = Assembly.run (test log) (use log)

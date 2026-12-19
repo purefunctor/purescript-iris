@@ -2,6 +2,7 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 function say(report) {
   return (message) => {
     const effArgument = report(message);
@@ -19,13 +20,13 @@ function say(report) {
     };
   };
 }
-function describe(section78) {
-  if (section78.tag === "Left") {
-    const { _1: error } = section78;
+function describe(section88) {
+  if (section88.tag === "Left") {
+    const { _1: error } = section88;
     return "left " + error;
   }
-  if (section78.tag === "Right") {
-    const { _1: value } = section78;
+  if (section88.tag === "Right") {
+    const { _1: value } = section88;
     return "right " + /* @__PURE__ */ showIntDictShow(value);
   }
   throw new Error("Pattern match failure");
@@ -264,6 +265,6 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(Iris_Effect_Environment.none)(program(report)));
 }
 const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);

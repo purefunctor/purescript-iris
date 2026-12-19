@@ -6,8 +6,8 @@ source: tests-integration/src/fixtures.rs
     effArgument%6 = sequential parallelEff
       (apply applyParEff
         (map functorParEff (\$unit%0@(_) $unit%1@(_) -> unit)
-          (parallelParEffRowStringEffDictParallel left%2))
-        (parallelParEffRowStringEffDictParallel right%3))
+          (parallelParEffServicesStringEffDictParallel left%2))
+        (parallelParEffServicesStringEffDictParallel right%3))
   in \environment%7 ->
     {
       tag: "Run",
@@ -55,4 +55,4 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-parallelParEffRowStringEffDictParallel = parallel parallelEff
+parallelParEffServicesStringEffDictParallel = parallel parallelEff

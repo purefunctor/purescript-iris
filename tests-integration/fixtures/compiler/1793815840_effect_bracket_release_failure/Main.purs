@@ -6,6 +6,8 @@ import Data.Either (Either(..))
 import Effect (Effect)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
+import Iris.Effect (None)
+import Iris.Effect.Environment as Environment
 
 type Report = String -> Effect Unit
 
@@ -14,10 +16,10 @@ describe = case _ of
   Left error -> "failed " <> error
   Right value -> "succeeded " <> show value
 
-guarded :: Eff () String Unit -> Eff () String Int -> Eff () String (Either String Int)
+guarded :: Eff None String Unit -> Eff None String Int -> Eff None String (Either String Int)
 guarded release body = Eff.attempt (Eff.bracket (pure unit) (\_ -> release) (\_ -> body))
 
-program :: Report -> Eff () String Unit
+program :: Report -> Eff None String Unit
 program report = do
   releaseFailed <- guarded (Eff.fail "release") (pure 1)
   report' ("release fails: " <> describe releaseFailed)
@@ -32,4 +34,4 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } Environment.none (program report)

@@ -3,27 +3,27 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 reading ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Services.First & Services.Second) (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
 inferred ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Services.First & Services.Second) (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
 ranked ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Services.Shop (services :: Prim.Row Prim.Type) =>
-    (forall (other :: Prim.Row Prim.Type).
-      Iris.Effect.Has (Services.First & Services.Second) (other :: Prim.Row Prim.Type) =>
-      {| (other :: Prim.Row Prim.Type) } -> Prim.Int) ->
-    {| (services :: Prim.Row Prim.Type) } ->
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Shop (services :: Iris.Effect.Services) =>
+    (forall (other :: Iris.Effect.Services).
+      Iris.Effect.Has (Services.First & Services.Second) (other :: Iris.Effect.Services) =>
+      Iris.Effect.Environment (other :: Iris.Effect.Services) -> Prim.Int) ->
+    Iris.Effect.Environment (services :: Iris.Effect.Services) ->
     Prim.Int
 tagged ::
-  forall value (services :: Prim.Row Prim.Type).
+  forall value (services :: Iris.Effect.Services).
     Iris.Effect.Has
       (Services.First & Services.Tagged value & Services.Second)
-      (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> value
+      (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> value
 readingValue :: Prim.Int
 inferredValue :: Prim.Int
 rankedValue :: Prim.Int

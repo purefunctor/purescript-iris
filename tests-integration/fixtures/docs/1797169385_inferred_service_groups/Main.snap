@@ -25,23 +25,12 @@ source: tests-integration/src/fixtures.rs
           "signature": {
             "binder": {
               "kind": {
-                "argument": {
-                  "reference": {
-                    "module": "Prim",
-                    "name": "Type",
-                    "package": null
-                  },
-                  "tag": "constructor"
+                "reference": {
+                  "module": "Iris.Effect",
+                  "name": "Services",
+                  "package": null
                 },
-                "function": {
-                  "reference": {
-                    "module": "Prim",
-                    "name": "Row",
-                    "package": null
-                  },
-                  "tag": "constructor"
-                },
-                "tag": "application"
+                "tag": "constructor"
               },
               "name": "r",
               "visible": false
@@ -52,31 +41,20 @@ source: tests-integration/src/fixtures.rs
                   "argument": {
                     "argument": {
                       "kind": {
-                        "argument": {
-                          "reference": {
-                            "module": "Prim",
-                            "name": "Type",
-                            "package": null
-                          },
-                          "tag": "constructor"
+                        "reference": {
+                          "module": "Iris.Effect",
+                          "name": "Services",
+                          "package": null
                         },
-                        "function": {
-                          "reference": {
-                            "module": "Prim",
-                            "name": "Row",
-                            "package": null
-                          },
-                          "tag": "constructor"
-                        },
-                        "tag": "application"
+                        "tag": "constructor"
                       },
                       "name": "r",
                       "tag": "rigid"
                     },
                     "function": {
                       "reference": {
-                        "module": "Prim",
-                        "name": "Record",
+                        "module": "Iris.Effect",
+                        "name": "Environment",
                         "package": null
                       },
                       "tag": "constructor"
@@ -96,23 +74,12 @@ source: tests-integration/src/fixtures.rs
                 "constraint": {
                   "argument": {
                     "kind": {
-                      "argument": {
-                        "reference": {
-                          "module": "Prim",
-                          "name": "Type",
-                          "package": null
-                        },
-                        "tag": "constructor"
+                      "reference": {
+                        "module": "Iris.Effect",
+                        "name": "Services",
+                        "package": null
                       },
-                      "function": {
-                        "reference": {
-                          "module": "Prim",
-                          "name": "Row",
-                          "package": null
-                        },
-                        "tag": "constructor"
-                      },
-                      "tag": "application"
+                      "tag": "constructor"
                     },
                     "name": "r",
                     "tag": "rigid"
@@ -143,23 +110,12 @@ source: tests-integration/src/fixtures.rs
               "constraint": {
                 "argument": {
                   "kind": {
-                    "argument": {
-                      "reference": {
-                        "module": "Prim",
-                        "name": "Type",
-                        "package": null
-                      },
-                      "tag": "constructor"
+                    "reference": {
+                      "module": "Iris.Effect",
+                      "name": "Services",
+                      "package": null
                     },
-                    "function": {
-                      "reference": {
-                        "module": "Prim",
-                        "name": "Row",
-                        "package": null
-                      },
-                      "tag": "constructor"
-                    },
-                    "tag": "application"
+                    "tag": "constructor"
                   },
                   "name": "r",
                   "tag": "rigid"
@@ -197,23 +153,12 @@ source: tests-integration/src/fixtures.rs
           "signature": {
             "binder": {
               "kind": {
-                "argument": {
-                  "reference": {
-                    "module": "Prim",
-                    "name": "Type",
-                    "package": null
-                  },
-                  "tag": "constructor"
+                "reference": {
+                  "module": "Iris.Effect",
+                  "name": "Services",
+                  "package": null
                 },
-                "function": {
-                  "reference": {
-                    "module": "Prim",
-                    "name": "Row",
-                    "package": null
-                  },
-                  "tag": "constructor"
-                },
-                "tag": "application"
+                "tag": "constructor"
               },
               "name": "r",
               "visible": false
@@ -223,31 +168,20 @@ source: tests-integration/src/fixtures.rs
                 "argument": {
                   "argument": {
                     "kind": {
-                      "argument": {
-                        "reference": {
-                          "module": "Prim",
-                          "name": "Type",
-                          "package": null
-                        },
-                        "tag": "constructor"
+                      "reference": {
+                        "module": "Iris.Effect",
+                        "name": "Services",
+                        "package": null
                       },
-                      "function": {
-                        "reference": {
-                          "module": "Prim",
-                          "name": "Row",
-                          "package": null
-                        },
-                        "tag": "constructor"
-                      },
-                      "tag": "application"
+                      "tag": "constructor"
                     },
                     "name": "r",
                     "tag": "rigid"
                   },
                   "function": {
                     "reference": {
-                      "module": "Prim",
-                      "name": "Record",
+                      "module": "Iris.Effect",
+                      "name": "Environment",
                       "package": null
                     },
                     "tag": "constructor"
@@ -267,23 +201,12 @@ source: tests-integration/src/fixtures.rs
               "constraint": {
                 "argument": {
                   "kind": {
-                    "argument": {
-                      "reference": {
-                        "module": "Prim",
-                        "name": "Type",
-                        "package": null
-                      },
-                      "tag": "constructor"
+                    "reference": {
+                      "module": "Iris.Effect",
+                      "name": "Services",
+                      "package": null
                     },
-                    "function": {
-                      "reference": {
-                        "module": "Prim",
-                        "name": "Row",
-                        "package": null
-                      },
-                      "tag": "constructor"
-                    },
-                    "tag": "application"
+                    "tag": "constructor"
                   },
                   "name": "r",
                   "tag": "rigid"

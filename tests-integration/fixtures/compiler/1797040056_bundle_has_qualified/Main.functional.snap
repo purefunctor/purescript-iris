@@ -3,6 +3,6 @@ source: tests-integration/src/fixtures.rs
 ---
 @export local = \hasARDict%1 hasBRDict%2 -> \$record%0@(_) -> 1
 
-@export run = \hasBundleABRDict%4 hasCRDict%5 -> \$record%3@(_) -> 1
+@export run = \hasBundleABRDict%4 hasCRDict%5 -> \$environment%3@(_) -> 1
 
-@export bundled = \hasBundleBundleABDict%7 -> \$record%6@(_) -> 1
+@export bundled = \hasBundleBundleABDict%7 -> \$environment%6@(_) -> 1

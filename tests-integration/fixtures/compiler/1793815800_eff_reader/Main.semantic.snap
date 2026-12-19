@@ -25,7 +25,9 @@ program :: forall services error.
 program = \{hasDict} -> \report ->
   discard {discardUnit} {bindEff} (say report "start") \_ ->
     bind {bindEff} (greeting {hasDict.service0}) \outer ->
-      bind {bindEff} (provide { renamed: Name "inner" } (greeting {service("renamed")})) \inner ->
+      bind {bindEff}
+        (provide (singleton {trivial} {isSymbol("Main.Name")} {trivial} (Name "inner"))
+          (greeting {service("Main.Name")})) \inner ->
         bind {bindEff} (service {hasDict.service1}) \(Count count) ->
           bind {bindEff}
             (apply {applyEff}
@@ -45,8 +47,11 @@ run = \report ->
     action :: Effect.Effect Data.Unit.Unit
     action =
       void {functorEffect}
-        (launch { onUncaught: report } { name: Name "outer", count: Count 2 }
-          (program {bundle {service("name")} {service("count")}} report))
+        (launch { onUncaught: report }
+          (join {join1 {trivial} {isSymbol("Main.Name")} {trivial} {trivial} {isSymbol("Main.Count")} {trivial} {trivial}}
+            (Name "outer")
+            (Count 2))
+          (program {bundle {service("Main.Name")} {service("Main.Count")}} report))
   in
     discard {discardUnit} {bindEffect} (report "built") \_ ->
       discard {discardUnit} {bindEffect} action \_ -> action

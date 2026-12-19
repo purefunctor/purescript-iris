@@ -6,12 +6,21 @@ data Services
 data None :: Services
 data None
 
-class Has :: Type -> Row Type -> Constraint
-class Has service services where
-  getService :: Record services -> service
+data Environment :: Services -> Type
+data Environment services
 
-class Extend :: Row Type -> Row Type -> Row Type -> Constraint
+class Has :: Type -> Services -> Constraint
+class Has service services where
+  getService :: Environment services -> service
+
+class Fresh :: Type -> Services -> Constraint
+class Fresh service services
+
+class Extend :: Services -> Services -> Services -> Constraint
 class Extend services added extended | services added -> extended
+
+class Singleton :: Type -> Services -> Constraint
+class Singleton service services | service -> services
 
 class ServiceKey :: Type -> Symbol -> Constraint
 class ServiceKey service key | service -> key

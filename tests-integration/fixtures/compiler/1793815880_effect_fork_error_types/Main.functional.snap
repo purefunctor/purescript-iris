@@ -20,15 +20,15 @@ delay = \milliseconds%1 ->
                   \value%125 -> effect.pure { tag: "Pure", _1: value%125 }()
           }))
 
-describe = \section127%5 ->
-  case section127%5 of
+describe = \section137%5 ->
+  case section137%5 of
     Left error%6 ->
       string.append "failed " error%6
     Right value%7 ->
       string.append "succeeded " (showIntDictShow value%7)
 
-describeExit = \section169%8 ->
-  case section169%8 of
+describeExit = \section179%8 ->
+  case section179%8 of
     Cancelled ->
       "cancelled"
     Failed _ ->
@@ -576,7 +576,7 @@ program = \report%92 ->
   void functorEffect
     (launch
       { onUncaught: \code%123 -> report%124 (string.append "uncaught " (showIntDictShow code%123)) }
-      {  }
+      none
       (program report%124))
 
 showIntDictShow = show showInt

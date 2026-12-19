@@ -58,7 +58,7 @@ report = \hasBundleUsersOrdersServicesDict%18 ->
             }()
       }
 
-services = \hasPoolServicesDict%30 lacksServicesDict%35 lacksServicesDict%36 lacksServicesDict%37 ->
+services = \hasPoolServicesDict%30 freshOrdersServicesDict%35 freshUsersServicesDict%36 freshReportServicesDict%37 ->
   \log%31 ->
     discard
       (parallel

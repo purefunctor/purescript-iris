@@ -13,35 +13,37 @@ newtype Metrics :: Prim.Type
 newtype Metrics
   | Metrics :: Prim.Int -> Main.Metrics
 
+newtype Tagged :: Prim.Type -> Prim.Type
+newtype Tagged @value
+  | Tagged :: value -> Main.Tagged value
+
+data Box :: Iris.Effect.Services -> Prim.Type
+data Box @services
+  | Box :: Main.Box services
+
 extend :: forall services added extended.
   Iris.Effect.Extend services added extended =>
-  Type.Proxy.Proxy @(Prim.Row Prim.Type) services ->
-  Type.Proxy.Proxy @(Prim.Row Prim.Type) added ->
-  Type.Proxy.Proxy @(Prim.Row Prim.Type) extended
-extend = \{extendDict} -> \_ -> \_ -> Proxy
+  Main.Box services -> Main.Box added -> Main.Box extended
+extend = \{extendDict} -> \_ -> \_ -> Box
 
-closed :: Type.Proxy.Proxy @(Prim.Row Prim.Type)
-  ( console :: Main.Console, http :: Main.Http, metrics :: Main.Metrics )
-closed = extend {trivial} Proxy Proxy
+closed :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+closed = extend {trivial} Box Box
 
 inferred :: forall services.
-  Prim.Row.Lacks @Prim.Type "http" services =>
-  Type.Proxy.Proxy @(Prim.Row Prim.Type) services ->
-  Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http | services )
-inferred = \{lacksDict} -> \services -> extend {trivial} services Proxy
+  Iris.Effect.Fresh Main.Http services => Main.Box services -> Main.Box (Main.Http & services)
+inferred = \{freshDict} -> \services -> extend {trivial} services Box
 
-instantiated :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( console :: Main.Console, http :: Main.Http )
-instantiated = inferred {trivial} Proxy
+instantiated :: Main.Box (Main.Console & Main.Http)
+instantiated = inferred {trivial} Box
 
-relabelled :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Metrics, http :: Main.Http )
-relabelled = extend {error} Proxy Proxy
+retyped :: Main.Box (Main.Tagged Prim.Int)
+retyped = extend {error} Box Box
 
-duplicated :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( backup :: Main.Http, http :: Main.Http )
-duplicated = extend {error} Proxy Proxy
+duplicated :: Main.Box Main.Http
+duplicated = extend {error} Box Box
 
-duplicatedAdded :: Type.Proxy.Proxy @(Prim.Row Prim.Type)
-  ( backup :: Main.Http, console :: Main.Console, http :: Main.Http )
-duplicatedAdded = extend {error} Proxy Proxy
+overlapping :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+overlapping = extend {error} Box Box
 
-hidden :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http, http :: Main.Metrics )
-hidden = inferred {error} Proxy
+hidden :: Main.Box (Main.Console & Main.Http)
+hidden = inferred {error} Box

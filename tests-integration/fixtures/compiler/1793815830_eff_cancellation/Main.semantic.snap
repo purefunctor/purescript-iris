@@ -5,10 +5,10 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
-sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 sleep = \report -> \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -16,14 +16,14 @@ sleep = \report -> \milliseconds ->
         (applySecond {applyEff} (say report "canceler") (liftEffect (clearTimeout identifier)))
 
 describe :: Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Prim.String
-describe = \v159 ->
-  case v159 of
+describe = \v169 ->
+  case v169 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
     Cancelled -> "cancelled"
     (Died _) -> "died"
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
   bind {bindEff}
     (fork (applySecond {applyEff} (sleep report 1000) (say report "woke"))) \sleeping ->
@@ -45,5 +45,5 @@ program = \report ->
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
       (program report))

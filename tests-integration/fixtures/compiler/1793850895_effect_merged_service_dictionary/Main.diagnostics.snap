@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Warning! · [BundleHasConstraints] · Main.purs:15:34
+Warning! · [BundleHasConstraints] · Main.purs:16:34
   •
   │
   • Combine these constraints as `Has (Logger & Clock) services`.
@@ -11,7 +11,7 @@ Warning! · [BundleHasConstraints] · Main.purs:15:34
   │
   • Hint: Import `type (&)` from `Iris.Effect`.
 
-Warning! · [BundleHasConstraints] · Main.purs:23:6
+Warning! · [BundleHasConstraints] · Main.purs:24:6
   •
   │
   • Combine these constraints as `Has ((Label value) & Logger) services`.

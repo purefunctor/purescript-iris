@@ -58,10 +58,15 @@ program = \hasBundleNameCountServicesDict%12 ->
                                 _1:
                                   uncurried \ ->
                                     let
-                                      effArgument%15 = { renamed: "inner" }
+                                      effArgument%15 = singleton <trivial evidence>
+                                        (symbol "Main.Name")
+                                        <trivial evidence>
+                                        "inner"
                                     in let
                                       effArgument%16 = greeting
-                                        { getService: \environment%14 -> environment%14.renamed }
+                                        {
+                                          getService: \environment%14 -> environment%14."Main.Name"
+                                        }
                                     in uncurried.call effect.pure {
                                       tag: "Bind",
                                       _1: effArgument%16 effArgument%15,
@@ -115,11 +120,22 @@ program = \hasBundleNameCountServicesDict%12 ->
 @export run = \report%42 ->
   let
     action%44 = void functorEffect
-      (launch { onUncaught: report%42 } { name: "outer", count: 2 }
+      (launch { onUncaught: report%42 }
+        (join
+          (join1
+            <trivial evidence>
+            (symbol "Main.Name")
+            <trivial evidence>
+            <trivial evidence>
+            (symbol "Main.Count")
+            <trivial evidence>
+            <trivial evidence>)
+          "outer"
+          2)
         (program
           {
-            service0: { getService: \environment%46 -> environment%46.name },
-            service1: { getService: \environment%47 -> environment%47.count }
+            service0: { getService: \environment%46 -> environment%46."Main.Name" },
+            service1: { getService: \environment%47 -> environment%47."Main.Count" }
           }
           report%42))
   in effect.bind (report%42 "built") \$unit%43 -> effect.bind action%44 \$unit%45 -> action%44

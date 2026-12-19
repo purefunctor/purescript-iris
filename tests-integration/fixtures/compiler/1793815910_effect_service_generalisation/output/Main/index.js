@@ -1,3 +1,4 @@
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 export function lookup(hasServiceServicesDict) {
   return hasServiceServicesDict.getService;
 }
@@ -14,18 +15,12 @@ export function multiple(hasBundleHttpConsoleServicesDict) {
     http: /* @__PURE__ */ lookup(hasBundleHttpConsoleServicesDict.service0)(environment)
   });
 }
-export function delayed(hasConsoleRowDict) {
-  return /* @__PURE__ */ lookup(hasConsoleRowDict);
+export function delayed(hasConsoleServicesDict) {
+  return /* @__PURE__ */ lookup(hasConsoleServicesDict);
 }
-export const inferredValue = /* @__PURE__ */ inferred({ getService: (environment) => environment.logger })({ logger: 37 | 0 });
+export const inferredValue = /* @__PURE__ */ inferred({ getService: (environment) => environment["Services.Console"] })(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Services.Console" })({})(37 | 0));
 export const multipleValue = /* @__PURE__ */ multiple({
-  service0: { getService: (environment) => environment.network },
-  service1: { getService: (environment$1) => environment$1.logger }
-})({
-  logger: 19 | 0,
-  network: 23 | 0
-});
-export const delayedValue = /* @__PURE__ */ delayed({ getService: (environment) => environment.logger })({
-  network: 4 | 0,
-  logger: 61 | 0
-});
+  service0: { getService: (environment) => environment["Services.Http"] },
+  service1: { getService: (environment$1) => environment$1["Services.Console"] }
+})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({}))(19 | 0)(23 | 0));
+export const delayedValue = /* @__PURE__ */ delayed({ getService: (environment) => environment["Services.Console"] })(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Http" })({})({})({ reflectSymbol: ($proxy) => "Services.Console" })({})({}))(4 | 0)(61 | 0));

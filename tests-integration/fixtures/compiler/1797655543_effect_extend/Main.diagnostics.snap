@@ -1,58 +1,70 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [RoleAlreadyProvided] · Main.purs:23:37
+Error! · [ServiceAlreadyProvided] · Main.purs:27:31
   •
   │
-  • Role 'http' is already provided with type 'Http'
+  • Service 'Tagged Int' is already provided
   │
-  │   relabelled = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (http :: Metrics))
-  │                                       ╰─────────────
+  │   retyped = extend (Box :: Box (Tagged Int)) (Box :: Box (Tagged String))
+  │                                 ╰─────────
   │
   • Required by this expression
   │
-  │   relabelled = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (http :: Metrics))
-  │                ╰────────────────────────────────────────────────────────────────────────
+  │   retyped = extend (Box :: Box (Tagged Int)) (Box :: Box (Tagged String))
+  │             ╰────────────────────────────────────────────────────────────
   │
-  • Hint: Each step must add new roles. To swap an implementation, replace the step that provides
+  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
   │ it.
   •
 
-Error! · [AmbiguousService] · Main.purs:25:37
+Error! · [ServiceAlreadyProvided] · Main.purs:29:33
   •
   │
-  • Service 'Http' is declared under multiple roles: 'http', 'backup'
+  • Service 'Http' is already provided
   │
-  │   duplicated = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (backup :: Http))
-  │                                       ╰─────────────
+  │   duplicated = extend (Box :: Box Http) (Box :: Box Http)
+  │                                   ╰───
   │
   • Required by this expression
   │
-  │   duplicated = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (backup :: Http))
-  │                ╰───────────────────────────────────────────────────────────────────────
+  │   duplicated = extend (Box :: Box Http) (Box :: Box Http)
+  │                ╰─────────────────────────────────────────
   │
-  • Hint: Use a distinct service type for each role.
+  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
+  │ it.
+  •
 
-Error! · [AmbiguousService] · Main.purs:27:80
+Error! · [ServiceAlreadyProvided] · Main.purs:31:35
   •
   │
-  • Service 'Http' is declared under multiple roles: 'backup', 'http'
+  • Service 'Http' is already provided
   │
-  │   duplicatedAdded = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (backup :: Http, http :: Http))
-  │                                                                                  ╰─────────────────────────────
+  │   overlapping = extend (Box :: Box (Console & Http)) (Box :: Box (Http & Metrics))
+  │                                     ╰─────────────
   │
   • Required by this expression
   │
-  │   duplicatedAdded = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (backup :: Http, http :: Http))
-  │                     ╰───────────────────────────────────────────────────────────────────────────────────────────
+  │   overlapping = extend (Box :: Box (Console & Http)) (Box :: Box (Http & Metrics))
+  │                 ╰─────────────────────────────────────────────────────────────────
   │
-  • Hint: Use a distinct service type for each role.
+  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
+  │ it.
+  •
 
-Error! · [NoInstanceFound] · Main.purs:29:10
+Error! · [ServiceAlreadyProvided] · Main.purs:33:32
   •
   │
-  • No type class instance found for 'Lacks @Type "http" ( http :: Metrics )'
+  • Service 'Http' is already provided
   │
-  │   hidden = inferred (Proxy :: Proxy (http :: Metrics))
-  │            ╰──────────────────────────────────────────
+  │   hidden = inferred (Box :: Box (Console & Http))
+  │                                  ╰─────────────
+  │
+  • Required by this expression
+  │
+  │   hidden = inferred (Box :: Box (Console & Http))
+  │            ╰─────────────────────────────────────
+  │
+  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
+  │ it.
   •

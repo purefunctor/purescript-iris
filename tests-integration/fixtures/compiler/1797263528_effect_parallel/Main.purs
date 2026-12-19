@@ -4,8 +4,9 @@ import Prelude
 
 import Control.Parallel.Class (parallel, sequential)
 import Iris.Effect.Eff (Eff)
+import Iris.Effect (None)
 
-type Action = Eff () String Unit
+type Action = Eff None String Unit
 
 concurrent :: Action -> Action -> Action -> Action
 concurrent left right use = do

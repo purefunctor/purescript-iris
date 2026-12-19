@@ -4,14 +4,14 @@ source: tests-integration/src/fixtures.rs
 Terms
 invalidValue :: ?[invalid service bundle position] -> ?[invalid service bundle position]
 invalidService ::
-  { first :: Main.First, second :: Main.Second } -> ?[invalid service bundle position]
+  Iris.Effect.Environment (Main.First & Main.Second) -> ?[invalid service bundle position]
 InvalidField :: Prim.Array ?[invalid service bundle position] -> Main.InvalidField
 invalidErased :: Main.Ignore ?[invalid service bundle position]
 lookup ::
-  forall @service (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has service (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> service
-invalidApplication :: { first :: Main.First, second :: Main.Second } -> Prim.Int
+  forall @service (services :: Iris.Effect.Services).
+    Iris.Effect.Has service (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> service
+invalidApplication :: Iris.Effect.Environment (Main.First & Main.Second) -> Prim.Int
 
 Types
 First :: Prim.Type

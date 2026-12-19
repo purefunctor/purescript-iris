@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 invalid ::
-  forall @service (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (service & Main.Logger) (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> service
+  forall @service (services :: Iris.Effect.Services).
+    Iris.Effect.Has (service & Main.Logger) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> service
 valid ::
-  forall value (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Main.Box value & Main.Logger) (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Main.Box value
+  forall value (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Box value & Main.Logger) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Box value
 
 Types
 Logger :: Prim.Type

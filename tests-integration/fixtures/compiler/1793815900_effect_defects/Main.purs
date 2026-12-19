@@ -8,6 +8,8 @@ import Effect.Exception (message)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber (Exit(..))
+import Iris.Effect (None)
+import Iris.Effect.Environment as Environment
 
 type Report = String -> Effect Unit
 
@@ -21,7 +23,7 @@ foreign import setTimeout :: Int -> Effect Unit -> Effect Int
 
 foreign import clearTimeout :: Int -> Effect Unit
 
-delay :: Int -> Eff () String Unit
+delay :: Int -> Eff None String Unit
 delay milliseconds = Eff.async \callback -> do
   identifier <- setTimeout milliseconds (callback (Right unit))
   pure (Eff.liftEffect (clearTimeout identifier))
@@ -33,13 +35,13 @@ describe = case _ of
   Cancelled -> "cancelled"
   Died defect -> "died " <> message defect
 
-outcome :: forall value. Report -> String -> Eff () String value -> Eff () String Unit
+outcome :: forall value. Report -> String -> Eff None String value -> Eff None String Unit
 outcome report label program = do
   fiber <- Eff.fork program
   exit <- Eff.await fiber
   Eff.liftEffect (report (label <> ": " <> describe exit))
 
-program :: Report -> Eff () String Unit
+program :: Report -> Eff None String Unit
 program report = do
   dying <- Eff.fork (Eff.finally (say "released") (Eff.liftEffect (boom "boom")))
   other <- Eff.fork (delay 10 *> say "sibling completed")
@@ -60,8 +62,8 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } Environment.none (program report)
 
 launchDefect :: Report -> Effect Unit
 launchDefect report = void do
-  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (Eff.liftEffect (boom "root"))
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } Environment.none (Eff.liftEffect (boom "root"))

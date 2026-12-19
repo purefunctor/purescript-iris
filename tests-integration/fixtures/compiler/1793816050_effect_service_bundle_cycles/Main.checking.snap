@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 recursive ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Recursive (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Recursive (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
 growing :: Main.Growing Prim.Int -> Prim.Int
 
 Types

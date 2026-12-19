@@ -1,7 +1,6 @@
 module Main where
 
-import Iris.Effect (class Extend)
-import Type.Proxy (Proxy(..))
+import Iris.Effect (class Extend, Services, type (&))
 
 newtype Console = Console Int
 
@@ -9,21 +8,26 @@ newtype Http = Http Int
 
 newtype Metrics = Metrics Int
 
-extend :: forall services added extended. Extend services added extended => Proxy services -> Proxy added -> Proxy extended
-extend _ _ = Proxy
+newtype Tagged value = Tagged value
 
-closed :: Proxy (console :: Console, http :: Http, metrics :: Metrics)
-closed = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (http :: Http, metrics :: Metrics))
+data Box :: Services -> Type
+data Box services = Box
 
-inferred services = extend services (Proxy :: Proxy (http :: Http))
+extend :: forall services added extended. Extend services added extended => Box services -> Box added -> Box extended
+extend _ _ = Box
 
-instantiated :: Proxy (console :: Console, http :: Http)
-instantiated = inferred (Proxy :: Proxy (console :: Console))
+closed :: Box (Console & Http & Metrics)
+closed = extend (Box :: Box Console) (Box :: Box (Http & Metrics))
 
-relabelled = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (http :: Metrics))
+inferred services = extend services (Box :: Box Http)
 
-duplicated = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (backup :: Http))
+instantiated :: Box (Console & Http)
+instantiated = inferred (Box :: Box Console)
 
-duplicatedAdded = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (backup :: Http, http :: Http))
+retyped = extend (Box :: Box (Tagged Int)) (Box :: Box (Tagged String))
 
-hidden = inferred (Proxy :: Proxy (http :: Metrics))
+duplicated = extend (Box :: Box Http) (Box :: Box Http)
+
+overlapping = extend (Box :: Box (Console & Http)) (Box :: Box (Http & Metrics))
+
+hidden = inferred (Box :: Box (Console & Http))

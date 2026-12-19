@@ -21,3 +21,4 @@ export const extended = extend("Box");
 export const repeated = extend(closed);
 export const remaining = polymorphic(closed);
 export const inferred = inferredArgument("Box");
+export const bundled = extended;

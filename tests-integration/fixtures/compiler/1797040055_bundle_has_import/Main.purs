@@ -1,6 +1,6 @@
 module Main where
 
-import Iris.Effect (class Has)
+import Iris.Effect (class Has, Environment)
 
 data Logger a
 data Clock
@@ -11,5 +11,5 @@ run
    . Has Clock r
   => Has (Logger a) r
   => Has Store r
-  => Record r -> a -> a
+  => Environment r -> a -> a
 run _ value = value

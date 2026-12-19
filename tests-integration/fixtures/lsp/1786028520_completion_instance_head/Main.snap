@@ -32,6 +32,10 @@ type Cached = F
 │                    │                            │                     │                           │                    │  Fail              │                                          │
 │                    │                            │                     │                           │                    │                    │  import Prim.TypeError (class Fail)      │
 ├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
+│  Fresh             │   (import Iris.Effect)     │  Iris.Effect        │  Iris.Effect.Fresh        │  Fresh             │  6:14..6:15        │  1:0..1:0                                │
+│                    │                            │                     │                           │                    │  Fresh             │                                          │
+│                    │                            │                     │                           │                    │                    │  import Iris.Effect (class Fresh)        │
+├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
 │  FunctorIdentity   │   (import Support)         │  Support            │  Support.FunctorIdentity  │  FunctorIdentity   │  6:14..6:15        │  1:0..1:0                                │
 │                    │                            │                     │                           │                    │  FunctorIdentity   │                                          │
 │                    │                            │                     │                           │                    │                    │  import Support (class FunctorIdentity)  │
@@ -69,6 +73,10 @@ instance F
 │                    │                            │                     │                           │                    │  Fail              │                                          │
 │                    │                            │                     │                           │                    │                    │  import Prim.TypeError (class Fail)      │
 ├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
+│  Fresh             │   (import Iris.Effect)     │  Iris.Effect        │  Iris.Effect.Fresh        │  Fresh             │  12:9..12:10       │  1:0..1:0                                │
+│                    │                            │                     │                           │                    │  Fresh             │                                          │
+│                    │                            │                     │                           │                    │                    │  import Iris.Effect (class Fresh)        │
+├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
 │  FunctorIdentity   │   (import Support)         │  Support            │  Support.FunctorIdentity  │  FunctorIdentity   │  12:9..12:10       │  1:0..1:0                                │
 │                    │                            │                     │                           │                    │  FunctorIdentity   │                                          │
 │                    │                            │                     │                           │                    │                    │  import Support (class FunctorIdentity)  │
@@ -105,6 +113,10 @@ instance functorIdentity2 :: F
 │  Fail              │   (import Prim.TypeError)  │  Prim.TypeError     │  Prim.TypeError.Fail      │  Fail              │  18:29..18:30      │  1:0..1:0                                │
 │                    │                            │                     │                           │                    │  Fail              │                                          │
 │                    │                            │                     │                           │                    │                    │  import Prim.TypeError (class Fail)      │
+├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
+│  Fresh             │   (import Iris.Effect)     │  Iris.Effect        │  Iris.Effect.Fresh        │  Fresh             │  18:29..18:30      │  1:0..1:0                                │
+│                    │                            │                     │                           │                    │  Fresh             │                                          │
+│                    │                            │                     │                           │                    │                    │  import Iris.Effect (class Fresh)        │
 ├────────────────────┼────────────────────────────┼─────────────────────┼───────────────────────────┼────────────────────┼────────────────────┼──────────────────────────────────────────┤
 │  FunctorIdentity   │   (import Support)         │  Support            │  Support.FunctorIdentity  │  FunctorIdentity   │  18:29..18:30      │  1:0..1:0                                │
 │                    │                            │                     │                           │                    │  FunctorIdentity   │                                          │

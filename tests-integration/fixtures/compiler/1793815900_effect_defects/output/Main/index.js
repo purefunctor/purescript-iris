@@ -3,6 +3,7 @@ import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
@@ -28,19 +29,19 @@ function delay(milliseconds) {
     };
   });
 }
-function describe(section144) {
-  if (section144.tag === "Succeeded") {
+function describe(section154) {
+  if (section154.tag === "Succeeded") {
     return "succeeded";
   }
-  if (section144.tag === "Failed") {
-    const { _1: error } = section144;
+  if (section154.tag === "Failed") {
+    const { _1: error } = section154;
     return "failed " + error;
   }
-  if (section144 === "Cancelled") {
+  if (section154 === "Cancelled") {
     return "cancelled";
   }
-  if (section144.tag === "Died") {
-    const { _1: defect } = section144;
+  if (section154.tag === "Died") {
+    const { _1: defect } = section154;
     return "died " + Effect_Exception.message(defect);
   }
   throw new Error("Pattern match failure");
@@ -414,11 +415,11 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(Iris_Effect_Environment.none)(program(report)));
 }
 export function launchDefect(report) {
   const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({});
+  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(Iris_Effect_Environment.none);
   const effArgument = boom("root");
   const $result = (environment) => {
     return {

@@ -6,6 +6,7 @@ import Effect (Effect)
 import Iris.Effect (class Has)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
+import Iris.Effect.Environment as Environment
 
 newtype Counter = Counter Int
 
@@ -36,7 +37,7 @@ program input = do
 runOrdered :: Unit -> Effect Unit
 runOrdered _ = do
   let
-    environment = mark "environment" { choice: Counter 7 }
+    environment = mark "environment" (Environment.singleton (Counter 7))
     stored = mark "program" { action: program 11 }
   _ <- Eff.launch { onUncaught: failure } environment do
     result <- stored.action
@@ -45,7 +46,7 @@ runOrdered _ = do
 
 provided :: Effect Unit
 provided = do
-  _ <- Eff.launch { onUncaught: failure } {} do
-    result <- Eff.provide { renamed: Counter 3 } (program 5)
+  _ <- Eff.launch { onUncaught: failure } Environment.none do
+    result <- Eff.provide (Environment.singleton (Counter 3)) (program 5)
     Eff.liftEffect (complete result)
   pure unit

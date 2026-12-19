@@ -14,16 +14,17 @@ data InvalidField
 invalidValue :: ?[invalid service bundle position] -> ?[invalid service bundle position]
 invalidValue = \value -> value
 
-invalidService :: { first :: Main.First, second :: Main.Second } -> ?[invalid service bundle position]
+invalidService :: Iris.Effect.Environment (Main.First & Main.Second) -> ?[invalid service bundle position]
 invalidService = getService {error}
 
 invalidErased :: Main.Ignore ?[invalid service bundle position]
 invalidErased = 0
 
-lookup :: forall @service services. Iris.Effect.Has service services => {| services } -> service
+lookup :: forall @service services.
+  Iris.Effect.Has service services => Iris.Effect.Environment services -> service
 lookup = \{hasDict} -> getService {hasDict}
 
-invalidApplication :: { first :: Main.First, second :: Main.Second } -> Prim.Int
+invalidApplication :: Iris.Effect.Environment (Main.First & Main.Second) -> Prim.Int
 invalidApplication = \services ->
   case lookup {error} services of
     _ -> 0

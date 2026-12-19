@@ -1,30 +1,32 @@
 module Main where
 
-import Iris.Effect (getService)
+import Iris.Effect (Environment, getService, type (&))
+import Iris.Effect.Environment ((&))
+import Iris.Effect.Environment as Environment
 import Services (Console(..), Http(..))
 
-console :: Record (logger :: Console, network :: Http) -> Console
+console :: Environment (Console & Http) -> Console
 console = getService
 
-http :: Record (logger :: Console, network :: Http) -> Http
+http :: Environment (Console & Http) -> Http
 http = getService
 
-misleading :: Record (console :: Http, http :: Console) -> Console
-misleading = getService
+reordered :: Environment (Http & Console) -> Console
+reordered = getService
 
 type ConsoleAlias = Console
 
-aliased :: Record (renamed :: ConsoleAlias) -> Console
+aliased :: Environment ConsoleAlias -> Console
 aliased = getService
 
 consoleValue :: Console
-consoleValue = console { logger: Console 19, network: Http 23 }
+consoleValue = console (Console 19 & Http 23)
 
 httpValue :: Http
-httpValue = http { logger: Console 19, network: Http 23 }
+httpValue = http (Console 19 & Http 23)
 
-misleadingValue :: Console
-misleadingValue = misleading { console: Http 9, http: Console 42 }
+reorderedValue :: Console
+reorderedValue = reordered (Console 42 & Http 9)
 
 aliasedValue :: Console
-aliasedValue = aliased { renamed: Console 51 }
+aliasedValue = aliased (Environment.singleton (Console 51))

@@ -2,9 +2,9 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-nestedForks :: Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
-countdown :: Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+nestedForks :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+countdown :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types

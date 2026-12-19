@@ -7,61 +7,34 @@ Users :: Prim.String -> Main.Users
 Orders :: Prim.String -> Main.Orders
 Report :: Prim.String -> Main.Report
 users ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Pool (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Users
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Users
 orders ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Pool (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Orders
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Orders
 report ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Report
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Report
 misordered ::
   Iris.Effect.Assembly.Assembly
     Prim.String
-    ()
-    ( Main.Orders :: Main.Orders
-    , Main.Pool :: Main.Pool
-    , Main.Report :: Main.Report
-    , Main.Users :: Main.Users
-    )
-missing ::
-  Iris.Effect.Assembly.Assembly
-    Prim.String
-    ()
-    ( Main.Orders :: Main.Orders, Main.Users :: Main.Users )
-provided ::
-  forall error.
-    Iris.Effect.Assembly.Assembly error () ( Main.Pool :: Main.Pool, Main.Pool :: Main.Pool )
-repeated ::
-  Iris.Effect.Assembly.Assembly
-    Prim.String
-    ()
-    ( Main.Pool :: Main.Pool, Main.Users :: Main.Users, Main.Users :: Main.Users )
+    Iris.Effect.None
+    (Main.Orders & Main.Pool & Main.Report & Main.Users)
+missing :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Orders & Main.Users)
+provided :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None Main.Pool
+repeated :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
 notConstructor ::
-  forall (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type)
-    (added1 :: Prim.Row Prim.Type).
+  forall (added :: Iris.Effect.Services) (output :: Iris.Effect.Services).
+    Iris.Effect.Fresh Main.Users (added :: Iris.Effect.Services) =>
     Iris.Effect.Extend
-      ( Main.Pool :: Main.Pool )
-      (added :: Prim.Row Prim.Type)
-      (output :: Prim.Row Prim.Type) =>
-    Prim.Row.Union @Prim.Type
-      (added1 :: Prim.Row Prim.Type)
-      ( Main.Users :: Main.Users )
-      (added :: Prim.Row Prim.Type) =>
-    Iris.Effect.Assembly.Assembly Prim.String () (output :: Prim.Row Prim.Type)
-unnamed ::
-  forall (key :: Prim.Symbol) (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type) error.
-    Data.Symbol.IsSymbol (key :: Prim.Symbol) =>
-    Prim.Row.Cons @Prim.Type
-      (key :: Prim.Symbol)
-      { name :: Prim.String }
-      ()
-      (added :: Prim.Row Prim.Type) =>
-    Iris.Effect.Extend () (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type) =>
-    Iris.Effect.Assembly.Assembly error () (output :: Prim.Row Prim.Type)
+      Main.Pool
+      (Main.Users & (added :: Iris.Effect.Services))
+      (output :: Iris.Effect.Services) =>
+    Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (output :: Iris.Effect.Services)
+unnamed :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None ?[ignored constraint]
 
 Types
 Pool :: Prim.Type

@@ -5,8 +5,8 @@ newtype Console :: Prim.Type
 newtype Console
   | Console :: Prim.Int -> Main.Console
 
-undeclared :: forall services. {| services } -> Main.Console
+undeclared :: forall services. Iris.Effect.Environment services -> Main.Console
 undeclared = getService {error}
 
-open :: forall tail. { console :: Main.Console | tail } -> Main.Console
-open = getService {service("console")}
+open :: forall tail. Iris.Effect.Environment (Main.Console & tail) -> Main.Console
+open = getService {service("Main.Console")}

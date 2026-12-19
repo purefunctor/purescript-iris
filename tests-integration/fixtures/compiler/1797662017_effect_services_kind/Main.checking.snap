@@ -23,15 +23,18 @@ polymorphic ::
 remaining :: Main.Box Main.Database
 inferredArgument :: forall a. Main.Box (Cache.Cache a) -> Main.Box (Cache.Cache a & Main.Logger)
 inferred :: Main.Box (Cache.Cache Prim.String & Main.Logger)
+bundled :: Main.Box (Main.Database & Main.Logger)
 
 Types
 Box :: Iris.Effect.Services -> Prim.Type
 Database :: Prim.Type
 Logger :: Prim.Type
 Logging :: Prim.Type
+Bundled :: Prim.Type
 
 Synonyms
 type Logging = Main.Logger
+type Bundled = Main.Database & Main.Logger
 
 Roles
 Box = [Phantom]

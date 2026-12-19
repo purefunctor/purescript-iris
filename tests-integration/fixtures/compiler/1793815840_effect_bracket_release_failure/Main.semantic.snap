@@ -2,18 +2,18 @@
 source: tests-integration/src/fixtures.rs
 ---
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
-describe = \v48 ->
-  case v48 of
+describe = \v58 ->
+  case v58 of
     (Left error) -> append {semigroupString} "failed " error
     (Right value) -> append {semigroupString} "succeeded " (show {showInt} value)
 
-guarded :: Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit ->
-Iris.Effect.Eff.Eff () Prim.String Prim.Int ->
-Iris.Effect.Eff.Eff () Prim.String (Data.Either.Either Prim.String Prim.Int)
+guarded :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String (Data.Either.Either Prim.String Prim.Int)
 guarded = \release -> \body ->
   attempt (bracket (pure {applicativeEff} unit) (\_ -> release) \_ -> body)
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
   bind {bindEff} (guarded (fail "release") (pure {applicativeEff} 1)) \releaseFailed ->
     discard {discardUnit} {bindEff}
@@ -28,11 +28,11 @@ program = \report ->
                 (guarded (pure {applicativeEff} unit) (pure {applicativeEff} 2)) \neitherFailed ->
                 report' (append {semigroupString} "neither fails: " (describe neitherFailed))
   where
-  report' :: Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+  report' :: Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
   report' = \message -> liftEffect (report message)
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
       (program report))

@@ -3,13 +3,14 @@ import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-function describe(section48) {
-  if (section48.tag === "Left") {
-    const { _1: error } = section48;
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
+function describe(section58) {
+  if (section58.tag === "Left") {
+    const { _1: error } = section58;
     return "failed " + error;
   }
-  if (section48.tag === "Right") {
-    const { _1: value } = section48;
+  if (section58.tag === "Right") {
+    const { _1: value } = section58;
     return "succeeded " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(value);
   }
   throw new Error("Pattern match failure");
@@ -177,5 +178,5 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(Iris_Effect_Environment.none)(program(report)));
 }

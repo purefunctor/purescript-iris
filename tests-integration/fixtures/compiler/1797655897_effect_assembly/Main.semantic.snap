@@ -40,45 +40,37 @@ report = \{hasDict} -> \log ->
 
 services :: forall services.
   Iris.Effect.Has Pool.Pool services =>
-  Prim.Row.Lacks @Prim.Type "Main.Orders" services =>
-  Prim.Row.Lacks @Prim.Type "Main.Users" services =>
-  Prim.Row.Lacks @Prim.Type "Main.Report" services =>
-  (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Fresh Main.Orders services =>
+  Iris.Effect.Fresh Main.Users services =>
+  Iris.Effect.Fresh Main.Report services =>
+  (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
     Prim.String
     services
-    ( Main.Orders :: Main.Orders, Main.Report :: Main.Report, Main.Users :: Main.Users | services )
-services = \{hasDict} -> \{lacksDict} -> \{lacksDict1} -> \{lacksDict2} -> \log ->
+    (Main.Orders & Main.Report & Main.Users & services)
+services = \{hasDict} -> \{freshDict} -> \{freshDict1} -> \{freshDict2} -> \log ->
   discard
     (parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Orders")} {trivial}} {trivial}} {trivial}
       (Both (users {hasDict} log) (orders {hasDict} log))) \_ ->
     service {trivial} {isSymbol("Main.Report")} {trivial} {trivial}
       (report {bundle {service("Main.Users")} {service("Main.Orders")}} log)
 
-app :: (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+app :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
   Prim.String
-  ()
-  ( Main.Orders :: Main.Orders
-  , Main.Report :: Main.Report
-  , Main.Users :: Main.Users
-  , Pool.Pool :: Pool.Pool
-  )
+  Iris.Effect.None
+  (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 app = \log ->
   closed
     (discard
       (resource {trivial} {isSymbol("Pool.Pool")} {trivial} {trivial} (acquire log)
         (release log)) \_ -> services {service("Pool.Pool")} {trivial} {trivial} {trivial} log)
 
-test :: (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+test :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
   Prim.String
-  ()
-  ( Main.Orders :: Main.Orders
-  , Main.Report :: Main.Report
-  , Main.Users :: Main.Users
-  , Pool.Pool :: Pool.Pool
-  )
+  Iris.Effect.None
+  (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 test = \log ->
   closed
     (discard (provide {trivial} {isSymbol("Pool.Pool")} {trivial} {trivial} (Pool "mock")) \_ ->
@@ -91,8 +83,8 @@ use = \{hasDict} -> \log ->
   bind {bindEff} (service {hasDict}) \(Report value) ->
     say log (append {semigroupString} "report " value)
 
-program :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \log -> run (app log) (use {service("Main.Report")} log)
 
-testProgram :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+testProgram :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 testProgram = \log -> run (test log) (use {service("Main.Report")} log)

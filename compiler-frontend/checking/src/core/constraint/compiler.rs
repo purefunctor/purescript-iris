@@ -191,6 +191,22 @@ where
     Ok(Some(row))
 }
 
+pub fn extract_services<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<RowView>
+where
+    Q: ExternalQueries,
+{
+    let id = recursively_normalise(state, context, id)?;
+    Ok(if let Type::Services(id) = *context.lookup_type(id) {
+        RowView::from_row(context.lookup_row_type(id))
+    } else {
+        RowView::from_tail(id)
+    })
+}
+
 pub fn intern_symbol<Q>(context: &CheckContext<Q>, value: &str) -> TypeId
 where
     Q: ExternalQueries,
@@ -256,6 +272,20 @@ where
             return Ok(None);
         };
         return iris_effect::match_extend(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.fresh {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_fresh(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.singleton {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_singleton(state, context, &arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.service_key {
@@ -454,15 +484,11 @@ where
     }
 
     if class == (context.iris_effect.file_id, context.iris_effect.has) {
-        let Some([service, services]) = canonical.expect_type_arguments::<2>() else {
+        let Some([service, _]) = canonical.expect_type_arguments::<2>() else {
             unreachable!("invariant violated: solved Has constraint has invalid arguments");
         };
-        let Some(iris_effect::ServiceSelection::Unique(role)) =
-            iris_effect::select_service(state, context, service, services)?
-        else {
-            unreachable!("invariant violated: solved Has constraint has no unique service");
-        };
-        return Ok(SynthesizedEvidence::Service(role));
+        let key = iris_effect::has_evidence(state, context, service)?;
+        return Ok(SynthesizedEvidence::Service(key));
     }
 
     unreachable!("invariant violated: compiler constraint does not synthesize evidence")

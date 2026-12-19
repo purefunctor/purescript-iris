@@ -4,11 +4,21 @@ source: tests-integration/src/fixtures.rs
 @export readBoth = \showIntDict%6 hasLoggerServicesDict%0 hasClockServicesDict%2 ->
   \$a%5@(_) ->
     let
-      env%1 = { logger: 31, clock: 7 }
+      env%1 = join
+        (join1
+          <trivial evidence>
+          (symbol "Main.Logger")
+          <trivial evidence>
+          <trivial evidence>
+          (symbol "Main.Clock")
+          <trivial evidence>
+          <trivial evidence>)
+        31
+        7
     in case hasLoggerServicesDict%0.getService env%1, hasClockServicesDict%2.getService env%1 of
       logger%3, clock%4 ->
         integer.subtract logger%3 clock%4
 
-@export aliased = readBoth showInt { getService: \environment%8 -> environment%8.logger }
-  { getService: \environment%7 -> environment%7.clock }
+@export aliased = readBoth showInt { getService: \environment%8 -> environment%8."Main.Logger" }
+  { getService: \environment%7 -> environment%7."Main.Clock" }
   true

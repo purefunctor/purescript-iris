@@ -15,9 +15,9 @@ unused :: Int
 unused = let h = f in 19
 
 used :: Int
-used = let h = f @(logger :: Logger) in h 23
+used = let h = f @Logger in h 23
 
-reverse :: Has Logger (logger :: Logger) => forall a. Show a => a -> a
+reverse :: Has Logger Logger => forall a. Show a => a -> a
 reverse x = x
 
 nested :: Int

@@ -1,21 +1,21 @@
 module Main where
 
-import Iris.Effect (class Has, getService)
+import Iris.Effect (class Has, Environment, getService)
 
 newtype Console = Console Int
 
 newtype Http = Http Int
 
-console :: forall services. Has Console services => Record services -> Console
+console :: forall services. Has Console services => Environment services -> Console
 console = getService
 
-http :: forall services. Has Http services => Record services -> Http
+http :: forall services. Has Http services => Environment services -> Http
 http = getService
 
 pass :: forall value. value -> value
 pass value = value
 
-type Services = { console :: Record (console :: Console) -> Console, http :: Record (console :: Console) -> Http }
+type Services = { console :: Environment Console -> Console, http :: Environment Console -> Http }
 
 field :: Services
 field = pass
@@ -26,7 +26,7 @@ field = pass
 typed :: Services
 typed = pass
   { console: console
-  , http: (http :: forall services. Has Http services => Record services -> Http)
+  , http: (http :: forall services. Has Http services => Environment services -> Http)
   }
 
 pun :: Services

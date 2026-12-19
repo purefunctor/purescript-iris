@@ -40,10 +40,11 @@ program = \{hasDict} -> \input ->
 runOrdered :: Data.Unit.Unit -> Effect.Effect Data.Unit.Unit
 runOrdered = \_ ->
   let
-    environment :: { choice :: Main.Counter }
-    environment = mark "environment" { choice: Counter 7 }
-    stored :: { action :: Iris.Effect.Eff.Eff ( choice :: Main.Counter ) Prim.String Prim.Int }
-    stored = mark "program" { action: program {service("choice")} 11 }
+    environment :: Iris.Effect.Environment Main.Counter
+    environment =
+      mark "environment" (singleton {trivial} {isSymbol("Main.Counter")} {trivial} (Counter 7))
+    stored :: { action :: Iris.Effect.Eff.Eff Main.Counter Prim.String Prim.Int }
+    stored = mark "program" { action: program {service("Main.Counter")} 11 }
   in
     bind {bindEffect}
       (launch { onUncaught: failure } environment
@@ -53,6 +54,8 @@ runOrdered = \_ ->
 provided :: Effect.Effect Data.Unit.Unit
 provided =
   bind {bindEffect}
-    (launch { onUncaught: failure } { }
-      (bind {bindEff} (provide { renamed: Counter 3 } (program {service("renamed")} 5)) \result ->
-        liftEffect (complete result))) \_ -> pure {applicativeEffect} unit
+    (launch { onUncaught: failure } none
+      (bind {bindEff}
+        (provide (singleton {trivial} {isSymbol("Main.Counter")} {trivial} (Counter 3))
+          (program {service("Main.Counter")} 5)) \result -> liftEffect (complete result))) \_ ->
+    pure {applicativeEffect} unit

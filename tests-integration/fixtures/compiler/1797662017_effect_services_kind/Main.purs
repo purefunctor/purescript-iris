@@ -12,6 +12,8 @@ data Logger = Logger
 
 type Logging = Logger
 
+type Bundled = Database & Logger
+
 closed :: Box (Database & Cache Int)
 closed = Box
 
@@ -51,3 +53,6 @@ inferredArgument :: forall a. Box (Cache a) -> Box (Cache a & Logger)
 inferredArgument _ = Box
 
 inferred = inferredArgument (Box :: Box (Cache String))
+
+bundled :: Box Bundled
+bundled = extended

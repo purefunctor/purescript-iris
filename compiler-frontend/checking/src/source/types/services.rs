@@ -3,6 +3,7 @@ use itertools::Itertools;
 use sugar::OperatorTree;
 
 use crate::context::CheckContext;
+use crate::core::constraint::bundles;
 use crate::core::constraint::compiler::iris_effect;
 use crate::core::{RowField, Type, TypeId, normalise, toolkit, unification};
 use crate::error::ServiceErrorKind;
@@ -122,6 +123,11 @@ where
     Q: ExternalQueries,
 {
     let expanded = normalise::expand(state, context, service)?;
+    if let Some([left, right]) = bundles::bundle_members(context, expanded) {
+        let left = intern_singleton(state, context, left)?;
+        let right = intern_singleton(state, context, right)?;
+        return union_services(state, context, left, right);
+    }
     let mut head = expanded;
     loop {
         match *context.lookup_type(head) {

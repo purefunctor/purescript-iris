@@ -9,17 +9,17 @@ newtype Http :: Prim.Type
 newtype Http
   | Http :: Prim.Int -> Main.Http
 
-missing :: { console :: Main.Console } -> Main.Http
+missing :: Iris.Effect.Environment Main.Console -> Main.Http
 missing = getService {error}
 
-wrongIdentity :: { http :: Main.Console } -> Main.Http
+wrongIdentity :: Iris.Effect.Environment Main.HttpService -> Main.Http
 wrongIdentity = getService {error}
 
-annotated :: {} -> Main.Console
+annotated :: Iris.Effect.Environment Iris.Effect.None -> Main.Console
 annotated = getService {error}
 
-nested :: { console :: Main.Console } -> Main.Http
+nested :: Iris.Effect.Environment Main.Console -> Main.Http
 nested = \environment -> local environment
   where
-  local :: { console :: Main.Console } -> Main.Http
+  local :: Iris.Effect.Environment Main.Console -> Main.Http
   local = getService {error}

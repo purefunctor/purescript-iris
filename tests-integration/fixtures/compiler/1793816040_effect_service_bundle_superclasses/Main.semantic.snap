@@ -9,7 +9,7 @@ newtype Second :: Prim.Type
 newtype Second
   | Second :: Prim.Int -> Main.Second
 
-interface Both :: Prim.Row Prim.Type -> Prim.Constraint
+interface Both :: Iris.Effect.Services -> Prim.Constraint
 interface Both services where
   superclass hasDict :: Iris.Effect.Has (Main.First & Main.Second) services
 
@@ -20,7 +20,7 @@ dictionary both ::
   where
   superclass hasDict = hasDict
 
-reading :: forall services. Main.Both services => {| services } -> Prim.Int
+reading :: forall services. Main.Both services => Iris.Effect.Environment services -> Prim.Int
 reading = \{bothDict} -> \services ->
   case getService {bothDict.hasDict.service0} services, getService {bothDict.hasDict.service1}
     services of
@@ -28,5 +28,7 @@ reading = \{bothDict} -> \services ->
 
 readingValue :: Prim.Int
 readingValue =
-  reading {both {bundle {service("first")} {service("second")}}}
-    { first: First 3, second: Second 7 }
+  reading {both {bundle {service("Main.First")} {service("Main.Second")}}}
+    (join {join1 {trivial} {isSymbol("Main.First")} {trivial} {trivial} {isSymbol("Main.Second")} {trivial} {trivial}}
+      (First 3)
+      (Second 7))

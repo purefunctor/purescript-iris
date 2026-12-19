@@ -30,10 +30,28 @@ labelled = \showValueDict%10 hasLabelValueServicesDict%6 hasLoggerServicesDict%9
 
 @export run = \write%12 ->
   void functorEffect
-    (launch { onUncaught: write%12 } { clock: 12, log: write%12, label: true }
+    (launch { onUncaught: write%12 }
+      (join
+        (joinEnvironment1
+          <trivial evidence>
+          (symbol "Main.Clock")
+          <trivial evidence>
+          <trivial evidence>)
+        12
+        (join
+          (join1
+            <trivial evidence>
+            (symbol "Logging.Logger")
+            <trivial evidence>
+            <trivial evidence>
+            (symbol "Main.Label")
+            <trivial evidence>
+            <trivial evidence>)
+          write%12
+          true))
       (let
-        effArgument%18 = handle { getService: \environment%14 -> environment%14.log }
-          { getService: \environment%13 -> environment%13.clock }
+        effArgument%18 = handle { getService: \environment%14 -> environment%14."Logging.Logger" }
+          { getService: \environment%13 -> environment%13."Main.Clock" }
           "first"
       in \environment%19 ->
         {
@@ -45,8 +63,9 @@ labelled = \showValueDict%10 hasLabelValueServicesDict%6 hasLoggerServicesDict%9
                 _1: effArgument%18 environment%19,
                 _2:
                   \$unit%15 ->
-                    labelled showBoolean { getService: \environment%17 -> environment%17.label }
-                      { getService: \environment%16 -> environment%16.log }
+                    labelled showBoolean
+                      { getService: \environment%17 -> environment%17."Main.Label" }
+                      { getService: \environment%16 -> environment%16."Logging.Logger" }
                       environment%19
               }()
         }))

@@ -6,58 +6,46 @@ Users :: Prim.String -> Main.Users
 Orders :: Prim.String -> Main.Orders
 Report :: Prim.String -> Main.Report
 users ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
-    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Users
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Users
 orders ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
-    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Orders
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Orders
 report ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Prim.Row Prim.Type) =>
-    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Report
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Report
 services ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "Main.Orders" (services :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "Main.Users" (services :: Prim.Row Prim.Type) =>
-    Prim.Row.Lacks @Prim.Type "Main.Report" (services :: Prim.Row Prim.Type) =>
-    (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Orders (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Users (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Report (services :: Iris.Effect.Services) =>
+    (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
     Iris.Effect.Assembly.Assembly
       Prim.String
-      (services :: Prim.Row Prim.Type)
-      ( Main.Orders :: Main.Orders
-      , Main.Report :: Main.Report
-      , Main.Users :: Main.Users
-      | (services :: Prim.Row Prim.Type)
-      )
+      (services :: Iris.Effect.Services)
+      (Main.Orders & Main.Report & Main.Users & (services :: Iris.Effect.Services))
 app ::
-  (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
     Prim.String
-    ()
-    ( Main.Orders :: Main.Orders
-    , Main.Report :: Main.Report
-    , Main.Users :: Main.Users
-    , Pool.Pool :: Pool.Pool
-    )
+    Iris.Effect.None
+    (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 test ::
-  (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
     Prim.String
-    ()
-    ( Main.Orders :: Main.Orders
-    , Main.Report :: Main.Report
-    , Main.Users :: Main.Users
-    , Pool.Pool :: Pool.Pool
-    )
+    Iris.Effect.None
+    (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 use ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Report (services :: Prim.Row Prim.Type) =>
-    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Data.Unit.Unit
-program :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
-testProgram :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Report (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Data.Unit.Unit
+program :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+testProgram :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 
 Types
 Users :: Prim.Type

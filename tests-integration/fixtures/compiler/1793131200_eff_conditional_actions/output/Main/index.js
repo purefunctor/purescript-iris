@@ -1,5 +1,6 @@
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 export function whenConfigured(configuration) {
   return (reference) => {
     const effArgument = configuration.enabled;
@@ -112,4 +113,4 @@ export function step(reference) {
     };
   };
 }
-export const run = Iris_Effect_Eff.run({});
+export const run = Iris_Effect_Eff.run(Iris_Effect_Environment.none);

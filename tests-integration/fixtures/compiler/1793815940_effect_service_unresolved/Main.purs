@@ -1,11 +1,11 @@
 module Main where
 
-import Iris.Effect (getService)
+import Iris.Effect (Environment, getService, type (&))
 
 newtype Console = Console Int
 
-undeclared :: forall services. Record services -> Console
+undeclared :: forall services. Environment services -> Console
 undeclared = getService
 
-open :: forall tail. Record (console :: Console | tail) -> Console
+open :: forall tail. Environment (Console & tail) -> Console
 open = getService

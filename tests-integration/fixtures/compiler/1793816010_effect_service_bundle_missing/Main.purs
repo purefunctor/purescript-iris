@@ -1,12 +1,14 @@
 module Main where
 
+import Iris.Effect (Environment)
+import Iris.Effect.Environment as Environment
 import Services (First, Second, inferred, reading, repeated)
 
-missing :: Record (first :: First) -> Int
+missing :: Environment First -> Int
 missing = reading
 
-missingInferred :: Record (first :: First) -> Int
+missingInferred :: Environment First -> Int
 missingInferred = inferred
 
 missingRepeated :: Second
-missingRepeated = repeated {}
+missingRepeated = repeated Environment.none

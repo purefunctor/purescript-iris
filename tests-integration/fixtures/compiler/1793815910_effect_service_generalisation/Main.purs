@@ -1,9 +1,11 @@
 module Main where
 
-import Iris.Effect (class Has, getService)
+import Iris.Effect (class Has, Environment, getService, type (&))
+import Iris.Effect.Environment ((&))
+import Iris.Effect.Environment as Environment
 import Services (Console(..), Http(..))
 
-lookup :: forall @service services. Has service services => Record services -> service
+lookup :: forall @service services. Has service services => Environment services -> service
 lookup = getService
 
 inferred environment = case lookup @Console environment of
@@ -14,14 +16,14 @@ multiple environment =
   , http: lookup @Http environment
   }
 
-delayed :: forall tail. Has Console (network :: Http | tail) => Record (network :: Http | tail) -> Console
+delayed :: forall tail. Has Console (Http & tail) => Environment (Http & tail) -> Console
 delayed = lookup @Console
 
 inferredValue :: Int
-inferredValue = inferred { logger: Console 37 }
+inferredValue = inferred (Environment.singleton (Console 37))
 
 multipleValue :: { console :: Console, http :: Http }
-multipleValue = multiple { logger: Console 19, network: Http 23 }
+multipleValue = multiple (Console 19 & Http 23)
 
 delayedValue :: Console
-delayedValue = delayed { network: Http 4, logger: Console 61 }
+delayedValue = delayed (Http 4 & Console 61)

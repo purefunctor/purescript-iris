@@ -366,26 +366,10 @@ where
     Q: ExternalQueries,
 {
     Ok(match kind {
-        ServiceErrorKind::AmbiguousService { service, services, roles } => {
-            let service = zonk(state, context, service)?;
-            let services = zonk(state, context, services)?;
-            ServiceErrorKind::AmbiguousService { service, services, roles }
-        }
         ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = zonk(state, context, service)?;
             let services = zonk(state, context, services)?;
             ServiceErrorKind::ServiceNotDeclared { service, services }
-        }
-        ServiceErrorKind::ShadowedService { service, services, role, visible } => {
-            let service = zonk(state, context, service)?;
-            let services = zonk(state, context, services)?;
-            let visible = zonk(state, context, visible)?;
-            ServiceErrorKind::ShadowedService { service, services, role, visible }
-        }
-        ServiceErrorKind::RoleAlreadyProvided { services, role, provided } => {
-            let services = zonk(state, context, services)?;
-            let provided = zonk(state, context, provided)?;
-            ServiceErrorKind::RoleAlreadyProvided { services, role, provided }
         }
         ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
             let services = zonk(state, context, services)?;

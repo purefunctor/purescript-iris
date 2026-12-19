@@ -41,11 +41,13 @@ generic = \{monadDict} -> \step -> \suspend -> \finish ->
 
 runLowered :: (Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Effect.Effect Data.Unit.Unit) ->
 Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit)
-runLowered = run { offset: Offset 3 } (lowered {service("offset")})
+runLowered =
+  run (singleton {trivial} {isSymbol("Main.Offset")} {trivial} (Offset 3))
+    (lowered {service("Main.Offset")})
 
 runGeneric :: (Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Effect.Effect Data.Unit.Unit) ->
 Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit)
 runGeneric =
-  run { }
+  run none
     (generic {monadEff} (compose {semigroupoidFn} liftEffect record) pause
       (compose {semigroupoidFn} liftEffect complete))

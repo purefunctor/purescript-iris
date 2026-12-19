@@ -6,6 +6,6 @@ Warning! · [BundleHasConstraints] · Main.purs:15:18
   │
   • Combine these constraints as `E.Has ((A E.& B) E.& C) r`.
   │
-  │   run :: forall r. E.Has (A E.& B) r => E.Has C r => Record r -> Int
+  │   run :: forall r. E.Has (A E.& B) r => E.Has C r => E.Environment r -> Int
   │                    ╰─────────────────────────────
   •

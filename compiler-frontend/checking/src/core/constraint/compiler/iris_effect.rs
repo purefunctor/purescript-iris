@@ -3,102 +3,94 @@ use std::rc::Rc;
 use building_types::QueryResult;
 use files::FileId;
 use indexing::TypeItemId;
-use itertools::Itertools;
 use smol_str::SmolStr;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::{CanonicalConstraint, CanonicalConstraintId};
-use crate::core::constraint::matching::{self, MatchType};
+use crate::core::constraint::matching;
 use crate::core::{ApplicationArgument, RowField, Type, TypeId, normalise};
-use crate::error::{ErrorKind, ServiceErrorKind};
+use crate::error::ServiceErrorKind;
 use crate::state::CheckState;
 
-use super::{CompilerMatch, CompilerResolution, RowView, extract_row, intern_symbol};
+use super::{CompilerMatch, CompilerResolution, RowView, extract_services, intern_symbol};
 
-pub enum ServiceSelection {
-    Unique(SmolStr),
-    Missing,
-    Shadowed { role: SmolStr, visible: TypeId },
-    Ambiguous(Vec<SmolStr>),
-    Delegated { tail: TypeId, labels: Vec<SmolStr> },
+pub enum ServiceKey {
+    Known(SmolStr),
     Stuck { stuck: Vec<u32>, skolem: bool },
+    Invalid,
 }
 
-pub fn select_service<Q>(
+pub fn service_key<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     service: TypeId,
-    services: TypeId,
-) -> QueryResult<Option<ServiceSelection>>
+) -> QueryResult<ServiceKey>
 where
     Q: ExternalQueries,
 {
-    let Some(row) = extract_row(state, context, services)? else {
-        return Ok(None);
-    };
-
-    let mut roles = Vec::new();
-    let mut labels = Vec::new();
-    let mut shadowed = None;
-    let mut stuck = Vec::new();
-    let mut skolem = false;
-    let mut current: Option<&RowField> = None;
-
-    for field in row.fields() {
-        if let Some(visible) = current
-            && visible.label == field.label
-        {
-            if shadowed.is_none()
-                && let MatchType::Match { .. } =
-                    matching::types_equal(state, context, service, field.id)?
-            {
-                shadowed = Some((SmolStr::clone(&field.label), visible.id));
+    let mut head = normalise::expand(state, context, service)?;
+    loop {
+        match *context.lookup_type(head) {
+            Type::Application(function, _)
+            | Type::KindApplication(function, _)
+            | Type::Kinded(function, _) => head = normalise::expand(state, context, function)?,
+            Type::Constructor(file_id, type_id) if head != context.prim.record => {
+                return Ok(ServiceKey::Known(constructor_key(context, file_id, type_id)?.into()));
             }
-            continue;
-        }
-        current = Some(field);
-        labels.push(SmolStr::clone(&field.label));
-        match matching::types_equal(state, context, service, field.id)? {
-            MatchType::Match { .. } => roles.push(SmolStr::clone(&field.label)),
-            MatchType::Stuck { stuck: field_stuck, skolem: field_skolem } => {
-                stuck.extend(field_stuck);
-                skolem |= field_skolem;
+            Type::Unification(unification) => {
+                return Ok(ServiceKey::Stuck { stuck: vec![unification], skolem: false });
             }
-            MatchType::Apart => (),
+            Type::Rigid(..) => return Ok(ServiceKey::Stuck { stuck: Vec::new(), skolem: true }),
+            _ => return Ok(ServiceKey::Invalid),
         }
     }
+}
 
-    if roles.len() > 1 {
-        return Ok(Some(ServiceSelection::Ambiguous(roles)));
-    }
-
-    if !stuck.is_empty() || skolem {
-        return Ok(Some(ServiceSelection::Stuck { stuck, skolem }));
-    }
-
-    if let Some(role) = roles.pop() {
-        return Ok(Some(ServiceSelection::Unique(role)));
-    }
-
-    let Some(tail) = row.tail() else {
-        return Ok(Some(match shadowed {
-            Some((role, visible)) => ServiceSelection::Shadowed { role, visible },
-            None => ServiceSelection::Missing,
-        }));
-    };
-
-    if !labels.is_empty() {
-        return Ok(Some(ServiceSelection::Delegated { tail, labels }));
-    }
-
+fn tail_stuck<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    tail: TypeId,
+) -> QueryResult<CompilerMatch>
+where
+    Q: ExternalQueries,
+{
     let tail = normalise::expand(state, context, tail)?;
-    Ok(Some(match *context.lookup_type(tail) {
+    Ok(match *context.lookup_type(tail) {
         Type::Unification(unification) => {
-            ServiceSelection::Stuck { stuck: vec![unification], skolem: false }
+            CompilerMatch::Stuck { stuck: vec![unification], skolem: false }
         }
-        _ => ServiceSelection::Stuck { stuck: Vec::new(), skolem: true },
-    }))
+        _ => CompilerMatch::Stuck { stuck: Vec::new(), skolem: true },
+    })
+}
+
+fn unnamed<Q>(context: &CheckContext<Q>, service: TypeId, outputs: &[TypeId]) -> CompilerMatch
+where
+    Q: ExternalQueries,
+{
+    let unknown = context.unknown("unnamed service");
+    let unifications = outputs.iter().map(|&output| (output, unknown)).collect();
+    let kind = ServiceErrorKind::UnnamedService { service };
+    let resolution = CompilerResolution::Failure(kind.into());
+    CompilerMatch::Match { unifications, constraints: Vec::new(), resolution }
+}
+
+fn delegate(
+    state: &mut CheckState,
+    context: &CheckContext<impl ExternalQueries>,
+    class: TypeItemId,
+    arguments: [TypeId; 2],
+) -> CanonicalConstraintId {
+    let arguments = arguments.map(ApplicationArgument::Type);
+    state.canonicals.intern(CanonicalConstraint {
+        file_id: context.iris_effect.file_id,
+        type_id: class,
+        arguments: Rc::from(arguments),
+    })
+}
+
+fn member<'a>(view: &'a RowView, key: &str) -> Option<&'a RowField> {
+    view.fields().iter().find(|field| field.label == key)
 }
 
 pub fn match_has<Q>(
@@ -111,46 +103,86 @@ where
 {
     let &[service, services] = arguments else { return Ok(None) };
 
-    let Some(selection) = select_service(state, context, service, services)? else {
-        return Ok(None);
-    };
-
-    let resolution = match selection {
-        ServiceSelection::Unique(_) => CompilerResolution::Synthesized,
-        ServiceSelection::Missing => CompilerResolution::Failure(
-            ServiceErrorKind::ServiceNotDeclared { service, services }.into(),
-        ),
-        ServiceSelection::Shadowed { role, visible } => CompilerResolution::Failure(
-            ServiceErrorKind::ShadowedService { service, services, role, visible }.into(),
-        ),
-        ServiceSelection::Ambiguous(roles) => {
-            let roles = roles.into();
-            CompilerResolution::Failure(
-                ServiceErrorKind::AmbiguousService { service, services, roles }.into(),
-            )
-        }
-        ServiceSelection::Delegated { tail, labels } => {
-            let arguments = [ApplicationArgument::Type(service), ApplicationArgument::Type(tail)];
-            let delegate = state.canonicals.intern(CanonicalConstraint {
-                file_id: context.iris_effect.file_id,
-                type_id: context.iris_effect.has,
-                arguments: Rc::from(arguments),
-            });
-            let constraints = labels.iter().map(|label| lacks(state, context, label, tail));
-            let constraints = constraints.collect();
-            let resolution = CompilerResolution::Delegated(delegate);
-            return Ok(Some(CompilerMatch::Match {
-                unifications: Vec::new(),
-                constraints,
-                resolution,
-            }));
-        }
-        ServiceSelection::Stuck { stuck, skolem } => {
+    let key = match service_key(state, context, service)? {
+        ServiceKey::Known(key) => key,
+        ServiceKey::Stuck { stuck, skolem } => {
             return Ok(Some(CompilerMatch::Stuck { stuck, skolem }));
         }
+        ServiceKey::Invalid => return Ok(Some(unnamed(context, service, &[]))),
     };
 
-    Ok(Some(CompilerMatch::resolved(resolution)))
+    let view = extract_services(state, context, services)?;
+
+    if let Some(field) = member(&view, &key) {
+        let unifications = vec![(service, field.id)];
+        let resolution = CompilerResolution::Synthesized;
+        return Ok(Some(CompilerMatch::Match {
+            unifications,
+            constraints: Vec::new(),
+            resolution,
+        }));
+    }
+
+    Ok(Some(match view {
+        RowView::Closed { .. } => {
+            let kind = ServiceErrorKind::ServiceNotDeclared { service, services };
+            CompilerMatch::resolved(CompilerResolution::Failure(kind.into()))
+        }
+        RowView::EmptyOpen { tail } => tail_stuck(state, context, tail)?,
+        RowView::Open { tail, .. } => {
+            let delegated = delegate(state, context, context.iris_effect.has, [service, tail]);
+            CompilerMatch::resolved(CompilerResolution::Delegated(delegated))
+        }
+    }))
+}
+
+pub fn has_evidence<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    service: TypeId,
+) -> QueryResult<SmolStr>
+where
+    Q: ExternalQueries,
+{
+    let ServiceKey::Known(key) = service_key(state, context, service)? else {
+        unreachable!("invariant violated: solved Has constraint has no service key");
+    };
+    Ok(key)
+}
+
+pub fn match_fresh<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    arguments: &[TypeId],
+) -> QueryResult<Option<CompilerMatch>>
+where
+    Q: ExternalQueries,
+{
+    let &[service, services] = arguments else { return Ok(None) };
+
+    let key = match service_key(state, context, service)? {
+        ServiceKey::Known(key) => key,
+        ServiceKey::Stuck { stuck, skolem } => {
+            return Ok(Some(CompilerMatch::Stuck { stuck, skolem }));
+        }
+        ServiceKey::Invalid => return Ok(Some(unnamed(context, service, &[]))),
+    };
+
+    let view = extract_services(state, context, services)?;
+
+    if let Some(field) = member(&view, &key) {
+        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service: field.id };
+        return Ok(Some(CompilerMatch::resolved(CompilerResolution::Failure(kind.into()))));
+    }
+
+    Ok(Some(match view {
+        RowView::Closed { .. } => CompilerMatch::resolved(CompilerResolution::Trivial),
+        RowView::EmptyOpen { tail } => tail_stuck(state, context, tail)?,
+        RowView::Open { tail, .. } => {
+            let delegated = delegate(state, context, context.iris_effect.fresh, [service, tail]);
+            CompilerMatch::resolved(CompilerResolution::Delegated(delegated))
+        }
+    }))
 }
 
 pub fn match_extend<Q>(
@@ -163,107 +195,63 @@ where
 {
     let &[services, added, extended] = arguments else { return Ok(None) };
 
-    let Some(added_row) = extract_row(state, context, added)? else {
-        return Ok(None);
-    };
-    let RowView::Closed { fields: added_fields } = added_row else {
+    let RowView::Closed { fields: added_fields } = extract_services(state, context, added)? else {
         let blocking = matching::blocking_constraint(state, context, &[added])?;
         return Ok(Some(CompilerMatch::from_instance(blocking, CompilerResolution::Trivial)));
     };
 
-    let Some(services_row) = extract_row(state, context, services)? else {
-        return Ok(None);
-    };
+    let services_view = extract_services(state, context, services)?;
 
-    let fields = added_fields.iter().chain(services_row.fields()).cloned();
-    let result = context.intern_row(fields, services_row.tail());
+    let provided = added_fields.iter().find_map(|field| member(&services_view, &field.label));
+    let fresh = added_fields.iter().filter(|field| member(&services_view, &field.label).is_none());
+    let fields = fresh.chain(services_view.fields()).cloned();
+    let result = context.intern_services(fields, services_view.tail());
     let unifications = vec![(extended, result)];
 
-    let failure = extend_failure(state, context, services, &services_row, added, &added_fields)?;
-    let (constraints, resolution) = match (failure, services_row.tail()) {
-        (Some(failure), _) => (Vec::new(), CompilerResolution::Failure(failure)),
-        (None, Some(tail)) => {
-            let constraints = added_fields.iter();
-            let constraints = constraints.map(|field| lacks(state, context, &field.label, tail));
-            (constraints.collect(), CompilerResolution::Trivial)
+    if let Some(provided) = provided {
+        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service: provided.id };
+        let resolution = CompilerResolution::Failure(kind.into());
+        return Ok(Some(CompilerMatch::Match {
+            unifications,
+            constraints: Vec::new(),
+            resolution,
+        }));
+    }
+
+    let constraints = match services_view.tail() {
+        Some(tail) => {
+            let constraints = added_fields
+                .iter()
+                .map(|field| delegate(state, context, context.iris_effect.fresh, [field.id, tail]));
+            constraints.collect()
         }
-        (None, None) => (Vec::new(), CompilerResolution::Trivial),
+        None => Vec::new(),
     };
 
+    let resolution = CompilerResolution::Trivial;
     Ok(Some(CompilerMatch::Match { unifications, constraints, resolution }))
 }
 
-fn extend_failure<Q>(
+pub fn match_singleton<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    services: TypeId,
-    services_row: &RowView,
-    added: TypeId,
-    added_fields: &[RowField],
-) -> QueryResult<Option<ErrorKind>>
+    arguments: &[TypeId],
+) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let visible = services_row.fields().iter().dedup_by(|left, right| left.label == right.label);
-    let visible = visible.map(|field| (field, services)).collect_vec();
+    let &[service, services] = arguments else { return Ok(None) };
 
-    for (index, field) in added_fields.iter().enumerate() {
-        let earlier = added_fields.iter().take(index).map(|field| (field, added));
-        let earlier = visible.iter().copied().chain(earlier);
-        for (provided, services) in earlier {
-            if provided.label == field.label {
-                let keyed = matches!(
-                    service_key(state, context, provided.id)?,
-                    ServiceKeyPart::Known(key) if key == provided.label
-                );
-                let kind = if keyed {
-                    ServiceErrorKind::ServiceAlreadyProvided { services, service: provided.id }
-                } else {
-                    let role = SmolStr::clone(&field.label);
-                    ServiceErrorKind::RoleAlreadyProvided { services, role, provided: provided.id }
-                };
-                return Ok(Some(kind.into()));
-            }
-            if let MatchType::Match { .. } =
-                matching::types_equal(state, context, field.id, provided.id)?
-            {
-                let roles = [SmolStr::clone(&provided.label), SmolStr::clone(&field.label)];
-                let service = field.id;
-                let kind =
-                    ServiceErrorKind::AmbiguousService { service, services, roles: roles.into() };
-                return Ok(Some(kind.into()));
-            }
+    Ok(Some(match service_key(state, context, service)? {
+        ServiceKey::Known(label) => {
+            let singleton = context.intern_services([RowField { label, id: service }], None);
+            let unifications = vec![(services, singleton)];
+            let resolution = CompilerResolution::Trivial;
+            CompilerMatch::Match { unifications, constraints: Vec::new(), resolution }
         }
-    }
-
-    Ok(None)
-}
-
-fn lacks<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    label: &SmolStr,
-    tail: TypeId,
-) -> CanonicalConstraintId
-where
-    Q: ExternalQueries,
-{
-    let arguments = [
-        ApplicationArgument::Kind(context.prim.t),
-        ApplicationArgument::Type(intern_symbol(context, label)),
-        ApplicationArgument::Type(tail),
-    ];
-    state.canonicals.intern(CanonicalConstraint {
-        file_id: context.prim_row.file_id,
-        type_id: context.prim_row.lacks,
-        arguments: Rc::from(arguments),
-    })
-}
-
-enum ServiceKeyPart {
-    Known(String),
-    Stuck { stuck: Vec<u32>, skolem: bool },
-    Invalid,
+        ServiceKey::Stuck { stuck, skolem } => CompilerMatch::Stuck { stuck, skolem },
+        ServiceKey::Invalid => unnamed(context, service, &[services]),
+    }))
 }
 
 pub fn match_service_key<Q>(
@@ -276,70 +264,15 @@ where
 {
     let &[service, key] = arguments else { return Ok(None) };
 
-    match service_key(state, context, service)? {
-        ServiceKeyPart::Known(name) => {
+    Ok(Some(match service_key(state, context, service)? {
+        ServiceKey::Known(name) => {
             let unifications = vec![(key, intern_symbol(context, &name))];
             let resolution = CompilerResolution::Trivial;
-            Ok(Some(CompilerMatch::Match { unifications, constraints: Vec::new(), resolution }))
+            CompilerMatch::Match { unifications, constraints: Vec::new(), resolution }
         }
-        ServiceKeyPart::Stuck { stuck, skolem } => Ok(Some(CompilerMatch::Stuck { stuck, skolem })),
-        ServiceKeyPart::Invalid => {
-            let kind = ServiceErrorKind::UnnamedService { service };
-            Ok(Some(CompilerMatch::resolved(CompilerResolution::Failure(kind.into()))))
-        }
-    }
-}
-
-fn service_key<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    service: TypeId,
-) -> QueryResult<ServiceKeyPart>
-where
-    Q: ExternalQueries,
-{
-    let service = normalise::expand(state, context, service)?;
-    Ok(match *context.lookup_type(service) {
-        Type::Constructor(file_id, type_id) => {
-            ServiceKeyPart::Known(constructor_key(context, file_id, type_id)?)
-        }
-        Type::Application(function, argument) => {
-            let function = service_key(state, context, function)?;
-            let argument = service_key(state, context, argument)?;
-            match (function, argument) {
-                (ServiceKeyPart::Known(function), ServiceKeyPart::Known(argument)) => {
-                    if argument.contains(' ') {
-                        ServiceKeyPart::Known(format!("{function} ({argument})"))
-                    } else {
-                        ServiceKeyPart::Known(format!("{function} {argument}"))
-                    }
-                }
-                (ServiceKeyPart::Invalid, _) | (_, ServiceKeyPart::Invalid) => {
-                    ServiceKeyPart::Invalid
-                }
-                (function, argument) => {
-                    let (mut stuck, mut skolem) = (Vec::new(), false);
-                    for part in [function, argument] {
-                        if let ServiceKeyPart::Stuck { stuck: part_stuck, skolem: part_skolem } =
-                            part
-                        {
-                            stuck.extend(part_stuck);
-                            skolem |= part_skolem;
-                        }
-                    }
-                    ServiceKeyPart::Stuck { stuck, skolem }
-                }
-            }
-        }
-        Type::KindApplication(function, _) | Type::Kinded(function, _) => {
-            service_key(state, context, function)?
-        }
-        Type::Unification(unification) => {
-            ServiceKeyPart::Stuck { stuck: vec![unification], skolem: false }
-        }
-        Type::Rigid(..) => ServiceKeyPart::Stuck { stuck: Vec::new(), skolem: true },
-        _ => ServiceKeyPart::Invalid,
-    })
+        ServiceKey::Stuck { stuck, skolem } => CompilerMatch::Stuck { stuck, skolem },
+        ServiceKey::Invalid => unnamed(context, service, &[key]),
+    }))
 }
 
 pub fn constructor_key<Q>(

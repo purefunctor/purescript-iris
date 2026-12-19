@@ -27,30 +27,77 @@ source: tests-integration/src/fixtures.rs
 
 @export readingValue = reading
   {
-    service0: { getService: \environment%11 -> environment%11.first },
-    service1: { getService: \environment%12 -> environment%12.second }
+    service0: { getService: \environment%11 -> environment%11."Services.First" },
+    service1: { getService: \environment%12 -> environment%12."Services.Second" }
   }
-  { first: 3, second: 7 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    7)
 
 @export inferredValue = inferred
   {
-    service0: { getService: \environment%13 -> environment%13.red },
-    service1: { getService: \environment%14 -> environment%14.blue }
+    service0: { getService: \environment%13 -> environment%13."Services.First" },
+    service1: { getService: \environment%14 -> environment%14."Services.Second" }
   }
-  { red: 11, blue: 13 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    11
+    13)
 
 @export rankedValue = ranked
   {
-    service0: { getService: \environment%15 -> environment%15.first },
-    service1: { getService: \environment%16 -> environment%16.second }
+    service0: { getService: \environment%15 -> environment%15."Services.First" },
+    service1: { getService: \environment%16 -> environment%16."Services.Second" }
   }
   (\hasBundleFirstSecondOtherDict%17 -> reading hasBundleFirstSecondOtherDict%17)
-  { second: 2, first: 5 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>)
+    2
+    5)
 
 @export taggedValue = tagged
   {
-    service0: { getService: \environment%18 -> environment%18.first },
-    service1: { getService: \environment%19 -> environment%19.tagged },
-    service2: { getService: \environment%20 -> environment%20.second }
+    service0: { getService: \environment%18 -> environment%18."Services.First" },
+    service1: { getService: \environment%19 -> environment%19."Services.Tagged" },
+    service2: { getService: \environment%20 -> environment%20."Services.Second" }
   }
-  { first: 0, second: 0, tagged: "tagged" }
+  (join
+    (joinEnvironment1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>)
+    0
+    (join
+      (join1
+        <trivial evidence>
+        (symbol "Services.Second")
+        <trivial evidence>
+        <trivial evidence>
+        (symbol "Services.Tagged")
+        <trivial evidence>
+        <trivial evidence>)
+      0
+      "tagged"))

@@ -54,3 +54,6 @@ inferredArgument = \_ -> Box
 
 inferred :: Main.Box (Cache.Cache Prim.String & Main.Logger)
 inferred = inferredArgument Box
+
+bundled :: Main.Box (Main.Database & Main.Logger)
+bundled = extended

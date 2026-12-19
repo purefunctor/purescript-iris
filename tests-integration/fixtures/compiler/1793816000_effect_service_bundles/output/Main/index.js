@@ -1,3 +1,4 @@
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 export function reading(hasBundleFirstSecondServicesDict) {
   return (services) => {
     const $scrutinee = hasBundleFirstSecondServicesDict.service0.getService(services);
@@ -24,32 +25,19 @@ export function tagged(hasBundleFirstBundleTaggedDict) {
   };
 }
 export const readingValue = /* @__PURE__ */ reading({
-  service0: { getService: (environment) => environment.first },
-  service1: { getService: (environment$1) => environment$1.second }
-})({
-  first: 3 | 0,
-  second: 7 | 0
-});
+  service0: { getService: (environment) => environment["Services.First"] },
+  service1: { getService: (environment$1) => environment$1["Services.Second"] }
+})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.First" })({})({})({ reflectSymbol: ($proxy) => "Services.Second" })({})({}))(3 | 0)(7 | 0));
 export const inferredValue = /* @__PURE__ */ inferred({
-  service0: { getService: (environment) => environment.red },
-  service1: { getService: (environment$1) => environment$1.blue }
-})({
-  red: 11 | 0,
-  blue: 13 | 0
-});
+  service0: { getService: (environment) => environment["Services.First"] },
+  service1: { getService: (environment$1) => environment$1["Services.Second"] }
+})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.First" })({})({})({ reflectSymbol: ($proxy) => "Services.Second" })({})({}))(11 | 0)(13 | 0));
 export const rankedValue = /* @__PURE__ */ ranked({
-  service0: { getService: (environment) => environment.first },
-  service1: { getService: (environment$1) => environment$1.second }
-})((hasBundleFirstSecondOtherDict) => /* @__PURE__ */ reading(hasBundleFirstSecondOtherDict))({
-  second: 2 | 0,
-  first: 5 | 0
-});
+  service0: { getService: (environment) => environment["Services.First"] },
+  service1: { getService: (environment$1) => environment$1["Services.Second"] }
+})((hasBundleFirstSecondOtherDict) => /* @__PURE__ */ reading(hasBundleFirstSecondOtherDict))(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Second" })({})({})({ reflectSymbol: ($proxy) => "Services.First" })({})({}))(2 | 0)(5 | 0));
 export const taggedValue = /* @__PURE__ */ tagged({
-  service0: { getService: (environment) => environment.first },
-  service1: { getService: (environment$1) => environment$1.tagged },
-  service2: { getService: (environment$2) => environment$2.second }
-})({
-  first: 0 | 0,
-  second: 0 | 0,
-  tagged: "tagged"
-});
+  service0: { getService: (environment) => environment["Services.First"] },
+  service1: { getService: (environment$1) => environment$1["Services.Tagged"] },
+  service2: { getService: (environment$2) => environment$2["Services.Second"] }
+})(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})({ reflectSymbol: ($proxy) => "Services.First" })({})({}))(0 | 0)(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Services.Second" })({})({})({ reflectSymbol: ($proxy) => "Services.Tagged" })({})({}))(0 | 0)("tagged")));

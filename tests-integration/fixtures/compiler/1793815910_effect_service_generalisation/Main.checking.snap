@@ -3,21 +3,22 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 lookup ::
-  forall @service (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has service (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> service
+  forall @service (services :: Iris.Effect.Services).
+    Iris.Effect.Has service (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> service
 inferred ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Services.Console (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Console (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
 multiple ::
-  forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Services.Http & Services.Console) (services :: Prim.Row Prim.Type) =>
-    {| (services :: Prim.Row Prim.Type) } -> { console :: Services.Console, http :: Services.Http }
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.Http & Services.Console) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) ->
+    { console :: Services.Console, http :: Services.Http }
 delayed ::
-  forall (tail :: Prim.Row Prim.Type).
-    Iris.Effect.Has Services.Console ( network :: Services.Http | (tail :: Prim.Row Prim.Type) ) =>
-    { network :: Services.Http | (tail :: Prim.Row Prim.Type) } -> Services.Console
+  forall (tail :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Console (Services.Http & (tail :: Iris.Effect.Services)) =>
+    Iris.Effect.Environment (Services.Http & (tail :: Iris.Effect.Services)) -> Services.Console
 inferredValue :: Prim.Int
 multipleValue :: { console :: Services.Console, http :: Services.Http }
 delayedValue :: Services.Console

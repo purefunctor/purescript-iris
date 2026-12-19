@@ -88,4 +88,4 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-@export run = run {  }
+@export run = run none

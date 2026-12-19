@@ -61,10 +61,11 @@ program = \hasCounterServicesDict%3 ->
 
 @export runOrdered = \$unit%41@(_) ->
   let
-    environment%32 = mark "environment" { choice: 7 }
+    environment%32 = mark "environment"
+      (singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 7)
   in let
     stored%33 = mark "program"
-      { action: program { getService: \environment%40 -> environment%40.choice } 11 }
+      { action: program { getService: \environment%40 -> environment%40."Main.Counter" } 11 }
   in effect.bind (launch { onUncaught: failure } environment%32
     (let
       effArgument%37 = stored%33.action
@@ -91,10 +92,10 @@ program = \hasCounterServicesDict%3 ->
       }))
     \$fiber%39 -> effect.pure unit
 
-@export provided = effect.bind (launch { onUncaught: failure } {  }
+@export provided = effect.bind (launch { onUncaught: failure } none
   (let
-    effArgument%43 = { renamed: 3 }
-    effArgument%44 = program { getService: \environment%42 -> environment%42.renamed } 5
+    effArgument%43 = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 3
+    effArgument%44 = program { getService: \environment%42 -> environment%42."Main.Counter" } 5
   in \environment%49 ->
     {
       tag: "Run",

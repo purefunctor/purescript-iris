@@ -16,17 +16,37 @@ source: tests-integration/src/fixtures.rs
       http: lookup hasBundleHttpConsoleServicesDict%4.service0 environment%5
     }
 
-@export delayed = \hasConsoleRowDict%6 -> lookup hasConsoleRowDict%6
+@export delayed = \hasConsoleServicesDict%6 -> lookup hasConsoleServicesDict%6
 
-@export inferredValue = inferred { getService: \environment%7 -> environment%7.logger }
-  { logger: 37 }
+@export inferredValue = inferred { getService: \environment%7 -> environment%7."Services.Console" }
+  (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 37)
 
 @export multipleValue = multiple
   {
-    service0: { getService: \environment%8 -> environment%8.network },
-    service1: { getService: \environment%9 -> environment%9.logger }
+    service0: { getService: \environment%8 -> environment%8."Services.Http" },
+    service1: { getService: \environment%9 -> environment%9."Services.Console" }
   }
-  { logger: 19, network: 23 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    19
+    23)
 
-@export delayedValue = delayed { getService: \environment%10 -> environment%10.logger }
-  { network: 4, logger: 61 }
+@export delayedValue = delayed { getService: \environment%10 -> environment%10."Services.Console" }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>)
+    4
+    61)

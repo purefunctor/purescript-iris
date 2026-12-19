@@ -352,7 +352,10 @@ where
                     }
                     compiler::CompilerResolution::Failure(kind) => {
                         let crumbs = Arc::clone(&constraint.evidence.crumbs);
-                        state.checked.errors.push(CheckingError { kind, crumbs });
+                        let error = CheckingError { kind, crumbs };
+                        if !state.checked.errors.contains(&error) {
+                            state.checked.errors.push(error);
+                        }
                         state.checked.evidence.mark_error(constraint.evidence.wanted);
                     }
                 }

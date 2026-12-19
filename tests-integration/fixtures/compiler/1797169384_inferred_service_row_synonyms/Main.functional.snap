@@ -1,17 +1,17 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export logger = \hasLoggerRowDict%1 -> \$record%0@(_) -> 1
+@export logger = \hasLoggerServicesDict%1 -> \$environment%0@(_) -> 1
 
-@export metrics = \hasMetricsRowDict%3 -> \$record%2@(_) -> 2
+@export metrics = \hasMetricsServicesDict%3 -> \$environment%2@(_) -> 2
 
-@export shared = \hasBundleLoggerMetricsRDict%4 lacksRDict%6 ->
+@export shared = \hasBundleLoggerMetricsRDict%4 ->
   \env%5 ->
     {
       log: logger hasBundleLoggerMetricsRDict%4.service0 env%5,
       count: metrics hasBundleLoggerMetricsRDict%4.service1 env%5
     }
 
-@export separate = \hasLoggerRDict%7 lacksRDict%11 hasMetricsRDict%9 lacksRDict%12 ->
-  \left%8 right%10 ->
-    { log: logger hasLoggerRDict%7 left%8, count: metrics hasMetricsRDict%9 right%10 }
+@export separate = \hasLoggerRDict%6 hasMetricsRDict%8 ->
+  \left%7 right%9 ->
+    { log: logger hasLoggerRDict%6 left%7, count: metrics hasMetricsRDict%8 right%9 }

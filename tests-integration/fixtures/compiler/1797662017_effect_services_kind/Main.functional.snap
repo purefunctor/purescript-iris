@@ -34,3 +34,5 @@ source: tests-integration/src/fixtures.rs
 @export inferredArgument = \$box%2@(_) -> "Box"
 
 @export inferred = inferredArgument "Box"
+
+@export bundled = extended

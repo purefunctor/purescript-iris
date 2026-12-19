@@ -2,6 +2,7 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function say(report) {
   return (message) => {
@@ -60,18 +61,18 @@ function sleep(report) {
     };
   };
 }
-function describe(section167) {
-  if (section167.tag === "Succeeded") {
+function describe(section177) {
+  if (section177.tag === "Succeeded") {
     return "succeeded";
   }
-  if (section167.tag === "Failed") {
-    const { _1: error } = section167;
+  if (section177.tag === "Failed") {
+    const { _1: error } = section177;
     return "failed " + error;
   }
-  if (section167 === "Cancelled") {
+  if (section177 === "Cancelled") {
     return "cancelled";
   }
-  if (section167.tag === "Died") {
+  if (section177.tag === "Died") {
     return "died";
   }
   throw new Error("Pattern match failure");
@@ -220,7 +221,7 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(Iris_Effect_Environment.none)(program(report)));
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];

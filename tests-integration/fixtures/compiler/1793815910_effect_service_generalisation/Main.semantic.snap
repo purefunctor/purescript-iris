@@ -1,32 +1,42 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-lookup :: forall @service services. Iris.Effect.Has service services => {| services } -> service
+lookup :: forall @service services.
+  Iris.Effect.Has service services => Iris.Effect.Environment services -> service
 lookup = \{hasDict} -> getService {hasDict}
 
-inferred :: forall services. Iris.Effect.Has Services.Console services => {| services } -> Prim.Int
+inferred :: forall services.
+  Iris.Effect.Has Services.Console services => Iris.Effect.Environment services -> Prim.Int
 inferred = \{hasDict} -> \environment ->
   case lookup {hasDict} environment of
     (Console value) -> value
 
 multiple :: forall services.
   Iris.Effect.Has (Services.Http & Services.Console) services =>
-  {| services } -> { console :: Services.Console, http :: Services.Http }
+  Iris.Effect.Environment services -> { console :: Services.Console, http :: Services.Http }
 multiple = \{hasDict} -> \environment ->
   { console: lookup {hasDict.service1} environment, http: lookup {hasDict.service0} environment }
 
 delayed :: forall tail.
-  Iris.Effect.Has Services.Console ( network :: Services.Http | tail ) =>
-  { network :: Services.Http | tail } -> Services.Console
+  Iris.Effect.Has Services.Console (Services.Http & tail) =>
+  Iris.Effect.Environment (Services.Http & tail) -> Services.Console
 delayed = \{hasDict} -> lookup {hasDict}
 
 inferredValue :: Prim.Int
-inferredValue = inferred {service("logger")} { logger: Console 37 }
+inferredValue =
+  inferred {service("Services.Console")}
+    (singleton {trivial} {isSymbol("Services.Console")} {trivial} (Console 37))
 
 multipleValue :: { console :: Services.Console, http :: Services.Http }
 multipleValue =
-  multiple {bundle {service("network")} {service("logger")}}
-    { logger: Console 19, network: Http 23 }
+  multiple {bundle {service("Services.Http")} {service("Services.Console")}}
+    (join {join1 {trivial} {isSymbol("Services.Console")} {trivial} {trivial} {isSymbol("Services.Http")} {trivial} {trivial}}
+      (Console 19)
+      (Http 23))
 
 delayedValue :: Services.Console
-delayedValue = delayed {service("logger")} { network: Http 4, logger: Console 61 }
+delayedValue =
+  delayed {service("Services.Console")}
+    (join {join1 {trivial} {isSymbol("Services.Http")} {trivial} {trivial} {isSymbol("Services.Console")} {trivial} {trivial}}
+      (Http 4)
+      (Console 61))

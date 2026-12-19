@@ -63,9 +63,9 @@ function report(hasBundleUsersOrdersServicesDict) {
   };
 }
 function services(hasPoolServicesDict) {
-  return (lacksServicesDict) => {
-    return (lacksServicesDict$1) => {
-      return (lacksServicesDict$2) => {
+  return (freshOrdersServicesDict) => {
+    return (freshUsersServicesDict) => {
+      return (freshReportServicesDict) => {
         return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Users" })({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Orders" })({}))({}))({})({
           tag: "Both",
           _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),

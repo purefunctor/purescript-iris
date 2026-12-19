@@ -22,7 +22,7 @@ sequenced = \effects%10 ->
     (\action%7 $int%8@(_) ->
       let
         effArgument%11 = effect.bind (reference.read effects%10)
-          \section123%9 -> reference.write effects%10 (integer.add section123%9 1)
+          \section133%9 -> reference.write effects%10 (integer.add section133%9 1)
       in \environment%13 ->
         {
           tag: "Run",
@@ -90,7 +90,7 @@ applied = foldl
 
 @export run = \report%34 ->
   void functorEffect
-    (launch { onUncaught: \failure%33 -> report%34 (string.append "uncaught " failure%33) } {  }
+    (launch { onUncaught: \failure%33 -> report%34 (string.append "uncaught " failure%33) } none
       (\environment%65 ->
         {
           tag: "Run",

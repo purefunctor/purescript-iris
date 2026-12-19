@@ -3,6 +3,7 @@ import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 import * as $foreign from "./foreign.js";
 function say(report) {
@@ -45,7 +46,7 @@ function killSelf(fiber) {
 function withSelf(report) {
   return (body) => {
     const $function = Data_Functor.void(Effect.functorEffect);
-    const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })({});
+    const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })(Iris_Effect_Environment.none);
     const effArgument = () => {
       return { value: "Nothing" };
     };

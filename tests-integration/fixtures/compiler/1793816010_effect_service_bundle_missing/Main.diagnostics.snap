@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [ServiceNotDeclared] · Main.purs:5:19
+Error! · [ServiceNotDeclared] · Main.purs:7:24
   •
   │
   • Service 'Second' is not declared
   │
-  │   missing :: Record (first :: First) -> Int
-  │                     ╰───────────────
+  │   missing :: Environment First -> Int
+  │                          ╰────
   │
   • Required by this expression
   │
@@ -20,13 +20,13 @@ Error! · [ServiceNotDeclared] · Main.purs:5:19
   │   First
   •
 
-Error! · [ServiceNotDeclared] · Main.purs:8:27
+Error! · [ServiceNotDeclared] · Main.purs:10:32
   •
   │
   • Service 'Second' is not declared
   │
-  │   missingInferred :: Record (first :: First) -> Int
-  │                             ╰───────────────
+  │   missingInferred :: Environment First -> Int
+  │                                  ╰────
   │
   • Required by this expression
   │
@@ -39,13 +39,13 @@ Error! · [ServiceNotDeclared] · Main.purs:8:27
   │   First
   •
 
-Error! · [ServiceNotDeclared] · Main.purs:12:19
+Error! · [ServiceNotDeclared] · Main.purs:14:19
   •
   │
   • Service 'Second' is not declared
   │
-  │   missingRepeated = repeated {}
-  │                     ╰──────────
+  │   missingRepeated = repeated Environment.none
+  │                     ╰────────────────────────
   │
   • Required via service bundle 'Repeated'
   │

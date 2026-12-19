@@ -13,7 +13,7 @@ use crate::error::{ErrorCrumb, ServiceBundleErrorKind};
 use crate::source::synonym;
 use crate::state::CheckState;
 
-fn bundle_members<Q>(context: &CheckContext<Q>, id: TypeId) -> Option<[TypeId; 2]>
+pub fn bundle_members<Q>(context: &CheckContext<Q>, id: TypeId) -> Option<[TypeId; 2]>
 where
     Q: ExternalQueries,
 {

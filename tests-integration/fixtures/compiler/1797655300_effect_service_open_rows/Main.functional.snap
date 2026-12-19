@@ -1,21 +1,44 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export visible = \environment%0 -> environment%0.console
+@export visible = \environment%0 -> environment%0."Main.Console"
 
-@export delegated = \hasHttpInputDict%1 lacksInputDict%2 -> hasHttpInputDict%1.getService
+@export delegated = \hasHttpInputDict%1 -> hasHttpInputDict%1.getService
 
-@export http = \hasHttpServicesDict%3 -> hasHttpServicesDict%3.getService
+@export http = \hasHttpServicesDict%2 -> hasHttpServicesDict%2.getService
 
-@export segment = \hasHttpR1Dict%4 lacksR1Dict%5 ->
-  \environment%6 ->
-    http hasHttpR1Dict%4
-      (insert (symbol "console") lacksR1Dict%5 <trivial evidence> "Proxy" 1 environment%6)
+@export segment = \freshConsoleInputDict%5 hasHttpInputDict%3 ->
+  \environment%4 ->
+    http hasHttpInputDict%3
+      (insert <trivial evidence> (symbol "Main.Console") <trivial evidence> <trivial evidence> 1
+        environment%4)
 
-@export closed = segment { getService: \environment%7 -> environment%7.http } <trivial evidence>
-  { http: 2 }
+@export closed = segment <trivial evidence>
+  { getService: \environment%6 -> environment%6."Main.Http" }
+  (singleton <trivial evidence> (symbol "Main.Http") <trivial evidence> 2)
 
-@export fromTail = delegated { getService: \environment%8 -> environment%8.http } <trivial evidence>
-  { console: 3, http: 4 }
+@export fromTail = delegated { getService: \environment%7 -> environment%7."Main.Http" }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    4)
 
-@export fromVisible = visible { console: 5, http: 6 }
+@export fromVisible = visible
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    5
+    6)

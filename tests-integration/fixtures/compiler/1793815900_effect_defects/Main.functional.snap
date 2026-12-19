@@ -26,8 +26,8 @@ delay = \milliseconds%1 ->
                   \value%91 -> effect.pure { tag: "Pure", _1: value%91 }()
           }))
 
-describe = \section144%5 ->
-  case section144%5 of
+describe = \section154%5 ->
+  case section154%5 of
     Succeeded _ ->
       "succeeded"
     Failed error%6 ->
@@ -490,12 +490,12 @@ program = \report%29 ->
 
 @export run = \report%86 ->
   void functorEffect
-    (launch { onUncaught: \error%85 -> report%86 (string.append "uncaught " error%85) } {  }
+    (launch { onUncaught: \error%85 -> report%86 (string.append "uncaught " error%85) } none
       (program report%86))
 
 @export launchDefect = \report%88 ->
   void functorEffect
-    (launch { onUncaught: \error%87 -> report%88 (string.append "uncaught " error%87) } {  }
+    (launch { onUncaught: \error%87 -> report%88 (string.append "uncaught " error%87) } none
       (let
         effArgument%89 = boom "root"
       in \environment%90 ->

@@ -24,7 +24,7 @@ Error! · [RecursiveSynonymExpansion] · Main.purs:11:35
   │
   • Type synonym 'Recursive' expands recursively
   │
-  │   recursive :: forall services. Has Recursive services => Record services -> Int
+  │   recursive :: forall services. Has Recursive services => Environment services -> Int
   │                                     ╰────────
   •
 

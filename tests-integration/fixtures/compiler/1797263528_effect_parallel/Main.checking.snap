@@ -9,4 +9,4 @@ Types
 Action :: Prim.Type
 
 Synonyms
-type Action = Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+type Action = Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit

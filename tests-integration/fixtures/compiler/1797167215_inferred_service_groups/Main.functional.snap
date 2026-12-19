@@ -22,11 +22,22 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-@export run = run { clock: 7, logger: 31 }
+@export run = run
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Clock")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Logger")
+      <trivial evidence>
+      <trivial evidence>)
+    7
+    31)
   (combined
     {
-      service0: { getService: \environment%15 -> environment%15.clock },
-      service1: { getService: \environment%16 -> environment%16.logger }
+      service0: { getService: \environment%15 -> environment%15."Main.Clock" },
+      service1: { getService: \environment%16 -> environment%16."Main.Logger" }
     })
 
 @export separate = \hasClockServicesDict%17 hasTimeServicesDict%19 ->

@@ -6,6 +6,7 @@ import Effect (Effect)
 import Iris.Effect (class Has)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
+import Iris.Effect.Environment ((&))
 import Logging (Logger(..), logLine)
 
 newtype Clock = Clock Int
@@ -29,6 +30,6 @@ labelled = do
 
 run :: (String -> Effect Unit) -> Effect Unit
 run write = void do
-  Eff.launch { onUncaught: write } { clock: Clock 12, log: Logger write, label: Label true } do
+  Eff.launch { onUncaught: write } (Clock 12 & Logger write & Label true) do
     handle "first"
     labelled @Boolean

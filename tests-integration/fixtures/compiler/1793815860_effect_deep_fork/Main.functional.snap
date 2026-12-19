@@ -80,7 +80,7 @@ program = \report%19 ->
 
 @export run = \report%32 ->
   void functorEffect
-    (launch { onUncaught: \error%31 -> report%32 (string.append "uncaught " error%31) } {  }
+    (launch { onUncaught: \error%31 -> report%32 (string.append "uncaught " error%31) } none
       (program report%32))
 
 showIntDictShow = show showInt

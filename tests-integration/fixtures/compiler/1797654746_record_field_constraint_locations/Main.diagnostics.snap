@@ -18,8 +18,8 @@ Error! · [ServiceNotDeclared] · Main.purs:29:11
   │
   • Service 'Http' is not declared
   │
-  │     , http: (http :: forall services. Has Http services => Record services -> Http)
-  │             ╰──────────────────────────────────────────────────────────────────────
+  │     , http: (http :: forall services. Has Http services => Environment services -> Http)
+  │             ╰───────────────────────────────────────────────────────────────────────────
   │
   • Declared services:
   │   Console

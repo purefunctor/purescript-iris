@@ -1,6 +1,6 @@
 module Main where
 
-import Iris.Effect (class Has, getService, type (&))
+import Iris.Effect (class Has, Environment, getService, type (&))
 
 data Logger
 
@@ -9,8 +9,8 @@ data Box value
 
 type With service = service & Logger
 
-invalid :: forall @service services. Has (service & Logger) services => Record services -> service
+invalid :: forall @service services. Has (service & Logger) services => Environment services -> service
 invalid = getService
 
-valid :: forall value services. Has (Box value & Logger) services => Record services -> Box value
+valid :: forall value services. Has (Box value & Logger) services => Environment services -> Box value
 valid = getService

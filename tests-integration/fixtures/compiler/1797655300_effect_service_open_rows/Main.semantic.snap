@@ -9,28 +9,39 @@ newtype Http :: Prim.Type
 newtype Http
   | Http :: Prim.Int -> Main.Http
 
-visible :: forall tail. { console :: Main.Console | tail } -> Main.Console
-visible = getService {service("console")}
+visible :: forall tail. Iris.Effect.Environment (Main.Console & tail) -> Main.Console
+visible = getService {service("Main.Console")}
 
 delegated :: forall input.
-  Iris.Effect.Has Main.Http input =>
-  Prim.Row.Lacks @Prim.Type "console" input =>
-  { console :: Main.Console | input } -> Main.Http
-delegated = \{hasDict} -> \{lacksDict} -> getService {hasDict}
+  Iris.Effect.Has Main.Http input => Iris.Effect.Environment (Main.Console & input) -> Main.Http
+delegated = \{hasDict} -> getService {hasDict}
 
-http :: forall services. Iris.Effect.Has Main.Http services => {| services } -> Main.Http
+http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Environment services -> Main.Http
 http = \{hasDict} -> getService {hasDict}
 
-segment :: forall r1.
-  Iris.Effect.Has Main.Http r1 => Prim.Row.Lacks @Prim.Type "console" r1 => {| r1 } -> Main.Http
-segment = \{hasDict} -> \{lacksDict} -> \environment ->
-  http {hasDict} (insert {isSymbol("console")} {lacksDict} {trivial} Proxy (Console 1) environment)
+segment :: forall input.
+  Iris.Effect.Fresh Main.Console input =>
+  Iris.Effect.Has Main.Http input =>
+  Iris.Effect.Environment input -> Main.Http
+segment = \{freshDict} -> \{hasDict} -> \environment ->
+  http {hasDict}
+    (insert {trivial} {isSymbol("Main.Console")} {trivial} {trivial} (Console 1) environment)
 
 closed :: Main.Http
-closed = segment {service("http")} {trivial} { http: Http 2 }
+closed =
+  segment {trivial} {service("Main.Http")}
+    (singleton {trivial} {isSymbol("Main.Http")} {trivial} (Http 2))
 
 fromTail :: Main.Http
-fromTail = delegated {service("http")} {trivial} { console: Console 3, http: Http 4 }
+fromTail =
+  delegated {service("Main.Http")}
+    (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
+      (Console 3)
+      (Http 4))
 
 fromVisible :: Main.Console
-fromVisible = visible { console: Console 5, http: Http 6 }
+fromVisible =
+  visible
+    (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
+      (Console 5)
+      (Http 6))

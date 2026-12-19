@@ -13,12 +13,12 @@ in 19
 
 @export used = let
   h%5 = f showInt
-in h%5 { getService: \environment%4 -> environment%4.logger } 23
+in h%5 { getService: \environment%4 -> environment%4."Main.Logger" } 23
 
-@export reverse = \hasLoggerRowDict%7 showADict%8 -> \x%6 -> x%6
+@export reverse = \hasLoggerServicesDict%7 showADict%8 -> \x%6 -> x%6
 
 @export nested = let
   result%9 = let
-    _ = reverse { getService: \environment%10 -> environment%10.logger }
+    _ = reverse { getService: \environment%10 -> environment%10."Main.Logger" }
   in 29
 in result%9

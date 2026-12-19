@@ -1,5 +1,6 @@
 import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 export function guardThenFail(action) {
   return (environment) => {
     return {
@@ -134,4 +135,4 @@ export function guardThenContinue(action) {
     };
   };
 }
-export const run = Iris_Effect_Eff.run({});
+export const run = Iris_Effect_Eff.run(Iris_Effect_Environment.none);

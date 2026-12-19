@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-nestedForks :: Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
+nestedForks :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 nestedForks = \depth ->
   bind {bindEff} (pure {applicativeEff} depth) \value ->
     if eq {eqInt} value 0 then
@@ -9,7 +9,7 @@ nestedForks = \depth ->
     else
       bind {bindEff} (fork (nestedForks (sub {ringInt} value 1))) \child -> join child
 
-countdown :: Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
+countdown :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 countdown = \remaining ->
   if eq {eqInt} remaining 0 then
     pure {applicativeEff} 0
@@ -18,7 +18,7 @@ countdown = \remaining ->
       bind {bindEff} (countdown (sub {ringInt} value 1)) \next ->
         pure {applicativeEff} (add {semiringInt} next 1)
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
   bind {bindEff} (nestedForks 10000) \forked ->
     discard {discardUnit} {bindEff}
@@ -29,5 +29,5 @@ program = \report ->
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
       (program report))

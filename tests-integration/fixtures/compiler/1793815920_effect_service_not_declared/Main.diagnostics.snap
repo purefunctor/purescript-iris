@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [ServiceNotDeclared] · Main.purs:9:19
+Error! · [ServiceNotDeclared] · Main.purs:11:24
   •
   │
   • Service 'Http' is not declared
   │
-  │   missing :: Record (console :: Console) -> Http
-  │                     ╰───────────────────
+  │   missing :: Environment Console -> Http
+  │                          ╰──────
   │
   • Required by this expression
   │
@@ -18,13 +18,13 @@ Error! · [ServiceNotDeclared] · Main.purs:9:19
   │   Console
   •
 
-Error! · [ServiceNotDeclared] · Main.purs:12:25
+Error! · [ServiceNotDeclared] · Main.purs:14:30
   •
   │
   • Service 'Http' is not declared
   │
-  │   wrongIdentity :: Record (http :: Console) -> Http
-  │                           ╰────────────────
+  │   wrongIdentity :: Environment HttpService -> Http
+  │                                ╰──────────
   │
   • Required by this expression
   │
@@ -32,32 +32,32 @@ Error! · [ServiceNotDeclared] · Main.purs:12:25
   │                   ╰─────────
   │
   • Declared services:
-  │   Console
+  │   HttpService
   •
 
-Error! · [ServiceNotDeclared] · Main.purs:15:35
+Error! · [ServiceNotDeclared] · Main.purs:17:40
   •
   │
   • Service 'Console' is not declared
   │
-  │   annotated = (getService :: Record () -> Console)
-  │                                     ╰─
+  │   annotated = (getService :: Environment None -> Console)
+  │                                          ╰───
   │
   • Required by this expression
   │
-  │   annotated = (getService :: Record () -> Console)
+  │   annotated = (getService :: Environment None -> Console)
   │                ╰─────────
   │
   • No services are declared.
   •
 
-Error! · [ServiceNotDeclared] · Main.purs:19:19
+Error! · [ServiceNotDeclared] · Main.purs:21:24
   •
   │
   • Service 'Http' is not declared
   │
-  │     local :: Record (console :: Console) -> Http
-  │                     ╰───────────────────
+  │     local :: Environment Console -> Http
+  │                          ╰──────
   │
   • Required by this expression
   │

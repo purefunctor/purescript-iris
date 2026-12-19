@@ -57,10 +57,10 @@ generic = \monadMonadDict%24 ->
                 bind (monadMonadDict%24."Bind1"()) (step%25 (integer.add second%27 third%29))
                   (\fourth%30 -> finish%31 fourth%30))))
 
-@export runLowered = run { offset: 3 }
-  (lowered { getService: \environment%32 -> environment%32.offset })
+@export runLowered = run (singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence> 3)
+  (lowered { getService: \environment%32 -> environment%32."Main.Offset" })
 
-@export runGeneric = run {  }
+@export runGeneric = run none
   (generic monadEff
     (\composeArgument%33 ->
       let

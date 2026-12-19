@@ -29,7 +29,7 @@ killSelf = \fiber%4 ->
 
 withSelf = \report%8 body%20 ->
   void functorEffect
-    (launch { onUncaught: \failure%7 -> report%8 (string.append "uncaught " failure%7) } {  }
+    (launch { onUncaught: \failure%7 -> report%8 (string.append "uncaught " failure%7) } none
       (let
         effArgument%9 = reference.new "Nothing"
       in \environment%35 ->

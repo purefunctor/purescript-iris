@@ -14,5 +14,5 @@ run :: forall r a.
   Iris.Effect.Has Main.Clock r =>
   Iris.Effect.Has (Main.Logger @Prim.Type a) r =>
   Iris.Effect.Has Main.Store r =>
-  {| r } -> a -> a
+  Iris.Effect.Environment r -> a -> a
 run = \{hasDict} -> \{hasDict1} -> \{hasDict2} -> \_ -> \value -> value

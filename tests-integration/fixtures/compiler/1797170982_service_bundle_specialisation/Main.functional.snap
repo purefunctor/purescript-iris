@@ -22,7 +22,17 @@ source: tests-integration/src/fixtures.rs
 
 @export result = reordered
   {
-    service0: { getService: \environment%5 -> environment%5.clock },
-    service1: { getService: \environment%6 -> environment%6.tag }
+    service0: { getService: \environment%5 -> environment%5."Main.Clock" },
+    service1: { getService: \environment%6 -> environment%6."Main.Tag" }
   }
-  { tag: 7, clock: 31 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Tag")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Clock")
+      <trivial evidence>
+      <trivial evidence>)
+    7
+    31)

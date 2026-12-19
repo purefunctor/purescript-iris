@@ -12,7 +12,7 @@ function toStep(environment) {
   };
 }
 export function liftEffect(effect) {
-  return ($record) => ({
+  return ($environment) => ({
     tag: "Sync",
     _1: effect
   });
@@ -25,11 +25,11 @@ export function service(hasServiceServicesDict) {
 }
 export function provide(environment) {
   return (program) => {
-    return ($record) => program(environment);
+    return ($environment) => program(environment);
   };
 }
 export function fail(error) {
-  return ($record) => ({
+  return ($environment) => ({
     tag: "Throw",
     _1: error
   });
@@ -127,10 +127,10 @@ export function supervise(program) {
   });
 }
 export function join(fiber) {
-  return ($record) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
+  return ($environment) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
 }
 function fromExit(exit) {
-  return ($record) => exitStep(exit);
+  return ($environment) => exitStep(exit);
 }
 function exitStep(section647) {
   if (section647.tag === "Succeeded") {
@@ -160,7 +160,7 @@ function exitStep(section647) {
   throw new Error("Pattern match failure");
 }
 function $await(fiber) {
-  return ($record) => awaitStep(fiber);
+  return ($environment) => awaitStep(fiber);
 }
 function awaitStep(fiber) {
   return {
@@ -183,7 +183,7 @@ function awaitStep(fiber) {
   };
 }
 export function kill(fiber) {
-  return ($record) => Iris_Effect_Fiber.killStep(fiber);
+  return ($environment) => Iris_Effect_Fiber.killStep(fiber);
 }
 export function bracket(acquire) {
   return (release) => {
@@ -262,7 +262,7 @@ export const applyEff = {
 };
 export const applicativeEff = {
   Apply0: () => applyEff,
-  pure: (value) => ($record) => ({
+  pure: (value) => ($environment) => ({
     tag: "Pure",
     _1: value
   })

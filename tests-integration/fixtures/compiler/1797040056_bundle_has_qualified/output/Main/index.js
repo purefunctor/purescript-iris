@@ -5,9 +5,9 @@ export function local(hasARDict) {
 }
 export function run(hasBundleABRDict) {
   return (hasCRDict) => {
-    return ($record) => 1 | 0;
+    return ($environment) => 1 | 0;
   };
 }
 export function bundled(hasBundleBundleABDict) {
-  return ($record) => 1 | 0;
+  return ($environment) => 1 | 0;
 }

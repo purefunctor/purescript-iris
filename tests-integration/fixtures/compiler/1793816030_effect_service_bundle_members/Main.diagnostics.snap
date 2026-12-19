@@ -16,7 +16,7 @@ Error! · [InvalidServiceBundleMember] · Main.purs:12:12
   │
   • Service bundle member 'service' cannot be a type variable
   │
-  │   invalid :: forall @service services. Has (service & Logger) services => Record services -> service
-  │              ╰──────────────────────────────────────────────────────────────────────────────────────
+  │   invalid :: forall @service services. Has (service & Logger) services => Environment services -> service
+  │              ╰───────────────────────────────────────────────────────────────────────────────────────────
   │
   • Hint: Name each service explicitly instead of using a type synonym parameter.

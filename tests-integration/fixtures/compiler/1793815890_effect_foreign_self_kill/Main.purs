@@ -9,6 +9,8 @@ import Effect.Ref as Ref
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber as Fiber
+import Iris.Effect (None)
+import Iris.Effect.Environment as Environment
 
 type Report = String -> Effect Unit
 
@@ -20,9 +22,9 @@ say report message = Eff.liftEffect (report message)
 killSelf :: forall services. Eff.Fiber String Unit -> Eff services String Unit
 killSelf fiber = Eff.liftEffect (void (Fiber.killFiber fiber (pure unit)))
 
-withSelf :: Report -> (Eff.Fiber String Unit -> Eff () String Unit) -> Effect Unit
+withSelf :: Report -> (Eff.Fiber String Unit -> Eff None String Unit) -> Effect Unit
 withSelf report body = void do
-  Eff.launch { onUncaught: \failure -> report ("uncaught " <> failure) } {} do
+  Eff.launch { onUncaught: \failure -> report ("uncaught " <> failure) } Environment.none do
     self <- Eff.liftEffect (Ref.new Nothing)
     fiber <- Eff.fork do
       Eff.async \callback -> do

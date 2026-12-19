@@ -15,7 +15,17 @@ source: tests-integration/src/fixtures.rs
 @export readingValue = reading
   (both
     {
-      service0: { getService: \environment%6 -> environment%6.first },
-      service1: { getService: \environment%7 -> environment%7.second }
+      service0: { getService: \environment%6 -> environment%6."Main.First" },
+      service1: { getService: \environment%7 -> environment%7."Main.Second" }
     })
-  { first: 3, second: 7 }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    7)

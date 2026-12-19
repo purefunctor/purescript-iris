@@ -1,29 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-counted :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
+counted :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 counted =
   foldl
     (\action _ -> bind {bindEff} action \value -> pure {applicativeEff} (add {semiringInt} value 1))
     (pure {applicativeEff} 0)
     (range 1 100000)
 
-sequenced :: Effect.Ref.Ref Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.Int
+sequenced :: Effect.Ref.Ref Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 sequenced = \effects ->
   foldl
     (\action _ ->
       applySecond {applyEff} action
-        (liftEffect (modify (\v123 -> add {semiringInt} v123 1) effects)))
+        (liftEffect (modify (\v133 -> add {semiringInt} v133 1) effects)))
     (pure {applicativeEff} 0)
     (range 1 100000)
 
-mapped :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
+mapped :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 mapped =
-  foldl (\action _ -> map {functorEff} (\v167 -> add {semiringInt} v167 1) action)
+  foldl (\action _ -> map {functorEff} (\v177 -> add {semiringInt} v177 1) action)
     (pure {applicativeEff} 0)
     (range 1 100000)
 
-applied :: Iris.Effect.Eff.Eff () Prim.String Prim.Int
+applied :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
 applied =
   foldl
     (\action _ ->
@@ -34,7 +34,7 @@ applied =
 run :: (Prim.String -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) } { }
+    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) } none
       (bind {bindEff} counted \total ->
         discard {discardUnit} {bindEff}
           (liftEffect (report (append {semigroupString} "total " (show {showInt} total)))) \_ ->

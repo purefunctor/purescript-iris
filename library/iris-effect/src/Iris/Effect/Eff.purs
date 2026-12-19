@@ -28,17 +28,17 @@ import Data.Either (Either(..))
 import Effect (Effect)
 import Effect.Exception (throwException)
 import Effect.Ref as Ref
-import Iris.Effect (class Has, getService)
+import Iris.Effect (class Has, Environment, Services, getService)
 import Iris.Effect.Fiber (Exit(..), Step)
 import Iris.Effect.Fiber as Fiber
 
 type Fiber error value = Fiber.Fiber error value
 
-newtype Eff :: Row Type -> Type -> Type -> Type
-newtype Eff services error value = Eff (Record services -> Step error value)
+newtype Eff :: Services -> Type -> Type -> Type
+newtype Eff services error value = Eff (Environment services -> Step error value)
 
 toStep ::
-  forall services error value. Record services -> Eff services error value -> Step error value
+  forall services error value. Environment services -> Eff services error value -> Step error value
 toStep environment (Eff program) = program environment
 
 liftEffect :: forall services error value. Effect value -> Eff services error value
@@ -48,7 +48,7 @@ service :: forall @service services error. Has service services => Eff services 
 service = Eff \environment -> Fiber.Pure (getService environment)
 
 provide ::
-  forall inner outer error value. Record inner -> Eff inner error value -> Eff outer error value
+  forall inner outer error value. Environment inner -> Eff inner error value -> Eff outer error value
 provide environment (Eff program) = Eff \_ -> program environment
 
 fail :: forall services error value. error -> Eff services error value
@@ -136,7 +136,7 @@ finally release program = bracket (pure unit) (\_ -> release) (\_ -> program)
 
 run ::
   forall services error value.
-  Record services ->
+  Environment services ->
   Eff services error value ->
   (Exit error value -> Effect Unit) ->
   Effect (Fiber error value)
@@ -149,7 +149,7 @@ run environment program callback = do
 launch ::
   forall services error value.
   { onUncaught :: error -> Effect Unit } ->
-  Record services ->
+  Environment services ->
   Eff services error value ->
   Effect (Fiber error value)
 launch { onUncaught } environment program = do
@@ -159,7 +159,7 @@ launch { onUncaught } environment program = do
   pure fiber
 
 deferred ::
-  forall services error value. Record services -> Eff services error value -> Step error value
+  forall services error value. Environment services -> Eff services error value -> Step error value
 deferred environment (Eff program) = Fiber.deferStep \_ -> program environment
 
 instance functorEff :: Functor (Eff services error) where

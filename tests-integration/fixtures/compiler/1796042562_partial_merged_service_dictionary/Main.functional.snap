@@ -4,15 +4,25 @@ source: tests-integration/src/fixtures.rs
 @export readBoth = \hasLoggerServicesDict%0 hasClockServicesDict%2 ->
   \$a%5@(_) ->
     let
-      env%1 = { logger: 31, clock: 7 }
+      env%1 = join
+        (join1
+          <trivial evidence>
+          (symbol "Main.Logger")
+          <trivial evidence>
+          <trivial evidence>
+          (symbol "Main.Clock")
+          <trivial evidence>
+          <trivial evidence>)
+        31
+        7
     in case hasLoggerServicesDict%0.getService env%1, hasClockServicesDict%2.getService env%1 of
       logger%3, clock%4 ->
         integer.subtract logger%3 clock%4
 
 @export partial = let
-  readClock%7 = readBoth { getService: \environment%8 -> environment%8.logger }
-in readClock%7 { getService: \environment%6 -> environment%6.clock } true
+  readClock%7 = readBoth { getService: \environment%8 -> environment%8."Main.Logger" }
+in readClock%7 { getService: \environment%6 -> environment%6."Main.Clock" } true
 
-@export full = readBoth { getService: \environment%10 -> environment%10.logger }
-  { getService: \environment%9 -> environment%9.clock }
+@export full = readBoth { getService: \environment%10 -> environment%10."Main.Logger" }
+  { getService: \environment%9 -> environment%9."Main.Clock" }
   0

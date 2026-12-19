@@ -16,10 +16,10 @@ plain = key {trivial} Proxy
 synonym :: Type.Proxy.Proxy @Prim.Symbol "Main.User"
 synonym = key {trivial} Proxy
 
-applied :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache Main.User"
+applied :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache"
 applied = key {trivial} Proxy
 
-nested :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache (Cache.Cache Main.User)"
+nested :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache"
 nested = key {trivial} Proxy
 
 primitive :: Type.Proxy.Proxy @Prim.Symbol "Prim.Int"
@@ -30,11 +30,11 @@ polymorphic :: forall service key.
   Type.Proxy.Proxy @Prim.Type service -> Type.Proxy.Proxy @Prim.Symbol key
 polymorphic = \{serviceKeyDict} -> \service -> key {serviceKeyDict} service
 
-instantiated :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache Main.User"
+instantiated :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache"
 instantiated = polymorphic {trivial} Proxy
 
-record :: forall key. Type.Proxy.Proxy @Prim.Symbol key
+record :: Type.Proxy.Proxy @Prim.Symbol ?[unnamed service]
 record = key {error} Proxy
 
-function :: forall key. Type.Proxy.Proxy @Prim.Symbol key
+function :: Type.Proxy.Proxy @Prim.Symbol ?[unnamed service]
 function = key {error} Proxy

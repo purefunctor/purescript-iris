@@ -6,7 +6,7 @@ import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 export function concurrent(left) {
   return (right) => {
     return (use) => {
-      const effArgument = /* @__PURE__ */ Control_Parallel_Class.sequential(Iris_Effect_Eff.parallelEff)(/* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(/* @__PURE__ */ parallelParEffRowStringEffDictParallel(left)))(/* @__PURE__ */ parallelParEffRowStringEffDictParallel(right)));
+      const effArgument = /* @__PURE__ */ Control_Parallel_Class.sequential(Iris_Effect_Eff.parallelEff)(/* @__PURE__ */ Control_Apply.apply(Iris_Effect_Eff.applyParEff)(/* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff)(($unit) => ($unit$1) => Data_Unit.unit)(/* @__PURE__ */ parallelParEffServicesStringEffDictParallel(left)))(/* @__PURE__ */ parallelParEffServicesStringEffDictParallel(right)));
       return (environment) => {
         return {
           tag: "Run",
@@ -60,4 +60,4 @@ export function serial(left) {
     };
   };
 }
-const parallelParEffRowStringEffDictParallel = /* @__PURE__ */ Control_Parallel_Class.parallel(Iris_Effect_Eff.parallelEff);
+const parallelParEffServicesStringEffDictParallel = /* @__PURE__ */ Control_Parallel_Class.parallel(Iris_Effect_Eff.parallelEff);

@@ -11,15 +11,15 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-delay :: Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+delay :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 delay = \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
       pure {applicativeEffect} (liftEffect (clearTimeout identifier))
 
 describe :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Prim.String
-describe = \v144 ->
-  case v144 of
+describe = \v154 ->
+  case v154 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
     Cancelled -> "cancelled"
@@ -28,15 +28,15 @@ describe = \v144 ->
 outcome :: forall value.
   Main.Report ->
   Prim.String ->
-  Iris.Effect.Eff.Eff () Prim.String value ->
-  Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String value ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 outcome = \report -> \label -> \program ->
   bind {bindEff} (fork program) \fiber ->
     bind {bindEff} (await fiber) \exit ->
       liftEffect
         (report (append {semigroupString} label (append {semigroupString} ": " (describe exit))))
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
   bind {bindEff} (fork (finally (say "released") (liftEffect (boom "boom")))) \dying ->
     bind {bindEff} (fork (applySecond {applyEff} (delay 10) (say "sibling completed"))) \other ->
@@ -63,17 +63,17 @@ program = \report ->
                             (outcome report "hostile" (liftEffect throwHostile)) \_ ->
                             say "parent continues"
   where
-  say :: Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+  say :: Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
   say = \message -> liftEffect (report message)
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
       (program report))
 
 launchDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
 launchDefect = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
       (liftEffect (boom "root")))
