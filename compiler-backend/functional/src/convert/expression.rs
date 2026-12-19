@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use checking::tree as checking_tree;
 use smol_str::format_smolstr;
 
@@ -13,31 +11,35 @@ use super::declaration::{function_patterns, guarded_expression, let_bindings};
 use super::evidence::{EvidenceScope, evidence_variable};
 use super::{BindingSource, Context, ConversionResult};
 
+pub(super) enum Step<'a> {
+    Argument(checking_tree::ExpressionId, checking::TypeId),
+    Apply(ExpressionId, checking::TypeId),
+    Lambda(Vec<PatternId>),
+    Let(&'a checking_tree::LetBindings),
+}
+
 pub(super) fn convert_expression(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     expression_id: checking_tree::ExpressionId,
 ) -> ConversionResult<ExpressionId> {
     let origin = context.origin;
     let scopes = context.evidence_scopes.len();
-    let result = convert_expression_chain(context, expression_id);
+    let start = context.expression_steps.len();
+    let result = convert_expression_chain(context, expression_id, start);
     context.origin = origin;
-    context.evidence_scopes.truncate(scopes);
+    if result.is_err() {
+        context.evidence_scopes.truncate(scopes);
+        context.expression_steps.truncate(start);
+    }
     result
 }
 
 fn convert_expression_chain(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     mut current: checking_tree::ExpressionId,
+    start: usize,
 ) -> ConversionResult<ExpressionId> {
-    enum Step<'a> {
-        Argument(checking_tree::ExpressionId, checking::TypeId),
-        Apply(ExpressionId, checking::TypeId),
-        Lambda(Vec<PatternId>),
-        Let(&'a checking_tree::LetBindings),
-    }
-
-    let checked = Arc::clone(&context.checked);
-    let mut pending = Vec::new();
+    let checked = context.checked;
     loop {
         let expression = &checked.tree[current];
         context.origin = expression.source.map(expression_origin).or(context.origin);
@@ -49,7 +51,9 @@ fn convert_expression_chain(
                 {
                     current = *argument;
                 } else {
-                    pending.push((context.origin, Step::Argument(*argument, expression.type_id)));
+                    context
+                        .expression_steps
+                        .push((context.origin, Step::Argument(*argument, expression.type_id)));
                     current = *function;
                 }
                 continue;
@@ -57,25 +61,31 @@ fn convert_expression_chain(
             checking_tree::ExpressionKind::Lambda { binders, expression } => {
                 let parameters = function_patterns(context, binders)?;
                 context.evidence_scopes.push(EvidenceScope::default());
-                pending.push((context.origin, Step::Lambda(parameters)));
+                context.expression_steps.push((context.origin, Step::Lambda(parameters)));
                 current = *expression;
                 continue;
             }
             checking_tree::ExpressionKind::Let { bindings, expression } => {
-                pending.push((context.origin, Step::Let(bindings)));
+                context.expression_steps.push((context.origin, Step::Let(bindings)));
                 current = *expression;
                 continue;
             }
             _ => {}
         }
 
-        let mut value = convert_expression_kind(context, current)?;
+        let mut value = convert_expression_kind(context, current, expression)?;
         loop {
-            let Some((origin, step)) = pending.pop() else { return Ok(value) };
+            if context.expression_steps.len() == start {
+                return Ok(value);
+            }
+            let (origin, step) = context
+                .expression_steps
+                .pop()
+                .expect("invariant violated: missing expression step");
             context.origin = origin;
             value = match step {
                 Step::Argument(argument, result_type) => {
-                    pending.push((origin, Step::Apply(value, result_type)));
+                    context.expression_steps.push((origin, Step::Apply(value, result_type)));
                     current = argument;
                     break;
                 }
@@ -102,9 +112,8 @@ fn expression_origin(source: checking_tree::ExpressionSource) -> Origin {
 fn convert_expression_kind(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     expression_id: checking_tree::ExpressionId,
+    expression: &checking_tree::Expression,
 ) -> ConversionResult<ExpressionId> {
-    let checked = Arc::clone(&context.checked);
-    let expression = &checked.tree[expression_id];
     let kind = match &expression.kind {
         checking_tree::ExpressionKind::String { value, .. } => {
             ExpressionKind::Literal { literal: Literal::String(value.clone()) }
@@ -216,7 +225,7 @@ fn convert_expression_kind(
         checking_tree::ExpressionKind::TermApplication { .. }
         | checking_tree::ExpressionKind::Lambda { .. }
         | checking_tree::ExpressionKind::Let { .. } => {
-            unreachable!("handled by convert_expression_chain")
+            unreachable!("invariant violated: expression chain was not unwound")
         }
         checking_tree::ExpressionKind::Error => {
             return Err(context.unsupported(UnsupportedState::ExpressionError(expression_id)));
@@ -287,8 +296,7 @@ pub(super) fn convert_pattern(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     binder_id: checking_tree::BinderId,
 ) -> ConversionResult<PatternId> {
-    let checked = Arc::clone(&context.checked);
-    let binder = &checked.tree[binder_id];
+    let binder = &context.checked.tree[binder_id];
     let kind = match &binder.kind {
         checking_tree::BinderKind::Typed { binder, .. } => {
             return convert_pattern(context, *binder);

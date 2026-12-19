@@ -799,7 +799,9 @@ where
         // commonJS resolution hashes the imported export name; it does not read its value.
         // Following an ordinary alias here would authorize a hash with no matching definition.
         // Lower only this declaration, without querying or validating its functional module.
-        let mut context = Context::new(self.queries, file_id, Arc::clone(&self.functional_core))?;
+        let checked = self.queries.checked(file_id)?;
+        let mut context =
+            Context::new(self.queries, file_id, Arc::clone(&self.functional_core), &checked)?;
         let Some(declaration) = term_declaration(&mut context, term_id, true)? else {
             return Ok(false);
         };
