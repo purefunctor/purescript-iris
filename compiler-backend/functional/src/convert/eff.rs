@@ -399,11 +399,15 @@ where
         let origin = self.storage[expression].origin;
         self.with_origin(origin, |context| {
             let statement = context.statement_effects(expression, effects);
-            let sequential = matches!(
-                context.storage[expression].kind,
-                ExpressionKind::Let { recursive: false, .. }
-            );
-            if !statement.controls && !(statement.performs && sequential) {
+            let needs_sequencing = match context.storage[expression].kind {
+                ExpressionKind::Guarded { .. } => {
+                    !matches!(continuation, Some(Continuation::Inline { .. }))
+                }
+                ExpressionKind::Let { recursive: false, .. } => statement.performs,
+                _ => false,
+            };
+
+            if !statement.controls && !needs_sequencing {
                 if !statement.performs {
                     return Ok(context.finish_statement(expression, continuation));
                 }
@@ -552,10 +556,13 @@ where
         expression: ExpressionId,
         effects: &mut FxHashMap<ExpressionId, StatementEffects>,
     ) -> ConversionResult<ExpressionId> {
-        if !self.statement_effects(expression, effects).performs {
+        if !self.statement_effects(expression, effects).performs
+            && !matches!(self.storage[expression].kind, ExpressionKind::Guarded { .. })
+        {
             let effect = EffectExpression::Pure(expression);
             return Ok(self.expression(ExpressionKind::Effect { effect }));
         }
+
         let origin = self.storage[expression].origin;
         self.with_origin(origin, |context| {
             let kind = match context.storage[expression].kind.clone() {

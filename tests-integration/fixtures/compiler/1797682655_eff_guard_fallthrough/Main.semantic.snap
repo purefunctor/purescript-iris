@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+guardThenFail :: Iris.Effect.Eff.Eff () Prim.String Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.String
+guardThenFail = \action ->
+  bind {bindEff} action \value ->
+    case value of
+      n
+        | greaterThan {ordInt} n 10 -> pure {applicativeEff} "big"
+      _ -> fail "small"
+
+guardThenJust :: Iris.Effect.Eff.Eff () Prim.String (Data.Maybe.Maybe Prim.Int) ->
+Iris.Effect.Eff.Eff () Prim.String Prim.String
+guardThenJust = \action ->
+  bind {bindEff} action \prior ->
+    case prior of
+      (Just hold)
+        | eq {eqInt} hold 1 -> pure {applicativeEff} "same"
+      (Just _) -> pure {applicativeEff} "conflict"
+      Nothing -> liftEffect (pure {applicativeEffect} "missing")
+
+guardThenContinue :: Iris.Effect.Eff.Eff () Prim.String Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.String
+guardThenContinue = \action ->
+  bind {bindEff}
+    (bind {bindEff} action \value ->
+      let
+        size :: Prim.String
+        size =
+          | greaterThan {ordInt} value 10 -> "big"
+          | otherwise -> "small"
+      in
+        case value of
+          0 -> fail "zero"
+          n
+            | greaterThan {ordInt} n 10 -> pure {applicativeEff} (append {semigroupString} size "!")
+          _ -> pure {applicativeEff} (append {semigroupString} size ".")) \label ->
+    pure {applicativeEff} (append {semigroupString} "size: " label)
+
+run :: Iris.Effect.Eff.Eff () Prim.String Prim.String ->
+(Iris.Effect.Fiber.Exit Prim.String Prim.String -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Prim.String)
+run = run { }
