@@ -18,10 +18,8 @@ source: tests-integration/src/fixtures.rs
                     uncurried \ ->
                       case value%1 of
                         n%2 ->
-                          uncurried.call effect.pure {
-                            tag: "Pure",
-                            _1: | integer.greater_than n%2 10 -> "big"
-                          }()
+                          | integer.greater_than n%2 10 ->
+                            uncurried.call effect.pure { tag: "Pure", _1: "big" }()
                         _ ->
                           uncurried.call effect.pure { tag: "Throw", _1: "small" }()
                 }
@@ -45,10 +43,8 @@ source: tests-integration/src/fixtures.rs
                     uncurried \ ->
                       case prior%7 of
                         Just hold%8 ->
-                          uncurried.call effect.pure {
-                            tag: "Pure",
-                            _1: | integer.equal hold%8 1 -> "same"
-                          }()
+                          | integer.equal hold%8 1 ->
+                            uncurried.call effect.pure { tag: "Pure", _1: "same" }()
                         Just _ ->
                           uncurried.call effect.pure { tag: "Pure", _1: "conflict" }()
                         Nothing ->

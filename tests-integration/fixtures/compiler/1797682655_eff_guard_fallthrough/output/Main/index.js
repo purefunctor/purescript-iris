@@ -11,18 +11,18 @@ export function guardThenFail(action) {
             return {
               tag: "Run",
               _1: () => {
-                const n = value;
-                let $result;
-                $guard: {
+                {
+                  const n = value;
                   if (n > (10 | 0)) {
-                    $result = "big";
-                    break $guard;
+                    return {
+                      tag: "Pure",
+                      _1: "big"
+                    };
                   }
-                  throw new Error("Pattern match failure");
                 }
                 return {
-                  tag: "Pure",
-                  _1: $result
+                  tag: "Throw",
+                  _1: "small"
                 };
               }
             };
@@ -46,18 +46,12 @@ export function guardThenJust(action) {
               _1: () => {
                 if (prior.tag === "Just") {
                   const { _1: hold } = prior;
-                  let $result;
-                  $guard: {
-                    if (hold === (1 | 0)) {
-                      $result = "same";
-                      break $guard;
-                    }
-                    throw new Error("Pattern match failure");
+                  if (hold === (1 | 0)) {
+                    return {
+                      tag: "Pure",
+                      _1: "same"
+                    };
                   }
-                  return {
-                    tag: "Pure",
-                    _1: $result
-                  };
                 }
                 if (prior.tag === "Just") {
                   return {
