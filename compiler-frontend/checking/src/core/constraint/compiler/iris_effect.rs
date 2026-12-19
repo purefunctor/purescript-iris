@@ -5,7 +5,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::matching::{self, MatchType};
 use crate::core::{Type, TypeId, normalise};
-use crate::error::CapabilityErrorKind;
+use crate::error::ServiceErrorKind;
 use crate::state::CheckState;
 
 use super::{CompilerMatch, CompilerResolution, extract_row};
@@ -85,12 +85,12 @@ where
     let resolution = match selection {
         ServiceSelection::Unique(_) => CompilerResolution::Synthesized,
         ServiceSelection::Missing => CompilerResolution::Failure(
-            CapabilityErrorKind::CapabilityNotDeclared { service, services }.into(),
+            ServiceErrorKind::ServiceNotDeclared { service, services }.into(),
         ),
         ServiceSelection::Ambiguous(roles) => {
             let roles = roles.into();
             CompilerResolution::Failure(
-                CapabilityErrorKind::AmbiguousCapability { service, services, roles }.into(),
+                ServiceErrorKind::AmbiguousService { service, services, roles }.into(),
             )
         }
         ServiceSelection::Stuck { stuck, skolem } => {

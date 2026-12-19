@@ -2,7 +2,7 @@ module Main where
 
 import Prelude
 
-import Capabilities (First(..), Second(..), Shop, Tagged(..))
+import Services (First(..), Second(..), Shop, Tagged(..))
 import Iris.Effect (class Has, getService, type (&))
 
 reading :: forall services. Has (Shop & First) services => Record services -> Int

@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [UnresolvedCapability] · Main.purs:7:39
+Error! · [UnresolvedService] · Main.purs:7:39
   •
   │
-  • Cannot resolve capability 'Console' from open capability set '(services :: Row Type)'
+  • Cannot resolve service 'Console' from open service row '(services :: Row Type)'
   │
   │   undeclared :: forall services. Record services -> Console
   │                                         ╰───────
@@ -14,13 +14,13 @@ Error! · [UnresolvedCapability] · Main.purs:7:39
   │   undeclared = getService
   │                ╰─────────
   │
-  • Hint: Close the capability set or add a 'Has' constraint for 'Console'.
+  • Hint: Close the service row or add a 'Has' constraint for 'Console'.
 
-Error! · [UnresolvedCapability] · Main.purs:10:29
+Error! · [UnresolvedService] · Main.purs:10:29
   •
   │
-  • Cannot resolve capability 'Console' from open capability set '( console :: Console | (tail ::
-  │ Row Type) )'
+  • Cannot resolve service 'Console' from open service row '( console :: Console | (tail :: Row
+  │ Type) )'
   │
   │   open :: forall tail. Record (console :: Console | tail) -> Console
   │                               ╰──────────────────────────
@@ -30,4 +30,4 @@ Error! · [UnresolvedCapability] · Main.purs:10:29
   │   open = getService
   │          ╰─────────
   │
-  • Hint: Close the capability set or add a 'Has' constraint for 'Console'.
+  • Hint: Close the service row or add a 'Has' constraint for 'Console'.

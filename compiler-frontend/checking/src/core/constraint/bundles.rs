@@ -9,7 +9,7 @@ use crate::core::constraint::{CanonicalConstraintId, ConstraintInScope, canonica
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{Type, TypeId, normalise, toolkit};
-use crate::error::{CapabilityBundleErrorKind, ErrorCrumb};
+use crate::error::{ErrorCrumb, ServiceBundleErrorKind};
 use crate::source::synonym;
 use crate::state::CheckState;
 
@@ -233,7 +233,7 @@ pub(super) fn collect_origins<Q>(
 
     let mut crumbs = constraint.evidence.crumbs.to_vec();
     while let Type::ConstraintOrigin(inner, origin) = *context.lookup_type(service) {
-        crumbs.push(ErrorCrumb::CapabilityBundle(origin));
+        crumbs.push(ErrorCrumb::ServiceBundle(origin));
         service = inner;
     }
     constraint.evidence.crumbs = crumbs.into();
@@ -291,7 +291,7 @@ where
 
     let crumbs = constraint.evidence.crumbs.iter().rev();
     let service = crumbs.fold(service, |service, crumb| {
-        if let ErrorCrumb::CapabilityBundle(origin) = *crumb {
+        if let ErrorCrumb::ServiceBundle(origin) = *crumb {
             context.intern_constraint_origin(service, origin)
         } else {
             service
@@ -348,7 +348,7 @@ impl Validation {
 
         if let Some(members) = bundle_members(context, expanded) {
             if !allow_bundle {
-                state.insert_error(CapabilityBundleErrorKind::InvalidCapabilityBundlePosition {
+                state.insert_error(ServiceBundleErrorKind::InvalidServiceBundlePosition {
                     bundle: id,
                 });
                 self.invalid.insert(id);
@@ -356,7 +356,7 @@ impl Validation {
             }
             for member in members {
                 if is_variable(context, expand(state, context, member)?) {
-                    state.insert_error(CapabilityBundleErrorKind::InvalidCapabilityBundleMember {
+                    state.insert_error(ServiceBundleErrorKind::InvalidServiceBundleMember {
                         member,
                     });
                 } else {
@@ -367,9 +367,7 @@ impl Validation {
         }
 
         if constructor == context.iris_effect.bundle {
-            state.insert_error(CapabilityBundleErrorKind::InvalidCapabilityBundlePosition {
-                bundle: id,
-            });
+            state.insert_error(ServiceBundleErrorKind::InvalidServiceBundlePosition { bundle: id });
             self.invalid.insert(id);
             return Ok(());
         }
@@ -440,7 +438,7 @@ impl TypeFold for Validation {
         Q: ExternalQueries,
     {
         if self.invalid.contains(&id) {
-            Ok(FoldAction::Replace(context.unknown("invalid capability bundle position")))
+            Ok(FoldAction::Replace(context.unknown("invalid service bundle position")))
         } else {
             Ok(FoldAction::Continue)
         }

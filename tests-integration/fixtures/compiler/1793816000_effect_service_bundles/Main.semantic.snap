@@ -2,26 +2,26 @@
 source: tests-integration/src/fixtures.rs
 ---
 reading :: forall services.
-  Iris.Effect.Has (Capabilities.First & Capabilities.Second) services => {| services } -> Prim.Int
+  Iris.Effect.Has (Services.First & Services.Second) services => {| services } -> Prim.Int
 reading = \{hasDict} -> \services ->
   case getService {hasDict.service0} services, getService {hasDict.service1} services of
     (First first), (Second second) -> add {semiringInt} (mul {semiringInt} first 100) second
 
 inferred :: forall services.
-  Iris.Effect.Has (Capabilities.First & Capabilities.Second) services => {| services } -> Prim.Int
+  Iris.Effect.Has (Services.First & Services.Second) services => {| services } -> Prim.Int
 inferred = \{hasDict} -> \services ->
   reading {bundle {hasDict.service0} {hasDict.service1}} services
 
 ranked :: forall services.
-  Iris.Effect.Has Capabilities.Shop services =>
+  Iris.Effect.Has Services.Shop services =>
   (forall other.
-    Iris.Effect.Has (Capabilities.First & Capabilities.Second) other => {| other } -> Prim.Int) ->
+    Iris.Effect.Has (Services.First & Services.Second) other => {| other } -> Prim.Int) ->
   {| services } ->
   Prim.Int
 ranked = \{hasDict} -> \action -> action {hasDict}
 
 tagged :: forall value services.
-  Iris.Effect.Has (Capabilities.First & Capabilities.Tagged value & Capabilities.Second) services =>
+  Iris.Effect.Has (Services.First & Services.Tagged value & Services.Second) services =>
   {| services } -> value
 tagged = \{hasDict} -> \services ->
   case getService {hasDict.service1} services of

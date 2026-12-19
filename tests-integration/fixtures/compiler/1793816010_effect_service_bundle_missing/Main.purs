@@ -1,6 +1,6 @@
 module Main where
 
-import Capabilities (First, Second, inferred, reading, repeated)
+import Services (First, Second, inferred, reading, repeated)
 
 missing :: Record (first :: First) -> Int
 missing = reading

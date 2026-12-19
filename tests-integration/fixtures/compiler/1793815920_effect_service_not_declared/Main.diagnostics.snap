@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CapabilityNotDeclared] · Main.purs:9:19
+Error! · [ServiceNotDeclared] · Main.purs:9:19
   •
   │
-  • Capability 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared in '( console :: Console )'
   │
   │   missing :: Record (console :: Console) -> Http
   │                     ╰───────────────────
@@ -15,10 +15,10 @@ Error! · [CapabilityNotDeclared] · Main.purs:9:19
   │             ╰─────────
   •
 
-Error! · [CapabilityNotDeclared] · Main.purs:12:25
+Error! · [ServiceNotDeclared] · Main.purs:12:25
   •
   │
-  • Capability 'Http' is not declared in '( http :: Console )'
+  • Service 'Http' is not declared in '( http :: Console )'
   │
   │   wrongIdentity :: Record (http :: Console) -> Http
   │                           ╰────────────────
@@ -29,10 +29,10 @@ Error! · [CapabilityNotDeclared] · Main.purs:12:25
   │                   ╰─────────
   •
 
-Error! · [CapabilityNotDeclared] · Main.purs:15:35
+Error! · [ServiceNotDeclared] · Main.purs:15:35
   •
   │
-  • Capability 'Console' is not declared in '()'
+  • Service 'Console' is not declared in '()'
   │
   │   annotated = (getService :: Record () -> Console)
   │                                     ╰─
@@ -43,10 +43,10 @@ Error! · [CapabilityNotDeclared] · Main.purs:15:35
   │                ╰─────────
   •
 
-Error! · [CapabilityNotDeclared] · Main.purs:19:19
+Error! · [ServiceNotDeclared] · Main.purs:19:19
   •
   │
-  • Capability 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared in '( console :: Console )'
   │
   │     local :: Record (console :: Console) -> Http
   │                     ╰───────────────────

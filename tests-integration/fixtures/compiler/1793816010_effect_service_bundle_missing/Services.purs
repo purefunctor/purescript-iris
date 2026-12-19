@@ -1,4 +1,4 @@
-module Capabilities where
+module Services where
 
 import Prelude
 

@@ -4,24 +4,24 @@ source: tests-integration/src/fixtures.rs
 Terms
 reading ::
   forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Capabilities.First & Capabilities.Second) (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Prim.Row Prim.Type) =>
     {| (services :: Prim.Row Prim.Type) } -> Prim.Int
 inferred ::
   forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Capabilities.First & Capabilities.Second) (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Prim.Row Prim.Type) =>
     {| (services :: Prim.Row Prim.Type) } -> Prim.Int
 ranked ::
   forall (services :: Prim.Row Prim.Type).
-    Iris.Effect.Has Capabilities.Shop (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Has Services.Shop (services :: Prim.Row Prim.Type) =>
     (forall (other :: Prim.Row Prim.Type).
-      Iris.Effect.Has (Capabilities.First & Capabilities.Second) (other :: Prim.Row Prim.Type) =>
+      Iris.Effect.Has (Services.First & Services.Second) (other :: Prim.Row Prim.Type) =>
       {| (other :: Prim.Row Prim.Type) } -> Prim.Int) ->
     {| (services :: Prim.Row Prim.Type) } ->
     Prim.Int
 tagged ::
   forall value (services :: Prim.Row Prim.Type).
     Iris.Effect.Has
-      (Capabilities.First & Capabilities.Tagged value & Capabilities.Second)
+      (Services.First & Services.Tagged value & Services.Second)
       (services :: Prim.Row Prim.Type) =>
     {| (services :: Prim.Row Prim.Type) } -> value
 readingValue :: Prim.Int

@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousCapability] · Main.purs:7:21
+Error! · [AmbiguousService] · Main.purs:7:21
   •
   │
-  • Capability 'Storage' is declared under multiple roles: 'local', 'session'
+  • Service 'Storage' is declared under multiple roles: 'local', 'session'
   │
   │   ambiguous :: Record (local :: Storage, session :: Storage) -> Storage
   │                       ╰─────────────────────────────────────

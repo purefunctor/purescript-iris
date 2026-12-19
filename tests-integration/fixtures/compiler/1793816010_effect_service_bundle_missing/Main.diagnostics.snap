@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CapabilityNotDeclared] · Main.purs:5:19
+Error! · [ServiceNotDeclared] · Main.purs:5:19
   •
   │
-  • Capability 'Second' is not declared in '( first :: First )'
+  • Service 'Second' is not declared in '( first :: First )'
   │
   │   missing :: Record (first :: First) -> Int
   │                     ╰───────────────
@@ -14,13 +14,13 @@ Error! · [CapabilityNotDeclared] · Main.purs:5:19
   │   missing = reading
   │             ╰──────
   │
-  • Required via capability bundle 'Shop'
+  • Required via service bundle 'Shop'
   •
 
-Error! · [CapabilityNotDeclared] · Main.purs:8:27
+Error! · [ServiceNotDeclared] · Main.purs:8:27
   •
   │
-  • Capability 'Second' is not declared in '( first :: First )'
+  • Service 'Second' is not declared in '( first :: First )'
   │
   │   missingInferred :: Record (first :: First) -> Int
   │                             ╰───────────────
@@ -30,16 +30,16 @@ Error! · [CapabilityNotDeclared] · Main.purs:8:27
   │   missingInferred = inferred
   │                     ╰───────
   │
-  • Required via capability bundle 'Shop'
+  • Required via service bundle 'Shop'
   •
 
-Error! · [CapabilityNotDeclared] · Main.purs:12:19
+Error! · [ServiceNotDeclared] · Main.purs:12:19
   •
   │
-  • Capability 'Second' is not declared in '()'
+  • Service 'Second' is not declared in '()'
   │
   │   missingRepeated = repeated {}
   │                     ╰──────────
   │
-  • Required via capability bundle 'Repeated'
+  • Required via service bundle 'Repeated'
   •

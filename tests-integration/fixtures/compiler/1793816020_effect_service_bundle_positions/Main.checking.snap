@@ -2,11 +2,11 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-invalidValue :: ?[invalid capability bundle position] -> ?[invalid capability bundle position]
+invalidValue :: ?[invalid service bundle position] -> ?[invalid service bundle position]
 invalidService ::
-  { first :: Main.First, second :: Main.Second } -> ?[invalid capability bundle position]
-InvalidField :: Prim.Array ?[invalid capability bundle position] -> Main.InvalidField
-invalidErased :: Main.Ignore ?[invalid capability bundle position]
+  { first :: Main.First, second :: Main.Second } -> ?[invalid service bundle position]
+InvalidField :: Prim.Array ?[invalid service bundle position] -> Main.InvalidField
+invalidErased :: Main.Ignore ?[invalid service bundle position]
 lookup ::
   forall @service (services :: Prim.Row Prim.Type).
     Iris.Effect.Has service (services :: Prim.Row Prim.Type) =>

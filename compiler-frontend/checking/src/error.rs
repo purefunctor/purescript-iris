@@ -14,7 +14,7 @@ pub enum ErrorCrumb {
     InstanceDeclaration(indexing::InstanceItemId),
     DeriveDeclaration(indexing::DeriveItemId),
     ConstructorArgument(lowering::TypeId),
-    CapabilityBundle(TypeId),
+    ServiceBundle(TypeId),
 
     InferringKind(lowering::TypeId),
     CheckingKind(lowering::TypeId),
@@ -40,8 +40,8 @@ pub enum ErrorCrumb {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErrorKind {
     Constraint(ConstraintErrorKind),
-    Capability(CapabilityErrorKind),
-    CapabilityBundle(CapabilityBundleErrorKind),
+    Service(ServiceErrorKind),
+    ServiceBundle(ServiceBundleErrorKind),
     Instance(InstanceErrorKind),
     Derive(DeriveErrorKind),
     Unification(UnificationErrorKind),
@@ -62,16 +62,16 @@ pub enum ConstraintErrorKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CapabilityErrorKind {
-    AmbiguousCapability { service: TypeId, services: TypeId, roles: Arc<[SmolStr]> },
-    CapabilityNotDeclared { service: TypeId, services: TypeId },
-    UnresolvedCapability { service: TypeId, services: TypeId },
+pub enum ServiceErrorKind {
+    AmbiguousService { service: TypeId, services: TypeId, roles: Arc<[SmolStr]> },
+    ServiceNotDeclared { service: TypeId, services: TypeId },
+    UnresolvedService { service: TypeId, services: TypeId },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CapabilityBundleErrorKind {
-    InvalidCapabilityBundleMember { member: TypeId },
-    InvalidCapabilityBundlePosition { bundle: TypeId },
+pub enum ServiceBundleErrorKind {
+    InvalidServiceBundleMember { member: TypeId },
+    InvalidServiceBundlePosition { bundle: TypeId },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -212,15 +212,15 @@ impl From<ConstraintErrorKind> for ErrorKind {
     }
 }
 
-impl From<CapabilityErrorKind> for ErrorKind {
-    fn from(kind: CapabilityErrorKind) -> ErrorKind {
-        ErrorKind::Capability(kind)
+impl From<ServiceErrorKind> for ErrorKind {
+    fn from(kind: ServiceErrorKind) -> ErrorKind {
+        ErrorKind::Service(kind)
     }
 }
 
-impl From<CapabilityBundleErrorKind> for ErrorKind {
-    fn from(kind: CapabilityBundleErrorKind) -> ErrorKind {
-        ErrorKind::CapabilityBundle(kind)
+impl From<ServiceBundleErrorKind> for ErrorKind {
+    fn from(kind: ServiceBundleErrorKind) -> ErrorKind {
+        ErrorKind::ServiceBundle(kind)
     }
 }
 

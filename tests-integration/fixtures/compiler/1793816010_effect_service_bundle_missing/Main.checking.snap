@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+missing :: { first :: Services.First } -> Prim.Int
+missingInferred :: { first :: Services.First } -> Prim.Int
+missingRepeated :: Services.Second
+
+Types

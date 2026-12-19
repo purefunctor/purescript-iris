@@ -30,7 +30,7 @@ use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::{TypeId, generalise, toolkit, unification};
 use crate::error::{
-    CapabilityErrorKind, CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, TermErrorKind,
+    CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
 use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
@@ -581,7 +581,7 @@ impl ConstraintInScope {
         Q: ExternalQueries,
     {
         if let Some([service, services]) = bundles::arguments(state, context, self.key.wanted) {
-            return CapabilityErrorKind::UnresolvedCapability { service, services }.into();
+            return ServiceErrorKind::UnresolvedService { service, services }.into();
         }
 
         let given = self.key.given.iter().map(|&given| state.canonicals.type_id(context, given));
