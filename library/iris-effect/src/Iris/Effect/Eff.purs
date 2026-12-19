@@ -20,6 +20,7 @@ module Iris.Effect.Eff
   , await
   , kill
   , bracket
+  , bracketExit
   , finally
   , run
   , launch
@@ -164,14 +165,22 @@ bracket ::
   (resource -> Eff services error Unit) ->
   (resource -> Eff services error value) ->
   Eff services error value
-bracket acquire release use = Eff \environment ->
+bracket acquire release = bracketExit acquire (\resource _ -> release resource)
+
+bracketExit ::
+  forall services error resource value.
+  Eff services error resource ->
+  (resource -> Exit error value -> Eff services error Unit) ->
+  (resource -> Eff services error value) ->
+  Eff services error value
+bracketExit acquire release use = Eff \environment ->
   let
-    releaseStep resource = toStep environment (release resource)
+    releaseStep exit resource = toStep environment (release resource exit)
     conditions =
-      { killed: releaseStep
-      , failed: \_ -> releaseStep
-      , died: \_ -> releaseStep
-      , completed: \_ -> releaseStep
+      { killed: releaseStep Cancelled
+      , failed: releaseStep <<< Failed
+      , died: releaseStep <<< Died
+      , completed: releaseStep <<< Succeeded
       }
   in
     Fiber.bracketStep (toStep environment acquire) conditions (toStep environment <<< use)

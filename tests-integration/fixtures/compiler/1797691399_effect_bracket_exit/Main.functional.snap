@@ -1,0 +1,88 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe = \section59%0 ->
+  case section59%0 of
+    Succeeded value%1 ->
+      string.append "succeeded " (show showInt value%1)
+    Failed error%2 ->
+      string.append "failed " error%2
+    Died defect%3 ->
+      string.append "died " (message defect%3)
+    Cancelled ->
+      "cancelled"
+
+transaction = \report%8 cleanup%13 body%7 ->
+  bracketExit (\environment%4 -> { tag: "Pure", _1: "tx" })
+    (\resource%9 exit%10 ->
+      let
+        effArgument%11 = report%8 (string.append resource%9 (string.append " " (describe exit%10)))
+      in \environment%14 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.bind effArgument%11
+                \firstValue%15 -> effect.pure {
+                  tag: "Bind",
+                  _1: cleanup%13 environment%14,
+                  _2: \secondValue%16 -> { tag: "Pure", _1: secondValue%16 }
+                }()
+        })
+    (\$string%6@(_) -> body%7)
+
+@export run = \report%36 ->
+  let
+    result%39 = \exit%46 -> report%36 (string.append "result: " (describe exit%46))
+  in let
+    check%17 = \cleanup%44 body%45 ->
+      void functorEffect (run (transaction report%36 cleanup%44 body%45) result%39)
+  in let
+    pending%38 = async
+      (\$function%42@(_) -> effect.pure (\environment%43 -> { tag: "Pure", _1: unit }))
+  in effect.bind (check%17 (\environment%18 -> { tag: "Pure", _1: unit })
+    (\environment%19 -> { tag: "Pure", _1: 17 }))
+    \$unit%20 -> effect.bind (check%17 (\environment%21 -> { tag: "Throw", _1: "commit failed" })
+      (\environment%22 -> { tag: "Pure", _1: 42 }))
+      \$unit%23 -> effect.bind (check%17
+        (\environment%24 -> { tag: "Throw", _1: "rollback failed" })
+        (\environment%25 -> { tag: "Throw", _1: "body" }))
+        \$unit%26 -> effect.bind (check%17
+          (let
+            effArgument%27 = throw "cleanup"
+          in \environment%28 ->
+            {
+              tag: "Run",
+              _1:
+                uncurried \ ->
+                  uncurried.call effect.bind effArgument%27
+                    \value%47 -> effect.pure { tag: "Pure", _1: value%47 }()
+            })
+          (\environment%29 -> { tag: "Throw", _1: "body" }))
+          \$unit%30 -> effect.bind (check%17
+            (let
+              effArgument%31 = throw "cleanup"
+            in \environment%32 ->
+              {
+                tag: "Run",
+                _1:
+                  uncurried \ ->
+                    uncurried.call effect.bind effArgument%31
+                      \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
+              })
+            (let
+              effArgument%33 = throw "body"
+            in \environment%34 ->
+              {
+                tag: "Run",
+                _1:
+                  uncurried \ ->
+                    uncurried.call effect.bind effArgument%33
+                      \value%49 -> effect.pure { tag: "Pure", _1: value%49 }()
+              }))
+            \$unit%35 -> effect.bind (run
+              (transaction report%36 (\environment%37 -> { tag: "Throw", _1: "rollback failed" })
+                pending%38)
+              result%39)
+              \fiber%40 -> void functorEffect
+                (run (kill fiber%40) (\$exit%41@(_) -> effect.pure unit))

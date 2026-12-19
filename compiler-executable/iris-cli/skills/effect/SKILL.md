@@ -95,6 +95,10 @@ release (Primary pool) = close pool
 
 Use `Assembly.resource acquire release` for resources shared across the program, such as a connection pool or a server's listener. For a resource used by one action, use `Eff.bracket acquire release use`: once `acquire` succeeds, `release resource` runs even if `use` fails or the fiber is interrupted. For cleanup that needs no acquired value, use `Eff.finally cleanup action`.
 
+Use `Eff.bracketExit acquire release use` when cleanup depends on the outcome. It calls `release resource exit` with the outcome before cleanup. For a transaction, commit on `Succeeded value` and roll back on `Failed error`, `Died exception`, or `Cancelled`.
+
+If the action succeeds, a cleanup failure becomes the result. If both fail, a defect (`Died`) takes precedence over cancellation (`Cancelled`), which takes precedence over a typed failure (`Failed`). For two typed failures or two defects, the action's error wins. Report cleanup errors inside `release` if you need to see both.
+
 ## Write actions
 
 `Iris.Effect.Eff` provides the operations for errors, callbacks, and concurrency. `Eff` has no `MonadEffect` instance, so lift an `Effect` with `Eff.liftEffect`.
