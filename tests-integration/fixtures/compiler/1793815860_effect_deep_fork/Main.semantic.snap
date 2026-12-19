@@ -29,5 +29,5 @@ program = \report ->
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) }
       (program report))

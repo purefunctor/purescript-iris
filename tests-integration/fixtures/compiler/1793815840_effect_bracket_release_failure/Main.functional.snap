@@ -170,5 +170,5 @@ program = \report%42 ->
 
 @export run = \report%47 ->
   void functorEffect
-    (launch { onUncaught: \error%46 -> report%47 (string.append "uncaught " error%46) } none
+    (launch { onUncaught: \error%46 -> report%47 (string.append "uncaught " error%46) }
       (program report%47))

@@ -1,56 +1,27 @@
 import { deepStrictEqual } from "node:assert/strict";
-import * as Eff from "./output/Iris.Effect.Eff/index.js";
-import * as Fiber from "./output/Iris.Effect.Fiber/index.js";
-import { concurrent, serial } from "./output/Main/index.js";
+import * as Main from "./output/Main/index.js";
 
-const events = [];
-const mark = label => Eff.liftEffect(() => { events.push(label); });
-const run = program => Eff.run({})(program(mark("use")))(exit => () => {
-  events.push(exit.tag === "Died" ? exit._1.message : exit.tag ?? exit);
-})();
-let resume;
-const pending = cleanup => Eff.async(done => () => {
-  events.push("waiting");
-  resume = done({ tag: "Right", _1: undefined });
-  return cleanup;
-});
-const wait = pending(mark("cancel"));
-for (const start of [serial, concurrent]) {
-  events.length = 0;
-  run(start(wait)(mark("ready")));
-  deepStrictEqual(events, start === serial ? ["waiting"] : ["waiting", "ready"]);
-  resume();
-  deepStrictEqual(events, ["waiting", "ready", "use", "Succeeded"]);
-}
+const collect = entry => {
+  const reports = [];
+  entry(message => () => reports.push(message))();
+  return reports;
+};
 
-const die = message => Eff.liftEffect(() => { throw new Error(message); });
-for (const [failure, expected] of [[Eff.fail("bad"), "Failed"], [die("broken"), "broken"]]) {
-  events.length = 0;
-  run(concurrent(wait)(failure));
-  deepStrictEqual(events, ["waiting", "cancel", expected]);
-  events.length = 0;
-  run(concurrent(failure)(wait));
-  deepStrictEqual(events, ["waiting", "cancel", expected]);
-}
+deepStrictEqual(collect(Main.resumeSerial), ["waiting", "resume", "ready", "use", "Succeeded"]);
+deepStrictEqual(collect(Main.resumeConcurrent), ["waiting", "ready", "resume", "use", "Succeeded"]);
 
-events.length = 0;
-run(concurrent(pending(die("cleanup")))(Eff.fail("bad")));
-deepStrictEqual(events, ["waiting", "cleanup"]);
+deepStrictEqual(collect(Main.failureCancelsLeft), ["waiting", "cancel", "Failed"]);
+deepStrictEqual(collect(Main.failureCancelsRight), ["waiting", "cancel", "Failed"]);
+deepStrictEqual(collect(Main.defectCancelsLeft), ["waiting", "cancel", "broken"]);
+deepStrictEqual(collect(Main.defectCancelsRight), ["waiting", "cancel", "broken"]);
 
-events.length = 0;
-let failLeft;
-const left = Eff.async(done => () => {
-  failLeft = done({ tag: "Left", _1: "left" });
-  return mark("cancel left");
-});
-run(concurrent(left)(wait));
-deepStrictEqual(events, ["waiting"]);
-failLeft();
-deepStrictEqual(events, ["waiting", "cancel", "Failed"]);
+deepStrictEqual(collect(Main.failingCanceler), ["waiting", "cleanup"]);
 
-events.length = 0;
-const fiber = run(concurrent(pending(mark("cancel first")))(pending(mark("cancel second"))));
-deepStrictEqual(events, ["waiting", "waiting"]);
-Fiber.killFiber(fiber)(() => {})();
-const cancels = events.slice(2, 4).sort();
-deepStrictEqual([cancels, events.slice(4)], [["cancel first", "cancel second"], ["Cancelled"]]);
+deepStrictEqual(collect(Main.asyncLeftFailure), ["waiting", "fail left", "cancel", "Failed"]);
+
+const killed = collect(Main.killPendingBranches);
+deepStrictEqual(killed.slice(0, 3), ["waiting", "waiting", "kill"]);
+deepStrictEqual(
+  [killed.slice(3, 5).sort(), killed.slice(5)],
+  [["cancel first", "cancel second"], ["Cancelled"]],
+);

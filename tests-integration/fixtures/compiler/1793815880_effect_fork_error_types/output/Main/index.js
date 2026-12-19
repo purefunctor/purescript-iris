@@ -3,7 +3,6 @@ import * as Data_Show from "../Data.Show/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function delay(milliseconds) {
   return Iris_Effect_Eff.async((callback) => {
@@ -453,7 +452,7 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(Iris_Effect_Environment.none)(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(program(report)));
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];

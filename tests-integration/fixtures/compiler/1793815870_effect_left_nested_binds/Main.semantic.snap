@@ -34,7 +34,7 @@ applied =
 run :: (Prim.String -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) } none
+    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) }
       (bind {bindEff} counted \total ->
         discard {discardUnit} {bindEff}
           (liftEffect (report (append {semigroupString} "total " (show {showInt} total)))) \_ ->

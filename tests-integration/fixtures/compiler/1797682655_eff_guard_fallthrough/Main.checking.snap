@@ -11,9 +11,11 @@ guardThenJust ::
 guardThenContinue ::
   Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int ->
   Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
-run ::
-  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String ->
-  (Iris.Effect.Fiber.Exit Prim.String Prim.String -> Effect.Effect Data.Unit.Unit) ->
-  Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Prim.String)
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.String -> Prim.String
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types
+Report :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit

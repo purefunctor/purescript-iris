@@ -30,7 +30,7 @@ import Data.Symbol (class IsSymbol)
 import Effect (Effect)
 import Effect.Exception (throwException)
 import Effect.Ref as Ref
-import Iris.Effect (class Has, class ServiceKey, Environment, Services, getService)
+import Iris.Effect (class Has, class ServiceKey, Environment, None, Services, getService)
 import Iris.Effect.Environment as Environment
 import Iris.Effect.Fiber (Exit(..), Step)
 import Iris.Effect.Fiber as Fiber
@@ -149,26 +149,24 @@ finally ::
 finally release program = bracket (pure unit) (\_ -> release) (\_ -> program)
 
 run ::
-  forall services error value.
-  Environment services ->
-  Eff services error value ->
+  forall error value.
+  Eff None error value ->
   (Exit error value -> Effect Unit) ->
   Effect (Fiber error value)
-run environment program callback = do
+run program callback = do
   runtime <- Fiber.newRuntime
-  fiber <- Fiber.makeFiber runtime (deferred environment program)
+  fiber <- Fiber.makeFiber runtime (deferred Environment.none program)
   _ <- Fiber.joinFiber fiber callback
   pure fiber
 
 launch ::
-  forall services error value.
+  forall error value.
   { onUncaught :: error -> Effect Unit } ->
-  Environment services ->
-  Eff services error value ->
+  Eff None error value ->
   Effect (Fiber error value)
-launch { onUncaught } environment program = do
+launch { onUncaught } program = do
   runtime <- Fiber.newRuntime
-  fiber <- Fiber.makeFiber runtime (deferred environment program)
+  fiber <- Fiber.makeFiber runtime (deferred Environment.none program)
   Fiber.launchFiber fiber onUncaught
   pure fiber
 

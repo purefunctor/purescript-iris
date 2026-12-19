@@ -25,7 +25,7 @@ say = \report%6 message%7 ->
       _1:
         uncurried \ ->
           uncurried.call effect.bind effArgument%8
-            \value%53 -> effect.pure { tag: "Pure", _1: value%53 }()
+            \value%56 -> effect.pure { tag: "Pure", _1: value%56 }()
     }
 
 program = \hasBundleNameCountServicesDict%12 ->
@@ -140,21 +140,27 @@ program = \hasBundleNameCountServicesDict%12 ->
   let
     action%49 = void functorEffect
       (launch { onUncaught: report%47 }
-        (join
-          (join1
-            <trivial evidence>
-            (symbol "Main.Name")
-            <trivial evidence>
-            <trivial evidence>
-            (symbol "Main.Count")
-            <trivial evidence>
-            <trivial evidence>)
-          "outer"
-          2)
-        (program
+        (let
+          effArgument%53 = join
+            (join1
+              <trivial evidence>
+              (symbol "Main.Name")
+              <trivial evidence>
+              <trivial evidence>
+              (symbol "Main.Count")
+              <trivial evidence>
+              <trivial evidence>)
+            "outer"
+            2
+          effArgument%54 = program
+            {
+              service0: { getService: \environment%51 -> environment%51."Main.Name" },
+              service1: { getService: \environment%52 -> environment%52."Main.Count" }
+            }
+            report%47
+        in \environment%55 ->
           {
-            service0: { getService: \environment%51 -> environment%51."Main.Name" },
-            service1: { getService: \environment%52 -> environment%52."Main.Count" }
-          }
-          report%47))
+            tag: "Run",
+            _1: uncurried \ -> uncurried.call effect.pure (effArgument%54 effArgument%53)()
+          }))
   in effect.bind (report%47 "built") \$unit%48 -> effect.bind action%49 \$unit%50 -> action%49

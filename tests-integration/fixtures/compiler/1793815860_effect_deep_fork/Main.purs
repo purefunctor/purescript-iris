@@ -35,4 +35,4 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } Environment.none (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } (program report)

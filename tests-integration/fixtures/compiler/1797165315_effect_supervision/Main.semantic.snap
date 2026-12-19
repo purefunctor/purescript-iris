@@ -15,3 +15,118 @@ nested = \outer -> \inner -> \between ->
   supervise
     (bind {bindEff} (fork (worker outer)) \_ ->
       bind {bindEff} (supervise (fork (worker inner))) \_ -> between)
+
+mark :: forall error.
+  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None error Data.Unit.Unit
+mark = \report -> \label -> liftEffect (report label)
+
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+describeExit = \v244 ->
+  case v244 of
+    (Succeeded _) -> "Succeeded"
+    (Failed _) -> "Failed"
+    (Died _) -> "Died"
+    Cancelled -> "Cancelled"
+
+reportExit :: forall error value.
+  Main.Report -> Iris.Effect.Fiber.Exit error value -> Effect.Effect Data.Unit.Unit
+reportExit = \report -> \exit -> report (describeExit exit)
+
+pending :: Main.Report -> Main.Action
+pending = \report -> async \_ -> pure {applicativeEffect} (mark report "body")
+
+nestedSupervision :: Main.Report -> Effect.Effect Data.Unit.Unit
+nestedSupervision = \report ->
+  void {functorEffect}
+    (run (nested (mark report "outer") (mark report "inner") (mark report "between"))
+      (reportExit report))
+
+killDetached :: Main.Report -> Effect.Effect Data.Unit.Unit
+killDetached = \report ->
+  bind {bindEffect} (new Nothing) \detachedReference ->
+    let
+      storeDetached :: Iris.Effect.Fiber.Exit Prim.String (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+      storeDetached = \v421 ->
+        case v421 of
+          (Succeeded fiber) -> write (Just fiber) detachedReference
+          _ -> pure {applicativeEffect} unit
+    in
+      bind {bindEffect} (run (fork (pending report)) storeDetached) \_ ->
+        discard {discardUnit} {bindEffect} (report "killing detached") \_ ->
+          bind {bindEffect} (read detachedReference) \detached ->
+            case detached of
+              (Just fiber) -> void {functorEffect} (run (kill fiber) (reportExit report))
+              Nothing -> report "missing detached fiber"
+
+forkDuringCleanup :: Main.Report -> Effect.Effect Data.Unit.Unit
+forkDuringCleanup = \report ->
+  void {functorEffect} let
+    forking :: Main.Action
+    forking =
+      async \_ -> pure {applicativeEffect} (void {functorEff} (fork (mark report "escaped")))
+  in
+    run (supervise (void {functorEff} (fork forking))) (reportExit report)
+
+cleanupAwaitingRelease :: Main.Report -> Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) -> Main.Action
+cleanupAwaitingRelease = \report -> \releaseReference ->
+  async \done ->
+    discard {discardUnit} {bindEffect} (write (Just (done (Right unit))) releaseReference) \_ ->
+      pure {applicativeEffect} (mark report "interrupted cleanup")
+
+release :: Main.Report ->
+Prim.String ->
+Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) ->
+Effect.Effect Data.Unit.Unit
+release = \report -> \label -> \releaseReference ->
+  discard {discardUnit} {bindEffect} (report (append {semigroupString} "releasing " label)) \_ ->
+    bind {bindEffect} (read releaseReference) \stored ->
+      case stored of
+        (Just releaseEffect) -> releaseEffect
+        Nothing -> report (append {semigroupString} "missing release for " label)
+
+registered :: Prim.String ->
+Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) ->
+Effect.Effect (Prim.Array Prim.String)
+registered = \label -> \releaseReference ->
+  bind {bindEffect} (read releaseReference) \stored ->
+    pure {applicativeEffect} case stored of
+      (Just _) -> [label]
+      Nothing -> []
+
+scopedScenario :: Main.Report -> Prim.Boolean -> Main.Action -> Effect.Effect Data.Unit.Unit
+scopedScenario = \report -> \killParent -> \body ->
+  bind {bindEffect} (new Nothing) \childRelease ->
+    bind {bindEffect} (new Nothing) \grandchildRelease ->
+      let
+        program :: Main.Action
+        program =
+          scoped (cleanupAwaitingRelease report childRelease)
+            (cleanupAwaitingRelease report grandchildRelease)
+            body
+      in
+        bind {bindEffect} (run program (reportExit report)) \parent ->
+          discard {discardUnit} {bindEffect}
+            (when {applicativeEffect} killParent
+              (void {functorEffect} (run (kill parent) (reportExit report)))) \_ ->
+            bind {bindEffect} (registered "child" childRelease) \childLabels ->
+              bind {bindEffect} (registered "grandchild" grandchildRelease) \grandchildLabels ->
+                discard {discardUnit} {bindEffect}
+                  (report
+                    (append {semigroupString} "registered "
+                      (show {showArray {showString}}
+                        (append {semigroupArray} childLabels grandchildLabels)))) \_ ->
+                  discard {discardUnit} {bindEffect} (release report "child" childRelease) \_ ->
+                    release report "grandchild" grandchildRelease
+
+scopedSucceeded :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedSucceeded = \report -> scopedScenario report false (mark report "body")
+
+scopedFailed :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedFailed = \report -> scopedScenario report false (fail "error")
+
+scopedDied :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedDied = \report -> scopedScenario report false (liftEffect (throwException (error "broken")))
+
+scopedCancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedCancelled = \report -> scopedScenario report true (pending report)

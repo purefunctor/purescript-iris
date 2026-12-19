@@ -38,4 +38,4 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \(Code code) -> report ("uncaught " <> show code) } Environment.none (program report)
+  Eff.launch { onUncaught: \(Code code) -> report ("uncaught " <> show code) } (program report)

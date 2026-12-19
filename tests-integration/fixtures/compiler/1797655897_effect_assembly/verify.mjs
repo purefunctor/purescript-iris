@@ -1,15 +1,13 @@
 import { deepStrictEqual } from "node:assert/strict";
-import * as Eff from "./output/Iris.Effect.Eff/index.js";
-import { program, testProgram } from "./output/Main/index.js";
+import { runProgram, runTestProgram } from "./output/Main/index.js";
 
-const run = start => {
+const collect = run => {
   const events = [];
-  const log = message => Eff.liftEffect(() => { events.push(message); });
-  Eff.run({})(start(log))(exit => () => { events.push(exit.tag); })();
+  run(message => () => { events.push(message); })();
   return events;
 };
 
-deepStrictEqual(run(program), [
+deepStrictEqual(collect(runProgram), [
   "open",
   "users primary",
   "orders primary",
@@ -18,7 +16,7 @@ deepStrictEqual(run(program), [
   "Succeeded",
 ]);
 
-deepStrictEqual(run(testProgram), [
+deepStrictEqual(collect(runTestProgram), [
   "users mock",
   "orders mock",
   "report mock+mock",

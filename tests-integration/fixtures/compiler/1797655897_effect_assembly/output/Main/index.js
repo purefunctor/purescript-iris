@@ -1,4 +1,6 @@
+import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Assembly from "../Iris.Effect.Assembly/index.js";
+import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 import * as Pool from "../Pool/index.js";
 function users(hasPoolServicesDict) {
   return (log) => {
@@ -42,7 +44,7 @@ function orders(hasPoolServicesDict) {
     };
   };
 }
-function report(hasBundleUsersOrdersServicesDict) {
+function summary(hasBundleUsersOrdersServicesDict) {
   return (log) => {
     const effArgument = hasBundleUsersOrdersServicesDict.service0;
     return (environment) => {
@@ -65,12 +67,12 @@ function report(hasBundleUsersOrdersServicesDict) {
 function services(hasPoolServicesDict) {
   return (freshOrdersServicesDict) => {
     return (freshUsersServicesDict) => {
-      return (freshReportServicesDict) => {
+      return (freshSummaryServicesDict) => {
         return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Users" })({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Orders" })({}))({}))({})({
           tag: "Both",
           _1: /* @__PURE__ */ users(hasPoolServicesDict)(log),
           _2: /* @__PURE__ */ orders(hasPoolServicesDict)(log)
-        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})({ reflectSymbol: ($proxy) => "Main.Report" })({})({})(/* @__PURE__ */ report({
+        }))(($unit) => /* @__PURE__ */ Iris_Effect_Assembly.service({})({ reflectSymbol: ($proxy) => "Main.Summary" })({})({})(/* @__PURE__ */ summary({
           service0: { getService: (environment) => environment["Main.Users"] },
           service1: { getService: (environment$1) => environment$1["Main.Orders"] }
         })(log)));
@@ -84,22 +86,69 @@ function app(log) {
 function test(log) {
   return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})("mock"))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
 }
-function use(hasReportServicesDict) {
+function use(hasSummaryServicesDict) {
   return (log) => {
     return (environment) => {
       return {
         tag: "Run",
         _1: () => {
-          const value = hasReportServicesDict.getService(environment);
+          const value = hasSummaryServicesDict.getService(environment);
           return Pool.say(log)("report " + value)(environment);
         }
       };
     };
   };
 }
-export function program(log) {
-  return Iris_Effect_Assembly.run(app(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Report"] })(log));
+function program(log) {
+  return Iris_Effect_Assembly.run(app(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
 }
-export function testProgram(log) {
-  return Iris_Effect_Assembly.run(test(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Report"] })(log));
+function testProgram(log) {
+  return Iris_Effect_Assembly.run(test(log))(/* @__PURE__ */ use({ getService: (environment) => environment["Main.Summary"] })(log));
+}
+function logTo(reportEvent) {
+  return (message) => {
+    const effArgument = reportEvent(message);
+    return (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value = effArgument();
+          return {
+            tag: "Pure",
+            _1: value
+          };
+        }
+      };
+    };
+  };
+}
+function describeExit(section465) {
+  if (section465.tag === "Succeeded") {
+    return "Succeeded";
+  }
+  if (section465.tag === "Failed") {
+    return "Failed";
+  }
+  if (section465 === "Cancelled") {
+    return "Cancelled";
+  }
+  if (section465.tag === "Died") {
+    return "Died";
+  }
+  throw new Error("Pattern match failure");
+}
+function runReported(reportEvent) {
+  return (start) => {
+    const $action = Iris_Effect_Eff.run(start(logTo(reportEvent)))((exit) => reportEvent(describeExit(exit)));
+    return () => {
+      const $fiber = $action();
+      return Data_Unit.unit;
+    };
+  };
+}
+export function runProgram(reportEvent) {
+  return runReported(reportEvent)(program);
+}
+export function runTestProgram(reportEvent) {
+  return runReported(reportEvent)(testProgram);
 }

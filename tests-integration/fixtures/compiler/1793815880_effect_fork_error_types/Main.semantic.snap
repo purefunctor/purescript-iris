@@ -86,5 +86,4 @@ run = \report ->
     (launch
       { onUncaught: \(OuterError code) ->
         report (append {semigroupString} "uncaught " (show {showInt} code)) }
-      none
       (program report))

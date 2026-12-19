@@ -29,4 +29,4 @@ step reference limit = do
   Eff.liftEffect (Ref.read reference)
 
 run :: forall value. Eff None String value -> (Exit String value -> Effect Unit) -> Effect (Eff.Fiber String value)
-run = Eff.run Environment.none
+run = Eff.run

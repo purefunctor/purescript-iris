@@ -47,14 +47,15 @@ runOrdered = \_ ->
     stored = mark "program" { action: program {service("Main.Counter")} 11 }
   in
     bind {bindEffect}
-      (launch { onUncaught: failure } environment
-        (bind {bindEff} stored.action \result -> liftEffect (complete result))) \_ ->
+      (apply (launch { onUncaught: failure })
+        (provide environment
+          (bind {bindEff} stored.action \result -> liftEffect (complete result)))) \_ ->
       pure {applicativeEffect} unit
 
 provided :: Effect.Effect Data.Unit.Unit
 provided =
   bind {bindEffect}
-    (launch { onUncaught: failure } none
+    (launch { onUncaught: failure }
       (bind {bindEff}
         (provide (singleton {trivial} {isSymbol("Main.Counter")} {trivial} (Counter 3))
           (program {service("Main.Counter")} 5)) \result -> liftEffect (complete result))) \_ ->

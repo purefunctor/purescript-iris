@@ -30,4 +30,4 @@ run :: forall value.
   Iris.Effect.Eff.Eff Iris.Effect.None Prim.String value ->
   (Iris.Effect.Fiber.Exit Prim.String value -> Effect.Effect Data.Unit.Unit) ->
   Effect.Effect (Iris.Effect.Eff.Fiber Prim.String value)
-run = run none
+run = run

@@ -576,7 +576,6 @@ program = \report%92 ->
   void functorEffect
     (launch
       { onUncaught: \code%123 -> report%124 (string.append "uncaught " (showIntDictShow code%123)) }
-      none
       (program report%124))
 
 showIntDictShow = show showInt

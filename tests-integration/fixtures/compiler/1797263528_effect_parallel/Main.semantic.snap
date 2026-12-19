@@ -12,3 +12,119 @@ serial :: Main.Action -> Main.Action -> Main.Action -> Main.Action
 serial = \left -> \right -> \use ->
   discard {discardUnit} {bindEff}
     (apply {applyEff} (map {functorEff} (\_ _ -> unit) left) right) \_ -> use
+
+mark :: Main.Report -> Prim.String -> Main.Action
+mark = \report -> \label -> liftEffect (report label)
+
+die :: Prim.String -> Main.Action
+die = \defect -> liftEffect (throw defect)
+
+describeExit :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Prim.String
+describeExit = \v207 ->
+  case v207 of
+    (Succeeded _) -> "Succeeded"
+    (Failed _) -> "Failed"
+    Cancelled -> "Cancelled"
+    (Died defect) -> message defect
+
+start :: Main.Report -> Main.Action -> Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit)
+start = \report -> \program -> run program (compose {semigroupoidFn} report describeExit)
+
+pending :: Main.Report -> Effect.Ref.Ref (Effect.Effect Data.Unit.Unit) -> Main.Action -> Main.Action
+pending = \report -> \resumeReference -> \cleanup ->
+  async \callback ->
+    discard {discardUnit} {bindEffect} (report "waiting") \_ ->
+      discard {discardUnit} {bindEffect} (write (callback (Right unit)) resumeReference) \_ ->
+        pure {applicativeEffect} cleanup
+
+resumeWith :: (Main.Action -> Main.Action -> Main.Action -> Main.Action) ->
+Main.Report ->
+Effect.Effect Data.Unit.Unit
+resumeWith = \combine -> \report ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+    let
+      waiting :: Main.Action
+      waiting = pending report resumeReference (mark report "cancel")
+    in
+      bind {bindEffect}
+        (start report (combine waiting (mark report "ready") (mark report "use"))) \_ ->
+        discard {discardUnit} {bindEffect} (report "resume") \_ ->
+          join {bindEffect} (read resumeReference)
+
+resumeSerial :: Main.Report -> Effect.Effect Data.Unit.Unit
+resumeSerial = resumeWith serial
+
+resumeConcurrent :: Main.Report -> Effect.Effect Data.Unit.Unit
+resumeConcurrent = resumeWith concurrent
+
+waitingBeside :: Prim.Boolean -> Main.Action -> Main.Report -> Effect.Effect Data.Unit.Unit
+waitingBeside = \waitingOnLeft -> \failure -> \report ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+    let
+      waiting :: Main.Action
+      waiting = pending report resumeReference (mark report "cancel")
+    in
+      let
+        use :: Main.Action
+        use = mark report "use"
+      in
+        apply (void {functorEffect})
+          (start report if waitingOnLeft then
+            concurrent waiting failure use
+          else
+            concurrent failure waiting use)
+
+failureCancelsLeft :: Main.Report -> Effect.Effect Data.Unit.Unit
+failureCancelsLeft = waitingBeside true (fail "bad")
+
+failureCancelsRight :: Main.Report -> Effect.Effect Data.Unit.Unit
+failureCancelsRight = waitingBeside false (fail "bad")
+
+defectCancelsLeft :: Main.Report -> Effect.Effect Data.Unit.Unit
+defectCancelsLeft = waitingBeside true (die "broken")
+
+defectCancelsRight :: Main.Report -> Effect.Effect Data.Unit.Unit
+defectCancelsRight = waitingBeside false (die "broken")
+
+failingCanceler :: Main.Report -> Effect.Effect Data.Unit.Unit
+failingCanceler = \report ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+    let
+      waiting :: Main.Action
+      waiting = pending report resumeReference (die "cleanup")
+    in
+      apply (void {functorEffect})
+        (start report (concurrent waiting (fail "bad") (mark report "use")))
+
+asyncLeftFailure :: Main.Report -> Effect.Effect Data.Unit.Unit
+asyncLeftFailure = \report ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \failLeftReference ->
+    bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+      let
+        left :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+        left =
+          async \callback ->
+            discard {discardUnit} {bindEffect}
+              (write (callback (Left "left")) failLeftReference) \_ ->
+              pure {applicativeEffect} (mark report "cancel left")
+        waiting :: Main.Action
+        waiting = pending report resumeReference (mark report "cancel")
+      in
+        bind {bindEffect} (start report (concurrent left waiting (mark report "use"))) \_ ->
+          discard {discardUnit} {bindEffect} (report "fail left") \_ ->
+            join {bindEffect} (read failLeftReference)
+
+killPendingBranches :: Main.Report -> Effect.Effect Data.Unit.Unit
+killPendingBranches = \report ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+    let
+      first :: Main.Action
+      first = pending report resumeReference (mark report "cancel first")
+    in
+      let
+        second :: Main.Action
+        second = pending report resumeReference (mark report "cancel second")
+      in
+        bind {bindEffect} (start report (concurrent first second (mark report "use"))) \fiber ->
+          discard {discardUnit} {bindEffect} (report "kill") \_ ->
+            apply (void {functorEffect}) (killFiber fiber (pure {applicativeEffect} unit))

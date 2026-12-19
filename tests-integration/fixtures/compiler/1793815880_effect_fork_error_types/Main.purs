@@ -73,4 +73,4 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \(OuterError code) -> report ("uncaught " <> show code) } Environment.none (program report)
+  Eff.launch { onUncaught: \(OuterError code) -> report ("uncaught " <> show code) } (program report)

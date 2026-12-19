@@ -38,7 +38,31 @@ guardThenContinue = \action ->
           _ -> pure {applicativeEff} (append {semigroupString} size ".")) \label ->
     pure {applicativeEff} (append {semigroupString} "size: " label)
 
-run :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String ->
-(Iris.Effect.Fiber.Exit Prim.String Prim.String -> Effect.Effect Data.Unit.Unit) ->
-Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Prim.String)
-run = run none
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.String -> Prim.String
+describe = \v287 ->
+  case v287 of
+    (Succeeded value) -> append {semigroupString} "succeeded " value
+    (Failed error) -> append {semigroupString} "failed " error
+    Cancelled -> "cancelled"
+    (Died _) -> "died"
+
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+run = \report ->
+  discard {discardUnit} {bindEffect}
+    (check (guardThenFail (liftEffect (pure {applicativeEffect} 30)))) \_ ->
+    discard {discardUnit} {bindEffect}
+      (check (guardThenFail (liftEffect (pure {applicativeEffect} 3)))) \_ ->
+      discard {discardUnit} {bindEffect}
+        (check (guardThenJust (liftEffect (pure {applicativeEffect} (Just 1))))) \_ ->
+        discard {discardUnit} {bindEffect}
+          (check (guardThenJust (liftEffect (pure {applicativeEffect} (Just 2))))) \_ ->
+          discard {discardUnit} {bindEffect}
+            (check (guardThenJust (liftEffect (pure {applicativeEffect} Nothing)))) \_ ->
+            discard {discardUnit} {bindEffect}
+              (check (guardThenContinue (liftEffect (pure {applicativeEffect} 30)))) \_ ->
+              discard {discardUnit} {bindEffect}
+                (check (guardThenContinue (liftEffect (pure {applicativeEffect} 10)))) \_ ->
+                check (guardThenContinue (liftEffect (pure {applicativeEffect} 0)))
+  where
+  check :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String -> Effect.Effect Data.Unit.Unit
+  check = \program -> void {functorEffect} (run program (compose {semigroupoidFn} report describe))

@@ -48,7 +48,20 @@ export function separate(hasClockServicesDict) {
     };
   };
 }
-export const run = Iris_Effect_Eff.run(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({})({ reflectSymbol: ($proxy) => "Main.Logger" })({})({}))(7 | 0)(31 | 0))(/* @__PURE__ */ combined({
-  service0: { getService: (environment) => environment["Main.Clock"] },
-  service1: { getService: (environment$1) => environment$1["Main.Logger"] }
-}));
+export const run = /* @__PURE__ */ (() => {
+  const $function = Iris_Effect_Eff.run;
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({})({ reflectSymbol: ($proxy) => "Main.Logger" })({})({}))(7 | 0)(31 | 0);
+  const effArgument$1 = /* @__PURE__ */ combined({
+    service0: { getService: (environment) => environment["Main.Clock"] },
+    service1: { getService: (environment$1) => environment$1["Main.Logger"] }
+  });
+  const $result = (environment$2) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        return effArgument$1(effArgument);
+      }
+    };
+  };
+  return $function($result);
+})();

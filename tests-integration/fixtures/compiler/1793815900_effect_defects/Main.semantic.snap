@@ -1,6 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+newtype Startup :: Prim.Type
+newtype Startup
+  | Startup :: Prim.Int -> Main.Startup
+
 foreign import boom :: Prim.String -> Effect.Effect Data.Unit.Unit
 
 foreign import throwNull :: Effect.Effect Data.Unit.Unit
@@ -11,19 +15,37 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
+foreign import startupEnvironment :: Iris.Effect.Environment Main.Startup
+
 delay :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 delay = \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
       pure {applicativeEffect} (liftEffect (clearTimeout identifier))
 
+die :: forall services. Prim.String -> Iris.Effect.Eff.Eff services Prim.String Data.Unit.Unit
+die = \defect -> liftEffect (boom defect)
+
 describe :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Prim.String
-describe = \v154 ->
-  case v154 of
+describe = \v200 ->
+  case v200 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
     Cancelled -> "cancelled"
     (Died defect) -> append {semigroupString} "died " (message defect)
+
+describeAwaited :: forall value.
+  Iris.Effect.Fiber.Exit Prim.String (Iris.Effect.Fiber.Exit Prim.String value) -> Prim.String
+describeAwaited = \v258 ->
+  case v258 of
+    (Succeeded exit) -> append {semigroupString} "awaited " (describe exit)
+    exit -> describe exit
+
+ignoreExit :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Effect.Effect Data.Unit.Unit
+ignoreExit = \_ -> pure {applicativeEffect} unit
+
+reportUncaught :: Main.Report -> Prim.String -> Effect.Effect Data.Unit.Unit
+reportUncaught = \report -> \error -> report (append {semigroupString} "uncaught " error)
 
 outcome :: forall value.
   Main.Report ->
@@ -38,19 +60,16 @@ outcome = \report -> \label -> \program ->
 
 program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
-  bind {bindEff} (fork (finally (say "released") (liftEffect (boom "boom")))) \dying ->
+  bind {bindEff} (fork (finally (say "released") (die "boom"))) \dying ->
     bind {bindEff} (fork (applySecond {applyEff} (delay 10) (say "sibling completed"))) \other ->
       discard {discardUnit} {bindEff} (outcome report "await" (join dying)) \_ ->
         bind {bindEff} (await other) \_ ->
           discard {discardUnit} {bindEff} (outcome report "attempt" (attempt (join dying))) \_ ->
             discard {discardUnit} {bindEff}
-              (outcome report "cleanup over typed"
-                (finally (liftEffect (boom "cleanup")) (fail "typed"))) \_ ->
+              (outcome report "cleanup over typed" (finally (die "cleanup") (fail "typed"))) \_ ->
               discard {discardUnit} {bindEff}
-                (outcome report "body over cleanup"
-                  (finally (liftEffect (boom "cleanup")) (liftEffect (boom "body")))) \_ ->
-                bind {bindEff}
-                  (fork (finally (liftEffect (boom "finalizer")) (delay 1000))) \killed ->
+                (outcome report "body over cleanup" (finally (die "cleanup") (die "body"))) \_ ->
+                bind {bindEff} (fork (finally (die "finalizer") (delay 1000))) \killed ->
                   discard {discardUnit} {bindEff} (kill killed) \_ ->
                     bind {bindEff} (await killed) \killedExit ->
                       discard {discardUnit} {bindEff}
@@ -64,16 +83,93 @@ program = \report ->
                             say "parent continues"
   where
   say :: Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
-  say = \message -> liftEffect (report message)
+  say = \text -> liftEffect (report text)
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
-  void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
-      (program report))
+  void {functorEffect} (launch { onUncaught: reportUncaught report } (program report))
 
 launchDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
 launchDefect = \report ->
+  void {functorEffect} (launch { onUncaught: reportUncaught report } (die "root"))
+
+superviseChildDefect :: Effect.Effect Data.Unit.Unit
+superviseChildDefect = void {functorEffect} (run (supervise (fork (die "child"))) ignoreExit)
+
+observeLaunchedDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+observeLaunchedDefect = \report ->
+  bind {bindEffect} (launch { onUncaught: reportUncaught report } (die "observed")) \observedRoot ->
+    void {functorEffect} (run (await observedRoot) ignoreExit)
+
+throwingCanceler :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+throwingCanceler = async \_ -> pure {applicativeEffect} (die "canceler")
+
+killWithThrowingCanceler :: Main.Report -> Effect.Effect Data.Unit.Unit
+killWithThrowingCanceler = \report ->
+  bind {bindEffect} (launch { onUncaught: reportUncaught report } throwingCanceler) \target ->
+    void {functorEffect} (run (kill target) ignoreExit)
+
+liftEffectDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+liftEffectDefect = \report ->
+  void {functorEffect} (run (die "action") (compose {semigroupoidFn} report describe))
+
+serviceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+serviceStartupDefect = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } none
-      (liftEffect (boom "root")))
+    (run (provide startupEnvironment (service {service("Main.Startup")}))
+      (compose {semigroupoidFn} report describe))
+
+forkServiceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+forkServiceStartupDefect = \report ->
+  void {functorEffect}
+    (run (provide startupEnvironment (fork (service {service("Main.Startup")}))) \parent ->
+      discard {discardUnit} {bindEffect}
+        (report (append {semigroupString} "parent " (describe parent))) \_ ->
+        case parent of
+          (Succeeded child) -> void {functorEffect}
+            (run (await child)
+              (compose {semigroupoidFn} report
+                (compose {semigroupoidFn} (append {semigroupString} "child ") describeAwaited)))
+          _ -> pure {applicativeEffect} unit)
+
+finallyServiceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+finallyServiceStartupDefect = \report ->
+  void {functorEffect} let
+    release :: Iris.Effect.Eff.Eff Main.Startup Prim.String Data.Unit.Unit
+    release = void {functorEff} (service {service("Main.Startup")})
+  in
+    run (provide startupEnvironment (finally release (die "body")))
+      (compose {semigroupoidFn} report describe)
+
+resumeAfterCallback :: Main.Report ->
+Prim.String ->
+(Iris.Effect.Fiber.Exit Prim.String Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+resumeAfterCallback = \report -> \label -> \callback ->
+  bind {bindEffect} (new (pure {applicativeEffect} unit)) \resumeReference ->
+    let
+      pending :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+      pending =
+        async \resume ->
+          discard {discardUnit} {bindEffect} (write (resume (Right 42)) resumeReference) \_ ->
+            pure {applicativeEffect} (pure {applicativeEff} unit)
+    in
+      bind {bindEffect} (run pending callback) \fiber ->
+        bind {bindEffect}
+          (run (await fiber) \exit ->
+            report case exit of
+              (Succeeded (Succeeded value)) -> append {semigroupString} label
+                (append {semigroupString} ": awaited succeeded " (show {showInt} value))
+              _ -> append {semigroupString} label
+                (append {semigroupString} ": " (describeAwaited exit))) \_ ->
+          bind {bindEffect} (read resumeReference) \resume ->
+            bind {bindEffect} (try resume) \escaped ->
+              case escaped of
+                (Left _) -> report (append {semigroupString} label " escaped")
+                (Right _) -> pure {applicativeEffect} unit
+
+callbackDefects :: Main.Report -> Effect.Effect Data.Unit.Unit
+callbackDefects = \report ->
+  discard {discardUnit} {bindEffect}
+    (resumeAfterCallback report "construct" \_ -> unsafeThrow "construct") \_ ->
+    resumeAfterCallback report "execute" \_ -> boom "execute"

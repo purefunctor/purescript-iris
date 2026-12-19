@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 worker = \cleanup%1 -> async (\$function%0@(_) -> effect.pure cleanup%1)
 
-@export scoped = \first%2 second%4 body%6 ->
+scoped = \first%2 second%4 body%6 ->
   supervise
     (let
       effArgument%9 = fork (worker first%2)
@@ -32,7 +32,7 @@ worker = \cleanup%1 -> async (\$function%0@(_) -> effect.pure cleanup%1)
             }()
       })
 
-@export nested = \outer%11 inner%13 between%15 ->
+nested = \outer%11 inner%13 between%15 ->
   supervise
     (let
       effArgument%18 = fork (worker outer%11)
@@ -60,3 +60,123 @@ worker = \cleanup%1 -> async (\$function%0@(_) -> effect.pure cleanup%1)
                   }
             }()
       })
+
+mark = \report%20 label%21 ->
+  let
+    effArgument%22 = report%20 label%21
+  in \environment%23 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%22
+            \value%74 -> effect.pure { tag: "Pure", _1: value%74 }()
+    }
+
+describeExit = \section244%24 ->
+  case section244%24 of
+    Succeeded _ ->
+      "Succeeded"
+    Failed _ ->
+      "Failed"
+    Died _ ->
+      "Died"
+    Cancelled ->
+      "Cancelled"
+
+reportExit = \report%25 exit%26 -> report%25 (describeExit exit%26)
+
+pending = \report%28 -> async (\$function%27@(_) -> effect.pure (mark report%28 "body"))
+
+@export nestedSupervision = \report%29 ->
+  void functorEffect
+    (run (nested (mark report%29 "outer") (mark report%29 "inner") (mark report%29 "between"))
+      (reportExit report%29))
+
+@export killDetached = \report%31 ->
+  effect.bind (reference.new "Nothing")
+    \detachedReference%30 -> effect.bind (run (fork (pending report%31))
+      (\section421%37 ->
+        case section421%37 of
+          Succeeded fiber%38 ->
+            reference.write.unit detachedReference%30 { tag: "Just", _1: fiber%38 }
+          _ ->
+            effect.pure unit))
+      \$fiber%33 -> effect.bind (report%31 "killing detached")
+        \$unit%34 -> effect.bind (reference.read detachedReference%30)
+          \detached%35 -> case detached%35 of
+            Just fiber%36 ->
+              void functorEffect (run (kill fiber%36) (reportExit report%31))
+            Nothing ->
+              report%31 "missing detached fiber"
+
+@export forkDuringCleanup = \report%40 ->
+  void functorEffect
+    (let
+      forking%39 = async
+        (\$function%41@(_) -> effect.pure (void functorEff (fork (mark report%40 "escaped"))))
+    in run (supervise (void functorEff (fork forking%39))) (reportExit report%40))
+
+cleanupAwaitingRelease = \report%45 releaseReference%43 ->
+  async
+    (\done%42 ->
+      effect.bind (reference.write.unit
+        releaseReference%43
+        { tag: "Just", _1: done%42 { tag: "Right", _1: unit } })
+        \$unit%44 -> effect.pure (mark report%45 "interrupted cleanup"))
+
+release = \report%46 label%47 releaseReference%49 ->
+  effect.bind (report%46 (string.append "releasing " label%47))
+    \$unit%48 -> effect.bind (reference.read releaseReference%49)
+      \stored%50 -> case stored%50 of
+        Just releaseEffect%51 ->
+          releaseEffect%51
+        Nothing ->
+          report%46 (string.append "missing release for " label%47)
+
+registered = \label%54 releaseReference%52 ->
+  effect.bind (reference.read releaseReference%52)
+    \stored%53 -> effect.pure (case stored%53 of
+      Just _ ->
+        [label%54]
+      Nothing ->
+        [])
+
+scopedScenario = \report%58 killParent%60 body%66 ->
+  effect.bind (reference.new "Nothing")
+    \childRelease%55 -> effect.bind (reference.new "Nothing")
+      \grandchildRelease%56 -> let
+        program%57 = scoped (cleanupAwaitingRelease report%58 childRelease%55)
+          (cleanupAwaitingRelease report%58 grandchildRelease%56)
+          body%66
+      in effect.bind (run program%57 (reportExit report%58))
+        \parent%59 -> effect.bind (effect.when
+          killParent%60
+          (void functorEffect (run (kill parent%59) (reportExit report%58))))
+          \$unit%61 -> effect.bind (registered "child" childRelease%55)
+            \childLabels%62 -> effect.bind (registered "grandchild" grandchildRelease%56)
+              \grandchildLabels%63 -> effect.bind (report%58
+                (string.append "registered " (show (showArray showString)
+                  [...childLabels%62, ...grandchildLabels%63])))
+                \$unit%64 -> effect.bind (release report%58 "child" childRelease%55)
+                  \$unit%65 -> release report%58 "grandchild" grandchildRelease%56
+
+@export scopedSucceeded = \report%67 -> scopedScenario report%67 false (mark report%67 "body")
+
+@export scopedFailed = \report%68 ->
+  scopedScenario report%68 false (\environment%69 -> { tag: "Throw", _1: "error" })
+
+@export scopedDied = \report%70 ->
+  scopedScenario report%70 false
+    (let
+      effArgument%71 = throwException (error "broken")
+    in \environment%72 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.bind effArgument%71
+              \value%75 -> effect.pure { tag: "Pure", _1: value%75 }()
+      })
+
+@export scopedCancelled = \report%73 -> scopedScenario report%73 true (pending report%73)

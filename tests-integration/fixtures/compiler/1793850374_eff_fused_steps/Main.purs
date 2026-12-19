@@ -41,7 +41,7 @@ generic step suspend finish = do
   finish fourth
 
 runLowered :: (Exit String Unit -> Effect Unit) -> Effect (Eff.Fiber String Unit)
-runLowered = Eff.run (Environment.singleton (Offset 3)) lowered
+runLowered = Eff.run (Eff.provide (Environment.singleton (Offset 3)) lowered)
 
 runGeneric :: (Exit String Unit -> Effect Unit) -> Effect (Eff.Fiber String Unit)
-runGeneric = Eff.run Environment.none (generic (Eff.liftEffect <<< record) pause (Eff.liftEffect <<< complete))
+runGeneric = Eff.run (generic (Eff.liftEffect <<< record) pause (Eff.liftEffect <<< complete))

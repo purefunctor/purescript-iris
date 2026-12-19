@@ -30,6 +30,6 @@ labelled = do
 
 run :: (String -> Effect Unit) -> Effect Unit
 run write = void do
-  Eff.launch { onUncaught: write } (Clock 12 & Logger write & Label true) do
+  Eff.launch { onUncaught: write } $ Eff.provide (Clock 12 & Logger write & Label true) do
     handle "first"
     labelled @Boolean

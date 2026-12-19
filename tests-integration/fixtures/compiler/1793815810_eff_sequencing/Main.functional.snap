@@ -59,24 +59,24 @@ program = \hasCounterServicesDict%3 ->
               }()
       }
 
-@export runOrdered = \$unit%41@(_) ->
+@export runOrdered = \$unit%42@(_) ->
   let
     environment%32 = mark "environment"
       (singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 7)
   in let
     stored%33 = mark "program"
-      { action: program { getService: \environment%40 -> environment%40."Main.Counter" } 11 }
-  in effect.bind (launch { onUncaught: failure } environment%32
+      { action: program { getService: \environment%41 -> environment%41."Main.Counter" } 11 }
+  in effect.bind (launch { onUncaught: failure }
     (let
       effArgument%37 = stored%33.action
-    in \environment%38 ->
+    in \environment%39 ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: effArgument%37 environment%38,
+              _1: effArgument%37 environment%32,
               _2:
                 \result%34 ->
                   {
@@ -86,35 +86,35 @@ program = \hasCounterServicesDict%3 ->
                         let
                           effArgument%35 = complete result%34
                         in uncurried.call effect.bind effArgument%35
-                          \value%51 -> effect.pure { tag: "Pure", _1: value%51 }()
+                          \value%52 -> effect.pure { tag: "Pure", _1: value%52 }()
                   }
             }()
       }))
-    \$fiber%39 -> effect.pure unit
+    \$fiber%40 -> effect.pure unit
 
-@export provided = effect.bind (launch { onUncaught: failure } none
+@export provided = effect.bind (launch { onUncaught: failure }
   (let
-    effArgument%43 = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 3
-    effArgument%44 = program { getService: \environment%42 -> environment%42."Main.Counter" } 5
-  in \environment%49 ->
+    effArgument%44 = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 3
+    effArgument%45 = program { getService: \environment%43 -> environment%43."Main.Counter" } 5
+  in \environment%50 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%44 effArgument%43,
+            _1: effArgument%45 effArgument%44,
             _2:
-              \result%46 ->
+              \result%47 ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%47 = complete result%46
-                      in uncurried.call effect.bind effArgument%47
-                        \value%52 -> effect.pure { tag: "Pure", _1: value%52 }()
+                        effArgument%48 = complete result%47
+                      in uncurried.call effect.bind effArgument%48
+                        \value%53 -> effect.pure { tag: "Pure", _1: value%53 }()
                 }
           }()
     }))
-  \$fiber%50 -> effect.pure unit
+  \$fiber%51 -> effect.pure unit

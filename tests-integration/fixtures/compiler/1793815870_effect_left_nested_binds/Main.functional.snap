@@ -90,7 +90,7 @@ applied = foldl
 
 @export run = \report%34 ->
   void functorEffect
-    (launch { onUncaught: \failure%33 -> report%34 (string.append "uncaught " failure%33) } none
+    (launch { onUncaught: \failure%33 -> report%34 (string.append "uncaught " failure%33) }
       (\environment%65 ->
         {
           tag: "Run",

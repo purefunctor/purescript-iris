@@ -22,10 +22,11 @@ run :: forall error.
   Effect.Effect (Iris.Effect.Eff.Fiber error Prim.Int)
 run =
   run
-    (join {join1 {trivial} {isSymbol("Main.Clock")} {trivial} {trivial} {isSymbol("Main.Logger")} {trivial} {trivial}}
-      (Clock 7)
-      (Logger 31))
-    (combined {bundle {service("Main.Clock")} {service("Main.Logger")}})
+    (provide
+      (join {join1 {trivial} {isSymbol("Main.Clock")} {trivial} {trivial} {isSymbol("Main.Logger")} {trivial} {trivial}}
+        (Clock 7)
+        (Logger 31))
+      (combined {bundle {service("Main.Clock")} {service("Main.Logger")}}))
 
 separate :: forall services services1 error error1.
   Iris.Effect.Has Main.Clock services =>

@@ -63,4 +63,4 @@ source: tests-integration/src/fixtures.rs
                   \value%37 -> effect.pure { tag: "Pure", _1: value%37 }()
     }
 
-@export run = run none
+@export run = run

@@ -27,7 +27,7 @@ applied = Array.foldl (\action _ -> (+) <$> action <*> pure 1) (pure 0) (Array.r
 
 run :: (String -> Effect Unit) -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \failure -> report ("uncaught " <> failure) } Environment.none do
+  Eff.launch { onUncaught: \failure -> report ("uncaught " <> failure) } do
     total <- counted
     Eff.liftEffect (report ("total " <> show total))
     effects <- Eff.liftEffect (Ref.new 0)

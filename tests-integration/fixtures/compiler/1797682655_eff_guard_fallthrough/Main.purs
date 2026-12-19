@@ -1,4 +1,4 @@
-module Main where
+module Main (run) where
 
 import Prelude
 
@@ -7,8 +7,9 @@ import Effect (Effect)
 import Iris.Effect (None)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
-import Iris.Effect.Environment as Environment
-import Iris.Effect.Fiber (Exit)
+import Iris.Effect.Fiber (Exit(..))
+
+type Report = String -> Effect Unit
 
 guardThenFail :: Eff None String Int -> Eff None String String
 guardThenFail action = do
@@ -39,5 +40,22 @@ guardThenContinue action = do
       _ -> pure (size <> ".")
   pure ("size: " <> label)
 
-run :: Eff None String String -> (Exit String String -> Effect Unit) -> Effect (Eff.Fiber String String)
-run = Eff.run Environment.none
+describe :: Exit String String -> String
+describe = case _ of
+  Succeeded value -> "succeeded " <> value
+  Failed error -> "failed " <> error
+  Cancelled -> "cancelled"
+  Died _ -> "died"
+
+run :: Report -> Effect Unit
+run report = do
+  check (guardThenFail (Eff.liftEffect (pure 30)))
+  check (guardThenFail (Eff.liftEffect (pure 3)))
+  check (guardThenJust (Eff.liftEffect (pure (Just 1))))
+  check (guardThenJust (Eff.liftEffect (pure (Just 2))))
+  check (guardThenJust (Eff.liftEffect (pure Nothing)))
+  check (guardThenContinue (Eff.liftEffect (pure 30)))
+  check (guardThenContinue (Eff.liftEffect (pure 10)))
+  check (guardThenContinue (Eff.liftEffect (pure 0)))
+  where
+  check program = void (Eff.run program (report <<< describe))

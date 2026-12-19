@@ -47,5 +47,4 @@ run = \report ->
     (launch
       { onUncaught: \(Code code) ->
         report (append {semigroupString} "uncaught " (show {showInt} code)) }
-      none
       (program report))

@@ -29,11 +29,12 @@ labelled = \{showDict} -> \{hasDict} -> \{hasDict1} ->
 run :: (Prim.String -> Effect.Effect Data.Unit.Unit) -> Effect.Effect Data.Unit.Unit
 run = \write ->
   void {functorEffect}
-    (launch { onUncaught: write }
-      (join {joinEnvironment1 {trivial} {isSymbol("Main.Clock")} {trivial} {trivial}} (Clock 12)
-        (join {join1 {trivial} {isSymbol("Logging.Logger")} {trivial} {trivial} {isSymbol("Main.Label")} {trivial} {trivial}}
-          (Logger write)
-          (Label true)))
-      (discard {discardUnit} {bindEff}
-        (handle {service("Logging.Logger")} {service("Main.Clock")} "first") \_ ->
-        labelled {showBoolean} {service("Main.Label")} {service("Logging.Logger")}))
+    (apply (launch { onUncaught: write })
+      (provide
+        (join {joinEnvironment1 {trivial} {isSymbol("Main.Clock")} {trivial} {trivial}} (Clock 12)
+          (join {join1 {trivial} {isSymbol("Logging.Logger")} {trivial} {trivial} {isSymbol("Main.Label")} {trivial} {trivial}}
+            (Logger write)
+            (Label true)))
+        (discard {discardUnit} {bindEff}
+          (handle {service("Logging.Logger")} {service("Main.Clock")} "first") \_ ->
+          labelled {showBoolean} {service("Main.Label")} {service("Logging.Logger")})))

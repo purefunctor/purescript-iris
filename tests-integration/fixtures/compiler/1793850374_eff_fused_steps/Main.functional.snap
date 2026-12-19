@@ -41,7 +41,7 @@ lowered = \hasOffsetServicesDict%4 ->
                             \fourth%16 -> let
                               effArgument%17 = complete fourth%16
                             in effect.bind effArgument%17
-                              \value%39 -> effect.pure { tag: "Pure", _1: value%39 }()
+                              \value%42 -> effect.pure { tag: "Pure", _1: value%42 }()
                     }
               }()
     }
@@ -57,31 +57,35 @@ generic = \monadMonadDict%24 ->
                 bind (monadMonadDict%24."Bind1"()) (step%25 (integer.add second%27 third%29))
                   (\fourth%30 -> finish%31 fourth%30))))
 
-@export runLowered = run (singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence> 3)
-  (lowered { getService: \environment%32 -> environment%32."Main.Offset" })
+@export runLowered = run
+  (let
+    effArgument%33 = singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence> 3
+    effArgument%34 = lowered { getService: \environment%32 -> environment%32."Main.Offset" }
+  in \environment%35 ->
+    { tag: "Run", _1: uncurried \ -> uncurried.call effect.pure (effArgument%34 effArgument%33)() })
 
-@export runGeneric = run none
+@export runGeneric = run
   (generic monadEff
-    (\composeArgument%33 ->
-      let
-        effArgument%34 = record composeArgument%33
-      in \environment%35 ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.bind effArgument%34
-                \value%40 -> effect.pure { tag: "Pure", _1: value%40 }()
-        })
-    pause
     (\composeArgument%36 ->
       let
-        effArgument%37 = complete composeArgument%36
+        effArgument%37 = record composeArgument%36
       in \environment%38 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.bind effArgument%37
-                \value%41 -> effect.pure { tag: "Pure", _1: value%41 }()
+                \value%43 -> effect.pure { tag: "Pure", _1: value%43 }()
+        })
+    pause
+    (\composeArgument%39 ->
+      let
+        effArgument%40 = complete composeArgument%39
+      in \environment%41 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.bind effArgument%40
+                \value%44 -> effect.pure { tag: "Pure", _1: value%44 }()
         }))

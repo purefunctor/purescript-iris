@@ -140,26 +140,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section723) {
-  if (section723.tag === "Succeeded") {
-    const { _1: value } = section723;
+function exitStep(section724) {
+  if (section724.tag === "Succeeded") {
+    const { _1: value } = section724;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section723.tag === "Failed") {
-    const { _1: error } = section723;
+  if (section724.tag === "Failed") {
+    const { _1: error } = section724;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section723 === "Cancelled") {
+  if (section724 === "Cancelled") {
     return "Cancel";
   }
-  if (section723.tag === "Died") {
-    const { _1: defect } = section723;
+  if (section724.tag === "Died") {
+    const { _1: defect } = section724;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -221,34 +221,30 @@ function $finally(release) {
     }))(($unit) => release)(($unit$1) => program);
   };
 }
-export function run(environment) {
-  return (program) => {
-    return (callback) => {
-      const $action = Iris_Effect_Fiber.newRuntime;
-      return () => {
-        const runtime = $action();
-        const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(environment)(program));
-        const fiber = $action$1();
-        const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
-        const $effect = $action$2();
-        return fiber;
-      };
+export function run(program) {
+  return (callback) => {
+    const $action = Iris_Effect_Fiber.newRuntime;
+    return () => {
+      const runtime = $action();
+      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none)(program));
+      const fiber = $action$1();
+      const $action$2 = Iris_Effect_Fiber.joinFiber(fiber)(callback);
+      const $effect = $action$2();
+      return fiber;
     };
   };
 }
 export function launch($record) {
   const onUncaught = $record.onUncaught;
-  return (environment) => {
-    return (program) => {
-      const $action = Iris_Effect_Fiber.newRuntime;
-      return () => {
-        const runtime = $action();
-        const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(environment)(program));
-        const fiber = $action$1();
-        const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
-        const $unit = $action$2();
-        return fiber;
-      };
+  return (program) => {
+    const $action = Iris_Effect_Fiber.newRuntime;
+    return () => {
+      const runtime = $action();
+      const $action$1 = Iris_Effect_Fiber.makeFiber(runtime)(deferred(Iris_Effect_Environment.none)(program));
+      const fiber = $action$1();
+      const $action$2 = Iris_Effect_Fiber.launchFiber(fiber)(onUncaught);
+      const $unit = $action$2();
+      return fiber;
     };
   };
 }
@@ -257,8 +253,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1775) {
-  if (section1775.tag === "Succeeded") {
+function isSucceeded(section1766) {
+  if (section1766.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -337,8 +333,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1522 = pending;
-                                        const $value = section1522 - (1 | 0) | 0;
+                                        const section1513 = pending;
+                                        const $value = section1513 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

@@ -115,10 +115,22 @@ function program(hasBundleNameCountServicesDict) {
   };
 }
 export function run(report) {
-  const action = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: report })(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Name" })({})({})({ reflectSymbol: ($proxy) => "Main.Count" })({})({}))("outer")(2 | 0))(/* @__PURE__ */ program({
+  const $function = Data_Functor.void(Effect.functorEffect);
+  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: report });
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Main.Name" })({})({})({ reflectSymbol: ($proxy) => "Main.Count" })({})({}))("outer")(2 | 0);
+  const effArgument$1 = /* @__PURE__ */ program({
     service0: { getService: (environment) => environment["Main.Name"] },
     service1: { getService: (environment$1) => environment$1["Main.Count"] }
-  })(report)));
+  })(report);
+  const $result = (environment$2) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        return effArgument$1(effArgument);
+      }
+    };
+  };
+  const action = /* @__PURE__ */ $function($function$1($result));
   const $action = report("built");
   return () => {
     const $unit = $action();

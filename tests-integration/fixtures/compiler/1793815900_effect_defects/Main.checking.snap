@@ -2,13 +2,23 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
+Startup :: Prim.Int -> Main.Startup
 boom :: Prim.String -> Effect.Effect Data.Unit.Unit
 throwNull :: Effect.Effect Data.Unit.Unit
 throwHostile :: Effect.Effect Data.Unit.Unit
 setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.Effect Prim.Int
 clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
+startupEnvironment :: Iris.Effect.Environment Main.Startup
 delay :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+die ::
+  forall (services :: Iris.Effect.Services).
+    Prim.String -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Data.Unit.Unit
 describe :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Prim.String
+describeAwaited ::
+  forall value.
+    Iris.Effect.Fiber.Exit Prim.String (Iris.Effect.Fiber.Exit Prim.String value) -> Prim.String
+ignoreExit :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Effect.Effect Data.Unit.Unit
+reportUncaught :: Main.Report -> Prim.String -> Effect.Effect Data.Unit.Unit
 outcome ::
   forall value.
     Main.Report ->
@@ -18,9 +28,27 @@ outcome ::
 program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 launchDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+superviseChildDefect :: Effect.Effect Data.Unit.Unit
+observeLaunchedDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+throwingCanceler :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+killWithThrowingCanceler :: Main.Report -> Effect.Effect Data.Unit.Unit
+liftEffectDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+serviceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+forkServiceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+finallyServiceStartupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+resumeAfterCallback ::
+  Main.Report ->
+  Prim.String ->
+  (Iris.Effect.Fiber.Exit Prim.String Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+callbackDefects :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types
 Report :: Prim.Type
+Startup :: Prim.Type
 
 Synonyms
 type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+
+Roles
+Startup = []

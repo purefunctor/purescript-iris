@@ -57,9 +57,22 @@ const pause = /* @__PURE__ */ (() => {
     };
   });
 })();
-export const runLowered = Iris_Effect_Eff.run(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Offset" })({})(3 | 0))(/* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] }));
+export const runLowered = /* @__PURE__ */ (() => {
+  const $function = Iris_Effect_Eff.run;
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Offset" })({})(3 | 0);
+  const effArgument$1 = /* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] });
+  const $result = (environment$1) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        return effArgument$1(effArgument);
+      }
+    };
+  };
+  return $function($result);
+})();
 export const runGeneric = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.run(Iris_Effect_Environment.none)(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
+  return Iris_Effect_Eff.run(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
     const effArgument = /* @__PURE__ */ record(composeArgument);
     return (environment) => {
       return {

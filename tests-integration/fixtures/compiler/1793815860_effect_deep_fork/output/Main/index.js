@@ -2,7 +2,6 @@ import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Show from "../Data.Show/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 function nestedForks(depth) {
   return (environment) => {
     return {
@@ -92,6 +91,6 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(Iris_Effect_Environment.none)(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report)));
 }
 const showIntDictShow = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);

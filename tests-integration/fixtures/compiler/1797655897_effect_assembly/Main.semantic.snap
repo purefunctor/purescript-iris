@@ -9,9 +9,9 @@ newtype Orders :: Prim.Type
 newtype Orders
   | Orders :: Prim.String -> Main.Orders
 
-newtype Report :: Prim.Type
-newtype Report
-  | Report :: Prim.String -> Main.Report
+newtype Summary :: Prim.Type
+newtype Summary
+  | Summary :: Prim.String -> Main.Summary
 
 users :: forall services.
   Iris.Effect.Has Pool.Pool services =>
@@ -29,37 +29,37 @@ orders = \{hasDict} -> \log ->
     discard {discardUnit} {bindEff} (say log (append {semigroupString} "orders " pool)) \_ ->
       pure {applicativeEff} (Orders pool)
 
-report :: forall services.
+summary :: forall services.
   Iris.Effect.Has (Main.Users & Main.Orders) services =>
-  Pool.Log -> Iris.Effect.Eff.Eff services Prim.String Main.Report
-report = \{hasDict} -> \log ->
+  Pool.Log -> Iris.Effect.Eff.Eff services Prim.String Main.Summary
+summary = \{hasDict} -> \log ->
   bind {bindEff} (service {hasDict.service0}) \(Users fromUsers) ->
     bind {bindEff} (service {hasDict.service1}) \(Orders fromOrders) ->
       pure {applicativeEff}
-        (Report (append {semigroupString} fromUsers (append {semigroupString} "+" fromOrders)))
+        (Summary (append {semigroupString} fromUsers (append {semigroupString} "+" fromOrders)))
 
 services :: forall services.
   Iris.Effect.Has Pool.Pool services =>
   Iris.Effect.Fresh Main.Orders services =>
   Iris.Effect.Fresh Main.Users services =>
-  Iris.Effect.Fresh Main.Report services =>
+  Iris.Effect.Fresh Main.Summary services =>
   (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
     services
     Prim.String
-    (Main.Orders & Main.Report & Main.Users & services)
+    (Main.Orders & Main.Summary & Main.Users & services)
 services = \{hasDict} -> \{freshDict} -> \{freshDict1} -> \{freshDict2} -> \log ->
   discard
     (parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Orders")} {trivial}} {trivial}} {trivial}
       (Both (users {hasDict} log) (orders {hasDict} log))) \_ ->
-    service {trivial} {isSymbol("Main.Report")} {trivial} {trivial}
-      (report {bundle {service("Main.Users")} {service("Main.Orders")}} log)
+    service {trivial} {isSymbol("Main.Summary")} {trivial} {trivial}
+      (summary {bundle {service("Main.Users")} {service("Main.Orders")}} log)
 
 app :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
   Iris.Effect.None
   Prim.String
-  (Main.Orders & Main.Report & Main.Users & Pool.Pool)
+  (Main.Orders & Main.Summary & Main.Users & Pool.Pool)
 app = \log ->
   closed
     (discard
@@ -70,21 +70,45 @@ test :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Un
 Iris.Effect.Assembly.Assembly
   Iris.Effect.None
   Prim.String
-  (Main.Orders & Main.Report & Main.Users & Pool.Pool)
+  (Main.Orders & Main.Summary & Main.Users & Pool.Pool)
 test = \log ->
   closed
     (discard (provide {trivial} {isSymbol("Pool.Pool")} {trivial} {trivial} (Pool "mock")) \_ ->
       services {service("Pool.Pool")} {trivial} {trivial} {trivial} log)
 
 use :: forall services.
-  Iris.Effect.Has Main.Report services =>
+  Iris.Effect.Has Main.Summary services =>
   Pool.Log -> Iris.Effect.Eff.Eff services Prim.String Data.Unit.Unit
 use = \{hasDict} -> \log ->
-  bind {bindEff} (service {hasDict}) \(Report value) ->
+  bind {bindEff} (service {hasDict}) \(Summary value) ->
     say log (append {semigroupString} "report " value)
 
 program :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
-program = \log -> run (app log) (use {service("Main.Report")} log)
+program = \log -> run (app log) (use {service("Main.Summary")} log)
 
 testProgram :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
-testProgram = \log -> run (test log) (use {service("Main.Report")} log)
+testProgram = \log -> run (test log) (use {service("Main.Summary")} log)
+
+logTo :: Main.Report -> Pool.Log
+logTo = \reportEvent -> \message -> liftEffect (reportEvent message)
+
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+describeExit = \v465 ->
+  case v465 of
+    (Succeeded _) -> "Succeeded"
+    (Failed _) -> "Failed"
+    Cancelled -> "Cancelled"
+    (Died _) -> "Died"
+
+runReported :: Main.Report ->
+(Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+runReported = \reportEvent -> \start ->
+  bind {bindEffect} (run (start (logTo reportEvent)) \exit -> reportEvent (describeExit exit)) \_ ->
+    pure {applicativeEffect} unit
+
+runProgram :: Main.Report -> Effect.Effect Data.Unit.Unit
+runProgram = \reportEvent -> runReported reportEvent program
+
+runTestProgram :: Main.Report -> Effect.Effect Data.Unit.Unit
+runTestProgram = \reportEvent -> runReported reportEvent testProgram

@@ -39,14 +39,14 @@ runOrdered _ = do
   let
     environment = mark "environment" (Environment.singleton (Counter 7))
     stored = mark "program" { action: program 11 }
-  _ <- Eff.launch { onUncaught: failure } environment do
+  _ <- Eff.launch { onUncaught: failure } $ Eff.provide environment do
     result <- stored.action
     Eff.liftEffect (complete result)
   pure unit
 
 provided :: Effect Unit
 provided = do
-  _ <- Eff.launch { onUncaught: failure } Environment.none do
+  _ <- Eff.launch { onUncaught: failure } do
     result <- Eff.provide (Environment.singleton (Counter 3)) (program 5)
     Eff.liftEffect (complete result)
   pure unit

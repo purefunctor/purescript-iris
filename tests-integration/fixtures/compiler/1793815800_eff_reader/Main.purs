@@ -36,7 +36,7 @@ program report = do
 run :: Report -> Effect Unit
 run report = do
   let
-    action = void (Eff.launch { onUncaught: report } (Name "outer" & Count 2) (program report))
+    action = void (Eff.launch { onUncaught: report } (Eff.provide (Name "outer" & Count 2) (program report)))
   report "built"
   action
   action

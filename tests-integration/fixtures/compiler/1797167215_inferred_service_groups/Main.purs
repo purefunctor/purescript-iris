@@ -14,6 +14,6 @@ combined = do
   Clock second <- Eff.service @Time
   pure (first + offset + second)
 
-run = Eff.run (Clock 7 & Logger 31) combined
+run = Eff.run (Eff.provide (Clock 7 & Logger 31) combined)
 
 separate = { first: Eff.service @Clock, second: Eff.service @Time }

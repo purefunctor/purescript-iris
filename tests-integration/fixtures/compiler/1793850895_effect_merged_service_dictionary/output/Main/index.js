@@ -36,16 +36,17 @@ function labelled(showValueDict) {
 }
 export function run(write) {
   const $function = Data_Functor.void(Effect.functorEffect);
-  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: write })(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({}))(12 | 0)(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Logging.Logger" })({})({})({ reflectSymbol: ($proxy) => "Main.Label" })({})({}))(write)(true)));
-  const effArgument = /* @__PURE__ */ handle({ getService: (environment) => environment["Logging.Logger"] })({ getService: (environment$1) => environment$1["Main.Clock"] })("first");
+  const $function$1 = Iris_Effect_Eff.launch({ onUncaught: write });
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.joinEnvironment1({})({ reflectSymbol: ($proxy) => "Main.Clock" })({})({}))(12 | 0)(/* @__PURE__ */ Iris_Effect_Environment.join(/* @__PURE__ */ Iris_Effect_Environment.join1({})({ reflectSymbol: ($proxy) => "Logging.Logger" })({})({})({ reflectSymbol: ($proxy) => "Main.Label" })({})({}))(write)(true));
+  const effArgument$1 = /* @__PURE__ */ handle({ getService: (environment) => environment["Logging.Logger"] })({ getService: (environment$1) => environment$1["Main.Clock"] })("first");
   const $result = (environment$2) => {
     return {
       tag: "Run",
       _1: () => {
         return {
           tag: "Bind",
-          _1: effArgument(environment$2),
-          _2: ($unit) => /* @__PURE__ */ labelled(Data_Show.showBoolean)({ getService: (environment$3) => environment$3["Main.Label"] })({ getService: (environment$4) => environment$4["Logging.Logger"] })(environment$2)
+          _1: effArgument$1(effArgument),
+          _2: ($unit) => /* @__PURE__ */ labelled(Data_Show.showBoolean)({ getService: (environment$3) => environment$3["Main.Label"] })({ getService: (environment$4) => environment$4["Logging.Logger"] })(effArgument)
         };
       }
     };

@@ -37,7 +37,7 @@ orders = \hasPoolServicesDict%9 ->
             }()
       }
 
-report = \hasBundleUsersOrdersServicesDict%18 ->
+summary = \hasBundleUsersOrdersServicesDict%18 ->
   \log%29 ->
     let
       effArgument%19 = hasBundleUsersOrdersServicesDict%18.service0
@@ -58,7 +58,7 @@ report = \hasBundleUsersOrdersServicesDict%18 ->
             }()
       }
 
-services = \hasPoolServicesDict%30 freshOrdersServicesDict%35 freshUsersServicesDict%36 freshReportServicesDict%37 ->
+services = \hasPoolServicesDict%30 freshOrdersServicesDict%35 freshUsersServicesDict%36 freshSummaryServicesDict%37 ->
   \log%31 ->
     discard
       (parallel
@@ -73,8 +73,8 @@ services = \hasPoolServicesDict%30 freshOrdersServicesDict%35 freshUsersServices
           _2: orders hasPoolServicesDict%30 log%31
         })
       (\$unit%32@(_) ->
-        service <trivial evidence> (symbol "Main.Report") <trivial evidence> <trivial evidence>
-          (report
+        service <trivial evidence> (symbol "Main.Summary") <trivial evidence> <trivial evidence>
+          (summary
             {
               service0: { getService: \environment%33 -> environment%33."Main.Users" },
               service1: { getService: \environment%34 -> environment%34."Main.Orders" }
@@ -103,7 +103,7 @@ test = \log%43 ->
           <trivial evidence>
           log%43))
 
-use = \hasReportServicesDict%44 ->
+use = \hasSummaryServicesDict%44 ->
   \log%47 ->
     \environment%48 ->
       {
@@ -111,13 +111,45 @@ use = \hasReportServicesDict%44 ->
         _1:
           uncurried \ ->
             let
-              value%46 = hasReportServicesDict%44.getService environment%48
+              value%46 = hasSummaryServicesDict%44.getService environment%48
             in uncurried.call effect.pure (say log%47 (string.append "report " value%46)
               environment%48)()
       }
 
-@export program = \log%49 ->
-  run (app log%49) (use { getService: \environment%50 -> environment%50."Main.Report" } log%49)
+program = \log%49 ->
+  run (app log%49) (use { getService: \environment%50 -> environment%50."Main.Summary" } log%49)
 
-@export testProgram = \log%51 ->
-  run (test log%51) (use { getService: \environment%52 -> environment%52."Main.Report" } log%51)
+testProgram = \log%51 ->
+  run (test log%51) (use { getService: \environment%52 -> environment%52."Main.Summary" } log%51)
+
+logTo = \reportEvent%53 message%54 ->
+  let
+    effArgument%55 = reportEvent%53 message%54
+  in \environment%56 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%55
+            \value%64 -> effect.pure { tag: "Pure", _1: value%64 }()
+    }
+
+describeExit = \section465%57 ->
+  case section465%57 of
+    Succeeded _ ->
+      "Succeeded"
+    Failed _ ->
+      "Failed"
+    Cancelled ->
+      "Cancelled"
+    Died _ ->
+      "Died"
+
+runReported = \reportEvent%59 start%58 ->
+  effect.bind (run (start%58 (logTo reportEvent%59))
+    (\exit%60 -> reportEvent%59 (describeExit exit%60)))
+    \$fiber%61 -> effect.pure unit
+
+@export runProgram = \reportEvent%62 -> runReported reportEvent%62 program
+
+@export runTestProgram = \reportEvent%63 -> runReported reportEvent%63 testProgram

@@ -55,10 +55,11 @@ run = \report ->
     action =
       void {functorEffect}
         (launch { onUncaught: report }
-          (join {join1 {trivial} {isSymbol("Main.Name")} {trivial} {trivial} {isSymbol("Main.Count")} {trivial} {trivial}}
-            (Name "outer")
-            (Count 2))
-          (program {bundle {service("Main.Name")} {service("Main.Count")}} report))
+          (provide
+            (join {join1 {trivial} {isSymbol("Main.Name")} {trivial} {trivial} {isSymbol("Main.Count")} {trivial} {trivial}}
+              (Name "outer")
+              (Count 2))
+            (program {bundle {service("Main.Name")} {service("Main.Count")}} report)))
   in
     discard {discardUnit} {bindEffect} (report "built") \_ ->
       discard {discardUnit} {bindEffect} action \_ -> action
