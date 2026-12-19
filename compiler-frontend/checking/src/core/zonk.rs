@@ -376,6 +376,12 @@ where
             let services = zonk(state, context, services)?;
             ServiceErrorKind::ServiceNotDeclared { service, services }
         }
+        ServiceErrorKind::ShadowedService { service, services, role, visible } => {
+            let service = zonk(state, context, service)?;
+            let services = zonk(state, context, services)?;
+            let visible = zonk(state, context, visible)?;
+            ServiceErrorKind::ShadowedService { service, services, role, visible }
+        }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = zonk(state, context, service)?;
             let services = zonk(state, context, services)?;

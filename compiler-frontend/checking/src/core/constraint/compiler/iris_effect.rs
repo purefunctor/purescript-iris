@@ -4,7 +4,7 @@ use smol_str::SmolStr;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::matching::{self, MatchType};
-use crate::core::{Type, TypeId, normalise};
+use crate::core::{RowField, Type, TypeId, normalise};
 use crate::error::ServiceErrorKind;
 use crate::state::CheckState;
 
@@ -13,6 +13,7 @@ use super::{CompilerMatch, CompilerResolution, extract_row};
 pub enum ServiceSelection {
     Unique(SmolStr),
     Missing,
+    Shadowed { role: SmolStr, visible: TypeId },
     Ambiguous(Vec<SmolStr>),
     Stuck { stuck: Vec<u32>, skolem: bool },
 }
@@ -31,10 +32,24 @@ where
     };
 
     let mut roles = Vec::new();
+    let mut shadowed = None;
     let mut stuck = Vec::new();
     let mut skolem = false;
+    let mut current: Option<&RowField> = None;
 
     for field in row.fields() {
+        if let Some(visible) = current
+            && visible.label == field.label
+        {
+            if shadowed.is_none()
+                && let MatchType::Match { .. } =
+                    matching::types_equal(state, context, service, field.id)?
+            {
+                shadowed = Some((SmolStr::clone(&field.label), visible.id));
+            }
+            continue;
+        }
+        current = Some(field);
         match matching::types_equal(state, context, service, field.id)? {
             MatchType::Match { .. } => roles.push(SmolStr::clone(&field.label)),
             MatchType::Stuck { stuck: field_stuck, skolem: field_skolem } => {
@@ -62,9 +77,10 @@ where
         return Ok(Some(ServiceSelection::Stuck { stuck, skolem }));
     }
 
-    Ok(Some(match roles.pop() {
-        Some(role) => ServiceSelection::Unique(role),
-        None => ServiceSelection::Missing,
+    Ok(Some(match (roles.pop(), shadowed) {
+        (Some(role), _) => ServiceSelection::Unique(role),
+        (None, Some((role, visible))) => ServiceSelection::Shadowed { role, visible },
+        (None, None) => ServiceSelection::Missing,
     }))
 }
 
@@ -86,6 +102,9 @@ where
         ServiceSelection::Unique(_) => CompilerResolution::Synthesized,
         ServiceSelection::Missing => CompilerResolution::Failure(
             ServiceErrorKind::ServiceNotDeclared { service, services }.into(),
+        ),
+        ServiceSelection::Shadowed { role, visible } => CompilerResolution::Failure(
+            ServiceErrorKind::ShadowedService { service, services, role, visible }.into(),
         ),
         ServiceSelection::Ambiguous(roles) => {
             let roles = roles.into();

@@ -1,17 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousService] · Main.purs:15:20
+Error! · [ShadowedService] · Main.purs:12:20
   •
   │
-  • Service 'Primary' is declared under multiple roles: 'database', 'database'
+  • Service 'Replica' is shadowed by an earlier 'database' field
   │
-  │   repeated :: Record (database :: Primary, database :: Primary) -> Primary
+  │   shadowed :: Record (database :: Primary, database :: Replica) -> Replica
   │                      ╰─────────────────────────────────────────
   │
   • Required by this expression
   │
-  │   repeated = getService
+  │   shadowed = getService
   │              ╰─────────
   │
-  • Hint: Use a distinct service type for each role.
+  • Hint: Only the first 'database' field is visible, and it has type 'Primary'. Give 'Replica' its
+  │ own role.
+  •

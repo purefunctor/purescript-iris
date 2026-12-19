@@ -65,6 +65,7 @@ pub enum ConstraintErrorKind {
 pub enum ServiceErrorKind {
     AmbiguousService { service: TypeId, services: TypeId, roles: Arc<[SmolStr]> },
     ServiceNotDeclared { service: TypeId, services: TypeId },
+    ShadowedService { service: TypeId, services: TypeId, role: SmolStr, visible: TypeId },
     UnresolvedService { service: TypeId, services: TypeId },
 }
 

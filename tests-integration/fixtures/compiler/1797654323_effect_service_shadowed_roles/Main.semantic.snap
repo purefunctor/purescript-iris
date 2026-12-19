@@ -13,7 +13,7 @@ visible :: { database :: Main.Primary, database :: Main.Replica } -> Main.Primar
 visible = getService {service("database")}
 
 shadowed :: { database :: Main.Primary, database :: Main.Replica } -> Main.Replica
-shadowed = getService {service("database")}
+shadowed = getService {error}
 
 repeated :: { database :: Main.Primary, database :: Main.Primary } -> Main.Primary
-repeated = getService {error}
+repeated = getService {service("database")}

@@ -1398,6 +1398,16 @@ where
                 checking_diagnostic(context, error, span, "ServiceNotDeclared", message)?;
             (services, diagnostic)
         }
+        ServiceErrorKind::ShadowedService { service, services, role, visible } => {
+            let service = context.render_type(*service)?;
+            let visible = context.render_type(*visible)?;
+            let message = format!("Service '{service}' is shadowed by an earlier '{role}' field");
+            let diagnostic = checking_diagnostic(context, error, span, "ShadowedService", message)?;
+            let hint = format!(
+                "Only the first '{role}' field is visible, and it has type '{visible}'. Give '{service}' its own role."
+            );
+            (services, diagnostic.with_hint(hint))
+        }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = context.render_type(*service)?;
             let rendered_services = context.render_type(*services)?;
