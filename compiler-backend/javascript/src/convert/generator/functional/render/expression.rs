@@ -669,9 +669,7 @@ impl Generator<'_> {
             | ExpressionKind::Unary { value: record, .. } => {
                 self.expression_rendering_is_eager(*record, context)
             }
-            ExpressionKind::Binary { .. } => {
-                self.binary_rendering_is_eager(expression, MAX_INLINE_BINARY_DEPTH, context)
-            }
+            ExpressionKind::Binary { .. } => self.binary_rendering_is_eager(expression, context),
             ExpressionKind::Index { value, index } => {
                 self.expression_rendering_is_eager(*value, context)
                     || self.expression_rendering_is_eager(*index, context)
@@ -709,22 +707,31 @@ impl Generator<'_> {
     fn binary_rendering_is_eager(
         &self,
         expression: FunctionalExpressionId,
-        remaining: usize,
         context: &FunctionContext,
     ) -> bool {
-        let ExpressionKind::Binary { operator, left, right } = self.module.storage[expression].kind
-        else {
-            return self.expression_rendering_is_eager(expression, context);
-        };
-        if remaining == 0 || self.binary_rendering_is_eager(left, remaining - 1, context) {
-            return true;
-        }
-        match operator {
-            FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr => {
-                !self.binary_can_inline(right, remaining - 1)
+        fn aux(
+            generator: &Generator<'_>,
+            expression: FunctionalExpressionId,
+            context: &FunctionContext,
+            remaining: usize,
+        ) -> bool {
+            let ExpressionKind::Binary { operator, left, right } =
+                generator.module.storage[expression].kind
+            else {
+                return generator.expression_rendering_is_eager(expression, context);
+            };
+            if remaining == 0 || aux(generator, left, context, remaining - 1) {
+                return true;
             }
-            _ => self.binary_rendering_is_eager(right, remaining - 1, context),
+            match operator {
+                FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr => {
+                    !generator.binary_can_inline(right, remaining - 1)
+                }
+                _ => aux(generator, right, context, remaining - 1),
+            }
         }
+
+        aux(self, expression, context, MAX_INLINE_BINARY_DEPTH)
     }
 
     pub(super) fn functional_expression_is_reusable(
