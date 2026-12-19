@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 6, character: 9 }
+
+```
+chosen = ?result
+--       .  ^
+```
+
+Replace hole with 'Selected' [quickfix] 6:9..6:16 => "Selected"
+Replace hole with 'chosen' [quickfix] 6:9..6:16 => "chosen"
+
+
+Completion at Position { line: 6, character: 12 }
+
+```
+chosen = ?result
+--       .  ^
+```
+
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬──────────────────────┬─────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail              │  text_edit  │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼──────────────────────┼─────────────┼─────────────────────────┤
+│  Selected  │   ...          │  Explicit           │  00000000   │  ?result      │  Selected :: Choice  │  6:9..6:16  │  ...                    │
+│            │                │                     │             │               │                      │  Selected   │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴──────────────────────┴─────────────┴─────────────────────────╯
+
+
+CodeAction at Position { line: 10, character: 8 }
+
+```
+other = ?result
+--      .   ^
+```
+
+Replace hole with 'Alternative' [quickfix] 10:8..10:15 => "Alternative"
+Replace hole with 'other' [quickfix] 10:8..10:15 => "other"
+
+
+Completion at Position { line: 10, character: 12 }
+
+```
+other = ?result
+--      .   ^
+```
+
+╭───────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬────────────────────────┬───────────────┬─────────────────────────╮
+│  label        │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail                │  text_edit    │  additional_text_edits  │
+├───────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼────────────────────────┼───────────────┼─────────────────────────┤
+│  Alternative  │   ...          │  Open               │  00000000   │  ?result      │  Alternative :: Other  │  10:8..10:15  │  ...                    │
+│               │                │                     │             │               │                        │  Alternative  │                         │
+╰───────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴────────────────────────┴───────────────┴─────────────────────────╯
