@@ -8,14 +8,14 @@ local ::
     Main.Has Main.B (r :: Prim.Row Prim.Type) =>
     {| (r :: Prim.Row Prim.Type) } -> Prim.Int
 run ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has (Main.A & Main.B) (r :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.C (r :: Prim.Row Prim.Type) =>
-    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.A & Main.B) (r :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.C (r :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> Prim.Int
 bundled ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has ((Main.A & Main.B) & Main.C) (r :: Prim.Row Prim.Type) =>
-    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has ((Main.A & Main.B) & Main.C) (r :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> Prim.Int
 
 Types
 A :: Prim.Type

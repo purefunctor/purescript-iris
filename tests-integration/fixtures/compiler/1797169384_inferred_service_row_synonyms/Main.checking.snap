@@ -3,25 +3,23 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 logger ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Logger ( clock :: Main.Clock | (r :: Prim.Row Prim.Type) ) =>
-    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Logger (Main.Clock & (r :: Iris.Effect.Services)) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> Prim.Int
 metrics ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Metrics ( clock :: Main.Time | (r :: Prim.Row Prim.Type) ) =>
-    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Metrics (Main.Time & (r :: Iris.Effect.Services)) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> Prim.Int
 shared ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has
-      (Main.Metrics & Main.Logger)
-      ( clock :: Main.Time | (r :: Prim.Row Prim.Type) ) =>
-    {| (r :: Prim.Row Prim.Type) } -> { count :: Prim.Int, log :: Prim.Int }
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Logger & Main.Metrics) (r :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> { count :: Prim.Int, log :: Prim.Int }
 separate ::
-  forall (r :: Prim.Row Prim.Type) (r1 :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.Logger ( clock :: Main.Clock | (r :: Prim.Row Prim.Type) ) =>
-    Iris.Effect.Has Main.Metrics ( clock :: Main.Time | (r1 :: Prim.Row Prim.Type) ) =>
-    {| (r :: Prim.Row Prim.Type) } ->
-    {| (r1 :: Prim.Row Prim.Type) } ->
+  forall (r :: Iris.Effect.Services) (r1 :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Logger (r :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.Metrics (r1 :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) ->
+    Iris.Effect.Environment (r1 :: Iris.Effect.Services) ->
     { count :: Prim.Int, log :: Prim.Int }
 
 Types

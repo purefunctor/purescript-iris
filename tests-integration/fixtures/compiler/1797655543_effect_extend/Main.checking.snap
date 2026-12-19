@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+Http :: Prim.Int -> Main.Http
+Metrics :: Prim.Int -> Main.Metrics
+Tagged :: forall @value. value -> Main.Tagged value
+Box :: forall (@services :: Iris.Effect.Services). Main.Box (services :: Iris.Effect.Services)
+extend ::
+  forall (services :: Iris.Effect.Services) (added :: Iris.Effect.Services)
+    (extended :: Iris.Effect.Services).
+    Iris.Effect.Extend
+      (services :: Iris.Effect.Services)
+      (added :: Iris.Effect.Services)
+      (extended :: Iris.Effect.Services) =>
+    Main.Box (services :: Iris.Effect.Services) ->
+    Main.Box (added :: Iris.Effect.Services) ->
+    Main.Box (extended :: Iris.Effect.Services)
+closed :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+inferred ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Fresh Main.Http (services :: Iris.Effect.Services) =>
+    Main.Box (services :: Iris.Effect.Services) ->
+    Main.Box (Main.Http & (services :: Iris.Effect.Services))
+instantiated :: Main.Box (Main.Console & Main.Http)
+retyped :: Main.Box (Main.Tagged Prim.Int)
+duplicated :: Main.Box Main.Http
+overlapping :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+hidden :: Main.Box (Main.Console & Main.Http)
+
+Types
+Console :: Prim.Type
+Http :: Prim.Type
+Metrics :: Prim.Type
+Tagged :: Prim.Type -> Prim.Type
+Box :: Iris.Effect.Services -> Prim.Type
+
+Roles
+Console = []
+Http = []
+Metrics = []
+Tagged = [Representational]
+Box = [Phantom]

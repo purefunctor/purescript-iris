@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+newtype Metrics :: Prim.Type
+newtype Metrics
+  | Metrics :: Prim.Int -> Main.Metrics
+
+newtype Tagged :: Prim.Type -> Prim.Type
+newtype Tagged @value
+  | Tagged :: value -> Main.Tagged value
+
+data Box :: Iris.Effect.Services -> Prim.Type
+data Box @services
+  | Box :: Main.Box services
+
+extend :: forall services added extended.
+  Iris.Effect.Extend services added extended =>
+  Main.Box services -> Main.Box added -> Main.Box extended
+extend = \{extendDict} -> \_ -> \_ -> Box
+
+closed :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+closed = extend {trivial} Box Box
+
+inferred :: forall services.
+  Iris.Effect.Fresh Main.Http services => Main.Box services -> Main.Box (Main.Http & services)
+inferred = \{freshDict} -> \services -> extend {trivial} services Box
+
+instantiated :: Main.Box (Main.Console & Main.Http)
+instantiated = inferred {trivial} Box
+
+retyped :: Main.Box (Main.Tagged Prim.Int)
+retyped = extend {error} Box Box
+
+duplicated :: Main.Box Main.Http
+duplicated = extend {error} Box Box
+
+overlapping :: Main.Box (Main.Console & Main.Http & Main.Metrics)
+overlapping = extend {error} Box Box
+
+hidden :: Main.Box (Main.Console & Main.Http)
+hidden = inferred {error} Box

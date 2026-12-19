@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export visible = \environment%0 -> environment%0."Main.Console"
+
+@export delegated = \hasHttpInputDict%1 -> hasHttpInputDict%1.getService
+
+@export http = \hasHttpServicesDict%2 -> hasHttpServicesDict%2.getService
+
+@export segment = \freshConsoleInputDict%5 hasHttpInputDict%3 ->
+  \environment%4 ->
+    http hasHttpInputDict%3
+      (insert <trivial evidence> (symbol "Main.Console") <trivial evidence> <trivial evidence> 1
+        environment%4)
+
+@export closed = segment <trivial evidence>
+  { getService: \environment%6 -> environment%6."Main.Http" }
+  (singleton <trivial evidence> (symbol "Main.Http") <trivial evidence> 2)
+
+@export fromTail = delegated { getService: \environment%7 -> environment%7."Main.Http" }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    4)
+
+@export fromVisible = visible
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Main.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Main.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    5
+    6)

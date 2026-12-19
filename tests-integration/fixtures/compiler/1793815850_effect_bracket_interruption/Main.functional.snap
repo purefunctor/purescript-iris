@@ -44,8 +44,8 @@ sleep = \report%7 label%8 milliseconds%5 ->
                 }()
           }))
 
-describe = \section167%15 ->
-  case section167%15 of
+describe = \section177%15 ->
+  case section177%15 of
     Succeeded _ ->
       "succeeded"
     Failed error%16 ->
@@ -208,5 +208,5 @@ program = \report%29 ->
 
 @export run = \report%60 ->
   void functorEffect
-    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) } {  }
+    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) }
       (program report%60))

@@ -19,7 +19,7 @@ unused :: Prim.Int
 unused =
   let
     h :: Data.Show.Show Prim.Int =>
-(forall (@r :: Prim.Row Prim.Type). Iris.Effect.Has Main.Logger r => Prim.Int -> Prim.Int)
+(forall (@r :: Iris.Effect.Services). Iris.Effect.Has Main.Logger r => Prim.Int -> Prim.Int)
     h = f
   in
     19
@@ -27,12 +27,12 @@ unused =
 used :: Prim.Int
 used =
   let
-    h :: Iris.Effect.Has Main.Logger ( logger :: Main.Logger ) => Prim.Int -> Prim.Int
+    h :: Iris.Effect.Has Main.Logger Main.Logger => Prim.Int -> Prim.Int
     h = f {showInt}
   in
-    h {service("logger")} 23
+    h {service("Main.Logger")} 23
 
-reverse :: Iris.Effect.Has Main.Logger ( logger :: Main.Logger ) => (forall a. Data.Show.Show a => a -> a)
+reverse :: Iris.Effect.Has Main.Logger Main.Logger => (forall a. Data.Show.Show a => a -> a)
 reverse = \{hasDict} -> \{showDict} -> \x -> x
 
 nested :: Prim.Int
@@ -41,7 +41,7 @@ nested =
     result :: Prim.Int
     result =
       let
-        _ = reverse {service("logger")}
+        _ = reverse {service("Main.Logger")}
       in
         29
   in

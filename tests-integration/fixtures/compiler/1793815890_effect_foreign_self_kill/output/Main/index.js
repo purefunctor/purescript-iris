@@ -45,7 +45,7 @@ function killSelf(fiber) {
 function withSelf(report) {
   return (body) => {
     const $function = Data_Functor.void(Effect.functorEffect);
-    const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })({});
+    const $function$1 = Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) });
     const effArgument = () => {
       return { value: "Nothing" };
     };

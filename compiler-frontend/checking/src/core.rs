@@ -93,6 +93,18 @@ impl RowType {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ServiceSet {
+    pub members: Arc<[ServiceMember]>,
+    pub tail: Option<TypeId>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ServiceMember {
+    pub constructor: (FileId, TypeItemId),
+    pub service: TypeId,
+}
+
 /// A field in a row type.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RowField {
@@ -327,6 +339,7 @@ pub enum Type {
     String(lowering::StringKind, StringLiteralId),
     /// A row type, see [`RowType`].
     Row(RowTypeId),
+    Services(ServiceSetId),
 
     /// A bound skolem variable that can only unify with itself.
     Rigid(Name, Depth, TypeId),
@@ -446,6 +459,7 @@ pub enum Role {
 pub type ForallBinderId = interner::Id<ForallBinder>;
 pub type IntegerId = interner::Id<BigInt>;
 pub type RowTypeId = interner::Id<RowType>;
+pub type ServiceSetId = interner::Id<ServiceSet>;
 pub type SmolStrId = interner::Id<SmolStr>;
 pub type StringLiteralId = interner::Id<lowering::StringLiteral>;
 pub type TypeId = interner::Id<Type>;

@@ -31,7 +31,7 @@ use stabilizing::{AstIdMap, StabilizedModule};
 
 use crate::core::{
     CheckedClass, CheckedDataDeclaration, CheckedInstance, CheckedSynonym, ForallBinder,
-    ForallBinderId, Name, Role, RowType, RowTypeId, SmolStrId,
+    ForallBinderId, Name, Role, RowType, RowTypeId, ServiceSet, ServiceSetId, SmolStrId,
 };
 use crate::error::CheckingError;
 use crate::holes::{TermHole, TypeHole};
@@ -57,6 +57,8 @@ pub trait ExternalQueries:
     fn intern_forall_binder(&self, b: ForallBinder) -> ForallBinderId;
 
     fn intern_row_type(&self, r: RowType) -> RowTypeId;
+
+    fn intern_service_set(&self, set: ServiceSet) -> ServiceSetId;
 
     fn intern_integer(&self, integer: BigInt) -> core::IntegerId;
 
@@ -244,7 +246,6 @@ fn check_source(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<
 
     source::check_type_items(&mut state, &context)?;
     source::check_term_items(&mut state, &context)?;
-    core::constraint::compiler::unique::validate_sites(&mut state, &context)?;
     state.with_zonk_cache(|state| {
         core::zonk::zonk_nodes(state, &context)?;
         core::zonk::zonk_tree(state, &context)?;

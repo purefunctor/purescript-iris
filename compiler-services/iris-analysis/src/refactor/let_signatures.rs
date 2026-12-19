@@ -667,6 +667,15 @@ where
                     self.visit(tail)?;
                 }
             }
+            Type::Services(set_id) => {
+                let set = self.context.engine.lookup_service_set(set_id);
+                for member in set.members.iter() {
+                    self.visit(member.service)?;
+                }
+                if let Some(tail) = set.tail {
+                    self.visit(tail)?;
+                }
+            }
             Type::Unification(_) | Type::Free(_) | Type::Unknown(_) => {
                 self.has_unsolved_or_ambiguous = true;
             }
@@ -701,6 +710,15 @@ fn collect_rigid_names(engine: &impl AnalyzerQueries, id: TypeId, rigids: &mut F
                 collect_rigid_names(engine, field.id, rigids);
             }
             if let Some(tail) = row.tail {
+                collect_rigid_names(engine, tail, rigids);
+            }
+        }
+        Type::Services(set_id) => {
+            let set = engine.lookup_service_set(set_id);
+            for member in set.members.iter() {
+                collect_rigid_names(engine, member.service, rigids);
+            }
+            if let Some(tail) = set.tail {
                 collect_rigid_names(engine, tail, rigids);
             }
         }

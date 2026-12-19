@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export console = \environment%0 -> environment%0."Services.Console"
+
+@export http = \environment%1 -> environment%1."Services.Http"
+
+@export reordered = \environment%2 -> environment%2."Services.Console"
+
+@export aliased = \environment%3 -> environment%3."Services.Console"
+
+@export consoleValue = console
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    19
+    23)
+
+@export httpValue = http
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    19
+    23)
+
+@export reorderedValue = reordered
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Console")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Http")
+      <trivial evidence>
+      <trivial evidence>)
+    42
+    9)
+
+@export aliasedValue = aliased
+  (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 51)

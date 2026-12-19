@@ -4,7 +4,9 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{ForallBinder, RowField, RowTypeId, Type, TypeFlags, TypeId, normalise};
+use crate::core::{
+    ForallBinder, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
+};
 use crate::state::CheckState;
 
 pub enum FoldAction {
@@ -131,6 +133,7 @@ where
         Type::Constructor(_, _) | Type::Synonym(_, _) => id,
         Type::Integer(_) | Type::String(_, _) => id,
         Type::Row(row_id) => fold_row(state, context, id, row_id, folder)?,
+        Type::Services(set_id) => fold_services(state, context, id, set_id, folder)?,
         Type::Rigid(name, depth, kind) => {
             let folded_kind = fold_type(state, context, kind, folder)?;
             if folded_kind == kind { id } else { context.intern_rigid(name, depth, folded_kind) }
@@ -139,6 +142,41 @@ where
     };
 
     folder.complete(state, context, id, result)
+}
+
+#[inline(never)]
+fn fold_services<Q, F>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    set_id: ServiceSetId,
+    folder: &mut F,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+    F: TypeFold,
+{
+    let set = context.lookup_service_set(set_id);
+    let mut members = set.members.to_vec();
+    let mut tail = set.tail;
+    let mut path = normalise::ReductionPath::new(id);
+    while let Some(current) = tail {
+        let current = normalise::normalise(state, context, current);
+        let Type::Services(inner) = *context.lookup_type(current) else { break };
+        path.advance(current);
+        let inner = context.lookup_service_set(inner);
+        members.extend_from_slice(&inner.members);
+        tail = inner.tail;
+    }
+    for member in &mut members {
+        member.service = fold_type(state, context, member.service, folder)?;
+    }
+    let tail = tail.map(|tail| fold_type(state, context, tail, folder)).transpose()?;
+    if members.as_slice() == set.members.as_ref() && tail == set.tail {
+        Ok(id)
+    } else {
+        Ok(context.intern_services(members, tail))
+    }
 }
 
 #[inline(never)]

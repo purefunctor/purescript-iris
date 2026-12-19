@@ -1,0 +1,86 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ServiceNotDeclared] · Main.purs:29:31
+  •
+  │
+  • Service 'Users' is not declared
+  │
+  │     Assembly.parallel (orders & report & users)
+  │                                 ╰─────
+  │
+  • Declared services:
+  │   Pool
+  •
+
+Error! · [ServiceNotDeclared] · Main.purs:29:31
+  •
+  │
+  • Service 'Orders' is not declared
+  │
+  │     Assembly.parallel (orders & report & users)
+  │                                 ╰─────
+  │
+  • Declared services:
+  │   Pool
+  •
+
+Error! · [ServiceNotDeclared] · Main.purs:32:22
+  •
+  │
+  • Service 'Pool' is not declared
+  │
+  │     Assembly.parallel (orders & users)
+  │                        ╰─────
+  │
+  • No services are declared.
+  •
+
+Error! · [ServiceNotDeclared] · Main.purs:32:31
+  •
+  │
+  • Service 'Pool' is not declared
+  │
+  │     Assembly.parallel (orders & users)
+  │                                 ╰────
+  │
+  • No services are declared.
+  •
+
+Error! · [ServiceAlreadyProvided] · Main.purs:36:3
+  •
+  │
+  • Service 'Pool' is already provided
+  │
+  │     Assembly.provide (Pool "replica")
+  │     ╰────────────────────────────────
+  •
+
+Error! · [ServiceAlreadyProvided] · Main.purs:40:3
+  •
+  │
+  • Service 'Users' is already provided
+  │
+  │     Assembly.parallel (users & users)
+  │     ╰────────────────────────────────
+  •
+
+Error! · [CustomFailure] · Main.purs:44:3
+  •
+  │
+  • Assembly.parallel expects 'Eff' actions joined with '&', but found:
+  │ Orders
+  │
+  │     Assembly.parallel (Orders "orders" & users)
+  │     ╰──────────────────────────────────────────
+  •
+
+Error! · [UnnamedService] · Main.purs:47:3
+  •
+  │
+  • Type '{ name :: String }' cannot be a service because it has no name
+  │
+  │     Assembly.provide { name: "pool" }
+  │     ╰────────────────────────────────
+  │
+  • Hint: Wrap it in a newtype.

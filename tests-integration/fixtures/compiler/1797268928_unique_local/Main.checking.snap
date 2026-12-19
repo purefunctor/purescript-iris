@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-guarded :: Iris.Unique.Key Prim.Int
-scoped :: Iris.Unique.Key Prim.Int
-
-Types

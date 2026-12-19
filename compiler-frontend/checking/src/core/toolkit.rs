@@ -8,6 +8,7 @@ use indexing::{TermItemId, TypeItemId};
 use lowering::{TermItemKind, TypeItemKind};
 
 use rustc_hash::FxHashSet;
+use smol_str::{SmolStr, format_smolstr};
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
@@ -18,6 +19,23 @@ use crate::core::{
     TypeFlags, TypeId, constraint, normalise, unification,
 };
 use crate::state::CheckState;
+
+pub(crate) fn service_name<Q>(
+    queries: &Q,
+    (file_id, type_id): (FileId, TypeItemId),
+) -> QueryResult<SmolStr>
+where
+    Q: super::pretty::PrettyQueries + ?Sized,
+{
+    let indexed = queries.indexed(file_id)?;
+    let name = indexed.items[type_id].name.as_deref().unwrap_or("<Unknown>");
+    let content = queries.content(file_id)?;
+    let (parsed, _) = queries.parsed(file_id)?;
+    Ok(match parsed.module_name(&content) {
+        Some(module) => format_smolstr!("{module}.{name}"),
+        None => SmolStr::new(name),
+    })
+}
 
 pub struct InspectQuantified {
     pub binders: Vec<ForallBinder>,

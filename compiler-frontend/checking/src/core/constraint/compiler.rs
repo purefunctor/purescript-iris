@@ -6,7 +6,6 @@ pub mod prim_row;
 pub mod prim_row_list;
 pub mod prim_symbol;
 pub mod prim_type_error;
-pub mod unique;
 
 use std::sync::Arc;
 
@@ -17,7 +16,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
-use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, generalise, normalise};
+use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
 use crate::error::ErrorKind;
 use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
 use crate::state::CheckState;
@@ -29,6 +28,7 @@ use super::matching::MatchInstance;
 pub enum CompilerResolution {
     Trivial,
     Synthesized,
+    Delegated(CanonicalConstraintId),
     Warning { message_id: SmolStrId },
     Failure(ErrorKind),
 }
@@ -244,22 +244,46 @@ where
     let file_id = canonical.file_id;
     let item_id = canonical.type_id;
 
-    if (file_id, item_id) == context.iris_unique.class {
-        let Some([value]) = canonical.expect_type_arguments::<1>() else { return Ok(None) };
-        let value = recursively_normalise(state, context, value)?;
-        let flags = context.lookup_type_flags(value);
-        if flags.has_variables() {
-            let stuck = generalise::unsolved_unifications(state, context, value)?;
-            return Ok(Some(CompilerMatch::Stuck { stuck, skolem: flags.has_rigid() }));
-        }
-        return Ok(Some(CompilerMatch::resolved(CompilerResolution::Synthesized)));
-    }
-
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.has {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
         return iris_effect::match_has(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.extend {
+        let Some(arguments) = canonical.expect_type_arguments::<3>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_extend(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.fresh {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_fresh(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.subset {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_subset(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.singleton {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_singleton(state, context, &arguments);
+    }
+
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.service_key {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_service_key(state, context, &arguments);
     }
 
     if file_id == context.prim_type_error.file_id {
@@ -450,20 +474,12 @@ where
         return Ok(SynthesizedEvidence::Reflectable(reflected));
     }
 
-    if class == context.iris_unique.class {
-        return Ok(SynthesizedEvidence::Unique);
-    }
-
     if class == (context.iris_effect.file_id, context.iris_effect.has) {
-        let Some([service, services]) = canonical.expect_type_arguments::<2>() else {
+        let Some([service, _]) = canonical.expect_type_arguments::<2>() else {
             unreachable!("invariant violated: solved Has constraint has invalid arguments");
         };
-        let Some(iris_effect::ServiceSelection::Unique(role)) =
-            iris_effect::select_service(state, context, service, services)?
-        else {
-            unreachable!("invariant violated: solved Has constraint has no unique service");
-        };
-        return Ok(SynthesizedEvidence::Service(role));
+        let key = iris_effect::has_evidence(state, context, service)?;
+        return Ok(SynthesizedEvidence::Service(key));
     }
 
     unreachable!("invariant violated: compiler constraint does not synthesize evidence")

@@ -14,7 +14,7 @@ say = \report%0 message%1 ->
       _1:
         uncurried \ ->
           uncurried.call effect.bind effArgument%2
-            \value%61 -> effect.pure { tag: "Pure", _1: value%61 }()
+            \value%112 -> effect.pure { tag: "Pure", _1: value%112 }()
     }
 
 sleep = \report%7 milliseconds%5 ->
@@ -44,8 +44,8 @@ sleep = \report%7 milliseconds%5 ->
                 }()
           }))
 
-describe = \section159%14 ->
-  case section159%14 of
+describe = \section206%14 ->
+  case section206%14 of
     Succeeded _ ->
       "succeeded"
     Failed error%15 ->
@@ -285,5 +285,114 @@ program = \report%16 ->
 
 @export run = \report%60 ->
   void functorEffect
-    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) } {  }
+    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) }
       (program report%60))
+
+exitTag = \section434%61 ->
+  case section434%61 of
+    Succeeded _ ->
+      "Succeeded"
+    Failed _ ->
+      "Failed"
+    Cancelled ->
+      "Cancelled"
+    Died _ ->
+      "Died"
+
+serviceCanceler = \environment%66 ->
+  {
+    tag: "Run",
+    _1:
+      uncurried \ ->
+        let
+          cancel%64 = environment%66."Main.Canceler"
+        in uncurried.call effect.bind cancel%64
+          \value%113 -> effect.pure { tag: "Pure", _1: value%113 }()
+  }
+
+runWithCanceler = \report%71 observe%70 program%68 ->
+  let
+    environment%67 = singleton <trivial evidence> (symbol "Main.Canceler") <trivial evidence>
+      (report%71 "cancel")
+  in run
+    (\environment%69 ->
+      { tag: "Run", _1: uncurried \ -> uncurried.call effect.pure (program%68 environment%67)() })
+    observe%70
+
+recordExit = \report%72 -> \composeArgument%73 -> report%72 (exitTag composeArgument%73)
+
+waitForResume = \resume%75 ->
+  async
+    (\callback%74 ->
+      effect.bind (reference.write.unit
+        resume%75
+        { tag: "Just", _1: callback%74 { tag: "Right", _1: unit } })
+        \$unit%76 -> effect.pure serviceCanceler)
+
+resumeWaiting = \resume%77 ->
+  bind bindEffect (reference.read resume%77) (sequence_ applicativeEffect foldableMaybe)
+
+@export runServiceCanceler = \report%78 ->
+  effect.bind (runWithCanceler report%78 (recordExit report%78)
+    (async
+      (\callback%79 ->
+        effect.bind (callback%79 { tag: "Right", _1: 42 })
+          \$unit%80 -> effect.pure serviceCanceler)))
+    \$fiber%81 -> effect.bind (runWithCanceler report%78 (recordExit report%78)
+      (async (\$function%82@(_) -> effect.pure serviceCanceler)))
+      \pending%83 -> effect.bind (report%78 "killing")
+        \$unit%84 -> void functorEffect
+          (runWithCanceler report%78 (recordExit report%78) (kill pending%83))
+
+@export runThrowingObserver = \report%85 ->
+  effect.bind (runWithCanceler report%85 (\$exit%86@(_) -> throw "observer")
+    (async (\$function%87@(_) -> effect.pure serviceCanceler)))
+    \target%88 -> void functorEffect
+      (runWithCanceler report%85 (recordExit report%85) (kill target%88))
+
+@export runSelfKill = \report%91 ->
+  effect.bind (reference.new "Nothing")
+    \resume%89 -> effect.bind (reference.new "Nothing")
+      \self%90 -> let
+        killSelf%92 = async
+          (\callback%99 ->
+            effect.bind (callback%99 { tag: "Right", _1: unit })
+              \$unit%100 -> effect.bind (reference.read self%90)
+                \fiber%101 -> effect.bind (for_ applicativeEffect foldableMaybe fiber%101
+                  (\target%102 ->
+                    runWithCanceler report%91 (recordExit report%91) (kill target%102)))
+                  \$unit%103 -> effect.bind (report%91 "registered")
+                    \$unit%104 -> effect.pure serviceCanceler)
+      in effect.bind (runWithCanceler report%91 (recordExit report%91)
+        (let
+          effArgument%93 = waitForResume resume%89
+        in \environment%94 ->
+          {
+            tag: "Run",
+            _1:
+              uncurried \ ->
+                uncurried.call effect.pure {
+                  tag: "Bind",
+                  _1: effArgument%93 environment%94,
+                  _2:
+                    \firstValue%95 ->
+                      {
+                        tag: "Bind",
+                        _1: killSelf%92 environment%94,
+                        _2: \secondValue%96 -> { tag: "Pure", _1: secondValue%96 }
+                      }
+                }()
+          }))
+        \fiber%97 -> effect.bind (reference.write.unit self%90 { tag: "Just", _1: fiber%97 })
+          \$unit%98 -> resumeWaiting resume%89
+
+@export runFinallyDoubleKill = \report%106 ->
+  effect.bind (reference.new "Nothing")
+    \resume%105 -> effect.bind (runWithCanceler report%106 (recordExit report%106)
+      (finally (waitForResume resume%105)
+        (async (\$function%107@(_) -> effect.pure serviceCanceler))))
+      \guarded%108 -> effect.bind (void functorEffect
+        (runWithCanceler report%106 (recordExit report%106) (kill guarded%108)))
+        \$unit%109 -> effect.bind (void functorEffect
+          (runWithCanceler report%106 (recordExit report%106) (kill guarded%108)))
+          \$unit%110 -> effect.bind (report%106 "resuming") \$unit%111 -> resumeWaiting resume%105

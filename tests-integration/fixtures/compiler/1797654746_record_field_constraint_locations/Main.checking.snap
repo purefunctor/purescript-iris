@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+Http :: Prim.Int -> Main.Http
+console ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Console (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Console
+http ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Http (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Http
+pass :: forall value. value -> value
+field :: Main.Services
+typed :: Main.Services
+pun :: Main.Services
+update :: Main.Services
+
+Types
+Console :: Prim.Type
+Http :: Prim.Type
+Services :: Prim.Type
+
+Synonyms
+type Services = { console :: Iris.Effect.Environment Main.Console -> Main.Console
+, http :: Iris.Effect.Environment Main.Console -> Main.Http
+}
+
+Roles
+Console = []
+Http = []

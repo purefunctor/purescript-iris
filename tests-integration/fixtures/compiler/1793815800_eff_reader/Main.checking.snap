@@ -5,18 +5,18 @@ Terms
 Name :: Prim.String -> Main.Name
 Count :: Prim.Int -> Main.Count
 greeting ::
-  forall (services :: Prim.Row Prim.Type) error.
-    Iris.Effect.Has Main.Name (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Prim.String
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has Main.Name (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Prim.String
 say ::
-  forall (services :: Prim.Row Prim.Type) error.
+  forall (services :: Iris.Effect.Services) error.
     Main.Report ->
     Prim.String ->
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Data.Unit.Unit
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Data.Unit.Unit
 program ::
-  forall (services :: Prim.Row Prim.Type) error.
-    Iris.Effect.Has (Main.Name & Main.Count) (services :: Prim.Row Prim.Type) =>
-    Main.Report -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Data.Unit.Unit
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has (Main.Name & Main.Count) (services :: Iris.Effect.Services) =>
+    Main.Report -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types

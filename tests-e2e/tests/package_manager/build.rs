@@ -535,21 +535,20 @@ package:
         "src/Main.purs",
         r#"module Main (module Main, module Iris.Effect) where
 
-import Iris.Effect (class Has, getService)
+import Iris.Effect (class Has, Environment, getService)
 
 newtype Greeting = Greeting String
 
-service :: forall service services. Has service services => Record services -> service
-service = getService
-
-greeting :: Greeting
-greeting = service { greeting: Greeting "hello" }
+greeting :: forall services. Has Greeting services => Environment services -> String
+greeting environment = case getService environment of
+  Greeting message -> message
 "#,
     );
     workspace.write(
         "main.mjs",
         r#"import { getService, greeting } from "./output/Main/index.js";
-console.log(greeting, getService({ getService: (services) => services.name })({ name: "effect" }));
+const has = { getService: (services) => services.name };
+console.log(greeting(has)({ name: "hello" }), getService(has)({ name: "effect" }));
 "#,
     );
 

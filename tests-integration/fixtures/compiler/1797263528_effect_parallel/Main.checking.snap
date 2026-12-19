@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+concurrent :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+serial :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+mark :: Main.Report -> Prim.String -> Main.Action
+die :: Prim.String -> Main.Action
+describeExit :: forall value. Iris.Effect.Fiber.Exit Prim.String value -> Prim.String
+start ::
+  Main.Report -> Main.Action -> Effect.Effect (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit)
+pending ::
+  Main.Report -> Effect.Ref.Ref (Effect.Effect Data.Unit.Unit) -> Main.Action -> Main.Action
+resumeWith ::
+  (Main.Action -> Main.Action -> Main.Action -> Main.Action) ->
+  Main.Report ->
+  Effect.Effect Data.Unit.Unit
+resumeSerial :: Main.Report -> Effect.Effect Data.Unit.Unit
+resumeConcurrent :: Main.Report -> Effect.Effect Data.Unit.Unit
+waitingBeside :: Prim.Boolean -> Main.Action -> Main.Report -> Effect.Effect Data.Unit.Unit
+failureCancelsLeft :: Main.Report -> Effect.Effect Data.Unit.Unit
+failureCancelsRight :: Main.Report -> Effect.Effect Data.Unit.Unit
+defectCancelsLeft :: Main.Report -> Effect.Effect Data.Unit.Unit
+defectCancelsRight :: Main.Report -> Effect.Effect Data.Unit.Unit
+failingCanceler :: Main.Report -> Effect.Effect Data.Unit.Unit
+asyncLeftFailure :: Main.Report -> Effect.Effect Data.Unit.Unit
+killPendingBranches :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Action :: Prim.Type
+Report :: Prim.Type
+
+Synonyms
+type Action = Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit

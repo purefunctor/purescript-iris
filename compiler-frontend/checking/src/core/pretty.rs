@@ -14,8 +14,8 @@ use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, SmolStrBuilder, format_smolstr};
 
 use crate::core::{
-    ForallBinder, ForallBinderId, IntegerId, Name, RowField, RowType, RowTypeId, SmolStrId,
-    StringLiteralId, Type, TypeId,
+    ForallBinder, ForallBinderId, IntegerId, Name, RowField, RowType, RowTypeId, ServiceMember,
+    ServiceSet, ServiceSetId, SmolStrId, StringLiteralId, Type, TypeId, toolkit,
 };
 use crate::{CheckedCore, CheckedModule};
 
@@ -46,11 +46,33 @@ pub trait PrettyQueries:
 
     fn lookup_row_type(&self, id: RowTypeId) -> &RowType;
 
+    fn lookup_service_set(&self, id: ServiceSetId) -> &ServiceSet;
+
     fn lookup_integer(&self, id: IntegerId) -> &BigInt;
 
     fn lookup_smol_str(&self, id: SmolStrId) -> &SmolStr;
 
     fn lookup_string_literal(&self, id: StringLiteralId) -> &lowering::StringLiteral;
+}
+
+pub fn services_in_display_order<Q>(
+    queries: &Q,
+    services: &[ServiceMember],
+) -> QueryResult<Vec<TypeId>>
+where
+    Q: PrettyQueries + ?Sized,
+{
+    if services.len() < 2 {
+        return Ok(services.iter().map(|member| member.service).collect());
+    }
+
+    let mut members = Vec::with_capacity(services.len());
+    for member in services {
+        let key = toolkit::service_name(queries, member.constructor)?;
+        members.push((key, member.service));
+    }
+    members.sort_by(|left, right| left.0.cmp(&right.0));
+    Ok(members.into_iter().map(|(_, service)| service).collect())
 }
 
 #[derive(Clone, Debug)]
@@ -790,6 +812,11 @@ where
                 self.format_row(&row.fields, row.tail)?
             }
 
+            &Type::Services(set_id) => {
+                let set = queries.lookup_service_set(set_id);
+                self.format_services(precedence, set)?
+            }
+
             &Type::Rigid(name, _, kind) => {
                 let text = self.pretty_names.display_name(self.queries, self.names, name);
                 if self.pretty_config.show_rigid_kinds && kind != self.core.prim.t {
@@ -864,6 +891,28 @@ where
         let arguments = self.arena.intersperse(arguments, self.arena.line());
         let application = breakable_continuation(self.arena, function, arguments);
         Ok(self.parens_if(precedence > Precedence::Application, application))
+    }
+
+    fn format_services(
+        &mut self,
+        precedence: Precedence,
+        set: &ServiceSet,
+    ) -> QueryResult<Doc<'arena>> {
+        let mut members = services_in_display_order(self.queries, &set.members)?;
+        members.extend(set.tail);
+        let [first, rest @ ..] = &members[..] else {
+            return self.traverse(precedence, self.core.iris_effect.none);
+        };
+        if rest.is_empty() {
+            return self.traverse(precedence, *first);
+        }
+        let separator = self.arena.text(" &").append(self.arena.line());
+        let mut services = self.traverse(Precedence::Application, *first)?;
+        for &member in rest {
+            let member = self.traverse(Precedence::Application, member)?;
+            services = services.append(separator.clone()).append(member);
+        }
+        Ok(self.parens_if(precedence > Precedence::Bundle, services.group()))
     }
 
     fn format_record_application(&mut self, argument: TypeId) -> QueryResult<Doc<'arena>> {

@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pool :: Prim.String -> Main.Pool
+Users :: Prim.String -> Main.Users
+Orders :: Prim.String -> Main.Orders
+Report :: Prim.String -> Main.Report
+users ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Users
+orders ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Orders
+report ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Report
+misordered ::
+  Iris.Effect.Assembly.Assembly
+    Iris.Effect.None
+    Prim.String
+    (Main.Orders & Main.Pool & Main.Report & Main.Users)
+missing :: Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Orders & Main.Users)
+provided :: forall error. Iris.Effect.Assembly.Assembly Iris.Effect.None error Main.Pool
+repeated :: Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Pool & Main.Users)
+notConstructor ::
+  Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Pool & Main.Users)
+unnamed :: forall error. Iris.Effect.Assembly.Assembly Iris.Effect.None error ?[ignored constraint]
+
+Types
+Pool :: Prim.Type
+Users :: Prim.Type
+Orders :: Prim.Type
+Report :: Prim.Type
+
+Roles
+Pool = []
+Users = []
+Orders = []
+Report = []

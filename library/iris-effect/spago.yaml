@@ -7,6 +7,7 @@ package:
     - exceptions
     - lists
     - maybe
+    - newtype
     - ordered-collections
     - parallel
     - prelude

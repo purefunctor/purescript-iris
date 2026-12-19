@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-describe = \section48%0 ->
-  case section48%0 of
+describe = \section58%0 ->
+  case section58%0 of
     Left error%1 ->
       string.append "failed " error%1
     Right value%2 ->
@@ -170,5 +170,5 @@ program = \report%42 ->
 
 @export run = \report%47 ->
   void functorEffect
-    (launch { onUncaught: \error%46 -> report%47 (string.append "uncaught " error%46) } {  }
+    (launch { onUncaught: \error%46 -> report%47 (string.append "uncaught " error%46) }
       (program report%47))

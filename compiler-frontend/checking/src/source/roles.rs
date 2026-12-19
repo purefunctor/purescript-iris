@@ -231,6 +231,18 @@ where
             }
         }
 
+        Type::Services(set_id) => {
+            let set = inference.context.lookup_service_set(set_id);
+
+            for member in set.members.iter() {
+                infer_roles(inference, member.service, mode.child())?;
+            }
+
+            if let Some(tail) = set.tail {
+                infer_roles(inference, tail, mode.child())?;
+            }
+        }
+
         Type::Constructor(_, _)
         | Type::Synonym(_, _)
         | Type::Integer(_)

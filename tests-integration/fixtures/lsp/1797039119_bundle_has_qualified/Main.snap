@@ -14,7 +14,7 @@ local :: forall r. Has A r => Has B r => Record r -> Int
 CodeAction at Position { line: 13, character: 17 }
 
 ```
-run :: forall r. E.Has A r => E.Has B r => Record r -> Int
+run :: forall r. E.Has A r => E.Has B r => E.Environment r -> Int
 --               .
 ```
 

@@ -515,7 +515,6 @@ fn synthesized_evidence(
         checking::evidence::SynthesizedEvidence::IsSymbol(symbol) => {
             SynthesizedEvidence::IsSymbol(symbol.clone())
         }
-        checking::evidence::SynthesizedEvidence::Unique => SynthesizedEvidence::Unique,
         checking::evidence::SynthesizedEvidence::Service(role) => {
             let parameter = context.fresh_parameter("environment".into())?;
             let record = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
@@ -962,6 +961,9 @@ where
                 }
             }
             checking::Type::Row(_) => append_evidence_name_fragment(name, "Row", fragments),
+            checking::Type::Services(_) => {
+                append_evidence_name_fragment(name, "Services", fragments)
+            }
             checking::Type::Rigid(rigid, _, _) => {
                 if let Some(type_name) = self.rigid_type_name(rigid)? {
                     append_evidence_name_fragment(name, &type_name, fragments);

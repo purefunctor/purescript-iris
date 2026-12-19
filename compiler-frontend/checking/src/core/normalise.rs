@@ -171,6 +171,15 @@ where
                     expand_synonym(state, context, id, Expansion::Inspect)?
                 }
                 Type::Row(_) => expand_row_tail(state, context, id)?,
+                Type::Services(set_id) => {
+                    let set = context.lookup_service_set(*set_id);
+                    let Some(tail) = set.tail else { break };
+                    let expanded = expand(state, context, tail)?;
+                    if expanded == tail {
+                        break;
+                    }
+                    context.intern_services(set.members.iter().copied(), Some(expanded))
+                }
                 _ => break,
             }
         };

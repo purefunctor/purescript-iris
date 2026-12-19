@@ -1722,6 +1722,10 @@ impl checking::PrettyQueries for QueryEngine {
         self.interned.checking.lookup_row_type(id)
     }
 
+    fn lookup_service_set(&self, id: checking::core::ServiceSetId) -> &checking::core::ServiceSet {
+        self.interned.checking.lookup_service_set(id)
+    }
+
     #[inline]
     fn lookup_integer(&self, id: checking::core::IntegerId) -> &num_bigint::BigInt {
         self.interned.checking.lookup_integer(id)
@@ -1760,6 +1764,10 @@ impl checking::ExternalQueries for QueryEngine {
 
     fn intern_row_type(&self, row: checking::core::RowType) -> checking::core::RowTypeId {
         self.interned.checking.intern_row_type(row)
+    }
+
+    fn intern_service_set(&self, set: checking::core::ServiceSet) -> checking::core::ServiceSetId {
+        self.interned.checking.intern_service_set(set)
     }
 
     fn intern_integer(&self, integer: num_bigint::BigInt) -> checking::core::IntegerId {

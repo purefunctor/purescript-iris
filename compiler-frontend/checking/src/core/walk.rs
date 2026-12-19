@@ -128,6 +128,15 @@ where
                 walk_child!(tail);
             }
         }
+        Type::Services(set_id) => {
+            let set = context.lookup_service_set(set_id);
+            for member in set.members.iter() {
+                walk_child!(member.service);
+            }
+            if let Some(tail) = set.tail {
+                walk_child!(tail);
+            }
+        }
         Type::Rigid(_, _, kind) => {
             walk_child!(kind);
         }

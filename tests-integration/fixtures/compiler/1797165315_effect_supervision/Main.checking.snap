@@ -5,9 +5,38 @@ Terms
 worker :: Main.Action -> Main.Action
 scoped :: Main.Action -> Main.Action -> Main.Action -> Main.Action
 nested :: Main.Action -> Main.Action -> Main.Action -> Main.Action
+mark ::
+  forall error.
+    Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None error Data.Unit.Unit
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+reportExit ::
+  forall error value.
+    Main.Report -> Iris.Effect.Fiber.Exit error value -> Effect.Effect Data.Unit.Unit
+pending :: Main.Report -> Main.Action
+nestedSupervision :: Main.Report -> Effect.Effect Data.Unit.Unit
+killDetached :: Main.Report -> Effect.Effect Data.Unit.Unit
+forkDuringCleanup :: Main.Report -> Effect.Effect Data.Unit.Unit
+cleanupAwaitingRelease ::
+  Main.Report -> Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) -> Main.Action
+release ::
+  Main.Report ->
+  Prim.String ->
+  Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) ->
+  Effect.Effect Data.Unit.Unit
+registered ::
+  Prim.String ->
+  Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) ->
+  Effect.Effect (Prim.Array Prim.String)
+scopedScenario :: Main.Report -> Prim.Boolean -> Main.Action -> Effect.Effect Data.Unit.Unit
+scopedSucceeded :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedFailed :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedDied :: Main.Report -> Effect.Effect Data.Unit.Unit
+scopedCancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types
+Report :: Prim.Type
 Action :: Prim.Type
 
 Synonyms
-type Action = Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+type Action = Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit

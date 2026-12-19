@@ -2,8 +2,8 @@ use num_bigint::BigInt;
 use smol_str::SmolStr;
 
 use crate::core::{
-    ForallBinder, ForallBinderId, IntegerId, RowType, RowTypeId, SmolStrId, StringLiteralId, Type,
-    TypeFlags, TypeId,
+    ForallBinder, ForallBinderId, IntegerId, RowType, RowTypeId, ServiceSet, ServiceSetId,
+    SmolStrId, StringLiteralId, Type, TypeFlags, TypeId,
 };
 
 const TYPE_CAPACITY: usize = 1 << 18;
@@ -12,6 +12,7 @@ pub struct CoreInterners {
     types: interner::parallel::Interner<Type, TypeFlags>,
     forall_binders: interner::parallel::Interner<ForallBinder>,
     row_types: interner::parallel::Interner<RowType>,
+    service_sets: interner::parallel::Interner<ServiceSet>,
     integers: interner::parallel::Interner<BigInt>,
     smol_strs: interner::parallel::Interner<SmolStr>,
     string_literals: interner::parallel::Interner<lowering::StringLiteral>,
@@ -23,6 +24,7 @@ impl Default for CoreInterners {
             types: interner::parallel::Interner::with_capacity(TYPE_CAPACITY),
             forall_binders: interner::parallel::Interner::default(),
             row_types: interner::parallel::Interner::default(),
+            service_sets: interner::parallel::Interner::default(),
             integers: interner::parallel::Interner::default(),
             smol_strs: interner::parallel::Interner::default(),
             string_literals: interner::parallel::Interner::default(),
@@ -72,6 +74,11 @@ impl CoreInterners {
             Type::Synonym(..) => TypeFlags::MAY_EXPAND | TypeFlags::HAS_SYNONYM,
             Type::Constructor(..) | Type::Integer(_) | Type::String(..) | Type::Free(_) => 0,
             Type::Unknown(_) => TypeFlags::HAS_UNKNOWN,
+            Type::Services(set_id) => {
+                let set = &self.service_sets[set_id];
+                let tail = set.tail.map_or(0, |id| expandable(id) | transitive(id));
+                set.members.iter().fold(tail, |bits, member| bits | transitive(member.service))
+            }
             Type::Row(row_id) => {
                 let row = &self.row_types[row_id];
                 let fields = row.fields.iter().fold(0, |bits, field| bits | transitive(field.id));
@@ -110,6 +117,15 @@ impl CoreInterners {
     #[inline]
     pub fn lookup_row_type(&self, id: RowTypeId) -> &RowType {
         &self.row_types[id]
+    }
+
+    pub fn intern_service_set(&self, set: ServiceSet) -> ServiceSetId {
+        self.service_sets.intern(set)
+    }
+
+    #[inline]
+    pub fn lookup_service_set(&self, id: ServiceSetId) -> &ServiceSet {
+        &self.service_sets[id]
     }
 
     pub fn intern_integer(&self, integer: BigInt) -> IntegerId {

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+missing :: Iris.Effect.Environment Services.First -> Prim.Int
+missing = reading {bundle {service("Services.First")} {error}}
+
+missingInferred :: Iris.Effect.Environment Services.First -> Prim.Int
+missingInferred = inferred {bundle {service("Services.First")} {error}}
+
+missingRepeated :: Services.Second
+missingRepeated = repeated {error} none

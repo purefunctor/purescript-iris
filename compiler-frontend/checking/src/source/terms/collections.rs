@@ -27,7 +27,10 @@ where
     let inferred = super::infer_expression(state, context, expression)?;
 
     let (elaborated, expand) = if should_instantiate_record_field(context, expression) {
-        let elaborated = super::application::instantiate_expression(state, context, inferred)?;
+        let crumb = ErrorCrumb::InferringExpression(expression);
+        let elaborated = state.with_error_crumb(crumb, |state| {
+            super::application::instantiate_expression(state, context, inferred)
+        })?;
         (elaborated, true)
     } else {
         (inferred, false)

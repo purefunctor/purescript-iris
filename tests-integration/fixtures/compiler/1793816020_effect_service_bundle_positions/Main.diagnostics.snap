@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidServiceBundlePosition] · Main.purs:20:34
+  •
+  │
+  • Service bundle 'Shop' cannot be used as a service type
+  │
+  │   data InvalidField = InvalidField (Array Shop)
+  │                                    ╰───────────
+  │
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
+
+Error! · [InvalidServiceBundlePosition] · Main.purs:14:17
+  •
+  │
+  • Service bundle 'Shop' cannot be used as a service type
+  │
+  │   invalidValue :: Shop -> Shop
+  │                   ╰───────────
+  │
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
+
+Error! · [InvalidServiceBundlePosition] · Main.purs:17:19
+  •
+  │
+  • Service bundle 'Shop' cannot be used as a service type
+  │
+  │   invalidService :: Environment (First & Second) -> Shop
+  │                     ╰───────────────────────────────────
+  │
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
+
+Error! · [InvalidServiceBundlePosition] · Main.purs:22:18
+  •
+  │
+  • Service bundle 'First & Second' cannot be used as a service type
+  │
+  │   invalidErased :: Ignore (First & Second)
+  │                    ╰──────────────────────
+  │
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
+
+Error! · [InvalidServiceBundlePosition] · Main.purs:29:44
+  •
+  │
+  • Service bundle 'Shop' cannot be used as a service type
+  │
+  │   invalidApplication services = case lookup @Shop services of
+  │                                              ╰───
+  │
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.

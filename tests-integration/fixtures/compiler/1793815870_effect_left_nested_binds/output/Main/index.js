@@ -8,8 +8,8 @@ function sequenced(effects) {
   return Data_Array.foldl((action) => {
     return ($int) => {
       const effArgument = () => {
-        const section123 = effects.value;
-        const $value = section123 + (1 | 0) | 0;
+        const section133 = effects.value;
+        const $value = section133 + (1 | 0) | 0;
         return effects.value = $value;
       };
       return (environment) => {
@@ -42,7 +42,7 @@ function sequenced(effects) {
   }))(Data_Array.range(1 | 0)(1e5 | 0));
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })({})((environment) => {
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (failure) => report("uncaught " + failure) })((environment) => {
     return {
       tag: "Run",
       _1: () => {

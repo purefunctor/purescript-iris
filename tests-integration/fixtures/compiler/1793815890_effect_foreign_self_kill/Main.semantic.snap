@@ -15,11 +15,11 @@ killSelf = \fiber ->
 
 withSelf :: Main.Report ->
 (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
-Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Effect.Effect Data.Unit.Unit
 withSelf = \report -> \body ->
   void {functorEffect}
-    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) } { }
+    (launch { onUncaught: \failure -> report (append {semigroupString} "uncaught " failure) }
       (bind {bindEff} (liftEffect (new Nothing)) \self ->
         bind {bindEff}
           (fork

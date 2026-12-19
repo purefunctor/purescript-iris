@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+undeclared ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Console
+open ::
+  forall (tail :: Iris.Effect.Services).
+    Iris.Effect.Environment (Main.Console & (tail :: Iris.Effect.Services)) -> Main.Console
+
+Types
+Console :: Prim.Type
+
+Roles
+Console = []

@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+visible :: forall tail. Iris.Effect.Environment (Main.Console & tail) -> Main.Console
+visible = getService {service("Main.Console")}
+
+delegated :: forall input.
+  Iris.Effect.Has Main.Http input => Iris.Effect.Environment (Main.Console & input) -> Main.Http
+delegated = \{hasDict} -> getService {hasDict}
+
+http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Environment services -> Main.Http
+http = \{hasDict} -> getService {hasDict}
+
+segment :: forall input.
+  Iris.Effect.Fresh Main.Console input =>
+  Iris.Effect.Has Main.Http input =>
+  Iris.Effect.Environment input -> Main.Http
+segment = \{freshDict} -> \{hasDict} -> \environment ->
+  http {hasDict}
+    (insert {trivial} {isSymbol("Main.Console")} {trivial} {trivial} (Console 1) environment)
+
+closed :: Main.Http
+closed =
+  segment {trivial} {service("Main.Http")}
+    (singleton {trivial} {isSymbol("Main.Http")} {trivial} (Http 2))
+
+fromTail :: Main.Http
+fromTail =
+  delegated {service("Main.Http")}
+    (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
+      (Console 3)
+      (Http 4))
+
+fromVisible :: Main.Console
+fromVisible =
+  visible
+    (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
+      (Console 5)
+      (Http 6))

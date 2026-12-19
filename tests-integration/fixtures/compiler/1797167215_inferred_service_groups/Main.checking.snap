@@ -5,19 +5,19 @@ Terms
 Clock :: Prim.Int -> Main.Clock
 Logger :: Prim.Int -> Main.Logger
 combined ::
-  forall (services :: Prim.Row Prim.Type) error.
-    Iris.Effect.Has (Main.Clock & Main.Logger) (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Prim.Int
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has (Main.Clock & Main.Logger) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Prim.Int
 run ::
   forall error.
     (Iris.Effect.Fiber.Exit error Prim.Int -> Effect.Effect Data.Unit.Unit) ->
     Effect.Effect (Iris.Effect.Eff.Fiber error Prim.Int)
 separate ::
-  forall (services :: Prim.Row Prim.Type) (services1 :: Prim.Row Prim.Type) error error1.
-    Iris.Effect.Has Main.Clock (services :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.Time (services1 :: Prim.Row Prim.Type) =>
-    { first :: Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) error Main.Clock
-    , second :: Iris.Effect.Eff.Eff (services1 :: Prim.Row Prim.Type) error1 Main.Time
+  forall (services :: Iris.Effect.Services) (services1 :: Iris.Effect.Services) error error1.
+    Iris.Effect.Has Main.Clock (services :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.Time (services1 :: Iris.Effect.Services) =>
+    { first :: Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Main.Clock
+    , second :: Iris.Effect.Eff.Eff (services1 :: Iris.Effect.Services) error1 Main.Time
     }
 
 Types

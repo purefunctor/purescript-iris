@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:14:12
+  •
+  │
+  • Could not match 'Database' with 'Database & Logger'
+  │
+  │   missing = (Box :: Box Database)
+  │              ╰──────────────────
+  │
+  • While matching 'Box Database' with 'Box (Database & Logger)'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:13
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   argument = (Box :: Box (Cache String))
+  │               ╰────────────────────────
+  │
+  • While matching 'Box (Cache String)' with 'Box (Cache Int)'
+  •
+
+Error! · [CannotUnify] · Main.purs:19:21
+  •
+  │
+  • Could not match 'Int' with 'String'
+  │
+  │   conflicting :: Box (Cache Int & Cache String)
+  │                       ╰───────────────────────
+  │
+  • While matching 'Cache Int' with 'Cache String'
+  •
+
+Error! · [UnnamedService] · Main.purs:22:36
+  •
+  │
+  • Type 'a' cannot be a service because it has no name
+  │
+  │   unnamed :: forall (a :: Type). Box a
+  │                                      ╰
+  │
+  • Hint: Wrap it in a newtype.
+
+Error! · [UnnamedService] · Main.purs:25:18
+  •
+  │
+  • Type 'Int -> Int' cannot be a service because it has no name
+  │
+  │   function :: Box (Int -> Int)
+  │                    ╰─────────
+  │
+  • Hint: Wrap it in a newtype.
+
+Error! · [OpenServicesUnion] · Main.purs:28:27
+  •
+  │
+  • Cannot join open service sets '(r :: Services)' and '(s :: Services)'
+  │
+  │   tails :: forall r s. Box (r & s)
+  │                             ╰────
+  │
+  • Hint: A service set can extend at most one open set.
+
+Error! · [CannotUnify] · Main.purs:31:27
+  •
+  │
+  • Could not match 'Type -> Type' with 'Services'
+  │
+  │   kinded :: Box (Database & Array)
+  │                             ╰────
+  •

@@ -1,0 +1,70 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Users :: Prim.String -> Main.Users
+Orders :: Prim.String -> Main.Orders
+Summary :: Prim.String -> Main.Summary
+users ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Users
+orders ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Orders
+summary ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Summary
+services ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Orders (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Users (services :: Iris.Effect.Services) =>
+    Iris.Effect.Fresh Main.Summary (services :: Iris.Effect.Services) =>
+    (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
+    Iris.Effect.Assembly.Assembly
+      (services :: Iris.Effect.Services)
+      Prim.String
+      (Main.Orders & Main.Summary & Main.Users & (services :: Iris.Effect.Services))
+app ::
+  (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Assembly.Assembly
+    Iris.Effect.None
+    Prim.String
+    (Main.Orders & Main.Summary & Main.Users & Pool.Pool)
+test ::
+  (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Assembly.Assembly
+    Iris.Effect.None
+    Prim.String
+    (Main.Orders & Main.Summary & Main.Users & Pool.Pool)
+use ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Summary (services :: Iris.Effect.Services) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Data.Unit.Unit
+program :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+testProgram :: Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+logTo :: Main.Report -> Pool.Log
+describeExit :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+runReported ::
+  Main.Report ->
+  (Pool.Log -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+runProgram :: Main.Report -> Effect.Effect Data.Unit.Unit
+runTestProgram :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Users :: Prim.Type
+Orders :: Prim.Type
+Summary :: Prim.Type
+Report :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+
+Roles
+Users = []
+Orders = []
+Summary = []

@@ -1,0 +1,103 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export reading = \hasBundleFirstSecondServicesDict%0 ->
+  \services%1 ->
+    case hasBundleFirstSecondServicesDict%0.service0.getService
+      services%1, hasBundleFirstSecondServicesDict%0.service1.getService services%1 of
+      first%2, second%3 ->
+        integer.add (integer.multiply first%2 100) second%3
+
+@export inferred = \hasBundleFirstSecondServicesDict%4 ->
+  \services%5 ->
+    reading
+      {
+        service0: hasBundleFirstSecondServicesDict%4.service0,
+        service1: hasBundleFirstSecondServicesDict%4.service1
+      }
+      services%5
+
+@export ranked = \hasShopServicesDict%6 -> \action%7 -> action%7 hasShopServicesDict%6
+
+@export tagged = \hasBundleFirstBundleTaggedDict%8 ->
+  \services%9 ->
+    case hasBundleFirstBundleTaggedDict%8.service1.getService services%9 of
+      value%10 ->
+        value%10
+
+@export readingValue = reading
+  {
+    service0: { getService: \environment%11 -> environment%11."Services.First" },
+    service1: { getService: \environment%12 -> environment%12."Services.Second" }
+  }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    3
+    7)
+
+@export inferredValue = inferred
+  {
+    service0: { getService: \environment%13 -> environment%13."Services.First" },
+    service1: { getService: \environment%14 -> environment%14."Services.Second" }
+  }
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>)
+    11
+    13)
+
+@export rankedValue = ranked
+  {
+    service0: { getService: \environment%15 -> environment%15."Services.First" },
+    service1: { getService: \environment%16 -> environment%16."Services.Second" }
+  }
+  (\hasBundleFirstSecondOtherDict%17 -> reading hasBundleFirstSecondOtherDict%17)
+  (join
+    (join1
+      <trivial evidence>
+      (symbol "Services.Second")
+      <trivial evidence>
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>)
+    2
+    5)
+
+@export taggedValue = tagged
+  {
+    service0: { getService: \environment%18 -> environment%18."Services.First" },
+    service1: { getService: \environment%19 -> environment%19."Services.Tagged" },
+    service2: { getService: \environment%20 -> environment%20."Services.Second" }
+  }
+  (join
+    (joinEnvironment1
+      <trivial evidence>
+      (symbol "Services.First")
+      <trivial evidence>
+      <trivial evidence>)
+    0
+    (join
+      (join1
+        <trivial evidence>
+        (symbol "Services.Second")
+        <trivial evidence>
+        <trivial evidence>
+        (symbol "Services.Tagged")
+        <trivial evidence>
+        <trivial evidence>)
+      0
+      "tagged"))

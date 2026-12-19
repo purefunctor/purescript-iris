@@ -625,7 +625,6 @@ impl<'a> Printer<'a, '_> {
 
     fn synthesized_evidence(&self, evidence: &SynthesizedEvidence) -> Doc<'a> {
         let rendered = match evidence {
-            SynthesizedEvidence::Unique => "unique".into(),
             SynthesizedEvidence::IsSymbol(symbol) => format!("symbol {symbol:?}"),
             SynthesizedEvidence::Reflectable(ReflectableEvidence::Integer(value)) => {
                 format!("reflectable {value}")

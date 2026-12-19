@@ -5,10 +5,13 @@ foreign import setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.
 
 foreign import clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
 
-say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
-sleep :: Main.Report -> Prim.String -> Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+sleep :: Main.Report ->
+Prim.String ->
+Prim.Int ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 sleep = \report -> \label -> \milliseconds ->
   async \callback ->
     bind {bindEffect} (setTimeout milliseconds (callback (Right unit))) \identifier ->
@@ -17,8 +20,8 @@ sleep = \report -> \label -> \milliseconds ->
           (liftEffect (clearTimeout identifier)))
 
 describe :: Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Prim.String
-describe = \v167 ->
-  case v167 of
+describe = \v177 ->
+  case v177 of
     (Succeeded _) -> "succeeded"
     (Failed error) -> append {semigroupString} "failed " error
     Cancelled -> "cancelled"
@@ -26,15 +29,15 @@ describe = \v167 ->
 
 killed :: Main.Report ->
 Prim.String ->
-Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit ->
-Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 killed = \report -> \label -> \body ->
   bind {bindEff} (fork body) \fiber ->
     discard {discardUnit} {bindEff} (kill fiber) \_ ->
       bind {bindEff} (await fiber) \exit ->
         say report (append {semigroupString} label (append {semigroupString} " " (describe exit)))
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 program = \report ->
   discard {discardUnit} {bindEff}
     (killed report "during acquire"
@@ -52,5 +55,5 @@ program = \report ->
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->
   void {functorEffect}
-    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) } { }
+    (launch { onUncaught: \error -> report (append {semigroupString} "uncaught " error) }
       (program report))

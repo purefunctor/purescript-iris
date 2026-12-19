@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+console :: forall services.
+  Iris.Effect.Has Main.Console services => Iris.Effect.Environment services -> Main.Console
+console = \{hasDict} -> getService {hasDict}
+
+http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Environment services -> Main.Http
+http = \{hasDict} -> getService {hasDict}
+
+pass :: forall value. value -> value
+pass = \value -> value
+
+field :: Main.Services
+field = pass { console: console {service("Main.Console")}, http: http {error} }
+
+typed :: Main.Services
+typed =
+  pass { console: console {service("Main.Console")}, http: (\{hasDict} -> http {hasDict}) {error} }
+
+pun :: Main.Services
+pun = pass { console: console {service("Main.Console")}, http: http {error} }
+
+update :: Main.Services
+update = pass field { http = http {error} }

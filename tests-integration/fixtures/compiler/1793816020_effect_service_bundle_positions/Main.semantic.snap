@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data First :: Prim.Type
+data First
+
+data Second :: Prim.Type
+data Second
+
+data InvalidField :: Prim.Type
+data InvalidField
+  | InvalidField :: Prim.Array ?[invalid service bundle position] -> Main.InvalidField
+
+invalidValue :: ?[invalid service bundle position] -> ?[invalid service bundle position]
+invalidValue = \value -> value
+
+invalidService :: Iris.Effect.Environment (Main.First & Main.Second) -> ?[invalid service bundle position]
+invalidService = getService {error}
+
+invalidErased :: Main.Ignore ?[invalid service bundle position]
+invalidErased = 0
+
+lookup :: forall @service services.
+  Iris.Effect.Has service services => Iris.Effect.Environment services -> service
+lookup = \{hasDict} -> getService {hasDict}
+
+invalidApplication :: Iris.Effect.Environment (Main.First & Main.Second) -> Prim.Int
+invalidApplication = \services ->
+  case lookup {error} services of
+    _ -> 0

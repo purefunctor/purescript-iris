@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+console :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Console
+http :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Http
+reordered :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Console
+aliased :: Iris.Effect.Environment Main.ConsoleAlias -> Services.Console
+consoleValue :: Services.Console
+httpValue :: Services.Http
+reorderedValue :: Services.Console
+aliasedValue :: Services.Console
+
+Types
+ConsoleAlias :: Prim.Type
+
+Synonyms
+type ConsoleAlias = Services.Console

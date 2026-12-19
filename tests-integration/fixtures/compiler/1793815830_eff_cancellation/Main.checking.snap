@@ -2,16 +2,42 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
+Canceler :: Effect.Effect Data.Unit.Unit -> Main.Canceler
 setTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit -> Effect.Effect Prim.Int
 clearTimeout :: Prim.Int -> Effect.Effect Data.Unit.Unit
-say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
-sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+say :: Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+sleep :: Main.Report -> Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 describe :: Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Prim.String
-program :: Main.Report -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
+exitTag :: forall error value. Iris.Effect.Fiber.Exit error value -> Prim.String
+serviceCanceler :: forall error. Iris.Effect.Eff.Eff Main.Canceler error Data.Unit.Unit
+runWithCanceler ::
+  forall error value.
+    Main.Report ->
+    (Iris.Effect.Fiber.Exit error value -> Effect.Effect Data.Unit.Unit) ->
+    Iris.Effect.Eff.Eff Main.Canceler error value ->
+    Effect.Effect (Iris.Effect.Eff.Fiber error value)
+recordExit ::
+  forall error value.
+    Main.Report -> Iris.Effect.Fiber.Exit error value -> Effect.Effect Data.Unit.Unit
+waitForResume ::
+  forall error.
+    Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) ->
+    Iris.Effect.Eff.Eff Main.Canceler error Data.Unit.Unit
+resumeWaiting ::
+  Effect.Ref.Ref (Data.Maybe.Maybe (Effect.Effect Data.Unit.Unit)) -> Effect.Effect Data.Unit.Unit
+runServiceCanceler :: Main.Report -> Effect.Effect Data.Unit.Unit
+runThrowingObserver :: Main.Report -> Effect.Effect Data.Unit.Unit
+runSelfKill :: Main.Report -> Effect.Effect Data.Unit.Unit
+runFinallyDoubleKill :: Main.Report -> Effect.Effect Data.Unit.Unit
 
 Types
 Report :: Prim.Type
+Canceler :: Prim.Type
 
 Synonyms
 type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+
+Roles
+Canceler = []

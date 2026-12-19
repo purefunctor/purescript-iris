@@ -1,20 +1,20 @@
-export function logger(hasLoggerRowDict) {
-  return ($record) => 1 | 0;
+export function logger(hasLoggerServicesDict) {
+  return ($environment) => 1 | 0;
 }
-export function metrics(hasMetricsRowDict) {
-  return ($record) => 2 | 0;
+export function metrics(hasMetricsServicesDict) {
+  return ($environment) => 2 | 0;
 }
-export function shared(hasBundleMetricsLoggerRowDict) {
+export function shared(hasBundleLoggerMetricsRDict) {
   return (env) => ({
-    log: /* @__PURE__ */ logger(hasBundleMetricsLoggerRowDict.service1)(env),
-    count: /* @__PURE__ */ metrics(hasBundleMetricsLoggerRowDict.service0)(env)
+    log: /* @__PURE__ */ logger(hasBundleLoggerMetricsRDict.service0)(env),
+    count: /* @__PURE__ */ metrics(hasBundleLoggerMetricsRDict.service1)(env)
   });
 }
-export function separate(hasLoggerRowDict) {
-  return (hasMetricsRowDict) => {
+export function separate(hasLoggerRDict) {
+  return (hasMetricsRDict) => {
     return (left) => (right) => ({
-      log: /* @__PURE__ */ logger(hasLoggerRowDict)(left),
-      count: /* @__PURE__ */ metrics(hasMetricsRowDict)(right)
+      log: /* @__PURE__ */ logger(hasLoggerRDict)(left),
+      count: /* @__PURE__ */ metrics(hasMetricsRDict)(right)
     });
   };
 }

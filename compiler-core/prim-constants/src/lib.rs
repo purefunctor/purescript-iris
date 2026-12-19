@@ -23,7 +23,6 @@ define!(
     PRIM_SYMBOL, "prim/Prim.Symbol.purs", "Prim.Symbol";
     PRIM_TYPE_ERROR, "prim/Prim.TypeError.purs", "Prim.TypeError";
     IRIS_EFFECT, "prim/Iris.Effect.purs", "Iris.Effect";
-    IRIS_UNIQUE, "prim/Iris.Unique.purs", "Iris.Unique";
     IRIS_STYLEX, "prim/Iris.StyleX.purs", "Iris.StyleX";
     IRIS_STYLEX_WHEN, "prim/Iris.StyleX.When.purs", "Iris.StyleX.When";
     IRIS_STYLEX_TYPES, "prim/Iris.StyleX.Types.purs", "Iris.StyleX.Types";

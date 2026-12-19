@@ -1,9 +1,9 @@
-use checking::core::Role;
 use checking::core::pretty::Pretty;
+use checking::core::{Role, Type, TypeId};
 use checking::error::{
-    CapabilityBundleErrorKind, CapabilityErrorKind, CheckingError, ConstraintErrorKind,
-    DeriveErrorKind, ErrorCrumb, ErrorKind, HoleErrorKind, InstanceErrorKind, TermErrorKind,
-    TypeErrorKind, UnificationErrorKind,
+    CheckingError, ConstraintErrorKind, DeriveErrorKind, ErrorCrumb, ErrorKind, HoleErrorKind,
+    InstanceErrorKind, ServiceBundleErrorKind, ServiceErrorKind, TermErrorKind, TypeErrorKind,
+    UnificationErrorKind,
 };
 use checking::holes::HoleBinding;
 use files::FileId;
@@ -1275,10 +1275,8 @@ impl ToDiagnostics for CheckingError {
         let span = context.primary_span_from_crumbs(&self.crumbs);
         let diagnostic = match &self.kind {
             ErrorKind::Constraint(kind) => constraint_diagnostic(context, self, kind, span)?,
-            ErrorKind::Capability(kind) => capability_diagnostic(context, self, kind, span)?,
-            ErrorKind::CapabilityBundle(kind) => {
-                capability_bundle_diagnostic(context, self, kind, span)?
-            }
+            ErrorKind::Service(kind) => service_diagnostic(context, self, kind, span)?,
+            ErrorKind::ServiceBundle(kind) => service_bundle_diagnostic(context, self, kind, span)?,
             ErrorKind::Instance(kind) => instance_diagnostic(context, self, kind, span)?,
             ErrorKind::Derive(kind) => derive_diagnostic(context, self, kind, span)?,
             ErrorKind::Unification(kind) => unification_diagnostic(context, self, kind, span)?,
@@ -1302,10 +1300,9 @@ where
 {
     let mut diagnostic = Diagnostic::new(error.severity(), code, message, span, "checking");
     for crumb in error.crumbs.iter() {
-        if let ErrorCrumb::CapabilityBundle(origin) = *crumb {
+        if let ErrorCrumb::ServiceBundle(origin) = *crumb {
             let origin = context.render_type(origin)?;
-            diagnostic =
-                diagnostic.with_context(format!("Required via capability bundle '{origin}'"));
+            diagnostic = diagnostic.with_context(format!("Required via service bundle '{origin}'"));
         }
     }
     Ok(diagnostic)
@@ -1364,34 +1361,6 @@ where
             let message = context.queries.lookup_checking_smol_str(*message_id);
             checking_diagnostic(context, error, span, "CustomFailure", message.as_str())
         }
-        ConstraintErrorKind::UniqueInstance => checking_diagnostic(
-            context,
-            error,
-            span,
-            "UniqueInstance",
-            "Only the compiler can provide instances of Iris.Unique.Unique",
-        ),
-        ConstraintErrorKind::OpenUniqueType => checking_diagnostic(
-            context,
-            error,
-            span,
-            "OpenUniqueType",
-            "Unique requires a closed key type or an explicit Unique constraint",
-        ),
-        ConstraintErrorKind::InvalidUniqueSite => checking_diagnostic(
-            context,
-            error,
-            span,
-            "InvalidUniqueSite",
-            "Use Unique once in a direct, unguarded top-level declaration. Pass a key explicitly for instance dependencies or nested uses, including '$' and '#'",
-        ),
-        ConstraintErrorKind::ParameterizedUnique => checking_diagnostic(
-            context,
-            error,
-            span,
-            "ParameterizedUnique",
-            "A function or constrained value cannot allocate a declaration key. Pass a key or forward a Unique constraint",
-        ),
         ConstraintErrorKind::ReflectedIntegerOutOfRange { integer } => {
             let integer = context.queries.lookup_integer(*integer);
             let message = format!(
@@ -1403,90 +1372,128 @@ where
     }
 }
 
-fn capability_diagnostic<Q>(
+fn service_diagnostic<Q>(
     context: &DiagnosticsContext<'_, Q>,
     error: &CheckingError,
-    kind: &CapabilityErrorKind,
+    kind: &ServiceErrorKind,
     span: Span,
 ) -> QueryResult<Diagnostic>
 where
     Q: ExternalQueries,
 {
     let (services, mut diagnostic) = match kind {
-        CapabilityErrorKind::AmbiguousCapability { service, services, roles } => {
+        ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = context.render_type(*service)?;
-            let roles = roles.iter().map(|role| format!("'{role}'")).join(", ");
-            let message =
-                format!("Capability '{service}' is declared under multiple roles: {roles}");
+            let message = format!("Service '{service}' is not declared");
             let diagnostic =
-                checking_diagnostic(context, error, span, "AmbiguousCapability", message)?;
-            (services, diagnostic.with_hint("Use a distinct service type for each role."))
+                checking_diagnostic(context, error, span, "ServiceNotDeclared", message)?;
+            let declared = declared_services(context, *services)?;
+            let diagnostic = if declared.is_empty() {
+                diagnostic.with_context("No services are declared.")
+            } else {
+                diagnostic.with_list("Declared services:", declared)
+            };
+            (Some(services), diagnostic)
         }
-        CapabilityErrorKind::CapabilityNotDeclared { service, services } => {
+        ServiceErrorKind::ServiceAlreadyProvided { services, service, provided } => {
+            let rendered_service = context.render_type(*service)?;
+            let rendered_provided = context.render_type(*provided)?;
+            let message = if rendered_service == rendered_provided {
+                format!("Service '{rendered_service}' is already provided")
+            } else {
+                format!(
+                    "Service '{rendered_service}' conflicts with '{rendered_provided}', which is already provided"
+                )
+            };
+            let diagnostic =
+                checking_diagnostic(context, error, span, "ServiceAlreadyProvided", message)?;
+            let hint = "A service set holds one service per type constructor. Wrap one of them in a newtype to keep both.";
+            let diagnostic = if rendered_service == rendered_provided {
+                diagnostic
+            } else {
+                diagnostic.with_hint(hint)
+            };
+            (Some(services), diagnostic)
+        }
+        ServiceErrorKind::UnnamedService { service } => {
             let service = context.render_type(*service)?;
-            let rendered_services = context.render_type(*services)?;
-            let message =
-                format!("Capability '{service}' is not declared in '{rendered_services}'");
-            let diagnostic =
-                checking_diagnostic(context, error, span, "CapabilityNotDeclared", message)?;
-            (services, diagnostic)
+            let message = format!("Type '{service}' cannot be a service because it has no name");
+            let diagnostic = checking_diagnostic(context, error, span, "UnnamedService", message)?;
+            (None, diagnostic.with_hint("Wrap it in a newtype."))
         }
-        CapabilityErrorKind::UnresolvedCapability { service, services } => {
+        ServiceErrorKind::OpenServicesUnion { left, right } => {
+            let left = context.render_type(*left)?;
+            let right = context.render_type(*right)?;
+            let message = format!("Cannot join open service sets '{left}' and '{right}'");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "OpenServicesUnion", message)?;
+            (None, diagnostic.with_hint("A service set can extend at most one open set."))
+        }
+        ServiceErrorKind::UnresolvedService { service, services } => {
             let service = context.render_type(*service)?;
             let rendered_services = context.render_type(*services)?;
             let message = format!(
-                "Cannot resolve capability '{service}' from open capability set '{rendered_services}'"
+                "Cannot find service '{service}' in open service set '{rendered_services}'"
             );
             let diagnostic =
-                checking_diagnostic(context, error, span, "UnresolvedCapability", message)?;
-            let hint =
-                format!("Close the capability set or add a 'Has' constraint for '{service}'.");
-            (services, diagnostic.with_hint(hint))
+                checking_diagnostic(context, error, span, "UnresolvedService", message)?;
+            let hint = format!("Add '{service}' to the set or add a 'Has {service}' constraint.");
+            (Some(services), diagnostic.with_hint(hint))
         }
     };
-    if let Some(declared) = context.written_type_span(&error.crumbs, *services)? {
+    if let Some(services) = services
+        && let Some(declared) = context.written_type_span(&error.crumbs, *services)?
+    {
         diagnostic = diagnostic.with_related(span, "Required by this expression");
         diagnostic.span = declared;
     }
     Ok(diagnostic)
 }
 
-fn capability_bundle_diagnostic<Q>(
+fn declared_services<Q>(
+    context: &DiagnosticsContext<'_, Q>,
+    services: TypeId,
+) -> QueryResult<Vec<String>>
+where
+    Q: ExternalQueries,
+{
+    let Type::Services(set_id) = *context.queries.lookup_type(services) else {
+        return Ok(vec![context.render_type(services)?.to_string()]);
+    };
+    let set = context.queries.lookup_service_set(set_id);
+    let members = set.members.iter().dedup_by(|left, right| left.constructor == right.constructor);
+    let declared = members.map(|member| Ok(context.render_type(member.service)?.to_string()));
+    let mut declared = declared.collect::<QueryResult<Vec<_>>>()?;
+    declared.sort();
+    Ok(declared)
+}
+
+fn service_bundle_diagnostic<Q>(
     context: &DiagnosticsContext<'_, Q>,
     error: &CheckingError,
-    kind: &CapabilityBundleErrorKind,
+    kind: &ServiceBundleErrorKind,
     span: Span,
 ) -> QueryResult<Diagnostic>
 where
     Q: ExternalQueries,
 {
     match kind {
-        CapabilityBundleErrorKind::InvalidCapabilityBundleMember { member } => {
+        ServiceBundleErrorKind::InvalidServiceBundleMember { member } => {
             let member = Pretty::new(context.queries, context.checked).render(*member)?;
-            let message = format!("Capability bundle member '{member}' cannot be a type variable");
-            let diagnostic = checking_diagnostic(
-                context,
-                error,
-                span,
-                "InvalidCapabilityBundleMember",
-                message,
-            )?;
+            let message = format!("Service bundle member '{member}' cannot be a type variable");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "InvalidServiceBundleMember", message)?;
             Ok(diagnostic.with_hint(
                 "Name each service explicitly instead of using a type synonym parameter.",
             ))
         }
-        CapabilityBundleErrorKind::InvalidCapabilityBundlePosition { bundle } => {
+        ServiceBundleErrorKind::InvalidServiceBundlePosition { bundle } => {
             let bundle = context.render_type(*bundle)?;
-            let message = format!("Capability bundle '{bundle}' cannot be used as a service type");
-            let diagnostic = checking_diagnostic(
-                context,
-                error,
-                span,
-                "InvalidCapabilityBundlePosition",
-                message,
-            )?;
+            let message = format!("Service bundle '{bundle}' cannot be used as a service type");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "InvalidServiceBundlePosition", message)?;
             Ok(diagnostic.with_hint(
-                "Use a capability bundle only as the first argument to 'Has' or inside another bundle synonym.",
+                "Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.",
             ))
         }
     }

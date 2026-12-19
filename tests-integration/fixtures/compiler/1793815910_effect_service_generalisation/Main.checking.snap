@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+lookup ::
+  forall @service (services :: Iris.Effect.Services).
+    Iris.Effect.Has service (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> service
+inferred ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Console (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
+multiple ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.Http & Services.Console) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) ->
+    { console :: Services.Console, http :: Services.Http }
+delayed ::
+  forall (tail :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Console (Services.Http & (tail :: Iris.Effect.Services)) =>
+    Iris.Effect.Environment (Services.Http & (tail :: Iris.Effect.Services)) -> Services.Console
+inferredValue :: Prim.Int
+multipleValue :: { console :: Services.Console, http :: Services.Http }
+delayedValue :: Services.Console
+
+Types

@@ -2,7 +2,7 @@ use std::iter;
 use std::sync::Arc;
 
 use building_types::QueryResult;
-use itertools::Itertools;
+use itertools::{EitherOrBoth, Itertools};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ExternalQueries;
@@ -14,9 +14,11 @@ use crate::core::fd::{
     positions_cover_all,
 };
 use crate::core::substitute::{NameToType, SubstituteName};
+use crate::core::unification::align_services;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
-    ApplicationArgument, Name, RowField, RowTypeId, Type, TypeFlags, TypeId, normalise, toolkit,
+    ApplicationArgument, Name, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId,
+    normalise, toolkit,
 };
 use crate::source::types;
 use crate::state::CheckState;
@@ -179,8 +181,59 @@ where
             &mut |state, context, left, right| types_match(state, context, pattern, left, right),
         ),
 
+        (Type::Services(left), Type::Services(right)) => {
+            compare_services_with(state, context, *left, *right, |state, context, left, right| {
+                types_match(state, context, pattern, left, right)
+            })
+        }
+
         (_, _) => Ok(MatchType::Apart),
     }
+}
+
+fn compare_services_with<Q, Compare>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    left: ServiceSetId,
+    right: ServiceSetId,
+    mut compare: Compare,
+) -> QueryResult<MatchType>
+where
+    Q: ExternalQueries,
+    Compare: FnMut(&mut CheckState, &CheckContext<Q>, TypeId, TypeId) -> QueryResult<MatchType>,
+{
+    let left = context.lookup_service_set(left);
+    let right = context.lookup_service_set(right);
+    let mut result = MatchType::Match { bindings: Vec::new() };
+    let mut left_only = Vec::new();
+    let mut right_only = Vec::new();
+
+    for group in align_services(left, right) {
+        match group {
+            EitherOrBoth::Left(group) => left_only.extend(group.members()),
+            EitherOrBoth::Right(group) => right_only.extend(group.members()),
+            EitherOrBoth::Both(left, right) => {
+                for (left, right) in left.pairs(&right) {
+                    result = result.combine(compare(state, context, left, right)?);
+                    if result.is_apart() {
+                        return Ok(result);
+                    }
+                }
+            }
+        }
+    }
+
+    let (left, right) = match (left.tail, right.tail) {
+        (None, None) if left_only.is_empty() && right_only.is_empty() => return Ok(result),
+        (Some(tail), right_tail) if left_only.is_empty() => {
+            (tail, context.intern_services(right_only, right_tail))
+        }
+        (left_tail, Some(tail)) if right_only.is_empty() => {
+            (context.intern_services(left_only, left_tail), tail)
+        }
+        _ => return Ok(MatchType::Apart),
+    };
+    Ok(result.combine(compare(state, context, left, right)?))
 }
 
 fn compare_row_types_with<Q, Compare>(
@@ -205,31 +258,25 @@ where
         left.label.cmp(&right.label)
     }) {
         match field {
-            itertools::EitherOrBoth::Left(left) => {
+            EitherOrBoth::Left(left) => {
                 left_fields.push(left.clone());
             }
-            itertools::EitherOrBoth::Both(left, right) => {
+            EitherOrBoth::Both(left, right) => {
                 let field_result = compare(state, context, left.id, right.id)?;
                 row_result = row_result.combine(field_result);
                 if row_result.is_apart() {
                     return Ok(MatchType::Apart);
                 }
             }
-            itertools::EitherOrBoth::Right(right) => {
+            EitherOrBoth::Right(right) => {
                 right_fields.push(right.clone());
             }
         }
     }
 
-    let tail_result = compare_row_tails_with(
-        state,
-        context,
-        left_fields,
-        left.tail,
-        right_fields,
-        right.tail,
-        compare,
-    )?;
+    let left = (left_fields, left.tail);
+    let right = (right_fields, right.tail);
+    let tail_result = compare_row_tails_with(state, context, left, right, compare)?;
 
     Ok(row_result.combine(tail_result))
 }
@@ -237,10 +284,8 @@ where
 fn compare_row_tails_with<Q, Compare>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    left_fields: Vec<RowField>,
-    left_tail: Option<TypeId>,
-    right_fields: Vec<RowField>,
-    right_tail: Option<TypeId>,
+    (left_fields, left_tail): (Vec<RowField>, Option<TypeId>),
+    (right_fields, right_tail): (Vec<RowField>, Option<TypeId>),
     compare: &mut Compare,
 ) -> QueryResult<MatchType>
 where
@@ -393,6 +438,10 @@ where
             *right,
             &mut |state, context, left, right| types_equal(state, context, left, right),
         ),
+
+        (Type::Services(left), Type::Services(right)) => {
+            compare_services_with(state, context, *left, *right, types_equal)
+        }
 
         (_, _) => Ok(MatchType::Apart),
     }
@@ -919,6 +968,12 @@ where
             *right,
             &mut |state, context, left, right| types_apart(state, context, left, right, false),
         ),
+
+        (Type::Services(left), Type::Services(right)) => {
+            compare_services_with(state, context, *left, *right, |state, context, left, right| {
+                types_apart(state, context, left, right, false)
+            })
+        }
 
         (_, _) => Ok(MatchType::Apart),
     }

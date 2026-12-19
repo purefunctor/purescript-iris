@@ -8,8 +8,8 @@ use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::{Type, TypeFlags, TypeId};
 use crate::error::{
-    CapabilityBundleErrorKind, CapabilityErrorKind, CheckingError, ConstraintErrorKind,
-    DeriveErrorKind, ErrorKind, InstanceErrorKind, TypeErrorKind, UnificationErrorKind,
+    CheckingError, ConstraintErrorKind, DeriveErrorKind, ErrorKind, InstanceErrorKind,
+    ServiceBundleErrorKind, ServiceErrorKind, TypeErrorKind, UnificationErrorKind,
 };
 use crate::holes::{HoleBinding, TermHole, TypeHole};
 use crate::state::CheckState;
@@ -317,10 +317,8 @@ where
 {
     Ok(match kind {
         ErrorKind::Constraint(kind) => zonk_constraint_error(state, context, kind)?.into(),
-        ErrorKind::Capability(kind) => zonk_capability_error(state, context, kind)?.into(),
-        ErrorKind::CapabilityBundle(kind) => {
-            zonk_capability_bundle_error(state, context, kind)?.into()
-        }
+        ErrorKind::Service(kind) => zonk_service_error(state, context, kind)?.into(),
+        ErrorKind::ServiceBundle(kind) => zonk_service_bundle_error(state, context, kind)?.into(),
         ErrorKind::Instance(kind) => zonk_instance_error(state, context, kind)?.into(),
         ErrorKind::Derive(kind) => zonk_derive_error(state, context, kind)?.into(),
         ErrorKind::Unification(kind) => zonk_unification_error(state, context, kind)?.into(),
@@ -355,57 +353,63 @@ where
         kind @ (ConstraintErrorKind::CoercibleConstructorNotInScope { .. }
         | ConstraintErrorKind::CustomWarning { .. }
         | ConstraintErrorKind::CustomFailure { .. }
-        | ConstraintErrorKind::UniqueInstance
-        | ConstraintErrorKind::OpenUniqueType
-        | ConstraintErrorKind::InvalidUniqueSite
-        | ConstraintErrorKind::ParameterizedUnique
         | ConstraintErrorKind::ReflectedIntegerOutOfRange { .. }) => kind,
     })
 }
 
-fn zonk_capability_error<Q>(
+fn zonk_service_error<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    kind: CapabilityErrorKind,
-) -> QueryResult<CapabilityErrorKind>
+    kind: ServiceErrorKind,
+) -> QueryResult<ServiceErrorKind>
 where
     Q: ExternalQueries,
 {
     Ok(match kind {
-        CapabilityErrorKind::AmbiguousCapability { service, services, roles } => {
+        ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = zonk(state, context, service)?;
             let services = zonk(state, context, services)?;
-            CapabilityErrorKind::AmbiguousCapability { service, services, roles }
+            ServiceErrorKind::ServiceNotDeclared { service, services }
         }
-        CapabilityErrorKind::CapabilityNotDeclared { service, services } => {
-            let service = zonk(state, context, service)?;
+        ServiceErrorKind::ServiceAlreadyProvided { services, service, provided } => {
             let services = zonk(state, context, services)?;
-            CapabilityErrorKind::CapabilityNotDeclared { service, services }
+            let service = zonk(state, context, service)?;
+            let provided = zonk(state, context, provided)?;
+            ServiceErrorKind::ServiceAlreadyProvided { services, service, provided }
         }
-        CapabilityErrorKind::UnresolvedCapability { service, services } => {
+        ServiceErrorKind::UnnamedService { service } => {
+            let service = zonk(state, context, service)?;
+            ServiceErrorKind::UnnamedService { service }
+        }
+        ServiceErrorKind::OpenServicesUnion { left, right } => {
+            let left = zonk(state, context, left)?;
+            let right = zonk(state, context, right)?;
+            ServiceErrorKind::OpenServicesUnion { left, right }
+        }
+        ServiceErrorKind::UnresolvedService { service, services } => {
             let service = zonk(state, context, service)?;
             let services = zonk(state, context, services)?;
-            CapabilityErrorKind::UnresolvedCapability { service, services }
+            ServiceErrorKind::UnresolvedService { service, services }
         }
     })
 }
 
-fn zonk_capability_bundle_error<Q>(
+fn zonk_service_bundle_error<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    kind: CapabilityBundleErrorKind,
-) -> QueryResult<CapabilityBundleErrorKind>
+    kind: ServiceBundleErrorKind,
+) -> QueryResult<ServiceBundleErrorKind>
 where
     Q: ExternalQueries,
 {
     Ok(match kind {
-        CapabilityBundleErrorKind::InvalidCapabilityBundleMember { member } => {
+        ServiceBundleErrorKind::InvalidServiceBundleMember { member } => {
             let member = zonk(state, context, member)?;
-            CapabilityBundleErrorKind::InvalidCapabilityBundleMember { member }
+            ServiceBundleErrorKind::InvalidServiceBundleMember { member }
         }
-        CapabilityBundleErrorKind::InvalidCapabilityBundlePosition { bundle } => {
+        ServiceBundleErrorKind::InvalidServiceBundlePosition { bundle } => {
             let bundle = zonk(state, context, bundle)?;
-            CapabilityBundleErrorKind::InvalidCapabilityBundlePosition { bundle }
+            ServiceBundleErrorKind::InvalidServiceBundlePosition { bundle }
         }
     })
 }

@@ -49,10 +49,6 @@ name = "compiler"
 harness = false
 
 [[test]]
-name = "incremental"
-harness = false
-
-[[test]]
 name = "lowering"
 harness = false
 

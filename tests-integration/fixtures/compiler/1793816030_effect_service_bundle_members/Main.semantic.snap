@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Logger :: Prim.Type
+data Logger
+
+data Box :: Prim.Type -> Prim.Type
+data Box @value
+
+invalid :: forall @service services.
+  Iris.Effect.Has (service & Main.Logger) services => Iris.Effect.Environment services -> service
+invalid = \{hasDict} -> getService {hasDict.service0}
+
+valid :: forall value services.
+  Iris.Effect.Has (Main.Box value & Main.Logger) services =>
+  Iris.Effect.Environment services -> Main.Box value
+valid = \{hasDict} -> getService {hasDict.service0}

@@ -30,9 +30,9 @@ use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::{TypeId, generalise, toolkit, unification};
 use crate::error::{
-    CapabilityErrorKind, CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, TermErrorKind,
+    CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
-use crate::evidence::{Evidence, EvidenceId, EvidenceVarId, SynthesizedEvidence};
+use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, Type};
@@ -103,25 +103,25 @@ type Stuck = FxHashMap<u32, Vec<ConstraintInScope>>;
 type ConstraintSet = IndexMap<ConstraintKey, ConstraintEvidence, FxBuildHasher>;
 type Skolem = Vec<ConstraintInScope>;
 
+fn fresh_scoped_constraint(
+    state: &mut CheckState,
+    parent: &ConstraintInScope,
+    wanted: CanonicalConstraintId,
+) -> ConstraintInScope {
+    let wanted_evidence = state.checked.evidence.fresh_variable();
+    let given = Rc::clone(&parent.key.given);
+    let given_evidence = Rc::clone(&parent.evidence.given);
+    let crumbs = Arc::clone(&parent.evidence.crumbs);
+    ConstraintInScope::new(parent.key.scope, given, wanted, given_evidence, wanted_evidence, crumbs)
+}
+
 fn fresh_scoped_constraints(
     state: &mut CheckState,
     parent: &ConstraintInScope,
     constraints: Vec<CanonicalConstraintId>,
 ) -> Vec<ConstraintInScope> {
-    let constraints = constraints.into_iter().map(|wanted| {
-        let wanted_evidence = state.checked.evidence.fresh_variable();
-        let given = Rc::clone(&parent.key.given);
-        let given_evidence = Rc::clone(&parent.evidence.given);
-        let crumbs = Arc::clone(&parent.evidence.crumbs);
-        ConstraintInScope::new(
-            parent.key.scope,
-            given,
-            wanted,
-            given_evidence,
-            wanted_evidence,
-            crumbs,
-        )
-    });
+    let constraints =
+        constraints.into_iter().map(|wanted| fresh_scoped_constraint(state, parent, wanted));
     constraints.collect()
 }
 
@@ -331,18 +331,17 @@ where
                     compiler::CompilerResolution::Trivial => {
                         solve_with_evidence(state, Evidence::Trivial);
                     }
+                    compiler::CompilerResolution::Delegated(delegate) => {
+                        let delegate = fresh_scoped_constraint(state, &constraint, delegate);
+                        solve_with_evidence(state, Evidence::Variable(delegate.evidence.wanted));
+                        work.extend_constraints([delegate]);
+                    }
                     compiler::CompilerResolution::Synthesized => {
                         let evidence = compiler::synthesized_evidence_for_constraint(
                             state,
                             context,
                             constraint.key.wanted,
                         )?;
-                        if matches!(evidence, SynthesizedEvidence::Unique) {
-                            state.unique_sites.push((
-                                constraint.evidence.wanted,
-                                Arc::clone(&constraint.evidence.crumbs),
-                            ));
-                        }
                         solve_with_evidence(state, Evidence::Synthesized(evidence));
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
@@ -353,7 +352,10 @@ where
                     }
                     compiler::CompilerResolution::Failure(kind) => {
                         let crumbs = Arc::clone(&constraint.evidence.crumbs);
-                        state.checked.errors.push(CheckingError { kind, crumbs });
+                        let error = CheckingError { kind, crumbs };
+                        if !state.checked.errors.contains(&error) {
+                            state.checked.errors.push(error);
+                        }
                         state.checked.evidence.mark_error(constraint.evidence.wanted);
                     }
                 }
@@ -430,7 +432,6 @@ where
     }
 
     let mut reported_residuals = Vec::with_capacity(unique_residuals.len());
-    let mut open_unique_sites = FxHashSet::default();
     for residual in unique_residuals.into_iter().map(ConstraintInScope::from_parts) {
         // Unknown types replace errors that are reported elsewhere, so the
         // constraints that mention them are left unsolved without an error.
@@ -439,17 +440,7 @@ where
             state.absorb_unknown(wanted);
             state.checked.evidence.mark_error(residual.evidence.wanted);
         } else {
-            let wanted = &state.canonicals[residual.key.wanted];
-            if (wanted.file_id, wanted.type_id) == context.iris_unique.class {
-                let crumbs = residual.evidence.crumbs;
-                if open_unique_sites.insert(Arc::clone(&crumbs)) {
-                    let kind = ConstraintErrorKind::OpenUniqueType.into();
-                    state.checked.errors.push(CheckingError { kind, crumbs });
-                }
-                state.checked.evidence.mark_error(residual.evidence.wanted);
-            } else {
-                reported_residuals.push(residual);
-            }
+            reported_residuals.push(residual);
         }
     }
 
@@ -598,7 +589,7 @@ impl ConstraintInScope {
         Q: ExternalQueries,
     {
         if let Some([service, services]) = bundles::arguments(state, context, self.key.wanted) {
-            return CapabilityErrorKind::UnresolvedCapability { service, services }.into();
+            return ServiceErrorKind::UnresolvedService { service, services }.into();
         }
 
         let given = self.key.given.iter().map(|&given| state.canonicals.type_id(context, given));

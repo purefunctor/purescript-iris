@@ -638,6 +638,11 @@ fn inspect_type<Q>(
                 pending.extend(fields);
                 pending.extend(row.tail);
             }
+            Type::Services(set_id) => {
+                let set = checker.context.lookup_service_set(set_id);
+                pending.extend(set.members.iter().map(|member| member.service));
+                pending.extend(set.tail);
+            }
             Type::Rigid(name, _, kind) => {
                 if let Some(scope) = name.scope()
                     && checker.expected_skolems.contains(&scope)
@@ -711,6 +716,11 @@ where
                 let fields = row.fields.iter().map(|field| field.id);
                 pending.extend(fields);
                 pending.extend(row.tail);
+            }
+            Type::Services(set_id) => {
+                let set = context.lookup_service_set(set_id);
+                pending.extend(set.members.iter().map(|member| member.service));
+                pending.extend(set.tail);
             }
             Type::Rigid(name, _, kind) => {
                 if name.scope().is_some_and(|scope| checker.expected_skolems.contains(&scope)) {

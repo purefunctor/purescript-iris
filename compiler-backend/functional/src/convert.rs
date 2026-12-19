@@ -504,6 +504,7 @@ where
                 .type_item_name(file_id, type_id)?
                 .and_then(|name| lowercase_initial(&name).map(SmolStr::new)),
             checking::Type::Row(_) => Some(SmolStr::new("record")),
+            checking::Type::Services(_) => Some(SmolStr::new("services")),
             checking::Type::Rigid(rigid, _, _) => self.rigid_type_name(rigid)?,
             checking::Type::Integer(_)
             | checking::Type::String(..)
@@ -681,6 +682,7 @@ where
                 | checking::Type::Constrained(_, _)
                 | checking::Type::Function(_, _)
                 | checking::Type::Row(_)
+                | checking::Type::Services(_)
                 | checking::Type::Rigid(_, _, _)
                 | checking::Type::Integer(_)
                 | checking::Type::String(..)

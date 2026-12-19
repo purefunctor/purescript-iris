@@ -20,3 +20,9 @@ export const throwHostile = () => {
 export const setTimeout = (milliseconds) => (effect) => () => globalThis.setTimeout(effect, milliseconds);
 
 export const clearTimeout = (identifier) => () => globalThis.clearTimeout(identifier);
+
+export const startupEnvironment = new Proxy({}, {
+  get() {
+    throw new Error("startup");
+  },
+});

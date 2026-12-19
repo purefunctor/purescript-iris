@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ServiceAlreadyProvided] · Main.purs:20:12
+  •
+  │
+  • Service 'Console' is already provided
+  │
+  │   repeated = segment (Console 2 & Http 3)
+  │              ╰───────────────────────────
+  •
+
+Error! · [ServiceAlreadyProvided] · Main.purs:22:57
+  •
+  │
+  • Service 'Console' is already provided
+  │
+  │   visible :: forall input. Has Http input => Environment (Console & input) -> Http
+  │                                                           ╰──────────────
+  │
+  • Required by this expression
+  │
+  │   visible environment = http (Environment.insert (Console 4) environment)
+  │                               ╰─────────────────────────────────────────
+  •

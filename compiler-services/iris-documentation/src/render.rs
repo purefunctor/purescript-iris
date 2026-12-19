@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use building::QueryEngine;
 use checking::PrettyQueries;
-use checking::core::pretty::PrettyNames;
+use checking::core::pretty::{PrettyNames, services_in_display_order};
 use files::FileId;
 
 use crate::{Error, schema};
@@ -133,6 +133,15 @@ impl<'a> TypeEncoder<'a> {
                 let tail = row.tail.map(|id| self.encode_boxed_type(id)).transpose()?;
 
                 schema::Type::Row { fields, tail }
+            }
+            checking::Type::Services(set_id) => {
+                let set = self.engine.lookup_service_set(set_id);
+                let services = services_in_display_order(self.engine, &set.members)?;
+                let members = services.into_iter().map(|service| self.encode_type(service));
+                let members = members.collect::<Result<Vec<_>, Error>>()?;
+                let tail = set.tail.map(|id| self.encode_boxed_type(id)).transpose()?;
+
+                schema::Type::Services { members, tail }
             }
             checking::Type::Rigid(name, _, kind) => schema::Type::Rigid {
                 name: self.display_name(name),

@@ -1,6 +1,8 @@
 import * as Data_Boolean from "../Data.Boolean/index.js";
+import * as Data_Functor from "../Data.Functor/index.js";
+import * as Effect from "../Effect/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
-export function guardThenFail(action) {
+function guardThenFail(action) {
   return (environment) => {
     return {
       tag: "Run",
@@ -33,7 +35,7 @@ export function guardThenFail(action) {
     };
   };
 }
-export function guardThenJust(action) {
+function guardThenJust(action) {
   return (environment) => {
     return {
       tag: "Run",
@@ -79,7 +81,7 @@ export function guardThenJust(action) {
     };
   };
 }
-export function guardThenContinue(action) {
+function guardThenContinue(action) {
   return (environment) => {
     return {
       tag: "Run",
@@ -134,4 +136,170 @@ export function guardThenContinue(action) {
     };
   };
 }
-export const run = Iris_Effect_Eff.run({});
+function describe(section287) {
+  if (section287.tag === "Succeeded") {
+    const { _1: value } = section287;
+    return "succeeded " + value;
+  }
+  if (section287.tag === "Failed") {
+    const { _1: error } = section287;
+    return "failed " + error;
+  }
+  if (section287 === "Cancelled") {
+    return "cancelled";
+  }
+  if (section287.tag === "Died") {
+    return "died";
+  }
+  throw new Error("Pattern match failure");
+}
+export function run(report) {
+  const check = (program) => {
+    return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.run(program)((composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ describe(composeArgument))));
+  };
+  const effArgument = () => {
+    return 30 | 0;
+  };
+  const $result = (environment) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        const value = effArgument();
+        return {
+          tag: "Pure",
+          _1: value
+        };
+      }
+    };
+  };
+  const $action = check(guardThenFail($result));
+  return () => {
+    const $unit = $action();
+    const effArgument$1 = () => {
+      return 3 | 0;
+    };
+    const $result$1 = (environment$1) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$1 = effArgument$1();
+          return {
+            tag: "Pure",
+            _1: value$1
+          };
+        }
+      };
+    };
+    const $action$1 = check(guardThenFail($result$1));
+    const $unit$1 = $action$1();
+    const $value = {
+      tag: "Just",
+      _1: 1 | 0
+    };
+    const effArgument$2 = () => {
+      return $value;
+    };
+    const $result$2 = (environment$2) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$2 = effArgument$2();
+          return {
+            tag: "Pure",
+            _1: value$2
+          };
+        }
+      };
+    };
+    const $action$2 = check(guardThenJust($result$2));
+    const $unit$2 = $action$2();
+    const $value$1 = {
+      tag: "Just",
+      _1: 2 | 0
+    };
+    const effArgument$3 = () => {
+      return $value$1;
+    };
+    const $result$3 = (environment$3) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$3 = effArgument$3();
+          return {
+            tag: "Pure",
+            _1: value$3
+          };
+        }
+      };
+    };
+    const $action$3 = check(guardThenJust($result$3));
+    const $unit$3 = $action$3();
+    const effArgument$4 = () => {
+      return "Nothing";
+    };
+    const $result$4 = (environment$4) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$4 = effArgument$4();
+          return {
+            tag: "Pure",
+            _1: value$4
+          };
+        }
+      };
+    };
+    const $action$4 = check(guardThenJust($result$4));
+    const $unit$4 = $action$4();
+    const effArgument$5 = () => {
+      return 30 | 0;
+    };
+    const $result$5 = (environment$5) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$5 = effArgument$5();
+          return {
+            tag: "Pure",
+            _1: value$5
+          };
+        }
+      };
+    };
+    const $action$5 = check(guardThenContinue($result$5));
+    const $unit$5 = $action$5();
+    const effArgument$6 = () => {
+      return 10 | 0;
+    };
+    const $result$6 = (environment$6) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$6 = effArgument$6();
+          return {
+            tag: "Pure",
+            _1: value$6
+          };
+        }
+      };
+    };
+    const $action$6 = check(guardThenContinue($result$6));
+    const $unit$6 = $action$6();
+    const effArgument$7 = () => {
+      return 0 | 0;
+    };
+    const $result$7 = (environment$7) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          const value$7 = effArgument$7();
+          return {
+            tag: "Pure",
+            _1: value$7
+          };
+        }
+      };
+    };
+    return check(guardThenContinue($result$7))();
+  };
+}

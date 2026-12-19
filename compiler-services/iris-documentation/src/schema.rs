@@ -144,6 +144,7 @@ pub enum Type {
     Integer { value: String },
     String { kind: StringLiteralKind, value: StringLiteralValue },
     Row { fields: Vec<TypeRowField>, tail: Option<Box<Type>> },
+    Services { members: Vec<Type>, tail: Option<Box<Type>> },
     Rigid { name: String, kind: Box<Type> },
     Unification { id: u32 },
     Free { name: String },

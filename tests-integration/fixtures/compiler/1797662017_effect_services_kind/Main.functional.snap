@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/0
+
+@export constructor Database/0
+
+@export constructor Logger/0
+
+@export closed = "Box"
+
+@export reordered = closed
+
+@export idempotent = closed
+
+@export grouped = "Box"
+
+@export singleton = "Box"
+
+@export empty = "Box"
+
+@export emptyUnion = singleton
+
+@export extend = \$box%0@(_) -> "Box"
+
+@export extended = extend "Box"
+
+@export repeated = extend closed
+
+@export polymorphic = \$box%1@(_) -> "Box"
+
+@export remaining = polymorphic closed
+
+@export inferredArgument = \$box%2@(_) -> "Box"
+
+@export inferred = inferredArgument "Box"
+
+@export bundled = extended
+
+@export withLogger = \$box%3@(_) -> "Box"
+
+@export sharedTail = \condition%4 box%5 ->
+  if condition%4 then extend box%5 else withLogger box%5

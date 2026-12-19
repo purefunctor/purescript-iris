@@ -12,8 +12,8 @@ fn vendors_an_editable_package_before_adding_it_as_a_dependency() {
     assert!(!workspace.path().join("spago.lock").exists());
     assert!(workspace.spago_calls().is_empty());
 
-    let path = "lib/iris-effect/src/Iris/Effect/Build.purs";
-    let edited = workspace.read(path).replace("fresh", "customFresh");
+    let path = "lib/iris-effect/src/Iris/Effect/Eff.purs";
+    let edited = workspace.read(path).replace("finally", "customFinally");
     workspace.write(path, &edited);
 
     let rejected = workspace.command(&["vendor", "iris-effect", "--dir", "."]);
@@ -24,11 +24,11 @@ fn vendors_an_editable_package_before_adding_it_as_a_dependency() {
     assert_success(&workspace.command(&["add", "iris-effect"]));
     workspace.write(
         "src/Main.purs",
-        "module Main where\nimport Iris.Effect.Build as Build\nrecipe = Build.customFresh\n",
+        "module Main where\nimport Iris.Effect.Eff as Eff\nrelease = Eff.customFinally\n",
     );
     assert_success(&workspace.command(&["build", "--quiet"]));
-    assert!(workspace.module_metadata("Iris.Effect.Build").is_some());
-    assert!(workspace.path().join("output/Iris.Effect.Build/foreign.js").is_file());
+    assert!(workspace.module_metadata("Iris.Effect.Eff").is_some());
+    assert!(workspace.path().join("output/Iris.Effect.Fiber/foreign.js").is_file());
 }
 
 #[test]

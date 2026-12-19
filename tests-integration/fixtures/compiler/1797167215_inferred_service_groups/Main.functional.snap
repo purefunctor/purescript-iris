@@ -22,35 +22,49 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-@export run = run { clock: 7, logger: 31 }
-  (combined
-    {
-      service0: { getService: \environment%15 -> environment%15.clock },
-      service1: { getService: \environment%16 -> environment%16.logger }
-    })
+@export run = run
+  (let
+    effArgument%17 = join
+      (join1
+        <trivial evidence>
+        (symbol "Main.Clock")
+        <trivial evidence>
+        <trivial evidence>
+        (symbol "Main.Logger")
+        <trivial evidence>
+        <trivial evidence>)
+      7
+      31
+    effArgument%18 = combined
+      {
+        service0: { getService: \environment%15 -> environment%15."Main.Clock" },
+        service1: { getService: \environment%16 -> environment%16."Main.Logger" }
+      }
+  in \environment%19 ->
+    { tag: "Run", _1: uncurried \ -> uncurried.call effect.pure (effArgument%18 effArgument%17)() })
 
-@export separate = \hasClockServicesDict%17 hasTimeServicesDict%19 ->
+@export separate = \hasClockServicesDict%20 hasTimeServicesDict%22 ->
   {
     first:
-      \environment%18 ->
+      \environment%21 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Pure",
-                _1: hasClockServicesDict%17.getService environment%18
+                _1: hasClockServicesDict%20.getService environment%21
               }()
         },
     second:
-      \environment%20 ->
+      \environment%23 ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Pure",
-                _1: hasTimeServicesDict%19.getService environment%20
+                _1: hasTimeServicesDict%22.getService environment%23
               }()
         }
   }

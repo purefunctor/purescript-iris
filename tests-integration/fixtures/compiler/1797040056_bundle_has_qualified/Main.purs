@@ -12,8 +12,8 @@ class Has a r
 local :: forall r. Has A r => Has B r => Record r -> Int
 local _ = 1
 
-run :: forall r. E.Has (A E.& B) r => E.Has C r => Record r -> Int
+run :: forall r. E.Has (A E.& B) r => E.Has C r => E.Environment r -> Int
 run _ = 1
 
-bundled :: forall r. E.Has ((A E.& B) E.& C) r => Record r -> Int
+bundled :: forall r. E.Has ((A E.& B) E.& C) r => E.Environment r -> Int
 bundled _ = 1

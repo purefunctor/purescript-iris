@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 CodeAction at Position { line: 8, character: 20 }
 
 ```
-rows :: forall r s. Has A r => Has B s => Record r -> Record s -> Int
+rows :: forall r s. Has A r => Has B s => Environment r -> Environment s -> Int
 --                  .
 ```
 
@@ -14,7 +14,7 @@ rows :: forall r s. Has A r => Has B s => Record r -> Record s -> Int
 CodeAction at Position { line: 12, character: 24 }
 
 ```
-variable :: forall r a. Has a r => Has B r => Record r -> a -> a
+variable :: forall r a. Has a r => Has B r => Environment r -> a -> a
 --                      .
 ```
 
@@ -24,7 +24,7 @@ variable :: forall r a. Has a r => Has B r => Record r -> a -> a
 CodeAction at Position { line: 16, character: 21 }
 
 ```
-between :: forall r. Has A r => Other A => Has B r => Record r -> Int
+between :: forall r. Has A r => Other A => Has B r => Environment r -> Int
 --                   .
 ```
 
@@ -34,7 +34,7 @@ between :: forall r. Has A r => Other A => Has B r => Record r -> Int
 CodeAction at Position { line: 20, character: 20 }
 
 ```
-scoped :: forall r. Has A r => forall a. Has B r => Record r -> a -> a
+scoped :: forall r. Has A r => forall a. Has B r => Environment r -> a -> a
 --                  .
 ```
 
@@ -44,7 +44,7 @@ scoped :: forall r. Has A r => forall a. Has B r => Record r -> a -> a
 CodeAction at Position { line: 24, character: 23 }
 
 ```
-annotated :: forall r. Has A r => {- keep -} Has B r => Record r -> Int
+annotated :: forall r. Has A r => {- keep -} Has B r => Environment r -> Int
 --                     .
 ```
 

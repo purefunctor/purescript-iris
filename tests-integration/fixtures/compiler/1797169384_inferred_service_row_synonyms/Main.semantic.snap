@@ -10,21 +10,21 @@ data Logger
 data Metrics :: Prim.Type
 data Metrics
 
-logger :: forall r. Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) => {| r } -> Prim.Int
+logger :: forall r. Iris.Effect.Has Main.Logger (Main.Clock & r) => Iris.Effect.Environment r -> Prim.Int
 logger = \{hasDict} -> \_ -> 1
 
-metrics :: forall r. Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r ) => {| r } -> Prim.Int
+metrics :: forall r. Iris.Effect.Has Main.Metrics (Main.Time & r) => Iris.Effect.Environment r -> Prim.Int
 metrics = \{hasDict} -> \_ -> 2
 
 shared :: forall r.
-  Iris.Effect.Has (Main.Metrics & Main.Logger) ( clock :: Main.Time | r ) =>
-  {| r } -> { count :: Prim.Int, log :: Prim.Int }
+  Iris.Effect.Has (Main.Logger & Main.Metrics) r =>
+  Iris.Effect.Environment r -> { count :: Prim.Int, log :: Prim.Int }
 shared = \{hasDict} -> \env ->
-  { log: logger {hasDict.service1} env, count: metrics {hasDict.service0} env }
+  { log: logger {hasDict.service0} env, count: metrics {hasDict.service1} env }
 
 separate :: forall r r1.
-  Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) =>
-  Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r1 ) =>
-  {| r } -> {| r1 } -> { count :: Prim.Int, log :: Prim.Int }
+  Iris.Effect.Has Main.Logger r =>
+  Iris.Effect.Has Main.Metrics r1 =>
+  Iris.Effect.Environment r -> Iris.Effect.Environment r1 -> { count :: Prim.Int, log :: Prim.Int }
 separate = \{hasDict} -> \{hasDict1} -> \left -> \right ->
   { log: logger {hasDict} left, count: metrics {hasDict1} right }

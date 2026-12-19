@@ -112,4 +112,4 @@ export function step(reference) {
     };
   };
 }
-export const run = Iris_Effect_Eff.run({});
+export const run = Iris_Effect_Eff.run;

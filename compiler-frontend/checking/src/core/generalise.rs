@@ -94,6 +94,15 @@ where
                     aux(graph, state, context, tail, dependent, visited_kinds)?;
                 }
             }
+            Type::Services(set_id) => {
+                let set = context.lookup_service_set(set_id);
+                for member in set.members.iter() {
+                    aux(graph, state, context, member.service, dependent, visited_kinds)?;
+                }
+                if let Some(tail) = set.tail {
+                    aux(graph, state, context, tail, dependent, visited_kinds)?;
+                }
+            }
             Type::Rigid(_, _, kind) => {
                 aux(graph, state, context, kind, dependent, visited_kinds)?;
             }

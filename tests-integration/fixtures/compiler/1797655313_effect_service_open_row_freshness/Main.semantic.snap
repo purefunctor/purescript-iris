@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+unguarded :: forall input.
+  Iris.Effect.Has Main.Http input => Iris.Effect.Environment (Main.Console & input) -> Main.Http
+unguarded = \{hasDict} -> getService {hasDict}
+
+http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Environment services -> Main.Http
+http = \{hasDict} -> getService {hasDict}
+
+segment :: forall input.
+  Iris.Effect.Fresh Main.Console input =>
+  Iris.Effect.Has Main.Http input =>
+  Iris.Effect.Environment input -> Main.Http
+segment = \{freshDict} -> \{hasDict} -> \environment ->
+  http {hasDict}
+    (insert {trivial} {isSymbol("Main.Console")} {trivial} {trivial} (Console 1) environment)
+
+repeated :: Main.Http
+repeated =
+  segment {error} {service("Main.Http")}
+    (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
+      (Console 2)
+      (Http 3))
+
+visible :: forall input.
+  Iris.Effect.Has Main.Http input => Iris.Effect.Environment (Main.Console & input) -> Main.Http
+visible = \{hasDict} -> \environment ->
+  http {hasDict}
+    (insert {trivial} {isSymbol("Main.Console")} {trivial} {error} (Console 4) environment)

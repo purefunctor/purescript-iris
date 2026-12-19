@@ -917,6 +917,7 @@ where
                 }
             }
             Type::Row(_) => name.push_str("Row"),
+            Type::Services(_) => name.push_str("Services"),
             Type::Integer(_)
             | Type::String(..)
             | Type::Rigid(..)
@@ -2139,7 +2140,6 @@ fn synthesized_evidence_name(evidence: &SynthesizedEvidence) -> SmolStr {
     match evidence {
         SynthesizedEvidence::IsSymbol(symbol) => format_smolstr!("isSymbol({symbol:?})"),
         SynthesizedEvidence::Service(role) => format_smolstr!("service({role:?})"),
-        SynthesizedEvidence::Unique => "unique".into(),
         SynthesizedEvidence::Reflectable(ReflectableEvidence::Integer(value)) => {
             format_smolstr!("reflectable({value})")
         }

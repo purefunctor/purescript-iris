@@ -7,14 +7,14 @@ use smol_str::SmolStr;
 
 use crate::core::{IntegerId, SmolStrId, TypeId};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCrumb {
     TermDeclaration(indexing::TermItemId),
     TypeDeclaration(indexing::TypeItemId),
     InstanceDeclaration(indexing::InstanceItemId),
     DeriveDeclaration(indexing::DeriveItemId),
     ConstructorArgument(lowering::TypeId),
-    CapabilityBundle(TypeId),
+    ServiceBundle(TypeId),
 
     InferringKind(lowering::TypeId),
     CheckingKind(lowering::TypeId),
@@ -40,8 +40,8 @@ pub enum ErrorCrumb {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ErrorKind {
     Constraint(ConstraintErrorKind),
-    Capability(CapabilityErrorKind),
-    CapabilityBundle(CapabilityBundleErrorKind),
+    Service(ServiceErrorKind),
+    ServiceBundle(ServiceBundleErrorKind),
     Instance(InstanceErrorKind),
     Derive(DeriveErrorKind),
     Unification(UnificationErrorKind),
@@ -58,24 +58,22 @@ pub enum ConstraintErrorKind {
     CoercibleConstructorNotInScope { file_id: files::FileId, item_id: indexing::TypeItemId },
     CustomWarning { message_id: SmolStrId },
     CustomFailure { message_id: SmolStrId },
-    UniqueInstance,
-    OpenUniqueType,
-    InvalidUniqueSite,
-    ParameterizedUnique,
     ReflectedIntegerOutOfRange { integer: IntegerId },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CapabilityErrorKind {
-    AmbiguousCapability { service: TypeId, services: TypeId, roles: Arc<[SmolStr]> },
-    CapabilityNotDeclared { service: TypeId, services: TypeId },
-    UnresolvedCapability { service: TypeId, services: TypeId },
+pub enum ServiceErrorKind {
+    ServiceNotDeclared { service: TypeId, services: TypeId },
+    ServiceAlreadyProvided { services: TypeId, service: TypeId, provided: TypeId },
+    UnnamedService { service: TypeId },
+    OpenServicesUnion { left: TypeId, right: TypeId },
+    UnresolvedService { service: TypeId, services: TypeId },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CapabilityBundleErrorKind {
-    InvalidCapabilityBundleMember { member: TypeId },
-    InvalidCapabilityBundlePosition { bundle: TypeId },
+pub enum ServiceBundleErrorKind {
+    InvalidServiceBundleMember { member: TypeId },
+    InvalidServiceBundlePosition { bundle: TypeId },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -216,15 +214,15 @@ impl From<ConstraintErrorKind> for ErrorKind {
     }
 }
 
-impl From<CapabilityErrorKind> for ErrorKind {
-    fn from(kind: CapabilityErrorKind) -> ErrorKind {
-        ErrorKind::Capability(kind)
+impl From<ServiceErrorKind> for ErrorKind {
+    fn from(kind: ServiceErrorKind) -> ErrorKind {
+        ErrorKind::Service(kind)
     }
 }
 
-impl From<CapabilityBundleErrorKind> for ErrorKind {
-    fn from(kind: CapabilityBundleErrorKind) -> ErrorKind {
-        ErrorKind::CapabilityBundle(kind)
+impl From<ServiceBundleErrorKind> for ErrorKind {
+    fn from(kind: ServiceBundleErrorKind) -> ErrorKind {
+        ErrorKind::ServiceBundle(kind)
     }
 }
 

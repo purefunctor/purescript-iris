@@ -2,6 +2,7 @@ import * as Control_Applicative from "../Control.Applicative/index.js";
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function throughMonad(monadMonadDict) {
   return (action) => /* @__PURE__ */ Control_Bind.bind(/* @__PURE__ */ monadMonadDict.Bind1())(action)((value) => /* @__PURE__ */ Control_Applicative.pure(/* @__PURE__ */ monadMonadDict.Applicative0())(value * (3 | 0) | 0));
@@ -56,9 +57,9 @@ function program(hasCounterServicesDict) {
   };
 }
 export function runOrdered($unit) {
-  const environment = mark("environment")({ choice: 7 | 0 });
-  const stored = mark("program")({ action: /* @__PURE__ */ program({ getService: (environment$1) => environment$1.choice })(11 | 0) });
-  const $function = Iris_Effect_Eff.launch({ onUncaught: failure })(environment);
+  const environment = mark("environment")(/* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Counter" })({})(7 | 0));
+  const stored = mark("program")({ action: /* @__PURE__ */ program({ getService: (environment$1) => environment$1["Main.Counter"] })(11 | 0) });
+  const $function = Iris_Effect_Eff.launch({ onUncaught: failure });
   const effArgument = stored.action;
   const $result = (environment$2) => {
     return {
@@ -66,7 +67,7 @@ export function runOrdered($unit) {
       _1: () => {
         return {
           tag: "Bind",
-          _1: effArgument(environment$2),
+          _1: effArgument(environment),
           _2: (result) => {
             return {
               tag: "Run",
@@ -95,9 +96,9 @@ const complete = $foreign["complete"];
 const failure = $foreign["failure"];
 const mark = $foreign["mark"];
 export const provided = /* @__PURE__ */ (() => {
-  const $function = Iris_Effect_Eff.launch({ onUncaught: failure })({});
-  const effArgument = { renamed: 3 | 0 };
-  const effArgument$1 = /* @__PURE__ */ program({ getService: (environment) => environment.renamed })(5 | 0);
+  const $function = Iris_Effect_Eff.launch({ onUncaught: failure });
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Counter" })({})(3 | 0);
+  const effArgument$1 = /* @__PURE__ */ program({ getService: (environment) => environment["Main.Counter"] })(5 | 0);
   const $result = (environment$1) => {
     return {
       tag: "Run",

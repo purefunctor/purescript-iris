@@ -20,7 +20,7 @@ use sugar::{Bracketed, Sectioned};
 use crate::core::constraint::instances::{InstanceCandidate, InstanceCandidateOrigin};
 use crate::core::{
     CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId,
-    SmolStrId, Type, TypeFlags, TypeId,
+    ServiceMember, ServiceSet, ServiceSetId, SmolStrId, Type, TypeFlags, TypeId,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -165,7 +165,6 @@ pub struct CheckedCore {
     pub prim_row_list: PrimRowListCore,
     pub prim_coerce: PrimCoerceCore,
     pub iris_effect: IrisEffectCore,
-    pub iris_unique: IrisUniqueCore,
     pub prim_type_error: PrimTypeErrorCore,
     pub known_types: KnownTypesCore,
     pub known_terms: KnownTermsCore,
@@ -186,7 +185,6 @@ impl CheckedCore {
         let prim_row_list = PrimRowListCore::collect(queries)?;
         let prim_coerce = PrimCoerceCore::collect(queries)?;
         let iris_effect = IrisEffectCore::collect(queries)?;
-        let iris_unique = IrisUniqueCore::collect(queries)?;
         let prim_type_error = PrimTypeErrorCore::collect(queries)?;
         let known_types = KnownTypesCore::collect(queries)?;
         let known_terms = KnownTermsCore::collect(queries)?;
@@ -207,7 +205,6 @@ impl CheckedCore {
             prim_row_list,
             prim_coerce,
             iris_effect,
-            iris_unique,
             prim_type_error,
             known_types,
             known_terms,
@@ -327,6 +324,34 @@ where
 
         let row_id = self.queries.intern_row_type(row);
         self.intern_row_id(row_id)
+    }
+
+    pub fn intern_services(
+        &self,
+        members: impl IntoIterator<Item = ServiceMember>,
+        mut tail: Option<TypeId>,
+    ) -> TypeId {
+        let mut members = members.into_iter().collect_vec();
+        if members.is_empty()
+            && let Some(tail) = tail
+        {
+            return tail;
+        }
+        if let Some(id) = tail
+            && let Type::Services(inner) = *self.lookup_type(id)
+        {
+            let set = self.lookup_service_set(inner);
+            members.extend_from_slice(&set.members);
+            tail = set.tail;
+        }
+        members.sort_unstable();
+        members.dedup();
+        let set = ServiceSet { members: members.into(), tail };
+        self.queries.intern_type(Type::Services(self.queries.intern_service_set(set)))
+    }
+
+    pub fn lookup_service_set(&self, id: ServiceSetId) -> &'q ServiceSet {
+        self.queries.lookup_service_set(id)
     }
 
     /// Interns a [`Type::Rigid`] node.
@@ -664,7 +689,14 @@ impl PrimCoerceCore {
 #[derive(Debug, PartialEq, Eq)]
 pub struct IrisEffectCore {
     pub file_id: FileId,
+    pub services: TypeId,
+    pub none: TypeId,
     pub has: TypeItemId,
+    pub fresh: TypeItemId,
+    pub subset: TypeItemId,
+    pub extend: TypeItemId,
+    pub singleton: TypeItemId,
+    pub service_key: TypeItemId,
     pub bundle: TypeId,
     pub bundle_operator: TypeItemId,
 }
@@ -680,26 +712,17 @@ impl IrisEffectCore {
 
         Ok(IrisEffectCore {
             file_id,
+            services: lookup.type_constructor("Services"),
+            none: lookup.type_constructor("None"),
             has: lookup.class_item("Has"),
+            fresh: lookup.class_item("Fresh"),
+            subset: lookup.class_item("Subset"),
+            extend: lookup.class_item("Extend"),
+            singleton: lookup.class_item("Singleton"),
+            service_key: lookup.class_item("ServiceKey"),
             bundle: lookup.type_constructor("Bundle"),
             bundle_operator: lookup.type_item("&"),
         })
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct IrisUniqueCore {
-    pub class: (FileId, TypeItemId),
-}
-
-impl IrisUniqueCore {
-    fn collect(queries: &impl ExternalQueries) -> QueryResult<IrisUniqueCore> {
-        let file_id = queries
-            .module_file("Iris.Unique")
-            .unwrap_or_else(|| unreachable!("invariant violated: Iris.Unique not found"));
-        let resolved = queries.resolved(file_id)?;
-        let lookup = PrimLookup::new(&resolved, queries, "Iris.Unique");
-        Ok(IrisUniqueCore { class: (file_id, lookup.class_item("Unique")) })
     }
 }
 

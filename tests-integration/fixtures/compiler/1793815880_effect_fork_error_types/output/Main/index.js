@@ -28,28 +28,28 @@ function delay(milliseconds) {
     };
   });
 }
-function describe(section127) {
-  if (section127.tag === "Left") {
-    const { _1: error } = section127;
+function describe(section137) {
+  if (section137.tag === "Left") {
+    const { _1: error } = section137;
     return "failed " + error;
   }
-  if (section127.tag === "Right") {
-    const { _1: value } = section127;
+  if (section137.tag === "Right") {
+    const { _1: value } = section137;
     return "succeeded " + /* @__PURE__ */ showIntDictShow(value);
   }
   throw new Error("Pattern match failure");
 }
-function describeExit(section169) {
-  if (section169 === "Cancelled") {
+function describeExit(section179) {
+  if (section179 === "Cancelled") {
     return "cancelled";
   }
-  if (section169.tag === "Failed") {
+  if (section179.tag === "Failed") {
     return "failed";
   }
-  if (section169.tag === "Succeeded") {
+  if (section179.tag === "Succeeded") {
     return "succeeded";
   }
-  if (section169.tag === "Died") {
+  if (section179.tag === "Died") {
     return "died";
   }
   throw new Error("Pattern match failure");
@@ -452,7 +452,7 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (code) => report("uncaught " + /* @__PURE__ */ showIntDictShow(code)) })(program(report)));
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];

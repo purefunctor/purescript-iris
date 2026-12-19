@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+recursive ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Recursive (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
+growing :: Main.Growing Prim.Int -> Prim.Int
+
+Types
+Service :: Prim.Type
+Recursive :: Prim.Type
+Growing :: Prim.Type -> Prim.Type
+
+Synonyms
+type Recursive = Main.Service & Main.Recursive
+type Growing value = Prim.Array (Main.Growing (Prim.Array value))
+
+Roles
+Service = []

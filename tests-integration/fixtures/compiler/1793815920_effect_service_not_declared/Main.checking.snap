@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+Http :: Prim.Int -> Main.Http
+missing :: Iris.Effect.Environment Main.Console -> Main.Http
+wrongIdentity :: Iris.Effect.Environment Main.HttpService -> Main.Http
+annotated :: Iris.Effect.Environment Iris.Effect.None -> Main.Console
+nested :: Iris.Effect.Environment Main.Console -> Main.Http
+
+Types
+Console :: Prim.Type
+Http :: Prim.Type
+HttpService :: Prim.Type
+
+Synonyms
+type HttpService = Main.Console
+
+Roles
+Console = []
+Http = []

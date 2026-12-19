@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+console :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Console
+console = getService {service("Services.Console")}
+
+http :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Http
+http = getService {service("Services.Http")}
+
+reordered :: Iris.Effect.Environment (Services.Console & Services.Http) -> Services.Console
+reordered = getService {service("Services.Console")}
+
+aliased :: Iris.Effect.Environment Main.ConsoleAlias -> Services.Console
+aliased = getService {service("Services.Console")}
+
+consoleValue :: Services.Console
+consoleValue =
+  console
+    (join {join1 {trivial} {isSymbol("Services.Console")} {trivial} {trivial} {isSymbol("Services.Http")} {trivial} {trivial}}
+      (Console 19)
+      (Http 23))
+
+httpValue :: Services.Http
+httpValue =
+  http
+    (join {join1 {trivial} {isSymbol("Services.Console")} {trivial} {trivial} {isSymbol("Services.Http")} {trivial} {trivial}}
+      (Console 19)
+      (Http 23))
+
+reorderedValue :: Services.Console
+reorderedValue =
+  reordered
+    (join {join1 {trivial} {isSymbol("Services.Console")} {trivial} {trivial} {isSymbol("Services.Http")} {trivial} {trivial}}
+      (Console 42)
+      (Http 9))
+
+aliasedValue :: Services.Console
+aliasedValue = aliased (singleton {trivial} {isSymbol("Services.Console")} {trivial} (Console 51))

@@ -4,18 +4,18 @@ source: tests-integration/src/fixtures.rs
 Terms
 later :: Effect.Effect Data.Unit.Unit -> Effect.Effect Data.Unit.Unit
 say ::
-  forall (services :: Prim.Row Prim.Type).
+  forall (services :: Iris.Effect.Services).
     Main.Report ->
     Prim.String ->
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Data.Unit.Unit
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Data.Unit.Unit
 killSelf ::
-  forall (services :: Prim.Row Prim.Type).
+  forall (services :: Iris.Effect.Services).
     Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
-    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Data.Unit.Unit
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Data.Unit.Unit
 withSelf ::
   Main.Report ->
   (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit ->
-  Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Effect.Effect Data.Unit.Unit
 insideCatch :: Main.Report -> Effect.Effect Data.Unit.Unit
 beforeImmediateCallback :: Main.Report -> Effect.Effect Data.Unit.Unit

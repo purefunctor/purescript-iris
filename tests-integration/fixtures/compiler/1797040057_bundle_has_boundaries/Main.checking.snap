@@ -3,21 +3,24 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 rows ::
-  forall (r :: Prim.Row Prim.Type) (s :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
-    Iris.Effect.Has Main.B (s :: Prim.Row Prim.Type) =>
-    {| (r :: Prim.Row Prim.Type) } -> {| (s :: Prim.Row Prim.Type) } -> Prim.Int
+  forall (r :: Iris.Effect.Services) (s :: Iris.Effect.Services).
+    Iris.Effect.Has Main.A (r :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.B (s :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) ->
+    Iris.Effect.Environment (s :: Iris.Effect.Services) ->
+    Prim.Int
 between ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has Main.A (r :: Iris.Effect.Services) =>
     Main.Other @Prim.Type Main.A =>
-    Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) =>
-    {| (r :: Prim.Row Prim.Type) } -> Prim.Int
+    Iris.Effect.Has Main.B (r :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (r :: Iris.Effect.Services) -> Prim.Int
 scoped ::
-  forall (r :: Prim.Row Prim.Type).
-    Iris.Effect.Has Main.A (r :: Prim.Row Prim.Type) =>
+  forall (r :: Iris.Effect.Services).
+    Iris.Effect.Has Main.A (r :: Iris.Effect.Services) =>
     (forall a.
-      Iris.Effect.Has Main.B (r :: Prim.Row Prim.Type) => {| (r :: Prim.Row Prim.Type) } -> a -> a)
+      Iris.Effect.Has Main.B (r :: Iris.Effect.Services) =>
+      Iris.Effect.Environment (r :: Iris.Effect.Services) -> a -> a)
 
 Types
 A :: Prim.Type

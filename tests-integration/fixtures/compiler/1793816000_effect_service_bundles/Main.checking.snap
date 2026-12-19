@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+reading ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
+inferred ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Services.First & Services.Second) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
+ranked ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Services.Shop (services :: Iris.Effect.Services) =>
+    (forall (other :: Iris.Effect.Services).
+      Iris.Effect.Has (Services.First & Services.Second) (other :: Iris.Effect.Services) =>
+      Iris.Effect.Environment (other :: Iris.Effect.Services) -> Prim.Int) ->
+    Iris.Effect.Environment (services :: Iris.Effect.Services) ->
+    Prim.Int
+tagged ::
+  forall value (services :: Iris.Effect.Services).
+    Iris.Effect.Has
+      (Services.First & Services.Tagged value & Services.Second)
+      (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> value
+readingValue :: Prim.Int
+inferredValue :: Prim.Int
+rankedValue :: Prim.Int
+taggedValue :: Prim.String
+
+Types

@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ServiceNotDeclared] · Main.purs:7:24
+  •
+  │
+  • Service 'Second' is not declared
+  │
+  │   missing :: Environment First -> Int
+  │                          ╰────
+  │
+  • Required by this expression
+  │
+  │   missing = reading
+  │             ╰──────
+  │
+  • Required via service bundle 'Shop'
+  │
+  • Declared services:
+  │   First
+  •
+
+Error! · [ServiceNotDeclared] · Main.purs:10:32
+  •
+  │
+  • Service 'Second' is not declared
+  │
+  │   missingInferred :: Environment First -> Int
+  │                                  ╰────
+  │
+  • Required by this expression
+  │
+  │   missingInferred = inferred
+  │                     ╰───────
+  │
+  • Required via service bundle 'Shop'
+  │
+  • Declared services:
+  │   First
+  •
+
+Error! · [ServiceNotDeclared] · Main.purs:14:19
+  •
+  │
+  • Service 'Second' is not declared
+  │
+  │   missingRepeated = repeated Environment.none
+  │                     ╰────────────────────────
+  │
+  • Required via service bundle 'Repeated'
+  │
+  • No services are declared.
+  •

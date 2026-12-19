@@ -7,6 +7,8 @@ import Effect (Effect)
 import Iris.Effect.Eff (Eff)
 import Iris.Effect.Eff as Eff
 import Iris.Effect.Fiber (Exit(..))
+import Iris.Effect (None)
+import Iris.Effect.Environment as Environment
 
 type Report = String -> Effect Unit
 
@@ -14,10 +16,10 @@ foreign import setTimeout :: Int -> Effect Unit -> Effect Int
 
 foreign import clearTimeout :: Int -> Effect Unit
 
-say :: Report -> String -> Eff () String Unit
+say :: Report -> String -> Eff None String Unit
 say report message = Eff.liftEffect (report message)
 
-sleep :: Report -> String -> Int -> Eff () String Unit
+sleep :: Report -> String -> Int -> Eff None String Unit
 sleep report label milliseconds = Eff.async \callback -> do
   identifier <- setTimeout milliseconds (callback (Right unit))
   pure (say report ("cancel " <> label) *> Eff.liftEffect (clearTimeout identifier))
@@ -29,14 +31,14 @@ describe = case _ of
   Cancelled -> "cancelled"
   Died _ -> "died"
 
-killed :: Report -> String -> Eff () String Unit -> Eff () String Unit
+killed :: Report -> String -> Eff None String Unit -> Eff None String Unit
 killed report label body = do
   fiber <- Eff.fork body
   Eff.kill fiber
   exit <- Eff.await fiber
   say report (label <> " " <> describe exit)
 
-program :: Report -> Eff () String Unit
+program :: Report -> Eff None String Unit
 program report = do
   killed report "during acquire" do
     Eff.bracket (sleep report "acquire" 10 *> say report "acquired")
@@ -53,4 +55,4 @@ program report = do
 
 run :: Report -> Effect Unit
 run report = void do
-  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } {} (program report)
+  Eff.launch { onUncaught: \error -> report ("uncaught " <> error) } (program report)

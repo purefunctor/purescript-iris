@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+First :: Prim.Int -> Main.First
+Second :: Prim.Int -> Main.Second
+reading ::
+  forall (services :: Iris.Effect.Services).
+    Main.Both (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
+readingValue :: Prim.Int
+
+Types
+First :: Prim.Type
+Second :: Prim.Type
+Both :: Iris.Effect.Services -> Prim.Constraint
+
+Classes
+class forall (services :: Iris.Effect.Services). Iris.Effect.Has (Main.First & Main.Second) (services :: Iris.Effect.Services) <= Main.Both (services :: Iris.Effect.Services)
+
+Instances
+instance forall (services :: Iris.Effect.Services).
+  Iris.Effect.Has (Main.First & Main.Second) (services :: Iris.Effect.Services) =>
+  Main.Both (services :: Iris.Effect.Services)
+
+Roles
+First = []
+Second = []

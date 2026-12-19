@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+invalid ::
+  forall @service (services :: Iris.Effect.Services).
+    Iris.Effect.Has (service & Main.Logger) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> service
+valid ::
+  forall value (services :: Iris.Effect.Services).
+    Iris.Effect.Has (Main.Box value & Main.Logger) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Box value
+
+Types
+Logger :: Prim.Type
+Box :: Prim.Type -> Prim.Type
+With :: Prim.Type -> Prim.Type
+
+Synonyms
+type With service = service & Main.Logger
+
+Roles
+Logger = []
+Box = [Phantom]

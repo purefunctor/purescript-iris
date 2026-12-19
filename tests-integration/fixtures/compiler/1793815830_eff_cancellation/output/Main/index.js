@@ -1,7 +1,11 @@
+import * as Control_Bind from "../Control.Bind/index.js";
+import * as Data_Foldable from "../Data.Foldable/index.js";
 import * as Data_Functor from "../Data.Functor/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
+import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function say(report) {
   return (message) => {
@@ -58,18 +62,18 @@ function sleep(report) {
     });
   };
 }
-function describe(section159) {
-  if (section159.tag === "Succeeded") {
+function describe(section206) {
+  if (section206.tag === "Succeeded") {
     return "succeeded";
   }
-  if (section159.tag === "Failed") {
-    const { _1: error } = section159;
+  if (section206.tag === "Failed") {
+    const { _1: error } = section206;
     return "failed " + error;
   }
-  if (section159 === "Cancelled") {
+  if (section206 === "Cancelled") {
     return "cancelled";
   }
-  if (section159.tag === "Died") {
+  if (section206.tag === "Died") {
     return "died";
   }
   throw new Error("Pattern match failure");
@@ -247,7 +251,177 @@ function program(report) {
   };
 }
 export function run(report) {
-  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })({})(program(report)));
+  return /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(Iris_Effect_Eff.launch({ onUncaught: (error) => report("uncaught " + error) })(program(report)));
+}
+function exitTag(section434) {
+  if (section434.tag === "Succeeded") {
+    return "Succeeded";
+  }
+  if (section434.tag === "Failed") {
+    return "Failed";
+  }
+  if (section434 === "Cancelled") {
+    return "Cancelled";
+  }
+  if (section434.tag === "Died") {
+    return "Died";
+  }
+  throw new Error("Pattern match failure");
+}
+function serviceCanceler(environment) {
+  return {
+    tag: "Run",
+    _1: () => {
+      const cancel = environment["Main.Canceler"];
+      const value = cancel();
+      return {
+        tag: "Pure",
+        _1: value
+      };
+    }
+  };
+}
+function runWithCanceler(report) {
+  return (observe) => {
+    return (program$1) => {
+      const environment = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Canceler" })({})(report("cancel"));
+      return Iris_Effect_Eff.run((environment$1) => {
+        return {
+          tag: "Run",
+          _1: () => {
+            return program$1(environment);
+          }
+        };
+      })(observe);
+    };
+  };
+}
+function recordExit(report) {
+  return (composeArgument) => /* @__PURE__ */ report(/* @__PURE__ */ exitTag(composeArgument));
+}
+function waitForResume(resume) {
+  return Iris_Effect_Eff.async((callback) => {
+    const $value = {
+      tag: "Just",
+      _1: callback({
+        tag: "Right",
+        _1: Data_Unit.unit
+      })
+    };
+    return () => {
+      resume.value = $value;
+      return serviceCanceler;
+    };
+  });
+}
+function resumeWaiting(resume) {
+  const $function = Control_Bind.bind(Effect.bindEffect);
+  return /* @__PURE__ */ $function(() => {
+    return resume.value;
+  })(/* @__PURE__ */ Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe));
+}
+export function runServiceCanceler(report) {
+  const $action$1 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.async((callback) => {
+    const $action = callback({
+      tag: "Right",
+      _1: 42 | 0
+    });
+    return () => {
+      const $unit = $action();
+      return serviceCanceler;
+    };
+  }));
+  return () => {
+    const $fiber = $action$1();
+    const $action$2 = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.async(($function) => {
+      return () => {
+        return serviceCanceler;
+      };
+    }));
+    const pending = $action$2();
+    const $action$3 = report("killing");
+    const $unit$1 = $action$3();
+    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(pending))))();
+  };
+}
+export function runThrowingObserver(report) {
+  const $action = runWithCanceler(report)(($exit) => Effect_Exception.throw("observer"))(Iris_Effect_Eff.async(($function) => {
+    return () => {
+      return serviceCanceler;
+    };
+  }));
+  return () => {
+    const target = $action();
+    return (/* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(target))))();
+  };
+}
+export function runSelfKill(report) {
+  return () => {
+    const resume = { value: "Nothing" };
+    let self = "Nothing";
+    const killSelf = Iris_Effect_Eff.async((callback) => {
+      const $action = callback({
+        tag: "Right",
+        _1: Data_Unit.unit
+      });
+      return () => {
+        const $unit = $action();
+        const fiber = self;
+        const $action$1 = /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableMaybe)(fiber)((target) => runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(target)));
+        const $unit$1 = $action$1();
+        const $action$2 = report("registered");
+        const $unit$2 = $action$2();
+        return serviceCanceler;
+      };
+    });
+    const $function = runWithCanceler(report)(recordExit(report));
+    const effArgument = waitForResume(resume);
+    const $result = (environment) => {
+      return {
+        tag: "Run",
+        _1: () => {
+          return {
+            tag: "Bind",
+            _1: effArgument(environment),
+            _2: (firstValue) => ({
+              tag: "Bind",
+              _1: killSelf(environment),
+              _2: (secondValue) => ({
+                tag: "Pure",
+                _1: secondValue
+              })
+            })
+          };
+        }
+      };
+    };
+    const $action$3 = $function($result);
+    const fiber$1 = $action$3();
+    const $value = {
+      tag: "Just",
+      _1: fiber$1
+    };
+    self = $value;
+    return resumeWaiting(resume)();
+  };
+}
+export function runFinallyDoubleKill(report) {
+  return () => {
+    const resume = { value: "Nothing" };
+    const $action = runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.finally(waitForResume(resume))(Iris_Effect_Eff.async(($function) => {
+      return () => {
+        return serviceCanceler;
+      };
+    })));
+    const guarded = $action();
+    const $action$1 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded)));
+    const $unit = $action$1();
+    const $action$2 = /* @__PURE__ */ Data_Functor.void(Effect.functorEffect)(runWithCanceler(report)(recordExit(report))(Iris_Effect_Eff.kill(guarded)));
+    const $unit$1 = $action$2();
+    const $action$3 = report("resuming");
+    const $unit$2 = $action$3();
+    return resumeWaiting(resume)();
+  };
 }
 const setTimeout = $foreign["setTimeout"];
 const clearTimeout = $foreign["clearTimeout"];

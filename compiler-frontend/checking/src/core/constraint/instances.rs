@@ -354,10 +354,6 @@ where
 {
     let constraint = state.canonicals[constraint].clone(); // TODO: FIXME
 
-    if (constraint.file_id, constraint.type_id) == context.iris_unique.class {
-        return Ok(InstanceChains::new(Vec::new(), Vec::new()));
-    }
-
     let mut files = FxHashSet::from_iter([constraint.file_id]);
     let mut blocking = Vec::new();
     for &argument in constraint.arguments.iter() {

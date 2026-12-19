@@ -5,16 +5,17 @@ newtype Code :: Prim.Type
 newtype Code
   | Code :: Prim.Int -> Main.Code
 
-say :: forall error. Main.Report -> Prim.String -> Iris.Effect.Eff.Eff () error Data.Unit.Unit
+say :: forall error.
+  Main.Report -> Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None error Data.Unit.Unit
 say = \report -> \message -> liftEffect (report message)
 
 describe :: Data.Either.Either Prim.String Prim.Int -> Prim.String
-describe = \v78 ->
-  case v78 of
+describe = \v88 ->
+  case v88 of
     (Left error) -> append {semigroupString} "left " error
     (Right value) -> append {semigroupString} "right " (show {showInt} value)
 
-program :: Main.Report -> Iris.Effect.Eff.Eff () Main.Code Data.Unit.Unit
+program :: Main.Report -> Iris.Effect.Eff.Eff Iris.Effect.None Main.Code Data.Unit.Unit
 program = \report ->
   bind {bindEff}
     (catch
@@ -46,5 +47,4 @@ run = \report ->
     (launch
       { onUncaught: \(Code code) ->
         report (append {semigroupString} "uncaught " (show {showInt} code)) }
-      { }
       (program report))

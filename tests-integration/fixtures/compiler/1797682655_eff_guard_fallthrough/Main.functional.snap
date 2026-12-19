@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export guardThenFail = \action%0 ->
+guardThenFail = \action%0 ->
   \environment%5 ->
     {
       tag: "Run",
@@ -26,7 +26,7 @@ source: tests-integration/src/fixtures.rs
           }()
     }
 
-@export guardThenJust = \action%6 ->
+guardThenJust = \action%6 ->
   \environment%13 ->
     {
       tag: "Run",
@@ -50,12 +50,12 @@ source: tests-integration/src/fixtures.rs
                           let
                             effArgument%11 = effect.pure "missing"
                           in effArgument%11)
-                        \value%28 -> effect.pure { tag: "Pure", _1: value%28 }()
+                        \value%58 -> effect.pure { tag: "Pure", _1: value%58 }()
                 }
           }()
     }
 
-@export guardThenContinue = \action%14 ->
+guardThenContinue = \action%14 ->
   \environment%27 ->
     {
       tag: "Run",
@@ -74,18 +74,129 @@ source: tests-integration/src/fixtures.rs
                         size%18 = | integer.greater_than value%15 10 -> "big"
                         | otherwise -> "small"
                       in let
-                        join%29 = \label%24 ->
+                        join%59 = \label%24 ->
                           effect.pure { tag: "Pure", _1: string.append "size: " label%24 }
                       in case value%15 of
                         0 ->
                           uncurried.call effect.pure { tag: "Throw", _1: "zero" }()
                         n%17 ->
                           | integer.greater_than n%17 10 ->
-                            uncurried.call join%29 (string.append size%18 "!")()
+                            uncurried.call join%59 (string.append size%18 "!")()
                         _ ->
-                          uncurried.call join%29 (string.append size%18 ".")()
+                          uncurried.call join%59 (string.append size%18 ".")()
                 }
           }()
     }
 
-@export run = run {  }
+describe = \section287%28 ->
+  case section287%28 of
+    Succeeded value%29 ->
+      string.append "succeeded " value%29
+    Failed error%30 ->
+      string.append "failed " error%30
+    Cancelled ->
+      "cancelled"
+    Died _ ->
+      "died"
+
+@export run = \report%56 ->
+  let
+    check%31 = \program%55 ->
+      void functorEffect
+        (run program%55 (\composeArgument%57 -> report%56 (describe composeArgument%57)))
+  in effect.bind (check%31
+    (guardThenFail
+      (let
+        effArgument%32 = effect.pure 30
+      in \environment%33 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.bind effArgument%32
+                \value%60 -> effect.pure { tag: "Pure", _1: value%60 }()
+        })))
+    \$unit%34 -> effect.bind (check%31
+      (guardThenFail
+        (let
+          effArgument%35 = effect.pure 3
+        in \environment%36 ->
+          {
+            tag: "Run",
+            _1:
+              uncurried \ ->
+                uncurried.call effect.bind effArgument%35
+                  \value%61 -> effect.pure { tag: "Pure", _1: value%61 }()
+          })))
+      \$unit%37 -> effect.bind (check%31
+        (guardThenJust
+          (let
+            effArgument%38 = effect.pure { tag: "Just", _1: 1 }
+          in \environment%39 ->
+            {
+              tag: "Run",
+              _1:
+                uncurried \ ->
+                  uncurried.call effect.bind effArgument%38
+                    \value%62 -> effect.pure { tag: "Pure", _1: value%62 }()
+            })))
+        \$unit%40 -> effect.bind (check%31
+          (guardThenJust
+            (let
+              effArgument%41 = effect.pure { tag: "Just", _1: 2 }
+            in \environment%42 ->
+              {
+                tag: "Run",
+                _1:
+                  uncurried \ ->
+                    uncurried.call effect.bind effArgument%41
+                      \value%63 -> effect.pure { tag: "Pure", _1: value%63 }()
+              })))
+          \$unit%43 -> effect.bind (check%31
+            (guardThenJust
+              (let
+                effArgument%44 = effect.pure "Nothing"
+              in \environment%45 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      uncurried.call effect.bind effArgument%44
+                        \value%64 -> effect.pure { tag: "Pure", _1: value%64 }()
+                })))
+            \$unit%46 -> effect.bind (check%31
+              (guardThenContinue
+                (let
+                  effArgument%47 = effect.pure 30
+                in \environment%48 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        uncurried.call effect.bind effArgument%47
+                          \value%65 -> effect.pure { tag: "Pure", _1: value%65 }()
+                  })))
+              \$unit%49 -> effect.bind (check%31
+                (guardThenContinue
+                  (let
+                    effArgument%50 = effect.pure 10
+                  in \environment%51 ->
+                    {
+                      tag: "Run",
+                      _1:
+                        uncurried \ ->
+                          uncurried.call effect.bind effArgument%50
+                            \value%66 -> effect.pure { tag: "Pure", _1: value%66 }()
+                    })))
+                \$unit%52 -> check%31
+                  (guardThenContinue
+                    (let
+                      effArgument%53 = effect.pure 0
+                    in \environment%54 ->
+                      {
+                        tag: "Run",
+                        _1:
+                          uncurried \ ->
+                            uncurried.call effect.bind effArgument%53
+                              \value%67 -> effect.pure { tag: "Pure", _1: value%67 }()
+                      }))

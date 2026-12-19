@@ -1,6 +1,7 @@
 import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as $foreign from "./foreign.js";
 function lowered(hasOffsetServicesDict) {
   return (environment) => {
@@ -56,9 +57,22 @@ const pause = /* @__PURE__ */ (() => {
     };
   });
 })();
-export const runLowered = Iris_Effect_Eff.run({ offset: 3 | 0 })(/* @__PURE__ */ lowered({ getService: (environment) => environment.offset }));
+export const runLowered = /* @__PURE__ */ (() => {
+  const $function = Iris_Effect_Eff.run;
+  const effArgument = /* @__PURE__ */ Iris_Effect_Environment.singleton({})({ reflectSymbol: ($proxy) => "Main.Offset" })({})(3 | 0);
+  const effArgument$1 = /* @__PURE__ */ lowered({ getService: (environment) => environment["Main.Offset"] });
+  const $result = (environment$1) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        return effArgument$1(effArgument);
+      }
+    };
+  };
+  return $function($result);
+})();
 export const runGeneric = /* @__PURE__ */ (() => {
-  return Iris_Effect_Eff.run({})(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
+  return Iris_Effect_Eff.run(/* @__PURE__ */ generic(Iris_Effect_Eff.monadEff)((composeArgument) => {
     const effArgument = /* @__PURE__ */ record(composeArgument);
     return (environment) => {
       return {

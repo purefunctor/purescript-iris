@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 import Iris.Effect.Eff as Eff
+import Iris.Effect.Environment ((&))
 
 newtype Clock = Clock Int
 type Time = Clock
@@ -13,6 +14,6 @@ combined = do
   Clock second <- Eff.service @Time
   pure (first + offset + second)
 
-run = Eff.run { clock: Clock 7, logger: Logger 31 } combined
+run = Eff.run (Eff.provide (Clock 7 & Logger 31) combined)
 
 separate = { first: Eff.service @Clock, second: Eff.service @Time }
