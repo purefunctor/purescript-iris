@@ -1,0 +1,70 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Users :: Prim.String -> Main.Users
+Orders :: Prim.String -> Main.Orders
+Report :: Prim.String -> Main.Report
+users ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Users
+orders ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Orders
+report ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Prim.Row Prim.Type) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Report
+services ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Pool.Pool (services :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "Main.Orders" (services :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "Main.Users" (services :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "Main.Report" (services :: Prim.Row Prim.Type) =>
+    (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+    Iris.Effect.Assembly.Assembly
+      Prim.String
+      (services :: Prim.Row Prim.Type)
+      ( Main.Orders :: Main.Orders
+      , Main.Report :: Main.Report
+      , Main.Users :: Main.Users
+      | (services :: Prim.Row Prim.Type)
+      )
+app ::
+  (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Assembly.Assembly
+    Prim.String
+    ()
+    ( Main.Orders :: Main.Orders
+    , Main.Report :: Main.Report
+    , Main.Users :: Main.Users
+    , Pool.Pool :: Pool.Pool
+    )
+test ::
+  (Prim.String -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit) ->
+  Iris.Effect.Assembly.Assembly
+    Prim.String
+    ()
+    ( Main.Orders :: Main.Orders
+    , Main.Report :: Main.Report
+    , Main.Users :: Main.Users
+    , Pool.Pool :: Pool.Pool
+    )
+use ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Report (services :: Prim.Row Prim.Type) =>
+    Pool.Log -> Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Data.Unit.Unit
+program :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+testProgram :: Pool.Log -> Iris.Effect.Eff.Eff () Prim.String Data.Unit.Unit
+
+Types
+Users :: Prim.Type
+Orders :: Prim.Type
+Report :: Prim.Type
+
+Roles
+Users = []
+Orders = []
+Report = []

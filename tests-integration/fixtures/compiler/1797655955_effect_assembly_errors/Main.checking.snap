@@ -1,0 +1,76 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pool :: Prim.String -> Main.Pool
+Users :: Prim.String -> Main.Users
+Orders :: Prim.String -> Main.Orders
+Report :: Prim.String -> Main.Report
+users ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Pool (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Users
+orders ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Pool (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Orders
+report ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has (Main.Users & Main.Orders) (services :: Prim.Row Prim.Type) =>
+    Iris.Effect.Eff.Eff (services :: Prim.Row Prim.Type) Prim.String Main.Report
+misordered ::
+  Iris.Effect.Assembly.Assembly
+    Prim.String
+    ()
+    ( Main.Orders :: Main.Orders
+    , Main.Pool :: Main.Pool
+    , Main.Report :: Main.Report
+    , Main.Users :: Main.Users
+    )
+missing ::
+  Iris.Effect.Assembly.Assembly
+    Prim.String
+    ()
+    ( Main.Orders :: Main.Orders, Main.Users :: Main.Users )
+provided ::
+  forall error.
+    Iris.Effect.Assembly.Assembly error () ( Main.Pool :: Main.Pool, Main.Pool :: Main.Pool )
+repeated ::
+  Iris.Effect.Assembly.Assembly
+    Prim.String
+    ()
+    ( Main.Pool :: Main.Pool, Main.Users :: Main.Users, Main.Users :: Main.Users )
+notConstructor ::
+  forall (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type)
+    (added1 :: Prim.Row Prim.Type).
+    Iris.Effect.Extend
+      ( Main.Pool :: Main.Pool )
+      (added :: Prim.Row Prim.Type)
+      (output :: Prim.Row Prim.Type) =>
+    Prim.Row.Union @Prim.Type
+      (added1 :: Prim.Row Prim.Type)
+      ( Main.Users :: Main.Users )
+      (added :: Prim.Row Prim.Type) =>
+    Iris.Effect.Assembly.Assembly Prim.String () (output :: Prim.Row Prim.Type)
+unnamed ::
+  forall (key :: Prim.Symbol) (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type) error.
+    Data.Symbol.IsSymbol (key :: Prim.Symbol) =>
+    Prim.Row.Cons @Prim.Type
+      (key :: Prim.Symbol)
+      { name :: Prim.String }
+      ()
+      (added :: Prim.Row Prim.Type) =>
+    Iris.Effect.Extend () (added :: Prim.Row Prim.Type) (output :: Prim.Row Prim.Type) =>
+    Iris.Effect.Assembly.Assembly error () (output :: Prim.Row Prim.Type)
+
+Types
+Pool :: Prim.Type
+Users :: Prim.Type
+Orders :: Prim.Type
+Report :: Prim.Type
+
+Roles
+Pool = []
+Users = []
+Orders = []
+Report = []
