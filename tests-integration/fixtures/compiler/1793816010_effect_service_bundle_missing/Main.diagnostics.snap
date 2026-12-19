@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [ServiceNotDeclared] · Main.purs:5:19
   •
   │
-  • Service 'Second' is not declared in '( first :: First )'
+  • Service 'Second' is not declared
   │
   │   missing :: Record (first :: First) -> Int
   │                     ╰───────────────
@@ -15,12 +15,15 @@ Error! · [ServiceNotDeclared] · Main.purs:5:19
   │             ╰──────
   │
   • Required via service bundle 'Shop'
+  │
+  • Declared services:
+  │   First
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:8:27
   •
   │
-  • Service 'Second' is not declared in '( first :: First )'
+  • Service 'Second' is not declared
   │
   │   missingInferred :: Record (first :: First) -> Int
   │                             ╰───────────────
@@ -31,15 +34,20 @@ Error! · [ServiceNotDeclared] · Main.purs:8:27
   │                     ╰───────
   │
   • Required via service bundle 'Shop'
+  │
+  • Declared services:
+  │   First
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:12:19
   •
   │
-  • Service 'Second' is not declared in '()'
+  • Service 'Second' is not declared
   │
   │   missingRepeated = repeated {}
   │                     ╰──────────
   │
   • Required via service bundle 'Repeated'
+  │
+  • No services are declared.
   •

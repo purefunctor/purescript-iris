@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [ServiceNotDeclared] · Main.purs:9:19
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │   missing :: Record (console :: Console) -> Http
   │                     ╰───────────────────
@@ -13,12 +13,15 @@ Error! · [ServiceNotDeclared] · Main.purs:9:19
   │
   │   missing = getService
   │             ╰─────────
+  │
+  • Declared services:
+  │   Console
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:12:25
   •
   │
-  • Service 'Http' is not declared in '( http :: Console )'
+  • Service 'Http' is not declared
   │
   │   wrongIdentity :: Record (http :: Console) -> Http
   │                           ╰────────────────
@@ -27,12 +30,15 @@ Error! · [ServiceNotDeclared] · Main.purs:12:25
   │
   │   wrongIdentity = getService
   │                   ╰─────────
+  │
+  • Declared services:
+  │   Console
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:15:35
   •
   │
-  • Service 'Console' is not declared in '()'
+  • Service 'Console' is not declared
   │
   │   annotated = (getService :: Record () -> Console)
   │                                     ╰─
@@ -41,12 +47,14 @@ Error! · [ServiceNotDeclared] · Main.purs:15:35
   │
   │   annotated = (getService :: Record () -> Console)
   │                ╰─────────
+  │
+  • No services are declared.
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:19:19
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │     local :: Record (console :: Console) -> Http
   │                     ╰───────────────────
@@ -55,4 +63,7 @@ Error! · [ServiceNotDeclared] · Main.purs:19:19
   │
   │     local = getService
   │             ╰─────────
+  │
+  • Declared services:
+  │   Console
   •

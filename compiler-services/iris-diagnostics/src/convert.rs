@@ -1,4 +1,4 @@
-use checking::core::Role;
+use checking::core::{Role, Type, TypeId};
 use checking::core::pretty::Pretty;
 use checking::error::{
     CheckingError, ConstraintErrorKind, DeriveErrorKind, ErrorCrumb, ErrorKind, HoleErrorKind,
@@ -1392,10 +1392,15 @@ where
         }
         ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = context.render_type(*service)?;
-            let rendered_services = context.render_type(*services)?;
-            let message = format!("Service '{service}' is not declared in '{rendered_services}'");
+            let message = format!("Service '{service}' is not declared");
             let diagnostic =
                 checking_diagnostic(context, error, span, "ServiceNotDeclared", message)?;
+            let declared = declared_services(context, *services)?;
+            let diagnostic = if declared.is_empty() {
+                diagnostic.with_context("No services are declared.")
+            } else {
+                diagnostic.with_list("Declared services:", declared)
+            };
             (services, diagnostic)
         }
         ServiceErrorKind::ShadowedService { service, services, role, visible } => {
@@ -1433,6 +1438,24 @@ where
         diagnostic.span = declared;
     }
     Ok(diagnostic)
+}
+
+fn declared_services<Q>(
+    context: &DiagnosticsContext<'_, Q>,
+    services: TypeId,
+) -> QueryResult<Vec<String>>
+where
+    Q: ExternalQueries,
+{
+    let Type::Row(row) = *context.queries.lookup_type(services) else {
+        return Ok(vec![context.render_type(services)?.to_string()]);
+    };
+    let row = context.queries.lookup_row_type(row);
+    let fields = row.fields.iter().dedup_by(|left, right| left.label == right.label);
+    let declared = fields.map(|field| Ok(context.render_type(field.id)?.to_string()));
+    let mut declared = declared.collect::<QueryResult<Vec<_>>>()?;
+    declared.sort();
+    Ok(declared)
 }
 
 fn service_bundle_diagnostic<Q>(

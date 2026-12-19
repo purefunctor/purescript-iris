@@ -4,35 +4,47 @@ source: tests-integration/src/fixtures.rs
 Error! · [ServiceNotDeclared] · Main.purs:23:11
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │     , http: http
   │             ╰───
+  │
+  • Declared services:
+  │   Console
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:29:11
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │     , http: (http :: forall services. Has Http services => Record services -> Http)
   │             ╰──────────────────────────────────────────────────────────────────────
+  │
+  • Declared services:
+  │   Console
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:33:23
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │   pun = pass { console, http }
   │                         ╰───
+  │
+  • Declared services:
+  │   Console
   •
 
 Error! · [ServiceNotDeclared] · Main.purs:36:31
   •
   │
-  • Service 'Http' is not declared in '( console :: Console )'
+  • Service 'Http' is not declared
   │
   │   update = pass (field { http = http })
   │                                 ╰───
+  │
+  • Declared services:
+  │   Console
   •
