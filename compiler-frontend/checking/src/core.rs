@@ -93,27 +93,16 @@ impl RowType {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum RowSort {
-    Row,
-    Services,
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ServiceSet {
+    pub members: Arc<[ServiceMember]>,
+    pub tail: Option<TypeId>,
 }
 
-impl RowSort {
-    pub fn of(t: &Type) -> Option<(RowSort, RowTypeId)> {
-        match *t {
-            Type::Row(row_id) => Some((RowSort::Row, row_id)),
-            Type::Services(row_id) => Some((RowSort::Services, row_id)),
-            _ => None,
-        }
-    }
-
-    pub fn wrap(self, row_id: RowTypeId) -> Type {
-        match self {
-            RowSort::Row => Type::Row(row_id),
-            RowSort::Services => Type::Services(row_id),
-        }
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ServiceMember {
+    pub constructor: (FileId, TypeItemId),
+    pub service: TypeId,
 }
 
 /// A field in a row type.
@@ -350,7 +339,7 @@ pub enum Type {
     String(lowering::StringKind, StringLiteralId),
     /// A row type, see [`RowType`].
     Row(RowTypeId),
-    Services(RowTypeId),
+    Services(ServiceSetId),
 
     /// A bound skolem variable that can only unify with itself.
     Rigid(Name, Depth, TypeId),
@@ -470,6 +459,7 @@ pub enum Role {
 pub type ForallBinderId = interner::Id<ForallBinder>;
 pub type IntegerId = interner::Id<BigInt>;
 pub type RowTypeId = interner::Id<RowType>;
+pub type ServiceSetId = interner::Id<ServiceSet>;
 pub type SmolStrId = interner::Id<SmolStr>;
 pub type StringLiteralId = interner::Id<lowering::StringLiteral>;
 pub type TypeId = interner::Id<Type>;

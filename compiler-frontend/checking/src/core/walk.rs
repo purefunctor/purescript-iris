@@ -119,12 +119,21 @@ where
         }
         Type::Constructor(_, _) | Type::Synonym(_, _) => {}
         Type::Integer(_) | Type::String(_, _) => {}
-        Type::Row(row_id) | Type::Services(row_id) => {
+        Type::Row(row_id) => {
             let row = context.lookup_row_type(row_id);
             for field in row.fields.iter() {
                 walk_child!(field.id);
             }
             if let Some(tail) = row.tail {
+                walk_child!(tail);
+            }
+        }
+        Type::Services(set_id) => {
+            let set = context.lookup_service_set(set_id);
+            for member in set.members.iter() {
+                walk_child!(member.service);
+            }
+            if let Some(tail) = set.tail {
                 walk_child!(tail);
             }
         }

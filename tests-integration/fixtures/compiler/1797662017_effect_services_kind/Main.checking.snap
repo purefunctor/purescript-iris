@@ -24,6 +24,14 @@ remaining :: Main.Box Main.Database
 inferredArgument :: forall a. Main.Box (Cache.Cache a) -> Main.Box (Cache.Cache a & Main.Logger)
 inferred :: Main.Box (Cache.Cache Prim.String & Main.Logger)
 bundled :: Main.Box (Main.Database & Main.Logger)
+withLogger ::
+  forall (s :: Iris.Effect.Services).
+    Main.Box (s :: Iris.Effect.Services) -> Main.Box (Main.Logger & (s :: Iris.Effect.Services))
+sharedTail ::
+  forall (t0 :: Iris.Effect.Services).
+    Prim.Boolean ->
+    Main.Box (Main.Database & Main.Logger & (t0 :: Iris.Effect.Services)) ->
+    Main.Box (Main.Database & Main.Logger & (t0 :: Iris.Effect.Services))
 
 Types
 Box :: Iris.Effect.Services -> Prim.Type

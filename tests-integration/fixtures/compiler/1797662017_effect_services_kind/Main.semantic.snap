@@ -57,3 +57,13 @@ inferred = inferredArgument Box
 
 bundled :: Main.Box (Main.Database & Main.Logger)
 bundled = extended
+
+withLogger :: forall s. Main.Box s -> Main.Box (Main.Logger & s)
+withLogger = \_ -> Box
+
+sharedTail :: forall t0.
+  Prim.Boolean ->
+  Main.Box (Main.Database & Main.Logger & t0) ->
+  Main.Box (Main.Database & Main.Logger & t0)
+sharedTail = \condition -> \box ->
+  if condition then extend box else withLogger box

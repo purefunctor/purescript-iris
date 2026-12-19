@@ -10,7 +10,8 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
 use crate::core::{
-    Depth, Name, RowField, RowSort, RowType, RowTypeId, Type, TypeFlags, TypeId, normalise, toolkit,
+    Depth, Name, RowField, RowType, RowTypeId, ServiceMember, ServiceSet, ServiceSetId, Type,
+    TypeFlags, TypeId, normalise, toolkit,
 };
 use crate::error::UnificationErrorKind;
 use crate::evidence::EvidenceVarId;
@@ -612,21 +613,13 @@ where
             Unified::Success
         }
 
-        (Type::Row(t1_row_id), Type::Row(t2_row_id)) => unify_rows(
-            state,
-            context,
-            RowSort::Row,
-            (t1_expanded, *t1_row_id),
-            (t2_expanded, *t2_row_id),
-        )?,
+        (Type::Row(t1_row_id), Type::Row(t2_row_id)) => {
+            unify_rows(state, context, (t1_expanded, *t1_row_id), (t2_expanded, *t2_row_id))?
+        }
 
-        (Type::Services(t1_row_id), Type::Services(t2_row_id)) => unify_rows(
-            state,
-            context,
-            RowSort::Services,
-            (t1_expanded, *t1_row_id),
-            (t2_expanded, *t2_row_id),
-        )?,
+        (Type::Services(t1_set_id), Type::Services(t2_set_id)) => {
+            unify_services(state, context, (t1_expanded, *t1_set_id), (t2_expanded, *t2_set_id))?
+        }
 
         (Type::Rigid(t1_name, _, t1_kind), Type::Rigid(t2_name, _, t2_kind))
             if t1_name == t2_name =>
@@ -926,7 +919,7 @@ where
                     let checked = check!(kind);
                     if checked == kind { id } else { context.intern_rigid(name, depth, checked) }
                 }
-                Type::Row(row_id) | Type::Services(row_id) => {
+                Type::Row(row_id) => {
                     let row = context.lookup_row_type(row_id);
                     let mut fields = None;
                     for (index, field) in row.fields.iter().enumerate() {
@@ -943,8 +936,28 @@ where
                         id
                     } else {
                         let fields = fields.unwrap_or_else(|| row.fields.to_vec());
-                        let sort = RowSort::of(t).map_or(RowSort::Row, |(sort, _)| sort);
-                        context.intern_sorted_row(sort, fields, tail)
+                        context.intern_row(fields, tail)
+                    }
+                }
+                Type::Services(set_id) => {
+                    let set = context.lookup_service_set(set_id);
+                    let mut members = None;
+                    for (index, member) in set.members.iter().enumerate() {
+                        let checked = check!(member.service);
+                        if checked != member.service {
+                            members.get_or_insert_with(|| set.members.to_vec())[index].service =
+                                checked;
+                        }
+                    }
+                    let tail = match set.tail {
+                        Some(tail) => Some(check!(tail)),
+                        None => None,
+                    };
+                    if members.is_none() && tail == set.tail {
+                        id
+                    } else {
+                        let members = members.unwrap_or_else(|| set.members.to_vec());
+                        context.intern_services(members, tail)
                     }
                 }
                 Type::Unification(variable) => {
@@ -1010,7 +1023,6 @@ where
 fn unify_rows<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    sort: RowSort,
     (t1, t1_row_id): (TypeId, RowTypeId),
     (t2, t2_row_id): (TypeId, RowTypeId),
 ) -> QueryResult<Unified>
@@ -1019,22 +1031,6 @@ where
 {
     let t1_row = context.lookup_row_type(t1_row_id);
     let t2_row = context.lookup_row_type(t2_row_id);
-
-    let (t1_row, t2_row) = match sort {
-        RowSort::Row => (t1_row.clone(), t2_row.clone()),
-        RowSort::Services => {
-            let (t1_row, t1_unified) = collapse_services(state, context, t1_row)?;
-            let (t2_row, t2_unified) = collapse_services(state, context, t2_row)?;
-            if t1_unified != Unified::Success {
-                return Ok(t1_unified);
-            }
-            if t2_unified != Unified::Success {
-                return Ok(t2_unified);
-            }
-            (t1_row, t2_row)
-        }
-    };
-    let (t1_row, t2_row) = (&t1_row, &t2_row);
 
     let (left_only, right_only, unified) = partition_row_fields(state, context, t1_row, t2_row)?;
 
@@ -1054,32 +1050,119 @@ where
     }
 
     let extras = (left_only, right_only);
-    unify_row_tails(state, context, sort, t1_row.tail, t2_row.tail, extras)
+    unify_row_tails(state, context, t1_row.tail, t2_row.tail, extras)
 }
 
-fn collapse_services<Q>(
+pub(super) struct ServiceGroup<'a> {
+    first: ServiceMember,
+    rest: &'a [ServiceMember],
+}
+
+impl ServiceGroup<'_> {
+    pub(super) fn members(&self) -> impl Iterator<Item = ServiceMember> {
+        std::iter::once(self.first).chain(self.rest.iter().copied())
+    }
+
+    pub(super) fn pairs(&self, right: &ServiceGroup<'_>) -> impl Iterator<Item = (TypeId, TypeId)> {
+        self.members()
+            .map(|member| (member.service, right.first.service))
+            .chain(right.rest.iter().map(|member| (self.first.service, member.service)))
+    }
+}
+
+pub(super) fn align_services<'a>(
+    left: &'a ServiceSet,
+    right: &'a ServiceSet,
+) -> impl Iterator<Item = EitherOrBoth<ServiceGroup<'a>>> {
+    fn groups(set: &ServiceSet) -> impl Iterator<Item = ServiceGroup<'_>> {
+        set.members.chunk_by(|a, b| a.constructor == b.constructor).filter_map(|members| {
+            let (&first, rest) = members.split_first()?;
+            Some(ServiceGroup { first, rest })
+        })
+    }
+
+    groups(left).merge_join_by(groups(right), |a, b| a.first.constructor.cmp(&b.first.constructor))
+}
+
+fn unify_services<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    row: &RowType,
-) -> QueryResult<(RowType, Unified)>
+    (t1, t1_set_id): (TypeId, ServiceSetId),
+    (t2, t2_set_id): (TypeId, ServiceSetId),
+) -> QueryResult<Unified>
 where
     Q: ExternalQueries,
 {
-    let mut fields: Vec<RowField> = Vec::with_capacity(row.fields.len());
+    let left = context.lookup_service_set(t1_set_id);
+    let right = context.lookup_service_set(t2_set_id);
+    let mut left_only = Vec::new();
+    let mut right_only = Vec::new();
     let mut unified = Unified::Success;
-    for field in row.fields.iter() {
-        if let Some(previous) = fields.last()
-            && previous.label == field.label
-        {
-            let field_unified = unify_core(state, context, previous.id, field.id)?;
+
+    for group in align_services(left, right) {
+        let mut check = |left, right| -> QueryResult<()> {
+            let result = unify_core(state, context, left, right)?;
             if unified == Unified::Success {
-                unified = field_unified;
+                unified = result;
             }
-            continue;
+            Ok(())
+        };
+        let only = match group {
+            EitherOrBoth::Both(left, right) => {
+                for (left, right) in left.pairs(&right) {
+                    check(left, right)?;
+                }
+                continue;
+            }
+            EitherOrBoth::Left(left) => {
+                left_only.push(left.first);
+                left
+            }
+            EitherOrBoth::Right(right) => {
+                right_only.push(right.first);
+                right
+            }
+        };
+        for member in only.rest {
+            check(only.first.service, member.service)?;
         }
-        fields.push(field.clone());
     }
-    Ok((RowType { fields: Arc::from(fields), tail: row.tail }, unified))
+
+    if unified != Unified::Success {
+        return Ok(unified);
+    }
+    if (left.tail.is_none() && !right_only.is_empty())
+        || (right.tail.is_none() && !left_only.is_empty())
+    {
+        return Ok(Unified::Mismatch { t1, t2 });
+    }
+
+    match (left.tail, right.tail) {
+        (None, None) => Ok(Unified::Success),
+        (Some(left), None) => {
+            unify_core(state, context, left, context.intern_services(right_only, None))
+        }
+        (None, Some(right)) => {
+            unify_core(state, context, right, context.intern_services(left_only, None))
+        }
+        (Some(left), Some(right)) if left_only.is_empty() && right_only.is_empty() => {
+            unify_core(state, context, left, right)
+        }
+        (Some(left), Some(right)) => {
+            let left = normalise::expand(state, context, left)?;
+            let right = normalise::expand(state, context, right)?;
+            let tail = state.fresh_unification(context.queries, context.iris_effect.services);
+            if left == right {
+                left_only.extend(right_only);
+                let remainder = context.intern_services(left_only, Some(tail));
+                return unify_core(state, context, left, remainder);
+            }
+            let left_remainder = context.intern_services(right_only, Some(tail));
+            let right_remainder = context.intern_services(left_only, Some(tail));
+            unify_core(state, context, left, left_remainder)?
+                .and_then(|| unify_core(state, context, right, right_remainder))
+        }
+    }
 }
 
 /// Like [`unify_rows`], but uses [`subtype_core`] for partitioning.
@@ -1134,7 +1217,7 @@ where
     }
 
     let extras = (left_only, right_only);
-    unify_row_tails(state, context, RowSort::Row, t1_row.tail, t2_row.tail, extras)
+    unify_row_tails(state, context, t1_row.tail, t2_row.tail, extras)
 }
 
 fn partition_row_fields<Q>(
@@ -1188,7 +1271,6 @@ where
 fn unify_row_tails<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    sort: RowSort,
     t1_tail: Option<TypeId>,
     t2_tail: Option<TypeId>,
     (extras_left, extras_right): (Vec<RowField>, Vec<RowField>),
@@ -1201,13 +1283,13 @@ where
 
         // t1_tail ~ ( ...extras_right )
         (Some(t1_tail), None) => {
-            let row_type = context.intern_sorted_row(sort, extras_right, None);
+            let row_type = context.intern_row(extras_right, None);
             unify_core(state, context, t1_tail, row_type)
         }
 
         // ( ...extras_left ) ~ t2_tail
         (None, Some(t2_tail)) => {
-            let row_type = context.intern_sorted_row(sort, extras_left, None);
+            let row_type = context.intern_row(extras_left, None);
             unify_core(state, context, t2_tail, row_type)
         }
 
@@ -1227,14 +1309,11 @@ where
                 return unify_core(state, context, t1_tail, t2_tail);
             }
 
-            let tail_kind = match sort {
-                RowSort::Row => state.fresh_unification(context.queries, context.prim.t),
-                RowSort::Services => context.iris_effect.services,
-            };
+            let tail_kind = state.fresh_unification(context.queries, context.prim.t);
             let tail = state.fresh_unification(context.queries, tail_kind);
 
-            let left_tail_row_type = context.intern_sorted_row(sort, extras_right, Some(tail));
-            let right_tail_row_type = context.intern_sorted_row(sort, extras_left, Some(tail));
+            let left_tail_row_type = context.intern_row(extras_right, Some(tail));
+            let right_tail_row_type = context.intern_row(extras_left, Some(tail));
 
             unify_core(state, context, t1_tail, left_tail_row_type)?
                 .and_then(|| unify_core(state, context, t2_tail, right_tail_row_type))

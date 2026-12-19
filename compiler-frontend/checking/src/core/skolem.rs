@@ -632,11 +632,16 @@ fn inspect_type<Q>(
                 pending.push(binder.kind);
                 pending.push(inner);
             }
-            Type::Row(row) | Type::Services(row) => {
+            Type::Row(row) => {
                 let row = checker.context.lookup_row_type(row);
                 let fields = row.fields.iter().map(|field| field.id);
                 pending.extend(fields);
                 pending.extend(row.tail);
+            }
+            Type::Services(set_id) => {
+                let set = checker.context.lookup_service_set(set_id);
+                pending.extend(set.members.iter().map(|member| member.service));
+                pending.extend(set.tail);
             }
             Type::Rigid(name, _, kind) => {
                 if let Some(scope) = name.scope()
@@ -706,11 +711,16 @@ where
                 pending.push(binder.kind);
                 pending.push(inner);
             }
-            Type::Row(row) | Type::Services(row) => {
+            Type::Row(row) => {
                 let row = context.lookup_row_type(row);
                 let fields = row.fields.iter().map(|field| field.id);
                 pending.extend(fields);
                 pending.extend(row.tail);
+            }
+            Type::Services(set_id) => {
+                let set = context.lookup_service_set(set_id);
+                pending.extend(set.members.iter().map(|member| member.service));
+                pending.extend(set.tail);
             }
             Type::Rigid(name, _, kind) => {
                 if name.scope().is_some_and(|scope| checker.expected_skolems.contains(&scope)) {

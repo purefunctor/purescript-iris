@@ -191,22 +191,6 @@ where
     Ok(Some(row))
 }
 
-pub fn extract_services<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-) -> QueryResult<RowView>
-where
-    Q: ExternalQueries,
-{
-    let id = recursively_normalise(state, context, id)?;
-    Ok(if let Type::Services(id) = *context.lookup_type(id) {
-        RowView::from_row(context.lookup_row_type(id))
-    } else {
-        RowView::from_tail(id)
-    })
-}
-
 pub fn intern_symbol<Q>(context: &CheckContext<Q>, value: &str) -> TypeId
 where
     Q: ExternalQueries,

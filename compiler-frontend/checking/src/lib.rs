@@ -31,7 +31,7 @@ use stabilizing::{AstIdMap, StabilizedModule};
 
 use crate::core::{
     CheckedClass, CheckedDataDeclaration, CheckedInstance, CheckedSynonym, ForallBinder,
-    ForallBinderId, Name, Role, RowType, RowTypeId, SmolStrId,
+    ForallBinderId, Name, Role, RowType, RowTypeId, ServiceSet, ServiceSetId, SmolStrId,
 };
 use crate::error::CheckingError;
 use crate::holes::{TermHole, TypeHole};
@@ -57,6 +57,8 @@ pub trait ExternalQueries:
     fn intern_forall_binder(&self, b: ForallBinder) -> ForallBinderId;
 
     fn intern_row_type(&self, r: RowType) -> RowTypeId;
+
+    fn intern_service_set(&self, set: ServiceSet) -> ServiceSetId;
 
     fn intern_integer(&self, integer: BigInt) -> core::IntegerId;
 

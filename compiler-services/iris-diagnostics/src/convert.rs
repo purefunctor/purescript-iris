@@ -1457,12 +1457,12 @@ fn declared_services<Q>(
 where
     Q: ExternalQueries,
 {
-    let Type::Services(row) = *context.queries.lookup_type(services) else {
+    let Type::Services(set_id) = *context.queries.lookup_type(services) else {
         return Ok(vec![context.render_type(services)?.to_string()]);
     };
-    let row = context.queries.lookup_row_type(row);
-    let fields = row.fields.iter().dedup_by(|left, right| left.label == right.label);
-    let declared = fields.map(|field| Ok(context.render_type(field.id)?.to_string()));
+    let set = context.queries.lookup_service_set(set_id);
+    let members = set.members.iter().dedup_by(|left, right| left.constructor == right.constructor);
+    let declared = members.map(|member| Ok(context.render_type(member.service)?.to_string()));
     let mut declared = declared.collect::<QueryResult<Vec<_>>>()?;
     declared.sort();
     Ok(declared)

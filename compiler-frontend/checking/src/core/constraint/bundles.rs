@@ -399,12 +399,21 @@ impl Validation {
                 self.validate(state, context, kind, false)?;
                 self.validate(state, context, inner, false)?;
             }
-            Type::Row(row_id) | Type::Services(row_id) => {
+            Type::Row(row_id) => {
                 let row = context.lookup_row_type(row_id);
                 for field in row.fields.iter() {
                     self.validate(state, context, field.id, false)?;
                 }
                 if let Some(tail) = row.tail {
+                    self.validate(state, context, tail, false)?;
+                }
+            }
+            Type::Services(set_id) => {
+                let set = context.lookup_service_set(set_id);
+                for member in set.members.iter() {
+                    self.validate(state, context, member.service, false)?;
+                }
+                if let Some(tail) = set.tail {
                     self.validate(state, context, tail, false)?;
                 }
             }

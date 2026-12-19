@@ -10,6 +10,18 @@ export function polymorphic($box) {
 export function inferredArgument($box) {
   return "Box";
 }
+export function withLogger($box) {
+  return "Box";
+}
+export function sharedTail(condition) {
+  return (box) => {
+    if (condition) {
+      return extend(box);
+    } else {
+      return withLogger(box);
+    }
+  };
+}
 export const closed = "Box";
 export const reordered = closed;
 export const idempotent = closed;

@@ -1,11 +1,13 @@
 use std::cmp::Ordering;
 
 use building_types::QueryResult;
+use itertools::EitherOrBoth;
 use rustc_hash::FxHashSet;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{Name, RowTypeId, Type, TypeId, normalise};
+use crate::core::unification::align_services;
+use crate::core::{Name, RowTypeId, ServiceSetId, Type, TypeId, normalise};
 use crate::state::CheckState;
 
 pub fn collect_structural_improvements<Q>(
@@ -115,8 +117,7 @@ where
             )?;
         }
 
-        (Type::Row(left_row_id), Type::Row(right_row_id))
-        | (Type::Services(left_row_id), Type::Services(right_row_id)) => {
+        (Type::Row(left_row_id), Type::Row(right_row_id)) => {
             collect_row_improvements(
                 state,
                 context,
@@ -127,10 +128,61 @@ where
             )?;
         }
 
+        (Type::Services(left), Type::Services(right)) => {
+            collect_service_improvements(state, context, *left, *right, seen, improvements)?;
+        }
+
         _ => {}
     }
 
     Ok(())
+}
+
+fn collect_service_improvements<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    left: ServiceSetId,
+    right: ServiceSetId,
+    seen: &mut FxHashSet<(TypeId, TypeId)>,
+    improvements: &mut Vec<(Name, TypeId)>,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let left = context.lookup_service_set(left);
+    let right = context.lookup_service_set(right);
+    let mut left_only = Vec::new();
+    let mut right_only = Vec::new();
+
+    for group in align_services(left, right) {
+        match group {
+            EitherOrBoth::Left(group) => left_only.extend(group.members()),
+            EitherOrBoth::Right(group) => right_only.extend(group.members()),
+            EitherOrBoth::Both(left, right) => {
+                for (left, right) in left.pairs(&right) {
+                    collect_structural_improvements(
+                        state,
+                        context,
+                        left,
+                        right,
+                        seen,
+                        improvements,
+                    )?;
+                }
+            }
+        }
+    }
+
+    let (left, right) = match (left.tail, right.tail) {
+        (Some(tail), right_tail) if left_only.is_empty() => {
+            (tail, context.intern_services(right_only, right_tail))
+        }
+        (left_tail, Some(tail)) if right_only.is_empty() => {
+            (context.intern_services(left_only, left_tail), tail)
+        }
+        _ => return Ok(()),
+    };
+    collect_structural_improvements(state, context, left, right, seen, improvements)
 }
 
 fn collect_row_improvements<Q>(

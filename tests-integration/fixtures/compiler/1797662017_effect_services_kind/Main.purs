@@ -56,3 +56,8 @@ inferred = inferredArgument (Box :: Box (Cache String))
 
 bundled :: Box Bundled
 bundled = extended
+
+withLogger :: forall s. Box s -> Box (Logger & s)
+withLogger _ = Box
+
+sharedTail condition box = if condition then extend box else withLogger box

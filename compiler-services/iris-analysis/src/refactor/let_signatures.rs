@@ -658,12 +658,21 @@ where
                 self.visit(left)?;
                 self.visit(right)?;
             }
-            Type::Row(row_id) | Type::Services(row_id) => {
+            Type::Row(row_id) => {
                 let row = self.context.engine.lookup_row_type(row_id);
                 for field in row.fields.iter() {
                     self.visit(field.id)?;
                 }
                 if let Some(tail) = row.tail {
+                    self.visit(tail)?;
+                }
+            }
+            Type::Services(set_id) => {
+                let set = self.context.engine.lookup_service_set(set_id);
+                for member in set.members.iter() {
+                    self.visit(member.service)?;
+                }
+                if let Some(tail) = set.tail {
                     self.visit(tail)?;
                 }
             }
@@ -695,12 +704,21 @@ fn collect_rigid_names(engine: &impl AnalyzerQueries, id: TypeId, rigids: &mut F
             collect_rigid_names(engine, binder.kind, rigids);
             collect_rigid_names(engine, inner, rigids);
         }
-        Type::Row(row_id) | Type::Services(row_id) => {
+        Type::Row(row_id) => {
             let row = engine.lookup_row_type(row_id);
             for field in row.fields.iter() {
                 collect_rigid_names(engine, field.id, rigids);
             }
             if let Some(tail) = row.tail {
+                collect_rigid_names(engine, tail, rigids);
+            }
+        }
+        Type::Services(set_id) => {
+            let set = engine.lookup_service_set(set_id);
+            for member in set.members.iter() {
+                collect_rigid_names(engine, member.service, rigids);
+            }
+            if let Some(tail) = set.tail {
                 collect_rigid_names(engine, tail, rigids);
             }
         }

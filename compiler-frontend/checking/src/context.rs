@@ -19,8 +19,8 @@ use sugar::{Bracketed, Sectioned};
 
 use crate::core::constraint::instances::{InstanceCandidate, InstanceCandidateOrigin};
 use crate::core::{
-    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowSort, RowType,
-    RowTypeId, SmolStrId, Type, TypeFlags, TypeId,
+    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId,
+    ServiceMember, ServiceSet, ServiceSetId, SmolStrId, Type, TypeFlags, TypeId,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -307,31 +307,8 @@ where
         fields: impl IntoIterator<Item = RowField>,
         tail: Option<TypeId>,
     ) -> TypeId {
-        self.intern_sorted_row(RowSort::Row, fields, tail)
-    }
-
-    pub fn intern_services(
-        &self,
-        fields: impl IntoIterator<Item = RowField>,
-        tail: Option<TypeId>,
-    ) -> TypeId {
-        self.intern_sorted_row(RowSort::Services, fields, tail)
-    }
-
-    pub fn intern_sorted_row(
-        &self,
-        sort: RowSort,
-        fields: impl IntoIterator<Item = RowField>,
-        tail: Option<TypeId>,
-    ) -> TypeId {
         let mut fields = fields.into_iter().collect_vec();
-        match sort {
-            RowSort::Row => fields.sort_by(|a, b| a.label.cmp(&b.label)),
-            RowSort::Services => {
-                fields.sort();
-                fields.dedup();
-            }
-        }
+        fields.sort_by(|a, b| a.label.cmp(&b.label));
 
         if fields.is_empty()
             && let Some(tail) = tail
@@ -346,7 +323,35 @@ where
         };
 
         let row_id = self.queries.intern_row_type(row);
-        self.queries.intern_type(sort.wrap(row_id))
+        self.intern_row_id(row_id)
+    }
+
+    pub fn intern_services(
+        &self,
+        members: impl IntoIterator<Item = ServiceMember>,
+        mut tail: Option<TypeId>,
+    ) -> TypeId {
+        let mut members = members.into_iter().collect_vec();
+        if members.is_empty()
+            && let Some(tail) = tail
+        {
+            return tail;
+        }
+        if let Some(id) = tail
+            && let Type::Services(inner) = *self.lookup_type(id)
+        {
+            let set = self.lookup_service_set(inner);
+            members.extend_from_slice(&set.members);
+            tail = set.tail;
+        }
+        members.sort_unstable();
+        members.dedup();
+        let set = ServiceSet { members: members.into(), tail };
+        self.queries.intern_type(Type::Services(self.queries.intern_service_set(set)))
+    }
+
+    pub fn lookup_service_set(&self, id: ServiceSetId) -> &'q ServiceSet {
+        self.queries.lookup_service_set(id)
     }
 
     /// Interns a [`Type::Rigid`] node.

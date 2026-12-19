@@ -4,8 +4,7 @@ use sugar::OperatorTree;
 
 use crate::context::CheckContext;
 use crate::core::constraint::bundles;
-use crate::core::constraint::compiler::iris_effect;
-use crate::core::{RowField, Type, TypeId, normalise, toolkit, unification};
+use crate::core::{ServiceMember, Type, TypeId, normalise, toolkit, unification};
 use crate::error::ServiceErrorKind;
 use crate::state::CheckState;
 use crate::{ExternalQueries, OperatorBranchTypes};
@@ -136,9 +135,8 @@ where
             | Type::Kinded(function, _) => head = function,
             Type::Unknown(_) => return Ok(head),
             Type::Constructor(file_id, type_id) if head != context.prim.record => {
-                let label = iris_effect::constructor_key(context, file_id, type_id)?;
-                let field = RowField { label: label.into(), id: service };
-                return Ok(context.intern_services([field], None));
+                let member = ServiceMember { constructor: (file_id, type_id), service };
+                return Ok(context.intern_services([member], None));
             }
             _ => {
                 state.insert_error(ServiceErrorKind::UnnamedService { service });
@@ -148,27 +146,27 @@ where
     }
 }
 
-enum ServicesParts {
-    Known(Vec<RowField>, Option<TypeId>),
+enum ServicesParts<'a> {
+    Known(&'a [ServiceMember], Option<TypeId>),
     Unknown(TypeId),
 }
 
-fn services_parts<Q>(
+fn services_parts<'a, Q>(
     state: &mut CheckState,
-    context: &CheckContext<Q>,
+    context: &'a CheckContext<Q>,
     services: TypeId,
-) -> QueryResult<ServicesParts>
+) -> QueryResult<ServicesParts<'a>>
 where
     Q: ExternalQueries,
 {
     let expanded = normalise::expand(state, context, services)?;
     Ok(match *context.lookup_type(expanded) {
-        Type::Services(row_id) => {
-            let row = context.lookup_row_type(row_id);
-            ServicesParts::Known(row.fields.to_vec(), row.tail)
+        Type::Services(id) => {
+            let set = context.lookup_service_set(id);
+            ServicesParts::Known(&set.members, set.tail)
         }
         Type::Unknown(_) => ServicesParts::Unknown(expanded),
-        _ => ServicesParts::Known(Vec::new(), Some(services)),
+        _ => ServicesParts::Known(&[], Some(services)),
     })
 }
 
@@ -184,14 +182,14 @@ where
     let left_parts = services_parts(state, context, left)?;
     let right_parts = services_parts(state, context, right)?;
 
-    let (left_fields, left_tail, right_fields, right_tail) = match (left_parts, right_parts) {
+    let (left_members, left_tail, right_members, right_tail) = match (left_parts, right_parts) {
         (ServicesParts::Unknown(unknown), _) | (_, ServicesParts::Unknown(unknown)) => {
             return Ok(unknown);
         }
         (
-            ServicesParts::Known(left_fields, left_tail),
-            ServicesParts::Known(right_fields, right_tail),
-        ) => (left_fields, left_tail, right_fields, right_tail),
+            ServicesParts::Known(left_members, left_tail),
+            ServicesParts::Known(right_members, right_tail),
+        ) => (left_members, left_tail, right_members, right_tail),
     };
 
     let tail = match (left_tail, right_tail) {
@@ -202,18 +200,19 @@ where
         (left_tail, right_tail) => left_tail.or(right_tail),
     };
 
-    let fields = left_fields.into_iter().chain(right_fields);
-    let fields = fields.sorted_by(|left, right| left.label.cmp(&right.label));
+    let members = left_members
+        .iter()
+        .merge_by(right_members, |left, right| left.constructor <= right.constructor);
 
-    let mut merged: Vec<RowField> = Vec::new();
-    for field in fields {
+    let mut merged: Vec<ServiceMember> = Vec::new();
+    for &member in members {
         if let Some(previous) = merged.last()
-            && previous.label == field.label
+            && previous.constructor == member.constructor
         {
-            unification::unify(state, context, previous.id, field.id)?;
+            unification::unify(state, context, previous.service, member.service)?;
             continue;
         }
-        merged.push(field);
+        merged.push(member);
     }
 
     Ok(context.intern_services(merged, tail))

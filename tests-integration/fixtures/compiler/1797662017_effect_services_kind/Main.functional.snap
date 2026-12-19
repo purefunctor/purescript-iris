@@ -36,3 +36,8 @@ source: tests-integration/src/fixtures.rs
 @export inferred = inferredArgument "Box"
 
 @export bundled = extended
+
+@export withLogger = \$box%3@(_) -> "Box"
+
+@export sharedTail = \condition%4 box%5 ->
+  if condition%4 then extend box%5 else withLogger box%5
