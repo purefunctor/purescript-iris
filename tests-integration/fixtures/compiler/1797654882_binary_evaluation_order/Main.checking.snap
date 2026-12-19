@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+updated :: (Prim.Int -> Prim.Int) -> { value :: Prim.Int } -> Prim.Int
+subtractSum :: (Prim.Int -> Prim.Int) -> Prim.Int
+anyMatch :: (Prim.Int -> Prim.Boolean) -> Prim.Boolean
+
+Types
