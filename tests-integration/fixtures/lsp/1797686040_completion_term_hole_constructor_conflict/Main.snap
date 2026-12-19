@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+CodeAction at Position { line: 10, character: 8 }
+
+```
+local = ?result
+--      .   ^
+```
+
+Replace hole with 'Accepted' [quickfix] 10:8..10:15 => "Accepted"
+Replace hole with 'Declined' [quickfix] 10:8..10:15 => "Declined"
+Replace hole with 'local' [quickfix] 10:8..10:15 => "local"
+
+
+Completion at Position { line: 10, character: 12 }
+
+```
+local = ?result
+--      .   ^
+```
+
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬─────────────────────┬───────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail             │  text_edit    │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼─────────────────────┼───────────────┼─────────────────────────┤
+│  Accepted  │   ...          │  Local              │  00000000   │  ?result      │  Accepted :: Local  │  10:8..10:15  │  ...                    │
+│            │                │                     │             │               │                     │  Accepted     │                         │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼─────────────────────┼───────────────┼─────────────────────────┤
+│  Declined  │   ...          │  Local              │  00000001   │  ?result      │  Declined :: Local  │  10:8..10:15  │  ...                    │
+│            │                │                     │             │               │                     │  Declined     │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴─────────────────────┴───────────────┴─────────────────────────╯
+
+
+CodeAction at Position { line: 14, character: 9 }
+
+```
+remote = ?result
+--       .  ^
+```
+
+Replace hole with 'remote' [quickfix] 14:9..14:16 => "remote"
+
+
+Completion at Position { line: 14, character: 12 }
+
+```
+remote = ?result
+--       .  ^
+```
+
+╭─────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬─────────────┬─────────────────────────╮
+│  label  │  label_detail  │  label_description  │  sort_text  │  filter_text  │  text_edit  │  additional_text_edits  │
+╰─────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴─────────────┴─────────────────────────╯
