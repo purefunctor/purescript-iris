@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 building-types = { version = "0.1.0", path = "../../compiler-core/building-types" }
 files = { version = "0.1.0", path = "../../compiler-core/files" }
+hashbrown = "0.17.1"
 indexing = { version = "0.1.0", path = "../indexing" }
 indexmap = "2.14.2"
 itertools = "0.15.0"

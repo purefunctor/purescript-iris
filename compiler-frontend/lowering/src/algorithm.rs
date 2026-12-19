@@ -56,16 +56,19 @@ pub(crate) struct State {
 
 type ItemGraph<T> = DiGraphMap<T, (), FxBuildHasher>;
 
-type NameResolutions<Item> = FxHashMap<SmolStr, Item>;
+type NameResolutions<Item> = hashbrown::HashMap<SmolStr, Item, FxBuildHasher>;
 
 struct NameLookups<Item> {
     unqualified: NameResolutions<Item>,
-    qualified: FxHashMap<SmolStr, NameResolutions<Item>>,
+    qualified: NameResolutions<NameResolutions<Item>>,
 }
 
 impl<Item> Default for NameLookups<Item> {
     fn default() -> NameLookups<Item> {
-        NameLookups { unqualified: FxHashMap::default(), qualified: FxHashMap::default() }
+        NameLookups {
+            unqualified: NameResolutions::default(),
+            qualified: NameResolutions::default(),
+        }
     }
 }
 
@@ -454,27 +457,33 @@ impl State {
 
 impl<Item: Clone + Eq + fmt::Debug> NameLookups<Item> {
     fn lookup(&mut self, qualifier: Option<&str>, name: &str, resolve: impl Fn() -> Item) -> Item {
+        use hashbrown::hash_map::EntryRef;
+
         let resolutions = match qualifier {
             None => &mut self.unqualified,
-            Some(qualifier) => {
-                if !self.qualified.contains_key(qualifier) {
-                    self.qualified.insert(SmolStr::from(qualifier), FxHashMap::default());
+            Some(qualifier) => match self.qualified.entry_ref(qualifier) {
+                EntryRef::Occupied(entry) => entry.into_mut(),
+                EntryRef::Vacant(entry) => {
+                    entry.insert_with_key(SmolStr::from(qualifier), NameResolutions::default())
                 }
-                self.qualified
-                    .get_mut(qualifier)
-                    .expect("invariant violated: expected qualifier lookups")
-            }
+            },
         };
 
-        if let Some(resolution) = resolutions.get(name) {
-            debug_assert_eq!(*resolution, resolve(), "stale lookup for {qualifier:?} {name:?}");
-            return resolution.clone();
+        match resolutions.entry_ref(name) {
+            EntryRef::Occupied(entry) => {
+                debug_assert_eq!(
+                    *entry.get(),
+                    resolve(),
+                    "stale lookup for {qualifier:?} {name:?}"
+                );
+                entry.get().clone()
+            }
+            EntryRef::Vacant(entry) => {
+                let resolution = resolve();
+                entry.insert_with_key(SmolStr::from(name), resolution.clone());
+                resolution
+            }
         }
-
-        let resolution = resolve();
-        resolutions.insert(SmolStr::from(name), resolution.clone());
-
-        resolution
     }
 }
 
