@@ -26,7 +26,7 @@ use super::declaration::{
     render_constructors, render_foreign_declarations, render_lazy_initializers,
     render_source_functions, render_value_declarations,
 };
-use super::references::collect_expression_globals;
+use super::references::GlobalTraversal;
 use super::structure::{
     ReachableExpressions, collect_module_references, cyclic_instance_initializers,
     has_local_lazy_initializers, has_runtime_calls,
@@ -360,32 +360,30 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
         .collect::<FxHashMap<_, _>>();
     let mut dependencies = vec![Vec::new(); values.len()];
     let mut lexical_dependencies = vec![Vec::new(); values.len()];
+    let mut traversal = GlobalTraversal::default();
     for (position, declaration) in values.iter().enumerate() {
         let DeclarationKind::Value(expression) = declaration.kind else {
             unreachable!("invariant violated: expected value declaration")
         };
-        let mut globals = FxHashSet::default();
-        collect_expression_globals(generator.module, expression, false, &mut globals);
-        for global in globals {
-            let Some(&dependency) = positions.get(&global) else {
-                continue;
+        let source_is_lazy = generator.lazy_global_names.contains_key(&declaration.global.id);
+        traversal.visit(generator.module, expression, false, |global| {
+            let Some(&dependency) = positions.get(&global.id) else {
+                return;
             };
-            let source_is_lazy = generator.lazy_global_names.contains_key(&declaration.global.id);
-            let dependency_is_lazy =
-                generator.lazy_global_names.contains_key(&values[dependency].global.id);
-            if source_is_lazy && dependency_is_lazy {
-                continue;
+            if !source_is_lazy || !generator.lazy_global_names.contains_key(&global.id) {
+                dependencies[position].push(dependency);
             }
-            dependencies[position].push(dependency);
-        }
+        });
         dependencies[position].sort_unstable();
         dependencies[position].dedup();
 
-        let mut globals = FxHashSet::default();
-        collect_expression_globals(generator.module, expression, true, &mut globals);
-        lexical_dependencies[position] =
-            globals.iter().filter_map(|global| positions.get(global).copied()).collect_vec();
+        traversal.visit(generator.module, expression, true, |global| {
+            if let Some(&dependency) = positions.get(&global.id) {
+                lexical_dependencies[position].push(dependency);
+            }
+        });
         lexical_dependencies[position].sort_unstable();
+        lexical_dependencies[position].dedup();
     }
 
     let cyclic = cyclic_initializers(&dependencies);
