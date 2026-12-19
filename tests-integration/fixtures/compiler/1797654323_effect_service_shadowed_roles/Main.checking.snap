@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Primary :: Prim.Int -> Main.Primary
+Replica :: Prim.Int -> Main.Replica
+visible :: { database :: Main.Primary, database :: Main.Replica } -> Main.Primary
+shadowed :: { database :: Main.Primary, database :: Main.Replica } -> Main.Replica
+repeated :: { database :: Main.Primary, database :: Main.Primary } -> Main.Primary
+
+Types
+Primary :: Prim.Type
+Replica :: Prim.Type
+
+Roles
+Primary = []
+Replica = []

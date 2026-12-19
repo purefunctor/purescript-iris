@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousService] · Main.purs:15:20
+  •
+  │
+  • Service 'Primary' is declared under multiple roles: 'database', 'database'
+  │
+  │   repeated :: Record (database :: Primary, database :: Primary) -> Primary
+  │                      ╰─────────────────────────────────────────
+  │
+  • Required by this expression
+  │
+  │   repeated = getService
+  │              ╰─────────
+  │
+  • Hint: Use a distinct service type for each role.

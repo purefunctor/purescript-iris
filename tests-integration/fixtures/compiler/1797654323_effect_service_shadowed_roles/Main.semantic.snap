@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Primary :: Prim.Type
+newtype Primary
+  | Primary :: Prim.Int -> Main.Primary
+
+newtype Replica :: Prim.Type
+newtype Replica
+  | Replica :: Prim.Int -> Main.Replica
+
+visible :: { database :: Main.Primary, database :: Main.Replica } -> Main.Primary
+visible = getService {service("database")}
+
+shadowed :: { database :: Main.Primary, database :: Main.Replica } -> Main.Replica
+shadowed = getService {service("database")}
+
+repeated :: { database :: Main.Primary, database :: Main.Primary } -> Main.Primary
+repeated = getService {error}
