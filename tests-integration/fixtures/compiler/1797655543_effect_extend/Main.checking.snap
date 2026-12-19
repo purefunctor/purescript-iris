@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+Http :: Prim.Int -> Main.Http
+Metrics :: Prim.Int -> Main.Metrics
+extend ::
+  forall (services :: Prim.Row Prim.Type) (added :: Prim.Row Prim.Type)
+    (extended :: Prim.Row Prim.Type).
+    Iris.Effect.Extend
+      (services :: Prim.Row Prim.Type)
+      (added :: Prim.Row Prim.Type)
+      (extended :: Prim.Row Prim.Type) =>
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (services :: Prim.Row Prim.Type) ->
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (added :: Prim.Row Prim.Type) ->
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (extended :: Prim.Row Prim.Type)
+closed ::
+  Type.Proxy.Proxy @(Prim.Row Prim.Type)
+    ( console :: Main.Console, http :: Main.Http, metrics :: Main.Metrics )
+inferred ::
+  forall (services :: Prim.Row Prim.Type).
+    Prim.Row.Lacks @Prim.Type "http" (services :: Prim.Row Prim.Type) =>
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (services :: Prim.Row Prim.Type) ->
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http | (services :: Prim.Row Prim.Type) )
+instantiated ::
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) ( console :: Main.Console, http :: Main.Http )
+relabelled :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Metrics, http :: Main.Http )
+duplicated :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( backup :: Main.Http, http :: Main.Http )
+duplicatedAdded ::
+  Type.Proxy.Proxy @(Prim.Row Prim.Type)
+    ( backup :: Main.Http, console :: Main.Console, http :: Main.Http )
+hidden :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http, http :: Main.Metrics )
+
+Types
+Console :: Prim.Type
+Http :: Prim.Type
+Metrics :: Prim.Type
+
+Roles
+Console = []
+Http = []
+Metrics = []

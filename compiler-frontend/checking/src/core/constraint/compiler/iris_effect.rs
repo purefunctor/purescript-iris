@@ -1,17 +1,18 @@
 use std::rc::Rc;
 
 use building_types::QueryResult;
+use itertools::Itertools;
 use smol_str::SmolStr;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::constraint::canonical::CanonicalConstraint;
+use crate::core::constraint::canonical::{CanonicalConstraint, CanonicalConstraintId};
 use crate::core::constraint::matching::{self, MatchType};
 use crate::core::{ApplicationArgument, RowField, Type, TypeId, normalise};
-use crate::error::ServiceErrorKind;
+use crate::error::{ErrorKind, ServiceErrorKind};
 use crate::state::CheckState;
 
-use super::{CompilerMatch, CompilerResolution, extract_row, intern_symbol};
+use super::{CompilerMatch, CompilerResolution, RowView, extract_row, intern_symbol};
 
 pub enum ServiceSelection {
     Unique(SmolStr),
@@ -133,18 +134,7 @@ where
                 type_id: context.iris_effect.has,
                 arguments: Rc::from(arguments),
             });
-            let constraints = labels.iter().map(|label| {
-                let arguments = [
-                    ApplicationArgument::Kind(context.prim.t),
-                    ApplicationArgument::Type(intern_symbol(context, label)),
-                    ApplicationArgument::Type(tail),
-                ];
-                state.canonicals.intern(CanonicalConstraint {
-                    file_id: context.prim_row.file_id,
-                    type_id: context.prim_row.lacks,
-                    arguments: Rc::from(arguments),
-                })
-            });
+            let constraints = labels.iter().map(|label| lacks(state, context, label, tail));
             let constraints = constraints.collect();
             let resolution = CompilerResolution::Delegated(delegate);
             return Ok(Some(CompilerMatch::Match {
@@ -159,4 +149,107 @@ where
     };
 
     Ok(Some(CompilerMatch::resolved(resolution)))
+}
+
+pub fn match_extend<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    arguments: &[TypeId],
+) -> QueryResult<Option<CompilerMatch>>
+where
+    Q: ExternalQueries,
+{
+    let &[services, added, extended] = arguments else { return Ok(None) };
+
+    let Some(added_row) = extract_row(state, context, added)? else {
+        return Ok(None);
+    };
+    let RowView::Closed { fields: added_fields } = added_row else {
+        let blocking = matching::blocking_constraint(state, context, &[added])?;
+        return Ok(Some(CompilerMatch::from_instance(blocking, CompilerResolution::Trivial)));
+    };
+
+    let Some(services_row) = extract_row(state, context, services)? else {
+        return Ok(None);
+    };
+
+    let fields = added_fields.iter().chain(services_row.fields()).cloned();
+    let result = context.intern_row(fields, services_row.tail());
+    let unifications = vec![(extended, result)];
+
+    let failure = extend_failure(state, context, services, &services_row, added, &added_fields)?;
+    let (constraints, resolution) = match (failure, services_row.tail()) {
+        (Some(failure), _) => (Vec::new(), CompilerResolution::Failure(failure)),
+        (None, Some(tail)) => {
+            let constraints = added_fields.iter();
+            let constraints = constraints.map(|field| lacks(state, context, &field.label, tail));
+            (constraints.collect(), CompilerResolution::Trivial)
+        }
+        (None, None) => (Vec::new(), CompilerResolution::Trivial),
+    };
+
+    Ok(Some(CompilerMatch::Match { unifications, constraints, resolution }))
+}
+
+fn extend_failure<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    services: TypeId,
+    services_row: &RowView,
+    added: TypeId,
+    added_fields: &[RowField],
+) -> QueryResult<Option<ErrorKind>>
+where
+    Q: ExternalQueries,
+{
+    let visible = services_row.fields().iter().dedup_by(|left, right| left.label == right.label);
+    let visible = visible.map(|field| (field, services)).collect_vec();
+
+    for (index, field) in added_fields.iter().enumerate() {
+        let earlier = added_fields.iter().take(index).map(|field| (field, added));
+        let earlier = visible.iter().copied().chain(earlier);
+        for (provided, services) in earlier {
+            if provided.label == field.label {
+                let role = SmolStr::clone(&field.label);
+                let kind = ServiceErrorKind::ServiceAlreadyProvided {
+                    services,
+                    role,
+                    provided: provided.id,
+                };
+                return Ok(Some(kind.into()));
+            }
+            if let MatchType::Match { .. } =
+                matching::types_equal(state, context, field.id, provided.id)?
+            {
+                let roles = [SmolStr::clone(&provided.label), SmolStr::clone(&field.label)];
+                let service = field.id;
+                let kind =
+                    ServiceErrorKind::AmbiguousService { service, services, roles: roles.into() };
+                return Ok(Some(kind.into()));
+            }
+        }
+    }
+
+    Ok(None)
+}
+
+fn lacks<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    label: &SmolStr,
+    tail: TypeId,
+) -> CanonicalConstraintId
+where
+    Q: ExternalQueries,
+{
+    let arguments = [
+        ApplicationArgument::Kind(context.prim.t),
+        ApplicationArgument::Type(intern_symbol(context, label)),
+        ApplicationArgument::Type(tail),
+    ];
+    state.canonicals.intern(CanonicalConstraint {
+        file_id: context.prim_row.file_id,
+        type_id: context.prim_row.lacks,
+        arguments: Rc::from(arguments),
+    })
 }

@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+newtype Metrics :: Prim.Type
+newtype Metrics
+  | Metrics :: Prim.Int -> Main.Metrics
+
+extend :: forall services added extended.
+  Iris.Effect.Extend services added extended =>
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) services ->
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) added ->
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) extended
+extend = \{extendDict} -> \_ -> \_ -> Proxy
+
+closed :: Type.Proxy.Proxy @(Prim.Row Prim.Type)
+  ( console :: Main.Console, http :: Main.Http, metrics :: Main.Metrics )
+closed = extend {trivial} Proxy Proxy
+
+inferred :: forall services.
+  Prim.Row.Lacks @Prim.Type "http" services =>
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) services ->
+  Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http | services )
+inferred = \{lacksDict} -> \services -> extend {trivial} services Proxy
+
+instantiated :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( console :: Main.Console, http :: Main.Http )
+instantiated = inferred {trivial} Proxy
+
+relabelled :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Metrics, http :: Main.Http )
+relabelled = extend {error} Proxy Proxy
+
+duplicated :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( backup :: Main.Http, http :: Main.Http )
+duplicated = extend {error} Proxy Proxy
+
+duplicatedAdded :: Type.Proxy.Proxy @(Prim.Row Prim.Type)
+  ( backup :: Main.Http, console :: Main.Console, http :: Main.Http )
+duplicatedAdded = extend {error} Proxy Proxy
+
+hidden :: Type.Proxy.Proxy @(Prim.Row Prim.Type) ( http :: Main.Http, http :: Main.Metrics )
+hidden = inferred {error} Proxy

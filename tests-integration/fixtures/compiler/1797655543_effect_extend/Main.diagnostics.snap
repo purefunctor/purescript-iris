@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ServiceAlreadyProvided] · Main.purs:23:37
+  •
+  │
+  • Role 'http' is already provided with type 'Http'
+  │
+  │   relabelled = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (http :: Metrics))
+  │                                       ╰─────────────
+  │
+  • Required by this expression
+  │
+  │   relabelled = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (http :: Metrics))
+  │                ╰────────────────────────────────────────────────────────────────────────
+  │
+  • Hint: Each step must add new roles. To swap an implementation, replace the step that provides
+  │ it.
+  •
+
+Error! · [AmbiguousService] · Main.purs:25:37
+  •
+  │
+  • Service 'Http' is declared under multiple roles: 'http', 'backup'
+  │
+  │   duplicated = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (backup :: Http))
+  │                                       ╰─────────────
+  │
+  • Required by this expression
+  │
+  │   duplicated = extend (Proxy :: Proxy (http :: Http)) (Proxy :: Proxy (backup :: Http))
+  │                ╰───────────────────────────────────────────────────────────────────────
+  │
+  • Hint: Use a distinct service type for each role.
+
+Error! · [AmbiguousService] · Main.purs:27:80
+  •
+  │
+  • Service 'Http' is declared under multiple roles: 'backup', 'http'
+  │
+  │   duplicatedAdded = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (backup :: Http, http :: Http))
+  │                                                                                  ╰─────────────────────────────
+  │
+  • Required by this expression
+  │
+  │   duplicatedAdded = extend (Proxy :: Proxy (console :: Console)) (Proxy :: Proxy (backup :: Http, http :: Http))
+  │                     ╰───────────────────────────────────────────────────────────────────────────────────────────
+  │
+  • Hint: Use a distinct service type for each role.
+
+Error! · [NoInstanceFound] · Main.purs:29:10
+  •
+  │
+  • No type class instance found for 'Lacks @Type "http" ( http :: Metrics )'
+  │
+  │   hidden = inferred (Proxy :: Proxy (http :: Metrics))
+  │            ╰──────────────────────────────────────────
+  •

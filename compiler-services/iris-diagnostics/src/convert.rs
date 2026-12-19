@@ -1408,6 +1408,14 @@ where
             );
             (services, diagnostic.with_hint(hint))
         }
+        ServiceErrorKind::ServiceAlreadyProvided { services, role, provided } => {
+            let provided = context.render_type(*provided)?;
+            let message = format!("Role '{role}' is already provided with type '{provided}'");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "ServiceAlreadyProvided", message)?;
+            let hint = "Each step must add new roles. To swap an implementation, replace the step that provides it.";
+            (services, diagnostic.with_hint(hint))
+        }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = context.render_type(*service)?;
             let rendered_services = context.render_type(*services)?;

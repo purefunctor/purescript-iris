@@ -662,6 +662,7 @@ impl PrimCoerceCore {
 pub struct IrisEffectCore {
     pub file_id: FileId,
     pub has: TypeItemId,
+    pub extend: TypeItemId,
     pub bundle: TypeId,
     pub bundle_operator: TypeItemId,
 }
@@ -678,6 +679,7 @@ impl IrisEffectCore {
         Ok(IrisEffectCore {
             file_id,
             has: lookup.class_item("Has"),
+            extend: lookup.class_item("Extend"),
             bundle: lookup.type_constructor("Bundle"),
             bundle_operator: lookup.type_item("&"),
         })
