@@ -20,15 +20,15 @@ report ::
     Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Report
 misordered ::
   Iris.Effect.Assembly.Assembly
-    Prim.String
     Iris.Effect.None
+    Prim.String
     (Main.Orders & Main.Pool & Main.Report & Main.Users)
-missing :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Orders & Main.Users)
-provided :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None Main.Pool
-repeated :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
+missing :: Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Orders & Main.Users)
+provided :: forall error. Iris.Effect.Assembly.Assembly Iris.Effect.None error Main.Pool
+repeated :: Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Pool & Main.Users)
 notConstructor ::
-  Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
-unnamed :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None ?[ignored constraint]
+  Iris.Effect.Assembly.Assembly Iris.Effect.None Prim.String (Main.Pool & Main.Users)
+unnamed :: forall error. Iris.Effect.Assembly.Assembly Iris.Effect.None error ?[ignored constraint]
 
 Types
 Pool :: Prim.Type

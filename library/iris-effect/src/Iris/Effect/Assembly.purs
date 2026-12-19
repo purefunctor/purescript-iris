@@ -24,8 +24,8 @@ import Iris.Effect.Environment as Environment
 import Prim.TypeError (class Fail, Above, Quote, Text)
 import Unsafe.Coerce (unsafeCoerce)
 
-newtype Assembly :: Type -> Services -> Services -> Type
-newtype Assembly error input output =
+newtype Assembly :: Services -> Type -> Services -> Type
+newtype Assembly input error output =
   Assembly
     ( forall result.
       Environment input ->
@@ -37,10 +37,10 @@ data Both left right = Both left right
 
 infixr 4 Both as &
 
-closed :: forall error output. Assembly error None output -> Assembly error None output
+closed :: forall error output. Assembly None error output -> Assembly None error output
 closed assembly = assembly
 
-run :: forall error output outer value. Assembly error None output -> Eff output error value -> Eff outer error value
+run :: forall error output outer value. Assembly None error output -> Eff output error value -> Eff outer error value
 run (Assembly build) action =
   Eff.provide Environment.none (build Environment.none \environment -> Eff.provide environment action)
 
@@ -52,7 +52,7 @@ resource ::
   Extend input added output =>
   Eff input error value ->
   (value -> Eff input error Unit) ->
-  Assembly error input output
+  Assembly input error output
 resource acquire release = Assembly \environment continue ->
   Eff.bracket (Eff.provide environment acquire) (Eff.provide environment <<< release) \value ->
     continue (Environment.insert value environment)
@@ -64,7 +64,7 @@ service ::
   Singleton value added =>
   Extend input added output =>
   Eff input error value ->
-  Assembly error input output
+  Assembly input error output
 service make = Assembly \environment continue -> do
   value <- Eff.provide environment make
   continue (Environment.insert value environment)
@@ -76,7 +76,7 @@ provide ::
   Singleton value added =>
   Extend input added output =>
   value ->
-  Assembly error input output
+  Assembly input error output
 provide value = Assembly \environment continue ->
   continue (Environment.insert value environment)
 
@@ -85,16 +85,16 @@ parallel ::
   Group services input error added =>
   Extend input added output =>
   services ->
-  Assembly error input output
+  Assembly input error output
 parallel services = Assembly \environment continue -> do
   added <- Eff.provide environment (Parallel.sequential (group services))
   continue (Environment.union environment added)
 
 discard ::
   forall error input middle output.
-  Assembly error input middle ->
-  (Unit -> Assembly error middle output) ->
-  Assembly error input output
+  Assembly input error middle ->
+  (Unit -> Assembly middle error output) ->
+  Assembly input error output
 discard (Assembly first) next = Assembly \environment continue ->
   first environment \middle -> case next unit of
     Assembly second -> second middle continue

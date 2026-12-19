@@ -45,8 +45,8 @@ services :: forall services.
   Iris.Effect.Fresh Main.Report services =>
   (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
-    Prim.String
     services
+    Prim.String
     (Main.Orders & Main.Report & Main.Users & services)
 services = \{hasDict} -> \{freshDict} -> \{freshDict1} -> \{freshDict2} -> \log ->
   discard
@@ -57,8 +57,8 @@ services = \{hasDict} -> \{freshDict} -> \{freshDict1} -> \{freshDict2} -> \log 
 
 app :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
-  Prim.String
   Iris.Effect.None
+  Prim.String
   (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 app = \log ->
   closed
@@ -68,8 +68,8 @@ app = \log ->
 
 test :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
-  Prim.String
   Iris.Effect.None
+  Prim.String
   (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 test = \log ->
   closed

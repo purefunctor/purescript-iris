@@ -25,20 +25,20 @@ services ::
     Iris.Effect.Fresh Main.Report (services :: Iris.Effect.Services) =>
     (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
     Iris.Effect.Assembly.Assembly
-      Prim.String
       (services :: Iris.Effect.Services)
+      Prim.String
       (Main.Orders & Main.Report & Main.Users & (services :: Iris.Effect.Services))
 app ::
   (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
-    Prim.String
     Iris.Effect.None
+    Prim.String
     (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 test ::
   (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
-    Prim.String
     Iris.Effect.None
+    Prim.String
     (Main.Orders & Main.Report & Main.Users & Pool.Pool)
 use ::
   forall (services :: Iris.Effect.Services).
