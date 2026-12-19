@@ -109,7 +109,11 @@ Use `Assembly.resource acquire release` for resources shared across the program,
     pure (Eff.liftEffect (clearTimeout timer))
   ```
 
-- Fibers: `Eff.fork action` starts `action` in a new fiber with the same services and returns its `Fiber`. `Eff.join fiber` waits for its value and fails with its error, `Eff.await fiber` waits for its `Exit`, and `Eff.kill fiber` interrupts it. `Eff.supervise action` interrupts every fiber `action` forked that is still running when `action` ends.
+  If you store a callback for a loop, take it out of the waiter slot before calling it. The waiting fiber can resume and install its next callback before the call returns. Clearing the slot afterwards would erase the new waiter.
+
+- Fibers: `Eff.fork action` starts `action` in a new fiber with the same services and returns its `Fiber`. `Eff.join fiber` waits for its value and fails with its error. `Eff.await fiber` waits for its `Exit`.
+- Cancellation: `Eff.kill fiber` requests interruption and waits for the fiber's finalizers. `Eff.await` on a cancelled fiber returns `Cancelled`. During `Eff.bracket` acquisition, interruption waits for `acquire` to finish without running its pending `Eff.async` canceler. If acquisition never finishes, `kill` keeps waiting.
+- Supervision: fibers forked inside `Eff.supervise action` inherit the scope, including grandchildren. When `action` returns, fails, dies, or is interrupted, the scope interrupts all remaining descendants and waits for their cleanup. A child's typed failure does not fail the parent automatically.
 - Parallel work: `Eff` is `Parallel` with `ParEff`, so the `parallel` package's `parTraverse`, `parSequence`, and `parallel`/`sequential` run actions at the same time with the same services. If one fails, the others are interrupted: `titles <- parTraverse Catalogue.title bookIds`.
 
 ## Assemble a program's services
@@ -147,6 +151,8 @@ main = void $ Eff.launch { onUncaught: error } (Assembly.run app (Server.serve R
 - `Eff.launch :: forall e a. { onUncaught :: e -> Effect Unit } -> Eff None e a -> Effect (Fiber e a)` calls `onUncaught` only when the program ends with a typed failure. To observe every outcome, use `Eff.run :: forall e a. Eff None e a -> (Exit e a -> Effect Unit) -> Effect (Fiber e a)`. Its callback receives `Succeeded value`, `Failed error` (a typed failure), `Died exception` (a defect), or `Cancelled` (interruption). A defect that no callback observes is rethrown in JavaScript.
 - Both take an `Eff None` program, so every service the program needs comes from an assembly or `Eff.provide`.
 
+For a JavaScript event no fiber is waiting for, such as a pool's `error` event, register an `Effect` callback when acquiring the pool and remove it on release. To run an `Eff` handler, start one `Eff.run` per event: `onError err = void $ Eff.run (Eff.provide services (report err)) observeExit`. Handle each `Exit` in `observeExit`. This starts a separate fiber outside the serve loop's supervision.
+
 To run `Eff` for work that arrives through JavaScript callbacks, such as HTTP requests or queue messages, wait for each item with an `Eff.async` accessor and fork its handler. Forked fibers have the same services, so handlers such as `Routes.handle :: forall s. Has (Catalogue & Logger) s => Request -> Eff s String Unit` call accessors as usual:
 
 ```purescript
@@ -165,8 +171,8 @@ serve handle = Eff.supervise loop
 
 - `waitForRequest server` registers the callback and returns the canceler. It calls the callback with `Right (Just request)` for one request, or `Right Nothing` once the server stops taking requests.
 - Handle typed failures inside `Routes.handle` with `Eff.catch` so the client gets a response. The loop discards each handler's fiber, so its failures reach neither the loop nor `onUncaught`.
-- When `loop` returns, `Eff.supervise` interrupts handlers still running. To let them finish first, count the running handlers, decrementing the count in each handler's `Eff.finally`, and wait until it reaches zero before `loop` returns. Keeping every handler's fiber instead holds each one until shutdown.
-- To shut down on SIGINT or SIGTERM, stop the server from taking requests when the signal arrives. `next` then resolves with `Nothing`, the loop ends, and `Assembly.run` releases the resources.
+- In `Server.listen`, register Node handlers for SIGINT and SIGTERM. On the first signal, mark the server stopped, stop accepting requests, then take any pending `waitForRequest` callback out of its slot and call it with `Right Nothing`. If no one is waiting, the next registration must see the stopped flag and answer immediately with `Right Nothing`. Remove the signal handlers in `Server.close`.
+- As written, `Nothing` ends the loop and supervision interrupts outstanding handlers. To let them finish, increment the in-flight count **before** `Eff.fork` so shutdown cannot see zero while a handler is waiting to start. Decrement it in each handler's `Eff.finally`. In the `Nothing` branch, wait for zero before returning. Node's listener `close` can finish while handlers for disconnected clients are still running.
 
 ## Test with mock services
 
@@ -178,10 +184,13 @@ offline = Assembly.closed Assembly.do
   Assembly.service Metrics.make
   Assembly.service Catalogue.live
 
-test = void $ Eff.run (Assembly.run offline (Catalogue.title 1)) case _ of
-  Succeeded (Just title) -> …
-  _ -> assert false
+main :: Effect Unit
+main = void $ Eff.run (Assembly.run offline (Catalogue.title 1)) case _ of
+  Succeeded (Just "Dune") -> pure unit
+  _ -> throw "Expected book 1 to be Dune"
 ```
+
+`iris test` runs the test module's `main` in Node. Exit code zero passes and a non-zero exit fails. Iris.Effect has no assertion helpers. In the `Eff.run` callback, fail on a wrong value or any unsuccessful exit. The example uses `throw` from `Effect.Exception` (package `exceptions`); logging alone can leave the exit code at zero.
 
 To test one accessor, provide its service directly: `Eff.run (Eff.provide (Environment.singleton catalogue) (Catalogue.title 1)) callback`.
 
