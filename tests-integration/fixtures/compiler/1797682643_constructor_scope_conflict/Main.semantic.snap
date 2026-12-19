@@ -8,10 +8,10 @@ data Local
 describe :: Remote.Remote -> Prim.Int
 describe = \remote ->
   case remote of
-    (Declined _) -> 1
+    <error> -> 1
 
 local :: Main.Local
-local = Declined 2
+local = <error>
 
 qualified :: Remote.Remote
 qualified = Declined "remote"

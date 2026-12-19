@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use building_types::Severity;
+use files::FileId;
 use indexing::{InstanceEquationId, TypeItemId, ValueEquationId};
 use smol_str::SmolStr;
 use stabilizing::AstId;
@@ -13,6 +14,10 @@ use crate::source::{
 #[derive(Debug, PartialEq, Eq)]
 pub enum LoweringError {
     NotInScope(NotInScope),
+    ScopeConflict {
+        source: ConstructorSource,
+        files: Arc<[FileId]>,
+    },
     InvalidStringEscape {
         source: StringLiteralSource,
     },
@@ -41,6 +46,13 @@ impl LoweringError {
     pub fn severity(&self) -> Severity {
         Severity::Error
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ConstructorSource {
+    Binder(AstId<cst::BinderConstructor>),
+    Expression(AstId<cst::ExpressionConstructor>),
+    OperatorTarget(AstId<cst::InfixDeclaration>),
 }
 
 #[derive(Debug, PartialEq, Eq)]

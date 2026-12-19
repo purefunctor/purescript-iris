@@ -536,6 +536,48 @@ impl ToDiagnostics for LoweringError {
                 Ok(vec![Diagnostic::new(self.severity(), "NotInScope", message, span, "lowering")])
             }
 
+            LoweringError::ScopeConflict { source, files } => {
+                let span = match source {
+                    lowering::ConstructorSource::Binder(id) => {
+                        context.stabilized.ast_ptr(*id).and_then(|ptr| {
+                            context.span_from_ast_ptr_child(&ptr, cst::BinderConstructor::name)
+                        })
+                    }
+                    lowering::ConstructorSource::Expression(id) => {
+                        context.stabilized.ast_ptr(*id).and_then(|ptr| {
+                            context.span_from_ast_ptr_child(&ptr, cst::ExpressionConstructor::name)
+                        })
+                    }
+                    lowering::ConstructorSource::OperatorTarget(id) => {
+                        context.stabilized.ast_ptr(*id).and_then(|ptr| {
+                            context.span_from_ast_ptr_child(&ptr, cst::InfixDeclaration::qualified)
+                        })
+                    }
+                };
+
+                let mut modules = Vec::new();
+                for &file in files.iter() {
+                    if let Some(name) = &context.queries.indexed(file)?.name {
+                        modules.push(name.clone());
+                    }
+                }
+                modules.sort_unstable();
+
+                let name = span_text(context, span);
+                let modules = modules.join(", ");
+                let message = format!(
+                    "Conflicting definitions are in scope for data constructor '{name}' from the following modules: {modules}"
+                );
+                let span = span.unwrap_or_else(|| context.fallback_span());
+                Ok(vec![Diagnostic::new(
+                    self.severity(),
+                    "ScopeConflict",
+                    message,
+                    span,
+                    "lowering",
+                )])
+            }
+
             LoweringError::InvalidStringEscape { source } => {
                 let ptr = match source {
                     lowering::StringLiteralSource::Expression(id) => {
