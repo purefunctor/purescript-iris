@@ -93,6 +93,29 @@ impl RowType {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RowSort {
+    Row,
+    Services,
+}
+
+impl RowSort {
+    pub fn of(t: &Type) -> Option<(RowSort, RowTypeId)> {
+        match *t {
+            Type::Row(row_id) => Some((RowSort::Row, row_id)),
+            Type::Services(row_id) => Some((RowSort::Services, row_id)),
+            _ => None,
+        }
+    }
+
+    pub fn wrap(self, row_id: RowTypeId) -> Type {
+        match self {
+            RowSort::Row => Type::Row(row_id),
+            RowSort::Services => Type::Services(row_id),
+        }
+    }
+}
+
 /// A field in a row type.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RowField {
@@ -327,6 +350,7 @@ pub enum Type {
     String(lowering::StringKind, StringLiteralId),
     /// A row type, see [`RowType`].
     Row(RowTypeId),
+    Services(RowTypeId),
 
     /// A bound skolem variable that can only unify with itself.
     Rigid(Name, Depth, TypeId),

@@ -342,7 +342,7 @@ where
     })
 }
 
-fn constructor_key<Q>(
+pub fn constructor_key<Q>(
     context: &CheckContext<Q>,
     file_id: FileId,
     type_id: TypeItemId,

@@ -917,6 +917,7 @@ where
                 }
             }
             Type::Row(_) => name.push_str("Row"),
+            Type::Services(_) => name.push_str("Services"),
             Type::Integer(_)
             | Type::String(..)
             | Type::Rigid(..)

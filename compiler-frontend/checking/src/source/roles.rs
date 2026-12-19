@@ -219,7 +219,7 @@ where
             infer_roles(inference, kind, mode.child())?;
         }
 
-        Type::Row(row_id) => {
+        Type::Row(row_id) | Type::Services(row_id) => {
             let row = inference.context.lookup_row_type(row_id);
 
             for field in row.fields.iter() {

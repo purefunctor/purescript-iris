@@ -1435,6 +1435,14 @@ where
             let diagnostic = checking_diagnostic(context, error, span, "UnnamedService", message)?;
             (None, diagnostic.with_hint("Wrap it in a newtype."))
         }
+        ServiceErrorKind::OpenServicesUnion { left, right } => {
+            let left = context.render_type(*left)?;
+            let right = context.render_type(*right)?;
+            let message = format!("Cannot join open service sets '{left}' and '{right}'");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "OpenServicesUnion", message)?;
+            (None, diagnostic.with_hint("A service set can extend at most one open set."))
+        }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = context.render_type(*service)?;
             let rendered_services = context.render_type(*services)?;

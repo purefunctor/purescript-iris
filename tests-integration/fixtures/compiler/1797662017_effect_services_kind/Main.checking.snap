@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall (@services :: Iris.Effect.Services). Main.Box (services :: Iris.Effect.Services)
+Database :: Main.Database
+Logger :: Main.Logger
+closed :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+reordered :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+idempotent :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+grouped :: Main.Box (Cache.Cache Prim.Int & Main.Database & Main.Logging)
+singleton :: Main.Box Main.Database
+empty :: Main.Box Iris.Effect.None
+emptyUnion :: Main.Box Main.Database
+extend ::
+  forall (r :: Iris.Effect.Services).
+    Main.Box (r :: Iris.Effect.Services) -> Main.Box (Main.Database & (r :: Iris.Effect.Services))
+extended :: Main.Box (Main.Database & Main.Logger)
+repeated :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+polymorphic ::
+  forall a (r :: Iris.Effect.Services).
+    Main.Box (Cache.Cache a & (r :: Iris.Effect.Services)) -> Main.Box (r :: Iris.Effect.Services)
+remaining :: Main.Box Main.Database
+inferredArgument :: forall a. Main.Box (Cache.Cache a) -> Main.Box (Cache.Cache a & Main.Logger)
+inferred :: Main.Box (Cache.Cache Prim.String & Main.Logger)
+
+Types
+Box :: Iris.Effect.Services -> Prim.Type
+Database :: Prim.Type
+Logger :: Prim.Type
+Logging :: Prim.Type
+
+Synonyms
+type Logging = Main.Logger
+
+Roles
+Box = [Phantom]
+Database = []
+Logger = []

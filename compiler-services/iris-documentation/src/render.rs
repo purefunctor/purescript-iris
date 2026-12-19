@@ -134,6 +134,14 @@ impl<'a> TypeEncoder<'a> {
 
                 schema::Type::Row { fields, tail }
             }
+            checking::Type::Services(row_id) => {
+                let row = self.engine.lookup_row_type(row_id);
+                let members = row.fields.iter().map(|field| self.encode_type(field.id));
+                let members = members.collect::<Result<Vec<_>, Error>>()?;
+                let tail = row.tail.map(|id| self.encode_boxed_type(id)).transpose()?;
+
+                schema::Type::Services { members, tail }
+            }
             checking::Type::Rigid(name, _, kind) => schema::Type::Rigid {
                 name: self.display_name(name),
                 kind: self.encode_boxed_type(kind)?,

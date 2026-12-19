@@ -85,7 +85,7 @@ where
                 aux(graph, state, context, inner, dependent, visited_kinds)?;
                 aux(graph, state, context, kind, dependent, visited_kinds)?;
             }
-            Type::Row(row_id) => {
+            Type::Row(row_id) | Type::Services(row_id) => {
                 let row = context.lookup_row_type(row_id);
                 for field in row.fields.iter() {
                     aux(graph, state, context, field.id, dependent, visited_kinds)?;

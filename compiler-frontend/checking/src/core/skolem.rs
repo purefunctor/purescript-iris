@@ -632,7 +632,7 @@ fn inspect_type<Q>(
                 pending.push(binder.kind);
                 pending.push(inner);
             }
-            Type::Row(row) => {
+            Type::Row(row) | Type::Services(row) => {
                 let row = checker.context.lookup_row_type(row);
                 let fields = row.fields.iter().map(|field| field.id);
                 pending.extend(fields);
@@ -706,7 +706,7 @@ where
                 pending.push(binder.kind);
                 pending.push(inner);
             }
-            Type::Row(row) => {
+            Type::Row(row) | Type::Services(row) => {
                 let row = context.lookup_row_type(row);
                 let fields = row.fields.iter().map(|field| field.id);
                 pending.extend(fields);

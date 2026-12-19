@@ -16,7 +16,8 @@ use crate::core::fd::{
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
-    ApplicationArgument, Name, RowField, RowTypeId, Type, TypeFlags, TypeId, normalise, toolkit,
+    ApplicationArgument, Name, RowField, RowSort, RowTypeId, Type, TypeFlags, TypeId, normalise,
+    toolkit,
 };
 use crate::source::types;
 use crate::state::CheckState;
@@ -171,13 +172,18 @@ where
             argument.and_then(|| types_match(state, context, pattern, *left_result, *right_result))
         }
 
-        (Type::Row(left), Type::Row(right)) => compare_row_types_with(
-            state,
-            context,
-            *left,
-            *right,
-            &mut |state, context, left, right| types_match(state, context, pattern, left, right),
-        ),
+        (Type::Row(left), Type::Row(right)) | (Type::Services(left), Type::Services(right)) => {
+            compare_row_types_with(
+                state,
+                context,
+                RowSort::of(left_core).map_or(RowSort::Row, |(sort, _)| sort),
+                *left,
+                *right,
+                &mut |state, context, left, right| {
+                    types_match(state, context, pattern, left, right)
+                },
+            )
+        }
 
         (_, _) => Ok(MatchType::Apart),
     }
@@ -186,6 +192,7 @@ where
 fn compare_row_types_with<Q, Compare>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    sort: RowSort,
     left: RowTypeId,
     right: RowTypeId,
     compare: &mut Compare,
@@ -221,15 +228,9 @@ where
         }
     }
 
-    let tail_result = compare_row_tails_with(
-        state,
-        context,
-        left_fields,
-        left.tail,
-        right_fields,
-        right.tail,
-        compare,
-    )?;
+    let left = (left_fields, left.tail);
+    let right = (right_fields, right.tail);
+    let tail_result = compare_row_tails_with(state, context, sort, left, right, compare)?;
 
     Ok(row_result.combine(tail_result))
 }
@@ -237,24 +238,23 @@ where
 fn compare_row_tails_with<Q, Compare>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    left_fields: Vec<RowField>,
-    left_tail: Option<TypeId>,
-    right_fields: Vec<RowField>,
-    right_tail: Option<TypeId>,
+    sort: RowSort,
+    (left_fields, left_tail): (Vec<RowField>, Option<TypeId>),
+    (right_fields, right_tail): (Vec<RowField>, Option<TypeId>),
     compare: &mut Compare,
 ) -> QueryResult<MatchType>
 where
     Q: ExternalQueries,
     Compare: FnMut(&mut CheckState, &CheckContext<Q>, TypeId, TypeId) -> QueryResult<MatchType>,
 {
-    let left_tail = context.intern_row(left_fields, left_tail);
-    let right_tail = context.intern_row(right_fields, right_tail);
+    let left_tail = context.intern_sorted_row(sort, left_fields, left_tail);
+    let right_tail = context.intern_sorted_row(sort, right_fields, right_tail);
 
-    if let (Type::Row(left_row), Type::Row(right_row)) =
-        (context.lookup_type(left_tail), context.lookup_type(right_tail))
+    if let (Some((_, left_row)), Some((_, right_row))) =
+        (RowSort::of(context.lookup_type(left_tail)), RowSort::of(context.lookup_type(right_tail)))
     {
-        let left_row = context.lookup_row_type(*left_row);
-        let right_row = context.lookup_row_type(*right_row);
+        let left_row = context.lookup_row_type(left_row);
+        let right_row = context.lookup_row_type(right_row);
 
         if left_row.fields.is_empty()
             && left_row.tail.is_none()
@@ -386,13 +386,16 @@ where
             argument.and_then(|| types_equal(state, context, *left_result, *right_result))
         }
 
-        (Type::Row(left), Type::Row(right)) => compare_row_types_with(
-            state,
-            context,
-            *left,
-            *right,
-            &mut |state, context, left, right| types_equal(state, context, left, right),
-        ),
+        (Type::Row(left), Type::Row(right)) | (Type::Services(left), Type::Services(right)) => {
+            compare_row_types_with(
+                state,
+                context,
+                RowSort::of(left_core).map_or(RowSort::Row, |(sort, _)| sort),
+                *left,
+                *right,
+                &mut |state, context, left, right| types_equal(state, context, left, right),
+            )
+        }
 
         (_, _) => Ok(MatchType::Apart),
     }
@@ -912,13 +915,16 @@ where
         ) => types_apart(state, context, *left_argument, *right_argument, false)?
             .and_then(|| types_apart(state, context, *left_result, *right_result, false)),
 
-        (Type::Row(left), Type::Row(right)) => compare_row_types_with(
-            state,
-            context,
-            *left,
-            *right,
-            &mut |state, context, left, right| types_apart(state, context, left, right, false),
-        ),
+        (Type::Row(left), Type::Row(right)) | (Type::Services(left), Type::Services(right)) => {
+            compare_row_types_with(
+                state,
+                context,
+                RowSort::of(left_core).map_or(RowSort::Row, |(sort, _)| sort),
+                *left,
+                *right,
+                &mut |state, context, left, right| types_apart(state, context, left, right, false),
+            )
+        }
 
         (_, _) => Ok(MatchType::Apart),
     }

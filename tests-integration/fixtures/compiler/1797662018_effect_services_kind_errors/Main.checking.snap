@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall (@services :: Iris.Effect.Services). Main.Box (services :: Iris.Effect.Services)
+Database :: Main.Database
+Logger :: Main.Logger
+missing :: Main.Box (Main.Database & Main.Logger)
+argument :: Main.Box (Cache.Cache Prim.Int)
+conflicting :: Main.Box (Cache.Cache Prim.Int)
+unnamed :: forall a. Main.Box ?[unnamed service]
+function :: Main.Box ?[unnamed service]
+tails ::
+  forall (r :: Iris.Effect.Services) (s :: Iris.Effect.Services). Main.Box ?[open services union]
+kinded :: Main.Box ?[invalid service]
+
+Types
+Box :: Iris.Effect.Services -> Prim.Type
+Database :: Prim.Type
+Logger :: Prim.Type
+
+Roles
+Box = [Phantom]
+Database = []
+Logger = []

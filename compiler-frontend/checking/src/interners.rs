@@ -72,11 +72,11 @@ impl CoreInterners {
             Type::Synonym(..) => TypeFlags::MAY_EXPAND | TypeFlags::HAS_SYNONYM,
             Type::Constructor(..) | Type::Integer(_) | Type::String(..) | Type::Free(_) => 0,
             Type::Unknown(_) => TypeFlags::HAS_UNKNOWN,
-            Type::Row(row_id) => {
+            Type::Row(row_id) | Type::Services(row_id) => {
                 let row = &self.row_types[row_id];
                 let fields = row.fields.iter().fold(0, |bits, field| bits | transitive(field.id));
                 let tail = row.tail.map_or(0, |tail| {
-                    if matches!(self.types[tail], Type::Row(_)) {
+                    if matches!(self.types[tail], Type::Row(_) | Type::Services(_)) {
                         TypeFlags::MAY_NORMALISE | TypeFlags::HAS_NESTED_ROW | transitive(tail)
                     } else {
                         expandable(tail) | transitive(tail)

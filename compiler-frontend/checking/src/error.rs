@@ -69,6 +69,7 @@ pub enum ServiceErrorKind {
     RoleAlreadyProvided { services: TypeId, role: SmolStr, provided: TypeId },
     ServiceAlreadyProvided { services: TypeId, service: TypeId },
     UnnamedService { service: TypeId },
+    OpenServicesUnion { left: TypeId, right: TypeId },
     UnresolvedService { service: TypeId, services: TypeId },
 }
 

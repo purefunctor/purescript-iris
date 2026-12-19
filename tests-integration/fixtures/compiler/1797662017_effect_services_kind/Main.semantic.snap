@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Iris.Effect.Services -> Prim.Type
+data Box @services
+  | Box :: Main.Box services
+
+data Database :: Prim.Type
+data Database
+  | Database :: Main.Database
+
+data Logger :: Prim.Type
+data Logger
+  | Logger :: Main.Logger
+
+closed :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+closed = Box
+
+reordered :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+reordered = closed
+
+idempotent :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+idempotent = closed
+
+grouped :: Main.Box (Cache.Cache Prim.Int & Main.Database & Main.Logging)
+grouped = Box
+
+singleton :: Main.Box Main.Database
+singleton = Box
+
+empty :: Main.Box Iris.Effect.None
+empty = Box
+
+emptyUnion :: Main.Box Main.Database
+emptyUnion = singleton
+
+extend :: forall r. Main.Box r -> Main.Box (Main.Database & r)
+extend = \_ -> Box
+
+extended :: Main.Box (Main.Database & Main.Logger)
+extended = extend Box
+
+repeated :: Main.Box (Cache.Cache Prim.Int & Main.Database)
+repeated = extend closed
+
+polymorphic :: forall a r. Main.Box (Cache.Cache a & r) -> Main.Box r
+polymorphic = \_ -> Box
+
+remaining :: Main.Box Main.Database
+remaining = polymorphic closed
+
+inferredArgument :: forall a. Main.Box (Cache.Cache a) -> Main.Box (Cache.Cache a & Main.Logger)
+inferredArgument = \_ -> Box
+
+inferred :: Main.Box (Cache.Cache Prim.String & Main.Logger)
+inferred = inferredArgument Box

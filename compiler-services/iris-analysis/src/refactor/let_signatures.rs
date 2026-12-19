@@ -658,7 +658,7 @@ where
                 self.visit(left)?;
                 self.visit(right)?;
             }
-            Type::Row(row_id) => {
+            Type::Row(row_id) | Type::Services(row_id) => {
                 let row = self.context.engine.lookup_row_type(row_id);
                 for field in row.fields.iter() {
                     self.visit(field.id)?;
@@ -695,7 +695,7 @@ fn collect_rigid_names(engine: &impl AnalyzerQueries, id: TypeId, rigids: &mut F
             collect_rigid_names(engine, binder.kind, rigids);
             collect_rigid_names(engine, inner, rigids);
         }
-        Type::Row(row_id) => {
+        Type::Row(row_id) | Type::Services(row_id) => {
             let row = engine.lookup_row_type(row_id);
             for field in row.fields.iter() {
                 collect_rigid_names(engine, field.id, rigids);

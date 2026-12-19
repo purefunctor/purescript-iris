@@ -1,5 +1,11 @@
 module Iris.Effect where
 
+data Services :: Type
+data Services
+
+data None :: Services
+data None
+
 class Has :: Type -> Row Type -> Constraint
 class Has service services where
   getService :: Record services -> service

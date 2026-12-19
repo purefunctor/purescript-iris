@@ -115,7 +115,8 @@ where
             )?;
         }
 
-        (Type::Row(left_row_id), Type::Row(right_row_id)) => {
+        (Type::Row(left_row_id), Type::Row(right_row_id))
+        | (Type::Services(left_row_id), Type::Services(right_row_id)) => {
             collect_row_improvements(
                 state,
                 context,

@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/0
+
+@export constructor Database/0
+
+@export constructor Logger/0
+
+@export closed = "Box"
+
+@export reordered = closed
+
+@export idempotent = closed
+
+@export grouped = "Box"
+
+@export singleton = "Box"
+
+@export empty = "Box"
+
+@export emptyUnion = singleton
+
+@export extend = \$box%0@(_) -> "Box"
+
+@export extended = extend "Box"
+
+@export repeated = extend closed
+
+@export polymorphic = \$box%1@(_) -> "Box"
+
+@export remaining = polymorphic closed
+
+@export inferredArgument = \$box%2@(_) -> "Box"
+
+@export inferred = inferredArgument "Box"

@@ -8,7 +8,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{
-    ApplicationArgument, RowTypeId, SynonymBehaviour, Type, TypeFlags, TypeId, toolkit,
+    ApplicationArgument, RowSort, RowTypeId, SynonymBehaviour, Type, TypeFlags, TypeId, toolkit,
 };
 use crate::state::{CheckState, UnificationState};
 
@@ -32,22 +32,23 @@ impl ReductionPath {
 }
 
 #[inline(never)]
-fn simplify_row<Q>(context: &CheckContext<Q>, row_id: RowTypeId) -> Option<TypeId>
+fn simplify_row<Q>(
+    context: &CheckContext<Q>,
+    (sort, row_id): (RowSort, RowTypeId),
+) -> Option<TypeId>
 where
     Q: ExternalQueries,
 {
     let row = context.lookup_row_type(row_id);
-    let Type::Row(inner_row_id) = *context.lookup_type(row.tail?) else {
-        return None;
-    };
-    if inner_row_id == row_id {
+    let (inner_sort, inner_row_id) = RowSort::of(context.lookup_type(row.tail?))?;
+    if inner_sort != sort || inner_row_id == row_id {
         return None;
     }
     let inner = context.lookup_row_type(inner_row_id);
     let left = row.fields.iter().cloned();
     let right = inner.fields.iter().cloned();
     let merged_fields = left.merge_by(right, |left, right| left.label <= right.label);
-    Some(context.intern_row(merged_fields, inner.tail))
+    Some(context.intern_sorted_row(sort, merged_fields, inner.tail))
 }
 
 /// Normalises a [`Type`] head.
@@ -89,7 +90,8 @@ where
                 None
             }
         }
-        Type::Row(row_id) => simplify_row(context, row_id),
+        Type::Row(row_id) => simplify_row(context, (RowSort::Row, row_id)),
+        Type::Services(row_id) => simplify_row(context, (RowSort::Services, row_id)),
         _ => None,
     };
     let original_id = id;
@@ -170,7 +172,7 @@ where
                 Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
                     expand_synonym(state, context, id, Expansion::Inspect)?
                 }
-                Type::Row(_) => expand_row_tail(state, context, id)?,
+                Type::Row(_) | Type::Services(_) => expand_row_tail(state, context, id)?,
                 _ => break,
             }
         };
@@ -195,7 +197,7 @@ fn expand_row_tail<Q>(
 where
     Q: ExternalQueries,
 {
-    let Type::Row(row_id) = *context.lookup_type(id) else {
+    let Some((sort, row_id)) = RowSort::of(context.lookup_type(id)) else {
         return Ok(id);
     };
 
@@ -210,13 +212,14 @@ where
     let mut fields = row.fields.to_vec();
     let mut tail = Some(tail);
     while let Some(current) = tail
-        && let Type::Row(inner) = *context.lookup_type(current)
+        && let Some((inner_sort, inner)) = RowSort::of(context.lookup_type(current))
+        && inner_sort == sort
     {
         let row = context.lookup_row_type(inner);
         fields.extend(row.fields.iter().cloned());
         tail = row.tail;
     }
-    Ok(context.intern_row(fields, tail))
+    Ok(context.intern_sorted_row(sort, fields, tail))
 }
 
 enum Expansion {

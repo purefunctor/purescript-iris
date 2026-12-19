@@ -1,6 +1,7 @@
 //! Implements syntax-driven checking rules for types.
 
 pub mod application;
+pub mod services;
 
 use std::sync::Arc;
 
@@ -52,6 +53,10 @@ fn check_kind_core<Q>(
 where
     Q: ExternalQueries,
 {
+    if normalise::expand(state, context, expected_kind)? == context.iris_effect.services {
+        return services::check_services(state, context, source_type);
+    }
+
     let (inferred_type, inferred_kind) = infer_kind(state, context, source_type)?;
     let (inferred_type, inferred_kind) =
         instantiate_kind_applications(state, context, inferred_type, inferred_kind, expected_kind)?;
@@ -174,6 +179,10 @@ where
 
             let t = toolkit::intern_type_reference(context, file_id, type_id)?;
             let k = toolkit::lookup_file_type(state, context, file_id, type_id)?;
+
+            if t == context.iris_effect.none {
+                return Ok((context.intern_services([], None), k));
+            }
 
             Ok((t, k))
         }
@@ -665,6 +674,7 @@ where
             context.intern_application(context.prim.row, field_kind)
         }
 
+        Type::Services(_) => context.iris_effect.services,
         Type::Unification(unification_id) => state.unifications.get(unification_id).kind,
         Type::Rigid(_, _, kind) => kind,
         Type::Free(_) => unknown(),

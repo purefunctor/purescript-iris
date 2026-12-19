@@ -119,7 +119,7 @@ where
         }
         Type::Constructor(_, _) | Type::Synonym(_, _) => {}
         Type::Integer(_) | Type::String(_, _) => {}
-        Type::Row(row_id) => {
+        Type::Row(row_id) | Type::Services(row_id) => {
             let row = context.lookup_row_type(row_id);
             for field in row.fields.iter() {
                 walk_child!(field.id);

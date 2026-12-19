@@ -790,6 +790,11 @@ where
                 self.format_row(&row.fields, row.tail)?
             }
 
+            &Type::Services(row_id) => {
+                let row = queries.lookup_row_type(row_id);
+                self.format_services(precedence, &row.fields, row.tail)?
+            }
+
             &Type::Rigid(name, _, kind) => {
                 let text = self.pretty_names.display_name(self.queries, self.names, name);
                 if self.pretty_config.show_rigid_kinds && kind != self.core.prim.t {
@@ -864,6 +869,28 @@ where
         let arguments = self.arena.intersperse(arguments, self.arena.line());
         let application = breakable_continuation(self.arena, function, arguments);
         Ok(self.parens_if(precedence > Precedence::Application, application))
+    }
+
+    fn format_services(
+        &mut self,
+        precedence: Precedence,
+        fields: &[RowField],
+        tail: Option<TypeId>,
+    ) -> QueryResult<Doc<'arena>> {
+        let members = fields.iter().map(|field| field.id).chain(tail).collect::<Vec<_>>();
+        let [first, rest @ ..] = &members[..] else {
+            return self.traverse(precedence, self.core.iris_effect.none);
+        };
+        if rest.is_empty() {
+            return self.traverse(precedence, *first);
+        }
+        let separator = self.arena.text(" &").append(self.arena.line());
+        let mut services = self.traverse(Precedence::Application, *first)?;
+        for &member in rest {
+            let member = self.traverse(Precedence::Application, member)?;
+            services = services.append(separator.clone()).append(member);
+        }
+        Ok(self.parens_if(precedence > Precedence::Bundle, services.group()))
     }
 
     fn format_record_application(&mut self, argument: TypeId) -> QueryResult<Doc<'arena>> {

@@ -19,8 +19,8 @@ use sugar::{Bracketed, Sectioned};
 
 use crate::core::constraint::instances::{InstanceCandidate, InstanceCandidateOrigin};
 use crate::core::{
-    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId,
-    SmolStrId, Type, TypeFlags, TypeId,
+    CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowSort, RowType,
+    RowTypeId, SmolStrId, Type, TypeFlags, TypeId,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -307,8 +307,31 @@ where
         fields: impl IntoIterator<Item = RowField>,
         tail: Option<TypeId>,
     ) -> TypeId {
+        self.intern_sorted_row(RowSort::Row, fields, tail)
+    }
+
+    pub fn intern_services(
+        &self,
+        fields: impl IntoIterator<Item = RowField>,
+        tail: Option<TypeId>,
+    ) -> TypeId {
+        self.intern_sorted_row(RowSort::Services, fields, tail)
+    }
+
+    pub fn intern_sorted_row(
+        &self,
+        sort: RowSort,
+        fields: impl IntoIterator<Item = RowField>,
+        tail: Option<TypeId>,
+    ) -> TypeId {
         let mut fields = fields.into_iter().collect_vec();
-        fields.sort_by(|a, b| a.label.cmp(&b.label));
+        match sort {
+            RowSort::Row => fields.sort_by(|a, b| a.label.cmp(&b.label)),
+            RowSort::Services => {
+                fields.sort();
+                fields.dedup();
+            }
+        }
 
         if fields.is_empty()
             && let Some(tail) = tail
@@ -323,7 +346,7 @@ where
         };
 
         let row_id = self.queries.intern_row_type(row);
-        self.intern_row_id(row_id)
+        self.queries.intern_type(sort.wrap(row_id))
     }
 
     /// Interns a [`Type::Rigid`] node.
@@ -661,6 +684,8 @@ impl PrimCoerceCore {
 #[derive(Debug, PartialEq, Eq)]
 pub struct IrisEffectCore {
     pub file_id: FileId,
+    pub services: TypeId,
+    pub none: TypeId,
     pub has: TypeItemId,
     pub extend: TypeItemId,
     pub service_key: TypeItemId,
@@ -679,6 +704,8 @@ impl IrisEffectCore {
 
         Ok(IrisEffectCore {
             file_id,
+            services: lookup.type_constructor("Services"),
+            none: lookup.type_constructor("None"),
             has: lookup.class_item("Has"),
             extend: lookup.class_item("Extend"),
             service_key: lookup.class_item("ServiceKey"),

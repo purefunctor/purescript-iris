@@ -4,7 +4,7 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{ForallBinder, RowField, RowTypeId, Type, TypeFlags, TypeId, normalise};
+use crate::core::{ForallBinder, RowField, RowSort, RowTypeId, Type, TypeFlags, TypeId, normalise};
 use crate::state::CheckState;
 
 pub enum FoldAction {
@@ -130,7 +130,10 @@ where
         Type::Kinded(inner, kind) => fold_pair!(inner, kind, intern_kinded),
         Type::Constructor(_, _) | Type::Synonym(_, _) => id,
         Type::Integer(_) | Type::String(_, _) => id,
-        Type::Row(row_id) => fold_row(state, context, id, row_id, folder)?,
+        Type::Row(row_id) => fold_row(state, context, id, (RowSort::Row, row_id), folder)?,
+        Type::Services(row_id) => {
+            fold_row(state, context, id, (RowSort::Services, row_id), folder)?
+        }
         Type::Rigid(name, depth, kind) => {
             let folded_kind = fold_type(state, context, kind, folder)?;
             if folded_kind == kind { id } else { context.intern_rigid(name, depth, folded_kind) }
@@ -146,7 +149,7 @@ fn fold_row<Q, F>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: TypeId,
-    row_id: RowTypeId,
+    (sort, row_id): (RowSort, RowTypeId),
     folder: &mut F,
 ) -> QueryResult<TypeId>
 where
@@ -154,7 +157,7 @@ where
     F: TypeFold,
 {
     let original_row = context.lookup_row_type(row_id);
-    let (mut fields, tail) = flatten_row(state, context, id, row_id)?;
+    let (mut fields, tail) = flatten_row(state, context, id, (sort, row_id))?;
     for field in fields.iter_mut() {
         field.id = fold_type(state, context, field.id, folder)?;
     }
@@ -162,7 +165,7 @@ where
     if fields.as_slice() == original_row.fields.as_ref() && tail == original_row.tail {
         Ok(id)
     } else {
-        Ok(context.intern_row(fields, tail))
+        Ok(context.intern_sorted_row(sort, fields, tail))
     }
 }
 
@@ -187,7 +190,7 @@ fn flatten_row<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: TypeId,
-    row_id: RowTypeId,
+    (sort, row_id): (RowSort, RowTypeId),
 ) -> QueryResult<(Vec<RowField>, Option<TypeId>)>
 where
     Q: ExternalQueries,
@@ -198,9 +201,12 @@ where
 
     while let Some(tail) = row.tail {
         let tail = normalise::normalise(state, context, tail);
-        let Type::Row(row_id) = *context.lookup_type(tail) else {
+        let Some((tail_sort, row_id)) = RowSort::of(context.lookup_type(tail)) else {
             break;
         };
+        if tail_sort != sort {
+            break;
+        }
 
         path.advance(tail);
         row = context.lookup_row_type(row_id);

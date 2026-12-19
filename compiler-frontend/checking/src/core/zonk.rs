@@ -396,6 +396,11 @@ where
             let service = zonk(state, context, service)?;
             ServiceErrorKind::UnnamedService { service }
         }
+        ServiceErrorKind::OpenServicesUnion { left, right } => {
+            let left = zonk(state, context, left)?;
+            let right = zonk(state, context, right)?;
+            ServiceErrorKind::OpenServicesUnion { left, right }
+        }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = zonk(state, context, service)?;
             let services = zonk(state, context, services)?;
