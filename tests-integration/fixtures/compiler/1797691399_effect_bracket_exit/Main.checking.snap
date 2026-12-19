@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.Int -> Prim.String
+transaction ::
+  Main.Report ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Report :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit

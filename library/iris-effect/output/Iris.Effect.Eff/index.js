@@ -177,26 +177,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section896) {
-  if (section896.tag === "Succeeded") {
-    const { _1: value } = section896;
+function exitStep(section897) {
+  if (section897.tag === "Succeeded") {
+    const { _1: value } = section897;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section896.tag === "Failed") {
-    const { _1: error } = section896;
+  if (section897.tag === "Failed") {
+    const { _1: error } = section897;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section896 === "Cancelled") {
+  if (section897 === "Cancelled") {
     return "Cancel";
   }
-  if (section896.tag === "Died") {
-    const { _1: defect } = section896;
+  if (section897.tag === "Died") {
+    const { _1: defect } = section897;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -232,19 +232,36 @@ export function kill(fiber) {
 }
 export function bracket(acquire) {
   return (release) => {
+    return bracketExit(acquire)((resource) => ($exit) => release(resource));
+  };
+}
+export function bracketExit(acquire) {
+  return (release) => {
     return (use) => {
       return (environment) => {
-        const releaseStep = (resource) => {
-          return toStep(environment)(release(resource));
+        const releaseStep = (exit) => {
+          return (resource) => {
+            return toStep(environment)(release(resource)(exit));
+          };
         };
-        const $function = Iris_Effect_Fiber.bracketStep(toStep(environment)(acquire))({
-          killed: releaseStep,
-          failed: ($error) => releaseStep,
-          died: ($error$1) => releaseStep,
-          completed: ($value) => releaseStep
-        });
+        const conditions = {
+          killed: releaseStep("Cancelled"),
+          failed: (composeArgument) => /* @__PURE__ */ releaseStep({
+            tag: "Failed",
+            _1: composeArgument
+          }),
+          died: (composeArgument$1) => /* @__PURE__ */ releaseStep({
+            tag: "Died",
+            _1: composeArgument$1
+          }),
+          completed: (composeArgument$2) => /* @__PURE__ */ releaseStep({
+            tag: "Succeeded",
+            _1: composeArgument$2
+          })
+        };
+        const $function = Iris_Effect_Fiber.bracketStep(toStep(environment)(acquire))(conditions);
         const composeOuter = toStep(environment);
-        const $result = (composeArgument) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ use(composeArgument));
+        const $result = (composeArgument$3) => /* @__PURE__ */ composeOuter(/* @__PURE__ */ use(composeArgument$3));
         return $function($result);
       };
     };
@@ -290,8 +307,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1938) {
-  if (section1938.tag === "Succeeded") {
+function isSucceeded(section2008) {
+  if (section2008.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -371,8 +388,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1685 = pending;
-                                        const $value = section1685 - (1 | 0) | 0;
+                                        const section1755 = pending;
+                                        const $value = section1755 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

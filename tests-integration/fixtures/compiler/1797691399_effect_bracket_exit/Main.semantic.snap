@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.Int -> Prim.String
+describe = \v59 ->
+  case v59 of
+    (Succeeded value) -> append {semigroupString} "succeeded " (show {showInt} value)
+    (Failed error) -> append {semigroupString} "failed " error
+    (Died defect) -> append {semigroupString} "died " (message defect)
+    Cancelled -> "cancelled"
+
+transaction :: Main.Report ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+transaction = \report -> \cleanup -> \body ->
+  bracketExit (pure {applicativeEff} "tx") release \_ -> body
+  where
+  release :: Prim.String ->
+Iris.Effect.Fiber.Exit Prim.String Prim.Int ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+  release = \resource -> \exit ->
+    applySecond {applyEff}
+      (liftEffect
+        (report (append {semigroupString} resource (append {semigroupString} " " (describe exit)))))
+      cleanup
+
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+run = \report ->
+  let
+    result :: Iris.Effect.Fiber.Exit Prim.String Prim.Int -> Effect.Effect Data.Unit.Unit
+    result = \exit -> report (append {semigroupString} "result: " (describe exit))
+    check :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int ->
+Effect.Effect Data.Unit.Unit
+    check = \cleanup -> \body -> void {functorEffect} (run (transaction report cleanup body) result)
+    pending :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+    pending = async \_ -> pure {applicativeEffect} (pure {applicativeEff} unit)
+  in
+    discard {discardUnit} {bindEffect}
+      (check (pure {applicativeEff} unit) (pure {applicativeEff} 17)) \_ ->
+      discard {discardUnit} {bindEffect}
+        (check (fail "commit failed") (pure {applicativeEff} 42)) \_ ->
+        discard {discardUnit} {bindEffect} (check (fail "rollback failed") (fail "body")) \_ ->
+          discard {discardUnit} {bindEffect}
+            (check (liftEffect (throw "cleanup")) (fail "body")) \_ ->
+            discard {discardUnit} {bindEffect}
+              (check (liftEffect (throw "cleanup")) (liftEffect (throw "body"))) \_ ->
+              bind {bindEffect}
+                (run (transaction report (fail "rollback failed") pending) result) \fiber ->
+                void {functorEffect} (run (kill fiber) \_ -> pure {applicativeEffect} unit)
