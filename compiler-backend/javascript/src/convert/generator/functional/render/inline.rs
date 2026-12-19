@@ -273,7 +273,11 @@ impl Generator<'_> {
         }
     }
 
-    fn binary_can_inline(&self, expression: FunctionalExpressionId, remaining: usize) -> bool {
+    pub(super) fn binary_can_inline(
+        &self,
+        expression: FunctionalExpressionId,
+        remaining: usize,
+    ) -> bool {
         match &self.module.storage[expression].kind {
             ExpressionKind::Binary { left, right, .. } => {
                 remaining > 0

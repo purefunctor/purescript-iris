@@ -669,7 +669,9 @@ impl Generator<'_> {
             | ExpressionKind::Unary { value: record, .. } => {
                 self.expression_rendering_is_eager(*record, context)
             }
-            ExpressionKind::Binary { .. } => !self.expression_can_inline(expression),
+            ExpressionKind::Binary { .. } => {
+                self.binary_rendering_is_eager(expression, MAX_INLINE_BINARY_DEPTH, context)
+            }
             ExpressionKind::Index { value, index } => {
                 self.expression_rendering_is_eager(*value, context)
                     || self.expression_rendering_is_eager(*index, context)
@@ -701,6 +703,27 @@ impl Generator<'_> {
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
             | ExpressionKind::Eff(_) => true,
+        }
+    }
+
+    fn binary_rendering_is_eager(
+        &self,
+        expression: FunctionalExpressionId,
+        remaining: usize,
+        context: &FunctionContext,
+    ) -> bool {
+        let ExpressionKind::Binary { operator, left, right } = self.module.storage[expression].kind
+        else {
+            return self.expression_rendering_is_eager(expression, context);
+        };
+        if remaining == 0 || self.binary_rendering_is_eager(left, remaining - 1, context) {
+            return true;
+        }
+        match operator {
+            FunctionalBinaryOperator::BooleanAnd | FunctionalBinaryOperator::BooleanOr => {
+                !self.binary_can_inline(right, remaining - 1)
+            }
+            _ => self.binary_rendering_is_eager(right, remaining - 1, context),
         }
     }
 

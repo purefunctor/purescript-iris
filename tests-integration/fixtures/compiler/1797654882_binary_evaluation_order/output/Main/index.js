@@ -1,7 +1,6 @@
 export function updated(mark) {
   return (record) => {
-    const $left = mark(0 | 0);
-    return $left - (mark(1 | 0) + {
+    return mark(0 | 0) - (mark(1 | 0) + {
       ...record,
       value: mark(2 | 0)
     }.value | 0) | 0;
