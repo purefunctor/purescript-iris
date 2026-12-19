@@ -103,25 +103,25 @@ type Stuck = FxHashMap<u32, Vec<ConstraintInScope>>;
 type ConstraintSet = IndexMap<ConstraintKey, ConstraintEvidence, FxBuildHasher>;
 type Skolem = Vec<ConstraintInScope>;
 
+fn fresh_scoped_constraint(
+    state: &mut CheckState,
+    parent: &ConstraintInScope,
+    wanted: CanonicalConstraintId,
+) -> ConstraintInScope {
+    let wanted_evidence = state.checked.evidence.fresh_variable();
+    let given = Rc::clone(&parent.key.given);
+    let given_evidence = Rc::clone(&parent.evidence.given);
+    let crumbs = Arc::clone(&parent.evidence.crumbs);
+    ConstraintInScope::new(parent.key.scope, given, wanted, given_evidence, wanted_evidence, crumbs)
+}
+
 fn fresh_scoped_constraints(
     state: &mut CheckState,
     parent: &ConstraintInScope,
     constraints: Vec<CanonicalConstraintId>,
 ) -> Vec<ConstraintInScope> {
-    let constraints = constraints.into_iter().map(|wanted| {
-        let wanted_evidence = state.checked.evidence.fresh_variable();
-        let given = Rc::clone(&parent.key.given);
-        let given_evidence = Rc::clone(&parent.evidence.given);
-        let crumbs = Arc::clone(&parent.evidence.crumbs);
-        ConstraintInScope::new(
-            parent.key.scope,
-            given,
-            wanted,
-            given_evidence,
-            wanted_evidence,
-            crumbs,
-        )
-    });
+    let constraints =
+        constraints.into_iter().map(|wanted| fresh_scoped_constraint(state, parent, wanted));
     constraints.collect()
 }
 
@@ -330,6 +330,11 @@ where
                 match resolution {
                     compiler::CompilerResolution::Trivial => {
                         solve_with_evidence(state, Evidence::Trivial);
+                    }
+                    compiler::CompilerResolution::Delegated(delegate) => {
+                        let delegate = fresh_scoped_constraint(state, &constraint, delegate);
+                        solve_with_evidence(state, Evidence::Variable(delegate.evidence.wanted));
+                        work.extend_constraints([delegate]);
                     }
                     compiler::CompilerResolution::Synthesized => {
                         let evidence = compiler::synthesized_evidence_for_constraint(

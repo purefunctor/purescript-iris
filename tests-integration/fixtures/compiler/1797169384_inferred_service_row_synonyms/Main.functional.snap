@@ -5,13 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export metrics = \hasMetricsRowDict%3 -> \$record%2@(_) -> 2
 
-@export shared = \hasBundleMetricsLoggerRowDict%4 ->
+@export shared = \hasBundleLoggerMetricsRDict%4 lacksRDict%6 ->
   \env%5 ->
     {
-      log: logger hasBundleMetricsLoggerRowDict%4.service1 env%5,
-      count: metrics hasBundleMetricsLoggerRowDict%4.service0 env%5
+      log: logger hasBundleLoggerMetricsRDict%4.service0 env%5,
+      count: metrics hasBundleLoggerMetricsRDict%4.service1 env%5
     }
 
-@export separate = \hasLoggerRowDict%6 hasMetricsRowDict%8 ->
-  \left%7 right%9 ->
-    { log: logger hasLoggerRowDict%6 left%7, count: metrics hasMetricsRowDict%8 right%9 }
+@export separate = \hasLoggerRDict%7 lacksRDict%11 hasMetricsRDict%9 lacksRDict%12 ->
+  \left%8 right%10 ->
+    { log: logger hasLoggerRDict%7 left%8, count: metrics hasMetricsRDict%9 right%10 }

@@ -15,19 +15,3 @@ Error! · [UnresolvedService] · Main.purs:7:39
   │                ╰─────────
   │
   • Hint: Close the service row or add a 'Has' constraint for 'Console'.
-
-Error! · [UnresolvedService] · Main.purs:10:29
-  •
-  │
-  • Cannot resolve service 'Console' from open service row '( console :: Console | (tail :: Row
-  │ Type) )'
-  │
-  │   open :: forall tail. Record (console :: Console | tail) -> Console
-  │                               ╰──────────────────────────
-  │
-  • Required by this expression
-  │
-  │   open = getService
-  │          ╰─────────
-  │
-  • Hint: Close the service row or add a 'Has' constraint for 'Console'.

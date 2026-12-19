@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Console :: Prim.Int -> Main.Console
+Http :: Prim.Int -> Main.Http
+visible ::
+  forall (tail :: Prim.Row Prim.Type).
+    { console :: Main.Console | (tail :: Prim.Row Prim.Type) } -> Main.Console
+delegated ::
+  forall (input :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Http (input :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "console" (input :: Prim.Row Prim.Type) =>
+    { console :: Main.Console | (input :: Prim.Row Prim.Type) } -> Main.Http
+http ::
+  forall (services :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Http (services :: Prim.Row Prim.Type) =>
+    {| (services :: Prim.Row Prim.Type) } -> Main.Http
+segment ::
+  forall (r1 :: Prim.Row Prim.Type).
+    Iris.Effect.Has Main.Http (r1 :: Prim.Row Prim.Type) =>
+    Prim.Row.Lacks @Prim.Type "console" (r1 :: Prim.Row Prim.Type) =>
+    {| (r1 :: Prim.Row Prim.Type) } -> Main.Http
+closed :: Main.Http
+fromTail :: Main.Http
+fromVisible :: Main.Console
+
+Types
+Console :: Prim.Type
+Http :: Prim.Type
+
+Roles
+Console = []
+Http = []

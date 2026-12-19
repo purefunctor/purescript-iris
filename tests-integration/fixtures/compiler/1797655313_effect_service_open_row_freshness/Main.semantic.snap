@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: Prim.Int -> Main.Console
+
+newtype Http :: Prim.Type
+newtype Http
+  | Http :: Prim.Int -> Main.Http
+
+unguarded :: forall input. Iris.Effect.Has Main.Http input => { console :: Main.Console | input } -> Main.Http
+unguarded = \{hasDict} -> getService {hasDict}
+
+http :: forall services. Iris.Effect.Has Main.Http services => {| services } -> Main.Http
+http = \{hasDict} -> getService {hasDict}
+
+segment :: forall r1.
+  Iris.Effect.Has Main.Http r1 => Prim.Row.Lacks @Prim.Type "console" r1 => {| r1 } -> Main.Http
+segment = \{hasDict} -> \{lacksDict} -> \environment ->
+  http {hasDict} (insert {isSymbol("console")} {lacksDict} {trivial} Proxy (Console 1) environment)
+
+repeated :: Main.Http
+repeated = segment {service("http")} {error} { console: Console 2, http: Http 3 }

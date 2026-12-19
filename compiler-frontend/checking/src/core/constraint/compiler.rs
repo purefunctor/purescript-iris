@@ -28,6 +28,7 @@ use super::matching::MatchInstance;
 pub enum CompilerResolution {
     Trivial,
     Synthesized,
+    Delegated(CanonicalConstraintId),
     Warning { message_id: SmolStrId },
     Failure(ErrorKind),
 }

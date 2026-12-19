@@ -17,14 +17,17 @@ metrics :: forall r. Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r ) => 
 metrics = \{hasDict} -> \_ -> 2
 
 shared :: forall r.
-  Iris.Effect.Has (Main.Metrics & Main.Logger) ( clock :: Main.Time | r ) =>
+  Iris.Effect.Has (Main.Logger & Main.Metrics) r =>
+  Prim.Row.Lacks @Prim.Type "clock" r =>
   {| r } -> { count :: Prim.Int, log :: Prim.Int }
-shared = \{hasDict} -> \env ->
-  { log: logger {hasDict.service1} env, count: metrics {hasDict.service0} env }
+shared = \{hasDict} -> \{lacksDict} -> \env ->
+  { log: logger {hasDict.service0} env, count: metrics {hasDict.service1} env }
 
 separate :: forall r r1.
-  Iris.Effect.Has Main.Logger ( clock :: Main.Clock | r ) =>
-  Iris.Effect.Has Main.Metrics ( clock :: Main.Time | r1 ) =>
+  Iris.Effect.Has Main.Logger r =>
+  Prim.Row.Lacks @Prim.Type "clock" r =>
+  Iris.Effect.Has Main.Metrics r1 =>
+  Prim.Row.Lacks @Prim.Type "clock" r1 =>
   {| r } -> {| r1 } -> { count :: Prim.Int, log :: Prim.Int }
-separate = \{hasDict} -> \{hasDict1} -> \left -> \right ->
+separate = \{hasDict} -> \{lacksDict} -> \{hasDict1} -> \{lacksDict1} -> \left -> \right ->
   { log: logger {hasDict} left, count: metrics {hasDict1} right }

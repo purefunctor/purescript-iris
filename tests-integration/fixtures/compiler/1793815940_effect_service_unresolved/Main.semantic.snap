@@ -9,4 +9,4 @@ undeclared :: forall services. {| services } -> Main.Console
 undeclared = getService {error}
 
 open :: forall tail. { console :: Main.Console | tail } -> Main.Console
-open = getService {error}
+open = getService {service("console")}

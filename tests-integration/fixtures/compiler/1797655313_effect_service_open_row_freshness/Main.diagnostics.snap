@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:12:13
+  •
+  │
+  • No type class instance found for 'Lacks @Type "console" (input :: Row Type)'
+  │
+  │   unguarded = getService
+  │               ╰─────────
+  │
+  • Constraints in scope:
+  │   Has Http (input :: Row Type)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:12
+  •
+  │
+  • No type class instance found for 'Lacks @Type "console" ( console :: Console, http :: Http )'
+  │
+  │   repeated = segment { console: Console 2, http: Http 3 }
+  │              ╰───────────────────────────────────────────
+  •
