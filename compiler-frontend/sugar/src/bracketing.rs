@@ -20,7 +20,6 @@
 //! [pratt parser]: https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html
 
 use std::collections::hash_map::Entry;
-use std::iter::Peekable;
 use std::sync::Arc;
 
 use building_types::{QueryResult, Severity};
@@ -157,10 +156,7 @@ where
             let leaves = [OperatorTree::Leaf(item), OperatorTree::Leaf(*element)];
             Ok(Ok(OperatorTree::Branch(*id, leaves.into())))
         }
-        _ => {
-            let mut items = items.iter().copied().peekable();
-            bracket_loop(context, item, &mut items, 0, None)
-        }
+        _ => bracket_loop(context, item, items),
     }
 }
 
@@ -168,18 +164,17 @@ where
 fn bracket_loop<Id, Q>(
     context: &mut BracketingContext<'_, Q>,
     item: Option<Id>,
-    items: &mut Peekable<impl Iterator<Item = OperatorPair<Id>>>,
-    minimum_binding_power: u8,
-    previous_operator: Option<OperatorInfo<Id::OperatorId>>,
+    items: &[OperatorPair<Id>],
 ) -> QueryResult<BracketingResult<Id>>
 where
     Q: crate::ExternalQueries,
     Id: IsElement,
     Id::OperatorId: ForOperatorId,
 {
-    let mut left = OperatorTree::Leaf(item);
+    let mut tree = OperatorTree::Leaf(item);
+    let mut pending: Vec<(OperatorTree<Id>, OperatorInfo<Id::OperatorId>, u8)> = Vec::new();
 
-    while let Some(OperatorPair { id, element }) = items.peek().copied() {
+    for &OperatorPair { id, element } in items {
         let Some(id) = id else {
             return Ok(Err(BracketingError::InvalidOperator));
         };
@@ -189,40 +184,37 @@ where
         };
 
         let operator = OperatorInfo { id, associativity, precedence };
-
-        if let Some(previous) = previous_operator
-            && previous.precedence == precedence
-        {
-            let kind = if previous.associativity != associativity {
-                Some(AssociativityErrorKind::MixedAssociativity)
-            } else if associativity == Associativity::None {
-                Some(AssociativityErrorKind::NonAssociative)
-            } else {
-                None
-            };
-            if let Some(kind) = kind {
-                let error = AssociativityError { kind, previous, operator };
-                return Ok(Err(BracketingError::Associativity(error)));
-            }
-        }
-
         let (left_binding_power, right_binding_power) = binding_power(associativity, precedence);
-        if left_binding_power < minimum_binding_power {
-            break;
+
+        while let Some(&(_, previous, minimum_binding_power)) = pending.last() {
+            if previous.precedence == precedence {
+                let kind = if previous.associativity != associativity {
+                    Some(AssociativityErrorKind::MixedAssociativity)
+                } else if associativity == Associativity::None {
+                    Some(AssociativityErrorKind::NonAssociative)
+                } else {
+                    None
+                };
+                if let Some(kind) = kind {
+                    let error = AssociativityError { kind, previous, operator };
+                    return Ok(Err(BracketingError::Associativity(error)));
+                }
+            }
+            if left_binding_power >= minimum_binding_power {
+                break;
+            }
+            let (left, _, _) = pending.pop().expect("missing pending operator");
+            tree = OperatorTree::Branch(previous.id, [left, tree].into());
         }
 
-        items.next();
-
-        let right = bracket_loop(context, element, items, right_binding_power, Some(operator))?;
-        let right = match right {
-            Ok(right) => right,
-            Err(error) => return Ok(Err(error)),
-        };
-
-        left = OperatorTree::Branch(id, [left, right].into());
+        pending.push((tree, operator, right_binding_power));
+        tree = OperatorTree::Leaf(element);
     }
 
-    Ok(Ok(left))
+    while let Some((left, operator, _)) = pending.pop() {
+        tree = OperatorTree::Branch(operator.id, [left, tree].into());
+    }
+    Ok(Ok(tree))
 }
 
 // section: types

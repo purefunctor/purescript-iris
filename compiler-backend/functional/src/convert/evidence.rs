@@ -577,6 +577,13 @@ where
     ) -> ConversionResult<ExpressionId> {
         self.evidence_scopes.push(EvidenceScope::default());
         let result = convert(self);
+        self.finish_evidence_scope(result)
+    }
+
+    pub(super) fn finish_evidence_scope(
+        &mut self,
+        result: ConversionResult<ExpressionId>,
+    ) -> ConversionResult<ExpressionId> {
         let scope = self
             .evidence_scopes
             .pop()
