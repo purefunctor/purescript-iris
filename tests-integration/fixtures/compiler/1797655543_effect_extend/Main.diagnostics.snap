@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [ServiceAlreadyProvided] · Main.purs:23:37
+Error! · [RoleAlreadyProvided] · Main.purs:23:37
   •
   │
   • Role 'http' is already provided with type 'Http'

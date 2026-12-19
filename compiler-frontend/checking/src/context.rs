@@ -663,6 +663,7 @@ pub struct IrisEffectCore {
     pub file_id: FileId,
     pub has: TypeItemId,
     pub extend: TypeItemId,
+    pub service_key: TypeItemId,
     pub bundle: TypeId,
     pub bundle_operator: TypeItemId,
 }
@@ -680,6 +681,7 @@ impl IrisEffectCore {
             file_id,
             has: lookup.class_item("Has"),
             extend: lookup.class_item("Extend"),
+            service_key: lookup.class_item("ServiceKey"),
             bundle: lookup.type_constructor("Bundle"),
             bundle_operator: lookup.type_item("&"),
         })

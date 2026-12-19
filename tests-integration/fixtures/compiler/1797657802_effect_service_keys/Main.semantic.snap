@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype User :: Prim.Type
+newtype User
+  | User :: Prim.Int -> Main.User
+
+key :: forall service key.
+  Iris.Effect.ServiceKey service key =>
+  Type.Proxy.Proxy @Prim.Type service -> Type.Proxy.Proxy @Prim.Symbol key
+key = \{serviceKeyDict} -> \_ -> Proxy
+
+plain :: Type.Proxy.Proxy @Prim.Symbol "Main.User"
+plain = key {trivial} Proxy
+
+synonym :: Type.Proxy.Proxy @Prim.Symbol "Main.User"
+synonym = key {trivial} Proxy
+
+applied :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache Main.User"
+applied = key {trivial} Proxy
+
+nested :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache (Cache.Cache Main.User)"
+nested = key {trivial} Proxy
+
+primitive :: Type.Proxy.Proxy @Prim.Symbol "Prim.Int"
+primitive = key {trivial} Proxy
+
+polymorphic :: forall service key.
+  Iris.Effect.ServiceKey service key =>
+  Type.Proxy.Proxy @Prim.Type service -> Type.Proxy.Proxy @Prim.Symbol key
+polymorphic = \{serviceKeyDict} -> \service -> key {serviceKeyDict} service
+
+instantiated :: Type.Proxy.Proxy @Prim.Symbol "Cache.Cache Main.User"
+instantiated = polymorphic {trivial} Proxy
+
+record :: forall key. Type.Proxy.Proxy @Prim.Symbol key
+record = key {error} Proxy
+
+function :: forall key. Type.Proxy.Proxy @Prim.Symbol key
+function = key {error} Proxy

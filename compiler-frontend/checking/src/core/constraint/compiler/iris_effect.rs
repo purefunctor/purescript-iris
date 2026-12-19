@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
 use building_types::QueryResult;
+use files::FileId;
+use indexing::TypeItemId;
 use itertools::Itertools;
 use smol_str::SmolStr;
 
@@ -210,11 +212,15 @@ where
         let earlier = visible.iter().copied().chain(earlier);
         for (provided, services) in earlier {
             if provided.label == field.label {
-                let role = SmolStr::clone(&field.label);
-                let kind = ServiceErrorKind::ServiceAlreadyProvided {
-                    services,
-                    role,
-                    provided: provided.id,
+                let keyed = matches!(
+                    service_key(state, context, provided.id)?,
+                    ServiceKeyPart::Known(key) if key == provided.label
+                );
+                let kind = if keyed {
+                    ServiceErrorKind::ServiceAlreadyProvided { services, service: provided.id }
+                } else {
+                    let role = SmolStr::clone(&field.label);
+                    ServiceErrorKind::RoleAlreadyProvided { services, role, provided: provided.id }
                 };
                 return Ok(Some(kind.into()));
             }
@@ -251,5 +257,105 @@ where
         file_id: context.prim_row.file_id,
         type_id: context.prim_row.lacks,
         arguments: Rc::from(arguments),
+    })
+}
+
+enum ServiceKeyPart {
+    Known(String),
+    Stuck { stuck: Vec<u32>, skolem: bool },
+    Invalid,
+}
+
+pub fn match_service_key<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    arguments: &[TypeId],
+) -> QueryResult<Option<CompilerMatch>>
+where
+    Q: ExternalQueries,
+{
+    let &[service, key] = arguments else { return Ok(None) };
+
+    match service_key(state, context, service)? {
+        ServiceKeyPart::Known(name) => {
+            let unifications = vec![(key, intern_symbol(context, &name))];
+            let resolution = CompilerResolution::Trivial;
+            Ok(Some(CompilerMatch::Match { unifications, constraints: Vec::new(), resolution }))
+        }
+        ServiceKeyPart::Stuck { stuck, skolem } => Ok(Some(CompilerMatch::Stuck { stuck, skolem })),
+        ServiceKeyPart::Invalid => {
+            let kind = ServiceErrorKind::UnnamedService { service };
+            Ok(Some(CompilerMatch::resolved(CompilerResolution::Failure(kind.into()))))
+        }
+    }
+}
+
+fn service_key<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    service: TypeId,
+) -> QueryResult<ServiceKeyPart>
+where
+    Q: ExternalQueries,
+{
+    let service = normalise::expand(state, context, service)?;
+    Ok(match *context.lookup_type(service) {
+        Type::Constructor(file_id, type_id) => {
+            ServiceKeyPart::Known(constructor_key(context, file_id, type_id)?)
+        }
+        Type::Application(function, argument) => {
+            let function = service_key(state, context, function)?;
+            let argument = service_key(state, context, argument)?;
+            match (function, argument) {
+                (ServiceKeyPart::Known(function), ServiceKeyPart::Known(argument)) => {
+                    if argument.contains(' ') {
+                        ServiceKeyPart::Known(format!("{function} ({argument})"))
+                    } else {
+                        ServiceKeyPart::Known(format!("{function} {argument}"))
+                    }
+                }
+                (ServiceKeyPart::Invalid, _) | (_, ServiceKeyPart::Invalid) => {
+                    ServiceKeyPart::Invalid
+                }
+                (function, argument) => {
+                    let (mut stuck, mut skolem) = (Vec::new(), false);
+                    for part in [function, argument] {
+                        if let ServiceKeyPart::Stuck { stuck: part_stuck, skolem: part_skolem } =
+                            part
+                        {
+                            stuck.extend(part_stuck);
+                            skolem |= part_skolem;
+                        }
+                    }
+                    ServiceKeyPart::Stuck { stuck, skolem }
+                }
+            }
+        }
+        Type::KindApplication(function, _) | Type::Kinded(function, _) => {
+            service_key(state, context, function)?
+        }
+        Type::Unification(unification) => {
+            ServiceKeyPart::Stuck { stuck: vec![unification], skolem: false }
+        }
+        Type::Rigid(..) => ServiceKeyPart::Stuck { stuck: Vec::new(), skolem: true },
+        _ => ServiceKeyPart::Invalid,
+    })
+}
+
+fn constructor_key<Q>(
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    type_id: TypeItemId,
+) -> QueryResult<String>
+where
+    Q: ExternalQueries,
+{
+    let indexed = context.queries.indexed(file_id)?;
+    let name = indexed.items[type_id].name.as_deref().unwrap_or("<Unknown>");
+    let content = context.queries.content(file_id)?;
+    let (parsed, _) = context.queries.parsed(file_id)?;
+    Ok(match parsed.module_name(&content) {
+        Some(module) => format!("{module}.{name}"),
+        None => name.to_string(),
     })
 }

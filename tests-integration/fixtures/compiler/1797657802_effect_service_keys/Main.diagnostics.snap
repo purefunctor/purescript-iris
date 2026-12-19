@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnnamedService] · Main.purs:31:10
+  •
+  │
+  • Type '{ name :: String }' cannot be a service because it has no name
+  │
+  │   record = key (Proxy :: Proxy { name :: String })
+  │            ╰──────────────────────────────────────
+  │
+  • Hint: Wrap it in a newtype.
+
+Error! · [UnnamedService] · Main.purs:33:12
+  •
+  │
+  • Type 'Int -> Int' cannot be a service because it has no name
+  │
+  │   function = key (Proxy :: Proxy (Int -> Int))
+  │              ╰────────────────────────────────
+  │
+  • Hint: Wrap it in a newtype.

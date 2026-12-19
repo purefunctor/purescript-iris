@@ -1,5 +1,5 @@
-use checking::core::{Role, Type, TypeId};
 use checking::core::pretty::Pretty;
+use checking::core::{Role, Type, TypeId};
 use checking::error::{
     CheckingError, ConstraintErrorKind, DeriveErrorKind, ErrorCrumb, ErrorKind, HoleErrorKind,
     InstanceErrorKind, ServiceBundleErrorKind, ServiceErrorKind, TermErrorKind, TypeErrorKind,
@@ -1388,7 +1388,7 @@ where
             let message = format!("Service '{service}' is declared under multiple roles: {roles}");
             let diagnostic =
                 checking_diagnostic(context, error, span, "AmbiguousService", message)?;
-            (services, diagnostic.with_hint("Use a distinct service type for each role."))
+            (Some(services), diagnostic.with_hint("Use a distinct service type for each role."))
         }
         ServiceErrorKind::ServiceNotDeclared { service, services } => {
             let service = context.render_type(*service)?;
@@ -1401,7 +1401,7 @@ where
             } else {
                 diagnostic.with_list("Declared services:", declared)
             };
-            (services, diagnostic)
+            (Some(services), diagnostic)
         }
         ServiceErrorKind::ShadowedService { service, services, role, visible } => {
             let service = context.render_type(*service)?;
@@ -1411,15 +1411,29 @@ where
             let hint = format!(
                 "Only the first '{role}' field is visible, and it has type '{visible}'. Give '{service}' its own role."
             );
-            (services, diagnostic.with_hint(hint))
+            (Some(services), diagnostic.with_hint(hint))
         }
-        ServiceErrorKind::ServiceAlreadyProvided { services, role, provided } => {
+        ServiceErrorKind::RoleAlreadyProvided { services, role, provided } => {
             let provided = context.render_type(*provided)?;
             let message = format!("Role '{role}' is already provided with type '{provided}'");
             let diagnostic =
-                checking_diagnostic(context, error, span, "ServiceAlreadyProvided", message)?;
+                checking_diagnostic(context, error, span, "RoleAlreadyProvided", message)?;
             let hint = "Each step must add new roles. To swap an implementation, replace the step that provides it.";
-            (services, diagnostic.with_hint(hint))
+            (Some(services), diagnostic.with_hint(hint))
+        }
+        ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
+            let service = context.render_type(*service)?;
+            let message = format!("Service '{service}' is already provided");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "ServiceAlreadyProvided", message)?;
+            let hint = "Each service is provided once. To swap an implementation, replace the step that provides it.";
+            (Some(services), diagnostic.with_hint(hint))
+        }
+        ServiceErrorKind::UnnamedService { service } => {
+            let service = context.render_type(*service)?;
+            let message = format!("Type '{service}' cannot be a service because it has no name");
+            let diagnostic = checking_diagnostic(context, error, span, "UnnamedService", message)?;
+            (None, diagnostic.with_hint("Wrap it in a newtype."))
         }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = context.render_type(*service)?;
@@ -1430,10 +1444,12 @@ where
             let diagnostic =
                 checking_diagnostic(context, error, span, "UnresolvedService", message)?;
             let hint = format!("Close the service row or add a 'Has' constraint for '{service}'.");
-            (services, diagnostic.with_hint(hint))
+            (Some(services), diagnostic.with_hint(hint))
         }
     };
-    if let Some(declared) = context.written_type_span(&error.crumbs, *services)? {
+    if let Some(services) = services
+        && let Some(declared) = context.written_type_span(&error.crumbs, *services)?
+    {
         diagnostic = diagnostic.with_related(span, "Required by this expression");
         diagnostic.span = declared;
     }

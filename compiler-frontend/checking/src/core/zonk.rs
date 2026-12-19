@@ -382,10 +382,19 @@ where
             let visible = zonk(state, context, visible)?;
             ServiceErrorKind::ShadowedService { service, services, role, visible }
         }
-        ServiceErrorKind::ServiceAlreadyProvided { services, role, provided } => {
+        ServiceErrorKind::RoleAlreadyProvided { services, role, provided } => {
             let services = zonk(state, context, services)?;
             let provided = zonk(state, context, provided)?;
-            ServiceErrorKind::ServiceAlreadyProvided { services, role, provided }
+            ServiceErrorKind::RoleAlreadyProvided { services, role, provided }
+        }
+        ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
+            let services = zonk(state, context, services)?;
+            let service = zonk(state, context, service)?;
+            ServiceErrorKind::ServiceAlreadyProvided { services, service }
+        }
+        ServiceErrorKind::UnnamedService { service } => {
+            let service = zonk(state, context, service)?;
+            ServiceErrorKind::UnnamedService { service }
         }
         ServiceErrorKind::UnresolvedService { service, services } => {
             let service = zonk(state, context, service)?;

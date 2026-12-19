@@ -258,6 +258,13 @@ where
         return iris_effect::match_extend(state, context, &arguments);
     }
 
+    if file_id == context.iris_effect.file_id && item_id == context.iris_effect.service_key {
+        let Some(arguments) = canonical.expect_type_arguments::<2>() else {
+            return Ok(None);
+        };
+        return iris_effect::match_service_key(state, context, &arguments);
+    }
+
     if file_id == context.prim_type_error.file_id {
         if item_id == context.prim_type_error.warn {
             let Some(arguments) = canonical.expect_type_arguments::<1>() else {
