@@ -34,9 +34,9 @@ other = ?result
 --      .   ^
 ```
 
-Replace hole with 'AA.Selected' [quickfix] 13:8..13:15 => "AA.Selected"
 Replace hole with 'Alternative' [quickfix] 13:8..13:15 => "Alternative"
 Replace hole with 'other' [quickfix] 13:8..13:15 => "other"
+Replace hole with 'Σ.Selected' [quickfix] 13:8..13:15 => "Σ.Selected"
 
 
 Completion at Position { line: 13, character: 12 }
@@ -53,7 +53,7 @@ other = ?result
 │               │                │                     │             │               │                        │  Alternative  │                         │
 ├───────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼────────────────────────┼───────────────┼─────────────────────────┤
 │  Selected     │   ...          │  Open               │  00000001   │  ?result      │  Selected :: Other     │  13:8..13:15  │  ...                    │
-│               │                │                     │             │               │                        │  AA.Selected  │                         │
+│               │                │                     │             │               │                        │  Σ.Selected   │                         │
 ╰───────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴────────────────────────┴───────────────┴─────────────────────────╯
 
 
@@ -67,6 +67,6 @@ In scope:
 13:8..13:15 analyzer/checking [TermHole] Hole '?result' has inferred type 'Other'
 
 In scope:
-  AA.Selected :: Other
   Alternative :: Other
   other :: Other
+  Σ.Selected :: Other

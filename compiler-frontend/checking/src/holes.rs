@@ -48,7 +48,7 @@ pub fn constructor_spelling(
 
     let aliases = resolved.qualified.keys().map(SmolStr::as_str);
     let valid = aliases.filter(|alias| lookup(Some(alias)) == target);
-    let alias = valid.min_by_key(|alias| (alias.len(), *alias))?;
+    let alias = valid.min_by_key(|alias| (alias.chars().count(), *alias))?;
     Some(format_smolstr!("{alias}.{name}"))
 }
 
