@@ -1,0 +1,85 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Pool :: Prim.Type
+newtype Pool
+  | Pool :: Prim.String -> Main.Pool
+
+newtype Metrics :: Prim.Type
+newtype Metrics
+  | Metrics :: Effect.Ref.Ref Prim.Int -> Main.Metrics
+
+newtype Unrelated :: Prim.Type
+newtype Unrelated
+  | Unrelated :: Prim.Int -> Main.Unrelated
+
+newtype Catalogue :: Prim.Type
+newtype Catalogue
+  | Catalogue ::
+    { title :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String } ->
+      Main.Catalogue
+
+record :: forall services error.
+  Iris.Effect.Has Main.Metrics services => Iris.Effect.Eff.Eff services error Data.Unit.Unit
+record = \{hasDict} ->
+  bind {bindEff} (service {hasDict}) \(Metrics lookups) ->
+    liftEffect (modify_ (\v114 -> add {semiringInt} v114 1) lookups)
+
+lookup :: forall services error.
+  Iris.Effect.Has Main.Pool services => Prim.Int -> Iris.Effect.Eff.Eff services error Prim.String
+lookup = \{hasDict} -> \bookId ->
+  bind {bindEff} (service {hasDict}) \(Pool name) ->
+    pure {applicativeEff}
+      (append {semigroupString} name (append {semigroupString} "#" (show {showInt} bookId)))
+
+live :: forall services error.
+  Iris.Effect.Has (Main.Pool & Main.Metrics) services =>
+  Iris.Effect.Eff.Eff services error Main.Catalogue
+live = \{hasDict} ->
+  bind {bindEff} (service {hasDict.service0}) \pool ->
+    bind {bindEff} (service {hasDict.service1}) \metrics ->
+      let
+        services :: Iris.Effect.Environment (Main.Metrics & Main.Pool)
+        services =
+          join {join1 {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} {isSymbol("Main.Metrics")} {trivial} {trivial}}
+            pool
+            metrics
+      in
+        apply (pure {applicativeEff})
+          (Catalogue
+            { title: \bookId ->
+              provide services
+                (discard {discardUnit} {bindEff} (record {service("Main.Metrics")}) \_ ->
+                  lookup {service("Main.Pool")} bookId) })
+
+title :: forall services.
+  Iris.Effect.Has Main.Catalogue services =>
+  Prim.Int -> Iris.Effect.Eff.Eff services Prim.String Prim.String
+title = \{hasDict} -> \bookId ->
+  bind {bindEff} (service {hasDict}) \(Catalogue api) -> expand (api.title bookId)
+
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+run = \report ->
+  bind {bindEffect} (new 0) \lookups ->
+    let
+      program :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+      program =
+        bind {bindEff}
+          (provide
+            (join {join1 {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} {isSymbol("Main.Metrics")} {trivial} {trivial}}
+              (Pool "primary")
+              (Metrics lookups))
+            (live {bundle {service("Main.Pool")} {service("Main.Metrics")}})) \catalogue ->
+          provide
+            (join {join1 {trivial} {isSymbol("Main.Catalogue")} {trivial} {trivial} {isSymbol("Main.Unrelated")} {trivial} {trivial}}
+              catalogue
+              (Unrelated 0))
+            (bind {bindEff} (title {service("Main.Catalogue")} 1) \first ->
+              bind {bindEff} (title {service("Main.Catalogue")} 2) \second ->
+                liftEffect
+                  (report (append {semigroupString} first (append {semigroupString} " " second))))
+    in
+      apply (void {functorEffect})
+        (run program \_ ->
+          bind {bindEffect} (read lookups) \count ->
+            report (append {semigroupString} "lookups " (show {showInt} count)))

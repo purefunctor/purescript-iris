@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pool :: Prim.String -> Main.Pool
+Metrics :: Effect.Ref.Ref Prim.Int -> Main.Metrics
+Unrelated :: Prim.Int -> Main.Unrelated
+Catalogue ::
+  { title :: Prim.Int -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String } ->
+  Main.Catalogue
+record ::
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has Main.Metrics (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Data.Unit.Unit
+lookup ::
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has Main.Pool (services :: Iris.Effect.Services) =>
+    Prim.Int -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Prim.String
+live ::
+  forall (services :: Iris.Effect.Services) error.
+    Iris.Effect.Has (Main.Pool & Main.Metrics) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) error Main.Catalogue
+title ::
+  forall (services :: Iris.Effect.Services).
+    Iris.Effect.Has Main.Catalogue (services :: Iris.Effect.Services) =>
+    Prim.Int -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Prim.String
+run :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Report :: Prim.Type
+Pool :: Prim.Type
+Metrics :: Prim.Type
+Unrelated :: Prim.Type
+Catalogue :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+
+Roles
+Pool = []
+Metrics = []
+Unrelated = []
+Catalogue = []

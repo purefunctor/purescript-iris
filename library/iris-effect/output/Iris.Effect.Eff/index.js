@@ -140,26 +140,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section724) {
-  if (section724.tag === "Succeeded") {
-    const { _1: value } = section724;
+function exitStep(section749) {
+  if (section749.tag === "Succeeded") {
+    const { _1: value } = section749;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section724.tag === "Failed") {
-    const { _1: error } = section724;
+  if (section749.tag === "Failed") {
+    const { _1: error } = section749;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section724 === "Cancelled") {
+  if (section749 === "Cancelled") {
     return "Cancel";
   }
-  if (section724.tag === "Died") {
-    const { _1: defect } = section724;
+  if (section749.tag === "Died") {
+    const { _1: defect } = section749;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -253,12 +253,13 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1766) {
-  if (section1766.tag === "Succeeded") {
+function isSucceeded(section1791) {
+  if (section1791.tag === "Succeeded") {
     return true;
   }
   return false;
 }
+export const expand = provide(Iris_Effect_Environment.none);
 export const functorEff = { map: ($function) => (program) => (environment) => Iris_Effect_Fiber.mapStep($function)(deferred(environment)(program)) };
 export const applyEff = {
   Functor0: () => functorEff,
@@ -333,8 +334,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1513 = pending;
-                                        const $value = section1513 - (1 | 0) | 0;
+                                        const section1538 = pending;
+                                        const $value = section1538 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

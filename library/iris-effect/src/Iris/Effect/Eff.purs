@@ -3,6 +3,7 @@ module Iris.Effect.Eff
   , liftEffect
   , service
   , provide
+  , expand
   , local
   , fail
   , catch
@@ -53,6 +54,9 @@ service = Eff \environment -> Fiber.Pure (getService environment)
 provide ::
   forall inner outer error value. Environment inner -> Eff inner error value -> Eff outer error value
 provide environment (Eff program) = Eff \_ -> program environment
+
+expand :: forall services error value. Eff None error value -> Eff services error value
+expand = provide Environment.none
 
 local ::
   forall @service key services error value.
