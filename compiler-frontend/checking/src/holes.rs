@@ -1,8 +1,11 @@
 use std::sync::Arc;
 
 use building_types::QueryResult;
+use files::FileId;
+use indexing::TermItemId;
+use resolving::{ResolvedModule, UniqueLookup};
 use rustc_hash::FxHashSet;
-use smol_str::SmolStr;
+use smol_str::{SmolStr, format_smolstr};
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
@@ -28,6 +31,24 @@ pub struct TypeHole {
     pub type_id: TypeId,
     pub kind_id: TypeId,
     pub bindings: Arc<[HoleBinding]>,
+}
+
+pub fn constructor_spelling(
+    resolved: &ResolvedModule,
+    prim: &ResolvedModule,
+    name: &SmolStr,
+    file_id: FileId,
+    term_id: TermItemId,
+) -> Option<SmolStr> {
+    let target = UniqueLookup::Unique(file_id, term_id);
+    let lookup = |prefix| resolved.lookup_constructor(prim, prefix, name);
+    if lookup(None) == target {
+        return Some(SmolStr::clone(name));
+    }
+
+    let aliases = resolved.qualified.keys().map(SmolStr::as_str);
+    let alias = aliases.filter(|alias| lookup(Some(alias)) == target).min()?;
+    Some(format_smolstr!("{alias}.{name}"))
 }
 
 pub fn refine_bindings<Q>(
