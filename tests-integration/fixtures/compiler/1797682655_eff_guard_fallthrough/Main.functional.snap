@@ -1,0 +1,60 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export guardThenFail = \action%0 ->
+  \environment%5 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: action%0 environment%5,
+            _2:
+              \value%1 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      case value%1 of
+                        n%2 ->
+                          uncurried.call effect.pure {
+                            tag: "Pure",
+                            _1: | integer.greater_than n%2 10 -> "big"
+                          }()
+                        _ ->
+                          uncurried.call effect.pure { tag: "Throw", _1: "small" }()
+                }
+          }()
+    }
+
+@export guardThenJust = \action%6 ->
+  \environment%12 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: action%6 environment%12,
+            _2:
+              \prior%7 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      case prior%7 of
+                        Just hold%8 ->
+                          uncurried.call effect.pure {
+                            tag: "Pure",
+                            _1: | integer.equal hold%8 1 -> "same"
+                          }()
+                        Just _ ->
+                          uncurried.call effect.pure { tag: "Pure", _1: "conflict" }()
+                        Nothing ->
+                          uncurried.call effect.pure { tag: "Throw", _1: "missing" }()
+                }
+          }()
+    }
+
+@export run = run {  }
