@@ -21,7 +21,21 @@ guardThenJust action = do
   case prior of
     Just hold | hold == 1 -> pure "same"
     Just _ -> pure "conflict"
-    Nothing -> Eff.fail "missing"
+    Nothing -> Eff.liftEffect (pure "missing")
+
+guardThenContinue :: Eff () String Int -> Eff () String String
+guardThenContinue action = do
+  label <- do
+    value <- action
+    let
+      size
+        | value > 10 = "big"
+        | otherwise = "small"
+    case value of
+      0 -> Eff.fail "zero"
+      n | n > 10 -> pure (size <> "!")
+      _ -> pure (size <> ".")
+  pure ("size: " <> label)
 
 run :: Eff () String String -> (Exit String String -> Effect Unit) -> Effect (Eff.Fiber String String)
 run = Eff.run {}

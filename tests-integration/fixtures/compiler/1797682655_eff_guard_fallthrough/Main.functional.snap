@@ -27,28 +27,63 @@ source: tests-integration/src/fixtures.rs
     }
 
 @export guardThenJust = \action%6 ->
-  \environment%12 ->
+  \environment%13 ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: action%6 environment%12,
+            _1: action%6 environment%13,
             _2:
               \prior%7 ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
-                      case prior%7 of
+                      uncurried.call effect.bind (case prior%7 of
                         Just hold%8 ->
-                          | integer.equal hold%8 1 ->
-                            uncurried.call effect.pure { tag: "Pure", _1: "same" }()
+                          | integer.equal hold%8 1 -> effect.pure "same"
                         Just _ ->
-                          uncurried.call effect.pure { tag: "Pure", _1: "conflict" }()
+                          effect.pure "conflict"
                         Nothing ->
-                          uncurried.call effect.pure { tag: "Throw", _1: "missing" }()
+                          let
+                            effArgument%11 = effect.pure "missing"
+                          in effArgument%11)
+                        \value%28 -> effect.pure { tag: "Pure", _1: value%28 }()
+                }
+          }()
+    }
+
+@export guardThenContinue = \action%14 ->
+  \environment%27 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: action%14 environment%27,
+            _2:
+              \value%15 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        size%18 = | integer.greater_than value%15 10 -> "big"
+                        | otherwise -> "small"
+                      in let
+                        join%29 = \label%24 ->
+                          effect.pure { tag: "Pure", _1: string.append "size: " label%24 }
+                      in case value%15 of
+                        0 ->
+                          uncurried.call effect.pure { tag: "Throw", _1: "zero" }()
+                        n%17 ->
+                          | integer.greater_than n%17 10 ->
+                            uncurried.call join%29 (string.append size%18 "!")()
+                        _ ->
+                          uncurried.call join%29 (string.append size%18 ".")()
                 }
           }()
     }

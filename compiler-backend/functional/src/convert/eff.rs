@@ -400,7 +400,9 @@ where
         self.with_origin(origin, |context| {
             let statement = context.statement_effects(expression, effects);
             let needs_sequencing = match context.storage[expression].kind {
-                ExpressionKind::Guarded { .. } => true,
+                ExpressionKind::Guarded { .. } => {
+                    !matches!(continuation, Some(Continuation::Inline { .. }))
+                }
                 ExpressionKind::Let { recursive: false, .. } => statement.performs,
                 _ => false,
             };

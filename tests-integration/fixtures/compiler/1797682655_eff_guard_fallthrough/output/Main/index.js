@@ -1,3 +1,4 @@
+import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Iris_Effect_Eff from "../Iris.Effect.Eff/index.js";
 export function guardThenFail(action) {
   return (environment) => {
@@ -44,28 +45,87 @@ export function guardThenJust(action) {
             return {
               tag: "Run",
               _1: () => {
-                if (prior.tag === "Just") {
-                  const { _1: hold } = prior;
-                  if (hold === (1 | 0)) {
-                    return {
-                      tag: "Pure",
-                      _1: "same"
-                    };
+                let value;
+                $case: {
+                  if (prior.tag === "Just") {
+                    const { _1: hold } = prior;
+                    if (hold === (1 | 0)) {
+                      value = "same";
+                      break $case;
+                    }
                   }
+                  if (prior.tag === "Just") {
+                    value = "conflict";
+                    break $case;
+                  }
+                  if (prior === "Nothing") {
+                    const effArgument = () => {
+                      return "missing";
+                    };
+                    value = effArgument();
+                    break $case;
+                  }
+                  throw new Error("Pattern match failure");
                 }
-                if (prior.tag === "Just") {
-                  return {
+                return {
+                  tag: "Pure",
+                  _1: value
+                };
+              }
+            };
+          }
+        };
+      }
+    };
+  };
+}
+export function guardThenContinue(action) {
+  return (environment) => {
+    return {
+      tag: "Run",
+      _1: () => {
+        return {
+          tag: "Bind",
+          _1: action(environment),
+          _2: (value) => {
+            return {
+              tag: "Run",
+              _1: () => {
+                let $result;
+                $guard: {
+                  if (value > (10 | 0)) {
+                    $result = "big";
+                    break $guard;
+                  }
+                  if (Data_Boolean.otherwise) {
+                    $result = "small";
+                    break $guard;
+                  }
+                  throw new Error("Pattern match failure");
+                }
+                const size = $result;
+                const join = (label) => {
+                  const $value = {
                     tag: "Pure",
-                    _1: "conflict"
+                    _1: "size: " + label
                   };
-                }
-                if (prior === "Nothing") {
+                  return () => {
+                    return $value;
+                  };
+                };
+                if (value === (0 | 0)) {
                   return {
                     tag: "Throw",
-                    _1: "missing"
+                    _1: "zero"
                   };
                 }
-                throw new Error("Pattern match failure");
+                {
+                  const n = value;
+                  if (n > (10 | 0)) {
+                    return (/* @__PURE__ */ join(size + "!"))();
+                  }
+                }
+                return (/* @__PURE__ */ join(size + "."))();
               }
             };
           }

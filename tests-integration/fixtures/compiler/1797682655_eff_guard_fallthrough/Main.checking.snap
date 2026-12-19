@@ -7,6 +7,8 @@ guardThenFail ::
 guardThenJust ::
   Iris.Effect.Eff.Eff () Prim.String (Data.Maybe.Maybe Prim.Int) ->
   Iris.Effect.Eff.Eff () Prim.String Prim.String
+guardThenContinue ::
+  Iris.Effect.Eff.Eff () Prim.String Prim.Int -> Iris.Effect.Eff.Eff () Prim.String Prim.String
 run ::
   Iris.Effect.Eff.Eff () Prim.String Prim.String ->
   (Iris.Effect.Fiber.Exit Prim.String Prim.String -> Effect.Effect Data.Unit.Unit) ->
