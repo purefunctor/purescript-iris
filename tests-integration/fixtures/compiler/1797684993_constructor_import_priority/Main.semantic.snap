@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+single :: First.First
+single = Single 1

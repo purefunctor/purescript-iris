@@ -2398,6 +2398,7 @@ version = "0.1.0"
 dependencies = [
  "building-types",
  "files",
+ "hashbrown 0.17.1",
  "indexing",
  "indexmap",
  "insta",

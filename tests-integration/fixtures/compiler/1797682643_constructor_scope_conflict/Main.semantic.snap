@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Local :: Prim.Type
+data Local
+  | Declined :: Prim.Int -> Main.Local
+
+describe :: Remote.Remote -> Prim.Int
+describe = \remote ->
+  case remote of
+    <error> -> 1
+
+local :: Main.Local
+local = <error>
+
+qualified :: Remote.Remote
+qualified = Declined "remote"

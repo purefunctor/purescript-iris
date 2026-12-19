@@ -65,21 +65,26 @@ pub enum TypeNamespace {
     Class,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum UniqueLookup<ItemId> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UniqueLookup<ItemId> {
     None,
     Unique(FileId, ItemId),
-    Ambiguous,
+    Ambiguous(Vec<FileId>),
 }
 
 impl<ItemId: Copy + Eq> UniqueLookup<ItemId> {
     fn insert(&mut self, file: FileId, item: ItemId) {
-        match *self {
+        match self {
             UniqueLookup::None => *self = UniqueLookup::Unique(file, item),
             UniqueLookup::Unique(existing_file, existing_item)
-                if existing_file == file && existing_item == item => {}
-            UniqueLookup::Unique(_, _) | UniqueLookup::Ambiguous => {
-                *self = UniqueLookup::Ambiguous;
+                if *existing_file == file && *existing_item == item => {}
+            UniqueLookup::Unique(existing_file, _) => {
+                *self = UniqueLookup::Ambiguous(vec![*existing_file, file]);
+            }
+            UniqueLookup::Ambiguous(files) => {
+                if !files.contains(&file) {
+                    files.push(file);
+                }
             }
         }
     }
@@ -163,17 +168,43 @@ impl ResolvedModule {
         qualifier: Option<&str>,
         name: &str,
     ) -> Option<(FileId, TermItemId)> {
+        let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
+        let lookup_prim = || prim.exports.lookup_term(name);
         if let Some(qualifier) = qualifier {
-            let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
-            let lookup_prim = || prim.exports.lookup_term(name);
             self.lookup_qualified(qualifier, lookup_item, lookup_prim)
         } else {
-            let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
-            let lookup_prim = || prim.exports.lookup_term(name);
-            None.or_else(|| self.locals.lookup_term(name))
+            self.locals
+                .lookup_term(name)
                 .or_else(|| self.lookup_unqualified(lookup_item))
                 .or_else(|| self.lookup_implicit_prim(lookup_prim))
         }
+    }
+
+    pub fn lookup_constructor(
+        &self,
+        prim: &ResolvedModule,
+        qualifier: Option<&str>,
+        name: &str,
+    ) -> UniqueLookup<TermItemId> {
+        let lookup_item = |import: &ResolvedImport| import.lookup_term(name);
+        let lookup_prim = || prim.exports.lookup_term(name);
+        let fallback = if let Some(qualifier) = qualifier {
+            if let Some(imports) = self.qualified.get(qualifier) {
+                return ResolvedModule::unique_visible(imports, lookup_item, None);
+            }
+            if qualifier != "Prim" {
+                return UniqueLookup::None;
+            }
+            lookup_prim()
+        } else {
+            let imports = self.unqualified.values().flatten();
+            let local = self.locals.lookup_term(name);
+            match ResolvedModule::unique_visible(imports, lookup_item, local) {
+                UniqueLookup::None => self.lookup_implicit_prim(lookup_prim),
+                result => return result,
+            }
+        };
+        fallback.map_or(UniqueLookup::None, |(file, item)| UniqueLookup::Unique(file, item))
     }
 
     pub fn lookup_type(
@@ -255,6 +286,7 @@ impl ResolvedModule {
     fn unique_visible<'a, ItemId, LookupFn>(
         imports: impl IntoIterator<Item = &'a ResolvedImport>,
         lookup: LookupFn,
+        local: Option<(FileId, ItemId)>,
     ) -> UniqueLookup<ItemId>
     where
         ItemId: Copy + Eq,
@@ -262,6 +294,9 @@ impl ResolvedModule {
     {
         let mut explicit = UniqueLookup::None;
         let mut implicit = UniqueLookup::None;
+        if let Some((file, item)) = local {
+            explicit.insert(file, item);
+        }
         for import in imports {
             match lookup(import) {
                 Some((file_id, item_id, ImportKind::Explicit)) => {
@@ -303,12 +338,15 @@ impl ResolvedModule {
         };
 
         if lookup_local.is_none() {
-            match ResolvedModule::unique_visible(self.unqualified.values().flatten(), lookup_import)
-            {
+            match ResolvedModule::unique_visible(
+                self.unqualified.values().flatten(),
+                lookup_import,
+                None,
+            ) {
                 UniqueLookup::Unique(found_file, found_id) if (found_file, found_id) == target => {
                     return ScopeSpelling::Unqualified(SmolStr::new(name));
                 }
-                UniqueLookup::Unique(_, _) | UniqueLookup::Ambiguous => {}
+                UniqueLookup::Unique(_, _) | UniqueLookup::Ambiguous(_) => {}
                 UniqueLookup::None => {
                     if !self.unqualified.contains_key("Prim") && lookup_prim() == Some(target) {
                         return ScopeSpelling::Unqualified(SmolStr::new(name));
@@ -319,7 +357,7 @@ impl ResolvedModule {
 
         let mut best_qualifier: Option<&SmolStr> = None;
         for (qualifier, imports) in &self.qualified {
-            if ResolvedModule::unique_visible(imports.iter(), lookup_import)
+            if ResolvedModule::unique_visible(imports.iter(), lookup_import, None)
                 == UniqueLookup::Unique(file_id, type_id)
             {
                 let replace = best_qualifier.is_none_or(|current| {

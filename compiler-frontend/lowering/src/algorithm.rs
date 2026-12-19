@@ -12,7 +12,7 @@ use indexing::{
 use indexmap::IndexMap;
 use itertools::Itertools;
 use petgraph::prelude::DiGraphMap;
-use resolving::ResolvedModule;
+use resolving::{ResolvedModule, UniqueLookup};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 use smol_str::SmolStr;
@@ -44,9 +44,10 @@ pub(crate) struct State {
     pub(crate) synonym_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     let_binding_contexts: Vec<LetBindingContext>,
 
-    term_lookups: NameLookups<TermItemId>,
-    type_lookups: NameLookups<TypeItemId>,
-    class_lookups: NameLookups<TypeItemId>,
+    term_lookups: NameLookups<Option<(FileId, TermItemId)>>,
+    constructor_lookups: NameLookups<UniqueLookup<TermItemId>>,
+    type_lookups: NameLookups<Option<(FileId, TypeItemId)>>,
+    class_lookups: NameLookups<Option<(FileId, TypeItemId)>>,
 
     pub(crate) in_constraint: bool,
 
@@ -55,16 +56,19 @@ pub(crate) struct State {
 
 type ItemGraph<T> = DiGraphMap<T, (), FxBuildHasher>;
 
-type NameResolutions<Item> = FxHashMap<SmolStr, Option<(FileId, Item)>>;
+type NameResolutions<Item> = hashbrown::HashMap<SmolStr, Item, FxBuildHasher>;
 
 struct NameLookups<Item> {
     unqualified: NameResolutions<Item>,
-    qualified: FxHashMap<SmolStr, NameResolutions<Item>>,
+    qualified: NameResolutions<NameResolutions<Item>>,
 }
 
 impl<Item> Default for NameLookups<Item> {
     fn default() -> NameLookups<Item> {
-        NameLookups { unqualified: FxHashMap::default(), qualified: FxHashMap::default() }
+        NameLookups {
+            unqualified: NameResolutions::default(),
+            qualified: NameResolutions::default(),
+        }
     }
 }
 
@@ -277,14 +281,49 @@ impl State {
         let (file_id, term_id) = self.term_lookups.lookup(qualifier, name, || {
             context.resolved.lookup_term(context.prim, qualifier, name)
         })?;
+        self.record_term_edge(context, file_id, term_id);
+        Some((file_id, term_id))
+    }
 
+    fn record_term_edge(&mut self, context: &Context, file_id: FileId, term_id: TermItemId) {
         if context.file_id == file_id
             && let Some(current_id) = self.current_term
         {
             self.term_edges.insert((current_id, term_id));
         }
+    }
 
-        Some((file_id, term_id))
+    fn resolve_constructor(
+        &mut self,
+        context: &Context,
+        qualified: Option<cst::QualifiedName>,
+        source: impl FnOnce() -> ConstructorSource,
+    ) -> Option<(FileId, TermItemId)> {
+        let name = qualified.and_then(|qualified| {
+            recursive::lower_qualified_name(context.source, &qualified, cst::QualifiedName::upper)
+        });
+        let lookup = name.map_or(UniqueLookup::None, |(qualifier, name)| {
+            self.constructor_lookups.lookup(qualifier, name, || {
+                context.resolved.lookup_constructor(context.prim, qualifier, name)
+            })
+        });
+
+        let error = match lookup {
+            UniqueLookup::Unique(file, item) => {
+                self.record_term_edge(context, file, item);
+                return Some((file, item));
+            }
+            UniqueLookup::Ambiguous(files) => {
+                LoweringError::ScopeConflict { source: source(), files: files.into() }
+            }
+            UniqueLookup::None => LoweringError::NotInScope(match source() {
+                ConstructorSource::Binder(id) => NotInScope::BinderConstructor { id },
+                ConstructorSource::Expression(id) => NotInScope::ExprConstructor { id },
+                ConstructorSource::OperatorTarget(id) => NotInScope::TermOperatorTarget { id },
+            }),
+        };
+        self.errors.push(error);
+        None
     }
 
     fn resolve_term_local(&mut self, name: &str) -> Option<TermVariableResolution> {
@@ -416,34 +455,35 @@ impl State {
     }
 }
 
-impl<Item: Copy + Eq + fmt::Debug> NameLookups<Item> {
-    fn lookup(
-        &mut self,
-        qualifier: Option<&str>,
-        name: &str,
-        resolve: impl Fn() -> Option<(FileId, Item)>,
-    ) -> Option<(FileId, Item)> {
+impl<Item: Clone + Eq + fmt::Debug> NameLookups<Item> {
+    fn lookup(&mut self, qualifier: Option<&str>, name: &str, resolve: impl Fn() -> Item) -> Item {
+        use hashbrown::hash_map::EntryRef;
+
         let resolutions = match qualifier {
             None => &mut self.unqualified,
-            Some(qualifier) => {
-                if !self.qualified.contains_key(qualifier) {
-                    self.qualified.insert(SmolStr::from(qualifier), FxHashMap::default());
+            Some(qualifier) => match self.qualified.entry_ref(qualifier) {
+                EntryRef::Occupied(entry) => entry.into_mut(),
+                EntryRef::Vacant(entry) => {
+                    entry.insert_with_key(SmolStr::from(qualifier), NameResolutions::default())
                 }
-                self.qualified
-                    .get_mut(qualifier)
-                    .expect("invariant violated: expected qualifier lookups")
-            }
+            },
         };
 
-        if let Some(&resolution) = resolutions.get(name) {
-            debug_assert_eq!(resolution, resolve(), "stale lookup for {qualifier:?} {name:?}");
-            return resolution;
+        match resolutions.entry_ref(name) {
+            EntryRef::Occupied(entry) => {
+                debug_assert_eq!(
+                    *entry.get(),
+                    resolve(),
+                    "stale lookup for {qualifier:?} {name:?}"
+                );
+                entry.get().clone()
+            }
+            EntryRef::Vacant(entry) => {
+                let resolution = resolve();
+                entry.insert_with_key(SmolStr::from(name), resolution.clone());
+                resolution
+            }
         }
-
-        let resolution = resolve();
-        resolutions.insert(SmolStr::from(name), resolution);
-
-        resolution
     }
 }
 
@@ -550,31 +590,23 @@ fn lower_term_item(
                 cst.text(context.source).parse().ok()
             });
 
-            let resolution = cst.as_ref().and_then(|cst| {
-                let cst = cst.qualified()?;
-                let (qualifier, name) = None
-                    .or_else(|| {
-                        recursive::lower_qualified_name(
-                            context.source,
-                            &cst,
-                            cst::QualifiedName::lower,
-                        )
-                    })
-                    .or_else(|| {
-                        recursive::lower_qualified_name(
-                            context.source,
-                            &cst,
-                            cst::QualifiedName::upper,
-                        )
-                    })?;
-                state.resolve_term_reference(context, qualifier, name)
+            let qualified = cst.and_then(|cst| cst.qualified());
+            let value = qualified.as_ref().and_then(|name| {
+                recursive::lower_qualified_name(context.source, name, cst::QualifiedName::lower)
             });
-
-            if resolution.is_none() {
-                state
-                    .errors
-                    .push(LoweringError::NotInScope(NotInScope::TermOperatorTarget { id: *id }));
-            }
+            let resolution = if let Some((qualifier, name)) = value {
+                let resolution = state.resolve_term_reference(context, qualifier, name);
+                if resolution.is_none() {
+                    state.errors.push(LoweringError::NotInScope(NotInScope::TermOperatorTarget {
+                        id: *id,
+                    }));
+                }
+                resolution
+            } else {
+                state.resolve_constructor(context, qualified, || {
+                    ConstructorSource::OperatorTarget(*id)
+                })
+            };
 
             let kind = TermItemKind::Operator { associativity, precedence, resolution };
             state.tree.term_items.insert(item_id, kind);

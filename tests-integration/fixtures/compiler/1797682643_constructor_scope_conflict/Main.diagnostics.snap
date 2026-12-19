@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ScopeConflict] · Main.purs:10:3
+  •
+  │
+  • Conflicting definitions are in scope for data constructor 'Declined' from the following modules:
+  │ Main, Remote
+  │
+  │     Declined _ -> 1
+  │     ╰───────
+  •
+
+Error! · [ScopeConflict] · Main.purs:13:9
+  •
+  │
+  • Conflicting definitions are in scope for data constructor 'Declined' from the following modules:
+  │ Main, Remote
+  │
+  │   local = Declined 2
+  │           ╰───────
+  •

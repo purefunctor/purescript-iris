@@ -153,15 +153,9 @@ fn lower_binder_kind(
             BinderKind::Number { negative, value }
         }
         cst::Binder::BinderConstructor(cst) => {
-            let resolution = cst.name().and_then(|cst| {
-                let (qualifier, name) =
-                    lower_qualified_name(context.source, &cst, cst::QualifiedName::upper)?;
-                state.resolve_term_reference(context, qualifier, name)
+            let resolution = state.resolve_constructor(context, cst.name(), || {
+                ConstructorSource::Binder(context.stabilized.lookup_cst(cst).expect_id())
             });
-            if resolution.is_none() {
-                let id = context.stabilized.lookup_cst(cst).expect_id();
-                state.errors.push(LoweringError::NotInScope(NotInScope::BinderConstructor { id }));
-            }
             let arguments =
                 cst.children().map(|cst| lower_binder(state, context, &cst)).collect_arc();
             BinderKind::Constructor { resolution, arguments }
@@ -508,15 +502,9 @@ fn lower_expression_kind(
             ExpressionKind::Ado { map, apply, pure, statements, expression }
         }),
         cst::Expression::ExpressionConstructor(cst) => {
-            let resolution = cst.name().and_then(|cst| {
-                let (qualifier, name) =
-                    lower_qualified_name(context.source, &cst, cst::QualifiedName::upper)?;
-                state.resolve_term_reference(context, qualifier, name)
+            let resolution = state.resolve_constructor(context, cst.name(), || {
+                ConstructorSource::Expression(context.stabilized.lookup_cst(cst).expect_id())
             });
-            if resolution.is_none() {
-                let id = context.stabilized.lookup_cst(cst).expect_id();
-                state.errors.push(LoweringError::NotInScope(NotInScope::ExprConstructor { id }));
-            }
             ExpressionKind::Constructor { resolution }
         }
         cst::Expression::ExpressionVariable(cst) => {

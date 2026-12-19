@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [ScopeConflict] · Main.purs:7:10
+  •
+  │
+  • Conflicting definitions are in scope for data constructor 'Pair' from the following modules:
+  │ First, Second
+  │
+  │   infixr 5 Pair as :+
+  │            ╰───
+  •

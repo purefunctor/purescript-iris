@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Declined :: Prim.Int -> Main.Local
+describe :: Remote.Remote -> Prim.Int
+local :: Main.Local
+qualified :: Remote.Remote
+
+Types
+Local :: Prim.Type
+
+Roles
+Local = []
