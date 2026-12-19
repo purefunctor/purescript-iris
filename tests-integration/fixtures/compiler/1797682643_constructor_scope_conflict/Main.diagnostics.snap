@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:3
+  •
+  │
+  • Could not match 'Local' with 'Remote'
+  │
+  │     Declined _ -> 1
+  │     ╰─────────
+  •
