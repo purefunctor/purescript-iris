@@ -6,7 +6,7 @@ run((message) => () => reports.push(message))();
 deepStrictEqual(reports, [
   "built",
   "start",
-  "hello outer, hello inner, hello outer & 2",
+  "hello outer, hello inner, hello outer!, hello outer & 2",
   "start",
-  "hello outer, hello inner, hello outer & 2",
+  "hello outer, hello inner, hello outer!, hello outer & 2",
 ]);

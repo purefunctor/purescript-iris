@@ -3,6 +3,7 @@ module Iris.Effect.Eff
   , liftEffect
   , service
   , provide
+  , local
   , fail
   , catch
   , mapError
@@ -25,10 +26,12 @@ import Prelude
 
 import Control.Parallel.Class (class Parallel)
 import Data.Either (Either(..))
+import Data.Symbol (class IsSymbol)
 import Effect (Effect)
 import Effect.Exception (throwException)
 import Effect.Ref as Ref
-import Iris.Effect (class Has, Environment, Services, getService)
+import Iris.Effect (class Has, class ServiceKey, Environment, Services, getService)
+import Iris.Effect.Environment as Environment
 import Iris.Effect.Fiber (Exit(..), Step)
 import Iris.Effect.Fiber as Fiber
 
@@ -50,6 +53,17 @@ service = Eff \environment -> Fiber.Pure (getService environment)
 provide ::
   forall inner outer error value. Environment inner -> Eff inner error value -> Eff outer error value
 provide environment (Eff program) = Eff \_ -> program environment
+
+local ::
+  forall @service key services error value.
+  Has service services =>
+  ServiceKey service key =>
+  IsSymbol key =>
+  (service -> service) ->
+  Eff services error value ->
+  Eff services error value
+local function (Eff program) = Eff \environment ->
+  program (Environment.update @service function environment)
 
 fail :: forall services error value. error -> Eff services error value
 fail error = Eff \_ -> Fiber.Throw error

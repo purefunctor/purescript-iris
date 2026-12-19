@@ -28,18 +28,25 @@ program = \{hasDict} -> \report ->
       bind {bindEff}
         (provide (singleton {trivial} {isSymbol("Main.Name")} {trivial} (Name "inner"))
           (greeting {service("Main.Name")})) \inner ->
-        bind {bindEff} (service {hasDict.service1}) \(Count count) ->
-          bind {bindEff}
-            (apply {applyEff}
-              (map {functorEff}
-                (\left right ->
-                  append {semigroupString} left (append {semigroupString} " & " right))
-                (greeting {hasDict.service0}))
-              (map {functorEff} (show {showInt}) (pure {applicativeEff} count))) \combined ->
-            say report
-              (append {semigroupString} outer
-                (append {semigroupString} ", "
-                  (append {semigroupString} inner (append {semigroupString} ", " combined))))
+        bind {bindEff}
+          (local {hasDict.service0} {trivial} {isSymbol("Main.Name")}
+            (\(Name name) -> Name (append {semigroupString} name "!"))
+            (greeting {hasDict.service0})) \local ->
+          bind {bindEff} (service {hasDict.service1}) \(Count count) ->
+            bind {bindEff}
+              (apply {applyEff}
+                (map {functorEff}
+                  (\left right ->
+                    append {semigroupString} left (append {semigroupString} " & " right))
+                  (greeting {hasDict.service0}))
+                (map {functorEff} (show {showInt}) (pure {applicativeEff} count))) \combined ->
+              say report
+                (append {semigroupString} outer
+                  (append {semigroupString} ", "
+                    (append {semigroupString} inner
+                      (append {semigroupString} ", "
+                        (append {semigroupString} local
+                          (append {semigroupString} ", " combined))))))
 
 run :: Main.Report -> Effect.Effect Data.Unit.Unit
 run = \report ->

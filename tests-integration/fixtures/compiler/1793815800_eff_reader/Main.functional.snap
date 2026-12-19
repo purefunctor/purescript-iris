@@ -25,21 +25,21 @@ say = \report%6 message%7 ->
       _1:
         uncurried \ ->
           uncurried.call effect.bind effArgument%8
-            \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
+            \value%53 -> effect.pure { tag: "Pure", _1: value%53 }()
     }
 
 program = \hasBundleNameCountServicesDict%12 ->
   \report%10 ->
     let
-      effArgument%40 = say report%10 "start"
-    in \environment%41 ->
+      effArgument%45 = say report%10 "start"
+    in \environment%46 ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: effArgument%40 environment%41,
+              _1: effArgument%45 environment%46,
               _2:
                 \$unit%11 ->
                   {
@@ -47,10 +47,10 @@ program = \hasBundleNameCountServicesDict%12 ->
                     _1:
                       uncurried \ ->
                         let
-                          effArgument%38 = greeting hasBundleNameCountServicesDict%12.service0
+                          effArgument%43 = greeting hasBundleNameCountServicesDict%12.service0
                         in uncurried.call effect.pure {
                           tag: "Bind",
-                          _1: effArgument%38 environment%41,
+                          _1: effArgument%43 environment%46,
                           _2:
                             \outer%13 ->
                               {
@@ -77,36 +77,55 @@ program = \hasBundleNameCountServicesDict%12 ->
                                             _1:
                                               uncurried \ ->
                                                 let
-                                                  count%21 = hasBundleNameCountServicesDict%12.service1.getService
-                                                    environment%41
+                                                  service0Dict%20 = hasBundleNameCountServicesDict%12.service0
                                                 in let
-                                                  effArgument%24 = greeting
-                                                    hasBundleNameCountServicesDict%12.service0
-                                                in let
-                                                  effArgument%28 = show showInt
+                                                  effArgument%40 = local service0Dict%20
+                                                    <trivial evidence>
+                                                    (symbol "Main.Name")
+                                                    (\name%19 -> string.append name%19 "!")
+                                                    (greeting service0Dict%20)
                                                 in uncurried.call effect.pure {
                                                   tag: "Bind",
-                                                  _1: effArgument%24 environment%41,
+                                                  _1: effArgument%40 environment%46,
                                                   _2:
-                                                    \mappedValue%26 ->
+                                                    \local%21 ->
                                                       {
                                                         tag: "Run",
                                                         _1:
                                                           uncurried \ ->
                                                             let
-                                                              appliedFunction%32 = (\left%22 right%23 ->
-                                                                string.append left%22 (string.append " & " right%23))
-                                                                mappedValue%26
+                                                              count%24 = hasBundleNameCountServicesDict%12.service1.getService
+                                                                environment%46
                                                             in let
-                                                              appliedArgument%33 = effArgument%28
-                                                                count%21
+                                                              effArgument%27 = greeting
+                                                                hasBundleNameCountServicesDict%12.service0
                                                             in let
-                                                              combined%34 = appliedFunction%32
-                                                                appliedArgument%33
-                                                            in uncurried.call effect.pure (say
-                                                              report%10
-                                                              (string.append outer%13 (string.append ", " (string.append inner%18 (string.append ", " combined%34))))
-                                                              environment%41)()
+                                                              effArgument%31 = show showInt
+                                                            in uncurried.call effect.pure {
+                                                              tag: "Bind",
+                                                              _1: effArgument%27 environment%46,
+                                                              _2:
+                                                                \mappedValue%29 ->
+                                                                  {
+                                                                    tag: "Run",
+                                                                    _1:
+                                                                      uncurried \ ->
+                                                                        let
+                                                                          appliedFunction%35 = (\left%25 right%26 ->
+                                                                            string.append left%25 (string.append " & " right%26))
+                                                                            mappedValue%29
+                                                                        in let
+                                                                          appliedArgument%36 = effArgument%31
+                                                                            count%24
+                                                                        in let
+                                                                          combined%37 = appliedFunction%35
+                                                                            appliedArgument%36
+                                                                        in uncurried.call effect.pure (say
+                                                                          report%10
+                                                                          (string.append outer%13 (string.append ", " (string.append inner%18 (string.append ", " (string.append local%21 (string.append ", " combined%37))))))
+                                                                          environment%46)()
+                                                                  }
+                                                            }()
                                                       }
                                                 }()
                                           }
@@ -117,10 +136,10 @@ program = \hasBundleNameCountServicesDict%12 ->
             }()
       }
 
-@export run = \report%42 ->
+@export run = \report%47 ->
   let
-    action%44 = void functorEffect
-      (launch { onUncaught: report%42 }
+    action%49 = void functorEffect
+      (launch { onUncaught: report%47 }
         (join
           (join1
             <trivial evidence>
@@ -134,8 +153,8 @@ program = \hasBundleNameCountServicesDict%12 ->
           2)
         (program
           {
-            service0: { getService: \environment%46 -> environment%46."Main.Name" },
-            service1: { getService: \environment%47 -> environment%47."Main.Count" }
+            service0: { getService: \environment%51 -> environment%51."Main.Name" },
+            service1: { getService: \environment%52 -> environment%52."Main.Count" }
           }
-          report%42))
-  in effect.bind (report%42 "built") \$unit%43 -> effect.bind action%44 \$unit%45 -> action%44
+          report%47))
+  in effect.bind (report%47 "built") \$unit%48 -> effect.bind action%49 \$unit%50 -> action%49

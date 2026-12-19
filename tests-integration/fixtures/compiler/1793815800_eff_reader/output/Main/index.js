@@ -66,20 +66,33 @@ function program(hasBundleNameCountServicesDict) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const count = hasBundleNameCountServicesDict.service1.getService(environment);
-                                  const effArgument$4 = /* @__PURE__ */ greeting(hasBundleNameCountServicesDict.service0);
-                                  const effArgument$5 = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+                                  const service0Dict = hasBundleNameCountServicesDict.service0;
+                                  const effArgument$4 = /* @__PURE__ */ Iris_Effect_Eff.local(service0Dict)({})({ reflectSymbol: ($proxy) => "Main.Name" })((name) => name + "!")(/* @__PURE__ */ greeting(service0Dict));
                                   return {
                                     tag: "Bind",
                                     _1: effArgument$4(environment),
-                                    _2: (mappedValue) => {
+                                    _2: (local) => {
                                       return {
                                         tag: "Run",
                                         _1: () => {
-                                          const appliedFunction = ((left) => (right) => left + (" & " + right))(mappedValue);
-                                          const appliedArgument = effArgument$5(count);
-                                          const combined = appliedFunction(appliedArgument);
-                                          return say(report)(outer + (", " + (inner + (", " + combined))))(environment);
+                                          const count = hasBundleNameCountServicesDict.service1.getService(environment);
+                                          const effArgument$5 = /* @__PURE__ */ greeting(hasBundleNameCountServicesDict.service0);
+                                          const effArgument$6 = /* @__PURE__ */ Data_Show.show(Data_Show.showInt);
+                                          return {
+                                            tag: "Bind",
+                                            _1: effArgument$5(environment),
+                                            _2: (mappedValue) => {
+                                              return {
+                                                tag: "Run",
+                                                _1: () => {
+                                                  const appliedFunction = ((left) => (right) => left + (" & " + right))(mappedValue);
+                                                  const appliedArgument = effArgument$6(count);
+                                                  const combined = appliedFunction(appliedArgument);
+                                                  return say(report)(outer + (", " + (inner + (", " + (local + (", " + combined))))))(environment);
+                                                }
+                                              };
+                                            }
+                                          };
                                         }
                                       };
                                     }

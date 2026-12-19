@@ -3,13 +3,14 @@ module Iris.Effect.Environment
   , singleton
   , insert
   , union
+  , update
   , class Join
   , join
   , (&)
   ) where
 
 import Data.Symbol (class IsSymbol, reflectSymbol)
-import Iris.Effect (class Extend, class ServiceKey, class Singleton, Environment, None, Services)
+import Iris.Effect (class Extend, class Has, class ServiceKey, class Singleton, Environment, None, Services, getService)
 import Type.Proxy (Proxy(..))
 
 foreign import none :: Environment None
@@ -47,6 +48,17 @@ union ::
   Environment right ->
   Environment output
 union = unionUnsafe
+
+update ::
+  forall @service key services.
+  Has service services =>
+  ServiceKey service key =>
+  IsSymbol key =>
+  (service -> service) ->
+  Environment services ->
+  Environment services
+update function environment =
+  insertKey (reflectSymbol (Proxy :: Proxy key)) (function (getService environment)) environment
 
 class Join :: Type -> Type -> Services -> Constraint
 class Join left right services | left right -> services where

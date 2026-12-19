@@ -28,9 +28,10 @@ program report = do
   say report "start"
   outer <- greeting
   inner <- Eff.provide (Environment.singleton (Name "inner")) greeting
+  local <- Eff.local @Name (\(Name name) -> Name (name <> "!")) greeting
   Count count <- Eff.service @Count
   combined <- (\left right -> left <> " & " <> right) <$> greeting <*> map show (pure count)
-  say report (outer <> ", " <> inner <> ", " <> combined)
+  say report (outer <> ", " <> inner <> ", " <> local <> ", " <> combined)
 
 run :: Report -> Effect Unit
 run report = do

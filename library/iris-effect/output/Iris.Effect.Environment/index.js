@@ -19,6 +19,13 @@ export function insert(serviceKeyServiceKeyDict) {
 export function union(extendLeftRightOutputDict) {
   return unionUnsafe;
 }
+export function update(hasServiceServicesDict) {
+  return (serviceKeyServiceKeyDict) => {
+    return (isSymbolKeyDict) => {
+      return ($function) => (environment) => insertKey(/* @__PURE__ */ Data_Symbol.reflectSymbol(isSymbolKeyDict)("Proxy"))($function(hasServiceServicesDict.getService(environment)))(environment);
+    };
+  };
+}
 export function join(dictionary) {
   return dictionary.join;
 }

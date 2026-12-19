@@ -5,6 +5,7 @@ import * as Data_Boolean from "../Data.Boolean/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
+import * as Iris_Effect_Environment from "../Iris.Effect.Environment/index.js";
 import * as Iris_Effect_Fiber from "../Iris.Effect.Fiber/index.js";
 function toStep(environment) {
   return (program) => {
@@ -26,6 +27,13 @@ export function service(hasServiceServicesDict) {
 export function provide(environment) {
   return (program) => {
     return ($environment) => program(environment);
+  };
+}
+export function local(hasServiceServicesDict) {
+  return (serviceKeyServiceKeyDict) => {
+    return (isSymbolKeyDict) => {
+      return ($function) => (program) => (environment) => program(/* @__PURE__ */ Iris_Effect_Environment.update(hasServiceServicesDict)(serviceKeyServiceKeyDict)(isSymbolKeyDict)($function)(environment));
+    };
   };
 }
 export function fail(error) {
@@ -132,26 +140,26 @@ export function join(fiber) {
 function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section647) {
-  if (section647.tag === "Succeeded") {
-    const { _1: value } = section647;
+function exitStep(section723) {
+  if (section723.tag === "Succeeded") {
+    const { _1: value } = section723;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section647.tag === "Failed") {
-    const { _1: error } = section647;
+  if (section723.tag === "Failed") {
+    const { _1: error } = section723;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section647 === "Cancelled") {
+  if (section723 === "Cancelled") {
     return "Cancel";
   }
-  if (section647.tag === "Died") {
-    const { _1: defect } = section647;
+  if (section723.tag === "Died") {
+    const { _1: defect } = section723;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -249,8 +257,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section1699) {
-  if (section1699.tag === "Succeeded") {
+function isSucceeded(section1775) {
+  if (section1775.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -329,8 +337,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1446 = pending;
-                                        const $value = section1446 - (1 | 0) | 0;
+                                        const section1522 = pending;
+                                        const $value = section1522 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({
