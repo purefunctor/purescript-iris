@@ -9,11 +9,9 @@ source: tests-integration/src/fixtures.rs
    |   ^ (both) 6:1 both a b =
    |                 ^ 6:1 both a b =
  3 |     let $result;
-   |     ^ 8:6 (case b of
+   |     ^ 7:3 a &&
  4 |     if (a) {
-   |     ^ 8:6 (case b of
-   |         ^ 7:3 a &&
-   |            ^ 8:6 (case b of
+   |     ^ 7:3 a &&
  5 |       $case: {
    |       ^ 8:7 case b of
  6 |         if (b === true) {
@@ -41,14 +39,13 @@ source: tests-integration/src/fixtures.rs
 15 |       }
    |       ^ 8:7 case b of
 16 |     } else {
-   |     ^ 8:6 (case b of
+   |     ^ 7:3 a &&
 17 |       $result = false;
-   |       ^ 8:6 (case b of
+   |       ^ 7:3 a &&
 18 |     }
-   |     ^ 8:6 (case b of
+   |     ^ 7:3 a &&
 19 |     return $result && b;
    |     ^ 7:3 a &&
-   |            ^ 8:6 (case b of
    |                       ^ 11:7 b)
 20 |   };
    |   ^ 6:1 both a b =

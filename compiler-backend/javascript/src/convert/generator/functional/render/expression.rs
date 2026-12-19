@@ -556,8 +556,10 @@ impl Generator<'_> {
                                 operand.kind
                                 && next == operator
                             {
-                                let origin = operand.origin.or(origin);
-                                pending.push((origin, Step::Right(operator, right)));
+                                pending.push((
+                                    operand.origin.or(origin),
+                                    Step::Right(operator, right),
+                                ));
                                 pending.push((origin, Step::Right(operator, left)));
                                 continue;
                             }
