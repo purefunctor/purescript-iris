@@ -27,13 +27,7 @@ missing :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Orde
 provided :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None Main.Pool
 repeated :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
 notConstructor ::
-  forall (added :: Iris.Effect.Services) (output :: Iris.Effect.Services).
-    Iris.Effect.Fresh Main.Users (added :: Iris.Effect.Services) =>
-    Iris.Effect.Extend
-      Main.Pool
-      (Main.Users & (added :: Iris.Effect.Services))
-      (output :: Iris.Effect.Services) =>
-    Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (output :: Iris.Effect.Services)
+  Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
 unnamed :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None ?[ignored constraint]
 
 Types

@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [ServiceAlreadyProvided] · Main.purs:27:31
   •
   │
-  • Service 'Tagged Int' is already provided
+  • Service 'Tagged String' conflicts with 'Tagged Int', which is already provided
   │
   │   retyped = extend (Box :: Box (Tagged Int)) (Box :: Box (Tagged String))
   │                                 ╰─────────
@@ -14,8 +14,8 @@ Error! · [ServiceAlreadyProvided] · Main.purs:27:31
   │   retyped = extend (Box :: Box (Tagged Int)) (Box :: Box (Tagged String))
   │             ╰────────────────────────────────────────────────────────────
   │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
+  • Hint: A service set holds one service per type constructor. Wrap one of them in a newtype to
+  │ keep both.
   •
 
 Error! · [ServiceAlreadyProvided] · Main.purs:29:33
@@ -30,9 +30,6 @@ Error! · [ServiceAlreadyProvided] · Main.purs:29:33
   │
   │   duplicated = extend (Box :: Box Http) (Box :: Box Http)
   │                ╰─────────────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •
 
 Error! · [ServiceAlreadyProvided] · Main.purs:31:35
@@ -47,9 +44,6 @@ Error! · [ServiceAlreadyProvided] · Main.purs:31:35
   │
   │   overlapping = extend (Box :: Box (Console & Http)) (Box :: Box (Http & Metrics))
   │                 ╰─────────────────────────────────────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •
 
 Error! · [ServiceAlreadyProvided] · Main.purs:33:32
@@ -64,7 +58,4 @@ Error! · [ServiceAlreadyProvided] · Main.purs:33:32
   │
   │   hidden = inferred (Box :: Box (Console & Http))
   │            ╰─────────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •

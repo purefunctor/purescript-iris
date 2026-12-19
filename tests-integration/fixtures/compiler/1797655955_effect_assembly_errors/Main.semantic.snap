@@ -60,14 +60,11 @@ repeated =
       parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {error}} {trivial}
         (Both (users {service("Main.Pool")}) (users {service("Main.Pool")})))
 
-notConstructor :: forall added output.
-  Iris.Effect.Fresh Main.Users added =>
-  Iris.Effect.Extend Main.Pool (Main.Users & added) output =>
-  Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None output
-notConstructor = \{freshDict} -> \{extendDict} ->
+notConstructor :: Iris.Effect.Assembly.Assembly Prim.String Iris.Effect.None (Main.Pool & Main.Users)
+notConstructor =
   closed
     (discard (provide {trivial} {isSymbol("Main.Pool")} {trivial} {trivial} (Pool "primary")) \_ ->
-      parallel {groupBoth {group1 {error}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {trivial}} {extendDict}
+      parallel {groupBoth {groupServices {error}} {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {trivial}} {trivial}
         (Both (Orders "orders") (users {service("Main.Pool")})))
 
 unnamed :: forall error. Iris.Effect.Assembly.Assembly error Iris.Effect.None ?[ignored constraint]

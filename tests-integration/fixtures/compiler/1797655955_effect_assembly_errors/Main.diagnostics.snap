@@ -54,9 +54,6 @@ Error! · [ServiceAlreadyProvided] · Main.purs:36:3
   │
   │     Assembly.provide (Pool "replica")
   │     ╰────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •
 
 Error! · [ServiceAlreadyProvided] · Main.purs:40:3
@@ -66,15 +63,12 @@ Error! · [ServiceAlreadyProvided] · Main.purs:40:3
   │
   │     Assembly.parallel (users & users)
   │     ╰────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •
 
 Error! · [CustomFailure] · Main.purs:44:3
   •
   │
-  • Assembly.parallel expects service constructors joined with '&', but found:
+  • Assembly.parallel expects 'Eff' actions joined with '&', but found:
   │ Orders
   │
   │     Assembly.parallel (Orders "orders" & users)

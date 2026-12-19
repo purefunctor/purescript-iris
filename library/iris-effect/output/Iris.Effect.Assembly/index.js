@@ -156,7 +156,7 @@ export function groupEff(serviceKeyValueKeyDict) {
     };
   };
 }
-export function group1(failAboveTextQuoteServicesDict) {
+export function groupServices(failAboveTextQuoteServicesDict) {
   return { group: ($services) => Data_Unit.unit };
 }
 const functorParEffInputErrorDictMap = /* @__PURE__ */ Data_Functor.map(Iris_Effect_Eff.functorParEff);

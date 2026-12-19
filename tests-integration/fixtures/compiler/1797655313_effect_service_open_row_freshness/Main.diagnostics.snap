@@ -8,9 +8,6 @@ Error! · [ServiceAlreadyProvided] · Main.purs:20:12
   │
   │   repeated = segment (Console 2 & Http 3)
   │              ╰───────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •
 
 Error! · [ServiceAlreadyProvided] · Main.purs:22:57
@@ -25,7 +22,4 @@ Error! · [ServiceAlreadyProvided] · Main.purs:22:57
   │
   │   visible environment = http (Environment.insert (Console 4) environment)
   │                               ╰─────────────────────────────────────────
-  │
-  • Hint: Each service is provided once. To swap an implementation, replace the step that provides
-  │ it.
   •

@@ -1395,13 +1395,25 @@ where
             };
             (Some(services), diagnostic)
         }
-        ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
-            let service = context.render_type(*service)?;
-            let message = format!("Service '{service}' is already provided");
+        ServiceErrorKind::ServiceAlreadyProvided { services, service, provided } => {
+            let rendered_service = context.render_type(*service)?;
+            let rendered_provided = context.render_type(*provided)?;
+            let message = if rendered_service == rendered_provided {
+                format!("Service '{rendered_service}' is already provided")
+            } else {
+                format!(
+                    "Service '{rendered_service}' conflicts with '{rendered_provided}', which is already provided"
+                )
+            };
             let diagnostic =
                 checking_diagnostic(context, error, span, "ServiceAlreadyProvided", message)?;
-            let hint = "Each service is provided once. To swap an implementation, replace the step that provides it.";
-            (Some(services), diagnostic.with_hint(hint))
+            let hint = "A service set holds one service per type constructor. Wrap one of them in a newtype to keep both.";
+            let diagnostic = if rendered_service == rendered_provided {
+                diagnostic
+            } else {
+                diagnostic.with_hint(hint)
+            };
+            (Some(services), diagnostic)
         }
         ServiceErrorKind::UnnamedService { service } => {
             let service = context.render_type(*service)?;
@@ -1421,11 +1433,11 @@ where
             let service = context.render_type(*service)?;
             let rendered_services = context.render_type(*services)?;
             let message = format!(
-                "Cannot resolve service '{service}' from open service row '{rendered_services}'"
+                "Cannot find service '{service}' in open service set '{rendered_services}'"
             );
             let diagnostic =
                 checking_diagnostic(context, error, span, "UnresolvedService", message)?;
-            let hint = format!("Close the service row or add a 'Has' constraint for '{service}'.");
+            let hint = format!("Add '{service}' to the set or add a 'Has {service}' constraint.");
             (Some(services), diagnostic.with_hint(hint))
         }
     };
@@ -1481,7 +1493,7 @@ where
             let diagnostic =
                 checking_diagnostic(context, error, span, "InvalidServiceBundlePosition", message)?;
             Ok(diagnostic.with_hint(
-                "Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.",
+                "Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.",
             ))
         }
     }

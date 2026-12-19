@@ -122,9 +122,9 @@ else instance
 else instance
   ( Fail
       ( Above
-          (Text "Assembly.parallel expects service constructors joined with '&', but found:")
+          (Text "Assembly.parallel expects 'Eff' actions joined with '&', but found:")
           (Quote services)
       )
   ) =>
-  Group services input error added where
+  Group services input error None where
   group _ = unsafeCoerce unit

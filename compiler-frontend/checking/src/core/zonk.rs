@@ -371,10 +371,11 @@ where
             let services = zonk(state, context, services)?;
             ServiceErrorKind::ServiceNotDeclared { service, services }
         }
-        ServiceErrorKind::ServiceAlreadyProvided { services, service } => {
+        ServiceErrorKind::ServiceAlreadyProvided { services, service, provided } => {
             let services = zonk(state, context, services)?;
             let service = zonk(state, context, service)?;
-            ServiceErrorKind::ServiceAlreadyProvided { services, service }
+            let provided = zonk(state, context, provided)?;
+            ServiceErrorKind::ServiceAlreadyProvided { services, service, provided }
         }
         ServiceErrorKind::UnnamedService { service } => {
             let service = zonk(state, context, service)?;

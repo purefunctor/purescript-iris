@@ -64,7 +64,7 @@ pub enum ConstraintErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServiceErrorKind {
     ServiceNotDeclared { service: TypeId, services: TypeId },
-    ServiceAlreadyProvided { services: TypeId, service: TypeId },
+    ServiceAlreadyProvided { services: TypeId, service: TypeId, provided: TypeId },
     UnnamedService { service: TypeId },
     OpenServicesUnion { left: TypeId, right: TypeId },
     UnresolvedService { service: TypeId, services: TypeId },

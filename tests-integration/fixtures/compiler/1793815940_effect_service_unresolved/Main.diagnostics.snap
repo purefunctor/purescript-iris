@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [UnresolvedService] · Main.purs:7:44
   •
   │
-  • Cannot resolve service 'Console' from open service row '(services :: Services)'
+  • Cannot find service 'Console' in open service set '(services :: Services)'
   │
   │   undeclared :: forall services. Environment services -> Console
   │                                              ╰───────
@@ -14,4 +14,4 @@ Error! · [UnresolvedService] · Main.purs:7:44
   │   undeclared = getService
   │                ╰─────────
   │
-  • Hint: Close the service row or add a 'Has' constraint for 'Console'.
+  • Hint: Add 'Console' to the set or add a 'Has Console' constraint.

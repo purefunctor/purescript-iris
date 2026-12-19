@@ -171,7 +171,8 @@ where
     let view = extract_services(state, context, services)?;
 
     if let Some(field) = member(&view, &key) {
-        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service: field.id };
+        let provided = field.id;
+        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service, provided };
         return Ok(Some(CompilerMatch::resolved(CompilerResolution::Failure(kind.into()))));
     }
 
@@ -202,14 +203,16 @@ where
 
     let services_view = extract_services(state, context, services)?;
 
-    let provided = added_fields.iter().find_map(|field| member(&services_view, &field.label));
+    let provided = added_fields.iter().find_map(|field| {
+        member(&services_view, &field.label).map(|provided| (field.id, provided.id))
+    });
     let fresh = added_fields.iter().filter(|field| member(&services_view, &field.label).is_none());
     let fields = fresh.chain(services_view.fields()).cloned();
     let result = context.intern_services(fields, services_view.tail());
     let unifications = vec![(extended, result)];
 
-    if let Some(provided) = provided {
-        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service: provided.id };
+    if let Some((service, provided)) = provided {
+        let kind = ServiceErrorKind::ServiceAlreadyProvided { services, service, provided };
         let resolution = CompilerResolution::Failure(kind.into());
         return Ok(Some(CompilerMatch::Match {
             unifications,

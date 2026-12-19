@@ -9,7 +9,7 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:20:34
   │   data InvalidField = InvalidField (Array Shop)
   │                                    ╰───────────
   │
-  • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
 
 Error! · [InvalidServiceBundlePosition] · Main.purs:14:17
   •
@@ -19,7 +19,7 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:14:17
   │   invalidValue :: Shop -> Shop
   │                   ╰───────────
   │
-  • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
 
 Error! · [InvalidServiceBundlePosition] · Main.purs:17:19
   •
@@ -29,7 +29,7 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:17:19
   │   invalidService :: Environment (First & Second) -> Shop
   │                     ╰───────────────────────────────────
   │
-  • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
 
 Error! · [InvalidServiceBundlePosition] · Main.purs:22:18
   •
@@ -39,7 +39,7 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:22:18
   │   invalidErased :: Ignore (First & Second)
   │                    ╰──────────────────────
   │
-  • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
 
 Error! · [InvalidServiceBundlePosition] · Main.purs:29:44
   •
@@ -49,4 +49,4 @@ Error! · [InvalidServiceBundlePosition] · Main.purs:29:44
   │   invalidApplication services = case lookup @Shop services of
   │                                              ╰───
   │
-  • Hint: Use a service bundle only as the first argument to 'Has' or inside another bundle synonym.
+  • Hint: Use '&' where a service set is expected, such as in 'Has', 'Eff' or 'Environment'.
