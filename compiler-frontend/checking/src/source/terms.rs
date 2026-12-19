@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{ImportKind, TermItemId};
+use indexing::{ImportKind, IndexedTermItemKind, TermItemId};
 use itertools::Itertools;
 use lowering::GraphNode;
 use rustc_hash::FxHashSet;
@@ -754,19 +754,17 @@ where
     Q: ExternalQueries,
 {
     let indexed = context.queries.indexed(file_id)?;
-    let name = if indexed.constructor_type(term_id).is_some() {
-        let spelling =
-            constructor_spelling(&context.resolved, &context.prim_resolved, name, file_id, term_id);
-        let Some(spelling) = spelling else { return Ok(()) };
-        spelling
-    } else {
-        let visible = context.resolved.lookup_term(&context.prim_resolved, None, name);
-        if visible != Some((file_id, term_id)) {
-            return Ok(());
+    let spelling = match indexed.items[term_id].kind {
+        IndexedTermItemKind::Constructor { .. } => {
+            constructor_spelling(&context.resolved, &context.prim_resolved, name, file_id, term_id)
         }
-        SmolStr::clone(name)
+        _ => {
+            let visible = context.resolved.lookup_term(&context.prim_resolved, None, name);
+            (visible == Some((file_id, term_id))).then(|| SmolStr::clone(name))
+        }
     };
 
+    let Some(name) = spelling else { return Ok(()) };
     if !seen.insert(SmolStr::clone(&name)) {
         return Ok(());
     }

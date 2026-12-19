@@ -34,7 +34,7 @@ remote = ?result
 --       .  ^
 ```
 
-Replace hole with 'Data.Remote.Declined' [quickfix] 15:9..15:16 => "Data.Remote.Declined"
+Replace hole with 'R.Declined' [quickfix] 15:9..15:16 => "R.Declined"
 Replace hole with 'remote' [quickfix] 15:9..15:16 => "remote"
 
 
@@ -45,12 +45,12 @@ remote = ?result
 --       .  ^
 ```
 
-╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬──────────────────────┬────────────────────────┬─────────────────────────╮
-│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail              │  text_edit             │  additional_text_edits  │
-├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼──────────────────────┼────────────────────────┼─────────────────────────┤
-│  Declined  │   ...          │  Remote             │  00000000   │  ?result      │  Declined :: Remote  │  15:9..15:16           │  ...                    │
-│            │                │                     │             │               │                      │  Data.Remote.Declined  │                         │
-╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴──────────────────────┴────────────────────────┴─────────────────────────╯
+╭────────────┬────────────────┬─────────────────────┬─────────────┬───────────────┬──────────────────────┬───────────────┬─────────────────────────╮
+│  label     │  label_detail  │  label_description  │  sort_text  │  filter_text  │  detail              │  text_edit    │  additional_text_edits  │
+├────────────┼────────────────┼─────────────────────┼─────────────┼───────────────┼──────────────────────┼───────────────┼─────────────────────────┤
+│  Declined  │   ...          │  Remote             │  00000000   │  ?result      │  Declined :: Remote  │  15:9..15:16  │  ...                    │
+│            │                │                     │             │               │                      │  R.Declined   │                         │
+╰────────────┴────────────────┴─────────────────────┴─────────────┴───────────────┴──────────────────────┴───────────────┴─────────────────────────╯
 
 
 Diagnostics
@@ -63,5 +63,5 @@ In scope:
 15:9..15:16 analyzer/checking [TermHole] Hole '?result' has inferred type 'Remote'
 
 In scope:
-  Data.Remote.Declined :: Remote
+  R.Declined :: Remote
   remote :: Remote

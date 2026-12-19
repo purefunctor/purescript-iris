@@ -8,5 +8,4 @@ answer _ = ?result
 --         .
 ```
 
-Replace hole with 'Declined' [quickfix] 8:11..8:18 => "Declined"
 Replace hole with 'answer' [quickfix] 8:11..8:18 => "answer"
