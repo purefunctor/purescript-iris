@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+describe :: Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Prim.String
+interrupt ::
+  (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit -> Main.Action) ->
+  Prim.Boolean ->
+  Main.Report ->
+  Effect.Effect Data.Unit.Unit
+joinInterrupted :: Prim.Boolean -> Main.Report -> Effect.Effect Data.Unit.Unit
+awaitInterrupted :: Prim.Boolean -> Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Action :: Prim.Type
+Report :: Prim.Type
+
+Synonyms
+type Action = Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
