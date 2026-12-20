@@ -1,0 +1,189 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+observe = \action%0 report%2 ->
+  void functorEffect
+    (run action%0
+      (\section93%1 ->
+        case section93%1 of
+          Cancelled ->
+            report%2 "cancelled"
+          Died defect%3 ->
+            report%2 (message defect%3)
+          _ ->
+            report%2 "unexpected"))
+
+@export duringStartup = \report%5 ->
+  observe
+    (\environment%19 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: new environment%19,
+              _2:
+                \parent%6 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        let
+                          effArgument%17 = fork
+                            (let
+                              effArgument%11 = await parent%6
+                            in \environment%12 ->
+                              {
+                                tag: "Run",
+                                _1:
+                                  uncurried \ ->
+                                    uncurried.call effect.pure {
+                                      tag: "Bind",
+                                      _1: effArgument%11 environment%12,
+                                      _2:
+                                        \self%7 ->
+                                          {
+                                            tag: "Run",
+                                            _1:
+                                              uncurried \ ->
+                                                let
+                                                  effArgument%9 = applySecond applyEffect
+                                                    (report%5 "cleanup")
+                                                    (throw "startup")
+                                                in uncurried.call effect.pure (race
+                                                  (finally
+                                                    (\environment%10 ->
+                                                      {
+                                                        tag: "Run",
+                                                        _1:
+                                                          uncurried \ ->
+                                                            uncurried.call effect.bind effArgument%9
+                                                              \value%41 -> effect.pure {
+                                                                tag: "Pure",
+                                                                _1: value%41
+                                                              }()
+                                                      })
+                                                    (sleep 60000))
+                                                  (kill self%7)
+                                                  environment%12)()
+                                          }
+                                    }()
+                              })
+                        in uncurried.call effect.pure {
+                          tag: "Bind",
+                          _1: effArgument%17 environment%19,
+                          _2:
+                            \racer%13 ->
+                              {
+                                tag: "Run",
+                                _1:
+                                  uncurried \ ->
+                                    let
+                                      effArgument%15 = complete parent%6 racer%13
+                                    in uncurried.call effect.pure {
+                                      tag: "Bind",
+                                      _1: effArgument%15 environment%19,
+                                      _2: \$boolean%14 -> join racer%13 environment%19
+                                    }()
+                              }
+                        }()
+                  }
+            }()
+      })
+    report%5
+
+@export beforeResume = observe
+  (\environment%40 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: new environment%40,
+            _2:
+              \gate%20 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        effArgument%36 = await gate%20
+                      in let
+                        effArgument%34 = throw "winner"
+                      in let
+                        effArgument%32 = fork
+                          (race
+                            (\environment%37 ->
+                              {
+                                tag: "Run",
+                                _1:
+                                  uncurried \ ->
+                                    uncurried.call effect.pure {
+                                      tag: "Bind",
+                                      _1: effArgument%36 environment%37,
+                                      _2:
+                                        \firstValue%38 ->
+                                          {
+                                            tag: "Run",
+                                            _1:
+                                              uncurried \ ->
+                                                uncurried.call effect.bind effArgument%34
+                                                  \secondValue%39 -> effect.pure {
+                                                    tag: "Pure",
+                                                    _1: secondValue%39
+                                                  }()
+                                          }
+                                    }()
+                              })
+                            (sleep 60000))
+                      in uncurried.call effect.pure {
+                        tag: "Bind",
+                        _1: effArgument%32 environment%40,
+                        _2:
+                          \racer%22 ->
+                            {
+                              tag: "Run",
+                              _1:
+                                uncurried \ ->
+                                  let
+                                    effArgument%30 = complete gate%20 unit
+                                  in uncurried.call effect.pure {
+                                    tag: "Bind",
+                                    _1: effArgument%30 environment%40,
+                                    _2:
+                                      \$boolean%23 ->
+                                        {
+                                          tag: "Run",
+                                          _1:
+                                            uncurried \ ->
+                                              let
+                                                effArgument%28 = await gate%20
+                                              in uncurried.call effect.pure {
+                                                tag: "Bind",
+                                                _1: effArgument%28 environment%40,
+                                                _2:
+                                                  \$unit%24 ->
+                                                    {
+                                                      tag: "Run",
+                                                      _1:
+                                                        uncurried \ ->
+                                                          let
+                                                            effArgument%26 = kill racer%22
+                                                          in uncurried.call effect.pure {
+                                                            tag: "Bind",
+                                                            _1: effArgument%26 environment%40,
+                                                            _2:
+                                                              \$unit%25 ->
+                                                                join racer%22 environment%40
+                                                          }()
+                                                    }
+                                              }()
+                                        }
+                                  }()
+                            }
+                      }()
+                }
+          }()
+    })

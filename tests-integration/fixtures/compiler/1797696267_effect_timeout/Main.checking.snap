@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+deadline ::
+  Prim.Int ->
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String ->
+  Main.Report ->
+  Effect.Effect Data.Unit.Unit
+expires :: Main.Report -> Effect.Effect Data.Unit.Unit
+finishes :: Main.Report -> Effect.Effect Data.Unit.Unit
+fails :: Main.Report -> Effect.Effect Data.Unit.Unit
+cancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
+defect :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Report :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit

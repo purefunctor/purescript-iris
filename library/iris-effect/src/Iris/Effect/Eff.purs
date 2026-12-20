@@ -18,6 +18,7 @@ module Iris.Effect.Eff
   , supervise
   , join
   , await
+  , fromExit
   , kill
   , bracket
   , bracketExit

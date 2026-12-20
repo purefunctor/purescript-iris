@@ -1,0 +1,88 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export deadline = \milliseconds%0 action%1 report%3 ->
+  void functorEffect
+    (run (timeout milliseconds%0 action%1)
+      (\section96%2 ->
+        case section96%2 of
+          Succeeded Nothing ->
+            report%3 "expired"
+          Succeeded (Just value%4) ->
+            report%3 value%4
+          Failed error%5 ->
+            report%3 (string.append "failed: " error%5)
+          Died defect%6 ->
+            report%3 (string.append "died: " (message defect%6))
+          Cancelled ->
+            report%3 "cancelled"))
+
+@export expires = \report%8 ->
+  let
+    work%7 = finally
+      (let
+        effArgument%11 = sleep 0
+        effArgument%9 = report%8 "cleanup"
+      in \environment%12 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.pure {
+                tag: "Bind",
+                _1: effArgument%11 environment%12,
+                _2:
+                  \firstValue%13 ->
+                    {
+                      tag: "Run",
+                      _1:
+                        uncurried \ ->
+                          uncurried.call effect.bind effArgument%9
+                            \secondValue%14 -> effect.pure { tag: "Pure", _1: secondValue%14 }()
+                    }
+              }()
+        })
+      (async
+        (\$function%15@(_) ->
+          effect.pure (let
+            effArgument%16 = report%8 "cancel"
+          in \environment%17 ->
+            {
+              tag: "Run",
+              _1:
+                uncurried \ ->
+                  uncurried.call effect.bind effArgument%16
+                    \value%24 -> effect.pure { tag: "Pure", _1: value%24 }()
+            })))
+  in deadline 0 work%7 report%8
+
+@export finishes = \report%18 ->
+  deadline 60000
+    (voidRight functorEff "early"
+      (let
+        effArgument%19 = report%18 "setup"
+      in \environment%20 ->
+        {
+          tag: "Run",
+          _1:
+            uncurried \ ->
+              uncurried.call effect.bind effArgument%19
+                \value%25 -> effect.pure { tag: "Pure", _1: value%25 }()
+        }))
+    report%18
+
+@export fails = deadline 60000 (\environment%21 -> { tag: "Throw", _1: "early" })
+
+@export cancelled = deadline 60000 (fromExit "Cancelled")
+
+@export defect = deadline 60000
+  (let
+    effArgument%22 = throw "broken"
+  in \environment%23 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.bind effArgument%22
+            \value%26 -> effect.pure { tag: "Pure", _1: value%26 }()
+    })

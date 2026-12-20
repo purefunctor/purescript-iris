@@ -1,0 +1,140 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export describe = \section74%0 ->
+  case section74%0 of
+    Succeeded value%1 ->
+      value%1
+    Failed error%2 ->
+      string.append "failed: " error%2
+    Died defect%3 ->
+      string.append "died: " (message defect%3)
+    Cancelled ->
+      "cancelled"
+
+@export run = \action%4 report%5 ->
+  void functorEffect (run action%4 (\composeArgument%6 -> report%5 (describe composeArgument%6)))
+
+@export pending = \report%7 label%8 ->
+  finally
+    (let
+      effArgument%11 = sleep 0
+      effArgument%9 = report%7 label%8
+    in \environment%12 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.pure {
+              tag: "Bind",
+              _1: effArgument%11 environment%12,
+              _2:
+                \firstValue%13 ->
+                  {
+                    tag: "Run",
+                    _1:
+                      uncurried \ ->
+                        uncurried.call effect.bind effArgument%9
+                          \secondValue%14 -> effect.pure { tag: "Pure", _1: secondValue%14 }()
+                  }
+            }()
+      })
+    (async
+      (\$function%15@(_) ->
+        effect.pure (let
+          effArgument%16 = report%7 (string.append "cancel " label%8)
+        in \environment%17 ->
+          {
+            tag: "Run",
+            _1:
+              uncurried \ ->
+                uncurried.call effect.bind effArgument%16
+                  \value%42 -> effect.pure { tag: "Pure", _1: value%42 }()
+          })))
+
+@export leftWins = \report%19 ->
+  let
+    winner%18 = voidRight functorEff "left" (fork (pending report%19 "child"))
+  in run (race winner%18 (pending report%19 "right")) report%19
+
+@export rightWins = \report%20 ->
+  run (race (pending report%20 "left") (\environment%21 -> { tag: "Throw", _1: "right" })) report%20
+
+@export defect = run
+  (race
+    (let
+      effArgument%22 = throw "broken"
+    in \environment%23 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.bind effArgument%22
+              \value%43 -> effect.pure { tag: "Pure", _1: value%43 }()
+      })
+    (\environment%24 -> { tag: "Pure", _1: "late" }))
+
+@export losingDefect = run
+  (race (\environment%25 -> { tag: "Pure", _1: "first" })
+    (let
+      effArgument%26 = throw "late"
+    in \environment%27 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.bind effArgument%26
+              \value%44 -> effect.pure { tag: "Pure", _1: value%44 }()
+      }))
+
+@export cleanupDefect = let
+  loser%29 = finally
+    (let
+      effArgument%30 = throw "cleanup"
+    in \environment%31 ->
+      {
+        tag: "Run",
+        _1:
+          uncurried \ ->
+            uncurried.call effect.bind effArgument%30
+              \value%45 -> effect.pure { tag: "Pure", _1: value%45 }()
+      })
+    (voidRight functorEff "late" (sleep 60000))
+in run (race (\environment%28 -> { tag: "Pure", _1: "first" }) loser%29)
+
+@export cancelled = run
+  (let
+    effArgument%36 = fork (voidRight functorEff "late" (sleep 60000))
+  in \environment%37 ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ ->
+          uncurried.call effect.pure {
+            tag: "Bind",
+            _1: effArgument%36 environment%37,
+            _2:
+              \fiber%32 ->
+                {
+                  tag: "Run",
+                  _1:
+                    uncurried \ ->
+                      let
+                        effArgument%34 = kill fiber%32
+                      in uncurried.call effect.pure {
+                        tag: "Bind",
+                        _1: effArgument%34 environment%37,
+                        _2:
+                          \$unit%33 ->
+                            race (join fiber%32) (voidRight functorEff "late" (sleep 60000))
+                              environment%37
+                      }()
+                }
+          }()
+    })
+
+@export interrupt = \report%39 ->
+  let
+    action%38 = race (pending report%39 "left") (pending report%39 "right")
+  in effect.bind (run action%38 (\composeArgument%40 -> report%39 (describe composeArgument%40)))
+    \fiber%41 -> void functorEffect (killFiber fiber%41 (report%39 "done"))

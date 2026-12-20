@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+deadline :: Prim.Int ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String ->
+Main.Report ->
+Effect.Effect Data.Unit.Unit
+deadline = \milliseconds -> \action -> \report ->
+  apply (void {functorEffect})
+    (run (timeout milliseconds action) \v96 ->
+      case v96 of
+        (Succeeded Nothing) -> report "expired"
+        (Succeeded (Just value)) -> report value
+        (Failed error) -> report (append {semigroupString} "failed: " error)
+        (Died defect) -> report (append {semigroupString} "died: " (message defect))
+        Cancelled -> report "cancelled")
+
+expires :: Main.Report -> Effect.Effect Data.Unit.Unit
+expires = \report -> deadline 0 work report
+  where
+  work :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
+  work =
+    finally (applySecond {applyEff} (sleep 0) (liftEffect (report "cleanup")))
+      (async \_ -> pure {applicativeEffect} (liftEffect (report "cancel")))
+
+finishes :: Main.Report -> Effect.Effect Data.Unit.Unit
+finishes = \report ->
+  deadline 60000 (voidRight {functorEff} "early" (liftEffect (report "setup"))) report
+
+fails :: Main.Report -> Effect.Effect Data.Unit.Unit
+fails = deadline 60000 (fail "early")
+
+cancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
+cancelled = deadline 60000 (fromExit Cancelled)
+
+defect :: Main.Report -> Effect.Effect Data.Unit.Unit
+defect = deadline 60000 (liftEffect (throw "broken"))
