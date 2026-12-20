@@ -336,9 +336,9 @@ function schedule(fiber) {
 }
 export function launchFiber(fiber) {
   return (onUncaught) => {
-    const $action = onComplete(fiber)((section1507) => {
-      if (section1507.tag === "Failed") {
-        const { _1: error } = section1507;
+    const $action = onComplete(fiber)((section1508) => {
+      if (section1508.tag === "Failed") {
+        const { _1: error } = section1508;
         return onUncaught(error);
       }
       const $value = Data_Unit.unit;
@@ -354,12 +354,22 @@ export function launchFiber(fiber) {
 }
 export function joinFiber(fiber) {
   return (callback) => {
+    return watchFiber(fiber)((consume) => {
+      return () => {
+        const bindValue = consume();
+        return callback(bindValue)();
+      };
+    });
+  };
+}
+export function watchFiber(fiber) {
+  return (callback) => {
     const $action = onComplete(fiber)((exit) => {
       const $reference = fiber.observed;
-      return () => {
+      return callback(() => {
         $reference.value = true;
-        return callback(exit)();
-      };
+        return exit;
+      });
     });
     return () => {
       const canceler = $action();

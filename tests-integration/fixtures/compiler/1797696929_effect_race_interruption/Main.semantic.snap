@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+observe :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+Main.Report ->
+Effect.Effect Data.Unit.Unit
+observe = \action -> \report ->
+  apply (void {functorEffect})
+    (run action \v93 ->
+      case v93 of
+        Cancelled -> report "cancelled"
+        (Died defect) -> report (message defect)
+        _ -> report "unexpected")
+
+duringStartup :: Main.Report -> Effect.Effect Data.Unit.Unit
+duringStartup = \report ->
+  let
+    action :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+    action =
+      bind {bindEff} new \parent ->
+        bind {bindEff}
+          (fork
+            (bind {bindEff} (await parent) \self ->
+              let
+                cleanup :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+                cleanup =
+                  liftEffect (applySecond {applyEffect} (report "cleanup") (throw "startup"))
+              in
+                race (finally cleanup (sleep 60000)) (kill self))) \racer ->
+          bind {bindEff} (complete parent racer) \_ -> join racer
+  in
+    observe action report
+
+beforeResume :: Main.Report -> Effect.Effect Data.Unit.Unit
+beforeResume =
+  observe
+    (bind {bindEff} new \gate ->
+      let
+        die :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+        die = applySecond {applyEff} (await gate) (liftEffect (throw "winner"))
+      in
+        bind {bindEff} (fork (race die (sleep 60000))) \racer ->
+          bind {bindEff} (complete gate unit) \_ ->
+            discard {discardUnit} {bindEff} (await gate) \_ ->
+              discard {discardUnit} {bindEff} (kill racer) \_ -> join racer)

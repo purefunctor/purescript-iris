@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+waiters :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Main.Result
+run ::
+  (Iris.Effect.Fiber.Exit Prim.String Main.Result -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+register ::
+  (Effect.Effect Prim.Boolean -> Effect.Effect Data.Unit.Unit) ->
+  (Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+  Effect.Effect Data.Unit.Unit
+
+Types
+Result :: Prim.Type
+
+Synonyms
+type Result = { first :: Prim.Int, last :: Prim.Int, late :: Prim.Int, lost :: Prim.Boolean, won :: Prim.Boolean }

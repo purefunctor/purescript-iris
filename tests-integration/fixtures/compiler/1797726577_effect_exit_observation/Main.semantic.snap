@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe :: Iris.Effect.Fiber.Exit Prim.String Data.Unit.Unit -> Prim.String
+describe = \v72 ->
+  case v72 of
+    (Died defect) -> message defect
+    Cancelled -> "cancelled"
+    (Succeeded _) -> "done"
+    (Failed error) -> error
+
+interrupt :: (Iris.Effect.Eff.Fiber Prim.String Data.Unit.Unit -> Main.Action) ->
+Prim.Boolean ->
+Main.Report ->
+Effect.Effect Data.Unit.Unit
+interrupt = \wait -> \another -> \report ->
+  apply (void {functorEffect}) (run program (compose {semigroupoidFn} report describe))
+  where
+  program :: Main.Action
+  program =
+    bind {bindEff} new \gate ->
+      bind {bindEff}
+        (fork
+          (discard {discardUnit} {bindEff} (await gate) \_ ->
+            liftEffect (applySecond {applyEffect} (report "throw") (throw "boom")))) \child ->
+        bind {bindEff} (fork (wait child)) \waiter ->
+          discard {discardUnit} {bindEff}
+            (when {applicativeEff} another
+              (void {functorEff}
+                (fork
+                  (bind {bindEff} (await child)
+                    (compose {semigroupoidFn} liftEffect
+                      (compose {semigroupoidFn} report describe)))))) \_ ->
+            bind {bindEff} (complete gate unit) \_ ->
+              discard {discardUnit} {bindEff} (await gate) \_ ->
+                discard {discardUnit} {bindEff} (kill waiter) \_ ->
+                  bind {bindEff} (await waiter)
+                    (compose {semigroupoidFn} liftEffect (compose {semigroupoidFn} report describe))
+
+joinInterrupted :: Prim.Boolean -> Main.Report -> Effect.Effect Data.Unit.Unit
+joinInterrupted = interrupt join
+
+awaitInterrupted :: Prim.Boolean -> Main.Report -> Effect.Effect Data.Unit.Unit
+awaitInterrupted = interrupt (compose {semigroupoidFn} (void {functorEff}) await)

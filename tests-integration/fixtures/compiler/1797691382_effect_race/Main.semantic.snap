@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.String -> Prim.String
+describe = \v74 ->
+  case v74 of
+    (Succeeded value) -> value
+    (Failed error) -> append {semigroupString} "failed: " error
+    (Died defect) -> append {semigroupString} "died: " (message defect)
+    Cancelled -> "cancelled"
+
+run :: Main.Action -> Main.Report -> Effect.Effect Data.Unit.Unit
+run = \action -> \report ->
+  apply (void {functorEffect}) (run action (compose {semigroupoidFn} report describe))
+
+pending :: Main.Report -> Prim.String -> Main.Action
+pending = \report -> \label ->
+  finally (applySecond {applyEff} (sleep 0) (liftEffect (report label)))
+    (async \_ ->
+      pure {applicativeEffect} (liftEffect (report (append {semigroupString} "cancel " label))))
+
+leftWins :: Main.Report -> Effect.Effect Data.Unit.Unit
+leftWins = \report -> run (race winner (pending report "right")) report
+  where
+  winner :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
+  winner = voidRight {functorEff} "left" (fork (pending report "child"))
+
+rightWins :: Main.Report -> Effect.Effect Data.Unit.Unit
+rightWins = \report -> run (race (pending report "left") (fail "right")) report
+
+defect :: Main.Report -> Effect.Effect Data.Unit.Unit
+defect = run (race (liftEffect (throw "broken")) (pure {applicativeEff} "late"))
+
+losingDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+losingDefect = run (race (pure {applicativeEff} "first") (liftEffect (throw "late")))
+
+cleanupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+cleanupDefect = run (race (pure {applicativeEff} "first") loser)
+  where
+  loser :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
+  loser = finally (liftEffect (throw "cleanup")) (voidRight {functorEff} "late" (sleep 60000))
+
+cancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
+cancelled =
+  run
+    (bind {bindEff} (fork (voidRight {functorEff} "late" (sleep 60000))) \fiber ->
+      discard {discardUnit} {bindEff} (kill fiber) \_ ->
+        race (join fiber) (voidRight {functorEff} "late" (sleep 60000)))
+
+interrupt :: Main.Report -> Effect.Effect Data.Unit.Unit
+interrupt = \report ->
+  let
+    action :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
+    action = race (pending report "left") (pending report "right")
+  in
+    bind {bindEffect} (run action (compose {semigroupoidFn} report describe)) \fiber ->
+      apply (void {functorEffect}) (killFiber fiber (report "done"))

@@ -1,6 +1,6 @@
 ---
 name: effect
-description: Builds and tests services with Iris.Effect in PureScript. Use when writing Eff actions or accessors, wiring resources with Assembly, handling callbacks or server shutdown in Eff, replacing services in tests, or fixing Has constraints and missing or duplicate services in Iris.Effect. Skip ordinary Effect code that does not use Iris.Effect.
+description: Builds and tests services with Iris.Effect in PureScript. Use when writing Eff actions or accessors, wiring resources with Assembly, handling callbacks, races, timeouts or server shutdown in Eff, replacing services in tests, or fixing Has constraints and missing or duplicate services in Iris.Effect. Skip ordinary Effect code that does not use Iris.Effect.
 ---
 
 # Services with Iris.Effect
@@ -104,14 +104,7 @@ If the action succeeds, a cleanup failure becomes the result. If both fail, a de
 `Iris.Effect.Eff` provides the operations for errors, callbacks, and concurrency. `Eff` has no `MonadEffect` instance, so lift an `Effect` with `Eff.liftEffect`.
 
 - Errors: `Eff.fail e` fails with a typed error, `Eff.catch action handler` recovers from one, `Eff.attempt action` returns an `Either`, and `Eff.mapError f action` changes the error type. An exception thrown by `Effect` code is a defect, not a typed error, and `Eff.catch` cannot recover from it.
-- Callbacks: `Eff.async register` suspends the fiber until a JavaScript callback answers. `register` takes a callback of type `Either e a -> Effect Unit` and returns `Effect (Eff s e Unit)`: it registers the callback in `Effect` and returns an `Eff` action that cancels the pending work if the fiber is interrupted. The callback may run during registration, and only its first call counts:
-
-  ```purescript
-  sleep :: forall s e. Int -> Eff s e Unit
-  sleep milliseconds = Eff.async \done -> do
-    timer <- setTimeout milliseconds (done (Right unit))
-    pure (Eff.liftEffect (clearTimeout timer))
-  ```
+- Callbacks: `Eff.async register` suspends the fiber until a JavaScript callback answers. `register` takes a callback of type `Either e a -> Effect Unit` and returns `Effect (Eff s e Unit)`: it registers the callback in `Effect` and returns an `Eff` action that cancels the pending work if the fiber is interrupted. The callback may run during registration, and only its first call counts. See `next` below.
 
   If you store a callback for a loop, take it out of the waiter slot before calling it. The waiting fiber can resume and install its next callback before the call returns. Clearing the slot afterwards would erase the new waiter.
 
@@ -157,26 +150,49 @@ main = void $ Eff.launch { onUncaught: error } (Assembly.run app (Server.serve R
 
 For a JavaScript event no fiber is waiting for, such as a pool's `error` event, register an `Effect` callback when acquiring the pool and remove it on release. To run an `Eff` handler, start one `Eff.run` per event: `onError err = void $ Eff.run (Eff.provide services (report err)) observeExit`. Handle each `Exit` in `observeExit`. This starts a separate fiber outside the serve loop's supervision.
 
-To run `Eff` for work that arrives through JavaScript callbacks, such as HTTP requests or queue messages, wait for each item with an `Eff.async` accessor and fork its handler. Forked fibers have the same services, so handlers such as `Routes.handle :: forall s. Has (Catalogue & Logger) s => Request -> Eff s String Unit` call accessors as usual:
+## Wait for work and drain on shutdown
+
+Use `gate <- Deferred.new` for a one-shot signal. `Deferred.complete gate value` returns `true` only for the first completion. Every `Deferred.await gate` gets that value, even if it starts later. Cancelling a waiter removes only that waiter.
+
+For HTTP requests or queue messages, wait for each item with an `Eff.async` accessor and fork its handler. Forked fibers inherit the services. Count the loop itself as one user of the resources so a quiet interval between requests can't complete `drained` early:
 
 ```purescript
+import Effect.Ref as Ref
+import Iris.Effect.Deferred as Deferred
+
 next :: forall s e. Has Server s => Eff s e (Maybe Request)
 next = do
   server <- Eff.service @Server
   Eff.async (waitForRequest server)
 
 serve :: forall s e. Has Server s => (Request -> Eff s e Unit) -> Eff s e Unit
-serve handle = Eff.supervise loop
-  where
-  loop = next >>= case _ of
-    Nothing -> pure unit
-    Just request -> Eff.fork (handle request) *> loop
+serve handle = Eff.supervise do
+  drained <- Deferred.new
+  active <- Eff.liftEffect (Ref.new 1)
+  let
+    finish = do
+      remaining <- Eff.liftEffect (Ref.modify (_ - 1) active)
+      when (remaining == 0) (void (Deferred.complete drained unit))
+    loop = next >>= case _ of
+      Nothing -> finish *> Deferred.await drained
+      Just request -> do
+        Eff.liftEffect (Ref.modify_ (_ + 1) active)
+        _ <- Eff.fork (Eff.finally finish (handle request))
+        loop
+  loop
 ```
 
 - `waitForRequest server` registers the callback and returns the canceler. It calls the callback with `Right (Just request)` for one request, or `Right Nothing` once the server stops taking requests.
 - Handle typed failures inside `Routes.handle` with `Eff.catch` so the client gets a response. The loop discards each handler's fiber, so its failures reach neither the loop nor `onUncaught`.
 - In `Server.listen`, register Node handlers for SIGINT and SIGTERM. On the first signal, mark the server stopped, stop accepting requests, then take any pending `waitForRequest` callback out of its slot and call it with `Right Nothing`. If no one is waiting, the next registration must see the stopped flag and answer immediately with `Right Nothing`. Remove the signal handlers in `Server.close`.
-- As written, `Nothing` ends the loop and supervision interrupts outstanding handlers. To let them finish, increment the in-flight count **before** `Eff.fork` so shutdown cannot see zero while a handler is waiting to start. Decrement it in each handler's `Eff.finally`. In the `Nothing` branch, wait for zero before returning. Node's listener `close` can finish while handlers for disconnected clients are still running.
+- If closing the listener can't wake `next`, create `stopped <- Deferred.new` once before registering the signal handler. Have the handler run `void (Deferred.completeEffect stopped unit)` after closing admission. Replace `next` in the loop with `Concurrent.race next (Nothing <$ Deferred.await stopped)` and have the `next` canceler unregister its callback. The listener must reject or close requests it received but the loop didn't admit before shutdown won.
+- Count each request **before** forking. A listener's close callback can fire while disconnected clients' handlers still run. Wait for `drained` inside `Eff.supervise` so it won't interrupt those handlers before `Assembly.run` releases the resources.
+
+Import `Iris.Effect.Concurrent as Concurrent` and `Iris.Effect.Time as Time` for races and deadlines.
+
+- `Concurrent.race left right` starts both actions, even if the left finishes synchronously. The first exit wins, including failure, defect or cancellation. The race interrupts the loser and waits for cleanup. A losing defect is rethrown in JavaScript. Cancelling the race interrupts both sides.
+- `Time.sleep 250` waits 250 milliseconds and clears its timer on cancellation. `Time.timeout 2000 action` arms the timer before starting `action`. It returns `Just value` on success and `Nothing` on expiry, propagating other exits. Timers can't interrupt synchronous JavaScript, and cleanup can take the total time past the deadline.
+- Both `race` and `timeout` interrupt any fibers still running inside their scope, including those the winner forked. Fork long-lived workers outside that scope.
 
 ## Test with mock services
 

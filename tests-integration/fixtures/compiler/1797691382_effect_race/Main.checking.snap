@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+describe :: Iris.Effect.Fiber.Exit Prim.String Prim.String -> Prim.String
+run :: Main.Action -> Main.Report -> Effect.Effect Data.Unit.Unit
+pending :: Main.Report -> Prim.String -> Main.Action
+leftWins :: Main.Report -> Effect.Effect Data.Unit.Unit
+rightWins :: Main.Report -> Effect.Effect Data.Unit.Unit
+defect :: Main.Report -> Effect.Effect Data.Unit.Unit
+losingDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+cleanupDefect :: Main.Report -> Effect.Effect Data.Unit.Unit
+cancelled :: Main.Report -> Effect.Effect Data.Unit.Unit
+interrupt :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Report :: Prim.Type
+Action :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
+type Action = Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String

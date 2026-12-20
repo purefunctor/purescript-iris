@@ -174,29 +174,29 @@ export function supervise(program) {
 export function join(fiber) {
   return ($environment) => Iris_Effect_Fiber.bindStep(awaitStep(fiber))(exitStep);
 }
-function fromExit(exit) {
+export function fromExit(exit) {
   return ($environment) => exitStep(exit);
 }
-function exitStep(section897) {
-  if (section897.tag === "Succeeded") {
-    const { _1: value } = section897;
+function exitStep(section898) {
+  if (section898.tag === "Succeeded") {
+    const { _1: value } = section898;
     return {
       tag: "Pure",
       _1: value
     };
   }
-  if (section897.tag === "Failed") {
-    const { _1: error } = section897;
+  if (section898.tag === "Failed") {
+    const { _1: error } = section898;
     return {
       tag: "Throw",
       _1: error
     };
   }
-  if (section897 === "Cancelled") {
+  if (section898 === "Cancelled") {
     return "Cancel";
   }
-  if (section897.tag === "Died") {
-    const { _1: defect } = section897;
+  if (section898.tag === "Died") {
+    const { _1: defect } = section898;
     return {
       tag: "Sync",
       _1: Effect_Exception.throwException(defect)
@@ -208,13 +208,13 @@ function $await(fiber) {
   return ($environment) => awaitStep(fiber);
 }
 function awaitStep(fiber) {
-  return {
+  return Iris_Effect_Fiber.bindStep({
     tag: "Async",
     _1: ($runtime) => {
       return (callback) => {
-        const $action = Iris_Effect_Fiber.joinFiber(fiber)((exit) => callback({
+        const $action = Iris_Effect_Fiber.watchFiber(fiber)((composeArgument) => /* @__PURE__ */ callback({
           tag: "Right",
-          _1: exit
+          _1: composeArgument
         }));
         return () => {
           const cancel = $action();
@@ -225,7 +225,7 @@ function awaitStep(fiber) {
         };
       };
     }
-  };
+  })(Iris_Effect_Fiber.Sync);
 }
 export function kill(fiber) {
   return ($environment) => Iris_Effect_Fiber.killStep(fiber);
@@ -307,8 +307,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section2008) {
-  if (section2008.tag === "Succeeded") {
+function isSucceeded(section2016) {
+  if (section2016.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -388,8 +388,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1755 = pending;
-                                        const $value = section1755 - (1 | 0) | 0;
+                                        const section1763 = pending;
+                                        const $value = section1763 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({

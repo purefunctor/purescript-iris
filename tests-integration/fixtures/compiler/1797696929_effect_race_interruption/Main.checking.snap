@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+observe ::
+  Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit ->
+  Main.Report ->
+  Effect.Effect Data.Unit.Unit
+duringStartup :: Main.Report -> Effect.Effect Data.Unit.Unit
+beforeResume :: Main.Report -> Effect.Effect Data.Unit.Unit
+
+Types
+Report :: Prim.Type
+
+Synonyms
+type Report = Prim.String -> Effect.Effect Data.Unit.Unit
