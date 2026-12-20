@@ -326,13 +326,13 @@ where
             DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
         });
         let reachable = reachable_expressions(&self.storage, roots);
-        let programs = reachable.into_iter().filter(|expression| {
+        let programs = reachable.iter().filter(|expression| {
             matches!(
                 self.storage[*expression].kind,
                 ExpressionKind::Eff(EffExpression::Program { .. })
             )
         });
-        let programs = programs.sorted_unstable().collect_vec();
+        let programs = programs.collect_vec();
         let mut effects = FxHashMap::default();
         for program in programs {
             let ExpressionKind::Eff(EffExpression::Program { environment, body }) =

@@ -336,7 +336,7 @@ where
             DeclarationKind::Value(expression) => Some(expression),
             _ => None,
         });
-        for expression in reachable_expressions(&self.storage, roots) {
+        for expression in reachable_expressions(&self.storage, roots).iter() {
             if let ExpressionKind::Let { recursive: false, bindings: locals, .. } =
                 &self.storage[expression].kind
             {
