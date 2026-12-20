@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+waiters :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Main.Result
+waiters =
+  bind {bindEff} new \gate ->
+    let
+      wait :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.Int
+      wait = await gate
+    in
+      bind {bindEff} (fork wait) \first ->
+        bind {bindEff} (fork wait) \interrupted ->
+          bind {bindEff} (fork wait) \last ->
+            discard {discardUnit} {bindEff} (kill interrupted) \_ ->
+              bind {bindEff} (complete gate 42) \won ->
+                bind {bindEff} (complete gate 99) \lost ->
+                  discard {discardUnit} {bindEff}
+                    (bind {bindEff} (await interrupted) \v134 ->
+                      case v134 of
+                        Cancelled -> pure {applicativeEff} unit
+                        _ -> fail "waiter survived") \_ ->
+                    bind {bindEff} (join first) \a ->
+                      bind {bindEff} (join last) \b ->
+                        bind {bindEff} wait \late ->
+                          pure {applicativeEff} { won, lost, first: a, last: b, late }
+
+run :: (Iris.Effect.Fiber.Exit Prim.String Main.Result -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+run = \report -> apply (void {functorEffect}) (run waiters report)
+
+register :: (Effect.Effect Prim.Boolean -> Effect.Effect Data.Unit.Unit) ->
+(Prim.Int -> Effect.Effect Data.Unit.Unit) ->
+Effect.Effect Data.Unit.Unit
+register = \save -> \report ->
+  apply (void {functorEffect}) (run setup (const (pure {applicativeEffect} unit)))
+  where
+  setup :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+  setup =
+    bind {bindEff} new \gate ->
+      discard {discardUnit} {bindEff} (liftEffect (save (completeEffect gate 42))) \_ ->
+        let
+          wait :: Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit
+          wait = bind {bindEff} (await gate) (compose {semigroupoidFn} liftEffect report)
+        in
+          bind {bindEff} (fork wait) \_ -> wait
