@@ -25,7 +25,7 @@ use crate::tree::{ExpressionId, Tree};
 pub(crate) struct Writer<'a> {
     allocator: &'a Allocator,
     builder: AstBuilder<'a>,
-    statements: Vec<Statement<'a>>,
+    statements: ArenaVec<'a, Statement<'a>>,
     program_text: ProgramText,
     has_eager_throw: bool,
 }
@@ -35,7 +35,7 @@ impl<'a> Writer<'a> {
         Writer {
             allocator,
             builder: AstBuilder::new(allocator),
-            statements: Vec::new(),
+            statements: ArenaVec::new_in(&allocator),
             program_text,
             has_eager_throw: false,
         }
@@ -45,7 +45,7 @@ impl<'a> Writer<'a> {
         Writer {
             allocator: self.allocator,
             builder: AstBuilder::new(self.allocator),
-            statements: Vec::new(),
+            statements: ArenaVec::with_capacity_in(1, &self.allocator),
             program_text: ProgramText::clone(&self.program_text),
             has_eager_throw: false,
         }
@@ -114,29 +114,22 @@ impl<'a> Writer<'a> {
 
     fn function_body(
         &self,
-        statements: Vec<Statement<'a>>,
+        statements: ArenaVec<'a, Statement<'a>>,
     ) -> oxc_allocator::Box<'a, FunctionBody<'a>> {
-        let statements = ArenaVec::from_iter_in(statements, &self.allocator);
         FunctionBody::boxed(self.span(), [], statements, &self.builder)
     }
 
-    fn block_statement(&self, statements: Vec<Statement<'a>>) -> Statement<'a> {
-        let statements = ArenaVec::from_iter_in(statements, &self.allocator);
+    fn block_statement(&self, statements: ArenaVec<'a, Statement<'a>>) -> Statement<'a> {
         Statement::new_block_statement(self.span(), statements, &self.builder)
     }
 
     fn arrow_expression(
         &self,
         parameters: &[SmolStr],
-        statements: Vec<Statement<'a>>,
+        statements: ArenaVec<'a, Statement<'a>>,
     ) -> Expression<'a> {
         let parameters = self.parameters(parameters);
-        let body = ArrowFunctionBody::new_function_body(
-            self.span(),
-            [],
-            ArenaVec::from_iter_in(statements, &self.allocator),
-            &self.builder,
-        );
+        let body = ArrowFunctionBody::new_function_body(self.span(), [], statements, &self.builder);
         Expression::new_arrow_function_expression(
             self.named_span(),
             false,
@@ -295,48 +288,43 @@ impl<'a> Writer<'a> {
             tree.expression(value),
             &self.builder,
         );
-        self.statements.push(Statement::new_expression_statement(
-            self.span(),
-            expression,
-            &self.builder,
-        ));
+        let statement = Statement::new_expression_statement(self.span(), expression, &self.builder);
+        self.statements.push(statement);
     }
 
     pub(crate) fn expression_statement(&mut self, tree: &mut Tree<'a>, value: ExpressionId) {
-        self.statements.push(Statement::new_expression_statement(
-            self.span(),
-            tree.expression(value),
-            &self.builder,
-        ));
+        let statement =
+            Statement::new_expression_statement(self.span(), tree.expression(value), &self.builder);
+        self.statements.push(statement);
     }
 
     pub(crate) fn return_expression(&mut self, tree: &mut Tree<'a>, value: ExpressionId) {
-        self.statements.push(Statement::new_return_statement(
+        let statement = Statement::new_return_statement(
             self.span(),
             Some(tree.expression(value)),
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
     }
 
     pub(crate) fn return_function(&mut self, tree: &mut Tree<'a>, function: ExpressionId) {
-        self.statements.push(Statement::new_return_statement(
+        let statement = Statement::new_return_statement(
             self.named_span(),
             Some(tree.expression(function)),
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
     }
 
     pub(crate) fn break_label(&mut self, label: &str) {
         let label = LabelIdentifier::new(self.span(), self.text(label), &self.builder);
-        self.statements.push(Statement::new_break_statement(
-            self.span(),
-            Some(label),
-            &self.builder,
-        ));
+        let statement = Statement::new_break_statement(self.span(), Some(label), &self.builder);
+        self.statements.push(statement);
     }
 
     pub(crate) fn continue_loop(&mut self) {
-        self.statements.push(Statement::new_continue_statement(self.span(), None, &self.builder));
+        let statement = Statement::new_continue_statement(self.span(), None, &self.builder);
+        self.statements.push(statement);
     }
 
     pub(crate) fn remove_trailing_continue(&mut self) {
@@ -349,7 +337,8 @@ impl<'a> Writer<'a> {
     }
 
     pub(crate) fn break_loop(&mut self) {
-        self.statements.push(Statement::new_break_statement(self.span(), None, &self.builder));
+        let statement = Statement::new_break_statement(self.span(), None, &self.builder);
+        self.statements.push(statement);
     }
 
     pub(crate) fn function<R>(
@@ -434,11 +423,9 @@ impl<'a> Writer<'a> {
         let mut body = self.child();
         let result = render(&mut body);
         let expression = self.arrow_expression(&parameters, body.statements);
-        self.statements.push(Statement::new_return_statement(
-            self.named_span(),
-            Some(expression),
-            &self.builder,
-        ));
+        let statement =
+            Statement::new_return_statement(self.named_span(), Some(expression), &self.builder);
+        self.statements.push(statement);
         result
     }
 
@@ -464,11 +451,8 @@ impl<'a> Writer<'a> {
             expression,
             &self.builder,
         );
-        self.statements.push(Statement::new_expression_statement(
-            self.span(),
-            expression,
-            &self.builder,
-        ));
+        let statement = Statement::new_expression_statement(self.span(), expression, &self.builder);
+        self.statements.push(statement);
         result
     }
 
@@ -561,13 +545,14 @@ impl<'a> Writer<'a> {
         self.has_eager_throw |= then_writer.has_eager_throw || else_writer.has_eager_throw;
         let consequent = self.block_statement(then_writer.statements);
         let alternate = self.block_statement(else_writer.statements);
-        self.statements.push(Statement::new_if_statement(
+        let statement = Statement::new_if_statement(
             self.span(),
             tree.expression(condition),
             consequent,
             Some(alternate),
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
         Ok(())
     }
 
@@ -586,13 +571,14 @@ impl<'a> Writer<'a> {
         self.has_eager_throw |= then_writer.has_eager_throw || else_writer.has_eager_throw;
         let consequent = self.block_statement(then_writer.statements);
         let alternate = self.block_statement(else_writer.statements);
-        self.statements.push(Statement::new_if_statement(
+        let statement = Statement::new_if_statement(
             self.span(),
             tree.expression(condition),
             consequent,
             Some(alternate),
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
         Ok(())
     }
 
@@ -606,13 +592,14 @@ impl<'a> Writer<'a> {
         let result = render(tree, &mut body);
         self.has_eager_throw |= body.has_eager_throw;
         let consequent = self.block_statement(body.statements);
-        self.statements.push(Statement::new_if_statement(
+        let statement = Statement::new_if_statement(
             self.span(),
             tree.expression(condition),
             consequent,
             None,
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
         result
     }
 
@@ -635,12 +622,8 @@ impl<'a> Writer<'a> {
         self.has_eager_throw |= body.has_eager_throw;
         let body = self.block_statement(body.statements);
         let label = LabelIdentifier::new(self.span(), self.text(label), &self.builder);
-        self.statements.push(Statement::new_labeled_statement(
-            self.span(),
-            label,
-            body,
-            &self.builder,
-        ));
+        let statement = Statement::new_labeled_statement(self.span(), label, body, &self.builder);
+        self.statements.push(statement);
         result
     }
 
@@ -655,12 +638,8 @@ impl<'a> Writer<'a> {
         self.has_eager_throw |= body.has_eager_throw;
         let body = self.block_statement(body.statements);
         let condition = tree.expression(condition);
-        self.statements.push(Statement::new_while_statement(
-            self.span(),
-            condition,
-            body,
-            &self.builder,
-        ));
+        let statement = Statement::new_while_statement(self.span(), condition, body, &self.builder);
+        self.statements.push(statement);
         result
     }
 
@@ -714,14 +693,15 @@ impl<'a> Writer<'a> {
             target,
             &self.builder,
         );
-        self.statements.push(Statement::new_for_statement(
+        let statement = Statement::new_for_statement(
             self.span(),
             Some(initializer),
             Some(test),
             Some(update),
             body,
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
         result
     }
 
@@ -748,12 +728,9 @@ impl<'a> Writer<'a> {
         self.has_eager_throw |= has_eager_throw;
         let discriminant = tree.expression(discriminant);
         let switch_cases = ArenaVec::from_iter_in(switch_cases, &self.allocator);
-        self.statements.push(Statement::new_switch_statement(
-            self.span(),
-            discriminant,
-            switch_cases,
-            &self.builder,
-        ));
+        let statement =
+            Statement::new_switch_statement(self.span(), discriminant, switch_cases, &self.builder);
+        self.statements.push(statement);
         Ok(())
     }
 
@@ -765,7 +742,8 @@ impl<'a> Writer<'a> {
         let arguments = ArenaVec::from_array_in([Argument::from(message)], &self.allocator);
         let error =
             Expression::new_new_expression(self.span(), callee, None, arguments, &self.builder);
-        self.statements.push(Statement::new_throw_statement(self.span(), error, &self.builder));
+        let statement = Statement::new_throw_statement(self.span(), error, &self.builder);
+        self.statements.push(statement);
     }
 
     fn module_export_name(&self, name: &str, reference: bool) -> ModuleExportName<'a> {
@@ -792,12 +770,13 @@ impl<'a> Writer<'a> {
             ImportOrExportKind::Value,
             &self.builder,
         );
-        self.statements.push(Statement::new_export_named_declaration(
+        let statement = Statement::new_export_named_declaration(
             self.span(),
             [specifier],
             ImportOrExportKind::Value,
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
     }
 
     pub(crate) fn export_from(&mut self, specifiers: Vec<String>, path: &str) {
@@ -812,14 +791,15 @@ impl<'a> Writer<'a> {
         });
         let specifiers = ArenaVec::from_iter_in(specifiers, &self.allocator);
         let source = StringLiteral::new(self.span(), self.text(path), None, &self.builder);
-        self.statements.push(Statement::new_export_from_declaration(
+        let statement = Statement::new_export_from_declaration(
             self.span(),
             specifiers,
             source,
             ImportOrExportKind::Value,
             None,
             &self.builder,
-        ));
+        );
+        self.statements.push(statement);
     }
 
     pub(crate) fn blank(&mut self) {}
@@ -861,7 +841,6 @@ impl<'a> Writer<'a> {
     }
 
     fn generate(self, source_map_path: Option<PathBuf>) -> (CodegenReturn<'a>, ProgramSource) {
-        let body = ArenaVec::from_iter_in(self.statements, &self.allocator);
         let source = self.program_text.finish();
         let source_text = self.allocator.alloc_str(&source.text);
         let span = Span::new(0, source_text.len() as u32);
@@ -873,7 +852,7 @@ impl<'a> Writer<'a> {
             comments,
             None,
             [],
-            body,
+            self.statements,
             &self.builder,
         );
         let options = CodegenOptions {
