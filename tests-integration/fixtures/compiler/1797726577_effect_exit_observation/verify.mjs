@@ -11,6 +11,6 @@ for (const interrupt of [joinInterrupted, awaitInterrupted]) {
     process.off("uncaughtException", capture);
     deepStrictEqual(events, another
       ? ["throw", "boom", "cancelled", "done"]
-      : ["throw", "cancelled", "done"]);
+      : ["throw", "cancelled", "done", "host: boom"]);
   }
 }

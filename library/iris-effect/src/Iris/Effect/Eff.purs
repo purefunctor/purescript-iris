@@ -153,9 +153,11 @@ await ::
 await fiber = Eff \_ -> awaitStep fiber
 
 awaitStep :: forall error other value. Fiber error value -> Step other (Exit error value)
-awaitStep fiber = Fiber.Async \_ callback -> do
-  cancel <- Fiber.joinFiber fiber \exit -> callback (Right exit)
-  pure (Fiber.Sync cancel)
+awaitStep fiber = Fiber.bindStep wait Fiber.Sync
+  where
+  wait = Fiber.Async \_ callback -> do
+    cancel <- Fiber.watchFiber fiber (callback <<< Right)
+    pure (Fiber.Sync cancel)
 
 kill :: forall services error other value. Fiber error value -> Eff services other Unit
 kill fiber = Eff \_ -> Fiber.killStep fiber

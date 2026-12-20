@@ -9,6 +9,7 @@ module Iris.Effect.Fiber
   , Fiber
   , makeFiber
   , launchFiber
+  , watchFiber
   , joinFiber
   , killFiber
   , bindStep
@@ -267,10 +268,15 @@ launchFiber fiber onUncaught = do
 
 joinFiber ::
   forall error value. Fiber error value -> (Exit error value -> Effect Unit) -> Effect (Effect Unit)
-joinFiber (Fiber fiber) callback = do
-  canceler <- onComplete (Fiber fiber) \exit -> do
+joinFiber fiber callback = watchFiber fiber (\consume -> consume >>= callback)
+
+watchFiber ::
+  forall error value.
+  Fiber error value -> (Effect (Exit error value) -> Effect Unit) -> Effect (Effect Unit)
+watchFiber (Fiber fiber) callback = do
+  canceler <- onComplete (Fiber fiber) \exit -> callback do
     Ref.write true fiber.observed
-    callback (unsafeCoerce exit)
+    pure (unsafeCoerce exit)
   status <- Ref.read fiber.status
   case status of
     Suspended -> schedule (Fiber fiber)

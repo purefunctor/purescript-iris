@@ -208,13 +208,13 @@ function $await(fiber) {
   return ($environment) => awaitStep(fiber);
 }
 function awaitStep(fiber) {
-  return {
+  return Iris_Effect_Fiber.bindStep({
     tag: "Async",
     _1: ($runtime) => {
       return (callback) => {
-        const $action = Iris_Effect_Fiber.joinFiber(fiber)((exit) => callback({
+        const $action = Iris_Effect_Fiber.watchFiber(fiber)((composeArgument) => /* @__PURE__ */ callback({
           tag: "Right",
-          _1: exit
+          _1: composeArgument
         }));
         return () => {
           const cancel = $action();
@@ -225,7 +225,7 @@ function awaitStep(fiber) {
         };
       };
     }
-  };
+  })(Iris_Effect_Fiber.Sync);
 }
 export function kill(fiber) {
   return ($environment) => Iris_Effect_Fiber.killStep(fiber);
@@ -307,8 +307,8 @@ function deferred(environment) {
     return Iris_Effect_Fiber.deferStep(($unit) => program(environment));
   };
 }
-function isSucceeded(section2009) {
-  if (section2009.tag === "Succeeded") {
+function isSucceeded(section2016) {
+  if (section2016.tag === "Succeeded") {
     return true;
   }
   return false;
@@ -388,8 +388,8 @@ export const applyParEff = /* @__PURE__ */ (() => {
                                     if (succeeded) {
                                       return () => {
                                         let remaining;
-                                        const section1756 = pending;
-                                        const $value = section1756 - (1 | 0) | 0;
+                                        const section1763 = pending;
+                                        const $value = section1763 - (1 | 0) | 0;
                                         remaining = pending = $value;
                                         const $condition = remaining === (0 | 0);
                                         const $action = resume({
