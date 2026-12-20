@@ -23,12 +23,13 @@ function drain(runtime) {
   runtime.draining = true;
   try {
     while (runtime.priority.length || runtime.ready.length) {
-      if (!runtime.priority.length) {
+      if (runtime.priority.length) runtime.priority.pop()();
+      else if (runtime.ready.length === 1) runtime.ready.pop()();
+      else {
         const empty = runtime.priority;
         runtime.priority = runtime.ready.reverse();
         runtime.ready = empty;
       }
-      runtime.priority.pop()();
     }
   } finally {
     runtime.draining = false;
