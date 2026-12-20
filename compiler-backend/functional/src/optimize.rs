@@ -169,9 +169,10 @@ fn inline_bindings(
 ) {
     let LetScope { bindings, body, effect_position } = scope;
     let mut bindings = bindings.to_vec();
+    let mut pending = Vec::new();
     while let Some(position) = bindings.iter().position(|binding| {
         let scope = LetScope { bindings: &bindings, body, effect_position };
-        should_inline_binding(storage, scope, binding, recursion)
+        should_inline_binding(storage, scope, binding, recursion, &mut pending)
     }) {
         let binding = bindings.remove(position);
 
@@ -462,32 +463,21 @@ fn should_inline_binding(
     scope: LetScope<'_>,
     binding: &Binding,
     recursion: &Recursion<'_>,
+    pending: &mut Vec<ExpressionId>,
 ) -> bool {
     let parameter = binding.parameter.id;
-    let uses = binding_uses(storage, scope.bindings, scope.body, parameter);
-    if uses == 0 {
-        return false;
-    }
+    pending.clear();
+    pending.extend(scope.bindings.iter().map(|binding| binding.expression));
+    pending.push(scope.body);
     if is_trivial_expression(storage, binding.expression, recursion) {
-        return true;
+        return count_local_uses(storage, pending, parameter, 1) != 0;
     }
-    if uses > 1 || !is_simple_expression(storage, binding.expression, recursion) {
+    if count_local_uses(storage, pending, parameter, 2) != 1
+        || !is_simple_expression(storage, binding.expression, recursion)
+    {
         return false;
     }
     is_abstraction(storage, binding.expression) || !binding_is_captured(storage, scope, parameter)
-}
-
-fn binding_uses(
-    storage: &Storage,
-    bindings: &[Binding],
-    body: ExpressionId,
-    parameter: LocalId,
-) -> usize {
-    let binding_uses = bindings
-        .iter()
-        .map(|binding| local_uses(storage, binding.expression, parameter))
-        .sum::<usize>();
-    binding_uses + local_uses(storage, body, parameter)
 }
 
 fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
@@ -653,17 +643,26 @@ pub fn for_each_evaluated_child(
 }
 
 pub fn local_uses(storage: &Storage, expression: ExpressionId, parameter: LocalId) -> usize {
+    count_local_uses(storage, &mut vec![expression], parameter, usize::MAX)
+}
+
+fn count_local_uses(
+    storage: &Storage,
+    pending: &mut Vec<ExpressionId>,
+    parameter: LocalId,
+    limit: usize,
+) -> usize {
     let mut uses = 0;
-    let mut pending = vec![expression];
     while let Some(expression) = pending.pop() {
         let kind = &storage[expression].kind;
         if matches!(kind, ExpressionKind::Local { parameter: local } if local.id == parameter) {
             uses += 1;
+            if uses == limit {
+                break;
+            }
             continue;
         }
-        let children_start = pending.len();
         for_each_expression_child(kind, |child| pending.push(child));
-        pending[children_start..].reverse();
     }
     uses
 }
