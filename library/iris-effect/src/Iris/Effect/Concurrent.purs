@@ -2,7 +2,6 @@ module Iris.Effect.Concurrent (race) where
 
 import Prelude
 
-import Data.Maybe (Maybe(..))
 import Effect.Exception (throwException)
 import Effect.Ref as Ref
 import Iris.Effect.Deferred as Deferred
@@ -17,25 +16,17 @@ race left right = Eff.supervise do
   leftFiber <- Eff.fork left
   rightFiber <- Eff.fork right
   winner <- Deferred.new
-  pendingDefect <- Eff.liftEffect (Ref.new Nothing)
+  onCancel <- Eff.liftEffect (Ref.new (pure unit))
   let
-    settle exit = do
-      won <- Deferred.completeEffect winner exit
-      case exit of
-        Fiber.Died defect
-          | won -> Ref.write (Just defect) pendingDefect
-          | otherwise -> throwException defect
-        _ -> pure unit
-    subscribe = Eff.liftEffect do
-      detachLeft <- Fiber.joinFiber leftFiber settle
-      detachRight <- Fiber.joinFiber rightFiber settle
-      pure (detachLeft *> detachRight)
-    release unsubscribe = Eff.liftEffect do
-      unsubscribe
-      Ref.read pendingDefect >>= case _ of
-        Just defect -> throwException defect
-        Nothing -> pure unit
-  Eff.bracket subscribe release \_ -> do
-    exit <- Deferred.await winner
-    Eff.liftEffect (Ref.write Nothing pendingDefect)
-    Eff.fromExit exit
+    preserveDefect consume = consume >>= case _ of
+      Fiber.Died defect -> throwException defect
+      _ -> pure unit
+    settle consume = do
+      won <- Deferred.completeEffect winner consume
+      when won (Ref.write (preserveDefect consume) onCancel)
+  Eff.finally (Eff.liftEffect (join (Ref.read onCancel))) do
+    _ <- Eff.liftEffect (Fiber.watchFiber leftFiber settle)
+    _ <- Eff.liftEffect (Fiber.watchFiber rightFiber settle)
+    consume <- Deferred.await winner
+    Eff.liftEffect (Ref.write (pure unit) onCancel)
+    Eff.liftEffect consume >>= Eff.fromExit

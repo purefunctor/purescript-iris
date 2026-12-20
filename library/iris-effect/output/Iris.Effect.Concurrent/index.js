@@ -1,5 +1,4 @@
-import * as Control_Apply from "../Control.Apply/index.js";
-import * as Data_Boolean from "../Data.Boolean/index.js";
+import * as Control_Bind from "../Control.Bind/index.js";
 import * as Data_Unit from "../Data.Unit/index.js";
 import * as Effect from "../Effect/index.js";
 import * as Effect_Exception from "../Effect.Exception/index.js";
@@ -36,39 +35,40 @@ export function race(left) {
                               return {
                                 tag: "Run",
                                 _1: () => {
-                                  const effArgument$2 = () => {
-                                    return { value: "Nothing" };
+                                  const $value = Data_Unit.unit;
+                                  const $value$1 = () => {
+                                    return $value;
                                   };
-                                  const pendingDefect = effArgument$2();
-                                  const settle = (exit) => {
-                                    const $action = Iris_Effect_Deferred.completeEffect(winner)(exit);
+                                  const effArgument$2 = () => {
+                                    return { value: $value$1 };
+                                  };
+                                  const onCancel = effArgument$2();
+                                  const settle = (consume) => {
+                                    const $action = Iris_Effect_Deferred.completeEffect(winner)(consume);
                                     return () => {
                                       const won = $action();
-                                      if (exit.tag === "Died") {
-                                        const { _1: defect } = exit;
-                                        if (won) {
-                                          const $value = {
-                                            tag: "Just",
-                                            _1: defect
-                                          };
-                                          pendingDefect.value = $value;
+                                      const $value$2 = ((consume$1) => {
+                                        return () => {
+                                          const section122 = consume$1();
+                                          if (section122.tag === "Died") {
+                                            const { _1: defect } = section122;
+                                            return Effect_Exception.throwException(defect)();
+                                          }
                                           return Data_Unit.unit;
-                                        }
-                                        if (Data_Boolean.otherwise) {
-                                          return Effect_Exception.throwException(defect)();
-                                        }
+                                        };
+                                      })(consume);
+                                      if (won) {
+                                        onCancel.value = $value$2;
                                       }
                                       return Data_Unit.unit;
                                     };
                                   };
-                                  const $action$1 = Iris_Effect_Fiber.joinFiber(leftFiber)(settle);
-                                  const effArgument$3 = () => {
-                                    const detachLeft = $action$1();
-                                    const $action$2 = Iris_Effect_Fiber.joinFiber(rightFiber)(settle);
-                                    const detachRight = $action$2();
-                                    return /* @__PURE__ */ Control_Apply.applySecond(Effect.applyEffect)(detachLeft)(detachRight);
-                                  };
-                                  return Iris_Effect_Eff.bracket((environment$1) => {
+                                  const $function$1 = Iris_Effect_Eff.finally;
+                                  const $function$2 = Control_Bind.join(Effect.bindEffect);
+                                  const effArgument$3 = /* @__PURE__ */ $function$2(() => {
+                                    return onCancel.value;
+                                  });
+                                  const $result$1 = (environment$1) => {
                                     return {
                                       tag: "Run",
                                       _1: () => {
@@ -79,58 +79,43 @@ export function race(left) {
                                         };
                                       }
                                     };
-                                  })((unsubscribe) => {
-                                    const effArgument$4 = () => {
-                                      const $unit = unsubscribe();
-                                      const section233 = pendingDefect.value;
-                                      if (section233.tag === "Just") {
-                                        const { _1: defect$1 } = section233;
-                                        return Effect_Exception.throwException(defect$1)();
+                                  };
+                                  const $function$3 = $function$1($result$1);
+                                  const effArgument$4 = Iris_Effect_Fiber.watchFiber(leftFiber)(settle);
+                                  const $result$2 = (environment$2) => {
+                                    return {
+                                      tag: "Run",
+                                      _1: () => {
+                                        const $effect = effArgument$4();
+                                        const effArgument$5 = Iris_Effect_Fiber.watchFiber(rightFiber)(settle);
+                                        const $effect$1 = effArgument$5();
+                                        const effArgument$6 = Iris_Effect_Deferred.await(winner);
+                                        return {
+                                          tag: "Bind",
+                                          _1: effArgument$6(environment$2),
+                                          _2: (consume$2) => {
+                                            return {
+                                              tag: "Run",
+                                              _1: () => {
+                                                const $value$3 = Data_Unit.unit;
+                                                const $value$4 = () => {
+                                                  return $value$3;
+                                                };
+                                                const effArgument$7 = () => {
+                                                  onCancel.value = $value$4;
+                                                  return Data_Unit.unit;
+                                                };
+                                                const $unit = effArgument$7();
+                                                const bindValue = consume$2();
+                                                return Iris_Effect_Eff.fromExit(bindValue)(environment$2);
+                                              }
+                                            };
+                                          }
+                                        };
                                       }
-                                      if (section233 === "Nothing") {
-                                        return Data_Unit.unit;
-                                      }
-                                      throw new Error("Pattern match failure");
                                     };
-                                    return (environment$2) => {
-                                      return {
-                                        tag: "Run",
-                                        _1: () => {
-                                          const value$1 = effArgument$4();
-                                          return {
-                                            tag: "Pure",
-                                            _1: value$1
-                                          };
-                                        }
-                                      };
-                                    };
-                                  })(($effect) => {
-                                    const effArgument$5 = Iris_Effect_Deferred.await(winner);
-                                    return (environment$3) => {
-                                      return {
-                                        tag: "Run",
-                                        _1: () => {
-                                          return {
-                                            tag: "Bind",
-                                            _1: effArgument$5(environment$3),
-                                            _2: (exit$1) => {
-                                              return {
-                                                tag: "Run",
-                                                _1: () => {
-                                                  const effArgument$6 = () => {
-                                                    pendingDefect.value = "Nothing";
-                                                    return Data_Unit.unit;
-                                                  };
-                                                  const $unit$1 = effArgument$6();
-                                                  return Iris_Effect_Eff.fromExit(exit$1)(environment$3);
-                                                }
-                                              };
-                                            }
-                                          };
-                                        }
-                                      };
-                                    };
-                                  })(environment);
+                                  };
+                                  return $function$3($result$2)(environment);
                                 }
                               };
                             }
