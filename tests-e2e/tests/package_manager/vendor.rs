@@ -13,7 +13,7 @@ fn vendors_an_editable_package_before_adding_it_as_a_dependency() {
     assert!(workspace.spago_calls().is_empty());
 
     let path = "lib/iris-effect/src/Iris/Effect/Eff.purs";
-    let edited = workspace.read(path).replace("finally", "customFinally");
+    let edited = workspace.read(path).replace("mapError", "customMapError");
     workspace.write(path, &edited);
 
     let rejected = workspace.command(&["vendor", "iris-effect", "--dir", "."]);
@@ -24,11 +24,12 @@ fn vendors_an_editable_package_before_adding_it_as_a_dependency() {
     assert_success(&workspace.command(&["add", "iris-effect"]));
     workspace.write(
         "src/Main.purs",
-        "module Main where\nimport Iris.Effect.Eff as Eff\nrelease = Eff.customFinally\n",
+        "module Main where\nimport Iris.Effect.Eff as Eff\nimport Iris.Effect.Time as Time\ntransform = Eff.customMapError\ndeadline = Time.timeout\n",
     );
     assert_success(&workspace.command(&["build", "--quiet"]));
     assert!(workspace.module_metadata("Iris.Effect.Eff").is_some());
     assert!(workspace.path().join("output/Iris.Effect.Fiber/foreign.js").is_file());
+    assert!(workspace.path().join("output/Iris.Effect.Time/foreign.js").is_file());
 }
 
 #[test]

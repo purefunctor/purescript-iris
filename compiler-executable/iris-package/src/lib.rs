@@ -139,11 +139,15 @@ pub fn vendor_iris_effect(directory: &Path) -> Result<PathBuf, PackageManagerErr
     for (path, content) in [
         ("LICENSE", include_str!("../../../LICENSE")),
         source!("src/Iris/Effect/Assembly.purs"),
+        source!("src/Iris/Effect/Concurrent.purs"),
+        source!("src/Iris/Effect/Deferred.purs"),
         source!("src/Iris/Effect/Eff.purs"),
         source!("src/Iris/Effect/Environment.js"),
         source!("src/Iris/Effect/Environment.purs"),
         source!("src/Iris/Effect/Fiber.js"),
         source!("src/Iris/Effect/Fiber.purs"),
+        source!("src/Iris/Effect/Time.js"),
+        source!("src/Iris/Effect/Time.purs"),
         source!("spago.yaml"),
     ] {
         write_file(&package.join(path), content)?;
