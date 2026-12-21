@@ -53,6 +53,15 @@ sources = ["Data.HeytingAlgebra.c"]
 [foreign."Data.Int"]
 sources = ["Data.Int.c"]
 
+[foreign."Data.Lazy"]
+sources = ["Data.Lazy.c"]
+
+[foreign."Data.Number"]
+sources = ["Data.Number.c"]
+
+[foreign."Data.Number.Format"]
+sources = ["Data.Number.Format.c"]
+
 [foreign."Data.Ord"]
 sources = ["Data.Ord.c"]
 
@@ -89,11 +98,17 @@ sources = ["Data.Unfoldable1.c"]
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
 
+[foreign."Effect.Exception"]
+sources = ["Effect.Exception.c"]
+
 [foreign."Effect.Ref"]
 sources = ["Effect.Ref.c"]
 
 [foreign."Effect.Uncurried"]
 sources = ["Effect.Uncurried.c"]
+
+[foreign."Partial"]
+sources = ["Partial.c"]
 
 [foreign."Record.Unsafe"]
 sources = ["Record.Unsafe.c"]

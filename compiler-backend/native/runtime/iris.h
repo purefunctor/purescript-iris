@@ -95,6 +95,19 @@ void iris_release(iris_object *object);
 void iris_count_reuse(void);
 _Noreturn void iris_fail(const char *message);
 
+#include <setjmp.h>
+
+typedef struct iris_handler {
+  jmp_buf buffer;
+  struct iris_handler *previous;
+  iris_value error;
+} iris_handler;
+
+extern iris_handler *iris_current_handler;
+
+iris_value iris_error_new(iris_string *message, iris_string *name);
+_Noreturn void iris_throw(iris_value error);
+
 static inline void iris_dup_object(iris_object *object) {
   if (object->count != 0) object->count++;
 }

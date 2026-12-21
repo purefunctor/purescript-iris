@@ -210,6 +210,35 @@ _Noreturn void iris_fail(const char *message) {
   exit(70);
 }
 
+iris_handler *iris_current_handler;
+
+iris_value iris_error_new(iris_string *message, iris_string *name) {
+  iris_object *error = iris_alloc(sizeof(iris_object) + 2 * sizeof(iris_value));
+  error->count = 1;
+  error->meta = IRIS_META(IRIS_KIND_DATA, 2, 0);
+  iris_dup_object(&message->header);
+  iris_dup_object(&name->header);
+  iris_fields(error)[0] = iris_from_object(&message->header);
+  iris_fields(error)[1] = iris_from_object(&name->header);
+  return iris_from_object(error);
+}
+
+_Noreturn void iris_throw(iris_value error) {
+  iris_handler *handler = iris_current_handler;
+  if (handler != NULL) {
+    handler->error = error;
+    longjmp(handler->buffer, 1);
+  }
+
+  fflush(stdout);
+  size_t length;
+  iris_object *object = iris_as_object(error);
+  char *name = iris_string_to_utf8((iris_string *)iris_as_object(iris_fields(object)[1]), &length);
+  char *message = iris_string_to_utf8((iris_string *)iris_as_object(iris_fields(object)[0]), &length);
+  fprintf(stderr, "%s: %s\n", name, message);
+  exit(1);
+}
+
 _Noreturn void iris_missing_foreign(const char *name) {
   fflush(stdout);
   fprintf(stderr, "iris: the foreign function %s has no native implementation\n", name);
