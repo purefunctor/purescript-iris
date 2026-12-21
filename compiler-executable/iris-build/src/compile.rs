@@ -17,6 +17,7 @@ use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
 use super::events::{BuildEvent, BuildEventSink, BuildOutcome};
+use super::native::{self, NativeBuildError};
 use super::output::{BuildOutput, GeneratedModule, OutputError};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
@@ -58,6 +59,8 @@ pub enum CompileError {
     Query(#[from] QueryError),
     #[error(transparent)]
     Walk(#[from] walk::Error),
+    #[error(transparent)]
+    Native(#[from] NativeBuildError),
 }
 
 pub(crate) type ProjectCompilation = CompilationState<(), SourceOwner>;
@@ -248,6 +251,71 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
     built
 }
 
+pub(crate) fn build_native(
+    config: BuildConfig<'_>,
+    entries: &[String],
+) -> Result<Vec<PathBuf>, CompileError> {
+    let started = Instant::now();
+    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
+        config;
+    let initial =
+        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+    let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
+    let built = finish_native(&compilation, &mut report, &root, &output, &packages, entries);
+
+    let outcome = match &built {
+        Ok(_) => BuildOutcome::Succeeded,
+        Err(_) => BuildOutcome::Diagnostics,
+    };
+    events.send(BuildEvent::Finished { duration: started.elapsed(), outcome });
+    if diagnostics {
+        let collected = std::mem::take(&mut report.diagnostics);
+        report_diagnostics(&compilation, collected, &root, color, Backend::Native);
+    }
+    if teardown == Teardown::Forget {
+        compilation.forget();
+    }
+
+    match built {
+        Ok(Some(executables)) => Ok(executables),
+        Ok(None) => Err(CompileError::Diagnostics { reported: diagnostics }),
+        Err(error) => Err(error),
+    }
+}
+
+fn finish_native(
+    compilation: &ProjectCompilation,
+    report: &mut InitialBuildReport,
+    root: &Path,
+    output: &BuildOutput,
+    packages: &[DiscoveredPackage],
+    entries: &[String],
+) -> Result<Option<Vec<PathBuf>>, CompileError> {
+    if report.no_inputs {
+        return Err(CompileError::NoInputs);
+    }
+    if let Some(error) = report.failure.take() {
+        return Err(error);
+    }
+
+    let frontend = report.diagnostics.iter().flat_map(|collected| collected.frontend_diagnostics());
+    if frontend.into_iter().any(|diagnostic| diagnostic.severity == Severity::Error) {
+        return Ok(None);
+    }
+
+    let executables = entries.iter().map(|entry| {
+        native::build_executable(compilation, root, packages, output.directory(), entry)
+    });
+    let executables = executables.collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(executables))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Backend {
+    Javascript,
+    Native,
+}
+
 struct Finish<'a> {
     started: Instant,
     root: &'a Path,
@@ -280,7 +348,13 @@ fn finish_build(
     let outcome = if has_errors { BuildOutcome::Diagnostics } else { BuildOutcome::Succeeded };
     events.send(BuildEvent::Finished { duration: started.elapsed(), outcome });
     if diagnostics {
-        report_diagnostics(compilation, std::mem::take(&mut report.diagnostics), root, color);
+        report_diagnostics(
+            compilation,
+            std::mem::take(&mut report.diagnostics),
+            root,
+            color,
+            Backend::Javascript,
+        );
     }
     compiled.ok_or(CompileError::Diagnostics { reported: diagnostics })
 }
@@ -296,7 +370,7 @@ pub(crate) fn rebuild(
     query_package(engine, &sources)?;
     let (diagnostic_collections, has_errors) = collect_diagnostics(compilation, &sources)?;
     if diagnostics {
-        report_diagnostics(compilation, diagnostic_collections, root, color);
+        report_diagnostics(compilation, diagnostic_collections, root, color, Backend::Javascript);
     }
     if has_errors {
         return Ok(Compiled::Diagnostics);
@@ -319,7 +393,7 @@ pub(crate) fn finish_initial(
     }
     if diagnostics {
         let diagnostics = std::mem::take(&mut report.diagnostics);
-        report_diagnostics(compilation, diagnostics, root, color);
+        report_diagnostics(compilation, diagnostics, root, color, Backend::Javascript);
     }
     if report.has_errors {
         return Ok(Compiled::Diagnostics);
@@ -414,9 +488,14 @@ fn report_diagnostics(
     diagnostics: Vec<iris_diagnostics::DiagnosticCollection>,
     root: &Path,
     color: bool,
+    backend: Backend,
 ) {
     for collected in diagnostics {
-        if collected.diagnostics().is_empty() {
+        let selected = match backend {
+            Backend::Javascript => collected.diagnostics(),
+            Backend::Native => collected.frontend_diagnostics(),
+        };
+        if selected.is_empty() {
             continue;
         }
         let source_path = compilation
@@ -427,7 +506,7 @@ fn report_diagnostics(
         eprint!(
             "{}",
             iris_diagnostics::format_rich_with_path(
-                collected.diagnostics(),
+                selected,
                 &collected.content,
                 &line_index,
                 &display_path,

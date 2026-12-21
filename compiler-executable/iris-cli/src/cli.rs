@@ -3,7 +3,7 @@ use std::ffi::OsStr;
 use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 
-use iris_build::{BuildConfig, ProjectConfig, RunConfig, Teardown, TestConfig};
+use iris_build::{Backend, BuildConfig, ProjectConfig, RunConfig, Teardown, TestConfig};
 use iris_package::{AddConfig, NewConfig};
 use iris_self_update::{Channel, SelfUpdateConfig};
 use iris_watch_server::protocol::{InstanceSearch, Namespace, Query, RefactorKind};
@@ -184,6 +184,25 @@ pub struct ProjectBuildOptions {
     /// When to use colors in diagnostics and progress output.
     #[usage(long, value_enum, default = "auto")]
     color: ColorChoice,
+
+    /// Code generator. The native backend builds an executable with clang.
+    #[usage(long, value_enum, default = "javascript")]
+    backend: BackendChoice,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum BackendChoice {
+    Javascript,
+    Native,
+}
+
+impl BackendChoice {
+    fn into_backend(self) -> Backend {
+        match self {
+            BackendChoice::Javascript => Backend::Javascript,
+            BackendChoice::Native => Backend::Native,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
@@ -196,6 +215,7 @@ pub enum ColorChoice {
 impl BuildOptions {
     pub fn into_config(self) -> BuildConfig {
         BuildConfig {
+            backend: self.project.backend.into_backend(),
             package: self.project.package,
             output: self.project.output,
             quiet: self.project.quiet,
@@ -208,10 +228,10 @@ impl BuildOptions {
 }
 
 impl ProjectBuildOptions {
-    fn into_project_config(self) -> (ProjectConfig, bool) {
+    fn into_project_config(self) -> (ProjectConfig, bool, Backend) {
         let project =
             ProjectConfig { package: self.package, output: self.output, quiet: self.quiet };
-        (project, use_color(self.color))
+        (project, use_color(self.color), self.backend.into_backend())
     }
 }
 
@@ -232,8 +252,9 @@ pub struct RunOptions {
 
 impl RunOptions {
     pub fn into_config(self) -> RunConfig {
-        let (project, color) = self.build.into_project_config();
+        let (project, color, backend) = self.build.into_project_config();
         RunConfig {
+            backend,
             project,
             color,
             version: crate::VERSION.to_string(),
@@ -260,8 +281,9 @@ pub struct TestOptions {
 
 impl TestOptions {
     pub fn into_config(self) -> TestConfig {
-        let (project, color) = self.build.into_project_config();
+        let (project, color, backend) = self.build.into_project_config();
         TestConfig {
+            backend,
             project,
             color,
             version: crate::VERSION.to_string(),
