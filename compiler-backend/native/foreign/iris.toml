@@ -119,6 +119,9 @@ sources = ["Data.Unfoldable1.c"]
 [foreign."Effect"]
 sources = ["Effect.c"]
 
+[foreign."Effect.Aff"]
+sources = ["Effect.Aff.c"]
+
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
 

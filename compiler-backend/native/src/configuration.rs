@@ -45,6 +45,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.Unfoldable.c", include_str!("../foreign/Data.Unfoldable.c")),
     ("Data.Unfoldable1.c", include_str!("../foreign/Data.Unfoldable1.c")),
     ("Effect.c", include_str!("../foreign/Effect.c")),
+    ("Effect.Aff.c", include_str!("../foreign/Effect.Aff.c")),
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
     ("Effect.Exception.c", include_str!("../foreign/Effect.Exception.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
