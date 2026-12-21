@@ -218,11 +218,15 @@ iris_value Data_Array_ST__sortByImpl(iris_object *compare, iris_object *from_ord
   uint64_t length = st_length(array);
   if (length >= 2) {
     iris_array *buffer = st_writable(array, length);
+    iris_value *sorted = malloc(sizeof(iris_value) * length);
     iris_value *scratch = malloc(sizeof(iris_value) * length);
-    if (scratch == NULL) iris_fail("out of memory");
-    for (uint64_t index = 0; index < length; index++) scratch[index] = buffer->elements[index];
+    if (sorted == NULL || scratch == NULL) iris_fail("out of memory");
+    memcpy(sorted, buffer->elements, sizeof(iris_value) * length);
+    memcpy(scratch, buffer->elements, sizeof(iris_value) * length);
     comparison state = {compare, from_ordering};
-    merge_from_to(&state, buffer->elements, scratch, 0, length);
+    merge_from_to(&state, sorted, scratch, 0, length);
+    memcpy(buffer->elements, sorted, sizeof(iris_value) * length);
+    free(sorted);
     free(scratch);
   }
   return iris_dup(array);
