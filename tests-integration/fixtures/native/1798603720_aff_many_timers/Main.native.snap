@@ -609,4 +609,4 @@ winner 0
 immediate
 
 -- statistics
-allocations=2464162 reuses=0 peak_bytes=24400688 immortal_bytes=10400216 live_bytes=0 live_objects=0
+allocations=2566167 reuses=0 peak_bytes=26400736 immortal_bytes=10400216 live_bytes=0 live_objects=0

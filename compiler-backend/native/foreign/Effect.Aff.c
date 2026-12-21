@@ -228,7 +228,18 @@ typedef struct fiber {
   join_entry *joins;
   uint32_t join_count;
   uint32_t join_capacity;
+  struct join_token *token;
 } fiber;
+
+typedef struct join_token {
+  iris_foreign foreign;
+  fiber *target;
+} join_token;
+
+static void join_token_release(iris_foreign *foreign, iris_release_context *context) {
+  (void)foreign;
+  (void)context;
+}
 
 static void fiber_release(iris_foreign *foreign, iris_release_context *context) {
   fiber *self = (fiber *)foreign;
@@ -241,6 +252,10 @@ static void fiber_release(iris_foreign *foreign, iris_release_context *context) 
     iris_release_value(context, self->joins[index].handler);
   }
   free(self->joins);
+  if (self->token != NULL) {
+    self->token->target = NULL;
+    iris_release_value(context, iris_from_object(&self->token->foreign.header));
+  }
 }
 
 static iris_value fiber_value(fiber *self) {
@@ -268,6 +283,7 @@ static fiber *fiber_new(iris_value util, iris_value supervisor, iris_value aff) 
   self->joins = NULL;
   self->join_count = 0;
   self->join_capacity = 0;
+  self->token = NULL;
   return self;
 }
 
@@ -677,7 +693,11 @@ static void fiber_start(fiber *self) {
 }
 
 static iris_value join_cancel_code(iris_closure *self) {
-  fiber *target = as_fiber(iris_closure_capture(self, 0));
+  fiber *target = ((join_token *)iris_as_object(iris_closure_capture(self, 0)))->target;
+  if (target == NULL) {
+    return IRIS_UNIT;
+  }
+
   uint32_t id = (uint32_t)iris_to_int(iris_closure_capture(self, 1));
   for (uint32_t index = 0; index < target->join_count; index++) {
     if (target->joins[index].id == id) {
@@ -709,7 +729,12 @@ static iris_value fiber_on_complete(fiber *self, bool rethrow, iris_value handle
   uint32_t id = self->join_id++;
   self->joins[self->join_count++] = (join_entry){id, rethrow, handler};
 
-  iris_value captures[] = {fiber_value(self), iris_from_int((int32_t)id)};
+  if (self->token == NULL) {
+    self->token = (join_token *)iris_foreign_new(sizeof(join_token), join_token_release);
+    self->token->target = self;
+  }
+  iris_dup_object(&self->token->foreign.header);
+  iris_value captures[] = {iris_from_object(&self->token->foreign.header), iris_from_int((int32_t)id)};
   return closure_value((void *)join_cancel_code, 0, 2, captures);
 }
 

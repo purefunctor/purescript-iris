@@ -1094,4 +1094,4 @@ busy 148536
 1 ms timer, started after busy work
 
 -- statistics
-allocations=20331 reuses=0 peak_bytes=800272 immortal_bytes=64 live_bytes=0 live_objects=0
+allocations=20335 reuses=0 peak_bytes=800280 immortal_bytes=64 live_bytes=0 live_objects=0

@@ -195,4 +195,4 @@ start
 end
 
 -- statistics
-allocations=24 reuses=0 peak_bytes=568 immortal_bytes=64 live_bytes=0 live_objects=0
+allocations=24 reuses=0 peak_bytes=576 immortal_bytes=64 live_bytes=0 live_objects=0

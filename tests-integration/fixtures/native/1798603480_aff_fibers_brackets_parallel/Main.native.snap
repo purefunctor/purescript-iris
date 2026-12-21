@@ -2501,4 +2501,4 @@ third
 done
 
 -- statistics
-allocations=1514 reuses=0 peak_bytes=3440 immortal_bytes=280 live_bytes=0 live_objects=0
+allocations=1538 reuses=0 peak_bytes=3544 immortal_bytes=280 live_bytes=0 live_objects=0
