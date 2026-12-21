@@ -1,0 +1,612 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Effect.Aff.plusAff, Effect.Aff.plusParAff, Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Int = 50000
+    v2: Heap = foreign Data_Array__rangeImpl(v0, v1)
+    v3: Uniform = call Control.Parallel.lambda(v2)
+    drop v2
+    v4: Heap = constant 0
+    v5: Uniform = foreign Effect_Aff___bind(v3, v4)
+    drop v3
+    v6: Heap = closure closure/0 [v5]
+    v7: Uniform = convert v6
+    return v7
+
+function Control.Parallel.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 33
+    v2: Uniform = convert v1
+    v3: Heap = constant 24
+    v4: Uniform = convert v3
+    v5: Heap = constant 34
+    v6: Uniform = convert v5
+    v7: Heap = constant 36
+    v8: Uniform = foreign Data_Traversable__traverseArrayImpl(v2, v4, v6, v7, v0)
+    v9: Uniform = foreign Effect_Aff___sequential(v8)
+    drop v8
+    return v9
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 9
+    v4: Int = 0
+    v5: Uniform = convert v4
+    v6: Uniform = foreign Data_Foldable__foldlArray(v3, v5, v2)
+    drop v2
+    v7: Int = convert v6
+    drop v6
+    v8: Heap = foreign Data_Show__showIntImpl(v7)
+    v9: Uniform = convert v8
+    v10: Heap = closure Effect.Console.log$closure/0 [v9]
+    v11: Uniform = foreign Effect_Aff___liftEffect(v10)
+    drop v10
+    v12: Heap = constant 10
+    v13: Uniform = foreign Effect_Aff___bind(v11, v12)
+    drop v11
+    drop v0
+    return v13
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = call Effect.Aff.launchAff(v1)
+    v3: Uniform = call Data.Function.const(v2)
+    drop v2
+    drop v0
+    return v3
+
+function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = call Effect.Aff.makeFiber(v0)
+    v2: Heap = convert v1
+    v3: Uniform = v2.run
+    v4: Heap = convert v3
+    dup v4
+    v5: Uniform = apply v4()
+    jump b1(v5)
+  b1(v6: Uniform):
+    drop v6
+    v7: Uniform = convert v2
+    return v7
+
+function Data.Function.const(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
+
+function Effect.Aff.makeFiber(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 6
+    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
+    tail apply v2()
+
+function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v8: Int = tag v2
+    drop v2
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b4 b3
+  b2():
+    drop v2
+    v6: Boolean = true
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+  b3():
+    fail "pattern match failure"
+  b4():
+    v11: Boolean = false
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 8
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 0
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 7
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Partial___crashWith(v0)
+    return v1
+
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = integer.add v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2)
+    drop v0
+    return v3
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Int = 1
+    v3: Int = 50000
+    v4: Heap = foreign Data_Array__rangeImpl(v2, v3)
+    v5: Uniform = call Control.Parallel.lambda$2(v4)
+    drop v4
+    v6: Heap = constant 11
+    v7: Uniform = foreign Effect_Aff___bind(v5, v6)
+    drop v5
+    drop v0
+    return v7
+
+function Control.Parallel.lambda$2(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 33
+    v2: Uniform = convert v1
+    v3: Heap = constant 24
+    v4: Uniform = convert v3
+    v5: Heap = constant 34
+    v6: Uniform = convert v5
+    v7: Heap = constant 35
+    v8: Uniform = foreign Data_Traversable__traverseArrayImpl(v2, v4, v6, v7, v0)
+    v9: Uniform = foreign Effect_Aff___sequential(v8)
+    drop v8
+    return v9
+
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = array.length v2
+    drop v2
+    v4: Heap = foreign Data_Show__showIntImpl(v3)
+    v5: Uniform = convert v4
+    v6: Heap = closure Effect.Console.log$closure/0 [v5]
+    v7: Uniform = foreign Effect_Aff___liftEffect(v6)
+    drop v6
+    v8: Heap = constant 12
+    v9: Uniform = foreign Effect_Aff___bind(v7, v8)
+    drop v7
+    drop v0
+    return v9
+
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Int = 1
+    v3: Int = 2000
+    v4: Heap = foreign Data_Array__rangeImpl(v2, v3)
+    v5: Heap = constant 13
+    v6: Heap = foreign Data_Functor__arrayMap(v5, v4)
+    drop v4
+    v7: Number = 3.0
+    v8: Uniform = call Effect.Aff.delay(v7)
+    v9: Int = 0
+    v10: Uniform = call Data.Functor.voidLeft(v8, v9)
+    v11: Heap = array [v10]
+    v12: Heap = foreign Data_Semigroup__concatArray(v6, v11)
+    drop v6
+    drop v11
+    v13: Uniform = call Control.Parallel.parOneOf()
+    v14: Heap = convert v13
+    v15: Uniform = convert v12
+    v16: Uniform = apply v14(v15)
+    v17: Heap = constant 14
+    v18: Uniform = foreign Effect_Aff___bind(v16, v17)
+    drop v16
+    drop v0
+    return v18
+
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Int = 1000
+    v4: Int = integer.add v3, v2
+    v5: Number = foreign Data_Int__toNumber(v4)
+    v6: Uniform = call Effect.Aff.delay(v5)
+    drop v0
+    tail call Data.Functor.voidLeft(v6, v2)
+
+function Effect.Aff.delay(v0: Number) -> Uniform
+  b0():
+    v1: Heap = constant 5
+    v2: Uniform = foreign Effect_Aff___delay(v1, v0)
+    return v2
+
+function Data.Functor.voidLeft(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    v3: Heap = closure Data.Function.const$closure$3/1 [v2]
+    v4: Uniform = foreign Effect_Aff___map(v3, v0)
+    drop v0
+    drop v3
+    return v4
+
+function Control.Parallel.parOneOf() -> Uniform
+  b0():
+    v0: Uniform = global Effect.Aff.plusParAff
+    v1: Uniform = call Data.Foldable.oneOfMap(v0)
+    v2: Heap = convert v1
+    v3: Uniform = convert v2
+    v4: Heap = closure Control.Parallel.lambda$closure/1 [v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Main.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = constant 15
+    v4: Heap = foreign Data_Show__showIntImpl(v2)
+    v5: Heap = string.append v3, v4
+    drop v4
+    v6: Uniform = convert v5
+    v7: Heap = closure Effect.Console.log$closure/0 [v6]
+    v8: Uniform = foreign Effect_Aff___liftEffect(v7)
+    drop v7
+    v9: Heap = constant 16
+    v10: Uniform = foreign Effect_Aff___bind(v8, v9)
+    drop v8
+    drop v0
+    return v10
+
+function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Number = 0.0
+    v3: Uniform = call Effect.Aff.delay(v2)
+    v4: Heap = constant 17
+    v5: Uniform = call Data.Functor.voidLeft$2(v3, v4)
+    drop v3
+    v6: Number = 60000.0
+    v7: Uniform = call Effect.Aff.delay(v6)
+    v8: Heap = constant 18
+    v9: Uniform = call Data.Functor.voidLeft$2(v7, v8)
+    drop v7
+    v10: Heap = array [v5, v9]
+    v11: Uniform = call Control.Parallel.parOneOf()
+    v12: Heap = convert v11
+    v13: Uniform = convert v10
+    v14: Uniform = apply v12(v13)
+    v15: Heap = constant 19
+    v16: Uniform = foreign Effect_Aff___bind(v14, v15)
+    drop v14
+    drop v0
+    return v16
+
+function Data.Functor.voidLeft$2(v0: &Uniform, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v2
+    v3: Heap = closure Data.Function.const$closure/1 [v2]
+    v4: Uniform = foreign Effect_Aff___map(v3, v0)
+    drop v3
+    return v4
+
+function Main.lambda$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = foreign Effect_Aff___liftEffect(v4)
+    drop v4
+    drop v0
+    return v5
+
+function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = convert v3
+    dup v4
+    drop v0
+    return v4
+
+function Effect.Aff.plusParAff$init() -> Uniform initializer
+  b0():
+    v0: Uniform = global Effect.Aff.plusAff
+    v1: Uniform = call Control.Plus.empty$2(v0)
+    v2: Heap = constant 20
+    v3: Uniform = convert v2
+    v4: Heap = record { Alt0: v3, empty: v1 }
+    v5: Uniform = convert v4
+    return v5
+
+function Data.Foldable.oneOfMap(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = v1.Alt0
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v4
+    v6: Uniform = call Control.Alt.alt(v5)
+    drop v5
+    v7: Heap = convert v6
+    v8: Heap = convert v0
+    v9: Uniform = call Control.Plus.empty(v8)
+    v10: Uniform = convert v7
+    v11: Heap = closure Data.Foldable.foldrArray$closure/1 [v10, v9]
+    v12: Uniform = convert v11
+    return v12
+
+function Control.Parallel.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3(v1)
+    v5: Uniform = foreign Effect_Aff___sequential(v4)
+    drop v4
+    drop v0
+    return v5
+
+function Control.Alt.alt(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.alt
+    dup v1
+    return v1
+
+function Control.Plus.empty(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.empty
+    dup v1
+    return v1
+
+function Data.Foldable.foldrArray$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Uniform = convert v3
+    dup v5
+    v6: Heap = closure Data.Foldable.lambda$closure/1 [v5]
+    v7: Heap = convert v1
+    v8: Uniform = foreign Data_Foldable__foldrArray(v6, v4, v7)
+    drop v6
+    drop v7
+    drop v0
+    return v8
+
+function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    dup v3
+    drop v0
+    tail apply v3(v1)
+
+function Effect.Aff.plusAff$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 26
+    v1: Uniform = foreign Effect_Exception__error(v0)
+    v2: Uniform = foreign Effect_Aff___throwError(v1)
+    drop v1
+    v3: Heap = constant 27
+    v4: Uniform = convert v3
+    v5: Heap = record { Alt0: v4, empty: v2 }
+    v6: Uniform = convert v5
+    return v6
+
+function Control.Plus.empty$2(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = v1.empty
+    dup v2
+    return v2
+
+function Effect.Aff.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 23
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.Aff.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 25
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.Aff._parAffAlt$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = foreign Effect_Aff___parAffAlt(v1, v2)
+    drop v1
+    drop v2
+    drop v0
+    return v3
+
+function Effect.Aff._parAffMap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Uniform = foreign Effect_Aff___parAffMap(v3, v2)
+    drop v2
+    drop v3
+    drop v0
+    return v4
+
+function Effect.Aff.lambda$closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 30
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.Aff.lambda$closure$7(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 32
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.Aff.lambda$closure$8(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure Data.Function.const$closure$2/1 [v2]
+    v4: Uniform = foreign Effect_Aff___catchError(v1, v3)
+    drop v1
+    drop v3
+    drop v0
+    return v4
+
+function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    dup v2
+    drop v0
+    return v2
+
+function Effect.Aff._map$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Uniform = foreign Effect_Aff___map(v3, v2)
+    drop v2
+    drop v3
+    drop v0
+    return v4
+
+function Data.Function.const$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Effect.Aff._parAffApply$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = foreign Effect_Aff___parAffApply(v1, v2)
+    drop v1
+    drop v2
+    drop v0
+    return v3
+
+function Effect.Aff.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = foreign Effect_Aff___pure(v1)
+    drop v1
+    drop v0
+    return v2
+
+function Control.Parallel.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Uniform = call Main.lambda(v2)
+    drop v0
+    return v3
+
+function Main.lambda(v0: Int) -> Uniform
+  b0():
+    v1: Number = 0.0
+    v2: Uniform = call Effect.Aff.delay(v1)
+    tail call Data.Functor.voidLeft(v2, v0)
+
+function Control.Parallel.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Uniform = call Main.lambda$2(v2)
+    drop v0
+    return v3
+
+function Main.lambda$2(v0: Int) -> Uniform
+  b0():
+    v1: Number = 5.0
+    v2: Uniform = call Effect.Aff.delay(v1)
+    tail call Data.Functor.voidLeft(v2, v0)
+
+
+-- stdout
+1250025000
+50000
+winner 0
+immediate
+
+-- statistics
+allocations=2464162 reuses=0 peak_bytes=24400688 immortal_bytes=10400216 live_bytes=0 live_objects=0

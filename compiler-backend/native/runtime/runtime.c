@@ -609,16 +609,31 @@ static void iris_report_statistics(void) {
 typedef struct iris_timer {
   uint64_t id;
   double deadline;
-  iris_object *action;
 } iris_timer;
+
+typedef struct iris_pending_entry {
+  uint64_t key;
+  iris_object *action;
+} iris_pending_entry;
 
 static iris_timer *iris_timers;
 static size_t iris_timer_count;
 static size_t iris_timer_capacity;
 static iris_timer *iris_immediates;
+static size_t iris_immediate_head;
 static size_t iris_immediate_count;
 static size_t iris_immediate_capacity;
 static uint64_t iris_next_timer = 1;
+
+static iris_pending_entry *iris_pending;
+static size_t iris_pending_capacity;
+static size_t iris_pending_used;
+static size_t iris_pending_timers;
+static size_t iris_pending_immediates;
+
+#define IRIS_PENDING_EMPTY 0
+#define IRIS_PENDING_REMOVED UINT64_MAX
+#define IRIS_PENDING_IMMEDIATE ((uint64_t)1 << 63)
 
 static double iris_clock(void) {
   struct timespec now;
@@ -626,97 +641,175 @@ static double iris_clock(void) {
   return (double)now.tv_sec * 1000.0 + (double)now.tv_nsec / 1000000.0;
 }
 
-static void iris_timer_push(iris_timer **timers, size_t *count, size_t *capacity, iris_timer timer) {
-  if (*count == *capacity) {
-    *capacity = *capacity == 0 ? 16 : *capacity * 2;
-    *timers = realloc(*timers, *capacity * sizeof **timers);
-    if (*timers == NULL) iris_fail("out of memory");
+static size_t iris_pending_slot(uint64_t id) { return (size_t)(id * 0x9E3779B97F4A7C15ull) & (iris_pending_capacity - 1); }
+
+static void iris_pending_insert(iris_pending_entry entry);
+
+static void iris_pending_grow(void) {
+  iris_pending_entry *previous = iris_pending;
+  size_t previous_capacity = iris_pending_capacity;
+  iris_pending_capacity = previous_capacity == 0 ? 64 : previous_capacity * 2;
+  iris_pending = calloc(iris_pending_capacity, sizeof *iris_pending);
+  if (iris_pending == NULL) iris_fail("out of memory");
+  iris_pending_used = 0;
+  for (size_t index = 0; index < previous_capacity; index++) {
+    if (previous[index].key != IRIS_PENDING_EMPTY && previous[index].key != IRIS_PENDING_REMOVED) {
+      iris_pending_insert(previous[index]);
+    }
   }
-  (*timers)[(*count)++] = timer;
+  free(previous);
+}
+
+static void iris_pending_insert(iris_pending_entry entry) {
+  if (2 * (iris_pending_used + 1) > iris_pending_capacity) {
+    iris_pending_grow();
+  }
+  size_t mask = iris_pending_capacity - 1;
+  size_t slot = iris_pending_slot(entry.key & ~IRIS_PENDING_IMMEDIATE);
+  while (iris_pending[slot].key != IRIS_PENDING_EMPTY) slot = (slot + 1) & mask;
+  iris_pending[slot] = entry;
+  iris_pending_used++;
+}
+
+static iris_pending_entry *iris_pending_find(uint64_t id) {
+  if (iris_pending_capacity == 0) {
+    return NULL;
+  }
+
+  size_t mask = iris_pending_capacity - 1;
+  for (size_t slot = iris_pending_slot(id); iris_pending[slot].key != IRIS_PENDING_EMPTY; slot = (slot + 1) & mask) {
+    uint64_t key = iris_pending[slot].key;
+    if (key != IRIS_PENDING_REMOVED && (key & ~IRIS_PENDING_IMMEDIATE) == id) {
+      return &iris_pending[slot];
+    }
+  }
+  return NULL;
+}
+
+static iris_object *iris_pending_take(uint64_t id) {
+  iris_pending_entry *found = iris_pending_find(id);
+  if (found == NULL) {
+    return NULL;
+  }
+
+  iris_object *action = found->action;
+  if (found->key & IRIS_PENDING_IMMEDIATE) {
+    iris_pending_immediates--;
+  } else {
+    iris_pending_timers--;
+  }
+  *found = (iris_pending_entry){IRIS_PENDING_REMOVED, NULL};
+  return action;
+}
+
+static bool iris_timer_before(const iris_timer *left, const iris_timer *right) {
+  return left->deadline < right->deadline || (left->deadline == right->deadline && left->id < right->id);
+}
+
+static void iris_timer_swap(size_t first, size_t second) {
+  iris_timer swapped = iris_timers[first];
+  iris_timers[first] = iris_timers[second];
+  iris_timers[second] = swapped;
+}
+
+static void iris_heap_push(iris_timer timer) {
+  if (iris_timer_count == iris_timer_capacity) {
+    iris_timer_capacity = iris_timer_capacity == 0 ? 16 : iris_timer_capacity * 2;
+    iris_timers = realloc(iris_timers, iris_timer_capacity * sizeof *iris_timers);
+    if (iris_timers == NULL) iris_fail("out of memory");
+  }
+  size_t index = iris_timer_count++;
+  iris_timers[index] = timer;
+  while (index > 0 && iris_timer_before(&iris_timers[index], &iris_timers[(index - 1) / 2])) {
+    iris_timer_swap(index, (index - 1) / 2);
+    index = (index - 1) / 2;
+  }
+}
+
+static iris_timer iris_heap_pop(void) {
+  iris_timer top = iris_timers[0];
+  iris_timers[0] = iris_timers[--iris_timer_count];
+  size_t index = 0;
+  for (;;) {
+    size_t smallest = index;
+    size_t left = 2 * index + 1;
+    size_t right = left + 1;
+    if (left < iris_timer_count && iris_timer_before(&iris_timers[left], &iris_timers[smallest])) smallest = left;
+    if (right < iris_timer_count && iris_timer_before(&iris_timers[right], &iris_timers[smallest])) smallest = right;
+    if (smallest == index) break;
+    iris_timer_swap(index, smallest);
+    index = smallest;
+  }
+  return top;
 }
 
 uint64_t iris_timer_start(double milliseconds, bool immediate, iris_object *action) {
   iris_dup_object(action);
   uint64_t id = iris_next_timer++;
   if (immediate) {
-    iris_timer_push(&iris_immediates, &iris_immediate_count, &iris_immediate_capacity,
-                    (iris_timer){id, 0.0, action});
+    if (iris_immediate_head + iris_immediate_count == iris_immediate_capacity) {
+      memmove(iris_immediates, iris_immediates + iris_immediate_head, iris_immediate_count * sizeof *iris_immediates);
+      iris_immediate_head = 0;
+      if (2 * iris_immediate_count >= iris_immediate_capacity) {
+        iris_immediate_capacity = iris_immediate_capacity == 0 ? 16 : iris_immediate_capacity * 2;
+        iris_immediates = realloc(iris_immediates, iris_immediate_capacity * sizeof *iris_immediates);
+        if (iris_immediates == NULL) iris_fail("out of memory");
+      }
+    }
+    iris_immediates[iris_immediate_head + iris_immediate_count++] = (iris_timer){id, 0.0};
+    iris_pending_insert((iris_pending_entry){id | IRIS_PENDING_IMMEDIATE, action});
+    iris_pending_immediates++;
     return id;
   }
 
   if (!(milliseconds >= 1.0 && milliseconds <= 2147483647.0)) {
     milliseconds = 1.0;
   }
-  iris_timer_push(&iris_timers, &iris_timer_count, &iris_timer_capacity,
-                  (iris_timer){id, floor(iris_clock()) + trunc(milliseconds), action});
+  iris_heap_push((iris_timer){id, floor(iris_clock()) + trunc(milliseconds)});
+  iris_pending_insert((iris_pending_entry){id, action});
+  iris_pending_timers++;
   return id;
 }
 
-static bool iris_timer_remove(iris_timer *timers, size_t *count, uint64_t id) {
-  for (size_t index = 0; index < *count; index++) {
-    if (timers[index].id == id) {
-      iris_object *action = timers[index].action;
-      memmove(&timers[index], &timers[index + 1], (*count - index - 1) * sizeof *timers);
-      (*count)--;
-      iris_drop_object(action);
-      return true;
-    }
-  }
-  return false;
-}
-
 void iris_timer_cancel(uint64_t timer) {
-  if (!iris_timer_remove(iris_timers, &iris_timer_count, timer)) {
-    iris_timer_remove(iris_immediates, &iris_immediate_count, timer);
+  iris_object *action = iris_pending_take(timer);
+  if (action != NULL) {
+    iris_drop_object(action);
   }
-}
-
-static bool iris_take_due_timer(double now, iris_timer *due) {
-  size_t earliest = iris_timer_count;
-  for (size_t index = 0; index < iris_timer_count; index++) {
-    if (iris_timers[index].deadline <= now &&
-        (earliest == iris_timer_count || iris_timers[index].deadline < iris_timers[earliest].deadline)) {
-      earliest = index;
-    }
-  }
-  if (earliest == iris_timer_count) {
-    return false;
-  }
-
-  *due = iris_timers[earliest];
-  memmove(&iris_timers[earliest], &iris_timers[earliest + 1], (iris_timer_count - earliest - 1) * sizeof *iris_timers);
-  iris_timer_count--;
-  return true;
 }
 
 static void iris_run_action(iris_object *action) { iris_drop(iris_call_0(iris_from_object(action))); }
 
+static void iris_settle(iris_timer timer) {
+  iris_object *action = iris_pending_take(timer.id);
+  if (action != NULL) {
+    iris_run_action(action);
+  }
+}
+
 static void iris_run_event_loop(void) {
   for (;;) {
     double phase = iris_clock();
-    iris_timer due;
-    while (iris_take_due_timer(phase, &due)) {
-      iris_run_action(due.action);
+    while (iris_timer_count > 0 && iris_timers[0].deadline <= phase) {
+      iris_settle(iris_heap_pop());
     }
 
     uint64_t last_immediate = iris_next_timer;
-    while (iris_immediate_count > 0 && iris_immediates[0].id < last_immediate) {
-      iris_timer immediate = iris_immediates[0];
-      memmove(&iris_immediates[0], &iris_immediates[1], (iris_immediate_count - 1) * sizeof *iris_immediates);
+    while (iris_immediate_count > 0 && iris_immediates[iris_immediate_head].id < last_immediate) {
+      iris_timer immediate = iris_immediates[iris_immediate_head++];
       iris_immediate_count--;
-      iris_run_action(immediate.action);
+      iris_settle(immediate);
     }
 
-    if (iris_timer_count == 0 && iris_immediate_count == 0) {
+    if (iris_pending_timers == 0 && iris_pending_immediates == 0) {
       break;
     }
 
-    if (iris_immediate_count == 0) {
-      double next = iris_timers[0].deadline;
-      for (size_t index = 1; index < iris_timer_count; index++) {
-        if (iris_timers[index].deadline < next) next = iris_timers[index].deadline;
+    if (iris_pending_immediates == 0) {
+      while (iris_pending_find(iris_timers[0].id) == NULL) {
+        iris_heap_pop();
       }
-      double wait = next - iris_clock();
+      double wait = iris_timers[0].deadline - iris_clock();
       if (wait > 0) {
         struct timespec duration = {(time_t)(wait / 1000.0), (long)(fmod(wait, 1000.0) * 1000000.0)};
         nanosleep(&duration, NULL);
@@ -726,10 +819,17 @@ static void iris_run_event_loop(void) {
 
   free(iris_timers);
   free(iris_immediates);
+  free(iris_pending);
   iris_timers = NULL;
   iris_immediates = NULL;
+  iris_pending = NULL;
   iris_timer_capacity = 0;
+  iris_timer_count = 0;
   iris_immediate_capacity = 0;
+  iris_immediate_count = 0;
+  iris_immediate_head = 0;
+  iris_pending_capacity = 0;
+  iris_pending_used = 0;
 }
 
 int main(void) {
