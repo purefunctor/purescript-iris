@@ -193,9 +193,14 @@ where
                             "invariant violated: an uncurried function type has no result"
                         );
                     };
-                    let mut next = head.with_current(result.type_id);
-                    next.environment = result.environment;
-                    walk = next;
+                    let mut result_walk = head.with_current(result.type_id);
+                    result_walk.environment = result.environment;
+                    let result = self.representation_from(result_walk)?;
+                    return Ok(ForeignSignature {
+                        parameters: parameters.into(),
+                        result,
+                        effect: false,
+                    });
                 }
                 Head::Item { file_id, item_id } => {
                     let checked = if file_id == self.file_id {
