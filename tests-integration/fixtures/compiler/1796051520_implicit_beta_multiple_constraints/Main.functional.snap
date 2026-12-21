@@ -2,17 +2,18 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export closed = (let
-  showBDict%3 = showArray showBoolean
-in \a%2 b%4 -> string.append (show showInt a%2) (show showBDict%3 b%4))
+  showBDict%3:Heap = showArray showBoolean
+in \a%2:Uniform b%4:Uniform ->
+  string.append (show showInt a%2:Uniform) (show showBDict%3:Heap b%4:Uniform))
   1
   [true]
 
-@export open = \showADict%5 ->
-  \value%7 ->
+@export open = \showADict%5:Heap ->
+  \value%7:Uniform ->
     (let
-      showBDict%8 = showArray showADict%5
-    in \b%9 c%11 ->
-      string.append (show showBDict%8 b%9) (string.append (show showBoolean c%11) (show showBDict%8
-        b%9)))
-      [value%7]
+      showBDict%8:Heap = showArray showADict%5:Heap
+    in \b%9:Uniform c%11:Uniform ->
+      string.append (show showBDict%8:Heap b%9:Uniform) (string.append (show showBoolean
+        c%11:Uniform) (show showBDict%8:Heap b%9:Uniform)))
+      [value%7:Uniform]
       true

@@ -1,14 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compose = \dictionary%0 -> dictionary%0.compose
+@export compose = \dictionary%0:Heap -> dictionary%0:Heap.compose
 
-@export identity = \dictionary%1 -> dictionary%1.identity
+@export identity = \dictionary%1:Heap -> dictionary%1:Heap.identity
 
-@export instance semigroupoidFn = { compose: \f%2 g%3 x%4 -> f%2 (g%3 x%4) }
+@export instance semigroupoidFn = {
+  compose: \f%2:Heap g%3:Heap x%4:Uniform -> f%2:Heap (g%3:Heap x%4:Uniform)
+}
 
-@export instance categoryFn = { "Semigroupoid0": \() -> semigroupoidFn, identity: \x%5 -> x%5 }
+@export instance categoryFn = {
+  "Semigroupoid0": \() -> semigroupoidFn,
+  identity: \x%5:Uniform -> x%5:Uniform
+}
 
-@export test = \x%6 -> categoryFunctionDictIdentity categoryFunctionDictIdentity x%6
+@export test = \x%6:Uniform -> categoryFunctionDictIdentity categoryFunctionDictIdentity x%6:Uniform
 
 categoryFunctionDictIdentity = identity categoryFn

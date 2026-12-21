@@ -7,6 +7,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance childRepresentation = { "Parent0": \() -> parentRepresentation }
 
-@export instance parentWrapper = \gateParameterDict%0 -> {  }
+@export instance parentWrapper = \gateParameterDict%0:Heap -> {  }
 
 @export instance childWrapper = childRepresentation

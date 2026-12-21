@@ -1,40 +1,44 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export equal = \dictionary%0 -> dictionary%0.equal
+@export equal = \dictionary%0:Heap -> dictionary%0:Heap.equal
 
-@export convert = \dictionary%1 -> dictionary%1.convert
+@export convert = \dictionary%1:Heap -> dictionary%1:Heap.convert
 
-@export available = \dictionary%2 -> dictionary%2.available
+@export available = \dictionary%2:Heap -> dictionary%2:Heap.available
 
 @export constructor Wrapper/1
 
-@export genericEqual = \equalValueDict%3 -> \left%4 right%5 -> equal equalValueDict%3 left%4 right%5
+@export genericEqual = \equalValueDict%3:Heap ->
+  \left%4:Uniform right%5:Uniform -> equal equalValueDict%3:Heap left%4:Uniform right%5:Uniform
 
-@export arrayEqual = \equalArrayValueDict%6 ->
-  \left%7 right%8 -> equal equalArrayValueDict%6 left%7 right%8
+@export arrayEqual = \equalArrayValueDict%6:Heap ->
+  \left%7:Heap right%8:Heap -> equal equalArrayValueDict%6:Heap left%7:Heap right%8:Heap
 
-@export wrapperEqual = \equalWrapperValueDict%9 ->
-  \left%10 right%11 -> equal equalWrapperValueDict%9 left%10 right%11
+@export wrapperEqual = \equalWrapperValueDict%9:Heap ->
+  \left%10:Heap right%11:Heap -> equal equalWrapperValueDict%9:Heap left%10:Heap right%11:Heap
 
-@export concreteEqual = \equalIntDict%12 ->
-  \left%13 right%14 -> equal equalIntDict%12 left%13 right%14
+@export concreteEqual = \equalIntDict%12:Heap ->
+  \left%13:Unboxed(Int) right%14:Unboxed(Int) ->
+    equal equalIntDict%12:Heap left%13:Unboxed(Int) right%14:Unboxed(Int)
 
-@export convertToInt = \convertValueIntDict%15 ->
-  \value%16 -> convert convertValueIntDict%15 value%16
+@export convertToInt = \convertValueIntDict%15:Heap ->
+  \value%16:Uniform -> convert convertValueIntDict%15:Heap value%16:Uniform
 
-@export distinctEqual = \equalLeftDict%17 equalRightDict%20 ->
-  \left1%18 left2%19 right1%21 right2%22 ->
+@export distinctEqual = \equalLeftDict%17:Heap equalRightDict%20:Heap ->
+  \left1%18:Uniform left2%19:Uniform right1%21:Uniform right2%22:Uniform ->
     {
-      left: equal equalLeftDict%17 left1%18 left2%19,
-      right: equal equalRightDict%20 right1%21 right2%22
+      left: equal equalLeftDict%17:Heap left1%18:Uniform left2%19:Uniform,
+      right: equal equalRightDict%20:Heap right1%21:Uniform right2%22:Uniform
     }
 
-@export duplicateEqual = \equalValueDict%26 equalValueDict%23 ->
-  \left%24 right%25 -> equal equalValueDict%23 left%24 right%25
+@export duplicateEqual = \equalValueDict%26:Heap equalValueDict%23:Heap ->
+  \left%24:Uniform right%25:Uniform -> equal equalValueDict%23:Heap left%24:Uniform right%25:Uniform
 
-@export parameterCollision = \equalValueDict%28 ->
-  \equalValueDict%27 left%29 right%30 ->
-    if equalValueDict%27 then equal equalValueDict%28 left%29 right%30 else false
+@export parameterCollision = \equalValueDict%28:Heap ->
+  \equalValueDict%27:Unboxed(Boolean) left%29:Uniform right%30:Uniform ->
+    if equalValueDict%27:Unboxed(Boolean)
+      then equal equalValueDict%28:Heap left%29:Uniform right%30:Uniform
+      else false
 
-@export isAvailable = \availableDict%31 -> available availableDict%31
+@export isAvailable = \availableDict%31:Heap -> available availableDict%31:Heap

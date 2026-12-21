@@ -3,11 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign interleaved
 
-@export inferredPun = \firstADict%1 secondBDict%0 ->
-  { interleaved: interleaved firstADict%1 secondBDict%0 }
+@export inferredPun = \firstADict%1:Heap secondBDict%0:Heap ->
+  { interleaved: interleaved firstADict%1:Heap secondBDict%0:Heap }
 
-@export inferredExplicit = \firstADict%3 secondBDict%2 ->
-  { interleaved: interleaved firstADict%3 secondBDict%2 }
+@export inferredExplicit = \firstADict%3:Heap secondBDict%2:Heap ->
+  { interleaved: interleaved firstADict%3:Heap secondBDict%2:Heap }
 
 @export aliased = 1
 
@@ -17,6 +17,6 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign fetch
 
-@export expectedPun = { fetch: \capabilityMDict%4 -> fetch capabilityMDict%4 }
+@export expectedPun = { fetch: \capabilityMDict%4:Heap -> fetch capabilityMDict%4:Heap }
 
-@export expectedExplicit = { fetch: \capabilityMDict%5 -> fetch capabilityMDict%5 }
+@export expectedExplicit = { fetch: \capabilityMDict%5:Heap -> fetch capabilityMDict%5:Heap }

@@ -11,7 +11,7 @@ use crate::tree::{
     ArrayElement, BinaryOperator, Binding, CaseAlternative, Comparison, EffectExpression,
     EffectLoop, EffectStatement, ExpressionId, ExpressionKind, FieldIdentity, Global, GlobalId,
     InstanceIdentity, Literal, Parameter, PatternId, PatternKind, PrimitiveType, RecordField,
-    RecordUpdate, UnaryOperator,
+    RecordUpdate, Representation, UnaryOperator, UnboxedPrimitive,
 };
 
 use super::known::{KnownInstance, KnownTerm};
@@ -613,9 +613,16 @@ where
 
         let mut bindings = Vec::new();
         let mut operands = [left, right];
+        let representation = match operand {
+            PrimitiveType::Integer => Representation::Unboxed(UnboxedPrimitive::Int),
+            PrimitiveType::Number => Representation::Unboxed(UnboxedPrimitive::Number),
+            PrimitiveType::Boolean => Representation::Unboxed(UnboxedPrimitive::Boolean),
+            PrimitiveType::Char => Representation::Unboxed(UnboxedPrimitive::Char),
+            PrimitiveType::String => Representation::Heap,
+        };
         for (operand, name) in operands.iter_mut().zip(["compareLeft", "compareRight"]) {
             if !self.expression_is_stable(*operand) {
-                *operand = self.let_bound_local(*operand, name, &mut bindings)?;
+                *operand = self.let_bound_local(*operand, name, representation, &mut bindings)?;
             }
         }
 
@@ -863,8 +870,13 @@ where
         let (parameter, value) = match self.effect_continuation(function)? {
             Some(continuation) => continuation,
             None => {
-                let function = self.let_bound_local(function, "modifyFunction", &mut bindings)?;
-                let parameter = self.fresh_parameter("value".into())?;
+                let function = self.let_bound_local(
+                    function,
+                    "modifyFunction",
+                    Representation::Heap,
+                    &mut bindings,
+                )?;
+                let parameter = self.fresh_parameter("value".into(), Representation::Uniform)?;
                 let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 (parameter, self.application(function, [value])?)
             }
@@ -872,7 +884,12 @@ where
         let reference = if self.expression_is_stable(reference) {
             reference
         } else {
-            self.let_bound_local(reference, "modifyReference", &mut bindings)?
+            self.let_bound_local(
+                reference,
+                "modifyReference",
+                Representation::Uniform,
+                &mut bindings,
+            )?
         };
 
         let written_reference =
@@ -917,7 +934,8 @@ where
         unit: ExpressionId,
     ) -> ConversionResult<ExpressionId> {
         let mut bindings = Vec::new();
-        let modified = self.let_bound_local(modified, "modified", &mut bindings)?;
+        let modified =
+            self.let_bound_local(modified, "modified", Representation::Heap, &mut bindings)?;
         let field = self.label_field("state".into());
         let state = self.expression(ExpressionKind::Project { record: modified, field });
         let statement = EffectStatement::ReferenceWrite { reference, value: state };
@@ -928,7 +946,7 @@ where
         let value = self.expression(ExpressionKind::Project { record: modified, field });
         let effect = EffectExpression::Pure(value);
         let body = self.expression(ExpressionKind::Effect { effect });
-        let parameter = self.fresh_parameter("unit".into())?;
+        let parameter = self.fresh_parameter("unit".into(), Representation::Uniform)?;
         let effect = EffectExpression::Bind { action, parameter, body };
         let body = self.expression(ExpressionKind::Effect { effect });
         Ok(self.expression(ExpressionKind::Let {
@@ -942,9 +960,10 @@ where
         &mut self,
         expression: ExpressionId,
         name: &str,
+        representation: Representation,
         bindings: &mut Vec<Binding>,
     ) -> ConversionResult<ExpressionId> {
-        let parameter = self.fresh_parameter(name.into())?;
+        let parameter = self.fresh_parameter(name.into(), representation)?;
         let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
         let source_order = bindings.len();
         bindings.push(Binding { parameter, expression, source_order, origin: None });
@@ -985,7 +1004,7 @@ where
             return Ok(None);
         }
 
-        let parameter = self.fresh_parameter("bindValue".into())?;
+        let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
         let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
 
         let value = self.expression(local);
@@ -1051,8 +1070,10 @@ where
             return self.application_with_synthetic(function, [argument], synthetic, result_type);
         }
 
-        let argument_parameter = self.fresh_parameter("applyArgument".into())?;
-        let function_parameter = self.fresh_parameter("applyFunction".into())?;
+        let argument_parameter =
+            self.fresh_parameter("applyArgument".into(), Representation::Uniform)?;
+        let function_parameter =
+            self.fresh_parameter("applyFunction".into(), Representation::Heap)?;
         let argument_local =
             self.expression(ExpressionKind::Local { parameter: argument_parameter.clone() });
         let function_local =
@@ -1102,7 +1123,7 @@ where
         };
         for (function, name) in functions {
             if stabilize_functions && !self.expression_is_stable(*function) {
-                let parameter = self.fresh_parameter(name.into())?;
+                let parameter = self.fresh_parameter(name.into(), Representation::Heap)?;
                 let expression = *function;
                 *function = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 bindings.push(Binding {
@@ -1117,7 +1138,8 @@ where
         let (argument, parameter) = if let Some(argument) = argument {
             (argument, None)
         } else {
-            let parameter = self.fresh_parameter("composeArgument".into())?;
+            let parameter =
+                self.fresh_parameter("composeArgument".into(), Representation::Uniform)?;
             let argument = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
             (argument, Some(parameter))
         };

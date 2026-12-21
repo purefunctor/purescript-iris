@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recursive[0] f = \a%0 -> g a%0
+@export recursive[0] f = \a%0:Uniform -> g a%0:Uniform
 
-@export recursive[0] g = \a%1 -> f a%1
+@export recursive[0] g = \a%1:Uniform -> f a%1:Uniform

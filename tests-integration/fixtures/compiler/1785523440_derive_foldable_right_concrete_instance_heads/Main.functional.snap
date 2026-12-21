@@ -5,67 +5,72 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifoldableProduct = {
   bifoldr:
-    \firstFunction%0 secondFunction%1 accumulator%2 value%3 ->
-      case value%3 of
-        Product field0%4 field1%5 ->
-          firstFunction%0 field0%4 (secondFunction%1 field1%5 accumulator%2),
+    \firstFunction%0:Heap secondFunction%1:Heap accumulator%2:Uniform value%3:Heap ->
+      case value%3:Heap of
+        Product field0%4:Uniform field1%5:Uniform ->
+          firstFunction%0:Heap field0%4:Uniform
+            (secondFunction%1:Heap field1%5:Uniform accumulator%2:Uniform),
   bifoldl:
-    \firstFunction%6 secondFunction%7 accumulator%8 value%9 ->
-      case value%9 of
-        Product field0%10 field1%11 ->
-          secondFunction%7 (firstFunction%6 accumulator%8 field0%10) field1%11,
+    \firstFunction%6:Heap secondFunction%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Product field0%10:Uniform field1%11:Uniform ->
+          secondFunction%7:Heap (firstFunction%6:Heap accumulator%8:Uniform field0%10:Uniform)
+            field1%11:Uniform,
   bifoldMap:
-    \monoidMDict%17 ->
-      \firstFunction%12 secondFunction%13 value%14 ->
-        case value%14 of
-          Product field0%15 field1%16 ->
-            append (monoidMDict%17."Semigroup0"()) (firstFunction%12 field0%15)
-              (secondFunction%13 field1%16)
+    \monoidMDict%17:Heap ->
+      \firstFunction%12:Heap secondFunction%13:Heap value%14:Heap ->
+        case value%14:Heap of
+          Product field0%15:Uniform field1%16:Uniform ->
+            append (monoidMDict%17:Heap."Semigroup0"()) (firstFunction%12:Heap field0%15:Uniform)
+              (secondFunction%13:Heap field1%16:Uniform)
 }
 
 @export instance foldableProductInt = {
   foldr:
-    \function%18 accumulator%19 value%20 ->
-      case value%20 of
-        Product field0%21 field1%22 ->
-          function%18 field1%22 accumulator%19,
+    \function%18:Heap accumulator%19:Uniform value%20:Heap ->
+      case value%20:Heap of
+        Product field0%21:Unboxed(Int) field1%22:Uniform ->
+          function%18:Heap field1%22:Uniform accumulator%19:Uniform,
   foldl:
-    \function%23 accumulator%24 value%25 ->
-      case value%25 of
-        Product field0%26 field1%27 ->
-          function%23 accumulator%24 field1%27,
+    \function%23:Heap accumulator%24:Uniform value%25:Heap ->
+      case value%25:Heap of
+        Product field0%26:Unboxed(Int) field1%27:Uniform ->
+          function%23:Heap accumulator%24:Uniform field1%27:Uniform,
   foldMap:
-    \monoidMDict%32 ->
-      \function%28 value%29 ->
-        case value%29 of
-          Product field0%30 field1%31 ->
-            function%28 field1%31
+    \monoidMDict%32:Heap ->
+      \function%28:Heap value%29:Heap ->
+        case value%29:Heap of
+          Product field0%30:Unboxed(Int) field1%31:Uniform ->
+            function%28:Heap field1%31:Uniform
 }
 
 @export constructor RightNested/1
 
 @export instance foldableRightNested = {
   foldr:
-    \function%33 accumulator%34 value%35 ->
-      case value%35 of
-        RightNested field0%36 ->
+    \function%33:Heap accumulator%34:Uniform value%35:Heap ->
+      case value%35:Heap of
+        RightNested field0%36:Heap ->
           foldr foldableProductInt
-            (\element%37 accumulator%38 -> function%33 element%37 accumulator%38)
-            accumulator%34
-            field0%36,
+            (\element%37:Uniform accumulator%38:Uniform ->
+              function%33:Heap element%37:Uniform accumulator%38:Uniform)
+            accumulator%34:Uniform
+            field0%36:Heap,
   foldl:
-    \function%39 accumulator%40 value%41 ->
-      case value%41 of
-        RightNested field0%42 ->
+    \function%39:Heap accumulator%40:Uniform value%41:Heap ->
+      case value%41:Heap of
+        RightNested field0%42:Heap ->
           foldl foldableProductInt
-            (\accumulator%43 element%44 -> function%39 accumulator%43 element%44)
-            accumulator%40
-            field0%42,
+            (\accumulator%43:Uniform element%44:Uniform ->
+              function%39:Heap accumulator%43:Uniform element%44:Uniform)
+            accumulator%40:Uniform
+            field0%42:Heap,
   foldMap:
-    \monoidMDict%48 ->
-      \function%45 value%46 ->
-        case value%46 of
-          RightNested field0%47 ->
-            foldMap foldableProductInt monoidMDict%48 (\element%49 -> function%45 element%49)
-              field0%47
+    \monoidMDict%48:Heap ->
+      \function%45:Heap value%46:Heap ->
+        case value%46:Heap of
+          RightNested field0%47:Heap ->
+            foldMap foldableProductInt monoidMDict%48:Heap
+              (\element%49:Uniform -> function%45:Heap element%49:Uniform)
+              field0%47:Heap
 }

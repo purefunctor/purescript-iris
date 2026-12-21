@@ -18,6 +18,7 @@ pub struct FunctionalCore {
     pub(super) known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
     pub(super) known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
     pub(super) known_unit_term: Option<(FileId, TermItemId)>,
+    pub(super) known_effect: Option<(FileId, TypeItemId)>,
     pub(super) known_step_constructors: Option<KnownStepConstructors>,
 }
 
@@ -29,6 +30,7 @@ impl FunctionalCore {
         let known_instances = collect_known_instances(queries)?;
         let known_thunk_instances = collect_known_thunk_instances(queries)?;
         let known_unit_term = find_term(queries, "Data.Unit", "unit")?;
+        let known_effect = find_exported_type(queries, "Effect", "Effect")?;
         let known_step_constructors = KnownStepConstructors::collect(queries)?;
         Ok(FunctionalCore {
             iris_effect,
@@ -37,6 +39,7 @@ impl FunctionalCore {
             known_instances,
             known_thunk_instances,
             known_unit_term,
+            known_effect,
             known_step_constructors,
         })
     }

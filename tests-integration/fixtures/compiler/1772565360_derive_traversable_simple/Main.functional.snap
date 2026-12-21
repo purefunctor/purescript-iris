@@ -5,46 +5,48 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorIdentity = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Identity field0%2 ->
-          { tag: "Identity", _1: function%0 field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Identity field0%2:Uniform ->
+          { tag: "Identity", _1: function%0:Heap field0%2:Uniform }
 }
 
 @export instance foldableIdentity = {
   foldr:
-    \function%3 accumulator%4 value%5 ->
-      case value%5 of
-        Identity field0%6 ->
-          function%3 field0%6 accumulator%4,
+    \function%3:Heap accumulator%4:Uniform value%5:Heap ->
+      case value%5:Heap of
+        Identity field0%6:Uniform ->
+          function%3:Heap field0%6:Uniform accumulator%4:Uniform,
   foldl:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
-        Identity field0%10 ->
-          function%7 accumulator%8 field0%10,
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Identity field0%10:Uniform ->
+          function%7:Heap accumulator%8:Uniform field0%10:Uniform,
   foldMap:
-    \monoidMDict%14 ->
-      \function%11 value%12 ->
-        case value%12 of
-          Identity field0%13 ->
-            function%11 field0%13
+    \monoidMDict%14:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
+          Identity field0%13:Uniform ->
+            function%11:Heap field0%13:Uniform
 }
 
 @export instance traversableIdentity = {
   "Functor0": \() -> functorIdentity,
   "Foldable1": \() -> foldableIdentity,
   traverse:
-    \applicativeMDict%18 ->
-      \function%15 value%16 ->
-        case value%16 of
-          Identity field0%17 ->
-            map ((applicativeMDict%18."Apply0"())."Functor0"())
-              (\field0Result%19 -> { tag: "Identity", _1: field0Result%19 })
-              (function%15 field0%17),
+    \applicativeMDict%18:Heap ->
+      \function%15:Heap value%16:Heap ->
+        case value%16:Heap of
+          Identity field0%17:Uniform ->
+            map ((applicativeMDict%18:Heap."Apply0"())."Functor0"())
+              (\field0Result%19:Uniform -> { tag: "Identity", _1: field0Result%19:Uniform })
+              (function%15:Heap field0%17:Uniform),
   sequence:
-    \applicativeMDict%21 ->
-      \value%20 ->
-        traverse traversableIdentity applicativeMDict%21 (\effect0%22 -> effect0%22) value%20
+    \applicativeMDict%21:Heap ->
+      \value%20:Heap ->
+        traverse traversableIdentity applicativeMDict%21:Heap
+          (\effect0%22:Uniform -> effect0%22:Uniform)
+          value%20:Heap
 }
 
 @export constructor Nothing/0
@@ -53,98 +55,102 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorMaybe = {
   map:
-    \function%23 value%24 ->
-      case value%24 of
+    \function%23:Heap value%24:Heap ->
+      case value%24:Heap of
         Nothing ->
           "Nothing"
-        Just field0%25 ->
-          { tag: "Just", _1: function%23 field0%25 }
+        Just field0%25:Uniform ->
+          { tag: "Just", _1: function%23:Heap field0%25:Uniform }
 }
 
 @export instance foldableMaybe = {
   foldr:
-    \function%26 accumulator%27 value%28 ->
-      case value%28 of
+    \function%26:Heap accumulator%27:Uniform value%28:Heap ->
+      case value%28:Heap of
         Nothing ->
-          accumulator%27
-        Just field0%29 ->
-          function%26 field0%29 accumulator%27,
+          accumulator%27:Uniform
+        Just field0%29:Uniform ->
+          function%26:Heap field0%29:Uniform accumulator%27:Uniform,
   foldl:
-    \function%30 accumulator%31 value%32 ->
-      case value%32 of
+    \function%30:Heap accumulator%31:Uniform value%32:Heap ->
+      case value%32:Heap of
         Nothing ->
-          accumulator%31
-        Just field0%33 ->
-          function%30 accumulator%31 field0%33,
+          accumulator%31:Uniform
+        Just field0%33:Uniform ->
+          function%30:Heap accumulator%31:Uniform field0%33:Uniform,
   foldMap:
-    \monoidMDict%36 ->
-      \function%34 value%35 ->
-        case value%35 of
+    \monoidMDict%36:Heap ->
+      \function%34:Heap value%35:Heap ->
+        case value%35:Heap of
           Nothing ->
-            mempty monoidMDict%36
-          Just field0%37 ->
-            function%34 field0%37
+            mempty monoidMDict%36:Heap
+          Just field0%37:Uniform ->
+            function%34:Heap field0%37:Uniform
 }
 
 @export instance traversableMaybe = {
   "Functor0": \() -> functorMaybe,
   "Foldable1": \() -> foldableMaybe,
   traverse:
-    \applicativeMDict%40 ->
-      \function%38 value%39 ->
-        case value%39 of
+    \applicativeMDict%40:Heap ->
+      \function%38:Heap value%39:Heap ->
+        case value%39:Heap of
           Nothing ->
-            pure applicativeMDict%40 "Nothing"
-          Just field0%41 ->
-            map ((applicativeMDict%40."Apply0"())."Functor0"())
-              (\field0Result%42 -> { tag: "Just", _1: field0Result%42 })
-              (function%38 field0%41),
+            pure applicativeMDict%40:Heap "Nothing"
+          Just field0%41:Uniform ->
+            map ((applicativeMDict%40:Heap."Apply0"())."Functor0"())
+              (\field0Result%42:Uniform -> { tag: "Just", _1: field0Result%42:Uniform })
+              (function%38:Heap field0%41:Uniform),
   sequence:
-    \applicativeMDict%44 ->
-      \value%43 ->
-        traverse traversableMaybe applicativeMDict%44 (\effect0%45 -> effect0%45) value%43
+    \applicativeMDict%44:Heap ->
+      \value%43:Heap ->
+        traverse traversableMaybe applicativeMDict%44:Heap
+          (\effect0%45:Uniform -> effect0%45:Uniform)
+          value%43:Heap
 }
 
 @export constructor Const/1
 
 @export instance functorConstType = {
   map:
-    \function%46 value%47 ->
-      case value%47 of
-        Const field0%48 ->
-          { tag: "Const", _1: field0%48 }
+    \function%46:Heap value%47:Heap ->
+      case value%47:Heap of
+        Const field0%48:Uniform ->
+          { tag: "Const", _1: field0%48:Uniform }
 }
 
 @export instance foldableConstType = {
   foldr:
-    \function%49 accumulator%50 value%51 ->
-      case value%51 of
-        Const field0%52 ->
-          accumulator%50,
+    \function%49:Heap accumulator%50:Uniform value%51:Heap ->
+      case value%51:Heap of
+        Const field0%52:Uniform ->
+          accumulator%50:Uniform,
   foldl:
-    \function%53 accumulator%54 value%55 ->
-      case value%55 of
-        Const field0%56 ->
-          accumulator%54,
+    \function%53:Heap accumulator%54:Uniform value%55:Heap ->
+      case value%55:Heap of
+        Const field0%56:Uniform ->
+          accumulator%54:Uniform,
   foldMap:
-    \monoidMDict%60 ->
-      \function%57 value%58 ->
-        case value%58 of
-          Const field0%59 ->
-            mempty monoidMDict%60
+    \monoidMDict%60:Heap ->
+      \function%57:Heap value%58:Heap ->
+        case value%58:Heap of
+          Const field0%59:Uniform ->
+            mempty monoidMDict%60:Heap
 }
 
 @export instance traversableConstType = {
   "Functor0": \() -> functorConstType,
   "Foldable1": \() -> foldableConstType,
   traverse:
-    \applicativeMDict%64 ->
-      \function%61 value%62 ->
-        case value%62 of
-          Const field0%63 ->
-            pure applicativeMDict%64 { tag: "Const", _1: field0%63 },
+    \applicativeMDict%64:Heap ->
+      \function%61:Heap value%62:Heap ->
+        case value%62:Heap of
+          Const field0%63:Uniform ->
+            pure applicativeMDict%64:Heap { tag: "Const", _1: field0%63:Uniform },
   sequence:
-    \applicativeMDict%66 ->
-      \value%65 ->
-        traverse traversableConstType applicativeMDict%66 (\effect0%67 -> effect0%67) value%65
+    \applicativeMDict%66:Heap ->
+      \value%65:Heap ->
+        traverse traversableConstType applicativeMDict%66:Heap
+          (\effect0%67:Uniform -> effect0%67:Uniform)
+          value%65:Heap
 }

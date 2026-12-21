@@ -18,7 +18,7 @@ use crate::stylex::{
 };
 use crate::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, GlobalId, LocalId,
-    Parameter, PatternKind, RecordField,
+    Parameter, PatternKind, RecordField, Representation,
 };
 
 use super::{Context, ConversionResult, term_declaration};
@@ -281,7 +281,7 @@ where
         let (record, parameter) = if stable {
             (argument, None)
         } else {
-            let parameter = self.fresh_parameter("stylexStyles".into())?;
+            let parameter = self.fresh_parameter("stylexStyles".into(), Representation::Heap)?;
             let record =
                 self.expression(ExpressionKind::Local { parameter: Parameter::clone(&parameter) });
             (record, Some(parameter))

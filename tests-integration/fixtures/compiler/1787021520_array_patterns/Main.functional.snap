@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export describe = \$array%0 ->
-  case $array%0 of
+@export describe = \$array%0:Heap ->
+  case $array%0:Heap of
     [] ->
       0
-    [value%1] ->
-      value%1
-    [first%2, second%3] ->
-      first%2
+    [value%1:Unboxed(Int)] ->
+      value%1:Unboxed(Int)
+    [first%2:Unboxed(Int), second%3:Unboxed(Int)] ->
+      first%2:Unboxed(Int)
     _ ->
       3

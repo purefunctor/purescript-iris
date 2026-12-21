@@ -5,35 +5,35 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Just/1
 
-@export instance eqMaybe = \eqADict%0 ->
+@export instance eqMaybe = \eqADict%0:Heap ->
   {
     eq:
-      \left%1 right%2 ->
-        case left%1, right%2 of
+      \left%1:Heap right%2:Heap ->
+        case left%1:Heap, right%2:Heap of
           Nothing, Nothing ->
             true
-          Just left0%3, Just right0%4 ->
-            if eq eqADict%0 left0%3 right0%4 then true else false
+          Just left0%3:Uniform, Just right0%4:Uniform ->
+            if eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform then true else false
           _, _ ->
             false
   }
 
-@export instance ordMaybe = \ordADict%5 ->
+@export instance ordMaybe = \ordADict%5:Heap ->
   {
-    "Eq0": \() -> eqMaybe (ordADict%5."Eq0"()),
+    "Eq0": \() -> eqMaybe (ordADict%5:Heap."Eq0"()),
     compare:
-      \left%6 right%7 ->
-        case left%6, right%7 of
+      \left%6:Heap right%7:Heap ->
+        case left%6:Heap, right%7:Heap of
           Nothing, Nothing ->
             "EQ"
           Nothing, _ ->
             "LT"
           _, Nothing ->
             "GT"
-          Just left0%8, Just right0%9 ->
-            case compare ordADict%5 left0%8 right0%9 of
+          Just left0%8:Uniform, Just right0%9:Uniform ->
+            case compare ordADict%5:Heap left0%8:Uniform right0%9:Uniform of
               EQ ->
                 "EQ"
-              ordering%10 ->
-                ordering%10
+              ordering%10:Heap ->
+                ordering%10:Heap
   }

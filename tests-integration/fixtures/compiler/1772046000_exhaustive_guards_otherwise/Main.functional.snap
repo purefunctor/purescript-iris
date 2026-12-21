@@ -5,14 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test1 = \partialDict%1 ->
-  \section21%0 ->
-    case section21%0 of
+@export test1 = \partialDict%1:Heap ->
+  \section21%0:Heap ->
+    case section21%0:Heap of
       Just _ ->
         | otherwise -> 1
 
-@export test2 = \partialDict%4 ->
-  \section38%3 ->
-    case section38%3 of
+@export test2 = \partialDict%4:Heap ->
+  \section38%3:Heap ->
+    case section38%3:Heap of
       Nothing ->
         | true -> 2

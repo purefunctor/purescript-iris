@@ -3,54 +3,62 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor LeftDuplicate/1
 
-@export instance functorLeftDuplicateType = \bifunctorPDict%0 ->
+@export instance functorLeftDuplicateType = \bifunctorPDict%0:Heap ->
   {
     map:
-      \function%1 $leftDuplicate%4@(LeftDuplicate value%3) ->
+      \function%1:Heap $leftDuplicate%4:Heap@(LeftDuplicate value%3:Uniform) ->
         {
           tag: "LeftDuplicate",
-          _1: bimap bifunctorPDict%0 function%1 (\fixed%2 -> fixed%2) value%3
+          _1:
+            bimap bifunctorPDict%0:Heap function%1:Heap
+              (\fixed%2:Unboxed(Int) -> fixed%2:Unboxed(Int))
+              value%3:Uniform
         }
   }
 
-@export instance foldableLeftDuplicateType = \bifoldablePDict%5 ->
+@export instance foldableLeftDuplicateType = \bifoldablePDict%5:Heap ->
   {
     foldr:
-      \function%6 initial%9 $leftDuplicate%11@(LeftDuplicate value%10) ->
-        bifoldr bifoldablePDict%5 function%6 (\$int%7@(_) accumulated%8 -> accumulated%8) initial%9
-          value%10,
+      \function%6:Heap initial%9:Uniform $leftDuplicate%11:Heap@(LeftDuplicate value%10:Uniform) ->
+        bifoldr bifoldablePDict%5:Heap function%6:Heap
+          (\$int%7:Unboxed(Int)@(_) accumulated%8:Uniform -> accumulated%8:Uniform)
+          initial%9:Uniform
+          value%10:Uniform,
     foldl:
-      \function%12 initial%15 $leftDuplicate%17@(LeftDuplicate value%16) ->
-        bifoldl bifoldablePDict%5 function%12 (\accumulated%13 $int%14@(_) -> accumulated%13)
-          initial%15
-          value%16,
+      \function%12:Heap initial%15:Uniform $leftDuplicate%17:Heap@(LeftDuplicate value%16:Uniform) ->
+        bifoldl bifoldablePDict%5:Heap function%12:Heap
+          (\accumulated%13:Uniform $int%14:Unboxed(Int)@(_) -> accumulated%13:Uniform)
+          initial%15:Uniform
+          value%16:Uniform,
     foldMap:
-      \monoidMDict%18 ->
-        \function%19 $leftDuplicate%22@(LeftDuplicate value%21) ->
-          bifoldMap bifoldablePDict%5 monoidMDict%18 function%19
-            (\$int%20@(_) -> mempty monoidMDict%18)
-            value%21
+      \monoidMDict%18:Heap ->
+        \function%19:Heap $leftDuplicate%22:Heap@(LeftDuplicate value%21:Uniform) ->
+          bifoldMap bifoldablePDict%5:Heap monoidMDict%18:Heap function%19:Heap
+            (\$int%20:Unboxed(Int)@(_) -> mempty monoidMDict%18:Heap)
+            value%21:Uniform
   }
 
-@export instance traversableLeftDuplicateType = \bitraversablePDict%23 ->
+@export instance traversableLeftDuplicateType = \bitraversablePDict%23:Heap ->
   {
-    "Functor0": \() -> functorLeftDuplicateType (bitraversablePDict%23."Bifunctor0"()),
-    "Foldable1": \() -> foldableLeftDuplicateType (bitraversablePDict%23."Bifoldable1"()),
+    "Functor0": \() -> functorLeftDuplicateType (bitraversablePDict%23:Heap."Bifunctor0"()),
+    "Foldable1": \() -> foldableLeftDuplicateType (bitraversablePDict%23:Heap."Bifoldable1"()),
     traverse:
-      \applicativeMDict%27 ->
-        \function%24 value%25 ->
-          case value%25 of
-            LeftDuplicate field0%26 ->
-              map ((applicativeMDict%27."Apply0"())."Functor0"())
-                (\field0Result%28 -> { tag: "LeftDuplicate", _1: field0Result%28 })
-                (bitraverse bitraversablePDict%23 applicativeMDict%27
-                  (\element%29 -> function%24 element%29)
-                  (\unchanged%30 -> pure applicativeMDict%27 unchanged%30)
-                  field0%26),
+      \applicativeMDict%27:Heap ->
+        \function%24:Heap value%25:Heap ->
+          case value%25:Heap of
+            LeftDuplicate field0%26:Uniform ->
+              map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
+                (\field0Result%28:Uniform -> { tag: "LeftDuplicate", _1: field0Result%28:Uniform })
+                (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
+                  (\element%29:Uniform -> function%24:Heap element%29:Uniform)
+                  (\unchanged%30:Unboxed(Int) ->
+                    pure applicativeMDict%27:Heap unchanged%30:Unboxed(Int))
+                  field0%26:Uniform),
     sequence:
-      \applicativeMDict%32 ->
-        \value%31 ->
-          traverse (traversableLeftDuplicateType bitraversablePDict%23) applicativeMDict%32
-            (\effect0%33 -> effect0%33)
-            value%31
+      \applicativeMDict%32:Heap ->
+        \value%31:Heap ->
+          traverse (traversableLeftDuplicateType bitraversablePDict%23:Heap)
+            applicativeMDict%32:Heap
+            (\effect0%33:Uniform -> effect0%33:Uniform)
+            value%31:Heap
   }

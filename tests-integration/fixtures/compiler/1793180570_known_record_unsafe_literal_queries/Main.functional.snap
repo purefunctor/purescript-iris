@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export literalHasZ = false
 
-@export hasX = \point%0 -> unsafeHas "x" point%0
+@export hasX = \point%0:Heap -> unsafeHas "x" point%0:Heap
 
-@export literalDeleteY = \value%1 -> { x: value%1 }
+@export literalDeleteY = \value%1:Unboxed(Int) -> { x: value%1:Unboxed(Int) }
 
-@export deleteY = \point%2 -> unsafeDelete "y" point%2
+@export deleteY = \point%2:Heap -> unsafeDelete "y" point%2:Heap

@@ -5,22 +5,28 @@ source: tests-integration/src/fixtures.rs
 
 @export instance foldableProduct = {
   foldr:
-    \function%0 accumulator%1 value%2 ->
-      case value%2 of
-        Product field0%3 field1%4 field2%5 field3%6 ->
-          function%0 field0%3 (function%0 field2%5 (function%0 field3%6 accumulator%1)),
+    \function%0:Heap accumulator%1:Uniform value%2:Heap ->
+      case value%2:Heap of
+        Product field0%3:Uniform field1%4:Unboxed(Int) field2%5:Uniform field3%6:Uniform ->
+          function%0:Heap field0%3:Uniform
+            (function%0:Heap field2%5:Uniform
+              (function%0:Heap field3%6:Uniform accumulator%1:Uniform)),
   foldl:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
-        Product field0%10 field1%11 field2%12 field3%13 ->
-          function%7 (function%7 (function%7 accumulator%8 field0%10) field2%12) field3%13,
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Product field0%10:Uniform field1%11:Unboxed(Int) field2%12:Uniform field3%13:Uniform ->
+          function%7:Heap
+            (function%7:Heap (function%7:Heap accumulator%8:Uniform field0%10:Uniform)
+              field2%12:Uniform)
+            field3%13:Uniform,
   foldMap:
-    \monoidMDict%20 ->
-      \function%14 value%15 ->
+    \monoidMDict%20:Heap ->
+      \function%14:Heap value%15:Heap ->
         let
-          Semigroup0Dict%21 = monoidMDict%20."Semigroup0"()
-        in case value%15 of
-          Product field0%16 field1%17 field2%18 field3%19 ->
-            append Semigroup0Dict%21 (function%14 field0%16)
-              (append Semigroup0Dict%21 (function%14 field2%18) (function%14 field3%19))
+          Semigroup0Dict%21:Heap = monoidMDict%20:Heap."Semigroup0"()
+        in case value%15:Heap of
+          Product field0%16:Uniform field1%17:Unboxed(Int) field2%18:Uniform field3%19:Uniform ->
+            append Semigroup0Dict%21:Heap (function%14:Heap field0%16:Uniform)
+              (append Semigroup0Dict%21:Heap (function%14:Heap field2%18:Uniform)
+                (function%14:Heap field3%19:Uniform))
 }

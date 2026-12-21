@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export bareTail = \$opts%0@(_) -> 1
+@export bareTail = \$opts%0:Uniform@(_) -> 1
 
-@export plainTail = \$opts%1@(_) -> 2
+@export plainTail = \$opts%1:Uniform@(_) -> 2
 
-@export recordTail = \$record%2@(_) -> 3
+@export recordTail = \$record%2:Heap@(_) -> 3
 
 @export withBareTail = bareTail { option: 1 }
 

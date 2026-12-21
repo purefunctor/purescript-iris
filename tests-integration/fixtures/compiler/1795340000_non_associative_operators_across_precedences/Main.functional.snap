@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export equal = \left%0 right%1 -> left%0
+@export equal = \left%0:Uniform right%1:Uniform -> left%0:Uniform
 
-@export tilde = \left%2 right%3 -> left%2
+@export tilde = \left%2:Uniform right%3:Uniform -> left%2:Uniform
 
 @export lowerThenHigher = equal 1 (tilde 2 3)
 

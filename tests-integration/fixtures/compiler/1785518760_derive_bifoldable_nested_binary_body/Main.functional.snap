@@ -3,33 +3,37 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Nested/1
 
-@export instance bifoldableNestedTypeType = \bifoldablePDict%0 ->
+@export instance bifoldableNestedTypeType = \bifoldablePDict%0:Heap ->
   {
     bifoldr:
-      \firstFunction%1 secondFunction%2 accumulator%3 value%4 ->
-        case value%4 of
-          Nested field0%5 ->
-            bifoldr bifoldablePDict%0
-              (\element%6 accumulator%7 -> firstFunction%1 element%6 accumulator%7)
-              (\element%8 accumulator%9 -> secondFunction%2 element%8 accumulator%9)
-              accumulator%3
-              field0%5,
+      \firstFunction%1:Heap secondFunction%2:Heap accumulator%3:Uniform value%4:Heap ->
+        case value%4:Heap of
+          Nested field0%5:Uniform ->
+            bifoldr bifoldablePDict%0:Heap
+              (\element%6:Uniform accumulator%7:Uniform ->
+                firstFunction%1:Heap element%6:Uniform accumulator%7:Uniform)
+              (\element%8:Uniform accumulator%9:Uniform ->
+                secondFunction%2:Heap element%8:Uniform accumulator%9:Uniform)
+              accumulator%3:Uniform
+              field0%5:Uniform,
     bifoldl:
-      \firstFunction%10 secondFunction%11 accumulator%12 value%13 ->
-        case value%13 of
-          Nested field0%14 ->
-            bifoldl bifoldablePDict%0
-              (\accumulator%15 element%16 -> firstFunction%10 accumulator%15 element%16)
-              (\accumulator%17 element%18 -> secondFunction%11 accumulator%17 element%18)
-              accumulator%12
-              field0%14,
+      \firstFunction%10:Heap secondFunction%11:Heap accumulator%12:Uniform value%13:Heap ->
+        case value%13:Heap of
+          Nested field0%14:Uniform ->
+            bifoldl bifoldablePDict%0:Heap
+              (\accumulator%15:Uniform element%16:Uniform ->
+                firstFunction%10:Heap accumulator%15:Uniform element%16:Uniform)
+              (\accumulator%17:Uniform element%18:Uniform ->
+                secondFunction%11:Heap accumulator%17:Uniform element%18:Uniform)
+              accumulator%12:Uniform
+              field0%14:Uniform,
     bifoldMap:
-      \monoidMDict%23 ->
-        \firstFunction%19 secondFunction%20 value%21 ->
-          case value%21 of
-            Nested field0%22 ->
-              bifoldMap bifoldablePDict%0 monoidMDict%23
-                (\element%24 -> firstFunction%19 element%24)
-                (\element%25 -> secondFunction%20 element%25)
-                field0%22
+      \monoidMDict%23:Heap ->
+        \firstFunction%19:Heap secondFunction%20:Heap value%21:Heap ->
+          case value%21:Heap of
+            Nested field0%22:Uniform ->
+              bifoldMap bifoldablePDict%0:Heap monoidMDict%23:Heap
+                (\element%24:Uniform -> firstFunction%19:Heap element%24:Uniform)
+                (\element%25:Uniform -> secondFunction%20:Heap element%25:Uniform)
+                field0%22:Uniform
   }

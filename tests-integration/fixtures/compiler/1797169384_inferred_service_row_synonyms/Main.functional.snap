@@ -1,17 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export logger = \hasLoggerServicesDict%1 -> \$environment%0@(_) -> 1
+@export logger = \hasLoggerServicesDict%1:Heap -> \$environment%0:Heap@(_) -> 1
 
-@export metrics = \hasMetricsServicesDict%3 -> \$environment%2@(_) -> 2
+@export metrics = \hasMetricsServicesDict%3:Heap -> \$environment%2:Heap@(_) -> 2
 
-@export shared = \hasBundleLoggerMetricsRDict%4 ->
-  \env%5 ->
+@export shared = \hasBundleLoggerMetricsRDict%4:Heap ->
+  \env%5:Heap ->
     {
-      log: logger hasBundleLoggerMetricsRDict%4.service0 env%5,
-      count: metrics hasBundleLoggerMetricsRDict%4.service1 env%5
+      log: logger hasBundleLoggerMetricsRDict%4:Heap.service0 env%5:Heap,
+      count: metrics hasBundleLoggerMetricsRDict%4:Heap.service1 env%5:Heap
     }
 
-@export separate = \hasLoggerRDict%6 hasMetricsRDict%8 ->
-  \left%7 right%9 ->
-    { log: logger hasLoggerRDict%6 left%7, count: metrics hasMetricsRDict%8 right%9 }
+@export separate = \hasLoggerRDict%6:Heap hasMetricsRDict%8:Heap ->
+  \left%7:Heap right%9:Heap ->
+    {
+      log: logger hasLoggerRDict%6:Heap left%7:Heap,
+      count: metrics hasMetricsRDict%8:Heap right%9:Heap
+    }

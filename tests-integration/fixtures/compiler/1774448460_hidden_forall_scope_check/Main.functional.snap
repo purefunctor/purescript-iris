@@ -7,6 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Pure/1
 
-@export respond = \monadMDict%1 -> \a%0 -> { tag: "Respond", _1: a%0, _2: Pure }
+@export respond = \monadMDict%1:Heap ->
+  \a%0:Uniform -> { tag: "Respond", _1: a%0:Uniform, _2: Pure }
 
-@export yield = \monadMDict%2 -> respond monadMDict%2
+@export yield = \monadMDict%2:Heap -> respond monadMDict%2:Heap

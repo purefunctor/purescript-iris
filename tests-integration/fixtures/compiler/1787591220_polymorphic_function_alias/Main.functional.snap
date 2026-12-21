@@ -3,6 +3,6 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Pair/2
 
-@export identity = \value%0 -> value%0
+@export identity = \value%0:Uniform -> value%0:Uniform
 
 @export use = { tag: "Pair", _1: identity 42, _2: identity "x" }

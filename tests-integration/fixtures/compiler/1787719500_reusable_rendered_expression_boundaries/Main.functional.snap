@@ -9,61 +9,62 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign observed
 
-@export stableApplication = \function%0 condition%1 ->
-  function%0
-    (case condition%1 of
+@export stableApplication = \function%0:Heap condition%1:Unboxed(Boolean) ->
+  function%0:Heap
+    (case condition%1:Unboxed(Boolean) of
       true ->
         observe "application-then" 1
       false ->
         observe "application-else" 2)
 
-@export observedApplication = \condition%2 ->
+@export observedApplication = \condition%2:Unboxed(Boolean) ->
   observed.apply
-    (case condition%2 of
+    (case condition%2:Unboxed(Boolean) of
       true ->
         observe "observed-then" 3
       false ->
         observe "observed-else" 4)
 
-@export stableArray = \value%3 condition%4 ->
-  [value%3,
-    case condition%4 of
+@export stableArray = \value%3:Unboxed(Int) condition%4:Unboxed(Boolean) ->
+  [value%3:Unboxed(Int),
+    case condition%4:Unboxed(Boolean) of
       true ->
         observe "array-then" 5
       false ->
         observe "array-else" 6]
 
-@export observedArray = \condition%5 ->
+@export observedArray = \condition%5:Unboxed(Boolean) ->
   [observed.value,
-    case condition%5 of
+    case condition%5:Unboxed(Boolean) of
       true ->
         observe "observed-array-then" 7
       false ->
         observe "observed-array-else" 8]
 
-@export stablePure = \value%6 -> effect.pure value%6
+@export stablePure = \value%6:Unboxed(Int) -> effect.pure value%6:Unboxed(Int)
 
-@export stableMap = \function%7 -> effect.map function%7 (constructEffect "stable-map" 9)
+@export stableMap = \function%7:Heap -> effect.map function%7:Heap (constructEffect "stable-map" 9)
 
-@export observedMap = \$boolean%8@(_) ->
+@export observedMap = \$boolean%8:Unboxed(Boolean)@(_) ->
   effect.map observed.apply (constructEffect "observed-map" 10)
 
-@export mixedApply = \$boolean%11@(_) ->
+@export mixedApply = \$boolean%11:Unboxed(Boolean)@(_) ->
   effect.apply
-    (constructEffect "mixed-function" (\value%9 -> observe "mixed-call" value%9))
+    (constructEffect "mixed-function"
+      (\value%9:Unboxed(Int) -> observe "mixed-call" value%9:Unboxed(Int)))
     (effect.bind (constructEffect "mixed-argument-first" 18)
-      \value%10 -> constructEffect "mixed-argument-second" value%10)
+      \value%10:Unboxed(Int) -> constructEffect "mixed-argument-second" value%10:Unboxed(Int))
 
-@export joinedEffect = \condition%12 ->
-  [if condition%12
+@export joinedEffect = \condition%12:Unboxed(Boolean) ->
+  [if condition%12:Unboxed(Boolean)
       then effect.map observed.apply (constructEffect "joined-then" 16)
       else effect.map observed.apply (constructEffect "joined-else" 17)]
 
-@export joinedPattern = \condition%13 ->
-  case case condition%13 of
+@export joinedPattern = \condition%13:Unboxed(Boolean) ->
+  case case condition%13:Unboxed(Boolean) of
     true ->
       { tag: "Box", _1: observe "pattern-then" 11 }
     false ->
       { tag: "Box", _1: observe "pattern-else" 12 } of
-    Box value%14 ->
-      value%14
+    Box value%14:Unboxed(Int) ->
+      value%14:Unboxed(Int)

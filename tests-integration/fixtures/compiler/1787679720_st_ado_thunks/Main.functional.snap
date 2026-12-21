@@ -5,21 +5,21 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign mark
 
-@export timedAdo = \seed%2 ->
+@export timedAdo = \seed%2:Heap ->
   effect.apply
     (effect.map
-      (\first%0 second%1 -> { first: first%0, second: second%1 })
-      (constructST "ado-first" seed%2))
-    (constructST "ado-second" { seed: seed%2 })
+      (\first%0:Heap second%1:Heap -> { first: first%0:Heap, second: second%1:Heap })
+      (constructST "ado-first" seed%2:Heap))
+    (constructST "ado-second" { seed: seed%2:Heap })
 
-@export identity = \value%3 -> value%3
+@export identity = \value%3:Uniform -> value%3:Uniform
 
-@export mapped = \value%4 ->
-  effect.map (mark "map-function" identity) (constructST "map-action" value%4)
+@export mapped = \value%4:Heap ->
+  effect.map (mark "map-function" identity) (constructST "map-action" value%4:Heap)
 
-@export applied = \value%5 ->
+@export applied = \value%5:Heap ->
   effect.apply
     (constructST "apply-function-action" identity)
-    (constructST "apply-value-action" value%5)
+    (constructST "apply-value-action" value%5:Heap)
 
-@export capturedPure = \value%6 -> effect.pure (mark "pure-value" value%6)
+@export capturedPure = \value%6:Heap -> effect.pure (mark "pure-value" value%6:Heap)

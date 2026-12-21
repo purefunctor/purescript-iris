@@ -1,23 +1,27 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export untilLimit = \configuration%5 ->
+@export untilLimit = \configuration%5:Heap ->
   effect.bind (reference.new 0)
-    \counter%0 -> let
-      limit%3 = configuration%5.limit
+    \counter%0:Uniform -> let
+      limit%3:Unboxed(Int) = configuration%5:Heap.limit
     in effect.bind (effect.until
-      (effect.bind (effect.bind (reference.read counter%0)
-        \section63%1 -> reference.write counter%0 (integer.add section63%1 1))
-        \current%2 -> effect.pure (integer.greater_than_or_equal current%2 limit%3)))
-      \$unit%4 -> reference.read counter%0
+      (effect.bind (effect.bind (reference.read counter%0:Uniform)
+        \section63%1:Unboxed(Int) -> reference.write
+          counter%0:Uniform
+          (integer.add section63%1:Unboxed(Int) 1))
+        \current%2:Unboxed(Int) -> effect.pure (integer.greater_than_or_equal current%2:Unboxed(Int) limit%3:Unboxed(Int))))
+      \$unit%4:Uniform -> reference.read counter%0:Uniform
 
-@export whileLimit = \configuration%11 ->
+@export whileLimit = \configuration%11:Heap ->
   effect.bind (reference.new 0)
-    \counter%6 -> let
-      limit%8 = configuration%11.limit
+    \counter%6:Uniform -> let
+      limit%8:Unboxed(Int) = configuration%11:Heap.limit
     in effect.bind (effect.while
-      (effect.bind (reference.read counter%6)
-        \current%7 -> effect.pure (integer.less_than current%7 limit%8))
-      (effect.bind (reference.read counter%6)
-        \section147%9 -> reference.write.unit counter%6 (integer.add section147%9 1)))
-      \$unit%10 -> reference.read counter%6
+      (effect.bind (reference.read counter%6:Uniform)
+        \current%7:Unboxed(Int) -> effect.pure (integer.less_than current%7:Unboxed(Int) limit%8:Unboxed(Int)))
+      (effect.bind (reference.read counter%6:Uniform)
+        \section147%9:Unboxed(Int) -> reference.write.unit
+          counter%6:Uniform
+          (integer.add section147%9:Unboxed(Int) 1)))
+      \$unit%10:Uniform -> reference.read counter%6:Uniform

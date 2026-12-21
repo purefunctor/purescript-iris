@@ -3,26 +3,26 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign lessThan
 
-@export test = \x%0 ->
-  case x%0 of
-    n%1 ->
-      | lessThan n%1 0 -> 0
-      | otherwise -> n%1
+@export test = \x%0:Unboxed(Int) ->
+  case x%0:Unboxed(Int) of
+    n%1:Unboxed(Int) ->
+      | lessThan n%1:Unboxed(Int) 0 -> 0
+      | otherwise -> n%1:Unboxed(Int)
 
-@export test' = \x%2 ->
-  case x%2 of
-    n%3 ->
-      | lessThan n%3 0 -> 0
-      | otherwise -> n%3
+@export test' = \x%2:Unboxed(Int) ->
+  case x%2:Unboxed(Int) of
+    n%3:Unboxed(Int) ->
+      | lessThan n%3:Unboxed(Int) 0 -> 0
+      | otherwise -> n%3:Unboxed(Int)
 
-@export test2 = \x%4 ->
-  case x%4 of
-    n%5 ->
-      | lessThan n%5 0 -> 0
-      | true -> n%5
+@export test2 = \x%4:Unboxed(Int) ->
+  case x%4:Unboxed(Int) of
+    n%5:Unboxed(Int) ->
+      | lessThan n%5:Unboxed(Int) 0 -> 0
+      | true -> n%5:Unboxed(Int)
 
-@export test2' = \x%6 ->
-  case x%6 of
-    n%7 ->
-      | lessThan n%7 0 -> 0
-      | true -> n%7
+@export test2' = \x%6:Unboxed(Int) ->
+  case x%6:Unboxed(Int) of
+    n%7:Unboxed(Int) ->
+      | lessThan n%7:Unboxed(Int) 0 -> 0
+      | true -> n%7:Unboxed(Int)

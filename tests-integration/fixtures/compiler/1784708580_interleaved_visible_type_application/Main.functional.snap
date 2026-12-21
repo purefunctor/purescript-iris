@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign select
 
-@export specialize = \defaultADict%0 -> select defaultADict%0
+@export specialize = \defaultADict%0:Heap -> select defaultADict%0:Heap

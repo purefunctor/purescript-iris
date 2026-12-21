@@ -5,25 +5,25 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign mark
 
-@export branched = \choose%2 seed%0 ->
-  effect.bind (constructST "branch-action" seed%0)
-    \value%1 -> if choose%2
-      then constructST "branch-then" value%1
-      else constructST "branch-else" value%1
+@export branched = \choose%2:Unboxed(Boolean) seed%0:Heap ->
+  effect.bind (constructST "branch-action" seed%0:Heap)
+    \value%1:Heap -> if choose%2:Unboxed(Boolean)
+      then constructST "branch-then" value%1:Heap
+      else constructST "branch-else" value%1:Heap
 
-@export patternLet = \seed%3 ->
-  effect.bind (constructST "pattern-action" seed%3)
-    \value%4 -> let
-      { selected: selected%5 } = { selected: value%4 }
-    in constructST "pattern-result" selected%5
+@export patternLet = \seed%3:Heap ->
+  effect.bind (constructST "pattern-action" seed%3:Heap)
+    \value%4:Heap -> let
+      { selected: selected%5:Heap } = { selected: value%4:Heap }
+    in constructST "pattern-result" selected%5:Heap
 
-@export genericBind = \bindMDict%6 -> bind bindMDict%6
+@export genericBind = \bindMDict%6:Heap -> bind bindMDict%6:Heap
 
-@export aliased = \seed%7 ->
-  genericBind bindST (constructST "alias-first" seed%7)
-    (\value%8 -> constructST "alias-second" value%8)
+@export aliased = \seed%7:Heap ->
+  genericBind bindST (constructST "alias-first" seed%7:Heap)
+    (\value%8:Heap -> constructST "alias-second" value%8:Heap)
 
 @export deferredST = effect.bind (constructST "deferred-action" "ignored")
-  \value%9 -> constructST "deferred-result" deferredValue
+  \value%9:Heap -> constructST "deferred-result" deferredValue
 
 @export deferredValue = mark "deferred-value" "deferred"

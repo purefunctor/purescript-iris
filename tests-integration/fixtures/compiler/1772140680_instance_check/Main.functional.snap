@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance eqArray = \eqADict%0 -> {  }
+@export instance eqArray = \eqADict%0:Heap -> {  }
 
 @export instance typeEq = {  }

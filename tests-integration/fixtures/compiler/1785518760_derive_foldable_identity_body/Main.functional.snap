@@ -5,19 +5,19 @@ source: tests-integration/src/fixtures.rs
 
 @export instance foldableIdentity = {
   foldr:
-    \function%0 accumulator%1 value%2 ->
-      case value%2 of
-        Identity field0%3 ->
-          function%0 field0%3 accumulator%1,
+    \function%0:Heap accumulator%1:Uniform value%2:Heap ->
+      case value%2:Heap of
+        Identity field0%3:Uniform ->
+          function%0:Heap field0%3:Uniform accumulator%1:Uniform,
   foldl:
-    \function%4 accumulator%5 value%6 ->
-      case value%6 of
-        Identity field0%7 ->
-          function%4 accumulator%5 field0%7,
+    \function%4:Heap accumulator%5:Uniform value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          function%4:Heap accumulator%5:Uniform field0%7:Uniform,
   foldMap:
-    \monoidMDict%11 ->
-      \function%8 value%9 ->
-        case value%9 of
-          Identity field0%10 ->
-            function%8 field0%10
+    \monoidMDict%11:Heap ->
+      \function%8:Heap value%9:Heap ->
+        case value%9:Heap of
+          Identity field0%10:Uniform ->
+            function%8:Heap field0%10:Uniform
 }

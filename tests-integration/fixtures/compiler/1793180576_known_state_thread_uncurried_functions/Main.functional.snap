@@ -1,12 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export addToReference = uncurried \reference%0, amount%1 ->
-  uncurried.call effect.bind (reference.read reference%0)
-    \section59%2 -> reference.write reference%0 (integer.add section59%2 amount%1)()
+@export addToReference = uncurried \reference%0:Uniform, amount%1:Unboxed(Int) ->
+  uncurried.call effect.bind (reference.read reference%0:Uniform)
+    \section59%2:Unboxed(Int) -> reference.write
+      reference%0:Uniform
+      (integer.add section59%2:Unboxed(Int) amount%1:Unboxed(Int))()
 
-@export addTwice = \value%3 ->
+@export addTwice = \value%3:Unboxed(Int) ->
   run
-    (effect.bind (reference.new value%3)
-      \reference%4 -> effect.bind (effect.uncurried.call addToReference(reference%4, 2))
-        \$int%5 -> effect.uncurried.call addToReference(reference%4, 3))
+    (effect.bind (reference.new value%3:Unboxed(Int))
+      \reference%4:Uniform -> effect.bind (effect.uncurried.call addToReference(reference%4:Uniform,
+        2))
+        \$int%5:Unboxed(Int) -> effect.uncurried.call addToReference(reference%4:Uniform, 3))

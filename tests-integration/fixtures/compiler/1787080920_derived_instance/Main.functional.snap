@@ -5,14 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqBox = {
   eq:
-    \left%0 right%1 ->
-      case left%0, right%1 of
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
         Box, Box ->
           true
 }
 
 @export equal = eq eqBox "Box" "Box"
 
-@export instance showIdentity = \showADict%2 -> showADict%2
+@export instance showIdentity = \showADict%2:Heap -> showADict%2:Heap
 
 @export rendered = show (showIdentity showInt) 42

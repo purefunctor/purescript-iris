@@ -3,28 +3,31 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Parser/1
 
-@export bindFlipped = \callback%1 $parser%4@(Parser parser%2) ->
+@export bindFlipped = \callback%1:Heap $parser%4:Heap@(Parser parser%2:Heap) ->
   {
     tag: "Parser",
     _1:
-      \state%0 ->
-        case callback%1 (parser%2 state%0) of
-          Parser next%3 ->
-            next%3 state%0
+      \state%0:Unboxed(Int) ->
+        case callback%1:Heap (parser%2:Heap state%0:Unboxed(Int)) of
+          Parser next%3:Heap ->
+            next%3:Heap state%0:Unboxed(Int)
   }
 
-@export fail = \message%7 ->
-  bindFlipped (\$int%5@(_) -> { tag: "Parser", _1: \$int%6@(_) -> message%7 }) position
+@export fail = \message%7:Unboxed(Int) ->
+  bindFlipped
+    (\$int%5:Unboxed(Int)@(_) ->
+      { tag: "Parser", _1: \$int%6:Unboxed(Int)@(_) -> message%7:Unboxed(Int) })
+    position
 
 @export plusParser = { empty: fail 7 }
 
-@export position = { tag: "Parser", _1: \state%8 -> state%8 }
+@export position = { tag: "Parser", _1: \state%8:Unboxed(Int) -> state%8:Unboxed(Int) }
 
 @export test = case plusParser.empty of
-  Parser parser%9 ->
-    parser%9 42
+  Parser parser%9:Heap ->
+    parser%9:Heap 42
 
 @export recursive[6] conditional = choose false
 
-@export recursive[6] choose = \condition%10 ->
-  if condition%10 then conditional else 19
+@export recursive[6] choose = \condition%10:Unboxed(Boolean) ->
+  if condition%10:Unboxed(Boolean) then conditional else 19

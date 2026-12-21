@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantConstantType = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        Constant field0%2 ->
-          { tag: "Constant", _1: field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Constant field0%2:Uniform ->
+          { tag: "Constant", _1: field0%2:Uniform }
 }

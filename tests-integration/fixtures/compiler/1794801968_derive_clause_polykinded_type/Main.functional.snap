@@ -3,24 +3,24 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance functorProxyType = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
 
 }
 
 @export instance foldableProxyType = {
   foldr:
-    \function%2 accumulator%3 value%4 ->
-      case value%4 of
+    \function%2:Heap accumulator%3:Uniform value%4:Heap ->
+      case value%4:Heap of
   ,
   foldl:
-    \function%5 accumulator%6 value%7 ->
-      case value%7 of
+    \function%5:Heap accumulator%6:Uniform value%7:Heap ->
+      case value%7:Heap of
   ,
   foldMap:
-    \monoidMDict%10 ->
-      \function%8 value%9 ->
-        case value%9 of
+    \monoidMDict%10:Heap ->
+      \function%8:Heap value%9:Heap ->
+        case value%9:Heap of
 
 }
 
@@ -28,12 +28,14 @@ source: tests-integration/src/fixtures.rs
   "Functor0": \() -> functorProxyType,
   "Foldable1": \() -> foldableProxyType,
   traverse:
-    \applicativeMDict%13 ->
-      \function%11 value%12 ->
-        case value%12 of
+    \applicativeMDict%13:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
   ,
   sequence:
-    \applicativeMDict%15 ->
-      \value%14 ->
-        traverse traversableProxyType applicativeMDict%15 (\effect0%16 -> effect0%16) value%14
+    \applicativeMDict%15:Heap ->
+      \value%14:Heap ->
+        traverse traversableProxyType applicativeMDict%15:Heap
+          (\effect0%16:Uniform -> effect0%16:Uniform)
+          value%14:Heap
 }

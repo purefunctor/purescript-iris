@@ -3,21 +3,21 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/1
 
-@export method = \dictionary%0 -> dictionary%0.method
+@export method = \dictionary%0:Heap -> dictionary%0:Heap.method
 
-@export routeCase = \routeRouteDict%1 ->
-  case method routeRouteDict%1 of
-    Box value%2 ->
-      value%2
+@export routeCase = \routeRouteDict%1:Heap ->
+  case method routeRouteDict%1:Heap of
+    Box value%2:Uniform ->
+      value%2:Uniform
 
-@export routeLet = \routeRouteDict%4 ->
+@export routeLet = \routeRouteDict%4:Heap ->
   let
-    Box value%3 = method routeRouteDict%4
-  in value%3
+    Box value%3:Uniform = method routeRouteDict%4:Heap
+  in value%3:Uniform
 
-@export routeGuard = \routeRouteDict%5 ->
+@export routeGuard = \routeRouteDict%5:Heap ->
   case  of
      ->
-      | Box value%6 <- method routeRouteDict%5 -> value%6
+      | Box value%6:Uniform <- method routeRouteDict%5:Heap -> value%6:Uniform
      ->
-      routeCase routeRouteDict%5
+      routeCase routeRouteDict%5:Heap

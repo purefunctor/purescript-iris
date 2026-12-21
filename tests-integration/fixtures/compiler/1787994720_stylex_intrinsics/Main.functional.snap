@@ -26,11 +26,13 @@ source: tests-integration/src/fixtures.rs
 
 @export flippedStyleProps = { button: stylex.props styles.button, label: stylex.props styles.label }
 
-@export buttonPropsArray = \highlighted%0 ->
-  stylex.props [styles.button, stylex.conditional highlighted%0 secondary.root]
+@export buttonPropsArray = \highlighted%0:Unboxed(Boolean) ->
+  stylex.props [styles.button, stylex.conditional highlighted%0:Unboxed(Boolean) secondary.root]
 
-@export selectedProps = \included%1 alternate%2 ->
-  stylex.props (stylex.conditional included%1 (if alternate%2 then styles.button else styles.label))
+@export selectedProps = \included%1:Unboxed(Boolean) alternate%2:Unboxed(Boolean) ->
+  stylex.props (stylex.conditional included%1:Unboxed(Boolean) (if alternate%2:Unboxed(Boolean)
+    then styles.button
+    else styles.label))
 
 @export buttonClassName = buttonProps.className
 

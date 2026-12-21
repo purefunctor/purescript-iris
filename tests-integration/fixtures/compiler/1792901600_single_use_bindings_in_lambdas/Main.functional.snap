@@ -1,17 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export sharedIntegerAdd = \left%2 right%3 ->
+@export sharedIntegerAdd = \left%2:Unboxed(Int) right%3:Unboxed(Int) ->
   let
-    total%1 = integer.add left%2 right%3
-  in \value%0 -> integer.add total%1 value%0
+    total%1:Unboxed(Int) = integer.add left%2:Unboxed(Int) right%3:Unboxed(Int)
+  in \value%0:Unboxed(Int) -> integer.add total%1:Unboxed(Int) value%0:Unboxed(Int)
 
-@export sharedRecord = \value%6 ->
+@export sharedRecord = \value%6:Unboxed(Int) ->
   let
-    record%5 = { value: value%6 }
-  in \$unit%4@(_) -> record%5
+    record%5:Heap = { value: value%6:Unboxed(Int) }
+  in \$unit%4:Uniform@(_) -> record%5:Heap
 
-@export directUse = \left%8 right%9 -> integer.multiply (integer.add left%8 right%9) 2
+@export directUse = \left%8:Unboxed(Int) right%9:Unboxed(Int) ->
+  integer.multiply (integer.add left%8:Unboxed(Int) right%9:Unboxed(Int)) 2
 
-@export branchUse = \flag%10 left%12 right%13 ->
-  if flag%10 then integer.add left%12 right%13 else 0
+@export branchUse = \flag%10:Unboxed(Boolean) left%12:Unboxed(Int) right%13:Unboxed(Int) ->
+  if flag%10:Unboxed(Boolean) then integer.add left%12:Unboxed(Int) right%13:Unboxed(Int) else 0

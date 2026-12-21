@@ -1,34 +1,36 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export reading = \hasBundleFirstSecondServicesDict%0 ->
-  \services%1 ->
-    case hasBundleFirstSecondServicesDict%0.service0.getService
-      services%1, hasBundleFirstSecondServicesDict%0.service1.getService services%1 of
-      first%2, second%3 ->
-        integer.add (integer.multiply first%2 100) second%3
+@export reading = \hasBundleFirstSecondServicesDict%0:Heap ->
+  \services%1:Heap ->
+    case hasBundleFirstSecondServicesDict%0:Heap.service0.getService
+      services%1:Heap, hasBundleFirstSecondServicesDict%0:Heap.service1.getService
+      services%1:Heap of
+      first%2:Unboxed(Int), second%3:Unboxed(Int) ->
+        integer.add (integer.multiply first%2:Unboxed(Int) 100) second%3:Unboxed(Int)
 
-@export inferred = \hasBundleFirstSecondServicesDict%4 ->
-  \services%5 ->
+@export inferred = \hasBundleFirstSecondServicesDict%4:Heap ->
+  \services%5:Heap ->
     reading
       {
-        service0: hasBundleFirstSecondServicesDict%4.service0,
-        service1: hasBundleFirstSecondServicesDict%4.service1
+        service0: hasBundleFirstSecondServicesDict%4:Heap.service0,
+        service1: hasBundleFirstSecondServicesDict%4:Heap.service1
       }
-      services%5
+      services%5:Heap
 
-@export ranked = \hasShopServicesDict%6 -> \action%7 -> action%7 hasShopServicesDict%6
+@export ranked = \hasShopServicesDict%6:Heap ->
+  \action%7:Uniform -> action%7:Uniform hasShopServicesDict%6:Heap
 
-@export tagged = \hasBundleFirstBundleTaggedDict%8 ->
-  \services%9 ->
-    case hasBundleFirstBundleTaggedDict%8.service1.getService services%9 of
-      value%10 ->
-        value%10
+@export tagged = \hasBundleFirstBundleTaggedDict%8:Heap ->
+  \services%9:Heap ->
+    case hasBundleFirstBundleTaggedDict%8:Heap.service1.getService services%9:Heap of
+      value%10:Uniform ->
+        value%10:Uniform
 
 @export readingValue = reading
   {
-    service0: { getService: \environment%11 -> environment%11."Services.First" },
-    service1: { getService: \environment%12 -> environment%12."Services.Second" }
+    service0: { getService: \environment%11:Heap -> environment%11:Heap."Services.First" },
+    service1: { getService: \environment%12:Heap -> environment%12:Heap."Services.Second" }
   }
   (join
     (join1
@@ -44,8 +46,8 @@ source: tests-integration/src/fixtures.rs
 
 @export inferredValue = inferred
   {
-    service0: { getService: \environment%13 -> environment%13."Services.First" },
-    service1: { getService: \environment%14 -> environment%14."Services.Second" }
+    service0: { getService: \environment%13:Heap -> environment%13:Heap."Services.First" },
+    service1: { getService: \environment%14:Heap -> environment%14:Heap."Services.Second" }
   }
   (join
     (join1
@@ -61,10 +63,10 @@ source: tests-integration/src/fixtures.rs
 
 @export rankedValue = ranked
   {
-    service0: { getService: \environment%15 -> environment%15."Services.First" },
-    service1: { getService: \environment%16 -> environment%16."Services.Second" }
+    service0: { getService: \environment%15:Heap -> environment%15:Heap."Services.First" },
+    service1: { getService: \environment%16:Heap -> environment%16:Heap."Services.Second" }
   }
-  (\hasBundleFirstSecondOtherDict%17 -> reading hasBundleFirstSecondOtherDict%17)
+  (\hasBundleFirstSecondOtherDict%17:Heap -> reading hasBundleFirstSecondOtherDict%17:Heap)
   (join
     (join1
       <trivial evidence>
@@ -79,9 +81,9 @@ source: tests-integration/src/fixtures.rs
 
 @export taggedValue = tagged
   {
-    service0: { getService: \environment%18 -> environment%18."Services.First" },
-    service1: { getService: \environment%19 -> environment%19."Services.Tagged" },
-    service2: { getService: \environment%20 -> environment%20."Services.Second" }
+    service0: { getService: \environment%18:Heap -> environment%18:Heap."Services.First" },
+    service1: { getService: \environment%19:Heap -> environment%19:Heap."Services.Tagged" },
+    service2: { getService: \environment%20:Heap -> environment%20:Heap."Services.Second" }
   }
   (join
     (joinEnvironment1

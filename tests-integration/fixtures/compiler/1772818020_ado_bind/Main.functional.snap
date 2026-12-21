@@ -9,6 +9,16 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign apply
 
-@export test = apply (map (\x%0 y%1 -> { tag: "Tuple", _1: x%0, _2: y%1 }) (pure 1)) (pure 2)
+@export test = apply
+  (map
+    (\x%0:Unboxed(Int) y%1:Unboxed(Int) ->
+      { tag: "Tuple", _1: x%0:Unboxed(Int), _2: y%1:Unboxed(Int) })
+    (pure 1))
+  (pure 2)
 
-@export test' = apply (map (\x%2 y%3 -> { tag: "Tuple", _1: x%2, _2: y%3 }) (pure 1)) (pure 2)
+@export test' = apply
+  (map
+    (\x%2:Unboxed(Int) y%3:Unboxed(Int) ->
+      { tag: "Tuple", _1: x%2:Unboxed(Int), _2: y%3:Unboxed(Int) })
+    (pure 1))
+  (pure 2)

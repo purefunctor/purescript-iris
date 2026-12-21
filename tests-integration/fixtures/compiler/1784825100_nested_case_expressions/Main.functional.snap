@@ -7,25 +7,25 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Pair/2
 
-@export identity = \value%0 -> value%0
+@export identity = \value%0:Uniform -> value%0:Uniform
 
-@export nested = \choice%1 ->
-  case choice%1 of
-    One inner%2 ->
-      case inner%2 of
-        One value%3 ->
-          value%3
-        Pair left%4 _ ->
-          left%4
+@export nested = \choice%1:Heap ->
+  case choice%1:Heap of
+    One inner%2:Heap ->
+      case inner%2:Heap of
+        One value%3:Unboxed(Int) ->
+          value%3:Unboxed(Int)
+        Pair left%4:Unboxed(Int) _ ->
+          left%4:Unboxed(Int)
         _ ->
           0
     _ ->
       0
 
-@export applied = \choice%5 ->
+@export applied = \choice%5:Heap ->
   identity
-    (case choice%5 of
-      One value%6 ->
-        value%6
+    (case choice%5:Heap of
+      One value%6:Unboxed(Int) ->
+        value%6:Unboxed(Int)
       _ ->
         0)

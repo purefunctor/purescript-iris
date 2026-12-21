@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqUnit = {
   eq:
-    \left%0 right%1 ->
-      case left%0, right%1 of
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
         Unit, Unit ->
           true
 }
@@ -14,8 +14,8 @@ source: tests-integration/src/fixtures.rs
 @export instance ordUnit = {
   "Eq0": \() -> eqUnit,
   compare:
-    \left%2 right%3 ->
-      case left%2, right%3 of
+    \left%2:Heap right%3:Heap ->
+      case left%2:Heap, right%3:Heap of
         Unit, Unit ->
           "EQ"
 }

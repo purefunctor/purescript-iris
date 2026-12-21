@@ -1,98 +1,120 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compareTwice = \eqADict%0 ->
-  \left%1 right%2 ->
-    if eq eqADict%0 left%1 right%2 then eq eqADict%0 right%2 left%1 else false
-
-@export compareIntsTwice = \left%3 right%4 ->
-  if integer.equal left%3 right%4 then integer.equal right%4 left%3 else false
-
-@export compareArraysTwice = \left%5 right%6 ->
-  if eqArrayIntDictEq left%5 right%6 then eqArrayIntDictEq right%6 left%5 else false
-
-@export compareArraysOnce = \left%7 right%8 -> eqArrayIntDictEq left%7 right%8
-
-@export compareGenericArraysTwice = \eqADict%9 ->
-  \left%10 right%11 ->
-    let
-      eqArrayDict%12 = eqArray eqADict%9
-    in if eq eqArrayDict%12 left%10 right%11 then eq eqArrayDict%12 right%11 left%10 else false
-
-@export compareNestedArraysTwice = \left%15 right%16 nestedLeft%13 nestedRight%14 ->
-  if eqArrayArrayIntDictEq nestedLeft%13 nestedRight%14
-    then eqArrayArrayIntDictEq nestedRight%14 nestedLeft%13
-    else eqArrayIntDictEq left%15 right%16
-
-@export distinctGivens = \eqADict%17 eqBDict%21 ->
-  \leftA%18 rightA%19 leftB%22 rightB%23 ->
-    let
-      eqArrayDict%20 = eqArray eqADict%17
-      eqArrayDict%24 = eqArray eqBDict%21
-    in if eq eqArrayDict%20 leftA%18 rightA%19
-      then eq eqArrayDict%20 rightA%19 leftA%18
-      else if eq eqArrayDict%24 leftB%22 rightB%23
-        then eq eqArrayDict%24 rightB%23 leftB%22
-        else false
-
-@export distinctSubgoals = \leftInt%25 rightInt%26 leftBoolean%27 rightBoolean%28 ->
-  if eqArrayIntDictEq leftInt%25 rightInt%26
-    then eqArrayIntDictEq rightInt%26 leftInt%25
-    else if eqArrayBooleanDictEq leftBoolean%27 rightBoolean%28
-      then eqArrayBooleanDictEq rightBoolean%28 leftBoolean%27
+@export compareTwice = \eqADict%0:Heap ->
+  \left%1:Uniform right%2:Uniform ->
+    if eq eqADict%0:Heap left%1:Uniform right%2:Uniform
+      then eq eqADict%0:Heap right%2:Uniform left%1:Uniform
       else false
 
-@export compareArraysThrice = \left%29 right%30 ->
-  if eqArrayIntDictEq left%29 right%30
-    then if eqArrayIntDictEq right%30 left%29 then eqArrayIntDictEq left%29 right%30 else false
+@export compareIntsTwice = \left%3:Unboxed(Int) right%4:Unboxed(Int) ->
+  if integer.equal left%3:Unboxed(Int) right%4:Unboxed(Int)
+    then integer.equal right%4:Unboxed(Int) left%3:Unboxed(Int)
     else false
 
-@export compareNestedArraysWhole = \left%31 right%32 ->
-  if eqArrayArrayIntDictEq left%31 right%32 then eqArrayArrayIntDictEq right%32 left%31 else false
+@export compareArraysTwice = \left%5:Heap right%6:Heap ->
+  if eqArrayIntDictEq left%5:Heap right%6:Heap
+    then eqArrayIntDictEq right%6:Heap left%5:Heap
+    else false
 
-@export compareSuperclassArraysTwice = \orderedADict%33 ->
-  \left%34 right%35 ->
+@export compareArraysOnce = \left%7:Heap right%8:Heap -> eqArrayIntDictEq left%7:Heap right%8:Heap
+
+@export compareGenericArraysTwice = \eqADict%9:Heap ->
+  \left%10:Heap right%11:Heap ->
     let
-      eqArrayDict%36 = eqArray (orderedADict%33."Eq0"())
-    in if eq eqArrayDict%36 left%34 right%35 then eq eqArrayDict%36 right%35 left%34 else false
+      eqArrayDict%12:Heap = eqArray eqADict%9:Heap
+    in if eq eqArrayDict%12:Heap left%10:Heap right%11:Heap
+      then eq eqArrayDict%12:Heap right%11:Heap left%10:Heap
+      else false
 
-@export compareSuperclassTwice = \orderedADict%37 ->
-  \left%38 right%39 ->
+@export compareNestedArraysTwice = \left%15:Heap right%16:Heap nestedLeft%13:Heap nestedRight%14:Heap ->
+  if eqArrayArrayIntDictEq nestedLeft%13:Heap nestedRight%14:Heap
+    then eqArrayArrayIntDictEq nestedRight%14:Heap nestedLeft%13:Heap
+    else eqArrayIntDictEq left%15:Heap right%16:Heap
+
+@export distinctGivens = \eqADict%17:Heap eqBDict%21:Heap ->
+  \leftA%18:Heap rightA%19:Heap leftB%22:Heap rightB%23:Heap ->
     let
-      Eq0Dict%40 = orderedADict%37."Eq0"()
-    in if eq Eq0Dict%40 left%38 right%39 then eq Eq0Dict%40 right%39 left%38 else false
+      eqArrayDict%20:Heap = eqArray eqADict%17:Heap
+      eqArrayDict%24:Heap = eqArray eqBDict%21:Heap
+    in if eq eqArrayDict%20:Heap leftA%18:Heap rightA%19:Heap
+      then eq eqArrayDict%20:Heap rightA%19:Heap leftA%18:Heap
+      else if eq eqArrayDict%24:Heap leftB%22:Heap rightB%23:Heap
+        then eq eqArrayDict%24:Heap rightB%23:Heap leftB%22:Heap
+        else false
 
-@export lambdaScope = \left%41 right%42 ->
-  if eqArrayIntDictEq left%41 right%42
-    then (\lambdaLeft%43 lambdaRight%44 ->
-      if eqArrayIntDictEq lambdaLeft%43 lambdaRight%44
-        then eqArrayIntDictEq lambdaRight%44 lambdaLeft%43
+@export distinctSubgoals = \leftInt%25:Heap rightInt%26:Heap leftBoolean%27:Heap rightBoolean%28:Heap ->
+  if eqArrayIntDictEq leftInt%25:Heap rightInt%26:Heap
+    then eqArrayIntDictEq rightInt%26:Heap leftInt%25:Heap
+    else if eqArrayBooleanDictEq leftBoolean%27:Heap rightBoolean%28:Heap
+      then eqArrayBooleanDictEq rightBoolean%28:Heap leftBoolean%27:Heap
+      else false
+
+@export compareArraysThrice = \left%29:Heap right%30:Heap ->
+  if eqArrayIntDictEq left%29:Heap right%30:Heap
+    then if eqArrayIntDictEq right%30:Heap left%29:Heap
+      then eqArrayIntDictEq left%29:Heap right%30:Heap
+      else false
+    else false
+
+@export compareNestedArraysWhole = \left%31:Heap right%32:Heap ->
+  if eqArrayArrayIntDictEq left%31:Heap right%32:Heap
+    then eqArrayArrayIntDictEq right%32:Heap left%31:Heap
+    else false
+
+@export compareSuperclassArraysTwice = \orderedADict%33:Heap ->
+  \left%34:Heap right%35:Heap ->
+    let
+      eqArrayDict%36:Heap = eqArray (orderedADict%33:Heap."Eq0"())
+    in if eq eqArrayDict%36:Heap left%34:Heap right%35:Heap
+      then eq eqArrayDict%36:Heap right%35:Heap left%34:Heap
+      else false
+
+@export compareSuperclassTwice = \orderedADict%37:Heap ->
+  \left%38:Uniform right%39:Uniform ->
+    let
+      Eq0Dict%40:Heap = orderedADict%37:Heap."Eq0"()
+    in if eq Eq0Dict%40:Heap left%38:Uniform right%39:Uniform
+      then eq Eq0Dict%40:Heap right%39:Uniform left%38:Uniform
+      else false
+
+@export lambdaScope = \left%41:Heap right%42:Heap ->
+  if eqArrayIntDictEq left%41:Heap right%42:Heap
+    then (\lambdaLeft%43:Heap lambdaRight%44:Heap ->
+      if eqArrayIntDictEq lambdaLeft%43:Heap lambdaRight%44:Heap
+        then eqArrayIntDictEq lambdaRight%44:Heap lambdaLeft%43:Heap
         else false)
-      left%41
-      right%42
+      left%41:Heap
+      right%42:Heap
     else false
 
-@export whereIsolation = \left%46 right%47 ->
-  if (\helperLeft%48 helperRight%49 -> eqArrayIntDictEq helperLeft%48 helperRight%49) left%46
-    right%47
-    then eqArrayIntDictEq left%46 right%47
+@export whereIsolation = \left%46:Heap right%47:Heap ->
+  if (\helperLeft%48:Heap helperRight%49:Heap ->
+    eqArrayIntDictEq helperLeft%48:Heap helperRight%49:Heap)
+    left%46:Heap
+    right%47:Heap
+    then eqArrayIntDictEq left%46:Heap right%47:Heap
     else false
 
-@export equationScope = \$boolean%50 $array%51 $array%52 ->
-  case $boolean%50, $array%51, $array%52 of
-    true, left%53, right%54 ->
-      eqArrayIntDictEq left%53 right%54
-    false, left%55, right%56 ->
-      eqArrayIntDictEq right%56 left%55
+@export equationScope = \$boolean%50:Unboxed(Boolean) $array%51:Heap $array%52:Heap ->
+  case $boolean%50:Unboxed(Boolean), $array%51:Heap, $array%52:Heap of
+    true, left%53:Heap, right%54:Heap ->
+      eqArrayIntDictEq left%53:Heap right%54:Heap
+    false, left%55:Heap, right%56:Heap ->
+      eqArrayIntDictEq right%56:Heap left%55:Heap
 
 @export firstComparison = integer.equal 1 2
 
 @export secondComparison = integer.equal 3 4
 
-@export instance eqRecursive = { eq: \left%57 right%58 -> eq eqRecursive left%57 right%58 }
+@export instance eqRecursive = {
+  eq: \left%57:Heap right%58:Heap -> eq eqRecursive left%57:Heap right%58:Heap
+}
 
-@export compareRecursiveTwice = \left%59 right%60 ->
-  if eq eqRecursive left%59 right%60 then eq eqRecursive right%60 left%59 else false
+@export compareRecursiveTwice = \left%59:Heap right%60:Heap ->
+  if eq eqRecursive left%59:Heap right%60:Heap
+    then eq eqRecursive right%60:Heap left%59:Heap
+    else false
 
 eqArrayIntDict = eqArray eqInt
 

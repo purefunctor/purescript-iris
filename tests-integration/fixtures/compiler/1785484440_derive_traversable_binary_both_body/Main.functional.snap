@@ -3,46 +3,52 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Duplicate/1
 
-@export instance functorDuplicateType = \bifunctorPDict%0 ->
+@export instance functorDuplicateType = \bifunctorPDict%0:Heap ->
   {
     map:
-      \function%1 $duplicate%3@(Duplicate value%2) ->
-        { tag: "Duplicate", _1: bimap bifunctorPDict%0 function%1 function%1 value%2 }
+      \function%1:Heap $duplicate%3:Heap@(Duplicate value%2:Uniform) ->
+        {
+          tag: "Duplicate",
+          _1: bimap bifunctorPDict%0:Heap function%1:Heap function%1:Heap value%2:Uniform
+        }
   }
 
-@export instance foldableDuplicateType = \bifoldablePDict%4 ->
+@export instance foldableDuplicateType = \bifoldablePDict%4:Heap ->
   {
     foldr:
-      \function%5 initial%6 $duplicate%8@(Duplicate value%7) ->
-        bifoldr bifoldablePDict%4 function%5 function%5 initial%6 value%7,
+      \function%5:Heap initial%6:Uniform $duplicate%8:Heap@(Duplicate value%7:Uniform) ->
+        bifoldr bifoldablePDict%4:Heap function%5:Heap function%5:Heap initial%6:Uniform
+          value%7:Uniform,
     foldl:
-      \function%9 initial%10 $duplicate%12@(Duplicate value%11) ->
-        bifoldl bifoldablePDict%4 function%9 function%9 initial%10 value%11,
+      \function%9:Heap initial%10:Uniform $duplicate%12:Heap@(Duplicate value%11:Uniform) ->
+        bifoldl bifoldablePDict%4:Heap function%9:Heap function%9:Heap initial%10:Uniform
+          value%11:Uniform,
     foldMap:
-      \monoidMDict%13 ->
-        \function%14 $duplicate%16@(Duplicate value%15) ->
-          bifoldMap bifoldablePDict%4 monoidMDict%13 function%14 function%14 value%15
+      \monoidMDict%13:Heap ->
+        \function%14:Heap $duplicate%16:Heap@(Duplicate value%15:Uniform) ->
+          bifoldMap bifoldablePDict%4:Heap monoidMDict%13:Heap function%14:Heap function%14:Heap
+            value%15:Uniform
   }
 
-@export instance traversableDuplicateType = \bitraversablePDict%17 ->
+@export instance traversableDuplicateType = \bitraversablePDict%17:Heap ->
   {
-    "Functor0": \() -> functorDuplicateType (bitraversablePDict%17."Bifunctor0"()),
-    "Foldable1": \() -> foldableDuplicateType (bitraversablePDict%17."Bifoldable1"()),
+    "Functor0": \() -> functorDuplicateType (bitraversablePDict%17:Heap."Bifunctor0"()),
+    "Foldable1": \() -> foldableDuplicateType (bitraversablePDict%17:Heap."Bifoldable1"()),
     traverse:
-      \applicativeMDict%21 ->
-        \function%18 value%19 ->
-          case value%19 of
-            Duplicate field0%20 ->
-              map ((applicativeMDict%21."Apply0"())."Functor0"())
-                (\field0Result%22 -> { tag: "Duplicate", _1: field0Result%22 })
-                (bitraverse bitraversablePDict%17 applicativeMDict%21
-                  (\element%23 -> function%18 element%23)
-                  (\element%24 -> function%18 element%24)
-                  field0%20),
+      \applicativeMDict%21:Heap ->
+        \function%18:Heap value%19:Heap ->
+          case value%19:Heap of
+            Duplicate field0%20:Uniform ->
+              map ((applicativeMDict%21:Heap."Apply0"())."Functor0"())
+                (\field0Result%22:Uniform -> { tag: "Duplicate", _1: field0Result%22:Uniform })
+                (bitraverse bitraversablePDict%17:Heap applicativeMDict%21:Heap
+                  (\element%23:Uniform -> function%18:Heap element%23:Uniform)
+                  (\element%24:Uniform -> function%18:Heap element%24:Uniform)
+                  field0%20:Uniform),
     sequence:
-      \applicativeMDict%26 ->
-        \value%25 ->
-          traverse (traversableDuplicateType bitraversablePDict%17) applicativeMDict%26
-            (\effect0%27 -> effect0%27)
-            value%25
+      \applicativeMDict%26:Heap ->
+        \value%25:Heap ->
+          traverse (traversableDuplicateType bitraversablePDict%17:Heap) applicativeMDict%26:Heap
+            (\effect0%27:Uniform -> effect0%27:Uniform)
+            value%25:Heap
   }

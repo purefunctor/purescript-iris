@@ -3,17 +3,21 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign chooseSecond
 
-@export made = uncurried \first%0, second%1 -> second%1
+@export made = uncurried \first%0:Unboxed(Int), second%1:Unboxed(Int) -> second%1:Unboxed(Int)
 
-@export madeNested = uncurried \first%2, second%3, third%4 -> third%4
+@export madeNested = uncurried \first%2:Unboxed(Int), second%3:Unboxed(Int), third%4:Unboxed(Int) ->
+  third%4:Unboxed(Int)
 
-@export madeCaptured = \captured%7 -> uncurried \first%5, second%6 -> captured%7
+@export madeCaptured = \captured%7:Unboxed(Int) ->
+  uncurried \first%5:Unboxed(Int), second%6:Unboxed(Int) -> captured%7:Unboxed(Int)
 
-@export madeWithCurriedResult = uncurried \first%8, second%9 -> \third%10 -> third%10
+@export madeWithCurriedResult = uncurried \first%8:Unboxed(Int), second%9:Unboxed(Int) ->
+  \third%10:Unboxed(Int) -> third%10:Unboxed(Int)
 
 @export directRun = uncurried.call chooseSecond(1, 42)
 
-@export directMadeRun = uncurried.call (uncurried \first%11, second%12 -> second%12)(1, 42)
+@export directMadeRun = uncurried.call (uncurried \first%11:Unboxed(Int), second%12:Unboxed(Int) ->
+  second%12:Unboxed(Int))(1, 42)
 
 @export directNestedRun = uncurried.call madeNested(1, 2, 42)
 
@@ -25,8 +29,10 @@ source: tests-integration/src/fixtures.rs
 
 @export indirectMake = mkFn2 chooseSecondCurried
 
-@export chooseSecondCurried = \first%14 second%13 -> second%13
+@export chooseSecondCurried = \first%14:Unboxed(Int) second%13:Unboxed(Int) ->
+  second%13:Unboxed(Int)
 
-@export lookalikeMade = mkFn2 (\first%15 second%16 -> second%16)
+@export lookalikeMade = mkFn2
+  (\first%15:Unboxed(Int) second%16:Unboxed(Int) -> second%16:Unboxed(Int))
 
 @export lookalikeRun = runFn2 lookalikeMade 1 42

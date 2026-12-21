@@ -5,13 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign mark
 
-@export genericBind = \bindMDict%0 -> bind bindMDict%0
+@export genericBind = \bindMDict%0:Heap -> bind bindMDict%0:Heap
 
-@export aliased = \seed%1 ->
-  genericBind bindEffect (constructEffect "alias-first" seed%1)
-    (\value%2 -> constructEffect "alias-second" value%2)
+@export aliased = \seed%1:Heap ->
+  genericBind bindEffect (constructEffect "alias-first" seed%1:Heap)
+    (\value%2:Heap -> constructEffect "alias-second" value%2:Heap)
 
 @export deferredEffect = effect.bind (constructEffect "deferred-action" "ignored")
-  \value%3 -> constructEffect "deferred-result" deferredValue
+  \value%3:Heap -> constructEffect "deferred-result" deferredValue
 
 @export deferredValue = mark "deferred-value" "deferred"

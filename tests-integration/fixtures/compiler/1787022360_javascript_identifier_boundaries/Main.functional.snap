@@ -7,11 +7,11 @@ source: tests-integration/src/fixtures.rs
 
 @export default = { "hyphen-label": arguments }
 
-@export readLabel = \record%0 -> record%0."hyphen-label"
+@export readLabel = \record%0:Heap -> record%0:Heap."hyphen-label"
 
 @export emptyLabel = { "": arguments }
 
-@export readEmptyLabel = \record%1 -> record%1.""
+@export readEmptyLabel = \record%1:Heap -> record%1:Heap.""
 
 @export constructor Tagged/1
 

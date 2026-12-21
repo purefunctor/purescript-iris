@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export tail = \$record%0@(_) -> 42
+@export tail = \$record%0:Heap@(_) -> 42
 
-@export nonTail = \$record%1@(_) -> 42
+@export nonTail = \$record%1:Heap@(_) -> 42
 
 @export asTail = [tail, nonTail]
 

@@ -3,17 +3,18 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Nested/1
 
-@export instance profunctorNestedTypeType = \profunctorPDict%0 ->
+@export instance profunctorNestedTypeType = \profunctorPDict%0:Heap ->
   {
     dimap:
-      \firstFunction%1 secondFunction%2 value%3 ->
-        case value%3 of
-          Nested field0%4 ->
+      \firstFunction%1:Heap secondFunction%2:Heap value%3:Heap ->
+        case value%3:Heap of
+          Nested field0%4:Uniform ->
             {
               tag: "Nested",
               _1:
-                dimap profunctorPDict%0 (\element%5 -> firstFunction%1 element%5)
-                  (\element%6 -> secondFunction%2 element%6)
-                  field0%4
+                dimap profunctorPDict%0:Heap
+                  (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
+                  (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
+                  field0%4:Uniform
             }
   }

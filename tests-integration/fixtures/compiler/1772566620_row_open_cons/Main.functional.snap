@@ -3,11 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export consOpen = \consIntRowRowDict%0 -> "Proxy"
+@export consOpen = \consIntRowRowDict%0:Heap -> "Proxy"
 
-@export decomposeOpen = \consTTailRowDict%1 -> "Proxy"
+@export decomposeOpen = \consTTailRowDict%1:Heap -> "Proxy"
 
-@export extractTail = \consIntTailRowDict%2 -> "Proxy"
+@export extractTail = \consIntTailRowDict%2:Heap -> "Proxy"
 
 @export forceSolve = {
   consOpen: consOpen <trivial evidence>,

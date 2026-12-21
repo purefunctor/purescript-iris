@@ -1,43 +1,44 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export add = \left%0 right%1 -> left%0
+@export add = \left%0:Unboxed(Int) right%1:Unboxed(Int) -> left%0:Unboxed(Int)
 
-@export use = \integer%3 string%2 -> string%2
+@export use = \integer%3:Unboxed(Int) string%2:Heap -> string%2:Heap
 
-@export checked = \section40%4 -> add section40%4 1
+@export checked = \section40%4:Unboxed(Int) -> add section40%4:Unboxed(Int) 1
 
-@export inferred = \section48%5 -> add section48%5 1
+@export inferred = \section48%5:Unboxed(Int) -> add section48%5:Unboxed(Int) 1
 
-@export ordered = \section64%6 section66%7 -> use section64%6 section66%7
+@export ordered = \section64%6:Unboxed(Int) section66%7:Heap ->
+  use section64%6:Unboxed(Int) section66%7:Heap
 
-@export nested = \section71%8 -> section71%8 (\section75%9 -> section75%9 1)
+@export nested = \section71%8:Heap -> section71%8:Heap (\section75%9:Heap -> section75%9:Heap 1)
 
-@export access = \section82%10 -> section82%10.value
+@export access = \section82%10:Heap -> section82%10:Heap.value
 
-@export update = \section88%11 section91%12 section93%13 ->
-  section88%11 { first = section91%12, second = section93%13 }
+@export update = \section88%11:Heap section91%12:Uniform section93%13:Uniform ->
+  section88%11:Heap { first = section91%12:Uniform, second = section93%13:Uniform }
 
-@export conditional = \section99%14 section101%15 section103%16 ->
-  if section99%14 then section101%15 else section103%16
+@export conditional = \section99%14:Unboxed(Boolean) section101%15:Uniform section103%16:Uniform ->
+  if section99%14:Unboxed(Boolean) then section101%15:Uniform else section103%16:Uniform
 
-@export caseScrutinee = \section109%17 ->
-  case section109%17 of
+@export caseScrutinee = \section109%17:Unboxed(Boolean) ->
+  case section109%17:Unboxed(Boolean) of
     true ->
       1
     false ->
       0
 
-@export caseScrutinees = \section128%18 section129%19 ->
-  case section128%18, section129%19 of
-    true, value%20 ->
-      value%20
+@export caseScrutinees = \section128%18:Unboxed(Boolean) section129%19:Unboxed(Int) ->
+  case section128%18:Unboxed(Boolean), section129%19:Unboxed(Int) of
+    true, value%20:Unboxed(Int) ->
+      value%20:Unboxed(Int)
     false, _ ->
       0
 
-@export caseAlternatives = \section150%21 ->
-  case section150%21 of
+@export caseAlternatives = \section150%21:Unboxed(Boolean) ->
+  case section150%21:Unboxed(Boolean) of
     true ->
-      \section158%22 -> section158%22.value
+      \section158%22:Heap -> section158%22:Heap.value
     false ->
-      \section166%23 -> section166%23.value
+      \section166%23:Heap -> section166%23:Heap.value

@@ -11,7 +11,7 @@ use crate::error::UnsupportedState;
 use crate::tree::{
     Binding, CaseAlternative, Declaration, DeclarationKind, Expression, ExpressionId,
     ExpressionKind, Global, GlobalId, Guard, GuardedAlternative, InstanceIdentity, Origin,
-    PatternId, PatternKind, RecordField,
+    PatternId, PatternKind, RecordField, Representation,
 };
 
 use super::evidence::evidence_variable;
@@ -83,7 +83,7 @@ fn class_member_selector(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     term_id: TermItemId,
 ) -> ConversionResult<ExpressionId> {
-    let dictionary = context.fresh_parameter("dictionary".into())?;
+    let dictionary = context.fresh_parameter("dictionary".into(), Representation::Heap)?;
     let record = context.expression(ExpressionKind::Local { parameter: dictionary.clone() });
     let field = context.member_field((context.file_id, term_id))?;
     let body = context.expression(ExpressionKind::Project { record, field });
@@ -249,7 +249,8 @@ fn multiple_equations(
             Some(type_id) => context.type_parameter_name(type_id, fallback)?,
             None => fallback,
         };
-        let parameter = context.fresh_parameter(name)?;
+        let representation = context.optional_representation(type_id)?;
+        let parameter = context.fresh_parameter(name, representation)?;
         let pattern = context.pattern(PatternKind::Variable(parameter.clone()));
         let kind = ExpressionKind::Local { parameter: parameter.clone() };
         let scrutinee = context.storage.allocate_expression(Expression { kind, origin: None });
@@ -356,7 +357,8 @@ pub(super) fn function_patterns(
             let fallback = format_smolstr!("argument{position}");
             let type_id = context.checked.tree[binder].type_id;
             let name = context.type_parameter_name(type_id, fallback)?;
-            let parameter = context.fresh_parameter(name)?;
+            let representation = context.representation(type_id)?;
+            let parameter = context.fresh_parameter(name, representation)?;
             pattern = context.pattern(PatternKind::Named { parameter, pattern });
         }
         if let Some(statement) = context.checked.tree.lookup_binder_statement(binder) {

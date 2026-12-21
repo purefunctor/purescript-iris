@@ -3,27 +3,27 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance seed = {  }
 
-@export left = \dictionary%0 -> dictionary%0.left
+@export left = \dictionary%0:Heap -> dictionary%0:Heap.left
 
-@export instance leftZero = \seedDict%1 -> { left: observe "left" }
+@export instance leftZero = \seedDict%1:Heap -> { left: observe "left" }
 
-@export instance leftNext = \addPreviousCurrentDict%2 leftPreviousDict%3 -> { left: 0 }
+@export instance leftNext = \addPreviousCurrentDict%2:Heap leftPreviousDict%3:Heap -> { left: 0 }
 
-@export right = \dictionary%4 -> dictionary%4.right
+@export right = \dictionary%4:Heap -> dictionary%4:Heap.right
 
-@export instance rightZero = \seedDict%5 -> { right: observe "right" }
+@export instance rightZero = \seedDict%5:Heap -> { right: observe "right" }
 
-@export instance rightNext = \addPreviousCurrentDict%6 rightPreviousDict%7 -> { right: 0 }
+@export instance rightNext = \addPreviousCurrentDict%6:Heap rightPreviousDict%7:Heap -> { right: 0 }
 
-@export combined = \dictionary%8 -> dictionary%8.combined
+@export combined = \dictionary%8:Heap -> dictionary%8:Heap.combined
 
-@export instance combinedInstance = \leftDict%9 rightDict%10 -> { combined: 0 }
+@export instance combinedInstance = \leftDict%9:Heap rightDict%10:Heap -> { combined: 0 }
 
 @export foreign observe
 
 @export result = combined
   (let
-    leftNextDict%11 = leftNext
+    leftNextDict%11:Heap = leftNext
       <trivial evidence>
       (leftNext
         <trivial evidence>
@@ -85,7 +85,7 @@ source: tests-integration/src/fixtures.rs
                                                                 <trivial evidence>
                                                                 (leftZero
                                                                   seed))))))))))))))))))))))))))))))
-    leftNextDict%12 = leftNext
+    leftNextDict%12:Heap = leftNext
       <trivial evidence>
       (leftNext
         <trivial evidence>
@@ -149,8 +149,8 @@ source: tests-integration/src/fixtures.rs
                                                                   <trivial evidence>
                                                                   (leftNext
                                                                     <trivial evidence>
-                                                                    leftNextDict%11)))))))))))))))))))))))))))))))
-    rightNextDict%13 = rightNext
+                                                                    leftNextDict%11:Heap)))))))))))))))))))))))))))))))
+    rightNextDict%13:Heap = rightNext
       <trivial evidence>
       (rightNext
         <trivial evidence>
@@ -225,7 +225,9 @@ source: tests-integration/src/fixtures.rs
               <trivial evidence>
               (leftNext
                 <trivial evidence>
-                (leftNext <trivial evidence> (leftNext <trivial evidence> leftNextDict%12))))))))
+                (leftNext
+                  <trivial evidence>
+                  (leftNext <trivial evidence> leftNextDict%12:Heap))))))))
     (rightNext
       <trivial evidence>
       (rightNext
@@ -244,4 +246,4 @@ source: tests-integration/src/fixtures.rs
                     <trivial evidence>
                     (rightNext
                       <trivial evidence>
-                      (rightNext <trivial evidence> rightNextDict%13)))))))))))
+                      (rightNext <trivial evidence> rightNextDict%13:Heap)))))))))))

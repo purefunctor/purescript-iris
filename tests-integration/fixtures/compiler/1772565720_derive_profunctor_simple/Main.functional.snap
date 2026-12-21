@@ -5,20 +5,28 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorFn = {
   dimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Fn field0%3 ->
-          { tag: "Fn", _1: \argument%4 -> secondFunction%1 (field0%3 (firstFunction%0 argument%4)) }
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Fn field0%3:Heap ->
+          {
+            tag: "Fn",
+            _1:
+              \argument%4:Uniform ->
+                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
+          }
 }
 
 @export constructor ConstR/1
 
 @export instance profunctorConstRType = {
   dimap:
-    \firstFunction%5 secondFunction%6 value%7 ->
-      case value%7 of
-        ConstR field0%8 ->
-          { tag: "ConstR", _1: \argument%9 -> field0%8 (firstFunction%5 argument%9) }
+    \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        ConstR field0%8:Heap ->
+          {
+            tag: "ConstR",
+            _1: \argument%9:Uniform -> field0%8:Heap (firstFunction%5:Heap argument%9:Uniform)
+          }
 }
 
 @export constructor GoLeft/1
@@ -27,10 +35,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorChoice = {
   dimap:
-    \firstFunction%10 secondFunction%11 value%12 ->
-      case value%12 of
-        GoLeft field0%13 ->
-          { tag: "GoLeft", _1: \argument%14 -> field0%13 (firstFunction%10 argument%14) }
-        GoRight field0%15 ->
-          { tag: "GoRight", _1: secondFunction%11 field0%15 }
+    \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
+      case value%12:Heap of
+        GoLeft field0%13:Heap ->
+          {
+            tag: "GoLeft",
+            _1: \argument%14:Uniform -> field0%13:Heap (firstFunction%10:Heap argument%14:Uniform)
+          }
+        GoRight field0%15:Uniform ->
+          { tag: "GoRight", _1: secondFunction%11:Heap field0%15:Uniform }
 }

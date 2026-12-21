@@ -9,22 +9,22 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign useTop
 
-@export testDiamond = \topADict%0 ->
-  \value%1 ->
+@export testDiamond = \topADict%0:Heap ->
+  \value%1:Uniform ->
     let
-      Left0Dict%2 = topADict%0."Left0"()
+      Left0Dict%2:Heap = topADict%0:Heap."Left0"()
     in let
-      _ = useTop topADict%0 value%1
+      _ = useTop topADict%0:Heap value%1:Uniform
     in let
-      _ = useLeft Left0Dict%2 value%1
+      _ = useLeft Left0Dict%2:Heap value%1:Uniform
     in let
-      _ = useRight (topADict%0."Right1"()) value%1
-    in useBottom (Left0Dict%2."Bottom0"()) value%1
+      _ = useRight (topADict%0:Heap."Right1"()) value%1:Uniform
+    in useBottom (Left0Dict%2:Heap."Bottom0"()) value%1:Uniform
 
-@export testShared = \leftADict%3 rightADict%5 ->
-  \value%4 ->
+@export testShared = \leftADict%3:Heap rightADict%5:Heap ->
+  \value%4:Uniform ->
     let
-      _ = useLeft leftADict%3 value%4
+      _ = useLeft leftADict%3:Heap value%4:Uniform
     in let
-      _ = useRight rightADict%5 value%4
-    in useBottom (leftADict%3."Bottom0"()) value%4
+      _ = useRight rightADict%5:Heap value%4:Uniform
+    in useBottom (leftADict%3:Heap."Bottom0"()) value%4:Uniform

@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export test3 = -2147483648
 
-@export test4 = \$int%0 ->
-  case $int%0 of
+@export test4 = \$int%0:Unboxed(Int) ->
+  case $int%0:Unboxed(Int) of
     -2147483648 ->
       true
     _ ->
@@ -20,4 +20,4 @@ source: tests-integration/src/fixtures.rs
 
 @export test7 = 2147483647
 
-@export test8 = (\value%2 -> value%2) 42
+@export test8 = (\value%2:Unboxed(Int) -> value%2:Unboxed(Int)) 42

@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export variables = \x%0 x%1 -> x%1
+@export variables = \x%0:Unboxed(Int) x%1:Heap -> x%1:Heap
 
-@export pun = \x%2 $record%4@({ x: x%3 }) -> x%3
+@export pun = \x%2:Unboxed(Int) $record%4:Heap@({ x: x%3:Heap }) -> x%3:Heap

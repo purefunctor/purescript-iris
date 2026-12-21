@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export example = \$int%0@(_) $argument1%1@(_) $argument2%2@(_) -> 42
+@export example = \$int%0:Unboxed(Int)@(_) $argument1%1:Uniform@(_) $argument2%2:Uniform@(_) -> 42

@@ -1,9 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export performPure = \value%0 -> integer.add value%0 1
+@export performPure = \value%0:Unboxed(Int) -> integer.add value%0:Unboxed(Int) 1
 
-@export runPure = \value%1 -> integer.multiply value%1 2
+@export runPure = \value%1:Unboxed(Int) -> integer.multiply value%1:Unboxed(Int) 2
 
-@export runReference = \value%2 ->
-  run (effect.bind (reference.new value%2) \bindValue%3 -> reference.read bindValue%3)
+@export runReference = \value%2:Unboxed(Int) ->
+  run
+    (effect.bind (reference.new value%2:Unboxed(Int))
+      \bindValue%3:Uniform -> reference.read bindValue%3:Uniform)

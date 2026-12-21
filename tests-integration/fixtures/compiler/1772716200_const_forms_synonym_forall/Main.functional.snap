@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export poly0 = \a%0 b%1 -> a%0
+@export poly0 = \a%0:Uniform b%1:Uniform -> a%0:Uniform
 
-@export poly1 = \a%2 b%3 -> a%2
+@export poly1 = \a%2:Uniform b%3:Uniform -> a%2:Uniform
 
-@export poly2 = \a%5 -> \b%4 -> a%5
+@export poly2 = \a%5:Uniform -> \b%4:Uniform -> a%5:Uniform
 
-@export poly3 = \a%6 -> \b%7 -> a%6
+@export poly3 = \a%6:Uniform -> \b%7:Uniform -> a%6:Uniform

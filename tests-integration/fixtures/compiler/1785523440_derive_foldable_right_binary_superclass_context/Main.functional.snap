@@ -3,33 +3,35 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor RightNested/1
 
-@export instance foldableRightNestedType = \bitraversablePDict%0 ->
+@export instance foldableRightNestedType = \bitraversablePDict%0:Heap ->
   {
     foldr:
-      \function%1 accumulator%2 value%3 ->
-        case value%3 of
-          RightNested field0%4 ->
-            bifoldr (bitraversablePDict%0."Bifoldable1"())
-              (\ignored%5 accumulator%6 -> accumulator%6)
-              (\element%7 accumulator%8 -> function%1 element%7 accumulator%8)
-              accumulator%2
-              field0%4,
+      \function%1:Heap accumulator%2:Uniform value%3:Heap ->
+        case value%3:Heap of
+          RightNested field0%4:Uniform ->
+            bifoldr (bitraversablePDict%0:Heap."Bifoldable1"())
+              (\ignored%5:Unboxed(Int) accumulator%6:Uniform -> accumulator%6:Uniform)
+              (\element%7:Uniform accumulator%8:Uniform ->
+                function%1:Heap element%7:Uniform accumulator%8:Uniform)
+              accumulator%2:Uniform
+              field0%4:Uniform,
     foldl:
-      \function%9 accumulator%10 value%11 ->
-        case value%11 of
-          RightNested field0%12 ->
-            bifoldl (bitraversablePDict%0."Bifoldable1"())
-              (\accumulator%13 ignored%14 -> accumulator%13)
-              (\accumulator%15 element%16 -> function%9 accumulator%15 element%16)
-              accumulator%10
-              field0%12,
+      \function%9:Heap accumulator%10:Uniform value%11:Heap ->
+        case value%11:Heap of
+          RightNested field0%12:Uniform ->
+            bifoldl (bitraversablePDict%0:Heap."Bifoldable1"())
+              (\accumulator%13:Uniform ignored%14:Unboxed(Int) -> accumulator%13:Uniform)
+              (\accumulator%15:Uniform element%16:Uniform ->
+                function%9:Heap accumulator%15:Uniform element%16:Uniform)
+              accumulator%10:Uniform
+              field0%12:Uniform,
     foldMap:
-      \monoidMDict%20 ->
-        \function%17 value%18 ->
-          case value%18 of
-            RightNested field0%19 ->
-              bifoldMap (bitraversablePDict%0."Bifoldable1"()) monoidMDict%20
-                (\ignored%21 -> mempty monoidMDict%20)
-                (\element%22 -> function%17 element%22)
-                field0%19
+      \monoidMDict%20:Heap ->
+        \function%17:Heap value%18:Heap ->
+          case value%18:Heap of
+            RightNested field0%19:Uniform ->
+              bifoldMap (bitraversablePDict%0:Heap."Bifoldable1"()) monoidMDict%20:Heap
+                (\ignored%21:Unboxed(Int) -> mempty monoidMDict%20:Heap)
+                (\element%22:Uniform -> function%17:Heap element%22:Uniform)
+                field0%19:Uniform
   }

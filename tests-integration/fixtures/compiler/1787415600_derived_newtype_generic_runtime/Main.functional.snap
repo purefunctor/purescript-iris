@@ -15,31 +15,38 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt = {
   to:
-    \representation%0 ->
-      case representation%0 of
+    \representation%0:Heap ->
+      case representation%0:Heap of
         Inl NoArguments ->
           "Empty"
-        Inr (Inl field0%1) ->
-          { tag: "Single", _1: field0%1 }
-        Inr (Inr (Product field0%2 field1%3)) ->
-          { tag: "Pair", _1: field0%2, _2: field1%3 },
+        Inr (Inl field0%1:Unboxed(Int)) ->
+          { tag: "Single", _1: field0%1:Unboxed(Int) }
+        Inr (Inr (Product field0%2:Unboxed(Int) field1%3:Unboxed(Int))) ->
+          { tag: "Pair", _1: field0%2:Unboxed(Int), _2: field1%3:Unboxed(Int) },
   from:
-    \value%4 ->
-      case value%4 of
+    \value%4:Heap ->
+      case value%4:Heap of
         Empty ->
           { tag: "Inl", _1: "NoArguments" }
-        Single field0%5 ->
-          { tag: "Inr", _1: { tag: "Inl", _1: field0%5 } }
-        Pair field0%6 field1%7 ->
-          { tag: "Inr", _1: { tag: "Inr", _1: { tag: "Product", _1: field0%6, _2: field1%7 } } }
+        Single field0%5:Unboxed(Int) ->
+          { tag: "Inr", _1: { tag: "Inl", _1: field0%5:Unboxed(Int) } }
+        Pair field0%6:Unboxed(Int) field1%7:Unboxed(Int) ->
+          {
+            tag: "Inr",
+            _1:
+              {
+                tag: "Inr",
+                _1: { tag: "Product", _1: field0%6:Unboxed(Int), _2: field1%7:Unboxed(Int) }
+              }
+          }
 }
 
-@export roundTrip = \value%8 ->
+@export roundTrip = \value%8:Heap ->
   to
     genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
     (from
       genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
-      value%8)
+      value%8:Heap)
 
 @export emptyRoundTrip = roundTrip "Empty"
 
@@ -49,13 +56,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericVoidNoConstructors = {
   to:
-    \value%9 ->
-      case value%9 of
+    \value%9:Uniform ->
+      case value%9:Uniform of
         _ ->
-          to genericVoidNoConstructors value%9,
+          to genericVoidNoConstructors value%9:Uniform,
   from:
-    \value%10 ->
-      case value%10 of
+    \value%10:Heap ->
+      case value%10:Heap of
         _ ->
-          from genericVoidNoConstructors value%10
+          from genericVoidNoConstructors value%10:Heap
 }

@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance relationWrapper = \relationLabelValueDict%0 -> relationLabelValueDict%0
+@export instance relationWrapper = \relationLabelValueDict%0:Heap -> relationLabelValueDict%0:Heap

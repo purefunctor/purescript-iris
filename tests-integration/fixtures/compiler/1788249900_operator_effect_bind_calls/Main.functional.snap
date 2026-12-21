@@ -5,12 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign decrementInt
 
-@export namedContinuation = \$unit%0@(_) -> effect.pure 42
+@export namedContinuation = \$unit%0:Uniform@(_) -> effect.pure 42
 
-@export namedBind = \$unit%2@(_) ->
-  effect.bind (effect.pure unit) \bindValue%1 -> namedContinuation bindValue%1
+@export namedBind = \$unit%2:Uniform@(_) ->
+  effect.bind (effect.pure unit) \bindValue%1:Uniform -> namedContinuation bindValue%1:Uniform
 
-@export recursive[4] tailBind = \value%3 ->
-  if equalInt value%3 0
-    then effect.pure value%3
-    else effect.bind (effect.pure unit) \$unit%4 -> tailBind (decrementInt value%3)
+@export recursive[4] tailBind = \value%3:Unboxed(Int) ->
+  if equalInt value%3:Unboxed(Int) 0
+    then effect.pure value%3:Unboxed(Int)
+    else effect.bind (effect.pure unit)
+      \$unit%4:Uniform -> tailBind (decrementInt value%3:Unboxed(Int))

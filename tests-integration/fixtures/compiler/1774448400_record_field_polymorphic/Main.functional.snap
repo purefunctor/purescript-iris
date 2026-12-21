@@ -5,15 +5,15 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Right/1
 
-@export isLeft = \$either%0 ->
-  case $either%0 of
+@export isLeft = \$either%0:Heap ->
+  case $either%0:Heap of
     Left _ ->
       true
     Right _ ->
       false
 
-@export isRight = \$either%1 ->
-  case $either%1 of
+@export isRight = \$either%1:Heap ->
+  case $either%1:Heap of
     Left _ ->
       false
     Right _ ->

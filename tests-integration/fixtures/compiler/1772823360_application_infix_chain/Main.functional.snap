@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export add = \x%0 y%1 -> x%0
+@export add = \x%0:Unboxed(Int) y%1:Unboxed(Int) -> x%0:Unboxed(Int)
 
-@export sub = \x%2 y%3 -> x%2
+@export sub = \x%2:Unboxed(Int) y%3:Unboxed(Int) -> x%2:Unboxed(Int)
 
-@export mul = \x%4 y%5 -> x%4
+@export mul = \x%4:Unboxed(Int) y%5:Unboxed(Int) -> x%4:Unboxed(Int)
 
 @export test1 = add 1 2
 
@@ -19,7 +19,7 @@ source: tests-integration/src/fixtures.rs
 
 @export test3' = mul (sub (add 1 2) 3) 4
 
-@export const = \x%6 y%7 -> x%6
+@export const = \x%6:Uniform y%7:Uniform -> x%6:Uniform
 
 @export test4 = const 1 "hello"
 
@@ -29,15 +29,19 @@ source: tests-integration/src/fixtures.rs
 
 @export test5' = add (const 1 "hello") 2
 
-@export apply = \f%8 x%9 -> f%8 x%9
+@export apply = \f%8:Heap x%9:Uniform -> f%8:Heap x%9:Uniform
 
-@export chain = \g%10 f%11 x%12 -> g%10 (f%11 x%12)
+@export chain = \g%10:Heap f%11:Heap x%12:Uniform -> g%10:Heap (f%11:Heap x%12:Uniform)
 
-@export test6 = apply (chain (\x%13 -> x%13) (\x%14 -> x%14)) 1
+@export test6 = apply
+  (chain (\x%13:Unboxed(Int) -> x%13:Unboxed(Int)) (\x%14:Unboxed(Int) -> x%14:Unboxed(Int)))
+  1
 
-@export test6' = apply (chain (\x%15 -> x%15) (\x%16 -> x%16)) 1
+@export test6' = apply
+  (chain (\x%15:Unboxed(Int) -> x%15:Unboxed(Int)) (\x%16:Unboxed(Int) -> x%16:Unboxed(Int)))
+  1
 
-@export curry = \f%17 x%18 y%19 -> f%17 x%18 y%19
+@export curry = \f%17:Heap x%18:Uniform y%19:Uniform -> f%17:Heap x%18:Uniform y%19:Uniform
 
 @export test7 = curry add 1
 

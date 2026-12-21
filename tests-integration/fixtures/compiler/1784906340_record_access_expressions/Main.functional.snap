@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \value%0 -> value%0
+@export identity = \value%0:Uniform -> value%0:Uniform
 
 @export record = { function: identity, nested: { value: 42 } }
 

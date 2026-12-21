@@ -1,15 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export needsAdd = \addXDict%0 -> "Proxy"
+@export needsAdd = \addXDict%0:Heap -> "Proxy"
 
 @export instance isIntTypeInt = {  }
 
-@export needsInt = \isIntValueDict%1 -> "Proxy"
+@export needsInt = \isIntValueDict%1:Heap -> "Proxy"
 
-@export nonHeadGivenImprovement = \unionRowRowRowDict%2 -> needsAdd <trivial evidence>
+@export nonHeadGivenImprovement = \unionRowRowRowDict%2:Heap -> needsAdd <trivial evidence>
 
-@export functionGivenImprovement = \unionRowRowRowDict%3 -> needsInt isIntTypeInt
+@export functionGivenImprovement = \unionRowRowRowDict%3:Heap -> needsInt isIntTypeInt
 
 @export forceSolve = {
   nonHeadGivenImprovement: nonHeadGivenImprovement <trivial evidence>,

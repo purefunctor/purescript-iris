@@ -1,46 +1,46 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export mutual = \condition%1 ->
+@export mutual = \condition%1:Unboxed(Boolean) ->
   let
-    rec second%2 = \$boolean%3 ->
-      case $boolean%3 of
+    rec second%2:Heap = \$boolean%3:Unboxed(Boolean) ->
+      case $boolean%3:Unboxed(Boolean) of
         true ->
           2
         false ->
-          first%0 true
-    rec first%0 = \$boolean%4 ->
-      case $boolean%4 of
+          first%0:Heap true
+    rec first%0:Heap = \$boolean%4:Unboxed(Boolean) ->
+      case $boolean%4:Unboxed(Boolean) of
         true ->
           1
         false ->
-          second%2 true
-  in first%0 condition%1
+          second%2:Heap true
+  in first%0:Heap condition%1:Unboxed(Boolean)
 
-@export capturedMutual = \captured%9 condition%6 ->
+@export capturedMutual = \captured%9:Unboxed(Int) condition%6:Unboxed(Boolean) ->
   let
-    rec second%7 = \$boolean%8 ->
-      case $boolean%8 of
+    rec second%7:Heap = \$boolean%8:Unboxed(Boolean) ->
+      case $boolean%8:Unboxed(Boolean) of
         true ->
-          captured%9
+          captured%9:Unboxed(Int)
         false ->
-          first%5 true
-    rec first%5 = \$boolean%10 ->
-      case $boolean%10 of
+          first%5:Heap true
+    rec first%5:Heap = \$boolean%10:Unboxed(Boolean) ->
+      case $boolean%10:Unboxed(Boolean) of
         true ->
-          captured%9
+          captured%9:Unboxed(Int)
         false ->
-          second%7 true
-  in first%5 condition%6
+          second%7:Heap true
+  in first%5:Heap condition%6:Unboxed(Boolean)
 
-@export nestedRecursive = \condition%12 ->
+@export nestedRecursive = \condition%12:Unboxed(Boolean) ->
   let
-    rec go%11 = \$boolean%13 ->
-      case $boolean%13 of
+    rec go%11:Heap = \$boolean%13:Unboxed(Boolean) ->
+      case $boolean%13:Unboxed(Boolean) of
         true ->
           let
-            nested%14 = go%11 false
-          in nested%14
+            nested%14:Unboxed(Int) = go%11:Heap false
+          in nested%14:Unboxed(Int)
         false ->
           0
-  in go%11 condition%12
+  in go%11:Heap condition%12:Unboxed(Boolean)

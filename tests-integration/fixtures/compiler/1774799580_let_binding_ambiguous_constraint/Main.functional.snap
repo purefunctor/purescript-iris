@@ -4,5 +4,5 @@ source: tests-integration/src/fixtures.rs
 @export foreign delay
 
 @export test = let
-  implementation%1 = effect.bind (delay 42) \$unit%4 -> delay 42
-in implementation%1
+  implementation%1:Heap = effect.bind (delay 42) \$unit%4:Uniform -> delay 42
+in implementation%1:Heap

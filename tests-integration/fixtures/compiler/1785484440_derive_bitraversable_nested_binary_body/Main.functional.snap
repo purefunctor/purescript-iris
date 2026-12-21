@@ -3,72 +3,78 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Nested/1
 
-@export instance bifunctorNestedTypeType = \bifunctorPDict%0 ->
+@export instance bifunctorNestedTypeType = \bifunctorPDict%0:Heap ->
   {
     bimap:
-      \firstFunction%1 secondFunction%2 value%3 ->
-        case value%3 of
-          Nested field0%4 ->
+      \firstFunction%1:Heap secondFunction%2:Heap value%3:Heap ->
+        case value%3:Heap of
+          Nested field0%4:Uniform ->
             {
               tag: "Nested",
               _1:
-                bimap bifunctorPDict%0 (\element%5 -> firstFunction%1 element%5)
-                  (\element%6 -> secondFunction%2 element%6)
-                  field0%4
+                bimap bifunctorPDict%0:Heap
+                  (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
+                  (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
+                  field0%4:Uniform
             }
   }
 
-@export instance bifoldableNestedTypeType = \bifoldablePDict%7 ->
+@export instance bifoldableNestedTypeType = \bifoldablePDict%7:Heap ->
   {
     bifoldr:
-      \firstFunction%8 secondFunction%9 accumulator%10 value%11 ->
-        case value%11 of
-          Nested field0%12 ->
-            bifoldr bifoldablePDict%7
-              (\element%13 accumulator%14 -> firstFunction%8 element%13 accumulator%14)
-              (\element%15 accumulator%16 -> secondFunction%9 element%15 accumulator%16)
-              accumulator%10
-              field0%12,
+      \firstFunction%8:Heap secondFunction%9:Heap accumulator%10:Uniform value%11:Heap ->
+        case value%11:Heap of
+          Nested field0%12:Uniform ->
+            bifoldr bifoldablePDict%7:Heap
+              (\element%13:Uniform accumulator%14:Uniform ->
+                firstFunction%8:Heap element%13:Uniform accumulator%14:Uniform)
+              (\element%15:Uniform accumulator%16:Uniform ->
+                secondFunction%9:Heap element%15:Uniform accumulator%16:Uniform)
+              accumulator%10:Uniform
+              field0%12:Uniform,
     bifoldl:
-      \firstFunction%17 secondFunction%18 accumulator%19 value%20 ->
-        case value%20 of
-          Nested field0%21 ->
-            bifoldl bifoldablePDict%7
-              (\accumulator%22 element%23 -> firstFunction%17 accumulator%22 element%23)
-              (\accumulator%24 element%25 -> secondFunction%18 accumulator%24 element%25)
-              accumulator%19
-              field0%21,
+      \firstFunction%17:Heap secondFunction%18:Heap accumulator%19:Uniform value%20:Heap ->
+        case value%20:Heap of
+          Nested field0%21:Uniform ->
+            bifoldl bifoldablePDict%7:Heap
+              (\accumulator%22:Uniform element%23:Uniform ->
+                firstFunction%17:Heap accumulator%22:Uniform element%23:Uniform)
+              (\accumulator%24:Uniform element%25:Uniform ->
+                secondFunction%18:Heap accumulator%24:Uniform element%25:Uniform)
+              accumulator%19:Uniform
+              field0%21:Uniform,
     bifoldMap:
-      \monoidMDict%30 ->
-        \firstFunction%26 secondFunction%27 value%28 ->
-          case value%28 of
-            Nested field0%29 ->
-              bifoldMap bifoldablePDict%7 monoidMDict%30
-                (\element%31 -> firstFunction%26 element%31)
-                (\element%32 -> secondFunction%27 element%32)
-                field0%29
+      \monoidMDict%30:Heap ->
+        \firstFunction%26:Heap secondFunction%27:Heap value%28:Heap ->
+          case value%28:Heap of
+            Nested field0%29:Uniform ->
+              bifoldMap bifoldablePDict%7:Heap monoidMDict%30:Heap
+                (\element%31:Uniform -> firstFunction%26:Heap element%31:Uniform)
+                (\element%32:Uniform -> secondFunction%27:Heap element%32:Uniform)
+                field0%29:Uniform
   }
 
-@export instance bitraversableNestedTypeType = \bitraversablePDict%33 ->
+@export instance bitraversableNestedTypeType = \bitraversablePDict%33:Heap ->
   {
-    "Bifunctor0": \() -> bifunctorNestedTypeType (bitraversablePDict%33."Bifunctor0"()),
-    "Bifoldable1": \() -> bifoldableNestedTypeType (bitraversablePDict%33."Bifoldable1"()),
+    "Bifunctor0": \() -> bifunctorNestedTypeType (bitraversablePDict%33:Heap."Bifunctor0"()),
+    "Bifoldable1": \() -> bifoldableNestedTypeType (bitraversablePDict%33:Heap."Bifoldable1"()),
     bitraverse:
-      \applicativeFDict%38 ->
-        \firstFunction%34 secondFunction%35 value%36 ->
-          case value%36 of
-            Nested field0%37 ->
-              map ((applicativeFDict%38."Apply0"())."Functor0"())
-                (\field0Result%39 -> { tag: "Nested", _1: field0Result%39 })
-                (bitraverse bitraversablePDict%33 applicativeFDict%38
-                  (\element%40 -> firstFunction%34 element%40)
-                  (\element%41 -> secondFunction%35 element%41)
-                  field0%37),
+      \applicativeFDict%38:Heap ->
+        \firstFunction%34:Heap secondFunction%35:Heap value%36:Heap ->
+          case value%36:Heap of
+            Nested field0%37:Uniform ->
+              map ((applicativeFDict%38:Heap."Apply0"())."Functor0"())
+                (\field0Result%39:Uniform -> { tag: "Nested", _1: field0Result%39:Uniform })
+                (bitraverse bitraversablePDict%33:Heap applicativeFDict%38:Heap
+                  (\element%40:Uniform -> firstFunction%34:Heap element%40:Uniform)
+                  (\element%41:Uniform -> secondFunction%35:Heap element%41:Uniform)
+                  field0%37:Uniform),
     bisequence:
-      \applicativeFDict%43 ->
-        \value%42 ->
-          bitraverse (bitraversableNestedTypeType bitraversablePDict%33) applicativeFDict%43
-            (\effect0%44 -> effect0%44)
-            (\effect1%45 -> effect1%45)
-            value%42
+      \applicativeFDict%43:Heap ->
+        \value%42:Heap ->
+          bitraverse (bitraversableNestedTypeType bitraversablePDict%33:Heap)
+            applicativeFDict%43:Heap
+            (\effect0%44:Uniform -> effect0%44:Uniform)
+            (\effect1%45:Uniform -> effect1%45:Uniform)
+            value%42:Heap
   }

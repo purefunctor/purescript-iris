@@ -1,24 +1,26 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-record = \hasMetricsServicesDict%0 ->
-  \environment%6 ->
+record = \hasMetricsServicesDict%0:Heap ->
+  \environment%6:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           let
-            lookups%2 = hasMetricsServicesDict%0.getService environment%6
+            lookups%2:Uniform = hasMetricsServicesDict%0:Heap.getService environment%6:Heap
           in let
-            effArgument%4 = effect.bind (reference.read lookups%2)
-              \section114%3 -> reference.write.unit lookups%2 (integer.add section114%3 1)
-          in uncurried.call effect.bind effArgument%4
-            \value%60 -> effect.pure { tag: "Pure", _1: value%60 }()
+            effArgument%4:Uniform = effect.bind (reference.read lookups%2:Uniform)
+              \section114%3:Unboxed(Int) -> reference.write.unit
+                lookups%2:Uniform
+                (integer.add section114%3:Unboxed(Int) 1)
+          in uncurried.call effect.bind effArgument%4:Uniform
+            \value%60:Uniform -> effect.pure { tag: "Pure", _1: value%60:Uniform }()
     }
 
-lookup = \hasPoolServicesDict%7 ->
-  \bookId%10 ->
-    \environment%13 ->
+lookup = \hasPoolServicesDict%7:Heap ->
+  \bookId%10:Unboxed(Int) ->
+    \environment%13:Heap ->
       {
         tag: "Run",
         _1:
@@ -27,18 +29,18 @@ lookup = \hasPoolServicesDict%7 ->
               tag: "Pure",
               _1:
                 let
-                  name%9 = hasPoolServicesDict%7.getService environment%13
+                  name%9:Heap = hasPoolServicesDict%7:Heap.getService environment%13:Heap
                 in let
-                  effArgument%11 = string.append name%9 (string.append "#" (showIntDictShow
-                    bookId%10))
-                in effArgument%11
+                  effArgument%11:Uniform = string.append name%9:Heap (string.append "#" (showIntDictShow
+                    bookId%10:Unboxed(Int)))
+                in effArgument%11:Uniform
             }()
       }
 
-live = \hasBundlePoolMetricsServicesDict%14 ->
+live = \hasBundlePoolMetricsServicesDict%14:Heap ->
   let
-    effArgument%15 = hasBundlePoolMetricsServicesDict%14.service0
-  in \environment%32 ->
+    effArgument%15:Uniform = hasBundlePoolMetricsServicesDict%14:Heap.service0
+  in \environment%32:Heap ->
     {
       tag: "Run",
       _1:
@@ -47,11 +49,12 @@ live = \hasBundlePoolMetricsServicesDict%14 ->
             tag: "Pure",
             _1:
               let
-                pool%17 = effArgument%15.getService environment%32
+                pool%17:Heap = effArgument%15:Uniform.getService environment%32:Heap
               in let
-                metrics%20 = hasBundlePoolMetricsServicesDict%14.service1.getService environment%32
+                metrics%20:Uniform = hasBundlePoolMetricsServicesDict%14:Heap.service1.getService
+                  environment%32:Heap
               in let
-                services%22 = join
+                services%22:Heap = join
                   (join1
                     <trivial evidence>
                     (symbol "Main.Pool")
@@ -60,42 +63,46 @@ live = \hasBundlePoolMetricsServicesDict%14 ->
                     (symbol "Main.Metrics")
                     <trivial evidence>
                     <trivial evidence>)
-                  pool%17
-                  metrics%20
+                  pool%17:Heap
+                  metrics%20:Uniform
               in {
                 title:
-                  \bookId%21 ->
+                  \bookId%21:Unboxed(Int) ->
                     let
-                      effArgument%26 = record
-                        { getService: \environment%23 -> environment%23."Main.Metrics" }
-                    in \environment%28 ->
+                      effArgument%26:Uniform = record
+                        { getService: \environment%23:Heap -> environment%23:Heap."Main.Metrics" }
+                    in \environment%28:Heap ->
                       {
                         tag: "Run",
                         _1:
                           uncurried \ ->
                             uncurried.call effect.pure {
                               tag: "Bind",
-                              _1: effArgument%26 services%22,
+                              _1: effArgument%26:Uniform services%22:Heap,
                               _2:
-                                \$unit%24 ->
+                                \$unit%24:Uniform ->
                                   lookup
-                                    { getService: \environment%25 -> environment%25."Main.Pool" }
-                                    bookId%21
-                                    services%22
+                                    {
+                                      getService:
+                                        \environment%25:Heap -> environment%25:Heap."Main.Pool"
+                                    }
+                                    bookId%21:Unboxed(Int)
+                                    services%22:Heap
                             }()
                       }
               }
           }()
     }
 
-title = \hasCatalogueServicesDict%33 ->
-  \bookId%35 -> call hasCatalogueServicesDict%33 (\api%34 -> api%34.title bookId%35)
+title = \hasCatalogueServicesDict%33:Heap ->
+  \bookId%35:Unboxed(Int) ->
+    call hasCatalogueServicesDict%33:Heap (\api%34:Heap -> api%34:Heap.title bookId%35:Unboxed(Int))
 
-@export run = \report%40 ->
+@export run = \report%40:Heap ->
   effect.bind (reference.new 0)
-    \lookups%36 -> let
-      program%37 = let
-        effArgument%43 = join
+    \lookups%36:Uniform -> let
+      program%37:Heap = let
+        effArgument%43:Uniform = join
           (join1
             <trivial evidence>
             (symbol "Main.Pool")
@@ -105,28 +112,28 @@ title = \hasCatalogueServicesDict%33 ->
             <trivial evidence>
             <trivial evidence>)
           "primary"
-          lookups%36
-        effArgument%44 = live
+          lookups%36:Uniform
+        effArgument%44:Uniform = live
           {
-            service0: { getService: \environment%41 -> environment%41."Main.Pool" },
-            service1: { getService: \environment%42 -> environment%42."Main.Metrics" }
+            service0: { getService: \environment%41:Heap -> environment%41:Heap."Main.Pool" },
+            service1: { getService: \environment%42:Heap -> environment%42:Heap."Main.Metrics" }
           }
-      in \environment%59 ->
+      in \environment%59:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: effArgument%44 effArgument%43,
+                _1: effArgument%44:Uniform effArgument%43:Uniform,
                 _2:
-                  \catalogue%46 ->
+                  \catalogue%46:Heap ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
                           let
-                            effArgument%57 = join
+                            effArgument%57:Uniform = join
                               (join1
                                 <trivial evidence>
                                 (symbol "Main.Catalogue")
@@ -135,44 +142,48 @@ title = \hasCatalogueServicesDict%33 ->
                                 (symbol "Main.Unrelated")
                                 <trivial evidence>
                                 <trivial evidence>)
-                              catalogue%46
+                              catalogue%46:Heap
                               0
                           in let
-                            effArgument%55 = title
-                              { getService: \environment%47 -> environment%47."Main.Catalogue" }
+                            effArgument%55:Uniform = title
+                              {
+                                getService:
+                                  \environment%47:Heap -> environment%47:Heap."Main.Catalogue"
+                              }
                               1
                           in uncurried.call effect.pure {
                             tag: "Bind",
-                            _1: effArgument%55 effArgument%57,
+                            _1: effArgument%55:Uniform effArgument%57:Uniform,
                             _2:
-                              \first%48 ->
+                              \first%48:Heap ->
                                 {
                                   tag: "Run",
                                   _1:
                                     uncurried \ ->
                                       let
-                                        effArgument%53 = title
+                                        effArgument%53:Uniform = title
                                           {
                                             getService:
-                                              \environment%49 -> environment%49."Main.Catalogue"
+                                              \environment%49:Heap ->
+                                                environment%49:Heap."Main.Catalogue"
                                           }
                                           2
                                       in uncurried.call effect.pure {
                                         tag: "Bind",
-                                        _1: effArgument%53 effArgument%57,
+                                        _1: effArgument%53:Uniform effArgument%57:Uniform,
                                         _2:
-                                          \second%50 ->
+                                          \second%50:Heap ->
                                             {
                                               tag: "Run",
                                               _1:
                                                 uncurried \ ->
                                                   let
-                                                    effArgument%51 = report%40
-                                                      (string.append first%48 (string.append " " second%50))
-                                                  in uncurried.call effect.bind effArgument%51
-                                                    \value%61 -> effect.pure {
+                                                    effArgument%51:Uniform = report%40:Heap
+                                                      (string.append first%48:Heap (string.append " " second%50:Heap))
+                                                  in uncurried.call effect.bind effArgument%51:Uniform
+                                                    \value%61:Uniform -> effect.pure {
                                                       tag: "Pure",
-                                                      _1: value%61
+                                                      _1: value%61:Uniform
                                                     }()
                                             }
                                       }()
@@ -182,9 +193,10 @@ title = \hasCatalogueServicesDict%33 ->
               }()
         }
     in void functorEffect
-      (run program%37
-        (\$exit%38@(_) ->
-          effect.bind (reference.read lookups%36)
-            \count%39 -> report%40 (string.append "lookups " (showIntDictShow count%39))))
+      (run program%37:Heap
+        (\$exit%38:Heap@(_) ->
+          effect.bind (reference.read lookups%36:Uniform)
+            \count%39:Unboxed(Int) -> report%40:Heap
+              (string.append "lookups " (showIntDictShow count%39:Unboxed(Int)))))
 
 showIntDictShow = show showInt

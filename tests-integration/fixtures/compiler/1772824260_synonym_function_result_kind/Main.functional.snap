@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/1
 
-@export test = \x%0 -> x%0
+@export test = \x%0:Heap -> x%0:Heap

@@ -7,80 +7,98 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorTree = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Leaf field0%2 ->
-          { tag: "Leaf", _1: function%0 field0%2 }
-        Branch field0%3 field1%4 ->
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Leaf field0%2:Uniform ->
+          { tag: "Leaf", _1: function%0:Heap field0%2:Uniform }
+        Branch field0%3:Heap field1%4:Heap ->
           {
             tag: "Branch",
-            _1: map functorTree (\element%5 -> function%0 element%5) field0%3,
-            _2: map functorTree (\element%6 -> function%0 element%6) field1%4
+            _1:
+              map functorTree (\element%5:Uniform -> function%0:Heap element%5:Uniform)
+                field0%3:Heap,
+            _2:
+              map functorTree (\element%6:Uniform -> function%0:Heap element%6:Uniform)
+                field1%4:Heap
           }
 }
 
 @export instance foldableTree = {
   foldr:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
-        Leaf field0%10 ->
-          function%7 field0%10 accumulator%8
-        Branch field0%11 field1%12 ->
-          foldr foldableTree (\element%13 accumulator%14 -> function%7 element%13 accumulator%14)
-            (foldr foldableTree (\element%15 accumulator%16 -> function%7 element%15 accumulator%16)
-              accumulator%8
-              field1%12)
-            field0%11,
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Leaf field0%10:Uniform ->
+          function%7:Heap field0%10:Uniform accumulator%8:Uniform
+        Branch field0%11:Heap field1%12:Heap ->
+          foldr foldableTree
+            (\element%13:Uniform accumulator%14:Uniform ->
+              function%7:Heap element%13:Uniform accumulator%14:Uniform)
+            (foldr foldableTree
+              (\element%15:Uniform accumulator%16:Uniform ->
+                function%7:Heap element%15:Uniform accumulator%16:Uniform)
+              accumulator%8:Uniform
+              field1%12:Heap)
+            field0%11:Heap,
   foldl:
-    \function%17 accumulator%18 value%19 ->
-      case value%19 of
-        Leaf field0%20 ->
-          function%17 accumulator%18 field0%20
-        Branch field0%21 field1%22 ->
-          foldl foldableTree (\accumulator%23 element%24 -> function%17 accumulator%23 element%24)
+    \function%17:Heap accumulator%18:Uniform value%19:Heap ->
+      case value%19:Heap of
+        Leaf field0%20:Uniform ->
+          function%17:Heap accumulator%18:Uniform field0%20:Uniform
+        Branch field0%21:Heap field1%22:Heap ->
+          foldl foldableTree
+            (\accumulator%23:Uniform element%24:Uniform ->
+              function%17:Heap accumulator%23:Uniform element%24:Uniform)
             (foldl foldableTree
-              (\accumulator%25 element%26 -> function%17 accumulator%25 element%26)
-              accumulator%18
-              field0%21)
-            field1%22,
+              (\accumulator%25:Uniform element%26:Uniform ->
+                function%17:Heap accumulator%25:Uniform element%26:Uniform)
+              accumulator%18:Uniform
+              field0%21:Heap)
+            field1%22:Heap,
   foldMap:
-    \monoidMDict%32 ->
-      \function%27 value%28 ->
-        case value%28 of
-          Leaf field0%29 ->
-            function%27 field0%29
-          Branch field0%30 field1%31 ->
-            append (monoidMDict%32."Semigroup0"())
-              (foldMap foldableTree monoidMDict%32 (\element%33 -> function%27 element%33)
-                field0%30)
-              (foldMap foldableTree monoidMDict%32 (\element%34 -> function%27 element%34)
-                field1%31)
+    \monoidMDict%32:Heap ->
+      \function%27:Heap value%28:Heap ->
+        case value%28:Heap of
+          Leaf field0%29:Uniform ->
+            function%27:Heap field0%29:Uniform
+          Branch field0%30:Heap field1%31:Heap ->
+            append (monoidMDict%32:Heap."Semigroup0"())
+              (foldMap foldableTree monoidMDict%32:Heap
+                (\element%33:Uniform -> function%27:Heap element%33:Uniform)
+                field0%30:Heap)
+              (foldMap foldableTree monoidMDict%32:Heap
+                (\element%34:Uniform -> function%27:Heap element%34:Uniform)
+                field1%31:Heap)
 }
 
 @export instance traversableTree = {
   "Functor0": \() -> functorTree,
   "Foldable1": \() -> foldableTree,
   traverse:
-    \applicativeMDict%38 ->
-      \function%35 value%36 ->
+    \applicativeMDict%38:Heap ->
+      \function%35:Heap value%36:Heap ->
         let
-          Apply0Dict%42 = applicativeMDict%38."Apply0"()
-          Functor0Dict%43 = Apply0Dict%42."Functor0"()
-        in case value%36 of
-          Leaf field0%37 ->
-            map Functor0Dict%43 (\field0Result%39 -> { tag: "Leaf", _1: field0Result%39 })
-              (function%35 field0%37)
-          Branch field0%40 field1%41 ->
-            apply Apply0Dict%42
-              (map Functor0Dict%43
-                (\field0Result%44 field1Result%45 ->
-                  { tag: "Branch", _1: field0Result%44, _2: field1Result%45 })
-                (traverse traversableTree applicativeMDict%38
-                  (\element%46 -> function%35 element%46)
-                  field0%40))
-              (traverse traversableTree applicativeMDict%38 (\element%47 -> function%35 element%47)
-                field1%41),
+          Apply0Dict%42:Heap = applicativeMDict%38:Heap."Apply0"()
+          Functor0Dict%43:Heap = Apply0Dict%42:Heap."Functor0"()
+        in case value%36:Heap of
+          Leaf field0%37:Uniform ->
+            map Functor0Dict%43:Heap
+              (\field0Result%39:Uniform -> { tag: "Leaf", _1: field0Result%39:Uniform })
+              (function%35:Heap field0%37:Uniform)
+          Branch field0%40:Heap field1%41:Heap ->
+            apply Apply0Dict%42:Heap
+              (map Functor0Dict%43:Heap
+                (\field0Result%44:Heap field1Result%45:Heap ->
+                  { tag: "Branch", _1: field0Result%44:Heap, _2: field1Result%45:Heap })
+                (traverse traversableTree applicativeMDict%38:Heap
+                  (\element%46:Uniform -> function%35:Heap element%46:Uniform)
+                  field0%40:Heap))
+              (traverse traversableTree applicativeMDict%38:Heap
+                (\element%47:Uniform -> function%35:Heap element%47:Uniform)
+                field1%41:Heap),
   sequence:
-    \applicativeMDict%49 ->
-      \value%48 -> traverse traversableTree applicativeMDict%49 (\effect0%50 -> effect0%50) value%48
+    \applicativeMDict%49:Heap ->
+      \value%48:Heap ->
+        traverse traversableTree applicativeMDict%49:Heap
+          (\effect0%50:Uniform -> effect0%50:Uniform)
+          value%48:Heap
 }

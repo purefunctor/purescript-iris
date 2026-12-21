@@ -5,42 +5,44 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorConstType = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Const field0%2 ->
-          { tag: "Const", _1: field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Const field0%2:Uniform ->
+          { tag: "Const", _1: field0%2:Uniform }
 }
 
 @export instance foldableConstType = {
   foldr:
-    \function%3 accumulator%4 value%5 ->
-      case value%5 of
-        Const field0%6 ->
-          accumulator%4,
+    \function%3:Heap accumulator%4:Uniform value%5:Heap ->
+      case value%5:Heap of
+        Const field0%6:Uniform ->
+          accumulator%4:Uniform,
   foldl:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
-        Const field0%10 ->
-          accumulator%8,
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Const field0%10:Uniform ->
+          accumulator%8:Uniform,
   foldMap:
-    \monoidMDict%14 ->
-      \function%11 value%12 ->
-        case value%12 of
-          Const field0%13 ->
-            mempty monoidMDict%14
+    \monoidMDict%14:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
+          Const field0%13:Uniform ->
+            mempty monoidMDict%14:Heap
 }
 
 @export instance traversableConstType = {
   "Functor0": \() -> functorConstType,
   "Foldable1": \() -> foldableConstType,
   traverse:
-    \applicativeMDict%18 ->
-      \function%15 value%16 ->
-        case value%16 of
-          Const field0%17 ->
-            pure applicativeMDict%18 { tag: "Const", _1: field0%17 },
+    \applicativeMDict%18:Heap ->
+      \function%15:Heap value%16:Heap ->
+        case value%16:Heap of
+          Const field0%17:Uniform ->
+            pure applicativeMDict%18:Heap { tag: "Const", _1: field0%17:Uniform },
   sequence:
-    \applicativeMDict%20 ->
-      \value%19 ->
-        traverse traversableConstType applicativeMDict%20 (\effect0%21 -> effect0%21) value%19
+    \applicativeMDict%20:Heap ->
+      \value%19:Heap ->
+        traverse traversableConstType applicativeMDict%20:Heap
+          (\effect0%21:Uniform -> effect0%21:Uniform)
+          value%19:Heap
 }

@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign bind
 
-@export higherRank = bind polymorphic (\value%0 -> 42)
+@export higherRank = bind polymorphic (\value%0:Uniform -> 42)

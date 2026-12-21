@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance showIdentity = \showADict%0 -> showADict%0
+@export instance showIdentity = \showADict%0:Heap -> showADict%0:Heap

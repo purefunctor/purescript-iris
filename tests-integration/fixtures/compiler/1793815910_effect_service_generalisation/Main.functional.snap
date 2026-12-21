@@ -1,30 +1,31 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export lookup = \hasServiceServicesDict%0 -> hasServiceServicesDict%0.getService
+@export lookup = \hasServiceServicesDict%0:Heap -> hasServiceServicesDict%0:Heap.getService
 
-@export inferred = \hasConsoleServicesDict%1 ->
-  \environment%2 ->
-    case lookup hasConsoleServicesDict%1 environment%2 of
-      value%3 ->
-        value%3
+@export inferred = \hasConsoleServicesDict%1:Heap ->
+  \environment%2:Heap ->
+    case lookup hasConsoleServicesDict%1:Heap environment%2:Heap of
+      value%3:Unboxed(Int) ->
+        value%3:Unboxed(Int)
 
-@export multiple = \hasBundleHttpConsoleServicesDict%4 ->
-  \environment%5 ->
+@export multiple = \hasBundleHttpConsoleServicesDict%4:Heap ->
+  \environment%5:Heap ->
     {
-      console: lookup hasBundleHttpConsoleServicesDict%4.service1 environment%5,
-      http: lookup hasBundleHttpConsoleServicesDict%4.service0 environment%5
+      console: lookup hasBundleHttpConsoleServicesDict%4:Heap.service1 environment%5:Heap,
+      http: lookup hasBundleHttpConsoleServicesDict%4:Heap.service0 environment%5:Heap
     }
 
-@export delayed = \hasConsoleServicesDict%6 -> lookup hasConsoleServicesDict%6
+@export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
 
-@export inferredValue = inferred { getService: \environment%7 -> environment%7."Services.Console" }
+@export inferredValue = inferred
+  { getService: \environment%7:Heap -> environment%7:Heap."Services.Console" }
   (singleton <trivial evidence> (symbol "Services.Console") <trivial evidence> 37)
 
 @export multipleValue = multiple
   {
-    service0: { getService: \environment%8 -> environment%8."Services.Http" },
-    service1: { getService: \environment%9 -> environment%9."Services.Console" }
+    service0: { getService: \environment%8:Heap -> environment%8:Heap."Services.Http" },
+    service1: { getService: \environment%9:Heap -> environment%9:Heap."Services.Console" }
   }
   (join
     (join1
@@ -38,7 +39,8 @@ source: tests-integration/src/fixtures.rs
     19
     23)
 
-@export delayedValue = delayed { getService: \environment%10 -> environment%10."Services.Console" }
+@export delayedValue = delayed
+  { getService: \environment%10:Heap -> environment%10:Heap."Services.Console" }
   (join
     (join1
       <trivial evidence>

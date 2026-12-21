@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export parenthesized = \x%0 ->
-  | true -> x%0
+@export parenthesized = \x%0:Uniform ->
+  | true -> x%0:Uniform
 
-@export typed = \x%1 ->
-  | true -> x%1
+@export typed = \x%1:Uniform ->
+  | true -> x%1:Uniform

@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export equal = \dictionary%0 -> dictionary%0.equal
+@export equal = \dictionary%0:Heap -> dictionary%0:Heap.equal
 
-@export lessThan = \dictionary%1 -> dictionary%1.lessThan
+@export lessThan = \dictionary%1:Heap -> dictionary%1:Heap.lessThan
 
 @export foreign equalInt
 
@@ -13,11 +13,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance orderedInt = { "Equal0": \() -> equalInt1, lessThan: lessThanInt }
 
-@export genericEqual = \equalADict%2 -> \left%3 right%4 -> equal equalADict%2 left%3 right%4
+@export genericEqual = \equalADict%2:Heap ->
+  \left%3:Uniform right%4:Uniform -> equal equalADict%2:Heap left%3:Uniform right%4:Uniform
 
 @export concreteEqual = equal equalInt1 1 2
 
 @export concreteLessThan = lessThan orderedInt 1 2
 
-@export superclassEqual = \orderedADict%5 ->
-  \left%6 right%7 -> equal (orderedADict%5."Equal0"()) left%6 right%7
+@export superclassEqual = \orderedADict%5:Heap ->
+  \left%6:Uniform right%7:Uniform ->
+    equal (orderedADict%5:Heap."Equal0"()) left%6:Uniform right%7:Uniform

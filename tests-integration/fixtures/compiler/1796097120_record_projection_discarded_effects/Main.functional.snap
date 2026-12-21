@@ -1,16 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export crashing = \x%0 -> { kept: x%0, crash: unsafeCrashWith "discarded field" }.kept
+@export crashing = \x%0:Unboxed(Int) ->
+  { kept: x%0:Unboxed(Int), crash: unsafeCrashWith "discarded field" }.kept
 
-@export computed = \x%1 -> { kept: x%1, total: countdown 3 }.kept
+@export computed = \x%1:Unboxed(Int) -> { kept: x%1:Unboxed(Int), total: countdown 3 }.kept
 
-@export recursive = \x%2 -> { kept: x%2, step: countdown }.kept
+@export recursive = \x%2:Unboxed(Int) -> { kept: x%2:Unboxed(Int), step: countdown }.kept
 
-@export recursive[1] countdown = \n%3 ->
-  if integer.less_than_or_equal n%3 0 then 0 else countdown (integer.subtract n%3 1)
+@export recursive[1] countdown = \n%3:Unboxed(Int) ->
+  if integer.less_than_or_equal n%3:Unboxed(Int) 0
+    then 0
+    else countdown (integer.subtract n%3:Unboxed(Int) 1)
 
-@export strictCycle = \$boolean%5@(_) ->
+@export strictCycle = \$boolean%5:Unboxed(Boolean)@(_) ->
   let
-    rec value%4 = { first: value%4, second: 1 }.second
-  in value%4
+    rec value%4:Unboxed(Int) = { first: value%4:Unboxed(Int), second: 1 }.second
+  in value%4:Unboxed(Int)

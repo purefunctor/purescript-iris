@@ -5,17 +5,17 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign mark
 
-@export chained = \seed%0 ->
-  effect.bind (constructEffect "first" seed%0)
-    \first%1 -> effect.bind (constructEffect "second" { first: first%1 })
-      \second%3 -> constructEffect "third" { first: first%1, second: second%3 }
+@export chained = \seed%0:Heap ->
+  effect.bind (constructEffect "first" seed%0:Heap)
+    \first%1:Heap -> effect.bind (constructEffect "second" { first: first%1:Heap })
+      \second%3:Heap -> constructEffect "third" { first: first%1:Heap, second: second%3:Heap }
 
-@export discarded = \seed%7 ->
+@export discarded = \seed%7:Heap ->
   effect.bind (constructEffect "discard-first" unit)
-    \$unit%5 -> let
-      result%6 = mark "discard-let" seed%7
-    in constructEffect "discard-second" result%6
+    \$unit%5:Uniform -> let
+      result%6:Heap = mark "discard-let" seed%7:Heap
+    in constructEffect "discard-second" result%6:Heap
 
-@export pureAfterBind = \seed%8 ->
-  effect.bind (constructEffect "pure-action" seed%8)
-    \value%9 -> effect.pure (mark "pure-body" { value: value%9 })
+@export pureAfterBind = \seed%8:Heap ->
+  effect.bind (constructEffect "pure-action" seed%8:Heap)
+    \value%9:Heap -> effect.pure (mark "pure-body" { value: value%9:Heap })

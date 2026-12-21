@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign use2
 
-@export test = discard use1 (\$unit%0@(_) -> discard use2 (\$unit%1@(_) -> pure "Unit"))
+@export test = discard use1 (\$unit%0:Heap@(_) -> discard use2 (\$unit%1:Heap@(_) -> pure "Unit"))

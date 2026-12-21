@@ -8,6 +8,10 @@ source: tests-integration/src/fixtures.rs
 @export foreign use
 
 @export sectioned = consume
-  (\section36%0 -> \partialDict%1 -> \section38%2 -> use section36%0 section38%2)
+  (\section36%0:Heap ->
+    \partialDict%1:Heap ->
+      \section38%2:Unboxed(Int) -> use section36%0:Heap section38%2:Unboxed(Int))
 
-@export lowered = consume (\unit%3 -> \partialDict%4 -> \value%5 -> use unit%3 value%5)
+@export lowered = consume
+  (\unit%3:Heap ->
+    \partialDict%4:Heap -> \value%5:Unboxed(Int) -> use unit%3:Heap value%5:Unboxed(Int))

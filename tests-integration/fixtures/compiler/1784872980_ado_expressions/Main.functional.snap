@@ -13,16 +13,24 @@ source: tests-integration/src/fixtures.rs
 
 @export zeroWithLet = pure 1
 
-@export one = map (\value%1 -> value%1) (pure 1)
+@export one = map (\value%1:Unboxed(Int) -> value%1:Unboxed(Int)) (pure 1)
 
 @export multiple = apply
-  (map (\first%2 second%3 -> { tag: "Tuple", _1: first%2, _2: second%3 }) (pure 1))
+  (map
+    (\first%2:Unboxed(Int) second%3:Heap ->
+      { tag: "Tuple", _1: first%2:Unboxed(Int), _2: second%3:Heap })
+    (pure 1))
   (pure "two")
 
-@export discarded = apply (map (\$int%4@(_) value%5 -> value%5) (pure 1)) (pure "kept")
+@export discarded = apply (map (\$int%4:Unboxed(Int)@(_) value%5:Heap -> value%5:Heap) (pure 1))
+  (pure "kept")
 
 @export withLet = apply
-  (map (\first%6 second%7 -> { tag: "Tuple", _1: first%6, _2: second%7 }) (pure 1))
+  (map
+    (\first%6:Unboxed(Int) second%7:Unboxed(Int) ->
+      { tag: "Tuple", _1: first%6:Unboxed(Int), _2: second%7:Unboxed(Int) })
+    (pure 1))
   (pure 2)
 
-@export nested = map (\value%9 -> value%9) (map (\inner%10 -> inner%10) (pure 1))
+@export nested = map (\value%9:Unboxed(Int) -> value%9:Unboxed(Int))
+  (map (\inner%10:Unboxed(Int) -> inner%10:Unboxed(Int)) (pure 1))

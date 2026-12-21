@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export name = \dictionary%0 -> dictionary%0.name
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
 
-@export use = \namedBodyDict%1 -> \$body%3@(_) -> name namedBodyDict%1
+@export use = \namedBodyDict%1:Heap -> \$body%3:Uniform@(_) -> name namedBodyDict%1:Heap

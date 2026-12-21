@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \dictionary%0 -> dictionary%0.identity
+@export identity = \dictionary%0:Heap -> dictionary%0:Heap.identity
 
-@export instance categoryFn = { identity: \x%1 -> x%1 }
+@export instance categoryFn = { identity: \x%1:Uniform -> x%1:Uniform }
 
 @export test = categoryFunctionDictIdentity
 

@@ -1,13 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recordDef = \dictionary%0 -> dictionary%0.recordDef
+@export recordDef = \dictionary%0:Heap -> dictionary%0:Heap.recordDef
 
-@export recordDefRowList = \dictionary%1 -> dictionary%1.recordDefRowList
+@export recordDefRowList = \dictionary%1:Heap -> dictionary%1:Heap.recordDefRowList
 
-@export instance recordDef1 = \recordDefRowListTokenRowRowListDict%2 ->
+@export instance recordDef1 = \recordDefRowListTokenRowRowListDict%2:Heap ->
   {
     recordDef:
-      \interface%3 token%4 row%5 ->
-        recordDefRowList recordDefRowListTokenRowRowListDict%2 interface%3 token%4 row%5 "Proxy"
+      \interface%3:Heap token%4:Uniform row%5:Heap ->
+        recordDefRowList recordDefRowListTokenRowRowListDict%2:Heap interface%3:Heap token%4:Uniform
+          row%5:Heap
+          "Proxy"
   }

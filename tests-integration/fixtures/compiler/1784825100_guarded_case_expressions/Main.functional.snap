@@ -7,19 +7,20 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Pair/2
 
-@export guarded = \condition%2 choice%0 ->
-  case choice%0 of
-    One nested%1 ->
-      | condition%2, One value%3 <- nested%1 -> value%3
-    Pair left%4 right%5 ->
-      | One value%6 <- left%4 -> value%6
-      | One value%7 <- right%5 -> value%7
+@export guarded = \condition%2:Unboxed(Boolean) choice%0:Heap ->
+  case choice%0:Heap of
+    One nested%1:Heap ->
+      | condition%2:Unboxed(Boolean), One value%3:Unboxed(Int) <- nested%1:Heap ->
+        value%3:Unboxed(Int)
+    Pair left%4:Heap right%5:Heap ->
+      | One value%6:Unboxed(Int) <- left%4:Heap -> value%6:Unboxed(Int)
+      | One value%7:Unboxed(Int) <- right%5:Heap -> value%7:Unboxed(Int)
     _ ->
       0
 
-@export withWhere = \choice%8 ->
-  case choice%8 of
-    One value%9 ->
-      value%9
+@export withWhere = \choice%8:Heap ->
+  case choice%8:Heap of
+    One value%9:Unboxed(Int) ->
+      value%9:Unboxed(Int)
     _ ->
       0

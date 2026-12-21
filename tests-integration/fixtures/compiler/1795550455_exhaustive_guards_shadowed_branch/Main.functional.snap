@@ -5,11 +5,11 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export shadowedBranch = \section25%0 ->
-  case section25%0 of
-    Just n%1 ->
-      | m%2 <- n%1 -> m%2
-    Just n%3 ->
-      n%3
+@export shadowedBranch = \section25%0:Heap ->
+  case section25%0:Heap of
+    Just n%1:Unboxed(Int) ->
+      | m%2:Unboxed(Int) <- n%1:Unboxed(Int) -> m%2:Unboxed(Int)
+    Just n%3:Unboxed(Int) ->
+      n%3:Unboxed(Int)
     Nothing ->
       0

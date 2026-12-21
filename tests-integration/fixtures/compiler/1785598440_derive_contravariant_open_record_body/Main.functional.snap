@@ -5,11 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantOpenPredicate = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        OpenPredicate field0%2 ->
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        OpenPredicate field0%2:Heap ->
           {
             tag: "OpenPredicate",
-            _1: field0%2 { run = \argument%3 -> field0%2.run (function%0 argument%3) }
+            _1:
+              field0%2:Heap {
+                run = \argument%3:Uniform -> field0%2:Heap.run (function%0:Heap argument%3:Uniform)
+              }
           }
 }

@@ -5,12 +5,12 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantPredicateWithFormatter = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        PredicateWithFormatter field0%2 field1%3 ->
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        PredicateWithFormatter field0%2:Heap field1%3:Heap ->
           {
             tag: "PredicateWithFormatter",
-            _1: \argument%4 -> field0%2 (function%0 argument%4),
-            _2: field1%3
+            _1: \argument%4:Uniform -> field0%2:Heap (function%0:Heap argument%4:Uniform),
+            _2: field1%3:Heap
           }
 }

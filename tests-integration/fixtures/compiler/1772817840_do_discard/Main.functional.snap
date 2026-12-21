@@ -11,6 +11,6 @@ source: tests-integration/src/fixtures.rs
 
 @export unit = "Unit"
 
-@export test = discard (pure 1) (\$int%0@(_) -> pure unit)
+@export test = discard (pure 1) (\$int%0:Unboxed(Int)@(_) -> pure unit)
 
-@export test' = discard (pure 1) (\$int%1@(_) -> pure unit)
+@export test' = discard (pure 1) (\$int%1:Unboxed(Int)@(_) -> pure unit)

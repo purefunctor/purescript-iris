@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export unwrap = \value%0 -> value%0
+@export unwrap = \value%0:Uniform -> value%0:Uniform
 
-@export instance eqWrapper = \eqADict%1 -> { eq: on (eq eqADict%1) unwrap }
+@export instance eqWrapper = \eqADict%1:Heap -> { eq: on (eq eqADict%1:Heap) unwrap }

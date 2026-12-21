@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance eqState = { eq: \$state%0@(_) $state%1@(_) -> true }
+@export instance eqState = { eq: \$state%0:Uniform@(_) $state%1:Uniform@(_) -> true }
 
 @export instance eqTest = eqState

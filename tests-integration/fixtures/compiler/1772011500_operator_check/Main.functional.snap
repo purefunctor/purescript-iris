@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export const = \a%0 $b%1@(_) -> a%0
+@export const = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
 
 @export foreign add

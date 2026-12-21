@@ -5,17 +5,17 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test1 = \$record%2@({ x: x%0, y: y%1 }) -> x%0
+@export test1 = \$record%2:Heap@({ x: x%0:Unboxed(Int), y: y%1:Unboxed(Int) }) -> x%0:Unboxed(Int)
 
-@export test2 = \$record%4@({ x: Just n%3 }) -> n%3
+@export test2 = \$record%4:Heap@({ x: Just n%3:Unboxed(Int) }) -> n%3:Unboxed(Int)
 
-@export test3 = \$record%5 ->
-  case $record%5 of
-    { x: x%6, y: y%7 } ->
-      x%6
-    r%8 ->
+@export test3 = \$record%5:Heap ->
+  case $record%5:Heap of
+    { x: x%6:Unboxed(Int), y: y%7:Unboxed(Int) } ->
+      x%6:Unboxed(Int)
+    r%8:Heap ->
       0
 
-@export test4 = \$record%10@({ a: Just n%9, b: Just _ }) -> n%9
+@export test4 = \$record%10:Heap@({ a: Just n%9:Unboxed(Int), b: Just _ }) -> n%9:Unboxed(Int)
 
-@export test5 = \$record%12@({ inner: { x: x%11 } }) -> x%11
+@export test5 = \$record%12:Heap@({ inner: { x: x%11:Unboxed(Int) } }) -> x%11:Unboxed(Int)

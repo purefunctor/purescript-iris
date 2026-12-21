@@ -5,14 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nil/0
 
-@export first = \$list%1@(Cons value%0 _) -> value%0
+@export first = \$list%1:Heap@(Cons value%0:Uniform _) -> value%0:Uniform
 
-@export second = \$list%3@(Cons _ (Cons value%2 _)) -> value%2
+@export second = \$list%3:Heap@(Cons _ (Cons value%2:Uniform _)) -> value%2:Uniform
 
-@export inferred = \partialDict%6 -> \$list%5@(Cons value%4 _) -> value%4
+@export inferred = \partialDict%6:Heap -> \$list%5:Heap@(Cons value%4:Uniform _) -> value%4:Uniform
 
 @export constructor Empty/0
 
 @export constructor Snoc/2
 
-@export second' = \$snoc%8@(Snoc (Snoc _ value%7) _) -> value%7
+@export second' = \$snoc%8:Heap@(Snoc (Snoc _ value%7:Uniform) _) -> value%7:Uniform

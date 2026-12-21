@@ -7,122 +7,133 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorList = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
         Nil ->
           "Nil"
-        Cons field0%2 field1%3 ->
+        Cons field0%2:Uniform field1%3:Heap ->
           {
             tag: "Cons",
-            _1: function%0 field0%2,
-            _2: map functorList (\element%4 -> function%0 element%4) field1%3
+            _1: function%0:Heap field0%2:Uniform,
+            _2:
+              map functorList (\element%4:Uniform -> function%0:Heap element%4:Uniform)
+                field1%3:Heap
           }
 }
 
 @export instance foldableList = {
   foldr:
-    \function%5 accumulator%6 value%7 ->
-      case value%7 of
+    \function%5:Heap accumulator%6:Uniform value%7:Heap ->
+      case value%7:Heap of
         Nil ->
-          accumulator%6
-        Cons field0%8 field1%9 ->
-          function%5 field0%8
-            (foldr foldableList (\element%10 accumulator%11 -> function%5 element%10 accumulator%11)
-              accumulator%6
-              field1%9),
+          accumulator%6:Uniform
+        Cons field0%8:Uniform field1%9:Heap ->
+          function%5:Heap field0%8:Uniform
+            (foldr foldableList
+              (\element%10:Uniform accumulator%11:Uniform ->
+                function%5:Heap element%10:Uniform accumulator%11:Uniform)
+              accumulator%6:Uniform
+              field1%9:Heap),
   foldl:
-    \function%12 accumulator%13 value%14 ->
-      case value%14 of
+    \function%12:Heap accumulator%13:Uniform value%14:Heap ->
+      case value%14:Heap of
         Nil ->
-          accumulator%13
-        Cons field0%15 field1%16 ->
-          foldl foldableList (\accumulator%17 element%18 -> function%12 accumulator%17 element%18)
-            (function%12 accumulator%13 field0%15)
-            field1%16,
+          accumulator%13:Uniform
+        Cons field0%15:Uniform field1%16:Heap ->
+          foldl foldableList
+            (\accumulator%17:Uniform element%18:Uniform ->
+              function%12:Heap accumulator%17:Uniform element%18:Uniform)
+            (function%12:Heap accumulator%13:Uniform field0%15:Uniform)
+            field1%16:Heap,
   foldMap:
-    \monoidMDict%21 ->
-      \function%19 value%20 ->
-        case value%20 of
+    \monoidMDict%21:Heap ->
+      \function%19:Heap value%20:Heap ->
+        case value%20:Heap of
           Nil ->
-            mempty monoidMDict%21
-          Cons field0%22 field1%23 ->
-            append (monoidMDict%21."Semigroup0"()) (function%19 field0%22)
-              (foldMap foldableList monoidMDict%21 (\element%24 -> function%19 element%24)
-                field1%23)
+            mempty monoidMDict%21:Heap
+          Cons field0%22:Uniform field1%23:Heap ->
+            append (monoidMDict%21:Heap."Semigroup0"()) (function%19:Heap field0%22:Uniform)
+              (foldMap foldableList monoidMDict%21:Heap
+                (\element%24:Uniform -> function%19:Heap element%24:Uniform)
+                field1%23:Heap)
 }
 
 @export instance traversableList = {
   "Functor0": \() -> functorList,
   "Foldable1": \() -> foldableList,
   traverse:
-    \applicativeMDict%27 ->
-      \function%25 value%26 ->
+    \applicativeMDict%27:Heap ->
+      \function%25:Heap value%26:Heap ->
         let
-          Apply0Dict%30 = applicativeMDict%27."Apply0"()
-        in case value%26 of
+          Apply0Dict%30:Heap = applicativeMDict%27:Heap."Apply0"()
+        in case value%26:Heap of
           Nil ->
-            pure applicativeMDict%27 "Nil"
-          Cons field0%28 field1%29 ->
-            apply Apply0Dict%30
-              (map (Apply0Dict%30."Functor0"())
-                (\field0Result%31 field1Result%32 ->
-                  { tag: "Cons", _1: field0Result%31, _2: field1Result%32 })
-                (function%25 field0%28))
-              (traverse traversableList applicativeMDict%27 (\element%33 -> function%25 element%33)
-                field1%29),
+            pure applicativeMDict%27:Heap "Nil"
+          Cons field0%28:Uniform field1%29:Heap ->
+            apply Apply0Dict%30:Heap
+              (map (Apply0Dict%30:Heap."Functor0"())
+                (\field0Result%31:Uniform field1Result%32:Heap ->
+                  { tag: "Cons", _1: field0Result%31:Uniform, _2: field1Result%32:Heap })
+                (function%25:Heap field0%28:Uniform))
+              (traverse traversableList applicativeMDict%27:Heap
+                (\element%33:Uniform -> function%25:Heap element%33:Uniform)
+                field1%29:Heap),
   sequence:
-    \applicativeMDict%35 ->
-      \value%34 -> traverse traversableList applicativeMDict%35 (\effect0%36 -> effect0%36) value%34
+    \applicativeMDict%35:Heap ->
+      \value%34:Heap ->
+        traverse traversableList applicativeMDict%35:Heap
+          (\effect0%36:Uniform -> effect0%36:Uniform)
+          value%34:Heap
 }
 
-@export instance eq1List = { eq1: \eqADict%37 -> eq (eqList eqADict%37) }
+@export instance eq1List = { eq1: \eqADict%37:Heap -> eq (eqList eqADict%37:Heap) }
 
 @export instance ord1List = {
   "Eq10": \() -> eq1List,
-  compare1: \ordADict%38 -> compare (ordList ordADict%38)
+  compare1: \ordADict%38:Heap -> compare (ordList ordADict%38:Heap)
 }
 
-@export instance eqList = \eqADict%39 ->
+@export instance eqList = \eqADict%39:Heap ->
   {
     eq:
-      \left%40 right%41 ->
-        case left%40, right%41 of
+      \left%40:Heap right%41:Heap ->
+        case left%40:Heap, right%41:Heap of
           Nil, Nil ->
             true
-          Cons left0%42 left1%43, Cons right0%44 right1%45 ->
-            if eq eqADict%39 left0%42 right0%44
-              then if eq (eqList eqADict%39) left1%43 right1%45 then true else false
+          Cons left0%42:Uniform left1%43:Heap, Cons right0%44:Uniform right1%45:Heap ->
+            if eq eqADict%39:Heap left0%42:Uniform right0%44:Uniform
+              then if eq (eqList eqADict%39:Heap) left1%43:Heap right1%45:Heap then true else false
               else false
           _, _ ->
             false
   }
 
-@export instance ordList = \ordADict%46 ->
+@export instance ordList = \ordADict%46:Heap ->
   {
-    "Eq0": \() -> eqList (ordADict%46."Eq0"()),
+    "Eq0": \() -> eqList (ordADict%46:Heap."Eq0"()),
     compare:
-      \left%47 right%48 ->
-        case left%47, right%48 of
+      \left%47:Heap right%48:Heap ->
+        case left%47:Heap, right%48:Heap of
           Nil, Nil ->
             "EQ"
           Nil, _ ->
             "LT"
           _, Nil ->
             "GT"
-          Cons left0%49 left1%50, Cons right0%51 right1%52 ->
-            case compare ordADict%46 left0%49 right0%51 of
+          Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
+            case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
               EQ ->
-                case compare (ordList ordADict%46) left1%50 right1%52 of
+                case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
                   EQ ->
                     "EQ"
-                  ordering%53 ->
-                    ordering%53
-              ordering%54 ->
-                ordering%54
+                  ordering%53:Heap ->
+                    ordering%53:Heap
+              ordering%54:Heap ->
+                ordering%54:Heap
   }
 
 @export mapped = eq (eqList eqInt)
-  (map functorList (\section82%55 -> integer.add section82%55 4)
+  (map functorList (\section82%55:Unboxed(Int) -> integer.add section82%55:Unboxed(Int) 4)
     { tag: "Cons", _1: 3, _2: { tag: "Cons", _1: 8, _2: "Nil" } })
   { tag: "Cons", _1: 7, _2: { tag: "Cons", _1: 12, _2: "Nil" } }
 
@@ -131,17 +142,19 @@ source: tests-integration/src/fixtures.rs
 
 @export traversed = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe
-    (\value%56 ->
-      if integer.less_than value%56 5
-        then { tag: "Just", _1: integer.add value%56 1 }
+    (\value%56:Unboxed(Int) ->
+      if integer.less_than value%56:Unboxed(Int) 5
+        then { tag: "Just", _1: integer.add value%56:Unboxed(Int) 1 }
         else "Nothing")
     { tag: "Cons", _1: 1, _2: { tag: "Cons", _1: 3, _2: "Nil" } })
   { tag: "Just", _1: { tag: "Cons", _1: 2, _2: { tag: "Cons", _1: 4, _2: "Nil" } } }
 
 @export rejected = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe
-    (\value%57 ->
-      if integer.less_than value%57 5 then { tag: "Just", _1: value%57 } else "Nothing")
+    (\value%57:Unboxed(Int) ->
+      if integer.less_than value%57:Unboxed(Int) 5
+        then { tag: "Just", _1: value%57:Unboxed(Int) }
+        else "Nothing")
     { tag: "Cons", _1: 1, _2: { tag: "Cons", _1: 8, _2: "Nil" } })
   "Nothing"
 

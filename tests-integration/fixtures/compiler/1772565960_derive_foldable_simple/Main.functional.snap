@@ -5,21 +5,21 @@ source: tests-integration/src/fixtures.rs
 
 @export instance foldableIdentity = {
   foldr:
-    \function%0 accumulator%1 value%2 ->
-      case value%2 of
-        Identity field0%3 ->
-          function%0 field0%3 accumulator%1,
+    \function%0:Heap accumulator%1:Uniform value%2:Heap ->
+      case value%2:Heap of
+        Identity field0%3:Uniform ->
+          function%0:Heap field0%3:Uniform accumulator%1:Uniform,
   foldl:
-    \function%4 accumulator%5 value%6 ->
-      case value%6 of
-        Identity field0%7 ->
-          function%4 accumulator%5 field0%7,
+    \function%4:Heap accumulator%5:Uniform value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          function%4:Heap accumulator%5:Uniform field0%7:Uniform,
   foldMap:
-    \monoidMDict%11 ->
-      \function%8 value%9 ->
-        case value%9 of
-          Identity field0%10 ->
-            function%8 field0%10
+    \monoidMDict%11:Heap ->
+      \function%8:Heap value%9:Heap ->
+        case value%9:Heap of
+          Identity field0%10:Uniform ->
+            function%8:Heap field0%10:Uniform
 }
 
 @export constructor Nothing/0
@@ -28,46 +28,46 @@ source: tests-integration/src/fixtures.rs
 
 @export instance foldableMaybe = {
   foldr:
-    \function%12 accumulator%13 value%14 ->
-      case value%14 of
+    \function%12:Heap accumulator%13:Uniform value%14:Heap ->
+      case value%14:Heap of
         Nothing ->
-          accumulator%13
-        Just field0%15 ->
-          function%12 field0%15 accumulator%13,
+          accumulator%13:Uniform
+        Just field0%15:Uniform ->
+          function%12:Heap field0%15:Uniform accumulator%13:Uniform,
   foldl:
-    \function%16 accumulator%17 value%18 ->
-      case value%18 of
+    \function%16:Heap accumulator%17:Uniform value%18:Heap ->
+      case value%18:Heap of
         Nothing ->
-          accumulator%17
-        Just field0%19 ->
-          function%16 accumulator%17 field0%19,
+          accumulator%17:Uniform
+        Just field0%19:Uniform ->
+          function%16:Heap accumulator%17:Uniform field0%19:Uniform,
   foldMap:
-    \monoidMDict%22 ->
-      \function%20 value%21 ->
-        case value%21 of
+    \monoidMDict%22:Heap ->
+      \function%20:Heap value%21:Heap ->
+        case value%21:Heap of
           Nothing ->
-            mempty monoidMDict%22
-          Just field0%23 ->
-            function%20 field0%23
+            mempty monoidMDict%22:Heap
+          Just field0%23:Uniform ->
+            function%20:Heap field0%23:Uniform
 }
 
 @export constructor Const/1
 
 @export instance foldableConstType = {
   foldr:
-    \function%24 accumulator%25 value%26 ->
-      case value%26 of
-        Const field0%27 ->
-          accumulator%25,
+    \function%24:Heap accumulator%25:Uniform value%26:Heap ->
+      case value%26:Heap of
+        Const field0%27:Uniform ->
+          accumulator%25:Uniform,
   foldl:
-    \function%28 accumulator%29 value%30 ->
-      case value%30 of
-        Const field0%31 ->
-          accumulator%29,
+    \function%28:Heap accumulator%29:Uniform value%30:Heap ->
+      case value%30:Heap of
+        Const field0%31:Uniform ->
+          accumulator%29:Uniform,
   foldMap:
-    \monoidMDict%35 ->
-      \function%32 value%33 ->
-        case value%33 of
-          Const field0%34 ->
-            mempty monoidMDict%35
+    \monoidMDict%35:Heap ->
+      \function%32:Heap value%33:Heap ->
+        case value%33:Heap of
+          Const field0%34:Uniform ->
+            mempty monoidMDict%35:Heap
 }

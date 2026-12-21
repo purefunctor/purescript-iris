@@ -7,10 +7,11 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign discard
 
-@export bound = bind (pure 1) (\value%0 -> pure value%0)
+@export bound = bind (pure 1) (\value%0:Unboxed(Int) -> pure value%0:Unboxed(Int))
 
-@export discarded = discard (pure 1) (\$int%1@(_) -> pure "done")
+@export discarded = discard (pure 1) (\$int%1:Unboxed(Int)@(_) -> pure "done")
 
-@export withLet = bind (pure 1) (\value%2 -> pure value%2)
+@export withLet = bind (pure 1) (\value%2:Unboxed(Int) -> pure value%2:Unboxed(Int))
 
-@export nested = bind (bind (pure 1) (\inner%4 -> pure inner%4)) (\value%5 -> pure value%5)
+@export nested = bind (bind (pure 1) (\inner%4:Unboxed(Int) -> pure inner%4:Unboxed(Int)))
+  (\value%5:Unboxed(Int) -> pure value%5:Unboxed(Int))

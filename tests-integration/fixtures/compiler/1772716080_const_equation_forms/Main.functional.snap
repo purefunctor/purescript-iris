@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export const = \a%0 b%1 -> a%0
+@export const = \a%0:Uniform b%1:Uniform -> a%0:Uniform
 
-@export const2 = \a%3 -> \b%2 -> a%3
+@export const2 = \a%3:Uniform -> \b%2:Uniform -> a%3:Uniform
 
-@export const3 = \a%4 b%5 -> a%4
+@export const3 = \a%4:Uniform b%5:Uniform -> a%4:Uniform

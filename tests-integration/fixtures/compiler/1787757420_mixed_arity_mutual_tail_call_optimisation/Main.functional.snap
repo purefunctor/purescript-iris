@@ -5,8 +5,12 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign decrementInt
 
-@export recursive[2] singleArgument = \value%0 ->
-  if equalInt value%0 0 then value%0 else twoArguments (decrementInt value%0) 0
+@export recursive[2] singleArgument = \value%0:Unboxed(Int) ->
+  if equalInt value%0:Unboxed(Int) 0
+    then value%0:Unboxed(Int)
+    else twoArguments (decrementInt value%0:Unboxed(Int)) 0
 
-@export recursive[2] twoArguments = \value%1 accumulator%2 ->
-  if equalInt value%1 0 then accumulator%2 else singleArgument (decrementInt value%1)
+@export recursive[2] twoArguments = \value%1:Unboxed(Int) accumulator%2:Unboxed(Int) ->
+  if equalInt value%1:Unboxed(Int) 0
+    then accumulator%2:Unboxed(Int)
+    else singleArgument (decrementInt value%1:Unboxed(Int))

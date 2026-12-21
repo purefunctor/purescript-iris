@@ -1,54 +1,62 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export updated = \mark%0 record%1 ->
-  integer.subtract (mark%0 0) (integer.add (mark%0 1) (record%1 { value = mark%0 2 }).value)
+@export updated = \mark%0:Heap record%1:Heap ->
+  integer.subtract (mark%0:Heap 0) (integer.add (mark%0:Heap 1) (record%1:Heap {
+    value = mark%0:Heap 2
+  }).value)
 
-@export withCase = \mark%2 ->
-  integer.subtract (mark%2 0) (integer.add (integer.add (mark%2 1) (case mark%2 2 of
+@export withCase = \mark%2:Heap ->
+  integer.subtract (mark%2:Heap 0) (integer.add (integer.add (mark%2:Heap 1) (case mark%2:Heap 2 of
     0 ->
       10
-    n%3 ->
-      n%3)) (mark%2 3))
+    n%3:Unboxed(Int) ->
+      n%3:Unboxed(Int))) (mark%2:Heap 3))
 
-@export beforeOr = \match%4 record%5 ->
-  boolean.equal (match%4 0) (boolean.or (match%4 1) (record%5 { value = match%4 2 }).value)
+@export beforeOr = \match%4:Heap record%5:Heap ->
+  boolean.equal (match%4:Heap 0) (boolean.or (match%4:Heap 1) (record%5:Heap {
+    value = match%4:Heap 2
+  }).value)
 
-@export subtractSum = \mark%6 ->
-  integer.subtract (mark%6
-    0) (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (mark%6
-    1) (mark%6 2)) (mark%6 3)) (mark%6 4)) (mark%6 5)) (mark%6 6)) (mark%6 7)) (mark%6 8)) (mark%6
-    9)) (mark%6 10)) (mark%6 11)) (mark%6 12)) (mark%6 13)) (mark%6 14)) (mark%6 15)) (mark%6
-    16)) (mark%6 17)) (mark%6 18)) (mark%6 19)) (mark%6 20)) (mark%6 21)) (mark%6 22)) (mark%6
-    23)) (mark%6 24)) (mark%6 25)) (mark%6 26)) (mark%6 27)) (mark%6 28)) (mark%6 29)) (mark%6
-    30)) (mark%6 31)) (mark%6 32)) (mark%6 33)) (mark%6 34))
+@export subtractSum = \mark%6:Heap ->
+  integer.subtract (mark%6:Heap
+    0) (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (integer.add (mark%6:Heap
+    1) (mark%6:Heap 2)) (mark%6:Heap 3)) (mark%6:Heap 4)) (mark%6:Heap 5)) (mark%6:Heap
+    6)) (mark%6:Heap 7)) (mark%6:Heap 8)) (mark%6:Heap 9)) (mark%6:Heap 10)) (mark%6:Heap
+    11)) (mark%6:Heap 12)) (mark%6:Heap 13)) (mark%6:Heap 14)) (mark%6:Heap 15)) (mark%6:Heap
+    16)) (mark%6:Heap 17)) (mark%6:Heap 18)) (mark%6:Heap 19)) (mark%6:Heap 20)) (mark%6:Heap
+    21)) (mark%6:Heap 22)) (mark%6:Heap 23)) (mark%6:Heap 24)) (mark%6:Heap 25)) (mark%6:Heap
+    26)) (mark%6:Heap 27)) (mark%6:Heap 28)) (mark%6:Heap 29)) (mark%6:Heap 30)) (mark%6:Heap
+    31)) (mark%6:Heap 32)) (mark%6:Heap 33)) (mark%6:Heap 34))
 
-@export allMatch = \match%7 ->
-  boolean.and (match%7 0) (boolean.and (match%7 1) (boolean.and (match%7 2) (boolean.and (match%7
-    3) (boolean.and (match%7 4) (boolean.and (match%7 5) (boolean.and (match%7
-    6) (boolean.and (match%7 7) (boolean.and (match%7 8) (boolean.and (match%7
-    9) (boolean.and (match%7 10) (boolean.and (match%7 11) (boolean.and (match%7
-    12) (boolean.and (match%7 13) (boolean.and (match%7 14) (boolean.and (match%7
-    15) (boolean.and (match%7 16) (boolean.and (match%7 17) (boolean.and (match%7
-    18) (boolean.and (match%7 19) (boolean.and (match%7 20) (boolean.and (match%7
-    21) (boolean.and (match%7 22) (boolean.and (match%7 23) (boolean.and (match%7
-    24) (boolean.and (match%7 25) (boolean.and (match%7 26) (boolean.and (match%7
-    27) (boolean.and (match%7 28) (boolean.and (match%7 29) (boolean.and (match%7
-    30) (boolean.and (match%7 31) (boolean.and (match%7 32) (boolean.and (match%7
-    33) (boolean.and (match%7 34) (match%7 35)))))))))))))))))))))))))))))))))))
+@export allMatch = \match%7:Heap ->
+  boolean.and (match%7:Heap 0) (boolean.and (match%7:Heap 1) (boolean.and (match%7:Heap
+    2) (boolean.and (match%7:Heap 3) (boolean.and (match%7:Heap 4) (boolean.and (match%7:Heap
+    5) (boolean.and (match%7:Heap 6) (boolean.and (match%7:Heap 7) (boolean.and (match%7:Heap
+    8) (boolean.and (match%7:Heap 9) (boolean.and (match%7:Heap 10) (boolean.and (match%7:Heap
+    11) (boolean.and (match%7:Heap 12) (boolean.and (match%7:Heap 13) (boolean.and (match%7:Heap
+    14) (boolean.and (match%7:Heap 15) (boolean.and (match%7:Heap 16) (boolean.and (match%7:Heap
+    17) (boolean.and (match%7:Heap 18) (boolean.and (match%7:Heap 19) (boolean.and (match%7:Heap
+    20) (boolean.and (match%7:Heap 21) (boolean.and (match%7:Heap 22) (boolean.and (match%7:Heap
+    23) (boolean.and (match%7:Heap 24) (boolean.and (match%7:Heap 25) (boolean.and (match%7:Heap
+    26) (boolean.and (match%7:Heap 27) (boolean.and (match%7:Heap 28) (boolean.and (match%7:Heap
+    29) (boolean.and (match%7:Heap 30) (boolean.and (match%7:Heap 31) (boolean.and (match%7:Heap
+    32) (boolean.and (match%7:Heap 33) (boolean.and (match%7:Heap 34) (match%7:Heap
+    35)))))))))))))))))))))))))))))))))))
 
-@export anyMatch = \match%8 ->
-  boolean.or (match%8 0) (boolean.or (match%8 1) (boolean.or (match%8 2) (boolean.or (match%8
-    3) (boolean.or (match%8 4) (boolean.or (match%8 5) (boolean.or (match%8 6) (boolean.or (match%8
-    7) (boolean.or (match%8 8) (boolean.or (match%8 9) (boolean.or (match%8 10) (boolean.or (match%8
-    11) (boolean.or (match%8 12) (boolean.or (match%8 13) (boolean.or (match%8
-    14) (boolean.or (match%8 15) (boolean.or (match%8 16) (boolean.or (match%8
-    17) (boolean.or (match%8 18) (boolean.or (match%8 19) (boolean.or (match%8
-    20) (boolean.or (match%8 21) (boolean.or (match%8 22) (boolean.or (match%8
-    23) (boolean.or (match%8 24) (boolean.or (match%8 25) (boolean.or (match%8
-    26) (boolean.or (match%8 27) (boolean.or (match%8 28) (boolean.or (match%8
-    29) (boolean.or (match%8 30) (boolean.or (match%8 31) (boolean.or (match%8
-    32) (boolean.or (match%8 33) (boolean.or (match%8 34) (case match%8 35 of
+@export anyMatch = \match%8:Heap ->
+  boolean.or (match%8:Heap 0) (boolean.or (match%8:Heap 1) (boolean.or (match%8:Heap
+    2) (boolean.or (match%8:Heap 3) (boolean.or (match%8:Heap 4) (boolean.or (match%8:Heap
+    5) (boolean.or (match%8:Heap 6) (boolean.or (match%8:Heap 7) (boolean.or (match%8:Heap
+    8) (boolean.or (match%8:Heap 9) (boolean.or (match%8:Heap 10) (boolean.or (match%8:Heap
+    11) (boolean.or (match%8:Heap 12) (boolean.or (match%8:Heap 13) (boolean.or (match%8:Heap
+    14) (boolean.or (match%8:Heap 15) (boolean.or (match%8:Heap 16) (boolean.or (match%8:Heap
+    17) (boolean.or (match%8:Heap 18) (boolean.or (match%8:Heap 19) (boolean.or (match%8:Heap
+    20) (boolean.or (match%8:Heap 21) (boolean.or (match%8:Heap 22) (boolean.or (match%8:Heap
+    23) (boolean.or (match%8:Heap 24) (boolean.or (match%8:Heap 25) (boolean.or (match%8:Heap
+    26) (boolean.or (match%8:Heap 27) (boolean.or (match%8:Heap 28) (boolean.or (match%8:Heap
+    29) (boolean.or (match%8:Heap 30) (boolean.or (match%8:Heap 31) (boolean.or (match%8:Heap
+    32) (boolean.or (match%8:Heap 33) (boolean.or (match%8:Heap 34) (case match%8:Heap 35 of
     true ->
       true
     false ->

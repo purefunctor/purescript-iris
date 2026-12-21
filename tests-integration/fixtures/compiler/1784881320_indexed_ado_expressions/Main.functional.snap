@@ -23,7 +23,11 @@ source: tests-integration/src/fixtures.rs
 
 @export indexedApply = apply onDefault
   (apply onTwo
-    (apply onDefault (map onZero (\zero%0 one%1 two%2 three%3 -> three%3) stepZero) stepOne)
+    (apply onDefault
+      (map onZero
+        (\zero%0:Unboxed(Int) one%1:Heap two%2:Unboxed(Boolean) three%3:Heap -> three%3:Heap)
+        stepZero)
+      stepOne)
     stepTwo)
   stepThree
 

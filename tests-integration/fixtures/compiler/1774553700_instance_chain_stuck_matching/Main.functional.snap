@@ -9,12 +9,12 @@ source: tests-integration/src/fixtures.rs
 
 @export instance convertAction = {  }
 
-@export it = \convertTGDict%2 -> \$string%0@(_) $t%1@(_) -> "Spec"
+@export it = \convertTGDict%2:Heap -> \$string%0:Heap@(_) $t%1:Uniform@(_) -> "Spec"
 
 @export foreign action
 
 @export test = it convertAction "do" action
 
-@export test2 = it convertFunction "function" (\$int%3@(_) -> action)
+@export test2 = it convertFunction "function" (\$int%3:Unboxed(Int)@(_) -> action)
 
 @export test3 = it convertAction "variable" action

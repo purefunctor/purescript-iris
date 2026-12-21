@@ -3,6 +3,6 @@ source: tests-integration/src/fixtures.rs
 ---
 @export direct = 42
 
-@export firstClass = \value%0 -> value%0
+@export firstClass = \value%0:Uniform -> value%0:Uniform
 
 @export indirect = firstClass 43

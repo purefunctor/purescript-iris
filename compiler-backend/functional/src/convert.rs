@@ -7,6 +7,7 @@ mod eff_operands;
 mod evidence;
 mod expression;
 mod known;
+mod representation;
 mod stylex;
 
 use std::cell::RefCell;
@@ -30,7 +31,7 @@ use crate::tree::{
     Declaration, DeclarationKind, Expression, ExpressionId, ExpressionKind, Field, FieldIdentity,
     GeneratedGlobalId, Global, GlobalId, IndirectModuleExports, InstanceIdentity, LocalId, Module,
     ModuleDependency, ModuleSurface, Origin, Parameter, Pattern, PatternId, PatternKind,
-    RecursiveGroupId, Storage, SuperclassIdentity,
+    RecursiveGroupId, Representation, Storage, SuperclassIdentity,
 };
 
 use self::declaration::{derive_declaration, instance_declaration, term_declaration};
@@ -428,8 +429,11 @@ where
         binder_id: checking_tree::BinderId,
     ) -> ConversionResult<Parameter> {
         let source = self.binding_source(binder_id);
-        let name = self.checked_binder_name(binder_id);
-        self.parameter(source, name)
+        self.parameter(source, |context| {
+            let name = context.checked_binder_name(binder_id);
+            let type_id = context.checked.tree[binder_id].type_id;
+            Ok((name, context.representation(type_id)?))
+        })
     }
 
     fn binding_source(&self, binder_id: checking_tree::BinderId) -> BindingSource {
@@ -468,20 +472,29 @@ where
         &mut self,
         source: lowering::LetBindingNameGroupId,
     ) -> ConversionResult<Parameter> {
-        let group = self.lowered.tree.get_let_binding_group(source);
-        let name = group
-            .name
-            .clone()
-            .unwrap_or_else(|| format_smolstr!("binding{}", source.into_raw().into_u32()));
-        self.parameter(BindingSource::Let(source), name)
+        self.parameter(BindingSource::Let(source), |context| {
+            let group = context.lowered.tree.get_let_binding_group(source);
+            let name = group
+                .name
+                .clone()
+                .unwrap_or_else(|| format_smolstr!("binding{}", source.into_raw().into_u32()));
+            let tree = &context.checked.tree;
+            let declaration = tree.lookup_let(source).ok_or_else(|| {
+                context.unsupported(UnsupportedState::MissingLocalDeclaration(source))
+            })?;
+            Ok((name, context.representation(tree[declaration].type_id)?))
+        })
     }
 
     fn record_pun_parameter(
         &mut self,
         source: lowering::RecordPunId,
-        name: SmolStr,
     ) -> ConversionResult<Parameter> {
-        self.parameter(BindingSource::RecordPun(source), name)
+        self.parameter(BindingSource::RecordPun(source), |context| {
+            let name = context.record_pun_name(source);
+            let type_id = context.checked.node_types.lookup_pun(source);
+            Ok((name, context.optional_representation(type_id)?))
+        })
     }
 
     fn type_parameter_name(
@@ -527,22 +540,31 @@ where
             .map(|name| SmolStr::clone(self.queries.lookup_smol_str(name))))
     }
 
-    fn parameter(&mut self, source: BindingSource, name: SmolStr) -> ConversionResult<Parameter> {
+    fn parameter<F>(&mut self, source: BindingSource, describe: F) -> ConversionResult<Parameter>
+    where
+        F: FnOnce(&Context<'c, Q>) -> ConversionResult<(SmolStr, Representation)>,
+    {
         if let Some(parameter) = self.parameters.get(&source) {
             return Ok(parameter.clone());
         }
-        let parameter = self.fresh_parameter(name)?;
+
+        let (name, representation) = describe(self)?;
+        let parameter = self.fresh_parameter(name, representation)?;
         self.parameters.insert(source, parameter.clone());
         Ok(parameter)
     }
 
-    fn fresh_parameter(&mut self, name: SmolStr) -> ConversionResult<Parameter> {
+    fn fresh_parameter(
+        &mut self,
+        name: SmolStr,
+        representation: Representation,
+    ) -> ConversionResult<Parameter> {
         let id = LocalId(self.next_local);
         self.next_local = self
             .next_local
             .checked_add(1)
             .ok_or_else(|| self.unsupported(UnsupportedState::LocalIdentityOverflow))?;
-        Ok(Parameter { id, name })
+        Ok(Parameter { id, name, representation })
     }
 
     fn fresh_generated_global(&mut self, item_name: SmolStr) -> ConversionResult<Global> {

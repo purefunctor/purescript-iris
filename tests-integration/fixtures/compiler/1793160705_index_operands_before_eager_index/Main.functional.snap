@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign traced
 
-@export indexBeforeCase = \values%1 position%2 ->
-  (traced "array" values%1)[case traced "scrutinee" position%2 of
+@export indexBeforeCase = \values%1:Heap position%2:Unboxed(Int) ->
+  (traced "array" values%1:Heap)[case traced "scrutinee" position%2:Unboxed(Int) of
     0 ->
       traced "first" 0
     _ ->

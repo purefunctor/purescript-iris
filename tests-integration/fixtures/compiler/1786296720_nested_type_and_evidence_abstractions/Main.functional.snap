@@ -1,12 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export show = \dictionary%0 -> dictionary%0.show
+@export show = \dictionary%0:Heap -> dictionary%0:Heap.show
 
-@export record = { show: \eqADict%1 -> show eqADict%1 }
+@export record = { show: \eqADict%1:Heap -> show eqADict%1:Heap }
 
-@export interleaved = \dictionary%2 -> dictionary%2.interleaved
+@export interleaved = \dictionary%2:Heap -> dictionary%2:Heap.interleaved
 
 @export interleavedRecord = {
-  interleaved: \firstADict%3 -> \secondBDict%4 -> interleaved firstADict%3 secondBDict%4
+  interleaved:
+    \firstADict%3:Heap -> \secondBDict%4:Heap -> interleaved firstADict%3:Heap secondBDict%4:Heap
 }

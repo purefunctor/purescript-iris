@@ -1,35 +1,37 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export singleFieldUpdate = \section9%0 -> section9%0 { a = 1 }
+@export singleFieldUpdate = \section9%0:Heap -> section9%0:Heap { a = 1 }
 
-@export multipleFieldUpdate = \section17%1 -> section17%1 { a = 2, b = true, c = "three" }
+@export multipleFieldUpdate = \section17%1:Heap -> section17%1:Heap { a = 2, b = true, c = "three" }
 
-@export nestedRecordUpdate = \section29%2 -> section29%2 { a { b { c = 42 } } }
+@export nestedRecordUpdate = \section29%2:Heap -> section29%2:Heap { a { b { c = 42 } } }
 
-@export updateWithValueSection = \section41%3 ->
-  section41%3 { a = \section46%4 -> add section46%4 1 }
+@export updateWithValueSection = \section41%3:Heap ->
+  section41%3:Heap { a = \section46%4:Unboxed(Int) -> add section46%4:Unboxed(Int) 1 }
 
-@export updateWithSectionInteraction = \section54%5 section57%6 -> section54%5 { a = section57%6 }
+@export updateWithSectionInteraction = \section54%5:Heap section57%6:Uniform ->
+  section54%5:Heap { a = section57%6:Uniform }
 
-@export polymorphicRecordUpdate = \section62%7 -> section62%7 { foo = 0 }
+@export polymorphicRecordUpdate = \section62%7:Heap -> section62%7:Heap { foo = 0 }
 
-@export higherOrderContext = map (\section74%8 -> section74%8 { x = 10 })
+@export higherOrderContext = map (\section74%8:Heap -> section74%8:Heap { x = 10 })
 
-@export multipleSectionsInteraction = \section82%9 section85%10 section87%11 ->
-  section82%9 { x = section85%10, y = section87%11 }
+@export multipleSectionsInteraction = \section82%9:Heap section85%10:Uniform section87%11:Uniform ->
+  section82%9:Heap { x = section85%10:Uniform, y = section87%11:Uniform }
 
-@export nestedSectionInteraction = \section92%12 section97%13 ->
-  section92%12 { a { b = section97%13 } }
+@export nestedSectionInteraction = \section92%12:Heap section97%13:Uniform ->
+  section92%12:Heap { a { b = section97%13:Uniform } }
 
-@export mixedSections = \section102%14 ->
-  section102%14 { a = \section106%15 -> add section106%15 1, b = 2 }
+@export mixedSections = \section102%14:Heap ->
+  section102%14:Heap { a = \section106%15:Unboxed(Int) -> add section106%15:Unboxed(Int) 1, b = 2 }
 
-@export recordAccessSectionUpdate = \section116%16 ->
-  section116%16 { a = \section120%17 -> section120%17.b }
+@export recordAccessSectionUpdate = \section116%16:Heap ->
+  section116%16:Heap { a = \section120%17:Heap -> section120%17:Heap.b }
 
-@export concreteRecordUpdateSection = \section132%18 -> { a: 1 } { a = section132%18 }
+@export concreteRecordUpdateSection = \section132%18:Uniform ->
+  { a: 1 } { a = section132%18:Uniform }
 
-@export map = \f%19 x%20 -> []
+@export map = \f%19:Heap x%20:Heap -> []
 
-@export add = \x%21 y%22 -> x%21
+@export add = \x%21:Unboxed(Int) y%22:Unboxed(Int) -> x%21:Unboxed(Int)

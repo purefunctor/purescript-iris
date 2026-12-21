@@ -1,10 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export default = \dictionary%0 -> dictionary%0.default
+@export default = \dictionary%0:Heap -> dictionary%0:Heap.default
 
-@export useDefault = \defaultADict%1 -> default defaultADict%1
+@export useDefault = \defaultADict%1:Heap -> default defaultADict%1:Heap
 
 @export foreign interleaved
 
-@export useInterleaved = \firstADict%3 secondBDict%2 -> interleaved firstADict%3 secondBDict%2
+@export useInterleaved = \firstADict%3:Heap secondBDict%2:Heap ->
+  interleaved firstADict%3:Heap secondBDict%2:Heap

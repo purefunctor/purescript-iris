@@ -5,13 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Just/1
 
-@export instance eqMaybe = \eqADict%0 -> { eq: \$maybe%1@(_) $maybe%2@(_) -> true }
+@export instance eqMaybe = \eqADict%0:Heap -> { eq: \$maybe%1:Heap@(_) $maybe%2:Heap@(_) -> true }
 
-@export instance eqListType = \eqADict%3 ->
+@export instance eqListType = \eqADict%3:Heap ->
   eqRec
     <trivial evidence>
     (eqRowCons
-      (eqRowCons eqRowNil <trivial evidence> (symbol "tail") (eqMaybe (eqListType eqADict%3)))
+      (eqRowCons eqRowNil <trivial evidence> (symbol "tail") (eqMaybe (eqListType eqADict%3:Heap)))
       <trivial evidence>
       (symbol "head")
       eqInt)

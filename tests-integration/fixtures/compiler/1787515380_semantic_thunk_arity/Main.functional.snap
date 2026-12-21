@@ -3,17 +3,18 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Unit/0
 
-@export ordinaryUnit = \value%0 -> value%0
+@export ordinaryUnit = \value%0:Heap -> value%0:Heap
 
 @export ordinaryUnitCall = ordinaryUnit "Unit"
 
-@export parent = \dictionary%1 -> dictionary%1.parent
+@export parent = \dictionary%1:Heap -> dictionary%1:Heap.parent
 
-@export child = \dictionary%2 -> dictionary%2.child
+@export child = \dictionary%2:Heap -> dictionary%2:Heap.child
 
-@export instance parentInt = { parent: \value%3 -> value%3 }
+@export instance parentInt = { parent: \value%3:Unboxed(Int) -> value%3:Unboxed(Int) }
 
-@export instance childArray = \parentArrayADict%4 ->
-  { "Parent0": \() -> parentArrayADict%4, child: \value%5 -> value%5 }
+@export instance childArray = \parentArrayADict%4:Heap ->
+  { "Parent0": \() -> parentArrayADict%4:Heap, child: \value%5:Heap -> value%5:Heap }
 
-@export useSuperclass = \childADict%6 -> \value%7 -> parent (childADict%6."Parent0"()) value%7
+@export useSuperclass = \childADict%6:Heap ->
+  \value%7:Uniform -> parent (childADict%6:Heap."Parent0"()) value%7:Uniform

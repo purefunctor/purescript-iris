@@ -1,22 +1,22 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export integer = \$int%0 ->
-  case $int%0 of
+@export integer = \$int%0:Unboxed(Int) ->
+  case $int%0:Unboxed(Int) of
     0 ->
       true
     _ ->
       false
 
-@export number = \$number%1 ->
-  case $number%1 of
+@export number = \$number%1:Unboxed(Number) ->
+  case $number%1:Unboxed(Number) of
     1.5 ->
       true
     _ ->
       false
 
-@export character = \$char%2 ->
-  case $char%2 of
+@export character = \$char%2:Unboxed(Char) ->
+  case $char%2:Unboxed(Char) of
     'a' ->
       true
     _ ->
@@ -24,22 +24,22 @@ source: tests-integration/src/fixtures.rs
 
 @export escapedDoubleQuote = '"'
 
-@export matchesEscapedDoubleQuote = \$char%3 ->
-  case $char%3 of
+@export matchesEscapedDoubleQuote = \$char%3:Unboxed(Char) ->
+  case $char%3:Unboxed(Char) of
     '"' ->
       true
     _ ->
       false
 
-@export string = \$string%4 ->
-  case $string%4 of
+@export string = \$string%4:Heap ->
+  case $string%4:Heap of
     "iris" ->
       true
     _ ->
       false
 
-@export boolean = \$boolean%5 ->
-  case $boolean%5 of
+@export boolean = \$boolean%5:Unboxed(Boolean) ->
+  case $boolean%5:Unboxed(Boolean) of
     true ->
       true
     false ->

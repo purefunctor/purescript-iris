@@ -5,11 +5,11 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Just/1
 
-@export nested = \first%0 -> \second%1 -> first%0
+@export nested = \first%0:Uniform -> \second%1:Uniform -> first%0:Uniform
 
-@export caseBody = \maybe%2 ->
-  case maybe%2 of
+@export caseBody = \maybe%2:Heap ->
+  case maybe%2:Heap of
     Nothing ->
       0
-    Just value%3 ->
-      value%3
+    Just value%3:Unboxed(Int) ->
+      value%3:Unboxed(Int)

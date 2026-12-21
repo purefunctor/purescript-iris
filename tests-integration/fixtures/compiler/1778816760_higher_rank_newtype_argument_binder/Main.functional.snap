@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export run = \m%0 -> m%0
+@export run = \m%0:Uniform -> m%0:Uniform
 
-@export unbox = \x%1 -> x%1
+@export unbox = \x%1:Uniform -> x%1:Uniform

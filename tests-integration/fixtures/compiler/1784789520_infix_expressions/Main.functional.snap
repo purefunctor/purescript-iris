@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export choose = \left%0 right%1 -> left%0
+@export choose = \left%0:Uniform right%1:Uniform -> left%0:Uniform
 
 @export singleInfix = choose 1 "text"
 
 @export multipleInfix = choose (choose 1 "first") true
 
-@export identity = \value%2 -> value%2
+@export identity = \value%2:Uniform -> value%2:Uniform
 
 @export polymorphicHead = choose identity 1

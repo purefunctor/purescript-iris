@@ -1,6 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export useUnwrap = \newtypeTHiddenIntDict%0 -> unwrap newtypeTHiddenIntDict%0
+@export useUnwrap = \newtypeTHiddenIntDict%0:Heap -> unwrap newtypeTHiddenIntDict%0:Heap
 
-@export useCoerce = \newtypeTHiddenIntDict%1 -> coerce (newtypeTHiddenIntDict%1."Coercible0"())
+@export useCoerce = \newtypeTHiddenIntDict%1:Heap ->
+  coerce (newtypeTHiddenIntDict%1:Heap."Coercible0"())

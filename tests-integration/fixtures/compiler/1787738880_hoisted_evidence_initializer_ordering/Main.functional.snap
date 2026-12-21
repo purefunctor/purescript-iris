@@ -1,8 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compareArrays = \left%0 right%1 ->
-  if eqArrayIntDictEq left%0 right%1 then eqArrayIntDictEq right%1 left%0 else false
+@export compareArrays = \left%0:Heap right%1:Heap ->
+  if eqArrayIntDictEq left%0:Heap right%1:Heap
+    then eqArrayIntDictEq right%1:Heap left%0:Heap
+    else false
 
 @export initialized = compareArrays [1] [1]
 

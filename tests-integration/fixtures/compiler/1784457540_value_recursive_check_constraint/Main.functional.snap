@@ -1,7 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export append = \dictionary%0 -> dictionary%0.append
+@export append = \dictionary%0:Heap -> dictionary%0:Heap.append
 
-@export recursive[1] test = \semigroupADict%1 ->
-  \value%2 -> append semigroupADict%1 value%2 (test semigroupADict%1 value%2)
+@export recursive[1] test = \semigroupADict%1:Heap ->
+  \value%2:Uniform ->
+    append semigroupADict%1:Heap value%2:Uniform (test semigroupADict%1:Heap value%2:Uniform)

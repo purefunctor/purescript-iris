@@ -1,5 +1,7 @@
 use crate::optimize::local_uses;
-use crate::tree::{Binding, ExpressionId, ExpressionKind, FieldIdentity, Parameter};
+use crate::tree::{
+    Binding, ExpressionId, ExpressionKind, FieldIdentity, Parameter, Representation,
+};
 
 use super::known::KnownTerm;
 use super::{Context, ConversionResult};
@@ -64,7 +66,7 @@ where
             {
                 continue;
             }
-            let parameter = self.fresh_parameter("effArgument".into())?;
+            let parameter = self.fresh_parameter("effArgument".into(), Representation::Uniform)?;
             let origin = self.storage[*operand].origin;
             bindings.push(Binding {
                 parameter: parameter.clone(),
@@ -86,7 +88,7 @@ where
         if let Some(continuation) = self.effect_continuation(continuation)? {
             return Ok(continuation);
         }
-        let parameter = self.fresh_parameter("bindValue".into())?;
+        let parameter = self.fresh_parameter("bindValue".into(), Representation::Uniform)?;
         let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
         let body = self.application(continuation, [value])?;
         Ok((parameter, body))

@@ -3,31 +3,31 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Tuple/2
 
-@export instance eqTuple = \eqADict%0 eqBDict%1 ->
+@export instance eqTuple = \eqADict%0:Heap eqBDict%1:Heap ->
   {
     eq:
-      \left%2 right%3 ->
-        case left%2, right%3 of
-          Tuple left0%4 left1%5, Tuple right0%6 right1%7 ->
-            if eq eqADict%0 left0%4 right0%6
-              then if eq eqBDict%1 left1%5 right1%7 then true else false
+      \left%2:Heap right%3:Heap ->
+        case left%2:Heap, right%3:Heap of
+          Tuple left0%4:Uniform left1%5:Uniform, Tuple right0%6:Uniform right1%7:Uniform ->
+            if eq eqADict%0:Heap left0%4:Uniform right0%6:Uniform
+              then if eq eqBDict%1:Heap left1%5:Uniform right1%7:Uniform then true else false
               else false
   }
 
-@export instance ordTuple = \ordADict%8 ordBDict%9 ->
+@export instance ordTuple = \ordADict%8:Heap ordBDict%9:Heap ->
   {
-    "Eq0": \() -> eqTuple (ordADict%8."Eq0"()) (ordBDict%9."Eq0"()),
+    "Eq0": \() -> eqTuple (ordADict%8:Heap."Eq0"()) (ordBDict%9:Heap."Eq0"()),
     compare:
-      \left%10 right%11 ->
-        case left%10, right%11 of
-          Tuple left0%12 left1%13, Tuple right0%14 right1%15 ->
-            case compare ordADict%8 left0%12 right0%14 of
+      \left%10:Heap right%11:Heap ->
+        case left%10:Heap, right%11:Heap of
+          Tuple left0%12:Uniform left1%13:Uniform, Tuple right0%14:Uniform right1%15:Uniform ->
+            case compare ordADict%8:Heap left0%12:Uniform right0%14:Uniform of
               EQ ->
-                case compare ordBDict%9 left1%13 right1%15 of
+                case compare ordBDict%9:Heap left1%13:Uniform right1%15:Uniform of
                   EQ ->
                     "EQ"
-                  ordering%16 ->
-                    ordering%16
-              ordering%17 ->
-                ordering%17
+                  ordering%16:Heap ->
+                    ordering%16:Heap
+              ordering%17:Heap ->
+                ordering%17:Heap
   }

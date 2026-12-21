@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+select ::
+  { letters :: Prim.Array Prim.Char, token :: Main.Token } ->
+  { letter :: Prim.Char, token :: Main.Token }
+
+Types
+Token :: Prim.Type
+
+Roles
+Token = []

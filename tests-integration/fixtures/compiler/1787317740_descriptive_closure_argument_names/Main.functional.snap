@@ -7,28 +7,29 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Box/1
 
-@export multiEquation = \$choice%0 ->
-  case $choice%0 of
+@export multiEquation = \$choice%0:Heap ->
+  case $choice%0:Heap of
     None ->
       0
-    Some value%1 ->
-      value%1
+    Some value%1:Unboxed(Int) ->
+      value%1:Unboxed(Int)
 
-@export multiArgument = \$boolean%2 $int%3 ->
-  case $boolean%2, $int%3 of
-    true, value%4 ->
-      value%4
+@export multiArgument = \$boolean%2:Unboxed(Boolean) $int%3:Unboxed(Int) ->
+  case $boolean%2:Unboxed(Boolean), $int%3:Unboxed(Int) of
+    true, value%4:Unboxed(Int) ->
+      value%4:Unboxed(Int)
     false, _ ->
       0
 
-@export singleConstructor = \$box%6@(Box value%5) -> value%5
+@export singleConstructor = \$box%6:Heap@(Box value%5:Unboxed(Int)) -> value%5:Unboxed(Int)
 
-@export singleWildcards = \$int%7@(_) $int%8@(_) -> true
+@export singleWildcards = \$int%7:Unboxed(Int)@(_) $int%8:Unboxed(Int)@(_) -> true
 
-@export functionWildcard = \$function%9@(_) -> 0
+@export functionWildcard = \$function%9:Heap@(_) -> 0
 
-@export rigidWildcard = \$value%10@(_) -> true
+@export rigidWildcard = \$value%10:Uniform@(_) -> true
 
-@export namedPattern = \record%11@({ value: _ }) -> record%11
+@export namedPattern = \record%11:Heap@({ value: _ }) -> record%11:Heap
 
-@export capture = \captured%12 $boolean%13@(_) -> captured%12
+@export capture = \captured%12:Unboxed(Int) $boolean%13:Unboxed(Boolean)@(_) ->
+  captured%12:Unboxed(Int)

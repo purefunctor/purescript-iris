@@ -30,53 +30,56 @@ source: tests-integration/src/fixtures.rs
 
 @export updated = model { count = 1, nested { enabled = false } }
 
-@export readHostile = \value%0 -> value%0."hostile-field"
+@export readHostile = \value%0:Heap -> value%0:Heap."hostile-field"
 
-@export readProto = \value%1 -> value%1.__proto__
+@export readProto = \value%1:Heap -> value%1:Heap.__proto__
 
-@export capture = \captured%3 -> \$int%2@(_) -> captured%3
+@export capture = \captured%3:Unboxed(Int) -> \$int%2:Unboxed(Int)@(_) -> captured%3:Unboxed(Int)
 
-@export apply = \function%4 value%5 -> function%4 value%5
+@export apply = \function%4:Heap value%5:Uniform -> function%4:Heap value%5:Uniform
 
-@export addCaptured = \amount%7 -> \value%6 -> addInt amount%7 value%6
+@export addCaptured = \amount%7:Unboxed(Int) ->
+  \value%6:Unboxed(Int) -> addInt amount%7:Unboxed(Int) value%6:Unboxed(Int)
 
 @export curried = apply (addCaptured 2) 40
 
-@export nestedJoin = \outer%8 inner%11 ->
-  if outer%8
+@export nestedJoin = \outer%8:Unboxed(Boolean) inner%11:Unboxed(Boolean) ->
+  if outer%8:Unboxed(Boolean)
     then let
-      result%10 = case inner%11 of
+      result%10:Unboxed(Int) = case inner%11:Unboxed(Boolean) of
         true ->
           1
         false ->
           2
-    in addInt foreignValue result%10
+    in addInt foreignValue result%10:Unboxed(Int)
     else 0
 
-@export recursive[19] countdown = \value%12 ->
-  if equalInt value%12 0 then 0 else addInt 1 (countdown (decrementInt value%12))
+@export recursive[19] countdown = \value%12:Unboxed(Int) ->
+  if equalInt value%12:Unboxed(Int) 0
+    then 0
+    else addInt 1 (countdown (decrementInt value%12:Unboxed(Int)))
 
-@export recursive[20] isEven = \value%13 ->
-  if equalInt value%13 0 then true else isOdd (decrementInt value%13)
+@export recursive[20] isEven = \value%13:Unboxed(Int) ->
+  if equalInt value%13:Unboxed(Int) 0 then true else isOdd (decrementInt value%13:Unboxed(Int))
 
-@export recursive[20] isOdd = \value%14 ->
-  if equalInt value%14 0 then false else isEven (decrementInt value%14)
+@export recursive[20] isOdd = \value%14:Unboxed(Int) ->
+  if equalInt value%14:Unboxed(Int) 0 then false else isEven (decrementInt value%14:Unboxed(Int))
 
-@export capturedMutual = \captured%19 condition%16 ->
+@export capturedMutual = \captured%19:Unboxed(Int) condition%16:Unboxed(Boolean) ->
   let
-    rec localSecond%17 = \$boolean%18 ->
-      case $boolean%18 of
+    rec localSecond%17:Heap = \$boolean%18:Unboxed(Boolean) ->
+      case $boolean%18:Unboxed(Boolean) of
         true ->
-          captured%19
+          captured%19:Unboxed(Int)
         false ->
-          localFirst%15 true
-    rec localFirst%15 = \$boolean%20 ->
-      case $boolean%20 of
+          localFirst%15:Heap true
+    rec localFirst%15:Heap = \$boolean%20:Unboxed(Boolean) ->
+      case $boolean%20:Unboxed(Boolean) of
         true ->
-          captured%19
+          captured%19:Unboxed(Int)
         false ->
-          localSecond%17 true
-  in localFirst%15 condition%16
+          localSecond%17:Heap true
+  in localFirst%15:Heap condition%16:Unboxed(Boolean)
 
 @export constructor None/0
 
@@ -84,22 +87,22 @@ source: tests-integration/src/fixtures.rs
 
 @export pair = { tag: "Pair", _1: 7, _2: 8 }
 
-@export first = \choice%21 ->
-  case choice%21 of
+@export first = \choice%21:Heap ->
+  case choice%21:Heap of
     None ->
       0
-    Pair left%22 _ ->
-      left%22
+    Pair left%22:Unboxed(Int) _ ->
+      left%22:Unboxed(Int)
 
-@export partialPattern = \$choice%24@(Pair left%23 _) -> left%23
+@export partialPattern = \$choice%24:Heap@(Pair left%23:Unboxed(Int) _) -> left%23:Unboxed(Int)
 
-@export unwrapWrapped = \$wrapped%26@(Wrapped value%25) -> value%25
+@export unwrapWrapped = \$wrapped%26:Heap@(Wrapped value%25:Unboxed(Int)) -> value%25:Unboxed(Int)
 
 @export crossModule = unwrapWrapped wrapped
 
 @export forwardReference = forward
 
-@export measure = \dictionary%27 -> dictionary%27.measure
+@export measure = \dictionary%27:Heap -> dictionary%27:Heap.measure
 
 @export instance measureInt = { measure: addInt 1 }
 

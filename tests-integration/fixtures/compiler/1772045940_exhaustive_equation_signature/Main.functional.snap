@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test = \$maybe%0@(Just _) -> 1
+@export test = \$maybe%0:Heap@(Just _) -> 1

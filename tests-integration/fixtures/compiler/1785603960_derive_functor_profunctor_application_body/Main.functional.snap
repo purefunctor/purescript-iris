@@ -5,12 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorFunction = {
   dimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Function field0%3 ->
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Function field0%3:Heap ->
           {
             tag: "Function",
-            _1: \argument%4 -> secondFunction%1 (field0%3 (firstFunction%0 argument%4))
+            _1:
+              \argument%4:Uniform ->
+                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
           }
 }
 
@@ -18,19 +20,20 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorDoubleInput = {
   map:
-    \function%5 value%6 ->
-      case value%6 of
-        DoubleInput field0%7 ->
+    \function%5:Heap value%6:Heap ->
+      case value%6:Heap of
+        DoubleInput field0%7:Heap ->
           {
             tag: "DoubleInput",
             _1:
               profunctorFunctionDictDimap
-                (\element%8 ->
-                  profunctorFunctionDictDimap (\element%9 -> function%5 element%9)
-                    (\unchanged%10 -> unchanged%10)
-                    element%8)
-                (\unchanged%11 -> unchanged%11)
-                field0%7
+                (\element%8:Heap ->
+                  profunctorFunctionDictDimap
+                    (\element%9:Uniform -> function%5:Heap element%9:Uniform)
+                    (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
+                    element%8:Heap)
+                (\unchanged%11:Unboxed(Int) -> unchanged%11:Unboxed(Int))
+                field0%7:Heap
           }
 }
 

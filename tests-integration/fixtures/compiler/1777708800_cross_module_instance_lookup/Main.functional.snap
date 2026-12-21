@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export useBoth = \markerMDict%1 lookupSMDict%2 -> \$s%0@(_) -> 0
+@export useBoth = \markerMDict%1:Heap lookupSMDict%2:Heap -> \$s%0:Uniform@(_) -> 0
 
 @export test = useBoth markerMember lookupTagMember 0

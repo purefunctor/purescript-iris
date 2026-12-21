@@ -3,44 +3,52 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign traced
 
-@export sumRange = \start%1 end%2 ->
+@export sumRange = \start%1:Unboxed(Int) end%2:Unboxed(Int) ->
   effect.bind (reference.new 0)
-    \total%0 -> effect.bind (effect.forRange
-      (traced "start" start%1)
-      (traced "end" end%2)
-      (\index%3 ->
-        effect.bind (reference.read total%0)
-          \section91%4 -> reference.write.unit total%0 (integer.add section91%4 index%3)))
-      \$unit%5 -> reference.read total%0
+    \total%0:Uniform -> effect.bind (effect.forRange
+      (traced "start" start%1:Unboxed(Int))
+      (traced "end" end%2:Unboxed(Int))
+      (\index%3:Unboxed(Int) ->
+        effect.bind (reference.read total%0:Uniform)
+          \section91%4:Unboxed(Int) -> reference.write.unit
+            total%0:Uniform
+            (integer.add section91%4:Unboxed(Int) index%3:Unboxed(Int))))
+      \$unit%5:Uniform -> reference.read total%0:Uniform
 
-@export addTo = \total%8 index%7 ->
-  effect.bind (reference.read total%8)
-    \section125%6 -> reference.write.unit total%8 (integer.add section125%6 index%7)
+@export addTo = \total%8:Uniform index%7:Unboxed(Int) ->
+  effect.bind (reference.read total%8:Uniform)
+    \section125%6:Unboxed(Int) -> reference.write.unit
+      total%8:Uniform
+      (integer.add section125%6:Unboxed(Int) index%7:Unboxed(Int))
 
-@export sumWithFunction = \end%10 ->
+@export sumWithFunction = \end%10:Unboxed(Int) ->
   effect.bind (reference.new 0)
-    \total%9 -> effect.bind (effect.forRange 0 end%10 (addTo total%9))
-      \$unit%11 -> reference.read total%9
+    \total%9:Uniform -> effect.bind (effect.forRange 0 end%10:Unboxed(Int) (addTo total%9:Uniform))
+      \$unit%11:Uniform -> reference.read total%9:Uniform
 
-@export productRange = \end%13 ->
+@export productRange = \end%13:Unboxed(Int) ->
   run
     (effect.bind (reference.new 1)
-      \total%12 -> effect.bind (effect.forRange
+      \total%12:Uniform -> effect.bind (effect.forRange
         1
-        end%13
-        (\index%14 ->
-          effect.bind (reference.read total%12)
-            \section210%15 -> reference.write total%12 (integer.multiply section210%15 index%14)))
-        \$unit%16 -> reference.read total%12)
+        end%13:Unboxed(Int)
+        (\index%14:Unboxed(Int) ->
+          effect.bind (reference.read total%12:Uniform)
+            \section210%15:Unboxed(Int) -> reference.write
+              total%12:Uniform
+              (integer.multiply section210%15:Unboxed(Int) index%14:Unboxed(Int))))
+        \$unit%16:Uniform -> reference.read total%12:Uniform)
 
-@export sumOdd = \end%18 ->
+@export sumOdd = \end%18:Unboxed(Int) ->
   effect.bind (reference.new 0)
-    \total%17 -> effect.bind (effect.forRange
+    \total%17:Uniform -> effect.bind (effect.forRange
       0
-      end%18
-      (\index%19 ->
-        if integer.equal (integer.modulo index%19 2) 1
-          then effect.bind (reference.read total%17)
-            \section272%20 -> reference.write.unit total%17 (integer.add section272%20 index%19)
+      end%18:Unboxed(Int)
+      (\index%19:Unboxed(Int) ->
+        if integer.equal (integer.modulo index%19:Unboxed(Int) 2) 1
+          then effect.bind (reference.read total%17:Uniform)
+            \section272%20:Unboxed(Int) -> reference.write.unit
+              total%17:Uniform
+              (integer.add section272%20:Unboxed(Int) index%19:Unboxed(Int))
           else effect.pure unit))
-      \$unit%21 -> reference.read total%17
+      \$unit%21:Uniform -> reference.read total%17:Uniform

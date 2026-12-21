@@ -5,9 +5,9 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export fromMaybe = \$a%0 $maybe%1 ->
-  case $a%0, $maybe%1 of
-    fallback%2, whole%3@(Just value%4) ->
-      value%4
-    fallback%5, Nothing ->
-      fallback%5
+@export fromMaybe = \$a%0:Uniform $maybe%1:Heap ->
+  case $a%0:Uniform, $maybe%1:Heap of
+    fallback%2:Uniform, whole%3:Heap@(Just value%4:Uniform) ->
+      value%4:Uniform
+    fallback%5:Uniform, Nothing ->
+      fallback%5:Uniform

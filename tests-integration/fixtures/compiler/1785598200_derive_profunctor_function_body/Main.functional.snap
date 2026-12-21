@@ -5,11 +5,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorFunction = {
   dimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Function field0%3 ->
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Function field0%3:Heap ->
           {
             tag: "Function",
-            _1: \argument%4 -> secondFunction%1 (field0%3 (firstFunction%0 argument%4))
+            _1:
+              \argument%4:Uniform ->
+                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
           }
 }

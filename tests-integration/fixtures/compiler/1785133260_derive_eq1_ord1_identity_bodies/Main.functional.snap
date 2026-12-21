@@ -3,32 +3,32 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Identity/1
 
-@export instance eqIdentity = \eqADict%0 ->
+@export instance eqIdentity = \eqADict%0:Heap ->
   {
     eq:
-      \left%1 right%2 ->
-        case left%1, right%2 of
-          Identity left0%3, Identity right0%4 ->
-            if eq eqADict%0 left0%3 right0%4 then true else false
+      \left%1:Heap right%2:Heap ->
+        case left%1:Heap, right%2:Heap of
+          Identity left0%3:Uniform, Identity right0%4:Uniform ->
+            if eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform then true else false
   }
 
-@export instance eq1Identity = { eq1: \eqADict%5 -> eq (eqIdentity eqADict%5) }
+@export instance eq1Identity = { eq1: \eqADict%5:Heap -> eq (eqIdentity eqADict%5:Heap) }
 
-@export instance ordIdentity = \ordADict%6 ->
+@export instance ordIdentity = \ordADict%6:Heap ->
   {
-    "Eq0": \() -> eqIdentity (ordADict%6."Eq0"()),
+    "Eq0": \() -> eqIdentity (ordADict%6:Heap."Eq0"()),
     compare:
-      \left%7 right%8 ->
-        case left%7, right%8 of
-          Identity left0%9, Identity right0%10 ->
-            case compare ordADict%6 left0%9 right0%10 of
+      \left%7:Heap right%8:Heap ->
+        case left%7:Heap, right%8:Heap of
+          Identity left0%9:Uniform, Identity right0%10:Uniform ->
+            case compare ordADict%6:Heap left0%9:Uniform right0%10:Uniform of
               EQ ->
                 "EQ"
-              ordering%11 ->
-                ordering%11
+              ordering%11:Heap ->
+                ordering%11:Heap
   }
 
 @export instance ord1Identity = {
   "Eq10": \() -> eq1Identity,
-  compare1: \ordADict%12 -> compare (ordIdentity ordADict%12)
+  compare1: \ordADict%12:Heap -> compare (ordIdentity ordADict%12:Heap)
 }

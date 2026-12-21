@@ -1,9 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export test = extendFunctionStringDictExtend (\f%0 -> f%0 "B") (\s%1 -> string.append s%1 "!") "A"
+@export test = extendFunctionStringDictExtend (\f%0:Heap -> f%0:Heap "B")
+  (\s%1:Heap -> string.append s%1:Heap "!")
+  "A"
 
-@export test' = extendFunctionStringDictExtend (\f%2 -> f%2 "B") (\s%3 -> string.append s%3 "!") "A"
+@export test' = extendFunctionStringDictExtend (\f%2:Heap -> f%2:Heap "B")
+  (\s%3:Heap -> string.append s%3:Heap "!")
+  "A"
 
 extendFunctionStringDict = extendFn semigroupString
 

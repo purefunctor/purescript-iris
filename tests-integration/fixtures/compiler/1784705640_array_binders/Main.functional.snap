@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export headOr = \$a%0 $array%1 ->
-  case $a%0, $array%1 of
-    fallback%2, [first%3, _] ->
-      first%3
-    fallback%4, _ ->
-      fallback%4
+@export headOr = \$a%0:Uniform $array%1:Heap ->
+  case $a%0:Uniform, $array%1:Heap of
+    fallback%2:Uniform, [first%3:Uniform, _] ->
+      first%3:Uniform
+    fallback%4:Uniform, _ ->
+      fallback%4:Uniform

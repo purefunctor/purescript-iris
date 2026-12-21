@@ -5,14 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export inferred = \partialDict%2 ->
-  \choice%1 ->
+@export inferred = \partialDict%2:Heap ->
+  \choice%1:Heap ->
     let
-      Just value%0 = choice%1
-    in value%0
+      Just value%0:Uniform = choice%1:Heap
+    in value%0:Uniform
 
-@export signed = \partialDict%3 -> \choice%4 -> inferred partialDict%3 choice%4
+@export signed = \partialDict%3:Heap -> \choice%4:Heap -> inferred partialDict%3:Heap choice%4:Heap
 
 @export foreign unsafePartial
 
-@export discharged = unsafePartial (\partialDict%5 -> inferred partialDict%5)
+@export discharged = unsafePartial (\partialDict%5:Heap -> inferred partialDict%5:Heap)

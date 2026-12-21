@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance contravariantEmptyType = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
 
 }

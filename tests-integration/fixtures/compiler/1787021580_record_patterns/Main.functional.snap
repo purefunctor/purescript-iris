@@ -1,4 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export select = \$record%2@({ first: first%1, nested: { second: second%0 } }) -> second%0
+@export select = \$record%2:Heap@({
+  first: first%1:Unboxed(Int),
+  nested: { second: second%0:Heap }
+}) ->
+  second%0:Heap

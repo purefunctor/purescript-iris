@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-greeting = \hasNameServicesDict%0 ->
-  \environment%5 ->
+greeting = \hasNameServicesDict%0:Heap ->
+  \environment%5:Heap ->
     {
       tag: "Run",
       _1:
@@ -11,119 +11,125 @@ greeting = \hasNameServicesDict%0 ->
             tag: "Pure",
             _1:
               let
-                name%2 = hasNameServicesDict%0.getService environment%5
-              in string.append "hello " name%2
+                name%2:Heap = hasNameServicesDict%0:Heap.getService environment%5:Heap
+              in string.append "hello " name%2:Heap
           }()
     }
 
-say = \report%6 message%7 ->
+say = \report%6:Heap message%7:Heap ->
   let
-    effArgument%8 = report%6 message%7
-  in \environment%9 ->
+    effArgument%8:Uniform = report%6:Heap message%7:Heap
+  in \environment%9:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
-          uncurried.call effect.bind effArgument%8
-            \value%56 -> effect.pure { tag: "Pure", _1: value%56 }()
+          uncurried.call effect.bind effArgument%8:Uniform
+            \value%56:Uniform -> effect.pure { tag: "Pure", _1: value%56:Uniform }()
     }
 
-program = \hasBundleNameCountServicesDict%12 ->
-  \report%10 ->
+program = \hasBundleNameCountServicesDict%12:Heap ->
+  \report%10:Heap ->
     let
-      effArgument%45 = say report%10 "start"
-    in \environment%46 ->
+      effArgument%45:Uniform = say report%10:Heap "start"
+    in \environment%46:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: effArgument%45 environment%46,
+              _1: effArgument%45:Uniform environment%46:Heap,
               _2:
-                \$unit%11 ->
+                \$unit%11:Uniform ->
                   {
                     tag: "Run",
                     _1:
                       uncurried \ ->
                         let
-                          effArgument%43 = greeting hasBundleNameCountServicesDict%12.service0
+                          effArgument%43:Uniform = greeting
+                            hasBundleNameCountServicesDict%12:Heap.service0
                         in uncurried.call effect.pure {
                           tag: "Bind",
-                          _1: effArgument%43 environment%46,
+                          _1: effArgument%43:Uniform environment%46:Heap,
                           _2:
-                            \outer%13 ->
+                            \outer%13:Heap ->
                               {
                                 tag: "Run",
                                 _1:
                                   uncurried \ ->
                                     let
-                                      effArgument%15 = singleton <trivial evidence>
+                                      effArgument%15:Uniform = singleton <trivial evidence>
                                         (symbol "Main.Name")
                                         <trivial evidence>
                                         "inner"
                                     in let
-                                      effArgument%16 = greeting
+                                      effArgument%16:Uniform = greeting
                                         {
-                                          getService: \environment%14 -> environment%14."Main.Name"
+                                          getService:
+                                            \environment%14:Heap -> environment%14:Heap."Main.Name"
                                         }
                                     in uncurried.call effect.pure {
                                       tag: "Bind",
-                                      _1: effArgument%16 effArgument%15,
+                                      _1: effArgument%16:Uniform effArgument%15:Uniform,
                                       _2:
-                                        \inner%18 ->
+                                        \inner%18:Heap ->
                                           {
                                             tag: "Run",
                                             _1:
                                               uncurried \ ->
                                                 let
-                                                  service0Dict%20 = hasBundleNameCountServicesDict%12.service0
+                                                  service0Dict%20:Heap = hasBundleNameCountServicesDict%12:Heap.service0
                                                 in let
-                                                  effArgument%40 = local service0Dict%20
+                                                  effArgument%40:Uniform = local
+                                                    service0Dict%20:Heap
                                                     <trivial evidence>
                                                     (symbol "Main.Name")
-                                                    (\name%19 -> string.append name%19 "!")
-                                                    (greeting service0Dict%20)
+                                                    (\name%19:Heap ->
+                                                      string.append name%19:Heap "!")
+                                                    (greeting service0Dict%20:Heap)
                                                 in uncurried.call effect.pure {
                                                   tag: "Bind",
-                                                  _1: effArgument%40 environment%46,
+                                                  _1: effArgument%40:Uniform environment%46:Heap,
                                                   _2:
-                                                    \local%21 ->
+                                                    \local%21:Heap ->
                                                       {
                                                         tag: "Run",
                                                         _1:
                                                           uncurried \ ->
                                                             let
-                                                              count%24 = hasBundleNameCountServicesDict%12.service1.getService
-                                                                environment%46
+                                                              count%24:Unboxed(Int) = hasBundleNameCountServicesDict%12:Heap.service1.getService
+                                                                environment%46:Heap
                                                             in let
-                                                              effArgument%27 = greeting
-                                                                hasBundleNameCountServicesDict%12.service0
+                                                              effArgument%27:Uniform = greeting
+                                                                hasBundleNameCountServicesDict%12:Heap.service0
                                                             in let
-                                                              effArgument%31 = show showInt
+                                                              effArgument%31:Uniform = show showInt
                                                             in uncurried.call effect.pure {
                                                               tag: "Bind",
-                                                              _1: effArgument%27 environment%46,
+                                                              _1:
+                                                                effArgument%27:Uniform
+                                                                  environment%46:Heap,
                                                               _2:
-                                                                \mappedValue%29 ->
+                                                                \mappedValue%29:Uniform ->
                                                                   {
                                                                     tag: "Run",
                                                                     _1:
                                                                       uncurried \ ->
                                                                         let
-                                                                          appliedFunction%35 = (\left%25 right%26 ->
-                                                                            string.append left%25 (string.append " & " right%26))
-                                                                            mappedValue%29
+                                                                          appliedFunction%35:Heap = (\left%25:Heap right%26:Heap ->
+                                                                            string.append left%25:Heap (string.append " & " right%26:Heap))
+                                                                            mappedValue%29:Uniform
                                                                         in let
-                                                                          appliedArgument%36 = effArgument%31
-                                                                            count%24
+                                                                          appliedArgument%36:Uniform = effArgument%31:Uniform
+                                                                            count%24:Unboxed(Int)
                                                                         in let
-                                                                          combined%37 = appliedFunction%35
-                                                                            appliedArgument%36
+                                                                          combined%37:Heap = appliedFunction%35:Heap
+                                                                            appliedArgument%36:Uniform
                                                                         in uncurried.call effect.pure (say
-                                                                          report%10
-                                                                          (string.append outer%13 (string.append ", " (string.append inner%18 (string.append ", " (string.append local%21 (string.append ", " combined%37))))))
-                                                                          environment%46)()
+                                                                          report%10:Heap
+                                                                          (string.append outer%13:Heap (string.append ", " (string.append inner%18:Heap (string.append ", " (string.append local%21:Heap (string.append ", " combined%37:Heap))))))
+                                                                          environment%46:Heap)()
                                                                   }
                                                             }()
                                                       }
@@ -136,12 +142,12 @@ program = \hasBundleNameCountServicesDict%12 ->
             }()
       }
 
-@export run = \report%47 ->
+@export run = \report%47:Heap ->
   let
-    action%49 = void functorEffect
-      (launch { onUncaught: report%47 }
+    action%49:Heap = void functorEffect
+      (launch { onUncaught: report%47:Heap }
         (let
-          effArgument%53 = join
+          effArgument%53:Uniform = join
             (join1
               <trivial evidence>
               (symbol "Main.Name")
@@ -152,15 +158,18 @@ program = \hasBundleNameCountServicesDict%12 ->
               <trivial evidence>)
             "outer"
             2
-          effArgument%54 = program
+          effArgument%54:Uniform = program
             {
-              service0: { getService: \environment%51 -> environment%51."Main.Name" },
-              service1: { getService: \environment%52 -> environment%52."Main.Count" }
+              service0: { getService: \environment%51:Heap -> environment%51:Heap."Main.Name" },
+              service1: { getService: \environment%52:Heap -> environment%52:Heap."Main.Count" }
             }
-            report%47
-        in \environment%55 ->
+            report%47:Heap
+        in \environment%55:Heap ->
           {
             tag: "Run",
-            _1: uncurried \ -> uncurried.call effect.pure (effArgument%54 effArgument%53)()
+            _1:
+              uncurried \ ->
+                uncurried.call effect.pure (effArgument%54:Uniform effArgument%53:Uniform)()
           }))
-  in effect.bind (report%47 "built") \$unit%48 -> effect.bind action%49 \$unit%50 -> action%49
+  in effect.bind (report%47:Heap "built")
+    \$unit%48:Uniform -> effect.bind action%49:Heap \$unit%50:Uniform -> action%49:Heap

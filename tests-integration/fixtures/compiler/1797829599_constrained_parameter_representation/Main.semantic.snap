@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+compareWith :: forall a. Data.Eq.Eq a => a -> a -> Prim.Boolean
+compareWith = \{eqDict} -> \left -> \right -> eq {eqDict} left right

@@ -1,16 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export singleton = \dictionary%0 -> dictionary%0.singleton
+@export singleton = \dictionary%0:Heap -> dictionary%0:Heap.singleton
 
-@export produce = \dictionary%1 -> dictionary%1.produce
+@export produce = \dictionary%1:Heap -> dictionary%1:Heap.produce
 
-@export identity = \x%2 -> x%2
+@export identity = \x%2:Uniform -> x%2:Uniform
 
-@export test = \buildFDict%7 ->
-  \section62%3 section63%4 ->
-    case section62%3, section63%4 of
-      from%5, to%6 ->
-        | from%5 -> singleton buildFDict%7 true
-        | to%6 -> produce buildFDict%7 identity true
-        | true -> produce buildFDict%7 identity false
+@export test = \buildFDict%7:Heap ->
+  \section62%3:Unboxed(Boolean) section63%4:Unboxed(Boolean) ->
+    case section62%3:Unboxed(Boolean), section63%4:Unboxed(Boolean) of
+      from%5:Unboxed(Boolean), to%6:Unboxed(Boolean) ->
+        | from%5:Unboxed(Boolean) -> singleton buildFDict%7:Heap true
+        | to%6:Unboxed(Boolean) -> produce buildFDict%7:Heap identity true
+        | true -> produce buildFDict%7:Heap identity false

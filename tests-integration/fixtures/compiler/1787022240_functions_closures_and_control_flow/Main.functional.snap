@@ -1,17 +1,17 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export apply = \function%0 value%1 -> function%0 value%1
+@export apply = \function%0:Heap value%1:Uniform -> function%0:Heap value%1:Uniform
 
-@export capture = \captured%3 -> \$int%2@(_) -> captured%3
+@export capture = \captured%3:Unboxed(Int) -> \$int%2:Unboxed(Int)@(_) -> captured%3:Unboxed(Int)
 
-@export choose = \condition%4 left%5 right%6 ->
-  if condition%4 then left%5 else right%6
+@export choose = \condition%4:Unboxed(Boolean) left%5:Unboxed(Int) right%6:Unboxed(Int) ->
+  if condition%4:Unboxed(Boolean) then left%5:Unboxed(Int) else right%6:Unboxed(Int)
 
 @export partial = choose true 42
 
-@export literalCase = \value%7 ->
-  case value%7 of
+@export literalCase = \value%7:Unboxed(Int) ->
+  case value%7:Unboxed(Int) of
     0 ->
       "zero"
     _ ->

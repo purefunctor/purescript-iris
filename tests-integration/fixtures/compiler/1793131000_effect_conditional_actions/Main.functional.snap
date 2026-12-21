@@ -1,28 +1,32 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export whenConfigured = \configuration%0 reference%1 ->
-  effect.when configuration%0.enabled (reference.write.unit reference%1 configuration%0.value)
-
-@export unlessConfigured = \configuration%2 reference%3 ->
+@export whenConfigured = \configuration%0:Heap reference%1:Uniform ->
   effect.when
-    (boolean.not configuration%2.enabled)
-    (reference.write.unit reference%3 configuration%2.value)
+    configuration%0:Heap.enabled
+    (reference.write.unit reference%1:Uniform configuration%0:Heap.value)
 
-@export diagonal = \size%5 ->
+@export unlessConfigured = \configuration%2:Heap reference%3:Uniform ->
+  effect.when
+    (boolean.not configuration%2:Heap.enabled)
+    (reference.write.unit reference%3:Uniform configuration%2:Heap.value)
+
+@export diagonal = \size%5:Unboxed(Int) ->
   effect.bind (reference.new 0)
-    \count%4 -> effect.bind (effect.forRange
+    \count%4:Uniform -> effect.bind (effect.forRange
       0
-      size%5
-      (\row%6 ->
+      size%5:Unboxed(Int)
+      (\row%6:Unboxed(Int) ->
         effect.forRange
           0
-          size%5
-          (\column%7 ->
+          size%5:Unboxed(Int)
+          (\column%7:Unboxed(Int) ->
             effect.when
-              (integer.equal row%6 column%7)
-              (effect.bind (reference.read count%4)
-                \section152%8 -> reference.write.unit count%4 (integer.add section152%8 1)))))
-      \$unit%9 -> reference.read count%4
+              (integer.equal row%6:Unboxed(Int) column%7:Unboxed(Int))
+              (effect.bind (reference.read count%4:Uniform)
+                \section152%8:Unboxed(Int) -> reference.write.unit
+                  count%4:Uniform
+                  (integer.add section152%8:Unboxed(Int) 1)))))
+      \$unit%9:Uniform -> reference.read count%4:Uniform
 
-@export genericWhen = \applicativeEffectDict%10 -> when applicativeEffectDict%10
+@export genericWhen = \applicativeEffectDict%10:Heap -> when applicativeEffectDict%10:Heap

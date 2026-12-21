@@ -5,17 +5,17 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign readTrace
 
-@export directApply = (\value%0 -> value%0) 42
+@export directApply = (\value%0:Unboxed(Int) -> value%0:Unboxed(Int)) 42
 
-@export directApplyOrder = \$boolean%2@(_) ->
-  observe "function" (\value%1 -> value%1) (observe "argument" 42)
+@export directApplyOrder = \$boolean%2:Unboxed(Boolean)@(_) ->
+  observe "function" (\value%1:Unboxed(Int) -> value%1:Unboxed(Int)) (observe "argument" 42)
 
-@export flippedApply = (\value%3 -> value%3) 42
+@export flippedApply = (\value%3:Unboxed(Int) -> value%3:Unboxed(Int)) 42
 
-@export flippedApplyOrder = \$boolean%7@(_) ->
+@export flippedApplyOrder = \$boolean%7:Unboxed(Boolean)@(_) ->
   let
-    applyArgument%5 = observe "argument" 42
-    applyFunction%6 = observe "function" (\value%4 -> value%4)
-  in applyFunction%6 applyArgument%5
+    applyArgument%5:Uniform = observe "argument" 42
+    applyFunction%6:Heap = observe "function" (\value%4:Unboxed(Int) -> value%4:Unboxed(Int))
+  in applyFunction%6:Heap applyArgument%5:Uniform
 
-@export lookalikeApply = apply (\value%8 -> value%8) 42
+@export lookalikeApply = apply (\value%8:Unboxed(Int) -> value%8:Unboxed(Int)) 42

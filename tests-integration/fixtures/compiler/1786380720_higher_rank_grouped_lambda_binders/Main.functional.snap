@@ -5,4 +5,5 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign consume
 
-@export test = consume (\$unit%0@(_) -> \identityValueDict%1 -> \value%2 -> value%2)
+@export test = consume
+  (\$unit%0:Heap@(_) -> \identityValueDict%1:Heap -> \value%2:Uniform -> value%2:Uniform)

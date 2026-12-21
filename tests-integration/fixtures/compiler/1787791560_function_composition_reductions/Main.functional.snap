@@ -5,44 +5,54 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign readTrace
 
-@export composed = (\composeArgument%4 ->
-  (\value%0 -> value%0) ((\value%1 -> value%1) composeArgument%4))
+@export composed = (\composeArgument%4:Uniform ->
+  (\value%0:Unboxed(Int) -> value%0:Unboxed(Int))
+    ((\value%1:Unboxed(Int) -> value%1:Unboxed(Int)) composeArgument%4:Uniform))
   42
 
-@export composeOrder = \$boolean%10@(_) ->
+@export composeOrder = \$boolean%10:Unboxed(Boolean)@(_) ->
   (let
-    composeOuter%7 = observe "outer" (\value%5 -> value%5)
-    composeInner%8 = observe "inner" (\value%6 -> value%6)
-  in \composeArgument%9 -> composeOuter%7 (composeInner%8 composeArgument%9))
+    composeOuter%7:Heap = observe "outer" (\value%5:Unboxed(Int) -> value%5:Unboxed(Int))
+    composeInner%8:Heap = observe "inner" (\value%6:Unboxed(Int) -> value%6:Unboxed(Int))
+  in \composeArgument%9:Uniform ->
+    composeOuter%7:Heap (composeInner%8:Heap composeArgument%9:Uniform))
     (observe "argument" 42)
 
-@export partiallyComposedOrder = \$boolean%17@(_) ->
+@export partiallyComposedOrder = \$boolean%17:Unboxed(Boolean)@(_) ->
   let
-    composedFunction%11 = let
-      composeOuter%14 = observe "outer" (\value%12 -> value%12)
-      composeInner%15 = observe "inner" (\value%13 -> value%13)
-    in \composeArgument%16 -> composeOuter%14 (composeInner%15 composeArgument%16)
-  in composedFunction%11 (observe "argument" 42)
+    composedFunction%11:Heap = let
+      composeOuter%14:Heap = observe "outer" (\value%12:Unboxed(Int) -> value%12:Unboxed(Int))
+      composeInner%15:Heap = observe "inner" (\value%13:Unboxed(Int) -> value%13:Unboxed(Int))
+    in \composeArgument%16:Uniform ->
+      composeOuter%14:Heap (composeInner%15:Heap composeArgument%16:Uniform)
+  in composedFunction%11:Heap (observe "argument" 42)
 
-@export flippedComposed = (\composeArgument%22 ->
-  (\value%19 -> value%19) ((\value%18 -> value%18) composeArgument%22))
+@export flippedComposed = (\composeArgument%22:Uniform ->
+  (\value%19:Unboxed(Int) -> value%19:Unboxed(Int))
+    ((\value%18:Unboxed(Int) -> value%18:Unboxed(Int)) composeArgument%22:Uniform))
   42
 
-@export flippedComposeOrder = \$boolean%28@(_) ->
+@export flippedComposeOrder = \$boolean%28:Unboxed(Boolean)@(_) ->
   (let
-    composeInner%25 = observe "inner" (\value%23 -> value%23)
-    composeOuter%26 = observe "outer" (\value%24 -> value%24)
-  in \composeArgument%27 -> composeOuter%26 (composeInner%25 composeArgument%27))
+    composeInner%25:Heap = observe "inner" (\value%23:Unboxed(Int) -> value%23:Unboxed(Int))
+    composeOuter%26:Heap = observe "outer" (\value%24:Unboxed(Int) -> value%24:Unboxed(Int))
+  in \composeArgument%27:Uniform ->
+    composeOuter%26:Heap (composeInner%25:Heap composeArgument%27:Uniform))
     (observe "argument" 42)
 
-@export partiallyFlippedComposedOrder = \$boolean%35@(_) ->
+@export partiallyFlippedComposedOrder = \$boolean%35:Unboxed(Boolean)@(_) ->
   let
-    composedFunction%29 = let
-      composeInner%32 = observe "inner" (\value%30 -> value%30)
-      composeOuter%33 = observe "outer" (\value%31 -> value%31)
-    in \composeArgument%34 -> composeOuter%33 (composeInner%32 composeArgument%34)
-  in composedFunction%29 (observe "argument" 42)
+    composedFunction%29:Heap = let
+      composeInner%32:Heap = observe "inner" (\value%30:Unboxed(Int) -> value%30:Unboxed(Int))
+      composeOuter%33:Heap = observe "outer" (\value%31:Unboxed(Int) -> value%31:Unboxed(Int))
+    in \composeArgument%34:Uniform ->
+      composeOuter%33:Heap (composeInner%32:Heap composeArgument%34:Uniform)
+  in composedFunction%29:Heap (observe "argument" 42)
 
-@export lookalikeCompose = compose (\value%36 -> value%36) (\value%37 -> value%37) 42
+@export lookalikeCompose = compose (\value%36:Unboxed(Int) -> value%36:Unboxed(Int))
+  (\value%37:Unboxed(Int) -> value%37:Unboxed(Int))
+  42
 
-@export lookalikeComposeFlipped = composeFlipped (\value%38 -> value%38) (\value%39 -> value%39) 42
+@export lookalikeComposeFlipped = composeFlipped (\value%38:Unboxed(Int) -> value%38:Unboxed(Int))
+  (\value%39:Unboxed(Int) -> value%39:Unboxed(Int))
+  42

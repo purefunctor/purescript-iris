@@ -3,6 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign negate
 
-@export negative = \negativeADict%0 -> \value%1 -> negate negativeADict%0 value%1
+@export negative = \negativeADict%0:Heap ->
+  \value%1:Uniform -> negate negativeADict%0:Heap value%1:Uniform
 
-@export shadowedNegate = \negate%2 value%3 -> negate%2 value%3
+@export shadowedNegate = \negate%2:Heap value%3:Unboxed(Int) -> negate%2:Heap value%3:Unboxed(Int)

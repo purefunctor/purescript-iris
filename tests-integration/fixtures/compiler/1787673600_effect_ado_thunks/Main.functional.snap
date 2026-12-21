@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign constructEffect
 
-@export timedAdo = \seed%2 ->
+@export timedAdo = \seed%2:Heap ->
   effect.apply
     (effect.map
-      (\first%0 second%1 -> { first: first%0, second: second%1 })
-      (constructEffect "ado-first" seed%2))
-    (constructEffect "ado-second" { seed: seed%2 })
+      (\first%0:Heap second%1:Heap -> { first: first%0:Heap, second: second%1:Heap })
+      (constructEffect "ado-first" seed%2:Heap))
+    (constructEffect "ado-second" { seed: seed%2:Heap })

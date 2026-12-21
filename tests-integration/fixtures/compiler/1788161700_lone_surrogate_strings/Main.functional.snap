@@ -9,8 +9,8 @@ source: tests-integration/src/fixtures.rs
 
 @export scalar = "𐀀"
 
-@export matchesLead = \$string%0 ->
-  case $string%0 of
+@export matchesLead = \$string%0:Heap ->
+  case $string%0:Heap of
     "\x00d800" ->
       true
     _ ->

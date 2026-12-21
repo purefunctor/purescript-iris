@@ -1,88 +1,91 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export deadline = \milliseconds%0 action%1 report%3 ->
+@export deadline = \milliseconds%0:Unboxed(Int) action%1:Heap report%3:Heap ->
   void functorEffect
-    (run (timeout milliseconds%0 action%1)
-      (\section96%2 ->
-        case section96%2 of
+    (run (timeout milliseconds%0:Unboxed(Int) action%1:Heap)
+      (\section96%2:Heap ->
+        case section96%2:Heap of
           Succeeded Nothing ->
-            report%3 "expired"
-          Succeeded (Just value%4) ->
-            report%3 value%4
-          Failed error%5 ->
-            report%3 (string.append "failed: " error%5)
-          Died defect%6 ->
-            report%3 (string.append "died: " (message defect%6))
+            report%3:Heap "expired"
+          Succeeded (Just value%4:Heap) ->
+            report%3:Heap value%4:Heap
+          Failed error%5:Heap ->
+            report%3:Heap (string.append "failed: " error%5:Heap)
+          Died defect%6:Uniform ->
+            report%3:Heap (string.append "died: " (message defect%6:Uniform))
           Cancelled ->
-            report%3 "cancelled"))
+            report%3:Heap "cancelled"))
 
-@export expires = \report%8 ->
+@export expires = \report%8:Heap ->
   let
-    work%7 = finally
+    work%7:Heap = finally
       (let
-        effArgument%11 = sleep 0
-        effArgument%9 = report%8 "cleanup"
-      in \environment%12 ->
+        effArgument%11:Uniform = sleep 0
+        effArgument%9:Uniform = report%8:Heap "cleanup"
+      in \environment%12:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: effArgument%11 environment%12,
+                _1: effArgument%11:Uniform environment%12:Heap,
                 _2:
-                  \firstValue%13 ->
+                  \firstValue%13:Uniform ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
-                          uncurried.call effect.bind effArgument%9
-                            \secondValue%14 -> effect.pure { tag: "Pure", _1: secondValue%14 }()
+                          uncurried.call effect.bind effArgument%9:Uniform
+                            \secondValue%14:Uniform -> effect.pure {
+                              tag: "Pure",
+                              _1: secondValue%14:Uniform
+                            }()
                     }
               }()
         })
       (async
-        (\$function%15@(_) ->
+        (\$function%15:Heap@(_) ->
           effect.pure (let
-            effArgument%16 = report%8 "cancel"
-          in \environment%17 ->
+            effArgument%16:Uniform = report%8:Heap "cancel"
+          in \environment%17:Heap ->
             {
               tag: "Run",
               _1:
                 uncurried \ ->
-                  uncurried.call effect.bind effArgument%16
-                    \value%24 -> effect.pure { tag: "Pure", _1: value%24 }()
+                  uncurried.call effect.bind effArgument%16:Uniform
+                    \value%24:Uniform -> effect.pure { tag: "Pure", _1: value%24:Uniform }()
             })))
-  in deadline 0 work%7 report%8
+  in deadline 0 work%7:Heap report%8:Heap
 
-@export finishes = \report%18 ->
+@export finishes = \report%18:Heap ->
   deadline 60000
     (voidRight functorEff "early"
       (let
-        effArgument%19 = report%18 "setup"
-      in \environment%20 ->
+        effArgument%19:Uniform = report%18:Heap "setup"
+      in \environment%20:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%19
-                \value%25 -> effect.pure { tag: "Pure", _1: value%25 }()
+              uncurried.call effect.bind effArgument%19:Uniform
+                \value%25:Uniform -> effect.pure { tag: "Pure", _1: value%25:Uniform }()
         }))
-    report%18
+    report%18:Heap
 
-@export fails = deadline 60000 (\environment%21 -> { tag: "Throw", _1: "early" })
+@export fails = deadline 60000 (\environment%21:Heap -> { tag: "Throw", _1: "early" })
 
 @export cancelled = deadline 60000 (fromExit "Cancelled")
 
 @export defect = deadline 60000
   (let
-    effArgument%22 = throw "broken"
-  in \environment%23 ->
+    effArgument%22:Uniform = throw "broken"
+  in \environment%23:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
-          uncurried.call effect.bind effArgument%22
-            \value%26 -> effect.pure { tag: "Pure", _1: value%26 }()
+          uncurried.call effect.bind effArgument%22:Uniform
+            \value%26:Uniform -> effect.pure { tag: "Pure", _1: value%26:Uniform }()
     })

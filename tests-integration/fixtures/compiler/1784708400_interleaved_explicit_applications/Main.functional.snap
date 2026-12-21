@@ -3,7 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign interleaved
 
-@export applyInterleaved = \firstADict%1 secondBDict%0 ->
-  \first%2 second%3 -> interleaved firstADict%1 first%2 secondBDict%0 second%3
+@export applyInterleaved = \firstADict%1:Heap secondBDict%0:Heap ->
+  \first%2:Uniform second%3:Uniform ->
+    interleaved firstADict%1:Heap first%2:Uniform secondBDict%0:Heap second%3:Uniform
 
-@export layered = \firstADict%6 secondBDict%7 -> \first%4 $b%5@(_) -> first%4
+@export layered = \firstADict%6:Heap secondBDict%7:Heap ->
+  \first%4:Uniform $b%5:Uniform@(_) -> first%4:Uniform

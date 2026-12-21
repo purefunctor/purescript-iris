@@ -1,21 +1,27 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export bitAnd = \left%0 right%1 -> integer.and left%0 right%1
+@export bitAnd = \left%0:Unboxed(Int) right%1:Unboxed(Int) ->
+  integer.and left%0:Unboxed(Int) right%1:Unboxed(Int)
 
-@export bitOr = \left%2 right%3 -> integer.or left%2 right%3
+@export bitOr = \left%2:Unboxed(Int) right%3:Unboxed(Int) ->
+  integer.or left%2:Unboxed(Int) right%3:Unboxed(Int)
 
-@export bitXor = \left%4 right%5 -> integer.xor left%4 right%5
+@export bitXor = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
+  integer.xor left%4:Unboxed(Int) right%5:Unboxed(Int)
 
-@export shiftLeft = \value%6 count%7 -> integer.shift_left value%6 count%7
+@export shiftLeft = \value%6:Unboxed(Int) count%7:Unboxed(Int) ->
+  integer.shift_left value%6:Unboxed(Int) count%7:Unboxed(Int)
 
-@export shiftRight = \value%8 count%9 -> integer.shift_right value%8 count%9
+@export shiftRight = \value%8:Unboxed(Int) count%9:Unboxed(Int) ->
+  integer.shift_right value%8:Unboxed(Int) count%9:Unboxed(Int)
 
-@export zeroFillShiftRight = \value%10 count%11 -> integer.zero_fill_shift_right value%10 count%11
+@export zeroFillShiftRight = \value%10:Unboxed(Int) count%11:Unboxed(Int) ->
+  integer.zero_fill_shift_right value%10:Unboxed(Int) count%11:Unboxed(Int)
 
-@export bitComplement = \value%12 -> integer.complement value%12
+@export bitComplement = \value%12:Unboxed(Int) -> integer.complement value%12:Unboxed(Int)
 
-@export lowByte = \value%13 ->
-  integer.or (integer.and value%13 255) (integer.and (integer.complement 0) 0)
+@export lowByte = \value%13:Unboxed(Int) ->
+  integer.or (integer.and value%13:Unboxed(Int) 255) (integer.and (integer.complement 0) 0)
 
 @export partiallyAppliedAnd = and 15

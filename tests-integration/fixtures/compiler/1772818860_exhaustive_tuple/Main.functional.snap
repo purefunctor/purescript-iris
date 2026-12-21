@@ -7,8 +7,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export complete = \section21%0 ->
-  case section21%0 of
+@export complete = \section21%0:Heap ->
+  case section21%0:Heap of
     Tuple (Just _) (Just _) ->
       1
     Tuple (Just _) Nothing ->
@@ -18,9 +18,9 @@ source: tests-integration/src/fixtures.rs
     Tuple Nothing Nothing ->
       4
 
-@export incomplete1 = \partialDict%2 ->
-  \section68%1 ->
-    case section68%1 of
+@export incomplete1 = \partialDict%2:Heap ->
+  \section68%1:Heap ->
+    case section68%1:Heap of
       Tuple (Just _) Nothing ->
         2
       Tuple Nothing (Just _) ->
@@ -28,9 +28,9 @@ source: tests-integration/src/fixtures.rs
       Tuple Nothing Nothing ->
         4
 
-@export incomplete2 = \partialDict%5 ->
-  \section103%4 ->
-    case section103%4 of
+@export incomplete2 = \partialDict%5:Heap ->
+  \section103%4:Heap ->
+    case section103%4:Heap of
       Tuple (Just _) (Just _) ->
         1
       Tuple Nothing (Just _) ->
@@ -38,9 +38,9 @@ source: tests-integration/src/fixtures.rs
       Tuple Nothing Nothing ->
         4
 
-@export incomplete3 = \partialDict%8 ->
-  \section140%7 ->
-    case section140%7 of
+@export incomplete3 = \partialDict%8:Heap ->
+  \section140%7:Heap ->
+    case section140%7:Heap of
       Tuple (Just _) (Just _) ->
         1
       Tuple (Just _) Nothing ->
@@ -48,9 +48,9 @@ source: tests-integration/src/fixtures.rs
       Tuple Nothing Nothing ->
         4
 
-@export incomplete4 = \partialDict%11 ->
-  \section177%10 ->
-    case section177%10 of
+@export incomplete4 = \partialDict%11:Heap ->
+  \section177%10:Heap ->
+    case section177%10:Heap of
       Tuple (Just _) (Just _) ->
         1
       Tuple (Just _) Nothing ->

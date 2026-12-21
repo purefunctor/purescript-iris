@@ -9,8 +9,8 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqColour = {
   eq:
-    \left%0 right%1 ->
-      case left%0, right%1 of
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
         Red, Red ->
           true
         Green, Green ->
@@ -24,8 +24,8 @@ source: tests-integration/src/fixtures.rs
 @export instance ordColour = {
   "Eq0": \() -> eqColour,
   compare:
-    \left%2 right%3 ->
-      case left%2, right%3 of
+    \left%2:Heap right%3:Heap ->
+      case left%2:Heap, right%3:Heap of
         Red, Red ->
           "EQ"
         Red, _ ->
@@ -44,29 +44,29 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqName = {
   eq:
-    \left%4 right%5 ->
-      case left%4, right%5 of
-        left0%6, right0%7 ->
-          if string.equal left0%6 right0%7 then true else false
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
+        left0%6:Heap, right0%7:Heap ->
+          if string.equal left0%6:Heap right0%7:Heap then true else false
 }
 
 @export instance ordName = {
   "Eq0": \() -> eqName,
   compare:
-    \left%8 right%9 ->
-      case left%8, right%9 of
-        left0%10, right0%11 ->
-          case compare ordString left0%10 right0%11 of
+    \left%8:Heap right%9:Heap ->
+      case left%8:Heap, right%9:Heap of
+        left0%10:Heap, right0%11:Heap ->
+          case compare ordString left0%10:Heap right0%11:Heap of
             EQ ->
               "EQ"
-            ordering%12 ->
-              ordering%12
+            ordering%12:Heap ->
+              ordering%12:Heap
 }
 
 @export instance eqVoid = {
   eq:
-    \left%13 right%14 ->
-      case left%13, right%14 of
+    \left%13:Heap right%14:Heap ->
+      case left%13:Heap, right%14:Heap of
         _, _ ->
           false
 }

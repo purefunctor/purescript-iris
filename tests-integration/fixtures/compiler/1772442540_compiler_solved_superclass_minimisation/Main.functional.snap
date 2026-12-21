@@ -3,12 +3,14 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign unsafeCoerce
 
-@export useMerge = \mergeR1R2R3Dict%3 -> \$proxy%0@(_) $record%1@(_) $record%2@(_) -> unsafeCoerce 0
+@export useMerge = \mergeR1R2R3Dict%3:Heap ->
+  \$proxy%0:Heap@(_) $record%1:Heap@(_) $record%2:Heap@(_) -> unsafeCoerce 0
 
-@export useUnion = \unionR1R2R3Dict%7 -> \$proxy%4@(_) $record%5@(_) $record%6@(_) -> unsafeCoerce 0
+@export useUnion = \unionR1R2R3Dict%7:Heap ->
+  \$proxy%4:Heap@(_) $record%5:Heap@(_) $record%6:Heap@(_) -> unsafeCoerce 0
 
-@export testMin = \mergeR1R2R3Dict%8 ->
-  \p%9 r1%10 r2%11 ->
+@export testMin = \mergeR1R2R3Dict%8:Heap ->
+  \p%9:Heap r1%10:Heap r2%11:Heap ->
     let
-      _ = useMerge mergeR1R2R3Dict%8 p%9 r1%10 r2%11
-    in useUnion (mergeR1R2R3Dict%8."Union0"()) p%9 r1%10 r2%11
+      _ = useMerge mergeR1R2R3Dict%8:Heap p%9:Heap r1%10:Heap r2%11:Heap
+    in useUnion (mergeR1R2R3Dict%8:Heap."Union0"()) p%9:Heap r1%10:Heap r2%11:Heap

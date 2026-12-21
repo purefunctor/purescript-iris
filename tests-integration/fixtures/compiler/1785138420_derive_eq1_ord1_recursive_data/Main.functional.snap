@@ -5,106 +5,106 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Cons/2
 
-@export instance eqList = \eqADict%0 ->
+@export instance eqList = \eqADict%0:Heap ->
   {
     eq:
-      \left%1 right%2 ->
-        case left%1, right%2 of
+      \left%1:Heap right%2:Heap ->
+        case left%1:Heap, right%2:Heap of
           Nil, Nil ->
             true
-          Cons left0%3 left1%4, Cons right0%5 right1%6 ->
-            if eq eqADict%0 left0%3 right0%5
-              then if eq (eqList eqADict%0) left1%4 right1%6 then true else false
+          Cons left0%3:Uniform left1%4:Heap, Cons right0%5:Uniform right1%6:Heap ->
+            if eq eqADict%0:Heap left0%3:Uniform right0%5:Uniform
+              then if eq (eqList eqADict%0:Heap) left1%4:Heap right1%6:Heap then true else false
               else false
           _, _ ->
             false
   }
 
-@export instance eq1List = { eq1: \eqADict%7 -> eq (eqList eqADict%7) }
+@export instance eq1List = { eq1: \eqADict%7:Heap -> eq (eqList eqADict%7:Heap) }
 
-@export instance ordList = \ordADict%8 ->
+@export instance ordList = \ordADict%8:Heap ->
   {
-    "Eq0": \() -> eqList (ordADict%8."Eq0"()),
+    "Eq0": \() -> eqList (ordADict%8:Heap."Eq0"()),
     compare:
-      \left%9 right%10 ->
-        case left%9, right%10 of
+      \left%9:Heap right%10:Heap ->
+        case left%9:Heap, right%10:Heap of
           Nil, Nil ->
             "EQ"
           Nil, _ ->
             "LT"
           _, Nil ->
             "GT"
-          Cons left0%11 left1%12, Cons right0%13 right1%14 ->
-            case compare ordADict%8 left0%11 right0%13 of
+          Cons left0%11:Uniform left1%12:Heap, Cons right0%13:Uniform right1%14:Heap ->
+            case compare ordADict%8:Heap left0%11:Uniform right0%13:Uniform of
               EQ ->
-                case compare (ordList ordADict%8) left1%12 right1%14 of
+                case compare (ordList ordADict%8:Heap) left1%12:Heap right1%14:Heap of
                   EQ ->
                     "EQ"
-                  ordering%15 ->
-                    ordering%15
-              ordering%16 ->
-                ordering%16
+                  ordering%15:Heap ->
+                    ordering%15:Heap
+              ordering%16:Heap ->
+                ordering%16:Heap
   }
 
 @export instance ord1List = {
   "Eq10": \() -> eq1List,
-  compare1: \ordADict%17 -> compare (ordList ordADict%17)
+  compare1: \ordADict%17:Heap -> compare (ordList ordADict%17:Heap)
 }
 
 @export constructor Leaf/1
 
 @export constructor Branch/2
 
-@export instance eqTree = \eqADict%18 ->
+@export instance eqTree = \eqADict%18:Heap ->
   {
     eq:
-      \left%19 right%20 ->
+      \left%19:Heap right%20:Heap ->
         let
-          eqTreeDict%27 = eqTree eqADict%18
-        in case left%19, right%20 of
-          Leaf left0%21, Leaf right0%22 ->
-            if eq eqADict%18 left0%21 right0%22 then true else false
-          Branch left0%23 left1%24, Branch right0%25 right1%26 ->
-            if eq eqTreeDict%27 left0%23 right0%25
-              then if eq eqTreeDict%27 left1%24 right1%26 then true else false
+          eqTreeDict%27:Heap = eqTree eqADict%18:Heap
+        in case left%19:Heap, right%20:Heap of
+          Leaf left0%21:Uniform, Leaf right0%22:Uniform ->
+            if eq eqADict%18:Heap left0%21:Uniform right0%22:Uniform then true else false
+          Branch left0%23:Heap left1%24:Heap, Branch right0%25:Heap right1%26:Heap ->
+            if eq eqTreeDict%27:Heap left0%23:Heap right0%25:Heap
+              then if eq eqTreeDict%27:Heap left1%24:Heap right1%26:Heap then true else false
               else false
           _, _ ->
             false
   }
 
-@export instance eq1Tree = { eq1: \eqADict%28 -> eq (eqTree eqADict%28) }
+@export instance eq1Tree = { eq1: \eqADict%28:Heap -> eq (eqTree eqADict%28:Heap) }
 
-@export instance ordTree = \ordADict%29 ->
+@export instance ordTree = \ordADict%29:Heap ->
   {
-    "Eq0": \() -> eqTree (ordADict%29."Eq0"()),
+    "Eq0": \() -> eqTree (ordADict%29:Heap."Eq0"()),
     compare:
-      \left%30 right%31 ->
+      \left%30:Heap right%31:Heap ->
         let
-          ordTreeDict%39 = ordTree ordADict%29
-        in case left%30, right%31 of
-          Leaf left0%32, Leaf right0%33 ->
-            case compare ordADict%29 left0%32 right0%33 of
+          ordTreeDict%39:Heap = ordTree ordADict%29:Heap
+        in case left%30:Heap, right%31:Heap of
+          Leaf left0%32:Uniform, Leaf right0%33:Uniform ->
+            case compare ordADict%29:Heap left0%32:Uniform right0%33:Uniform of
               EQ ->
                 "EQ"
-              ordering%34 ->
-                ordering%34
+              ordering%34:Heap ->
+                ordering%34:Heap
           Leaf _, _ ->
             "LT"
           _, Leaf _ ->
             "GT"
-          Branch left0%35 left1%36, Branch right0%37 right1%38 ->
-            case compare ordTreeDict%39 left0%35 right0%37 of
+          Branch left0%35:Heap left1%36:Heap, Branch right0%37:Heap right1%38:Heap ->
+            case compare ordTreeDict%39:Heap left0%35:Heap right0%37:Heap of
               EQ ->
-                case compare ordTreeDict%39 left1%36 right1%38 of
+                case compare ordTreeDict%39:Heap left1%36:Heap right1%38:Heap of
                   EQ ->
                     "EQ"
-                  ordering%40 ->
-                    ordering%40
-              ordering%41 ->
-                ordering%41
+                  ordering%40:Heap ->
+                    ordering%40:Heap
+              ordering%41:Heap ->
+                ordering%41:Heap
   }
 
 @export instance ord1Tree = {
   "Eq10": \() -> eq1Tree,
-  compare1: \ordADict%42 -> compare (ordTree ordADict%42)
+  compare1: \ordADict%42:Heap -> compare (ordTree ordADict%42:Heap)
 }

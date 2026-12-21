@@ -3,51 +3,64 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor RightNested/1
 
-@export instance functorRightNestedType = \bifunctorPDict%0 ->
+@export instance functorRightNestedType = \bifunctorPDict%0:Heap ->
   {
     map:
-      \function%2 $rightNested%4@(RightNested value%3) ->
-        { tag: "RightNested", _1: bimap bifunctorPDict%0 (\fixed%1 -> fixed%1) function%2 value%3 }
+      \function%2:Heap $rightNested%4:Heap@(RightNested value%3:Uniform) ->
+        {
+          tag: "RightNested",
+          _1:
+            bimap bifunctorPDict%0:Heap (\fixed%1:Unboxed(Int) -> fixed%1:Unboxed(Int))
+              function%2:Heap
+              value%3:Uniform
+        }
   }
 
-@export instance foldableRightNestedType = \bifoldablePDict%5 ->
+@export instance foldableRightNestedType = \bifoldablePDict%5:Heap ->
   {
     foldr:
-      \function%8 initial%9 $rightNested%11@(RightNested value%10) ->
-        bifoldr bifoldablePDict%5 (\$int%6@(_) accumulated%7 -> accumulated%7) function%8 initial%9
-          value%10,
+      \function%8:Heap initial%9:Uniform $rightNested%11:Heap@(RightNested value%10:Uniform) ->
+        bifoldr bifoldablePDict%5:Heap
+          (\$int%6:Unboxed(Int)@(_) accumulated%7:Uniform -> accumulated%7:Uniform)
+          function%8:Heap
+          initial%9:Uniform
+          value%10:Uniform,
     foldl:
-      \function%14 initial%15 $rightNested%17@(RightNested value%16) ->
-        bifoldl bifoldablePDict%5 (\accumulated%12 $int%13@(_) -> accumulated%12) function%14
-          initial%15
-          value%16,
+      \function%14:Heap initial%15:Uniform $rightNested%17:Heap@(RightNested value%16:Uniform) ->
+        bifoldl bifoldablePDict%5:Heap
+          (\accumulated%12:Uniform $int%13:Unboxed(Int)@(_) -> accumulated%12:Uniform)
+          function%14:Heap
+          initial%15:Uniform
+          value%16:Uniform,
     foldMap:
-      \monoidMDict%18 ->
-        \function%20 $rightNested%22@(RightNested value%21) ->
-          bifoldMap bifoldablePDict%5 monoidMDict%18 (\$int%19@(_) -> mempty monoidMDict%18)
-            function%20
-            value%21
+      \monoidMDict%18:Heap ->
+        \function%20:Heap $rightNested%22:Heap@(RightNested value%21:Uniform) ->
+          bifoldMap bifoldablePDict%5:Heap monoidMDict%18:Heap
+            (\$int%19:Unboxed(Int)@(_) -> mempty monoidMDict%18:Heap)
+            function%20:Heap
+            value%21:Uniform
   }
 
-@export instance traversableRightNestedType = \bitraversablePDict%23 ->
+@export instance traversableRightNestedType = \bitraversablePDict%23:Heap ->
   {
-    "Functor0": \() -> functorRightNestedType (bitraversablePDict%23."Bifunctor0"()),
-    "Foldable1": \() -> foldableRightNestedType (bitraversablePDict%23."Bifoldable1"()),
+    "Functor0": \() -> functorRightNestedType (bitraversablePDict%23:Heap."Bifunctor0"()),
+    "Foldable1": \() -> foldableRightNestedType (bitraversablePDict%23:Heap."Bifoldable1"()),
     traverse:
-      \applicativeMDict%27 ->
-        \function%24 value%25 ->
-          case value%25 of
-            RightNested field0%26 ->
-              map ((applicativeMDict%27."Apply0"())."Functor0"())
-                (\field0Result%28 -> { tag: "RightNested", _1: field0Result%28 })
-                (bitraverse bitraversablePDict%23 applicativeMDict%27
-                  (\unchanged%29 -> pure applicativeMDict%27 unchanged%29)
-                  (\element%30 -> function%24 element%30)
-                  field0%26),
+      \applicativeMDict%27:Heap ->
+        \function%24:Heap value%25:Heap ->
+          case value%25:Heap of
+            RightNested field0%26:Uniform ->
+              map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
+                (\field0Result%28:Uniform -> { tag: "RightNested", _1: field0Result%28:Uniform })
+                (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
+                  (\unchanged%29:Unboxed(Int) ->
+                    pure applicativeMDict%27:Heap unchanged%29:Unboxed(Int))
+                  (\element%30:Uniform -> function%24:Heap element%30:Uniform)
+                  field0%26:Uniform),
     sequence:
-      \applicativeMDict%32 ->
-        \value%31 ->
-          traverse (traversableRightNestedType bitraversablePDict%23) applicativeMDict%32
-            (\effect0%33 -> effect0%33)
-            value%31
+      \applicativeMDict%32:Heap ->
+        \value%31:Heap ->
+          traverse (traversableRightNestedType bitraversablePDict%23:Heap) applicativeMDict%32:Heap
+            (\effect0%33:Uniform -> effect0%33:Uniform)
+            value%31:Heap
   }

@@ -3,34 +3,36 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance newtypeApp = { "Coercible0": \() -> <trivial evidence> }
 
-@export instance eqAppType = \eq1FDict%0 eqADict%1 ->
+@export instance eqAppType = \eq1FDict%0:Heap eqADict%1:Heap ->
   {
     eq:
-      \left%2 right%3 ->
-        case left%2, right%3 of
-          left0%4, right0%5 ->
-            if eq1 eq1FDict%0 eqADict%1 left0%4 right0%5 then true else false
+      \left%2:Uniform right%3:Uniform ->
+        case left%2:Uniform, right%3:Uniform of
+          left0%4:Uniform, right0%5:Uniform ->
+            if eq1 eq1FDict%0:Heap eqADict%1:Heap left0%4:Uniform right0%5:Uniform
+              then true
+              else false
   }
 
-@export instance eq1AppType = \eq1FDict%6 ->
-  { eq1: \eqADict%7 -> eq (eqAppType eq1FDict%6 eqADict%7) }
+@export instance eq1AppType = \eq1FDict%6:Heap ->
+  { eq1: \eqADict%7:Heap -> eq (eqAppType eq1FDict%6:Heap eqADict%7:Heap) }
 
-@export instance ordAppType = \ord1FDict%8 ordADict%9 ->
+@export instance ordAppType = \ord1FDict%8:Heap ordADict%9:Heap ->
   {
-    "Eq0": \() -> eqAppType (ord1FDict%8."Eq10"()) (ordADict%9."Eq0"()),
+    "Eq0": \() -> eqAppType (ord1FDict%8:Heap."Eq10"()) (ordADict%9:Heap."Eq0"()),
     compare:
-      \left%10 right%11 ->
-        case left%10, right%11 of
-          left0%12, right0%13 ->
-            case compare1 ord1FDict%8 ordADict%9 left0%12 right0%13 of
+      \left%10:Uniform right%11:Uniform ->
+        case left%10:Uniform, right%11:Uniform of
+          left0%12:Uniform, right0%13:Uniform ->
+            case compare1 ord1FDict%8:Heap ordADict%9:Heap left0%12:Uniform right0%13:Uniform of
               EQ ->
                 "EQ"
-              ordering%14 ->
-                ordering%14
+              ordering%14:Heap ->
+                ordering%14:Heap
   }
 
-@export instance ord1AppType = \ord1FDict%15 ->
+@export instance ord1AppType = \ord1FDict%15:Heap ->
   {
-    "Eq10": \() -> eq1AppType (ord1FDict%15."Eq10"()),
-    compare1: \ordADict%16 -> compare (ordAppType ord1FDict%15 ordADict%16)
+    "Eq10": \() -> eq1AppType (ord1FDict%15:Heap."Eq10"()),
+    compare1: \ordADict%16:Heap -> compare (ordAppType ord1FDict%15:Heap ordADict%16:Heap)
   }

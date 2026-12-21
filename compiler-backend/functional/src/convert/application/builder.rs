@@ -4,7 +4,7 @@ use crate::convert::known::{KnownInstance, KnownTerm};
 use crate::convert::{Context, ConversionResult};
 use crate::tree::{
     Binding, ExpressionId, ExpressionKind, Field, PatternKind, RecordField, RecordUpdate,
-    SynthesizedEvidence,
+    Representation, SynthesizedEvidence,
 };
 
 enum BuilderStep {
@@ -276,7 +276,12 @@ where
         let mut bindings = Vec::new();
         for (expression, name) in operands.iter_mut() {
             if evaluates(self, *expression) {
-                *expression = self.let_bound_local(*expression, name, &mut bindings)?;
+                *expression = self.let_bound_local(
+                    *expression,
+                    name,
+                    Representation::Uniform,
+                    &mut bindings,
+                )?;
             }
         }
         Ok(bindings)

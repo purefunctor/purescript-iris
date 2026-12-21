@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign makeContinuation
 
-@export localBind = \$unit%2@(_) ->
+@export localBind = \$unit%2:Uniform@(_) ->
   let
-    continuation%0 = makeContinuation unit
-  in effect.bind (effect.pure unit) \bindValue%1 -> continuation%0 bindValue%1
+    continuation%0:Heap = makeContinuation unit
+  in effect.bind (effect.pure unit) \bindValue%1:Uniform -> continuation%0:Heap bindValue%1:Uniform

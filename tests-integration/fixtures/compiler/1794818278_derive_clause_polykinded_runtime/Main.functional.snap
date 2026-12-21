@@ -3,104 +3,107 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Phantom/1
 
-@export instance eq1PhantomType = { eq1: \eqADict%0 -> eq eqPhantom }
+@export instance eq1PhantomType = { eq1: \eqADict%0:Heap -> eq eqPhantom }
 
 @export instance ord1PhantomType = {
   "Eq10": \() -> eq1PhantomType,
-  compare1: \ordADict%1 -> compare ordPhantom
+  compare1: \ordADict%1:Heap -> compare ordPhantom
 }
 
 @export instance functorPhantomType = {
   map:
-    \function%2 value%3 ->
-      case value%3 of
-        Phantom field0%4 ->
-          { tag: "Phantom", _1: field0%4 }
+    \function%2:Heap value%3:Heap ->
+      case value%3:Heap of
+        Phantom field0%4:Unboxed(Int) ->
+          { tag: "Phantom", _1: field0%4:Unboxed(Int) }
 }
 
 @export instance foldablePhantomType = {
   foldr:
-    \function%5 accumulator%6 value%7 ->
-      case value%7 of
-        Phantom field0%8 ->
-          accumulator%6,
+    \function%5:Heap accumulator%6:Uniform value%7:Heap ->
+      case value%7:Heap of
+        Phantom field0%8:Unboxed(Int) ->
+          accumulator%6:Uniform,
   foldl:
-    \function%9 accumulator%10 value%11 ->
-      case value%11 of
-        Phantom field0%12 ->
-          accumulator%10,
+    \function%9:Heap accumulator%10:Uniform value%11:Heap ->
+      case value%11:Heap of
+        Phantom field0%12:Unboxed(Int) ->
+          accumulator%10:Uniform,
   foldMap:
-    \monoidMDict%16 ->
-      \function%13 value%14 ->
-        case value%14 of
-          Phantom field0%15 ->
-            mempty monoidMDict%16
+    \monoidMDict%16:Heap ->
+      \function%13:Heap value%14:Heap ->
+        case value%14:Heap of
+          Phantom field0%15:Unboxed(Int) ->
+            mempty monoidMDict%16:Heap
 }
 
 @export instance traversablePhantomType = {
   "Functor0": \() -> functorPhantomType,
   "Foldable1": \() -> foldablePhantomType,
   traverse:
-    \applicativeMDict%20 ->
-      \function%17 value%18 ->
-        case value%18 of
-          Phantom field0%19 ->
-            pure applicativeMDict%20 { tag: "Phantom", _1: field0%19 },
+    \applicativeMDict%20:Heap ->
+      \function%17:Heap value%18:Heap ->
+        case value%18:Heap of
+          Phantom field0%19:Unboxed(Int) ->
+            pure applicativeMDict%20:Heap { tag: "Phantom", _1: field0%19:Unboxed(Int) },
   sequence:
-    \applicativeMDict%22 ->
-      \value%21 ->
-        traverse traversablePhantomType applicativeMDict%22 (\effect0%23 -> effect0%23) value%21
+    \applicativeMDict%22:Heap ->
+      \value%21:Heap ->
+        traverse traversablePhantomType applicativeMDict%22:Heap
+          (\effect0%23:Uniform -> effect0%23:Uniform)
+          value%21:Heap
 }
 
 @export instance contravariantPhantomType = {
   cmap:
-    \function%24 value%25 ->
-      case value%25 of
-        Phantom field0%26 ->
-          { tag: "Phantom", _1: field0%26 }
+    \function%24:Heap value%25:Heap ->
+      case value%25:Heap of
+        Phantom field0%26:Unboxed(Int) ->
+          { tag: "Phantom", _1: field0%26:Unboxed(Int) }
 }
 
 @export instance eqPhantom = {
   eq:
-    \left%27 right%28 ->
-      case left%27, right%28 of
-        Phantom left0%29, Phantom right0%30 ->
-          if integer.equal left0%29 right0%30 then true else false
+    \left%27:Heap right%28:Heap ->
+      case left%27:Heap, right%28:Heap of
+        Phantom left0%29:Unboxed(Int), Phantom right0%30:Unboxed(Int) ->
+          if integer.equal left0%29:Unboxed(Int) right0%30:Unboxed(Int) then true else false
 }
 
 @export instance ordPhantom = {
   "Eq0": \() -> eqPhantom,
   compare:
-    \left%31 right%32 ->
-      case left%31, right%32 of
-        Phantom left0%33, Phantom right0%34 ->
-          case compare ordInt left0%33 right0%34 of
+    \left%31:Heap right%32:Heap ->
+      case left%31:Heap, right%32:Heap of
+        Phantom left0%33:Unboxed(Int), Phantom right0%34:Unboxed(Int) ->
+          case compare ordInt left0%33:Unboxed(Int) right0%34:Unboxed(Int) of
             EQ ->
               "EQ"
-            ordering%35 ->
-              ordering%35
+            ordering%35:Heap ->
+              ordering%35:Heap
 }
 
-@export mapped = case map functorPhantomType (\section79%36 -> integer.add section79%36 2)
+@export mapped = case map functorPhantomType
+  (\section79%36:Unboxed(Int) -> integer.add section79%36:Unboxed(Int) 2)
   { tag: "Phantom", _1: 13 } of
-  Phantom n%37 ->
-    n%37
+  Phantom n%37:Unboxed(Int) ->
+    n%37:Unboxed(Int)
 
 @export folded = foldl foldablePhantomType (sub ringInt) 17 { tag: "Phantom", _1: 13 }
 
 @export traversed = case traverse traversablePhantomType applicativeMaybe
-  (\n%38 -> { tag: "Just", _1: integer.add n%38 1 })
+  (\n%38:Unboxed(Int) -> { tag: "Just", _1: integer.add n%38:Unboxed(Int) 1 })
   { tag: "Phantom", _1: 13 } of
-  Just (Phantom n%39) ->
-    n%39
+  Just (Phantom n%39:Unboxed(Int)) ->
+    n%39:Unboxed(Int)
   Nothing ->
     0
 
 @export contramapped = case cmap contravariantPhantomType
-  (\section183%40 -> integer.add section183%40 2)
+  (\section183%40:Unboxed(Int) -> integer.add section183%40:Unboxed(Int) 2)
   { tag: "Phantom", _1: 13 } of
-  Phantom n%41 ->
-    n%41
+  Phantom n%41:Unboxed(Int) ->
+    n%41:Unboxed(Int)
 
 @export equal = eq1 eq1PhantomType eqInt { tag: "Phantom", _1: 13 } { tag: "Phantom", _1: 14 }
 

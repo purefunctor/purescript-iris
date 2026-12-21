@@ -1,20 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export assertLesser = \compareLRLTDict%0 -> "Proxy"
+@export assertLesser = \compareLRLTDict%0:Heap -> "Proxy"
 
-@export assertGreater = \compareLRGTDict%1 -> "Proxy"
+@export assertGreater = \compareLRGTDict%1:Heap -> "Proxy"
 
-@export assertEqual = \compareLREQDict%2 -> "Proxy"
+@export assertEqual = \compareLREQDict%2:Heap -> "Proxy"
 
-@export transLt = \compareMNLTDict%4 compareNPLTDict%5 ->
-  \$proxy%3@(_) -> assertLesser <trivial evidence>
+@export transLt = \compareMNLTDict%4:Heap compareNPLTDict%5:Heap ->
+  \$proxy%3:Heap@(_) -> assertLesser <trivial evidence>
 
-@export transLtEq = \compareMNLTDict%7 compareNPEQDict%8 ->
-  \$proxy%6@(_) -> assertLesser <trivial evidence>
+@export transLtEq = \compareMNLTDict%7:Heap compareNPEQDict%8:Heap ->
+  \$proxy%6:Heap@(_) -> assertLesser <trivial evidence>
 
-@export transEqGt = \compareMNEQDict%10 compareNPGTDict%11 ->
-  \$proxy%9@(_) -> assertGreater <trivial evidence>
+@export transEqGt = \compareMNEQDict%10:Heap compareNPGTDict%11:Heap ->
+  \$proxy%9:Heap@(_) -> assertGreater <trivial evidence>
 
-@export transSymmEq = \compareNMEQDict%13 compareNPEQDict%14 ->
-  \$proxy%12@(_) -> assertEqual <trivial evidence>
+@export transSymmEq = \compareNMEQDict%13:Heap compareNPEQDict%14:Heap ->
+  \$proxy%12:Heap@(_) -> assertEqual <trivial evidence>

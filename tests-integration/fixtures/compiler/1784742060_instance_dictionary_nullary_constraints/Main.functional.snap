@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export example = \dictionary%0 -> dictionary%0.example
+@export example = \dictionary%0:Heap -> dictionary%0:Heap.example
 
-@export implementation = \failTextDict%1 requiredIntDict%2 failTextDict%3 -> boolean
+@export implementation = \failTextDict%1:Heap requiredIntDict%2:Heap failTextDict%3:Heap -> boolean
 
 @export foreign boolean
 
-@export instance exampleInt = \failTextDict%4 requiredIntDict%5 failTextDict%6 ->
-  { example: implementation failTextDict%4 requiredIntDict%5 failTextDict%6 }
+@export instance exampleInt = \failTextDict%4:Heap requiredIntDict%5:Heap failTextDict%6:Heap ->
+  { example: implementation failTextDict%4:Heap requiredIntDict%5:Heap failTextDict%6:Heap }

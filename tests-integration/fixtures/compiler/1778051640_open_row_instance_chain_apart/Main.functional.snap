@@ -7,10 +7,10 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Unit/0
 
-@export c = \dictionary%0 -> dictionary%0.c
+@export c = \dictionary%0:Heap -> dictionary%0:Heap.c
 
-@export instance cK1Row = { c: \$proxy%1@(_) $proxy%2@(_) -> "Unit" }
+@export instance cK1Row = { c: \$proxy%1:Heap@(_) $proxy%2:Heap@(_) -> "Unit" }
 
-@export instance cRow = { c: \$proxy%3@(_) $proxy%4@(_) -> "Unit" }
+@export instance cRow = { c: \$proxy%3:Heap@(_) $proxy%4:Heap@(_) -> "Unit" }
 
-@export test = \key%5 -> c cRow key%5 "Proxy"
+@export test = \key%5:Heap -> c cRow key%5:Heap "Proxy"

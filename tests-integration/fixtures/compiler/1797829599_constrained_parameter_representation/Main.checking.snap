@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+compareWith :: forall a. Data.Eq.Eq a => a -> a -> Prim.Boolean
+
+Types

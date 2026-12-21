@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export console = \environment%0 -> environment%0."Services.Console"
+@export console = \environment%0:Heap -> environment%0:Heap."Services.Console"
 
-@export http = \environment%1 -> environment%1."Services.Http"
+@export http = \environment%1:Heap -> environment%1:Heap."Services.Http"
 
-@export reordered = \environment%2 -> environment%2."Services.Console"
+@export reordered = \environment%2:Heap -> environment%2:Heap."Services.Console"
 
-@export aliased = \environment%3 -> environment%3."Services.Console"
+@export aliased = \environment%3:Heap -> environment%3:Heap."Services.Console"
 
 @export consoleValue = console
   (join
