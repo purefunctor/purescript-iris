@@ -247,6 +247,7 @@ fn function_profile(
         | ExpressionKind::Array { .. }
         | ExpressionKind::ArrayConcatenation { .. }
         | ExpressionKind::Record { .. }
+        | ExpressionKind::Construct { .. }
         | ExpressionKind::RecordUpdate { .. }
         | ExpressionKind::Project { .. }
         | ExpressionKind::Unary { .. }
@@ -349,6 +350,7 @@ fn collect_tail_edges(
         | ExpressionKind::Array { .. }
         | ExpressionKind::ArrayConcatenation { .. }
         | ExpressionKind::Record { .. }
+        | ExpressionKind::Construct { .. }
         | ExpressionKind::RecordUpdate { .. }
         | ExpressionKind::Project { .. }
         | ExpressionKind::Unary { .. }
@@ -396,6 +398,7 @@ fn application_head(module: &Module, expression: ExpressionId) -> Option<Applica
         | ExpressionKind::Array { .. }
         | ExpressionKind::ArrayConcatenation { .. }
         | ExpressionKind::Record { .. }
+        | ExpressionKind::Construct { .. }
         | ExpressionKind::RecordUpdate { .. }
         | ExpressionKind::Project { .. }
         | ExpressionKind::Unary { .. }

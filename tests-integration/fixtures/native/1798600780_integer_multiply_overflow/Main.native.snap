@@ -1,0 +1,71 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 123456789
+    v1: Int = 987654321
+    v2: Uniform = call Main.multiply(v0, v1)
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = foreign Data_Show__showIntImpl(v3)
+    v5: Uniform = foreign Effect_Console__log(v4)
+    drop v4
+    drop v5
+    v6: Int = -2147483648
+    v7: Int = -1
+    v8: Uniform = call Main.multiply(v6, v7)
+    v9: Int = convert v8
+    drop v8
+    v10: Heap = foreign Data_Show__showIntImpl(v9)
+    v11: Uniform = foreign Effect_Console__log(v10)
+    drop v10
+    drop v11
+    v12: Int = 2147483647
+    v13: Int = 2147483647
+    v14: Uniform = call Main.multiply(v12, v13)
+    v15: Int = convert v14
+    drop v14
+    v16: Heap = foreign Data_Show__showIntImpl(v15)
+    v17: Uniform = foreign Effect_Console__log(v16)
+    drop v16
+    drop v17
+    v18: Int = 65536
+    v19: Int = 65536
+    v20: Uniform = call Main.multiply(v18, v19)
+    v21: Int = convert v20
+    drop v20
+    v22: Heap = foreign Data_Show__showIntImpl(v21)
+    v23: Uniform = foreign Effect_Console__log(v22)
+    drop v22
+    drop v23
+    v24: Int = -7
+    v25: Int = 6
+    v26: Uniform = call Main.multiply(v24, v25)
+    v27: Int = convert v26
+    drop v26
+    v28: Heap = foreign Data_Show__showIntImpl(v27)
+    v29: Uniform = foreign Effect_Console__log(v28)
+    drop v28
+    return v29
+
+function Main.multiply(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.multiply v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+
+-- stdout
+-67153024
+-2147483648
+0
+0
+-42
+
+-- statistics
+allocations=5 reuses=0 peak_bytes=40 immortal_bytes=0 live_bytes=0 live_objects=0

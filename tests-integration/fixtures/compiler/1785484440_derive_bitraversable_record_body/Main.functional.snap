@@ -8,14 +8,10 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         RecordPair field0%3:Heap ->
-          {
-            tag: "RecordPair",
-            _1:
-              field0%3:Heap {
-                alpha = firstFunction%0:Heap field0%3:Heap.alpha,
-                zeta = secondFunction%1:Heap field0%3:Heap.zeta
-              }
-          }
+          RecordPair (field0%3:Heap {
+            alpha = firstFunction%0:Heap field0%3:Heap.alpha,
+            zeta = secondFunction%1:Heap field0%3:Heap.zeta
+          })
 }
 
 @export instance bifoldableRecordPair = {
@@ -51,8 +47,7 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%26:Heap = Apply0Dict%25:Heap."Functor0"()
         in case value%21:Heap of
           RecordPair field0%22:Heap ->
-            map Functor0Dict%26:Heap
-              (\field0Result%24:Heap -> { tag: "RecordPair", _1: field0Result%24:Heap })
+            map Functor0Dict%26:Heap (\field0Result%24:Heap -> RecordPair field0Result%24:Heap)
               (apply Apply0Dict%25:Heap
                 (map Functor0Dict%26:Heap
                   (\recordField0%27:Uniform recordField1%28:Uniform ->

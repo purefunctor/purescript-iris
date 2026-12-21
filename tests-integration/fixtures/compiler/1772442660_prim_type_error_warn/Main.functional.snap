@@ -17,7 +17,7 @@ source: tests-integration/src/fixtures.rs
 
 @export warnQuote = \warnBesideTextQuoteADict%7:Heap -> \p%6:Heap -> p%6:Heap
 
-@export useWarnQuote = warnQuote <trivial evidence> "Proxy"
+@export useWarnQuote = warnQuote <trivial evidence> Proxy
 
 @export warnQuoteLabel = \warnBesideTextQuoteLabelDict%9:Heap -> \x%8:Uniform -> x%8:Uniform
 

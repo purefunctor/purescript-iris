@@ -5,10 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Empty/0
 
-@export local = { tag: "Local", _1: 1, _2: "local" }
+@export local = Local 1 "local"
 
 @export partial = Local 2
 
-@export empty = "Empty"
+@export empty = Empty
 
-@export external = { tag: "External", _1: "external" }
+@export external = External "external"

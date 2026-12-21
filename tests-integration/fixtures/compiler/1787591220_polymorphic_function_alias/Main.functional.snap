@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export identity = \value%0:Uniform -> value%0:Uniform
 
-@export use = { tag: "Pair", _1: identity 42, _2: identity "x" }
+@export use = Pair (identity 42) (identity "x")

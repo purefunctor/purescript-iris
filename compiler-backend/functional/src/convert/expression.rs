@@ -176,7 +176,8 @@ fn convert_expression_kind(
             }
             let global = context.term_global(file_id, term_id)?;
             if context.constructor_arity(file_id, term_id)? == 0 {
-                ExpressionKind::Literal { literal: Literal::String(global.item_name.into()) }
+                let constructor = context.expression(ExpressionKind::Constructor { global });
+                ExpressionKind::Construct { constructor, arguments: std::sync::Arc::from([]) }
             } else {
                 ExpressionKind::Constructor { global }
             }

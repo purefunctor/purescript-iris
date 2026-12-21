@@ -1,0 +1,136 @@
+#ifndef IRIS_H
+#define IRIS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef uint64_t iris_value;
+
+typedef struct iris_object {
+  uint32_t count;
+  uint32_t meta;
+} iris_object;
+
+typedef struct iris_shape {
+  uint32_t count;
+  uint32_t labels[];
+} iris_shape;
+
+#define IRIS_INTEGER_TAG 0xFFFE000000000000ull
+#define IRIS_NUMBER_OFFSET 0x0002000000000000ull
+#define IRIS_CANONICAL_NAN 0x7FF8000000000000ull
+#define IRIS_UNIT IRIS_INTEGER_TAG
+
+enum {
+  IRIS_KIND_DATA = 1,
+  IRIS_KIND_CLOSURE = 2,
+  IRIS_KIND_RECORD = 3,
+  IRIS_KIND_ARRAY = 4,
+  IRIS_KIND_STRING = 5,
+  IRIS_KIND_REFERENCE = 6,
+};
+
+#define IRIS_META(kind, count, tag) ((uint32_t)(kind) | (uint32_t)(count) << 4 | (uint32_t)(tag) << 16)
+#define IRIS_KIND(object) ((object)->meta & 0xF)
+#define IRIS_COUNT_FIELD(object) (((object)->meta >> 4) & 0xFFF)
+#define IRIS_TAG(object) ((object)->meta >> 16)
+
+static inline bool iris_is_object(iris_value value) { return (value >> 49) == 0; }
+static inline iris_object *iris_as_object(iris_value value) { return (iris_object *)(uintptr_t)value; }
+static inline iris_value iris_from_object(iris_object *object) { return (iris_value)(uintptr_t)object; }
+static inline iris_value iris_from_int(int32_t value) { return IRIS_INTEGER_TAG | (uint32_t)value; }
+static inline int32_t iris_to_int(iris_value value) { return (int32_t)(uint32_t)value; }
+static inline iris_value iris_from_bool(bool value) { return IRIS_INTEGER_TAG | (uint32_t)value; }
+static inline bool iris_to_bool(iris_value value) { return (value & 1) != 0; }
+
+static inline iris_value iris_from_number(double value) {
+  uint64_t bits;
+  __builtin_memcpy(&bits, &value, sizeof bits);
+  if (value != value) bits = IRIS_CANONICAL_NAN;
+  return bits + IRIS_NUMBER_OFFSET;
+}
+
+static inline double iris_to_number(iris_value value) {
+  uint64_t bits = value - IRIS_NUMBER_OFFSET;
+  double number;
+  __builtin_memcpy(&number, &bits, sizeof number);
+  return number;
+}
+
+static inline iris_value *iris_fields(iris_object *object) { return (iris_value *)(object + 1); }
+
+typedef struct iris_string {
+  iris_object header;
+  uint64_t length;
+  uint16_t units[];
+} iris_string;
+
+typedef struct iris_array {
+  iris_object header;
+  uint64_t length;
+  iris_value elements[];
+} iris_array;
+
+typedef struct iris_record {
+  iris_object header;
+  const iris_shape *shape;
+  iris_value values[];
+} iris_record;
+
+typedef struct iris_closure {
+  iris_object header;
+  void *code;
+  iris_value captures[];
+} iris_closure;
+
+typedef struct iris_reference {
+  iris_object header;
+  iris_value value;
+} iris_reference;
+
+void *iris_alloc(uint64_t size);
+void iris_free(iris_object *object);
+void iris_release(iris_object *object);
+_Noreturn void iris_fail(const char *message);
+
+static inline void iris_dup_object(iris_object *object) {
+  if (object->count != 0) object->count++;
+}
+
+static inline void iris_drop_object(iris_object *object) {
+  if (object->count == 1) {
+    iris_release(object);
+  } else if (object->count != 0) {
+    object->count--;
+  }
+}
+
+static inline iris_value iris_dup(iris_value value) {
+  if (iris_is_object(value)) iris_dup_object(iris_as_object(value));
+  return value;
+}
+
+static inline void iris_drop(iris_value value) {
+  if (iris_is_object(value)) iris_drop_object(iris_as_object(value));
+}
+
+iris_string *iris_string_new(uint64_t length);
+iris_string *iris_string_from_utf8(const char *text, size_t length);
+iris_string *iris_string_from_ascii(const char *text);
+iris_string *iris_string_append(iris_string *left, iris_string *right);
+bool iris_string_equal(iris_string *left, iris_string *right);
+int32_t iris_string_compare(iris_string *left, iris_string *right);
+char *iris_string_to_utf8(iris_string *string, size_t *length);
+
+iris_array *iris_array_new(uint64_t length);
+
+uint32_t iris_label(const char *name);
+iris_value iris_record_get(iris_record *record, uint32_t label);
+
+iris_value iris_call_0(iris_value function);
+iris_value iris_call_1(iris_value function, iris_value argument);
+iris_value iris_call_2(iris_value function, iris_value first, iris_value second);
+iris_value iris_call_3(iris_value function, iris_value first, iris_value second, iris_value third);
+
+#endif

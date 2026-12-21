@@ -8,18 +8,13 @@ foreign clearTimeout
 delay = \milliseconds%1:Unboxed(Int) ->
   async
     (\callback%0:Heap ->
-      effect.bind (setTimeout milliseconds%1:Unboxed(Int)
-        (callback%0:Heap { tag: "Right", _1: unit }))
+      effect.bind (setTimeout milliseconds%1:Unboxed(Int) (callback%0:Heap (Right unit)))
         \identifier%2:Unboxed(Int) -> effect.pure (let
           effArgument%3:Uniform = clearTimeout identifier%2:Unboxed(Int)
         in \environment%4:Heap ->
-          {
-            tag: "Run",
-            _1:
-              uncurried \ ->
-                uncurried.call effect.bind effArgument%3:Uniform
-                  \value%125:Uniform -> effect.pure { tag: "Pure", _1: value%125:Uniform }()
-          }))
+          Run (uncurried \ ->
+            uncurried.call effect.bind effArgument%3:Uniform
+              \value%125:Uniform -> effect.pure (Pure value%125:Uniform)())))
 
 describe = \section137%5:Heap ->
   case section137%5:Heap of
@@ -39,546 +34,173 @@ describeExit = \section179%8:Heap ->
     Died _ ->
       "died"
 
-innerRelease = bracket (\environment%9:Heap -> { tag: "Pure", _1: unit })
-  (\$unit%10:Uniform@(_) -> \environment%11:Heap -> { tag: "Throw", _1: "release" })
+innerRelease = bracket (\environment%9:Heap -> Pure unit)
+  (\$unit%10:Uniform@(_) -> \environment%11:Heap -> Throw "release")
   (\$unit%12:Uniform@(_) ->
     let
       effArgument%14:Uniform = delay 1000
     in \environment%15:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%14:Uniform environment%15:Heap,
-              _2:
-                \firstValue%16:Uniform ->
-                  {
-                    tag: "Run",
-                    _1: uncurried \ -> uncurried.call effect.pure { tag: "Pure", _1: 9 }()
-                  }
-            }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%14:Uniform
+          environment%15:Heap) (\firstValue%16:Uniform ->
+          Run (uncurried \ -> uncurried.call effect.pure (Pure 9)())))()))
 
 innerCanceler = async
-  (\$function%18:Heap@(_) -> effect.pure (\environment%19:Heap -> { tag: "Throw", _1: "cleanup" }))
+  (\$function%18:Heap@(_) -> effect.pure (\environment%19:Heap -> Throw "cleanup"))
 
 children = \report%53:Heap ->
   let
-    effArgument%75:Uniform = fork
-      (\environment%20:Heap -> { tag: "Throw", _1: "detached child failure" })
+    effArgument%75:Uniform = fork (\environment%20:Heap -> Throw "detached child failure")
   in \environment%76:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%75:Uniform environment%76:Heap,
-            _2:
-              \$fiber%21:Uniform ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%75:Uniform
+        environment%76:Heap) (\$fiber%21:Uniform ->
+        Run (uncurried \ ->
+          let
+            effArgument%73:Uniform = fork
+              (let
+                effArgument%23:Uniform = delay 10
+              in \environment%24:Heap ->
+                Run (uncurried \ ->
+                  uncurried.call effect.pure (Bind (effArgument%23:Uniform
+                    environment%24:Heap) (\firstValue%25:Uniform -> Throw "joined child failure"))(
+                  )))
+          in uncurried.call effect.pure (Bind (effArgument%73:Uniform
+            environment%76:Heap) (\failing%27:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%71:Uniform = fork
+                  (let
+                    effArgument%29:Uniform = delay 10
+                  in \environment%30:Heap ->
+                    Run (uncurried \ ->
+                      uncurried.call effect.pure (Bind (effArgument%29:Uniform
+                        environment%30:Heap) (\firstValue%31:Uniform ->
+                        Run (uncurried \ -> uncurried.call effect.pure (Pure 5)())))()))
+              in uncurried.call effect.pure (Bind (effArgument%71:Uniform
+                environment%76:Heap) (\succeeding%33:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%69:Uniform = fork innerRelease
+                  in uncurried.call effect.pure (Bind (effArgument%69:Uniform
+                    environment%76:Heap) (\guarded%34:Uniform ->
+                    Run (uncurried \ ->
                       let
-                        effArgument%73:Uniform = fork
-                          (let
-                            effArgument%23:Uniform = delay 10
-                          in \environment%24:Heap ->
-                            {
-                              tag: "Run",
-                              _1:
-                                uncurried \ ->
-                                  uncurried.call effect.pure {
-                                    tag: "Bind",
-                                    _1: effArgument%23:Uniform environment%24:Heap,
-                                    _2:
-                                      \firstValue%25:Uniform ->
-                                        { tag: "Throw", _1: "joined child failure" }
-                                  }()
-                            })
-                      in uncurried.call effect.pure {
-                        tag: "Bind",
-                        _1: effArgument%73:Uniform environment%76:Heap,
-                        _2:
-                          \failing%27:Uniform ->
-                            {
-                              tag: "Run",
-                              _1:
-                                uncurried \ ->
+                        effArgument%67:Uniform = delay 20
+                      in uncurried.call effect.pure (Bind (effArgument%67:Uniform
+                        environment%76:Heap) (\$unit%35:Uniform ->
+                        Run (uncurried \ ->
+                          let
+                            effArgument%65:Uniform = kill guarded%34:Uniform
+                          in uncurried.call effect.pure (Bind (effArgument%65:Uniform
+                            environment%76:Heap) (\$unit%36:Uniform ->
+                            Run (uncurried \ ->
+                              let
+                                effArgument%37:Uniform = join failing%27:Uniform
+                              in uncurried.call effect.pure (Bind (Catch (Bind (effArgument%37:Uniform
+                                environment%76:Heap) (\attemptValue%39:Uniform ->
+                                Pure (Right attemptValue%39:Uniform))) (\caughtError%40:Uniform ->
+                                Pure (Left caughtError%40:Uniform))) (\joinedFailing%41:Heap ->
+                                Run (uncurried \ ->
                                   let
-                                    effArgument%71:Uniform = fork
-                                      (let
-                                        effArgument%29:Uniform = delay 10
-                                      in \environment%30:Heap ->
-                                        {
-                                          tag: "Run",
-                                          _1:
-                                            uncurried \ ->
-                                              uncurried.call effect.pure {
-                                                tag: "Bind",
-                                                _1: effArgument%29:Uniform environment%30:Heap,
-                                                _2:
-                                                  \firstValue%31:Uniform ->
-                                                    {
-                                                      tag: "Run",
-                                                      _1:
-                                                        uncurried \ ->
-                                                          uncurried.call effect.pure {
-                                                            tag: "Pure",
-                                                            _1: 5
-                                                          }()
-                                                    }
-                                              }()
-                                        })
-                                  in uncurried.call effect.pure {
-                                    tag: "Bind",
-                                    _1: effArgument%71:Uniform environment%76:Heap,
-                                    _2:
-                                      \succeeding%33:Uniform ->
-                                        {
-                                          tag: "Run",
-                                          _1:
-                                            uncurried \ ->
+                                    effArgument%42:Uniform = join succeeding%33:Uniform
+                                  in uncurried.call effect.pure (Bind (Catch (Bind (effArgument%42:Uniform
+                                    environment%76:Heap) (\attemptValue%44:Uniform ->
+                                    Pure (Right attemptValue%44:Uniform))) (\caughtError%45:Uniform ->
+                                    Pure (Left caughtError%45:Uniform))) (\joinedSucceeding%46:Heap ->
+                                    Run (uncurried \ ->
+                                      let
+                                        effArgument%61:Uniform = fork
+                                          (let
+                                            effArgument%47:Uniform = join guarded%34:Uniform
+                                          in \environment%48:Heap ->
+                                            Run (uncurried \ ->
+                                              uncurried.call effect.pure (Catch (Bind (effArgument%47:Uniform
+                                                environment%48:Heap) (\attemptValue%49:Uniform ->
+                                                Pure (Right attemptValue%49:Uniform))) (\caughtError%50:Uniform ->
+                                                Pure (Left caughtError%50:Uniform)))()))
+                                      in uncurried.call effect.pure (Bind (effArgument%61:Uniform
+                                        environment%76:Heap) (\joining%51:Uniform ->
+                                        Run (uncurried \ ->
+                                          let
+                                            effArgument%59:Uniform = await joining%51:Uniform
+                                          in uncurried.call effect.pure (Bind (effArgument%59:Uniform
+                                            environment%76:Heap) (\joinedGuarded%52:Heap ->
+                                            Run (uncurried \ ->
                                               let
-                                                effArgument%69:Uniform = fork innerRelease
-                                              in uncurried.call effect.pure {
-                                                tag: "Bind",
-                                                _1: effArgument%69:Uniform environment%76:Heap,
-                                                _2:
-                                                  \guarded%34:Uniform ->
-                                                    {
-                                                      tag: "Run",
-                                                      _1:
-                                                        uncurried \ ->
-                                                          let
-                                                            effArgument%67:Uniform = delay 20
-                                                          in uncurried.call effect.pure {
-                                                            tag: "Bind",
-                                                            _1:
-                                                              effArgument%67:Uniform
-                                                                environment%76:Heap,
-                                                            _2:
-                                                              \$unit%35:Uniform ->
-                                                                {
-                                                                  tag: "Run",
-                                                                  _1:
-                                                                    uncurried \ ->
-                                                                      let
-                                                                        effArgument%65:Uniform = kill
-                                                                          guarded%34:Uniform
-                                                                      in uncurried.call effect.pure {
-                                                                        tag: "Bind",
-                                                                        _1:
-                                                                          effArgument%65:Uniform
-                                                                            environment%76:Heap,
-                                                                        _2:
-                                                                          \$unit%36:Uniform ->
-                                                                            {
-                                                                              tag: "Run",
-                                                                              _1:
-                                                                                uncurried \ ->
-                                                                                  let
-                                                                                    effArgument%37:Uniform = join
-                                                                                      failing%27:Uniform
-                                                                                  in uncurried.call effect.pure {
-                                                                                    tag: "Bind",
-                                                                                    _1:
-                                                                                      {
-                                                                                        tag:
-                                                                                          "Catch",
-                                                                                        _1:
-                                                                                          {
-                                                                                            tag:
-                                                                                              "Bind",
-                                                                                            _1:
-                                                                                              effArgument%37:Uniform
-                                                                                                environment%76:Heap,
-                                                                                            _2:
-                                                                                              \attemptValue%39:Uniform ->
-                                                                                                {
-                                                                                                  tag:
-                                                                                                    "Pure",
-                                                                                                  _1:
-                                                                                                    {
-                                                                                                      tag:
-                                                                                                        "Right",
-                                                                                                      _1:
-                                                                                                        attemptValue%39:Uniform
-                                                                                                    }
-                                                                                                }
-                                                                                          },
-                                                                                        _2:
-                                                                                          \caughtError%40:Uniform ->
-                                                                                            {
-                                                                                              tag:
-                                                                                                "Pure",
-                                                                                              _1:
-                                                                                                {
-                                                                                                  tag:
-                                                                                                    "Left",
-                                                                                                  _1:
-                                                                                                    caughtError%40:Uniform
-                                                                                                }
-                                                                                            }
-                                                                                      },
-                                                                                    _2:
-                                                                                      \joinedFailing%41:Heap ->
-                                                                                        {
-                                                                                          tag:
-                                                                                            "Run",
-                                                                                          _1:
-                                                                                            uncurried \ ->
-                                                                                              let
-                                                                                                effArgument%42:Uniform = join
-                                                                                                  succeeding%33:Uniform
-                                                                                              in uncurried.call effect.pure {
-                                                                                                tag:
-                                                                                                  "Bind",
-                                                                                                _1:
-                                                                                                  {
-                                                                                                    tag:
-                                                                                                      "Catch",
-                                                                                                    _1:
-                                                                                                      {
-                                                                                                        tag:
-                                                                                                          "Bind",
-                                                                                                        _1:
-                                                                                                          effArgument%42:Uniform
-                                                                                                            environment%76:Heap,
-                                                                                                        _2:
-                                                                                                          \attemptValue%44:Uniform ->
-                                                                                                            {
-                                                                                                              tag:
-                                                                                                                "Pure",
-                                                                                                              _1:
-                                                                                                                {
-                                                                                                                  tag:
-                                                                                                                    "Right",
-                                                                                                                  _1:
-                                                                                                                    attemptValue%44:Uniform
-                                                                                                                }
-                                                                                                            }
-                                                                                                      },
-                                                                                                    _2:
-                                                                                                      \caughtError%45:Uniform ->
-                                                                                                        {
-                                                                                                          tag:
-                                                                                                            "Pure",
-                                                                                                          _1:
-                                                                                                            {
-                                                                                                              tag:
-                                                                                                                "Left",
-                                                                                                              _1:
-                                                                                                                caughtError%45:Uniform
-                                                                                                            }
-                                                                                                        }
-                                                                                                  },
-                                                                                                _2:
-                                                                                                  \joinedSucceeding%46:Heap ->
-                                                                                                    {
-                                                                                                      tag:
-                                                                                                        "Run",
-                                                                                                      _1:
-                                                                                                        uncurried \ ->
-                                                                                                          let
-                                                                                                            effArgument%61:Uniform = fork
-                                                                                                              (let
-                                                                                                                effArgument%47:Uniform = join
-                                                                                                                  guarded%34:Uniform
-                                                                                                              in \environment%48:Heap ->
-                                                                                                                {
-                                                                                                                  tag:
-                                                                                                                    "Run",
-                                                                                                                  _1:
-                                                                                                                    uncurried \ ->
-                                                                                                                      uncurried.call effect.pure {
-                                                                                                                        tag:
-                                                                                                                          "Catch",
-                                                                                                                        _1:
-                                                                                                                          {
-                                                                                                                            tag:
-                                                                                                                              "Bind",
-                                                                                                                            _1:
-                                                                                                                              effArgument%47:Uniform
-                                                                                                                                environment%48:Heap,
-                                                                                                                            _2:
-                                                                                                                              \attemptValue%49:Uniform ->
-                                                                                                                                {
-                                                                                                                                  tag:
-                                                                                                                                    "Pure",
-                                                                                                                                  _1:
-                                                                                                                                    {
-                                                                                                                                      tag:
-                                                                                                                                        "Right",
-                                                                                                                                      _1:
-                                                                                                                                        attemptValue%49:Uniform
-                                                                                                                                    }
-                                                                                                                                }
-                                                                                                                          },
-                                                                                                                        _2:
-                                                                                                                          \caughtError%50:Uniform ->
-                                                                                                                            {
-                                                                                                                              tag:
-                                                                                                                                "Pure",
-                                                                                                                              _1:
-                                                                                                                                {
-                                                                                                                                  tag:
-                                                                                                                                    "Left",
-                                                                                                                                  _1:
-                                                                                                                                    caughtError%50:Uniform
-                                                                                                                                }
-                                                                                                                            }
-                                                                                                                      }(
-                                                                                                                      )
-                                                                                                                })
-                                                                                                          in uncurried.call effect.pure {
-                                                                                                            tag:
-                                                                                                              "Bind",
-                                                                                                            _1:
-                                                                                                              effArgument%61:Uniform
-                                                                                                                environment%76:Heap,
-                                                                                                            _2:
-                                                                                                              \joining%51:Uniform ->
-                                                                                                                {
-                                                                                                                  tag:
-                                                                                                                    "Run",
-                                                                                                                  _1:
-                                                                                                                    uncurried \ ->
-                                                                                                                      let
-                                                                                                                        effArgument%59:Uniform = await
-                                                                                                                          joining%51:Uniform
-                                                                                                                      in uncurried.call effect.pure {
-                                                                                                                        tag:
-                                                                                                                          "Bind",
-                                                                                                                        _1:
-                                                                                                                          effArgument%59:Uniform
-                                                                                                                            environment%76:Heap,
-                                                                                                                        _2:
-                                                                                                                          \joinedGuarded%52:Heap ->
-                                                                                                                            {
-                                                                                                                              tag:
-                                                                                                                                "Run",
-                                                                                                                              _1:
-                                                                                                                                uncurried \ ->
-                                                                                                                                  let
-                                                                                                                                    effArgument%54:Uniform = report%53:Heap
-                                                                                                                                      (string.append (describe
-                                                                                                                                        joinedFailing%41:Heap) (string.append ", " (string.append (describe
-                                                                                                                                        joinedSucceeding%46:Heap) (string.append ", " (describeExit
-                                                                                                                                        joinedGuarded%52:Heap)))))
-                                                                                                                                  in uncurried.call effect.bind effArgument%54:Uniform
-                                                                                                                                    \$unit%56:Uniform -> effect.pure {
-                                                                                                                                      tag:
-                                                                                                                                        "Throw",
-                                                                                                                                      _1:
-                                                                                                                                        "parent failure"
-                                                                                                                                    }(
-                                                                                                                                  )
-                                                                                                                            }
-                                                                                                                      }(
-                                                                                                                      )
-                                                                                                                }
-                                                                                                          }(
-                                                                                                          )
-                                                                                                    }
-                                                                                              }()
-                                                                                        }
-                                                                                  }()
-                                                                            }
-                                                                      }()
-                                                                }
-                                                          }()
-                                                    }
-                                              }()
-                                        }
-                                  }()
-                            }
-                      }()
-                }
-          }()
-    }
+                                                effArgument%54:Uniform = report%53:Heap
+                                                  (string.append (describe
+                                                    joinedFailing%41:Heap) (string.append ", " (string.append (describe
+                                                    joinedSucceeding%46:Heap) (string.append ", " (describeExit
+                                                    joinedGuarded%52:Heap)))))
+                                              in uncurried.call effect.bind effArgument%54:Uniform
+                                                \$unit%56:Uniform -> effect.pure (Throw "parent failure")(
+                                              ))))())))())))())))())))())))())))())))())))())))())
 
 program = \report%92:Heap ->
   let
     effArgument%121:Uniform = fork
       (\environment%79:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Catch",
-                _1: innerRelease environment%79:Heap,
-                _2: \caughtError%80:Uniform -> { tag: "Throw", _1: 1 }
-              }()
-        })
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Catch (innerRelease
+            environment%79:Heap) (\caughtError%80:Uniform -> Throw 1))()))
   in \environment%122:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%121:Uniform environment%122:Heap,
-            _2:
-              \mapped%81:Uniform ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%121:Uniform
+        environment%122:Heap) (\mapped%81:Uniform ->
+        Run (uncurried \ ->
+          let
+            effArgument%119:Uniform = fork
+              (\environment%84:Heap ->
+                Run (uncurried \ ->
+                  uncurried.call effect.pure (Catch (innerCanceler
+                    environment%84:Heap) (\caughtError%85:Uniform -> Throw 2))()))
+          in uncurried.call effect.pure (Bind (effArgument%119:Uniform
+            environment%122:Heap) (\cancelled%86:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%117:Uniform = delay 20
+              in uncurried.call effect.pure (Bind (effArgument%117:Uniform
+                environment%122:Heap) (\$unit%87:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%115:Uniform = kill mapped%81:Uniform
+                  in uncurried.call effect.pure (Bind (effArgument%115:Uniform
+                    environment%122:Heap) (\$unit%88:Uniform ->
+                    Run (uncurried \ ->
                       let
-                        effArgument%119:Uniform = fork
-                          (\environment%84:Heap ->
-                            {
-                              tag: "Run",
-                              _1:
-                                uncurried \ ->
-                                  uncurried.call effect.pure {
-                                    tag: "Catch",
-                                    _1: innerCanceler environment%84:Heap,
-                                    _2: \caughtError%85:Uniform -> { tag: "Throw", _1: 2 }
-                                  }()
-                            })
-                      in uncurried.call effect.pure {
-                        tag: "Bind",
-                        _1: effArgument%119:Uniform environment%122:Heap,
-                        _2:
-                          \cancelled%86:Uniform ->
-                            {
-                              tag: "Run",
-                              _1:
-                                uncurried \ ->
+                        effArgument%113:Uniform = kill cancelled%86:Uniform
+                      in uncurried.call effect.pure (Bind (effArgument%113:Uniform
+                        environment%122:Heap) (\$unit%89:Uniform ->
+                        Run (uncurried \ ->
+                          let
+                            effArgument%111:Uniform = await mapped%81:Uniform
+                          in uncurried.call effect.pure (Bind (effArgument%111:Uniform
+                            environment%122:Heap) (\joinedMapped%90:Heap ->
+                            Run (uncurried \ ->
+                              let
+                                effArgument%109:Uniform = await cancelled%86:Uniform
+                              in uncurried.call effect.pure (Bind (effArgument%109:Uniform
+                                environment%122:Heap) (\joinedCancelled%91:Heap ->
+                                Run (uncurried \ ->
                                   let
-                                    effArgument%117:Uniform = delay 20
-                                  in uncurried.call effect.pure {
-                                    tag: "Bind",
-                                    _1: effArgument%117:Uniform environment%122:Heap,
-                                    _2:
-                                      \$unit%87:Uniform ->
-                                        {
-                                          tag: "Run",
-                                          _1:
-                                            uncurried \ ->
-                                              let
-                                                effArgument%115:Uniform = kill mapped%81:Uniform
-                                              in uncurried.call effect.pure {
-                                                tag: "Bind",
-                                                _1: effArgument%115:Uniform environment%122:Heap,
-                                                _2:
-                                                  \$unit%88:Uniform ->
-                                                    {
-                                                      tag: "Run",
-                                                      _1:
-                                                        uncurried \ ->
-                                                          let
-                                                            effArgument%113:Uniform = kill
-                                                              cancelled%86:Uniform
-                                                          in uncurried.call effect.pure {
-                                                            tag: "Bind",
-                                                            _1:
-                                                              effArgument%113:Uniform
-                                                                environment%122:Heap,
-                                                            _2:
-                                                              \$unit%89:Uniform ->
-                                                                {
-                                                                  tag: "Run",
-                                                                  _1:
-                                                                    uncurried \ ->
-                                                                      let
-                                                                        effArgument%111:Uniform = await
-                                                                          mapped%81:Uniform
-                                                                      in uncurried.call effect.pure {
-                                                                        tag: "Bind",
-                                                                        _1:
-                                                                          effArgument%111:Uniform
-                                                                            environment%122:Heap,
-                                                                        _2:
-                                                                          \joinedMapped%90:Heap ->
-                                                                            {
-                                                                              tag: "Run",
-                                                                              _1:
-                                                                                uncurried \ ->
-                                                                                  let
-                                                                                    effArgument%109:Uniform = await
-                                                                                      cancelled%86:Uniform
-                                                                                  in uncurried.call effect.pure {
-                                                                                    tag: "Bind",
-                                                                                    _1:
-                                                                                      effArgument%109:Uniform
-                                                                                        environment%122:Heap,
-                                                                                    _2:
-                                                                                      \joinedCancelled%91:Heap ->
-                                                                                        {
-                                                                                          tag:
-                                                                                            "Run",
-                                                                                          _1:
-                                                                                            uncurried \ ->
-                                                                                              let
-                                                                                                effArgument%93:Uniform = report%92:Heap
-                                                                                                  (string.append (describeExit
-                                                                                                    joinedMapped%90:Heap) (string.append ", " (describeExit
-                                                                                                    joinedCancelled%91:Heap)))
-                                                                                              in uncurried.call effect.bind effArgument%93:Uniform
-                                                                                                \$unit%95:Uniform -> let
-                                                                                                  effArgument%102:Uniform = children
-                                                                                                    report%92:Heap
-                                                                                                in effect.pure {
-                                                                                                  tag:
-                                                                                                    "Bind",
-                                                                                                  _1:
-                                                                                                    {
-                                                                                                      tag:
-                                                                                                        "Catch",
-                                                                                                      _1:
-                                                                                                        effArgument%102:Uniform
-                                                                                                          environment%122:Heap,
-                                                                                                      _2:
-                                                                                                        \caughtError%104:Uniform ->
-                                                                                                          {
-                                                                                                            tag:
-                                                                                                              "Run",
-                                                                                                            _1:
-                                                                                                              uncurried \ ->
-                                                                                                                let
-                                                                                                                  effArgument%97:Uniform = report%92:Heap
-                                                                                                                    (string.append "caught " caughtError%104:Uniform)
-                                                                                                                in uncurried.call effect.bind effArgument%97:Uniform
-                                                                                                                  \$unit%99:Uniform -> effect.pure {
-                                                                                                                    tag:
-                                                                                                                      "Throw",
-                                                                                                                    _1:
-                                                                                                                      99
-                                                                                                                  }(
-                                                                                                                )
-                                                                                                          }
-                                                                                                    },
-                                                                                                  _2:
-                                                                                                    \$int%105:Unboxed(Int) ->
-                                                                                                      {
-                                                                                                        tag:
-                                                                                                          "Pure",
-                                                                                                        _1:
-                                                                                                          unit
-                                                                                                      }
-                                                                                                }()
-                                                                                        }
-                                                                                  }()
-                                                                            }
-                                                                      }()
-                                                                }
-                                                          }()
-                                                    }
-                                              }()
-                                        }
-                                  }()
-                            }
-                      }()
-                }
-          }()
-    }
+                                    effArgument%93:Uniform = report%92:Heap
+                                      (string.append (describeExit
+                                        joinedMapped%90:Heap) (string.append ", " (describeExit
+                                        joinedCancelled%91:Heap)))
+                                  in uncurried.call effect.bind effArgument%93:Uniform
+                                    \$unit%95:Uniform -> let
+                                      effArgument%102:Uniform = children report%92:Heap
+                                    in effect.pure (Bind (Catch (effArgument%102:Uniform
+                                      environment%122:Heap) (\caughtError%104:Uniform ->
+                                      Run (uncurried \ ->
+                                        let
+                                          effArgument%97:Uniform = report%92:Heap
+                                            (string.append "caught " caughtError%104:Uniform)
+                                        in uncurried.call effect.bind effArgument%97:Uniform
+                                          \$unit%99:Uniform -> effect.pure (Throw 99)(
+                                        )))) (\$int%105:Unboxed(Int) -> Pure unit))())))())))())))(
+                      ))))())))())))())))())
 
 @export run = \report%124:Heap ->
   void functorEffect

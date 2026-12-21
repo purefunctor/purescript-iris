@@ -1,23 +1,23 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export deriveSum = \addSumDict%0:Heap -> "Proxy"
+@export deriveSum = \addSumDict%0:Heap -> Proxy
 
-@export deriveRight = \addRightDict%1:Heap -> "Proxy"
+@export deriveRight = \addRightDict%1:Heap -> Proxy
 
-@export deriveLeft = \addLeftDict%2:Heap -> "Proxy"
+@export deriveLeft = \addLeftDict%2:Heap -> Proxy
 
-@export stuckAdd = \addLeftSumDict%4:Heap -> \$proxy%3:Heap@(_) -> "Proxy"
+@export stuckAdd = \addLeftSumDict%4:Heap -> \$proxy%3:Heap@(_) -> Proxy
 
-@export deriveMul = \mulProductDict%5:Heap -> "Proxy"
+@export deriveMul = \mulProductDict%5:Heap -> Proxy
 
-@export compareLT = \compareOrdDict%6:Heap -> "Proxy"
+@export compareLT = \compareOrdDict%6:Heap -> Proxy
 
-@export compareEQ = \compareOrdDict%7:Heap -> "Proxy"
+@export compareEQ = \compareOrdDict%7:Heap -> Proxy
 
-@export compareGT = \compareOrdDict%8:Heap -> "Proxy"
+@export compareGT = \compareOrdDict%8:Heap -> Proxy
 
-@export deriveString = \toStringSDict%9:Heap -> "Proxy"
+@export deriveString = \toStringSDict%9:Heap -> Proxy
 
 @export forceSolve = {
   deriveSum: deriveSum <trivial evidence>,
@@ -28,5 +28,5 @@ source: tests-integration/src/fixtures.rs
   compareEQ: compareEQ <trivial evidence>,
   compareGT: compareGT <trivial evidence>,
   deriveString: deriveString <trivial evidence>,
-  keepStuck: stuckAdd <trivial evidence> "Proxy"
+  keepStuck: stuckAdd <trivial evidence> Proxy
 }

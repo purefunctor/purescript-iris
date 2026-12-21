@@ -219,7 +219,7 @@ fn convert(mut context: Context<'_, impl checking::ExternalQueries>) -> Conversi
     let recursive_globals = recursive_globals.collect::<FxHashSet<_>>();
     let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
         DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
     });
     inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.

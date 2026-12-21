@@ -10,15 +10,11 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Nil ->
-          "Nil"
+          Nil
         Cons field0%2:Uniform field1%3:Heap ->
-          {
-            tag: "Cons",
-            _1: function%0:Heap field0%2:Uniform,
-            _2:
-              map functorList (\element%4:Uniform -> function%0:Heap element%4:Uniform)
-                field1%3:Heap
-          }
+          Cons (function%0:Heap field0%2:Uniform) (map functorList
+            (\element%4:Uniform -> function%0:Heap element%4:Uniform)
+            field1%3:Heap)
 }
 
 @export instance foldableList = {
@@ -68,12 +64,12 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%30:Heap = applicativeMDict%27:Heap."Apply0"()
         in case value%26:Heap of
           Nil ->
-            pure applicativeMDict%27:Heap "Nil"
+            pure applicativeMDict%27:Heap Nil
           Cons field0%28:Uniform field1%29:Heap ->
             apply Apply0Dict%30:Heap
               (map (Apply0Dict%30:Heap."Functor0"())
                 (\field0Result%31:Uniform field1Result%32:Heap ->
-                  { tag: "Cons", _1: field0Result%31:Uniform, _2: field1Result%32:Heap })
+                  Cons field0Result%31:Uniform field1Result%32:Heap)
                 (function%25:Heap field0%28:Uniform))
               (traverse traversableList applicativeMDict%27:Heap
                 (\element%33:Uniform -> function%25:Heap element%33:Uniform)
@@ -110,7 +106,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%44:Heap secondFunction%45:Heap value%46:Heap ->
       case value%46:Heap of
         Left2 field0%47:Uniform ->
-          { tag: "Left2", _1: firstFunction%44:Heap field0%47:Uniform }
+          Left2 (firstFunction%44:Heap field0%47:Uniform)
         Right2 field0%48:Uniform ->
-          { tag: "Right2", _1: secondFunction%45:Heap field0%48:Uniform }
+          Right2 (secondFunction%45:Heap field0%48:Uniform)
 }

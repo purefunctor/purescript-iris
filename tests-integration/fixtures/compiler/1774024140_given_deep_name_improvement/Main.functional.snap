@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export needsAdd = \addXDict%0:Heap -> "Proxy"
+@export needsAdd = \addXDict%0:Heap -> Proxy
 
 @export instance isIntTypeInt = {  }
 
-@export needsInt = \isIntValueDict%1:Heap -> "Proxy"
+@export needsInt = \isIntValueDict%1:Heap -> Proxy
 
 @export nonHeadGivenImprovement = \unionRowRowRowDict%2:Heap -> needsAdd <trivial evidence>
 

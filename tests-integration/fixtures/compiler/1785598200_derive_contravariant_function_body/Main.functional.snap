@@ -8,8 +8,5 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Predicate field0%2:Heap ->
-          {
-            tag: "Predicate",
-            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
-          }
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
 }

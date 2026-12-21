@@ -1,20 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export rowToListSimple = \rowToListRowListDict%0:Heap -> "Proxy"
+@export rowToListSimple = \rowToListRowListDict%0:Heap -> Proxy
 
-@export rowToListMultiple = \rowToListRowListDict%1:Heap -> "Proxy"
+@export rowToListMultiple = \rowToListRowListDict%1:Heap -> Proxy
 
-@export rowToListEmpty = \rowToListRowListDict%2:Heap -> "Proxy"
+@export rowToListEmpty = \rowToListRowListDict%2:Heap -> Proxy
 
-@export rowToListThree = \rowToListRowListDict%3:Heap -> "Proxy"
+@export rowToListThree = \rowToListRowListDict%3:Heap -> Proxy
 
-@export stuckOpenRow = \rowToListRowListDict%5:Heap -> \$proxy%4:Heap@(_) -> "Proxy"
+@export stuckOpenRow = \rowToListRowListDict%5:Heap -> \$proxy%4:Heap@(_) -> Proxy
 
 @export forceSolve = {
   rowToListSimple: rowToListSimple <trivial evidence>,
   rowToListMultiple: rowToListMultiple <trivial evidence>,
   rowToListEmpty: rowToListEmpty <trivial evidence>,
   rowToListThree: rowToListThree <trivial evidence>,
-  nowSolved: stuckOpenRow <trivial evidence> "Proxy"
+  nowSolved: stuckOpenRow <trivial evidence> Proxy
 }

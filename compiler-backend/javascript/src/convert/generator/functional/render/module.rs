@@ -92,7 +92,7 @@ impl<'m> Generator<'m> {
         let has_foreign = module
             .declarations
             .iter()
-            .any(|declaration| matches!(declaration.kind, DeclarationKind::Foreign));
+            .any(|declaration| matches!(declaration.kind, DeclarationKind::Foreign { .. }));
         let foreign_import = has_foreign.then(|| ForeignImport {
             namespace: allocator.allocate("$foreign"),
             kind: foreign_kind.unwrap_or(ForeignSourceKind::JavaScript),
@@ -280,7 +280,7 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
             .module
             .declarations
             .iter()
-            .find(|declaration| matches!(declaration.kind, DeclarationKind::Foreign))
+            .find(|declaration| matches!(declaration.kind, DeclarationKind::Foreign { .. }))
             .and_then(|declaration| declaration.origin);
         let _origin = tree.enter_origin(first_foreign_declaration);
         let path = format!("./{}", foreign_filename(foreign_import.kind));

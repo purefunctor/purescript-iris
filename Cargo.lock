@@ -2483,6 +2483,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "native"
+version = "0.1.0"
+dependencies = [
+ "files",
+ "functional",
+ "itertools 0.15.0",
+ "rustc-hash",
+ "smol_str",
+ "thiserror",
+]
+
+[[package]]
 name = "nibble_vec"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4251,6 +4263,7 @@ dependencies = [
  "libc",
  "line-index",
  "lowering",
+ "native",
  "parsing",
  "prim-constants",
  "process_control",

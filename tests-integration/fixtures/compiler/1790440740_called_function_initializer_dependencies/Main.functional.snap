@@ -4,24 +4,19 @@ source: tests-integration/src/fixtures.rs
 @export constructor Parser/1
 
 @export bindFlipped = \callback%1:Heap $parser%4:Heap@(Parser parser%2:Heap) ->
-  {
-    tag: "Parser",
-    _1:
-      \state%0:Unboxed(Int) ->
-        case callback%1:Heap (parser%2:Heap state%0:Unboxed(Int)) of
-          Parser next%3:Heap ->
-            next%3:Heap state%0:Unboxed(Int)
-  }
+  Parser (\state%0:Unboxed(Int) ->
+    case callback%1:Heap (parser%2:Heap state%0:Unboxed(Int)) of
+      Parser next%3:Heap ->
+        next%3:Heap state%0:Unboxed(Int))
 
 @export fail = \message%7:Unboxed(Int) ->
   bindFlipped
-    (\$int%5:Unboxed(Int)@(_) ->
-      { tag: "Parser", _1: \$int%6:Unboxed(Int)@(_) -> message%7:Unboxed(Int) })
+    (\$int%5:Unboxed(Int)@(_) -> Parser (\$int%6:Unboxed(Int)@(_) -> message%7:Unboxed(Int)))
     position
 
 @export plusParser = { empty: fail 7 }
 
-@export position = { tag: "Parser", _1: \state%8:Unboxed(Int) -> state%8:Unboxed(Int) }
+@export position = Parser (\state%8:Unboxed(Int) -> state%8:Unboxed(Int))
 
 @export test = case plusParser.empty of
   Parser parser%9:Heap ->

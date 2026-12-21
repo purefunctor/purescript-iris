@@ -56,4 +56,4 @@ source: tests-integration/src/fixtures.rs
           (chainNext
             (chainNext (chainNext (chainNext (chainNext (chainNext chainNextDict%6:Heap))))))))
   in pairInstance chainNextDict%7:Heap chainNextDict%7:Heap)
-  "Proxy"
+  Proxy

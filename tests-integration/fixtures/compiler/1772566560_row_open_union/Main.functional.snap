@@ -3,13 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export openLeft = \unionRowRowUDict%0:Heap -> "Proxy"
+@export openLeft = \unionRowRowUDict%0:Heap -> Proxy
 
-@export openRight = \unionRowRowUDict%1:Heap -> "Proxy"
+@export openRight = \unionRowRowUDict%1:Heap -> Proxy
 
-@export backwardLeft = \unionLRowRowDict%2:Heap -> "Proxy"
+@export backwardLeft = \unionLRowRowDict%2:Heap -> Proxy
 
-@export backwardRight = \unionRowRRowDict%3:Heap -> "Proxy"
+@export backwardRight = \unionRowRRowDict%3:Heap -> Proxy
 
 @export forceSolve = \unionLRowRowDict%4:Heap unionRRowDict%5:Heap ->
   {

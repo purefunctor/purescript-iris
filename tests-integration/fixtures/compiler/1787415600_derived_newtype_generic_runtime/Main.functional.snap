@@ -18,27 +18,20 @@ source: tests-integration/src/fixtures.rs
     \representation%0:Heap ->
       case representation%0:Heap of
         Inl NoArguments ->
-          "Empty"
+          Empty
         Inr (Inl field0%1:Unboxed(Int)) ->
-          { tag: "Single", _1: field0%1:Unboxed(Int) }
+          Single field0%1:Unboxed(Int)
         Inr (Inr (Product field0%2:Unboxed(Int) field1%3:Unboxed(Int))) ->
-          { tag: "Pair", _1: field0%2:Unboxed(Int), _2: field1%3:Unboxed(Int) },
+          Pair field0%2:Unboxed(Int) field1%3:Unboxed(Int),
   from:
     \value%4:Heap ->
       case value%4:Heap of
         Empty ->
-          { tag: "Inl", _1: "NoArguments" }
+          Inl NoArguments
         Single field0%5:Unboxed(Int) ->
-          { tag: "Inr", _1: { tag: "Inl", _1: field0%5:Unboxed(Int) } }
+          Inr (Inl field0%5:Unboxed(Int))
         Pair field0%6:Unboxed(Int) field1%7:Unboxed(Int) ->
-          {
-            tag: "Inr",
-            _1:
-              {
-                tag: "Inr",
-                _1: { tag: "Product", _1: field0%6:Unboxed(Int), _2: field1%7:Unboxed(Int) }
-              }
-          }
+          Inr (Inr (Product field0%6:Unboxed(Int) field1%7:Unboxed(Int)))
 }
 
 @export roundTrip = \value%8:Heap ->
@@ -48,11 +41,11 @@ source: tests-integration/src/fixtures.rs
       genericChoiceSumConstructorNoArgumentsSumConstructorArgumentIntConstructorProductArgumentIntArgumentInt
       value%8:Heap)
 
-@export emptyRoundTrip = roundTrip "Empty"
+@export emptyRoundTrip = roundTrip Empty
 
-@export singleRoundTrip = roundTrip { tag: "Single", _1: 6 }
+@export singleRoundTrip = roundTrip (Single 6)
 
-@export pairRoundTrip = roundTrip { tag: "Pair", _1: 7, _2: 8 }
+@export pairRoundTrip = roundTrip (Pair 7 8)
 
 @export instance genericVoidNoConstructors = {
   to:

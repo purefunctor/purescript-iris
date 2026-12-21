@@ -4,7 +4,7 @@ use functional::tree::{
     ArrayElement as FunctionalArrayElement, ExpressionId as FunctionalExpressionId, ExpressionKind,
     Parameter, PatternId, PatternKind, Storage,
 };
-use smol_str::SmolStr;
+use smol_str::{SmolStr, format_smolstr};
 
 use crate::error::ModuleResult;
 use crate::program_text::NameIndex;
@@ -82,6 +82,27 @@ impl Generator<'_> {
                         .push(ObjectProperty::Field { name: field.field.name.clone(), value });
                 }
                 tree.object(properties)
+            }
+            ExpressionKind::Construct { constructor, arguments } => {
+                let global = self.module.storage.constructor_global(*constructor);
+                if arguments.is_empty() {
+                    tree.string(global.item_name.as_str())
+                } else {
+                    let tag = tree.string(global.item_name.as_str());
+                    let mut properties = Vec::with_capacity(arguments.len() + 1);
+                    properties.push(ObjectProperty::Field {
+                        name: SmolStr::new_static("tag"),
+                        value: tag,
+                    });
+                    for (index, &argument) in arguments.iter().enumerate() {
+                        let Some(value) = self.inline_expression(tree, argument, context)? else {
+                            return Ok(None);
+                        };
+                        let name = format_smolstr!("_{}", index + 1);
+                        properties.push(ObjectProperty::Field { name, value });
+                    }
+                    tree.object(properties)
+                }
             }
             ExpressionKind::Project { record, field } => {
                 let Some(record) = self.inline_expression(tree, *record, context)? else {
@@ -234,6 +255,9 @@ impl Generator<'_> {
             }
             ExpressionKind::Record { fields } => {
                 fields.iter().all(|field| self.expression_can_inline(field.expression))
+            }
+            ExpressionKind::Construct { arguments, .. } => {
+                arguments.iter().all(|argument| self.expression_can_inline(*argument))
             }
             ExpressionKind::Project { record, .. }
             | ExpressionKind::Unary { value: record, .. } => self.expression_can_inline(*record),

@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export test1 = [42]
 
-@export test2 = { tag: "Tuple", _1: 42, _2: "hello" }
+@export test2 = Tuple 42 "hello"
 
 @export forceSolve = { test1: test1, test2: test2 }

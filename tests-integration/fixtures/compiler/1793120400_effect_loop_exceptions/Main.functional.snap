@@ -4,9 +4,9 @@ source: tests-integration/src/fixtures.rs
 @export describe = \section75%0:Heap ->
   case section75%0:Heap of
     Left error%1:Uniform ->
-      { tag: "Left", _1: message error%1:Uniform }
+      Left (message error%1:Uniform)
     Right value%2:Uniform ->
-      { tag: "Right", _1: value%2:Uniform }
+      Right value%2:Uniform
 
 @export observe = \body%4:Heap ->
   effect.bind (reference.new [])

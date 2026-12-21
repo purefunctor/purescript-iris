@@ -596,6 +596,7 @@ where
                 ..
             }) => return Err(invalid()),
             ExpressionKind::Literal { .. }
+            | ExpressionKind::Construct { .. }
             | ExpressionKind::Array { .. }
             | ExpressionKind::ArrayConcatenation { .. }
             | ExpressionKind::Record { .. }
@@ -771,6 +772,7 @@ where
                 ))
             }
             ExpressionKind::Literal { .. }
+            | ExpressionKind::Construct { .. }
             | ExpressionKind::Array { .. }
             | ExpressionKind::ArrayConcatenation { .. }
             | ExpressionKind::Record { .. }

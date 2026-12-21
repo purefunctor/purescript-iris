@@ -23,39 +23,20 @@ source: tests-integration/src/fixtures.rs
       effArgument%11:Uniform = sleep 0
       effArgument%9:Uniform = report%7:Heap label%8:Heap
     in \environment%12:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%11:Uniform environment%12:Heap,
-              _2:
-                \firstValue%13:Uniform ->
-                  {
-                    tag: "Run",
-                    _1:
-                      uncurried \ ->
-                        uncurried.call effect.bind effArgument%9:Uniform
-                          \secondValue%14:Uniform -> effect.pure {
-                            tag: "Pure",
-                            _1: secondValue%14:Uniform
-                          }()
-                  }
-            }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%11:Uniform
+          environment%12:Heap) (\firstValue%13:Uniform ->
+          Run (uncurried \ ->
+            uncurried.call effect.bind effArgument%9:Uniform
+              \secondValue%14:Uniform -> effect.pure (Pure secondValue%14:Uniform)())))()))
     (async
       (\$function%15:Heap@(_) ->
         effect.pure (let
           effArgument%16:Uniform = report%7:Heap (string.append "cancel " label%8:Heap)
         in \environment%17:Heap ->
-          {
-            tag: "Run",
-            _1:
-              uncurried \ ->
-                uncurried.call effect.bind effArgument%16:Uniform
-                  \value%42:Uniform -> effect.pure { tag: "Pure", _1: value%42:Uniform }()
-          })))
+          Run (uncurried \ ->
+            uncurried.call effect.bind effArgument%16:Uniform
+              \value%42:Uniform -> effect.pure (Pure value%42:Uniform)()))))
 
 @export leftWins = \report%19:Heap ->
   let
@@ -63,81 +44,52 @@ source: tests-integration/src/fixtures.rs
   in run (race winner%18:Heap (pending report%19:Heap "right")) report%19:Heap
 
 @export rightWins = \report%20:Heap ->
-  run (race (pending report%20:Heap "left") (\environment%21:Heap -> { tag: "Throw", _1: "right" }))
-    report%20:Heap
+  run (race (pending report%20:Heap "left") (\environment%21:Heap -> Throw "right")) report%20:Heap
 
 @export defect = run
   (race
     (let
       effArgument%22:Uniform = throw "broken"
     in \environment%23:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.bind effArgument%22:Uniform
-              \value%43:Uniform -> effect.pure { tag: "Pure", _1: value%43:Uniform }()
-      })
-    (\environment%24:Heap -> { tag: "Pure", _1: "late" }))
+      Run (uncurried \ ->
+        uncurried.call effect.bind effArgument%22:Uniform
+          \value%43:Uniform -> effect.pure (Pure value%43:Uniform)()))
+    (\environment%24:Heap -> Pure "late"))
 
 @export losingDefect = run
-  (race (\environment%25:Heap -> { tag: "Pure", _1: "first" })
+  (race (\environment%25:Heap -> Pure "first")
     (let
       effArgument%26:Uniform = throw "late"
     in \environment%27:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.bind effArgument%26:Uniform
-              \value%44:Uniform -> effect.pure { tag: "Pure", _1: value%44:Uniform }()
-      }))
+      Run (uncurried \ ->
+        uncurried.call effect.bind effArgument%26:Uniform
+          \value%44:Uniform -> effect.pure (Pure value%44:Uniform)())))
 
 @export cleanupDefect = let
   loser%29:Heap = finally
     (let
       effArgument%30:Uniform = throw "cleanup"
     in \environment%31:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.bind effArgument%30:Uniform
-              \value%45:Uniform -> effect.pure { tag: "Pure", _1: value%45:Uniform }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.bind effArgument%30:Uniform
+          \value%45:Uniform -> effect.pure (Pure value%45:Uniform)()))
     (voidRight functorEff "late" (sleep 60000))
-in run (race (\environment%28:Heap -> { tag: "Pure", _1: "first" }) loser%29:Heap)
+in run (race (\environment%28:Heap -> Pure "first") loser%29:Heap)
 
 @export cancelled = run
   (let
     effArgument%36:Uniform = fork (voidRight functorEff "late" (sleep 60000))
   in \environment%37:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%36:Uniform environment%37:Heap,
-            _2:
-              \fiber%32:Uniform ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
-                      let
-                        effArgument%34:Uniform = kill fiber%32:Uniform
-                      in uncurried.call effect.pure {
-                        tag: "Bind",
-                        _1: effArgument%34:Uniform environment%37:Heap,
-                        _2:
-                          \$unit%33:Uniform ->
-                            race (join fiber%32:Uniform) (voidRight functorEff "late" (sleep 60000))
-                              environment%37:Heap
-                      }()
-                }
-          }()
-    })
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%36:Uniform
+        environment%37:Heap) (\fiber%32:Uniform ->
+        Run (uncurried \ ->
+          let
+            effArgument%34:Uniform = kill fiber%32:Uniform
+          in uncurried.call effect.pure (Bind (effArgument%34:Uniform
+            environment%37:Heap) (\$unit%33:Uniform ->
+            race (join fiber%32:Uniform) (voidRight functorEff "late" (sleep 60000))
+              environment%37:Heap))())))()))
 
 @export interrupt = \report%39:Heap ->
   let

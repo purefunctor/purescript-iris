@@ -12,20 +12,20 @@ source: tests-integration/src/fixtures.rs
 @export first = \$choice%0:Heap ->
   case $choice%0:Heap of
     Empty ->
-      "Empty"
+      Empty
     One value%1:Uniform ->
-      { tag: "One", _1: value%1:Uniform }
+      One value%1:Uniform
     whole%2:Heap@(Pair left%3:Uniform _) ->
       case whole%2:Heap of
         Pair _ _ ->
-          { tag: "One", _1: left%3:Uniform }
+          One left%3:Uniform
         _ ->
-          "Empty"
+          Empty
 
 @export pair = \$choice%4:Heap ->
   case $choice%4:Heap of
     Pair left%5:Uniform right%6:Uniform ->
-      { tag: "Pair", _1: left%5:Uniform, _2: right%6:Uniform }
+      Pair left%5:Uniform right%6:Uniform
     choice%7:Heap ->
       choice%7:Heap
 
@@ -34,9 +34,9 @@ source: tests-integration/src/fixtures.rs
 @export nested = \$nested%9:Heap ->
   case $nested%9:Heap of
     Outer (One value%10:Uniform) ->
-      { tag: "One", _1: value%10:Uniform }
+      One value%10:Uniform
     _ ->
-      "Empty"
+      Empty
 
 @export bind = \value%12:Uniform continuation%11:Heap -> continuation%11:Heap value%12:Uniform
 

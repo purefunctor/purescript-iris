@@ -8,14 +8,10 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Record field0%2:Heap ->
-          {
-            tag: "Record",
-            _1:
-              field0%2:Heap {
-                alpha = function%0:Heap field0%2:Heap.alpha,
-                zeta = function%0:Heap field0%2:Heap.zeta
-              }
-          }
+          Record (field0%2:Heap {
+            alpha = function%0:Heap field0%2:Heap.alpha,
+            zeta = function%0:Heap field0%2:Heap.zeta
+          })
 }
 
 @export instance foldableRecord = {
@@ -51,8 +47,7 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%21:Heap = Apply0Dict%20:Heap."Functor0"()
         in case value%16:Heap of
           Record field0%17:Heap ->
-            map Functor0Dict%21:Heap
-              (\field0Result%19:Heap -> { tag: "Record", _1: field0Result%19:Heap })
+            map Functor0Dict%21:Heap (\field0Result%19:Heap -> Record field0Result%19:Heap)
               (apply Apply0Dict%20:Heap
                 (map Functor0Dict%21:Heap
                   (\recordField0%22:Uniform recordField1%23:Uniform ->

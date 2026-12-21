@@ -1,0 +1,129 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 0
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Int = 4
+    v4: Uniform = convert v3
+    v5: Heap = constant 0
+    v6: Uniform = convert v5
+    v7: Heap = construct 1 [v4, v6]
+    v8: Int = 3
+    v9: Uniform = convert v8
+    v10: Uniform = convert v7
+    v11: Heap = construct 1 [v9, v10]
+    v12: Int = 2
+    v13: Uniform = convert v12
+    v14: Uniform = convert v11
+    v15: Heap = construct 1 [v13, v14]
+    v16: Int = 1
+    v17: Uniform = convert v16
+    v18: Uniform = convert v15
+    v19: Heap = construct 1 [v17, v18]
+    v20: Uniform = call Main.forEach(v19, v2)
+    drop v19
+    drop v20
+    v21: Heap = constant 1
+    v22: Uniform = convert v21
+    v23: Uniform = ref.new v22
+    v24: Heap = constant 2
+    v25: Uniform = convert v24
+    v26: Heap = constant 0
+    v27: Uniform = convert v26
+    v28: Heap = construct 1 [v25, v27]
+    v29: Heap = constant 3
+    v30: Uniform = convert v29
+    v31: Uniform = convert v28
+    v32: Heap = construct 1 [v30, v31]
+    v33: Uniform = call Main.forEach$2(v32, v23)
+    drop v32
+    drop v33
+    v34: Heap = convert v2
+    v35: Uniform = ref.read v34
+    drop v34
+    v36: Int = convert v35
+    drop v35
+    v37: Heap = convert v23
+    v38: Uniform = ref.read v37
+    drop v37
+    v39: Heap = convert v38
+    v40: Heap = foreign Data_Show__showIntImpl(v36)
+    v41: Heap = constant 4
+    v42: Heap = string.append v41, v39
+    drop v39
+    v43: Heap = string.append v40, v42
+    drop v40
+    drop v42
+    v44: Uniform = foreign Effect_Console__log(v43)
+    drop v43
+    return v44
+
+function Main.forEach(v0: &Heap, v1: &Uniform) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = unit
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    v11: Heap = convert v10
+    v12: Heap = convert v1
+    v13: Uniform = ref.read v12
+    v14: Int = convert v13
+    drop v13
+    v15: Heap = convert v1
+    v16: Int = convert v9
+    v17: Int = integer.add v14, v16
+    v18: Uniform = convert v17
+    write v15 := v18
+    tail call Main.forEach(v11, v1)
+
+function Main.forEach$2(v0: &Heap, v1: &Uniform) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = unit
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    v11: Heap = convert v10
+    v12: Heap = convert v1
+    dup v9
+    write v12 := v9
+    tail call Main.forEach$2(v11, v1)
+
+
+-- stdout
+10 y
+
+-- statistics
+allocations=11 reuses=0 peak_bytes=112 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -7,13 +7,9 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%2:Heap $rightNested%4:Heap@(RightNested value%3:Uniform) ->
-        {
-          tag: "RightNested",
-          _1:
-            bimap bifunctorPDict%0:Heap (\fixed%1:Unboxed(Int) -> fixed%1:Unboxed(Int))
-              function%2:Heap
-              value%3:Uniform
-        }
+        RightNested (bimap bifunctorPDict%0:Heap (\fixed%1:Unboxed(Int) -> fixed%1:Unboxed(Int))
+          function%2:Heap
+          value%3:Uniform)
   }
 
 @export instance foldableRightNestedType = \bifoldablePDict%5:Heap ->
@@ -51,7 +47,7 @@ source: tests-integration/src/fixtures.rs
           case value%25:Heap of
             RightNested field0%26:Uniform ->
               map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
-                (\field0Result%28:Uniform -> { tag: "RightNested", _1: field0Result%28:Uniform })
+                (\field0Result%28:Uniform -> RightNested field0Result%28:Uniform)
                 (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
                   (\unchanged%29:Unboxed(Int) ->
                     pure applicativeMDict%27:Heap unchanged%29:Unboxed(Int))

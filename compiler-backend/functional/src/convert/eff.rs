@@ -2,12 +2,11 @@ use std::sync::Arc;
 
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use smol_str::SmolStr;
 
 use crate::optimize::{local_uses, reachable_expressions};
 use crate::tree::{
     Binding, Declaration, DeclarationKind, EffExpression, EffectExpression, ExpressionId,
-    ExpressionKind, Origin, Parameter, Representation,
+    ExpressionKind, Global, Origin, Parameter, Representation,
 };
 
 use super::known::{KnownInstance, KnownStepConstructors, KnownTerm};
@@ -125,14 +124,14 @@ where
 
     fn lowering_constructor_value(
         &mut self,
-        constructor: impl Fn(&KnownStepConstructors) -> &SmolStr,
+        constructor: impl Fn(&KnownStepConstructors) -> &Global,
         arguments: impl IntoIterator<Item = ExpressionId>,
     ) -> ExpressionId {
         let Some(constructors) = &self.functional_core.known_step_constructors else {
             unreachable!("invariant violated: Eff lowering without its constructors")
         };
-        let tag = SmolStr::clone(constructor(constructors));
-        self.constructor_value(&tag, arguments)
+        let global = constructor(constructors).clone();
+        self.constructor_value(&global, arguments)
     }
 
     fn lower_eff(
@@ -349,7 +348,7 @@ where
     ) -> ConversionResult<()> {
         let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
             DeclarationKind::Value(expression) => Some(expression),
-            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
         });
         let reachable = reachable_expressions(&self.storage, roots);
         let programs = reachable.iter().filter(|expression| {
@@ -785,6 +784,9 @@ where
                 | ExpressionKind::Effect { .. } => {}
                 ExpressionKind::Record { fields } => {
                     pending.extend(fields.iter().map(|field| field.expression));
+                }
+                ExpressionKind::Construct { arguments, .. } => {
+                    pending.extend(arguments.iter().copied());
                 }
                 ExpressionKind::Project { record: value, .. }
                 | ExpressionKind::Unary { value, .. } => pending.push(*value),

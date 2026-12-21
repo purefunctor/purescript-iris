@@ -10,9 +10,9 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Left field0%3:Uniform ->
-          { tag: "Left", _1: firstFunction%0:Heap field0%3:Uniform }
+          Left (firstFunction%0:Heap field0%3:Uniform)
         Right field0%4:Uniform ->
-          { tag: "Right", _1: secondFunction%1:Heap field0%4:Uniform }
+          Right (secondFunction%1:Heap field0%4:Uniform)
 }
 
 @export constructor Pair/2
@@ -22,11 +22,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
       case value%7:Heap of
         Pair field0%8:Uniform field1%9:Uniform ->
-          {
-            tag: "Pair",
-            _1: firstFunction%5:Heap field0%8:Uniform,
-            _2: secondFunction%6:Heap field1%9:Uniform
-          }
+          Pair (firstFunction%5:Heap field0%8:Uniform) (secondFunction%6:Heap field1%9:Uniform)
 }
 
 @export constructor Const2/1
@@ -36,5 +32,5 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
       case value%12:Heap of
         Const2 field0%13:Uniform ->
-          { tag: "Const2", _1: field0%13:Uniform }
+          Const2 field0%13:Uniform
 }

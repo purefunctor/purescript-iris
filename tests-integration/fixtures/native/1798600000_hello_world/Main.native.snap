@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Heap = constant 0
+    v1: Uniform = foreign Effect_Console__log(v0)
+    return v1
+
+
+-- stdout
+Hello, world!
+
+-- statistics
+allocations=0 reuses=0 peak_bytes=0 immortal_bytes=0 live_bytes=0 live_objects=0

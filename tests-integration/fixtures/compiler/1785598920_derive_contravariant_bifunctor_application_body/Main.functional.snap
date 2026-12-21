@@ -8,11 +8,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Pair field0%3:Uniform field1%4:Uniform ->
-          {
-            tag: "Pair",
-            _1: firstFunction%0:Heap field0%3:Uniform,
-            _2: secondFunction%1:Heap field1%4:Uniform
-          }
+          Pair (firstFunction%0:Heap field0%3:Uniform) (secondFunction%1:Heap field1%4:Uniform)
 }
 
 @export constructor Nested/1
@@ -22,13 +18,9 @@ source: tests-integration/src/fixtures.rs
     \function%5:Heap value%6:Heap ->
       case value%6:Heap of
         Nested field0%7:Heap ->
-          {
-            tag: "Nested",
-            _1:
-              bimap bifunctorPair
-                (\element%8:Heap ->
-                  \argument%9:Uniform -> element%8:Heap (function%5:Heap argument%9:Uniform))
-                (\unchanged%10:Heap -> unchanged%10:Heap)
-                field0%7:Heap
-          }
+          Nested (bimap bifunctorPair
+            (\element%8:Heap ->
+              \argument%9:Uniform -> element%8:Heap (function%5:Heap argument%9:Uniform))
+            (\unchanged%10:Heap -> unchanged%10:Heap)
+            field0%7:Heap)
 }

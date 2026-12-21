@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
 @export instance buildIntRowInt = \addMinusOneCurrentIdDict%0:Heap toStringCurrentIdLabelIdDict%1:Heap appendLabelIdActualLabelDict%2:Heap buildMinusOneMinusOneResultDict%3:Heap consActualLabelCurrentIdMinusOneResultFinalResultDict%4:Heap ->
   {  }
 
-@export build = \buildNRDict%6:Heap -> \$proxy%5:Heap@(_) -> "Proxy"
+@export build = \buildNRDict%6:Heap -> \$proxy%5:Heap@(_) -> Proxy
 
 @export test = build
   (let
@@ -50325,4 +50325,4 @@ source: tests-integration/src/fixtures.rs
         <trivial evidence>)
       <trivial evidence>)
     <trivial evidence>)
-  "Proxy"
+  Proxy

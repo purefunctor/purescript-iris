@@ -9,77 +9,41 @@ source: tests-integration/src/fixtures.rs
           (parallelParEffServicesStringEffDictParallel left%2:Heap))
         (parallelParEffServicesStringEffDictParallel right%3:Heap))
   in \environment%7:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%6:Uniform environment%7:Heap,
-            _2: \$unit%4:Uniform -> use%5:Heap environment%7:Heap
-          }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%6:Uniform
+        environment%7:Heap) (\$unit%4:Uniform -> use%5:Heap environment%7:Heap))())
 
 @export serial = \left%10:Heap right%13:Heap use%18:Heap ->
   \environment%19:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: left%10:Heap environment%19:Heap,
-            _2:
-              \mappedValue%12:Uniform ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
-                      let
-                        appliedFunction%15:Heap = (\$unit%8:Uniform@(_) $unit%9:Uniform@(_) -> unit)
-                          mappedValue%12:Uniform
-                      in uncurried.call effect.pure {
-                        tag: "Bind",
-                        _1: right%13:Heap environment%19:Heap,
-                        _2:
-                          \appliedArgument%16:Uniform ->
-                            {
-                              tag: "Run",
-                              _1:
-                                uncurried \ ->
-                                  let
-                                    $unit%17:Uniform = appliedFunction%15:Heap
-                                      appliedArgument%16:Uniform
-                                  in uncurried.call effect.pure (use%18:Heap environment%19:Heap)()
-                            }
-                      }()
-                }
-          }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (left%10:Heap
+        environment%19:Heap) (\mappedValue%12:Uniform ->
+        Run (uncurried \ ->
+          let
+            appliedFunction%15:Heap = (\$unit%8:Uniform@(_) $unit%9:Uniform@(_) -> unit)
+              mappedValue%12:Uniform
+          in uncurried.call effect.pure (Bind (right%13:Heap
+            environment%19:Heap) (\appliedArgument%16:Uniform ->
+            Run (uncurried \ ->
+              let
+                $unit%17:Uniform = appliedFunction%15:Heap appliedArgument%16:Uniform
+              in uncurried.call effect.pure (use%18:Heap environment%19:Heap)())))())))())
 
 mark = \report%20:Heap label%21:Heap ->
   let
     effArgument%22:Uniform = report%20:Heap label%21:Heap
   in \environment%23:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%22:Uniform
-            \value%71:Uniform -> effect.pure { tag: "Pure", _1: value%71:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%22:Uniform
+        \value%71:Uniform -> effect.pure (Pure value%71:Uniform)())
 
 die = \defect%24:Heap ->
   let
     effArgument%25:Uniform = throw defect%24:Heap
   in \environment%26:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%25:Uniform
-            \value%72:Uniform -> effect.pure { tag: "Pure", _1: value%72:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%25:Uniform
+        \value%72:Uniform -> effect.pure (Pure value%72:Uniform)())
 
 describeExit = \section207%27:Heap ->
   case section207%27:Heap of
@@ -102,7 +66,7 @@ pending = \report%33:Heap resumeReference%35:Uniform cleanup%37:Heap ->
       effect.bind (report%33:Heap "waiting")
         \$unit%34:Uniform -> effect.bind (reference.write.unit
           resumeReference%35:Uniform
-          (callback%32:Heap { tag: "Right", _1: unit }))
+          (callback%32:Heap (Right unit)))
           \$unit%36:Uniform -> effect.pure cleanup%37:Heap)
 
 resumeWith = \combine%40:Heap report%39:Heap ->
@@ -132,11 +96,9 @@ waitingBeside = \waitingOnLeft%46:Unboxed(Boolean) failure%48:Heap report%45:Hea
           then concurrent waiting%47:Heap failure%48:Heap use%49:Heap
           else concurrent failure%48:Heap waiting%47:Heap use%49:Heap))
 
-@export failureCancelsLeft = waitingBeside true
-  (\environment%50:Heap -> { tag: "Throw", _1: "bad" })
+@export failureCancelsLeft = waitingBeside true (\environment%50:Heap -> Throw "bad")
 
-@export failureCancelsRight = waitingBeside false
-  (\environment%51:Heap -> { tag: "Throw", _1: "bad" })
+@export failureCancelsRight = waitingBeside false (\environment%51:Heap -> Throw "bad")
 
 @export defectCancelsLeft = waitingBeside true (die "broken")
 
@@ -148,7 +110,7 @@ waitingBeside = \waitingOnLeft%46:Unboxed(Boolean) failure%48:Heap report%45:Hea
       waiting%54:Heap = pending report%53:Heap resumeReference%52:Uniform (die "cleanup")
     in void functorEffect
       (start report%53:Heap
-        (concurrent waiting%54:Heap (\environment%55:Heap -> { tag: "Throw", _1: "bad" })
+        (concurrent waiting%54:Heap (\environment%55:Heap -> Throw "bad")
           (mark report%53:Heap "use")))
 
 @export asyncLeftFailure = \report%58:Heap ->
@@ -159,7 +121,7 @@ waitingBeside = \waitingOnLeft%46:Unboxed(Boolean) failure%48:Heap report%45:Hea
           (\callback%63:Heap ->
             effect.bind (reference.write.unit
               failLeftReference%56:Uniform
-              (callback%63:Heap { tag: "Left", _1: "left" }))
+              (callback%63:Heap (Left "left")))
               \$unit%64:Uniform -> effect.pure (mark report%58:Heap "cancel left"))
       in let
         waiting%60:Heap = pending report%58:Heap resumeReference%57:Uniform

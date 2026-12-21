@@ -17,8 +17,7 @@ source: tests-integration/src/fixtures.rs
 @export singleConstructorGuard = \section65%3:Heap ->
   case section65%3:Heap of
     Just n%4:Unboxed(Int) ->
-      | Pair a%5:Unboxed(Int) _ <- { tag: "Pair", _1: n%4:Unboxed(Int), _2: n%4:Unboxed(Int) } ->
-        a%5:Unboxed(Int)
+      | Pair a%5:Unboxed(Int) _ <- Pair n%4:Unboxed(Int) n%4:Unboxed(Int) -> a%5:Unboxed(Int)
     Nothing ->
       0
 
@@ -32,19 +31,17 @@ source: tests-integration/src/fixtures.rs
 @export nestedGuard = \section138%9:Heap ->
   case section138%9:Heap of
     Just n%10:Unboxed(Int) ->
-      | Pair a%11:Unboxed(Int) { value: value%12:Unboxed(Int) } <- {
-        tag: "Pair",
-        _1: n%10:Unboxed(Int),
-        _2: { value: n%10:Unboxed(Int) }
+      | Pair a%11:Unboxed(Int) { value: value%12:Unboxed(Int) } <- Pair n%10:Unboxed(Int) {
+        value: n%10:Unboxed(Int)
       } ->
-        { tag: "Pair", _1: a%11:Unboxed(Int), _2: value%12:Unboxed(Int) }
+        Pair a%11:Unboxed(Int) value%12:Unboxed(Int)
     Nothing ->
-      { tag: "Pair", _1: 0, _2: 0 }
+      Pair 0 0
 
 @export refutableGuard = \partialDict%14:Heap ->
   \section188%13:Heap ->
     case section188%13:Heap of
       Just n%16:Unboxed(Int) ->
-        | Just m%17:Unboxed(Int) <- { tag: "Just", _1: n%16:Unboxed(Int) } -> m%17:Unboxed(Int)
+        | Just m%17:Unboxed(Int) <- Just n%16:Unboxed(Int) -> m%17:Unboxed(Int)
       Nothing ->
         0

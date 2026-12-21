@@ -5,7 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export ordinaryUnit = \value%0:Heap -> value%0:Heap
 
-@export ordinaryUnitCall = ordinaryUnit "Unit"
+@export ordinaryUnitCall = ordinaryUnit Unit
 
 @export parent = \dictionary%1:Heap -> dictionary%1:Heap.parent
 

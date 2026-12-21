@@ -26,6 +26,7 @@ libc = { version = "0.2", features = ["extra_traits"] }
 line-index = "0.1.2"
 lowering = { version = "0.1.0", path = "../compiler-frontend/lowering" }
 lsp-types.workspace = true
+native = { version = "0.1.0", path = "../compiler-backend/native" }
 parsing = { version = "0.1.0", path = "../compiler-frontend/parsing" }
 prim-constants = { version = "0.1.0", path = "../compiler-core/prim-constants" }
 process_control = "5.2"
@@ -82,4 +83,8 @@ harness = false
 
 [[test]]
 name = "refactor"
+harness = false
+
+[[test]]
+name = "native"
 harness = false

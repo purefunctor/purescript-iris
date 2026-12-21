@@ -1,0 +1,90 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 0
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v2
+    v7: Int = 10
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    drop v6
+    v10: Int = convert v9
+    v11: Heap = foreign Data_Show__showIntImpl(v10)
+    v12: Uniform = foreign Effect_Console__log(v11)
+    drop v11
+    drop v12
+    v13: Int = 1
+    v14: Uniform = convert v13
+    v15: Heap = constant 0
+    v16: Uniform = convert v15
+    v17: Heap = construct 1 [v14, v16]
+    v18: Uniform = convert v17
+    v19: Uniform = ref.new v18
+    v20: Heap = convert v19
+    v21: Uniform = ref.read v20
+    v22: Heap = convert v19
+    v23: Int = 2
+    v24: Uniform = convert v23
+    v25: Heap = construct 1 [v24, v21]
+    v26: Uniform = convert v25
+    dup v26
+    write v22 := v26
+    drop v22
+    v27: Heap = convert v26
+    v28: Uniform = call Main.total(v27)
+    drop v27
+    v29: Int = convert v28
+    drop v28
+    v30: Heap = foreign Data_Show__showIntImpl(v29)
+    v31: Uniform = foreign Effect_Console__log(v30)
+    drop v30
+    return v31
+
+function Main.total(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v4: Int = 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Int = convert v9
+    v11: Uniform = field v0.1
+    v12: Heap = convert v11
+    v13: Uniform = call Main.total(v12)
+    v14: Int = convert v13
+    drop v13
+    v15: Int = integer.add v10, v14
+    v16: Uniform = convert v15
+    return v16
+
+
+-- stdout
+10
+3
+
+-- statistics
+allocations=6 reuses=0 peak_bytes=64 immortal_bytes=0 live_bytes=0 live_objects=0

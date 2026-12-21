@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export instance convertAction = {  }
 
-@export it = \convertTGDict%2:Heap -> \$string%0:Heap@(_) $t%1:Uniform@(_) -> "Spec"
+@export it = \convertTGDict%2:Heap -> \$string%0:Heap@(_) $t%1:Uniform@(_) -> Spec
 
 @export foreign action
 

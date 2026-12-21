@@ -10,15 +10,11 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Nil ->
-          "Nil"
+          Nil
         Cons field0%2:Uniform field1%3:Heap ->
-          {
-            tag: "Cons",
-            _1: function%0:Heap field0%2:Uniform,
-            _2:
-              map functorList (\element%4:Uniform -> function%0:Heap element%4:Uniform)
-                field1%3:Heap
-          }
+          Cons (function%0:Heap field0%2:Uniform) (map functorList
+            (\element%4:Uniform -> function%0:Heap element%4:Uniform)
+            field1%3:Heap)
 }
 
 @export instance foldableList = {
@@ -68,12 +64,12 @@ source: tests-integration/src/fixtures.rs
           Apply0Dict%30:Heap = applicativeMDict%27:Heap."Apply0"()
         in case value%26:Heap of
           Nil ->
-            pure applicativeMDict%27:Heap "Nil"
+            pure applicativeMDict%27:Heap Nil
           Cons field0%28:Uniform field1%29:Heap ->
             apply Apply0Dict%30:Heap
               (map (Apply0Dict%30:Heap."Functor0"())
                 (\field0Result%31:Uniform field1Result%32:Heap ->
-                  { tag: "Cons", _1: field0Result%31:Uniform, _2: field1Result%32:Heap })
+                  Cons field0Result%31:Uniform field1Result%32:Heap)
                 (function%25:Heap field0%28:Uniform))
               (traverse traversableList applicativeMDict%27:Heap
                 (\element%33:Uniform -> function%25:Heap element%33:Uniform)
@@ -115,17 +111,17 @@ source: tests-integration/src/fixtures.rs
       \left%47:Heap right%48:Heap ->
         case left%47:Heap, right%48:Heap of
           Nil, Nil ->
-            "EQ"
+            EQ
           Nil, _ ->
-            "LT"
+            LT
           _, Nil ->
-            "GT"
+            GT
           Cons left0%49:Uniform left1%50:Heap, Cons right0%51:Uniform right1%52:Heap ->
             case compare ordADict%46:Heap left0%49:Uniform right0%51:Uniform of
               EQ ->
                 case compare (ordList ordADict%46:Heap) left1%50:Heap right1%52:Heap of
                   EQ ->
-                    "EQ"
+                    EQ
                   ordering%53:Heap ->
                     ordering%53:Heap
               ordering%54:Heap ->
@@ -134,36 +130,29 @@ source: tests-integration/src/fixtures.rs
 
 @export mapped = eq (eqList eqInt)
   (map functorList (\section82%55:Unboxed(Int) -> integer.add section82%55:Unboxed(Int) 4)
-    { tag: "Cons", _1: 3, _2: { tag: "Cons", _1: 8, _2: "Nil" } })
-  { tag: "Cons", _1: 7, _2: { tag: "Cons", _1: 12, _2: "Nil" } }
+    (Cons 3 (Cons 8 Nil)))
+  (Cons 7 (Cons 12 Nil))
 
-@export folded = foldMap foldableList monoidString (show showInt)
-  { tag: "Cons", _1: 3, _2: { tag: "Cons", _1: 8, _2: "Nil" } }
+@export folded = foldMap foldableList monoidString (show showInt) (Cons 3 (Cons 8 Nil))
 
 @export traversed = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe
     (\value%56:Unboxed(Int) ->
       if integer.less_than value%56:Unboxed(Int) 5
-        then { tag: "Just", _1: integer.add value%56:Unboxed(Int) 1 }
-        else "Nothing")
-    { tag: "Cons", _1: 1, _2: { tag: "Cons", _1: 3, _2: "Nil" } })
-  { tag: "Just", _1: { tag: "Cons", _1: 2, _2: { tag: "Cons", _1: 4, _2: "Nil" } } }
+        then Just (integer.add value%56:Unboxed(Int) 1)
+        else Nothing)
+    (Cons 1 (Cons 3 Nil)))
+  (Just (Cons 2 (Cons 4 Nil)))
 
 @export rejected = eq (eqMaybe (eqList eqInt))
   (traverse traversableList applicativeMaybe
     (\value%57:Unboxed(Int) ->
-      if integer.less_than value%57:Unboxed(Int) 5
-        then { tag: "Just", _1: value%57:Unboxed(Int) }
-        else "Nothing")
-    { tag: "Cons", _1: 1, _2: { tag: "Cons", _1: 8, _2: "Nil" } })
-  "Nothing"
+      if integer.less_than value%57:Unboxed(Int) 5 then Just value%57:Unboxed(Int) else Nothing)
+    (Cons 1 (Cons 8 Nil)))
+  Nothing
 
-@export equal = eq1 eq1List eqInt { tag: "Cons", _1: 1, _2: "Nil" }
-  { tag: "Cons", _1: 1, _2: "Nil" }
+@export equal = eq1 eq1List eqInt (Cons 1 Nil) (Cons 1 Nil)
 
-@export unequal = eq1 eq1List eqInt { tag: "Cons", _1: 1, _2: "Nil" }
-  { tag: "Cons", _1: 2, _2: "Nil" }
+@export unequal = eq1 eq1List eqInt (Cons 1 Nil) (Cons 2 Nil)
 
-@export ordered = eq eqOrdering
-  (compare1 ord1List ordInt { tag: "Cons", _1: 1, _2: "Nil" } { tag: "Cons", _1: 2, _2: "Nil" })
-  "LT"
+@export ordered = eq eqOrdering (compare1 ord1List ordInt (Cons 1 Nil) (Cons 2 Nil)) LT

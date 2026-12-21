@@ -11,6 +11,6 @@ source: tests-integration/src/fixtures.rs
 @export mergedOnto = \point%7:Heap -> point%7:Heap { y = 20, z = 30 }
 
 @export withoutY = \point%8:Heap ->
-  build (delete (symbol "y") <trivial evidence> <trivial evidence> "Proxy") point%8:Heap
+  build (delete (symbol "y") <trivial evidence> <trivial evidence> Proxy) point%8:Heap
 
 @export unknownBuilder = \builder%9:Heap point%10:Heap -> build builder%9:Heap point%10:Heap

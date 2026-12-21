@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         RightOnly field0%3:Uniform ->
-          { tag: "RightOnly", _1: secondFunction%1:Heap field0%3:Uniform }
+          RightOnly (secondFunction%1:Heap field0%3:Uniform)
 }
 
 @export constructor NestedRightOnly/1
@@ -18,11 +18,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
       case value%6:Heap of
         NestedRightOnly field0%7:Heap ->
-          {
-            tag: "NestedRightOnly",
-            _1:
-              bimap bifunctorRightOnlyType (\unchanged%8:Unboxed(Int) -> unchanged%8:Unboxed(Int))
-                (\element%9:Uniform -> secondFunction%5:Heap element%9:Uniform)
-                field0%7:Heap
-          }
+          NestedRightOnly (bimap bifunctorRightOnlyType
+            (\unchanged%8:Unboxed(Int) -> unchanged%8:Unboxed(Int))
+            (\element%9:Uniform -> secondFunction%5:Heap element%9:Uniform)
+            field0%7:Heap)
 }

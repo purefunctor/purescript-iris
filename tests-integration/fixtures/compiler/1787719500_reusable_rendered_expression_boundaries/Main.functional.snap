@@ -63,8 +63,8 @@ source: tests-integration/src/fixtures.rs
 @export joinedPattern = \condition%13:Unboxed(Boolean) ->
   case case condition%13:Unboxed(Boolean) of
     true ->
-      { tag: "Box", _1: observe "pattern-then" 11 }
+      Box (observe "pattern-then" 11)
     false ->
-      { tag: "Box", _1: observe "pattern-else" 12 } of
+      Box (observe "pattern-else" 12) of
     Box value%14:Unboxed(Int) ->
       value%14:Unboxed(Int)

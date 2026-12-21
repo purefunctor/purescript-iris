@@ -10,16 +10,16 @@ source: tests-integration/src/fixtures.rs
     \representation%0:Heap ->
       case representation%0:Heap of
         Inl NoArguments ->
-          "North"
+          North
         Inr NoArguments ->
-          "South",
+          South,
   from:
     \value%1:Heap ->
       case value%1:Heap of
         North ->
-          { tag: "Inl", _1: "NoArguments" }
+          Inl NoArguments
         South ->
-          { tag: "Inr", _1: "NoArguments" }
+          Inr NoArguments
 }
 
 @export constructor Pair/2
@@ -29,12 +29,12 @@ source: tests-integration/src/fixtures.rs
     \representation%2:Heap ->
       case representation%2:Heap of
         Product field0%3:Uniform field1%4:Uniform ->
-          { tag: "Pair", _1: field0%3:Uniform, _2: field1%4:Uniform },
+          Pair field0%3:Uniform field1%4:Uniform,
   from:
     \value%5:Heap ->
       case value%5:Heap of
         Pair field0%6:Uniform field1%7:Uniform ->
-          { tag: "Product", _1: field0%6:Uniform, _2: field1%7:Uniform }
+          Product field0%6:Uniform field1%7:Uniform
 }
 
 @export instance genericWrapperConstructorArgument = {

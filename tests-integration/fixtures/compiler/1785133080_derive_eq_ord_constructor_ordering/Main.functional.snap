@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
           false
 }
 
-@export instance ordVoid = { "Eq0": \() -> eqVoid, compare: \left%2:Heap right%3:Heap -> "EQ" }
+@export instance ordVoid = { "Eq0": \() -> eqVoid, compare: \left%2:Heap right%3:Heap -> EQ }
 
 @export constructor First/0
 
@@ -37,17 +37,17 @@ source: tests-integration/src/fixtures.rs
     \left%6:Heap right%7:Heap ->
       case left%6:Heap, right%7:Heap of
         First, First ->
-          "EQ"
+          EQ
         First, _ ->
-          "LT"
+          LT
         _, First ->
-          "GT"
+          GT
         Second, Second ->
-          "EQ"
+          EQ
         Second, _ ->
-          "LT"
+          LT
         _, Second ->
-          "GT"
+          GT
         Third, Third ->
-          "EQ"
+          EQ
 }

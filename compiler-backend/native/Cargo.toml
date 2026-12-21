@@ -1,0 +1,13 @@
+[package]
+name = "native"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+files = { version = "0.1.0", path = "../../compiler-core/files" }
+functional = { version = "0.1.0", path = "../functional" }
+itertools = "0.15.0"
+rustc-hash = "2.1.3"
+smol_str = "0.3.6"
+thiserror = "2.0.20"

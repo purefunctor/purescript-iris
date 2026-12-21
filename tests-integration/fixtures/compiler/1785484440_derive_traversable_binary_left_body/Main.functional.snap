@@ -7,13 +7,9 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%1:Heap $leftDuplicate%4:Heap@(LeftDuplicate value%3:Uniform) ->
-        {
-          tag: "LeftDuplicate",
-          _1:
-            bimap bifunctorPDict%0:Heap function%1:Heap
-              (\fixed%2:Unboxed(Int) -> fixed%2:Unboxed(Int))
-              value%3:Uniform
-        }
+        LeftDuplicate (bimap bifunctorPDict%0:Heap function%1:Heap
+          (\fixed%2:Unboxed(Int) -> fixed%2:Unboxed(Int))
+          value%3:Uniform)
   }
 
 @export instance foldableLeftDuplicateType = \bifoldablePDict%5:Heap ->
@@ -48,7 +44,7 @@ source: tests-integration/src/fixtures.rs
           case value%25:Heap of
             LeftDuplicate field0%26:Uniform ->
               map ((applicativeMDict%27:Heap."Apply0"())."Functor0"())
-                (\field0Result%28:Uniform -> { tag: "LeftDuplicate", _1: field0Result%28:Uniform })
+                (\field0Result%28:Uniform -> LeftDuplicate field0Result%28:Uniform)
                 (bitraverse bitraversablePDict%23:Heap applicativeMDict%27:Heap
                   (\element%29:Uniform -> function%24:Heap element%29:Uniform)
                   (\unchanged%30:Unboxed(Int) ->

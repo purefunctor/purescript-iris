@@ -56,10 +56,11 @@ fn capture_stable_value(
     expression: FunctionalExpressionId,
     preferred_name: &str,
 ) -> ModuleResult<ExpressionId> {
-    let is_literal = matches!(
-        renderer.generator.module.storage[expression].kind,
-        ExpressionKind::Literal { .. }
-    );
+    let is_literal = match &renderer.generator.module.storage[expression].kind {
+        ExpressionKind::Literal { .. } => true,
+        ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
+        _ => false,
+    };
     let value = capture_effect_value(renderer, expression, preferred_name)?;
     if is_literal || renderer.tree.expression_is_atomic(&value) {
         return Ok(value);

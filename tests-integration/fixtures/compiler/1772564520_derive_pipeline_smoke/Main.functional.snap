@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
           true
 }
 
-@export test = eq eqBox "Box" "Box"
+@export test = eq eqBox Box Box

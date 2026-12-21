@@ -8,12 +8,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Pair field0%3:Uniform field1%4:Unboxed(Int) field2%5:Uniform ->
-          {
-            tag: "Pair",
-            _1: firstFunction%0:Heap field0%3:Uniform,
-            _2: field1%4:Unboxed(Int),
-            _3: secondFunction%1:Heap field2%5:Uniform
-          }
+          Pair (firstFunction%0:Heap field0%3:Uniform) field1%4:Unboxed(Int) (secondFunction%1:Heap
+            field2%5:Uniform)
 }
 
 @export instance bifoldablePair = {
@@ -51,12 +47,7 @@ source: tests-integration/src/fixtures.rs
             apply Apply0Dict%34:Heap
               (map (Apply0Dict%34:Heap."Functor0"())
                 (\field0Result%35:Uniform field2Result%36:Uniform ->
-                  {
-                    tag: "Pair",
-                    _1: field0Result%35:Uniform,
-                    _2: field1%31:Unboxed(Int),
-                    _3: field2Result%36:Uniform
-                  })
+                  Pair field0Result%35:Uniform field1%31:Unboxed(Int) field2Result%36:Uniform)
                 (firstFunction%27:Heap field0%30:Uniform))
               (secondFunction%28:Heap field2%32:Uniform),
   bisequence:

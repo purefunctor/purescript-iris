@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export top = \dictionary%0:Heap -> dictionary%0:Heap.top
 
-@export instance topProxy = { top: "Proxy" }
+@export instance topProxy = { top: Proxy }

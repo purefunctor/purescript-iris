@@ -27,19 +27,19 @@ source: tests-integration/src/fixtures.rs
     \left%2:Heap right%3:Heap ->
       case left%2:Heap, right%3:Heap of
         Red, Red ->
-          "EQ"
+          EQ
         Red, _ ->
-          "LT"
+          LT
         _, Red ->
-          "GT"
+          GT
         Green, Green ->
-          "EQ"
+          EQ
         Green, _ ->
-          "LT"
+          LT
         _, Green ->
-          "GT"
+          GT
         Blue, Blue ->
-          "EQ"
+          EQ
 }
 
 @export instance eqName = {
@@ -58,7 +58,7 @@ source: tests-integration/src/fixtures.rs
         left0%10:Heap, right0%11:Heap ->
           case compare ordString left0%10:Heap right0%11:Heap of
             EQ ->
-              "EQ"
+              EQ
             ordering%12:Heap ->
               ordering%12:Heap
 }
@@ -71,6 +71,6 @@ source: tests-integration/src/fixtures.rs
           false
 }
 
-@export sameColour = boolean.and (eq eqColour "Red" "Red") (lessThan ordColour "Red" "Green")
+@export sameColour = boolean.and (eq eqColour Red Red) (lessThan ordColour Red Green)
 
 @export sameName = boolean.and (eq eqName "Alice" "Alice") (lessThan ordName "Alice" "Bob")

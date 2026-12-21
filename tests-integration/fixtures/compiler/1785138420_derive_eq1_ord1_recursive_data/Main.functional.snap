@@ -29,17 +29,17 @@ source: tests-integration/src/fixtures.rs
       \left%9:Heap right%10:Heap ->
         case left%9:Heap, right%10:Heap of
           Nil, Nil ->
-            "EQ"
+            EQ
           Nil, _ ->
-            "LT"
+            LT
           _, Nil ->
-            "GT"
+            GT
           Cons left0%11:Uniform left1%12:Heap, Cons right0%13:Uniform right1%14:Heap ->
             case compare ordADict%8:Heap left0%11:Uniform right0%13:Uniform of
               EQ ->
                 case compare (ordList ordADict%8:Heap) left1%12:Heap right1%14:Heap of
                   EQ ->
-                    "EQ"
+                    EQ
                   ordering%15:Heap ->
                     ordering%15:Heap
               ordering%16:Heap ->
@@ -85,19 +85,19 @@ source: tests-integration/src/fixtures.rs
           Leaf left0%32:Uniform, Leaf right0%33:Uniform ->
             case compare ordADict%29:Heap left0%32:Uniform right0%33:Uniform of
               EQ ->
-                "EQ"
+                EQ
               ordering%34:Heap ->
                 ordering%34:Heap
           Leaf _, _ ->
-            "LT"
+            LT
           _, Leaf _ ->
-            "GT"
+            GT
           Branch left0%35:Heap left1%36:Heap, Branch right0%37:Heap right1%38:Heap ->
             case compare ordTreeDict%39:Heap left0%35:Heap right0%37:Heap of
               EQ ->
                 case compare ordTreeDict%39:Heap left1%36:Heap right1%38:Heap of
                   EQ ->
-                    "EQ"
+                    EQ
                   ordering%40:Heap ->
                     ordering%40:Heap
               ordering%41:Heap ->

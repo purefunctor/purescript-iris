@@ -7,7 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export test = \partialDict%1:Heap ->
   let
-    Just x%0:Unboxed(Int) = { tag: "Just", _1: 1 }
+    Just x%0:Unboxed(Int) = Just 1
   in x%0:Unboxed(Int)
 
 @export foreign unsafePartial

@@ -10,9 +10,7 @@ source: tests-integration/src/fixtures.rs
 @export foreign pure
 
 @export test = bind (pure 1)
-  (\x%0:Unboxed(Int) ->
-    bind (pure "hello") (\y%1:Heap -> pure { tag: "Tuple", _1: x%0:Unboxed(Int), _2: y%1:Heap }))
+  (\x%0:Unboxed(Int) -> bind (pure "hello") (\y%1:Heap -> pure (Tuple x%0:Unboxed(Int) y%1:Heap)))
 
 @export test' = bind (pure 1)
-  (\x%2:Unboxed(Int) ->
-    bind (pure "hello") (\y%3:Heap -> pure { tag: "Tuple", _1: x%2:Unboxed(Int), _2: y%3:Heap }))
+  (\x%2:Unboxed(Int) -> bind (pure "hello") (\y%3:Heap -> pure (Tuple x%2:Unboxed(Int) y%3:Heap)))

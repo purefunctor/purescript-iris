@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/1
 
-@export wrap = \x%0:Uniform -> { tag: "Box", _1: x%0:Uniform }
+@export wrap = \x%0:Uniform -> Box x%0:Uniform
 
 @export unbox = \$box%2:Heap@(Box x%1:Uniform) -> x%1:Uniform
 
@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export unwrap = \$box%5:Heap@(Box x%4:Uniform) -> x%4:Uniform
 
-@export reverse = \x%6:Uniform -> unwrap { tag: "Box", _1: x%6:Uniform }
+@export reverse = \x%6:Uniform -> unwrap (Box x%6:Uniform)

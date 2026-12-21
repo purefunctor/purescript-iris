@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export nothing = "Nothing"
+@export nothing = Nothing

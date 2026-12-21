@@ -6,5 +6,5 @@ source: tests-integration/src/fixtures.rs
 @export constructor Box/1
 
 @export instance functorBox = {
-  map: \f%1:Heap $box%3:Heap@(Box x%2:Uniform) -> { tag: "Box", _1: f%1:Heap x%2:Uniform }
+  map: \f%1:Heap $box%3:Heap@(Box x%2:Uniform) -> Box (f%1:Heap x%2:Uniform)
 }

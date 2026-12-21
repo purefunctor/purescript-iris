@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
           true
 }
 
-@export equal = eq eqBox "Box" "Box"
+@export equal = eq eqBox Box Box
 
 @export instance showIdentity = \showADict%2:Heap -> showADict%2:Heap
 

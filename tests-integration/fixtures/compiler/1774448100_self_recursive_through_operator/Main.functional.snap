@@ -8,10 +8,10 @@ source: tests-integration/src/fixtures.rs
 @export recursive[2] append = \section36%0:Heap section37%1:Heap ->
   case section36%0:Heap, section37%1:Heap of
     Nil, Nil ->
-      "Nil"
+      Nil
     Cons p%2:Heap, Nil ->
-      { tag: "Cons", _1: append p%2:Heap "Nil" }
+      Cons (append p%2:Heap Nil)
     Nil, Cons p%3:Heap ->
-      { tag: "Cons", _1: append "Nil" p%3:Heap }
+      Cons (append Nil p%3:Heap)
     Cons p%4:Heap, Cons r%5:Heap ->
-      { tag: "Cons", _1: append p%4:Heap r%5:Heap }
+      Cons (append p%4:Heap r%5:Heap)

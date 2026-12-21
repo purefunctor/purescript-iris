@@ -165,7 +165,7 @@ source: tests-integration/src/fixtures.rs
                     <trivial evidence>
                     (chainNext <trivial evidence> chainNextDict%10:Heap)))))))
         proxy%11:Heap
-        "Proxy",
+        Proxy,
       chainValue
         (let
           chainNextDict%13:Heap = chainNext
@@ -310,6 +310,6 @@ source: tests-integration/src/fixtures.rs
                     <trivial evidence>
                     (chainNext <trivial evidence> chainNextDict%14:Heap)))))))
         proxy%11:Heap
-        "Proxy"]
+        Proxy]
 
-@export result = useTwice baseInt "Proxy"
+@export result = useTwice baseInt Proxy

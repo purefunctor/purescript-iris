@@ -10,9 +10,9 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Left field0%3:Uniform ->
-          { tag: "Left", _1: firstFunction%0:Heap field0%3:Uniform }
+          Left (firstFunction%0:Heap field0%3:Uniform)
         Right field0%4:Uniform ->
-          { tag: "Right", _1: secondFunction%1:Heap field0%4:Uniform }
+          Right (secondFunction%1:Heap field0%4:Uniform)
 }
 
 @export instance bifoldableEither = {
@@ -50,12 +50,10 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%30:Heap = (applicativeFDict%27:Heap."Apply0"())."Functor0"()
         in case value%25:Heap of
           Left field0%26:Uniform ->
-            map Functor0Dict%30:Heap
-              (\field0Result%28:Uniform -> { tag: "Left", _1: field0Result%28:Uniform })
+            map Functor0Dict%30:Heap (\field0Result%28:Uniform -> Left field0Result%28:Uniform)
               (firstFunction%23:Heap field0%26:Uniform)
           Right field0%29:Uniform ->
-            map Functor0Dict%30:Heap
-              (\field0Result%31:Uniform -> { tag: "Right", _1: field0Result%31:Uniform })
+            map Functor0Dict%30:Heap (\field0Result%31:Uniform -> Right field0Result%31:Uniform)
               (secondFunction%24:Heap field0%29:Uniform),
   bisequence:
     \applicativeFDict%33:Heap ->

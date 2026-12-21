@@ -8,5 +8,5 @@ source: tests-integration/src/fixtures.rs
 @export instance grouped1 = {
   grouped:
     \value%2:Heap $proxy%5:Heap@(_) ->
-      (\localValue%3:Heap $proxy%4:Heap@(_) -> localValue%3:Heap) value%2:Heap "Proxy"
+      (\localValue%3:Heap $proxy%4:Heap@(_) -> localValue%3:Heap) value%2:Heap Proxy
 }

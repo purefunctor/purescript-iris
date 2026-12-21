@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export use = \dictionary%0:Heap -> dictionary%0:Heap.use
 
-@export instance use1 = \rowToListRowXsDict%1:Heap -> { use: "Proxy" }
+@export instance use1 = \rowToListRowXsDict%1:Heap -> { use: Proxy }
 
 @export test = use (use1 <trivial evidence>)

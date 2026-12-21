@@ -10,17 +10,17 @@ source: tests-integration/src/fixtures.rs
     (\section48%2:Heap ->
       case section48%2:Heap of
         "blob" ->
-          "Blob"
+          Blob
         "arraybuffer" ->
-          "ArrayBuffer")
+          ArrayBuffer)
 
 @export test' = \partialDict%5:Heap ->
   \value%4:Heap ->
     case value%4:Heap of
       "blob" ->
-        "Blob"
+        Blob
       "arraybuffer" ->
-        "ArrayBuffer"
+        ArrayBuffer
 
 @export test2 = \partialDict%7:Heap -> \$binaryType%6:Heap@(Blob) -> 17
 

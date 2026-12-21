@@ -159,7 +159,7 @@ source: tests-integration/src/fixtures.rs
                 (buildNext
                   <trivial evidence>
                   (buildNext <trivial evidence> buildNextDict%7:Heap)))))))
-      "Proxy"
+      Proxy
     else 0
 
 @export evaluateCase = \condition%8:Unboxed(Boolean) ->
@@ -308,7 +308,7 @@ source: tests-integration/src/fixtures.rs
                   (buildNext
                     <trivial evidence>
                     (buildNext <trivial evidence> buildNextDict%10:Heap)))))))
-        "Proxy"
+        Proxy
     false ->
       0
 
@@ -457,5 +457,5 @@ source: tests-integration/src/fixtures.rs
                 (buildNext
                   <trivial evidence>
                   (buildNext <trivial evidence> buildNextDict%13:Heap)))))))
-      "Proxy"
+      Proxy
   | true -> 0

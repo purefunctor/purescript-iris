@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign apply
 
-@export unit = "Unit"
+@export unit = Unit
 
 @export test = apply (map (\$int%0:Unboxed(Int)@(_) $unit%1:Heap@(_) -> unit) (pure 1)) (pure unit)
 

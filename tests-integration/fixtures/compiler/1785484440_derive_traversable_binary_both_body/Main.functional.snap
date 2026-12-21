@@ -7,10 +7,7 @@ source: tests-integration/src/fixtures.rs
   {
     map:
       \function%1:Heap $duplicate%3:Heap@(Duplicate value%2:Uniform) ->
-        {
-          tag: "Duplicate",
-          _1: bimap bifunctorPDict%0:Heap function%1:Heap function%1:Heap value%2:Uniform
-        }
+        Duplicate (bimap bifunctorPDict%0:Heap function%1:Heap function%1:Heap value%2:Uniform)
   }
 
 @export instance foldableDuplicateType = \bifoldablePDict%4:Heap ->
@@ -40,7 +37,7 @@ source: tests-integration/src/fixtures.rs
           case value%19:Heap of
             Duplicate field0%20:Uniform ->
               map ((applicativeMDict%21:Heap."Apply0"())."Functor0"())
-                (\field0Result%22:Uniform -> { tag: "Duplicate", _1: field0Result%22:Uniform })
+                (\field0Result%22:Uniform -> Duplicate field0Result%22:Uniform)
                 (bitraverse bitraversablePDict%17:Heap applicativeMDict%21:Heap
                   (\element%23:Uniform -> function%18:Heap element%23:Uniform)
                   (\element%24:Uniform -> function%18:Heap element%24:Uniform)

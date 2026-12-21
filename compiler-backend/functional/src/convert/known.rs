@@ -3,9 +3,8 @@ use files::FileId;
 use indexing::{IndexedTermItemKind, InstanceId, InstanceSourceItemId, TermItemId, TypeItemId};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use smol_str::SmolStr;
 
-use crate::tree::{ExpressionId, ExpressionKind, GlobalId, InstanceIdentity};
+use crate::tree::{ExpressionId, ExpressionKind, Global, GlobalId, InstanceIdentity};
 
 use super::Context;
 use super::stylex::IrisStyleXCore;
@@ -538,13 +537,13 @@ fn collect_known_thunk_instances(
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct KnownStepConstructors {
-    pub(super) pure: SmolStr,
-    pub(super) throw: SmolStr,
-    pub(super) run: SmolStr,
-    pub(super) bind: SmolStr,
-    pub(super) catch: SmolStr,
-    pub(super) left: SmolStr,
-    pub(super) right: SmolStr,
+    pub(super) pure: Global,
+    pub(super) throw: Global,
+    pub(super) run: Global,
+    pub(super) bind: Global,
+    pub(super) catch: Global,
+    pub(super) left: Global,
+    pub(super) right: Global,
 }
 
 impl KnownStepConstructors {
@@ -580,7 +579,7 @@ fn find_constructor(
     queries: &impl checking::ExternalQueries,
     module_name: &str,
     constructor_name: &str,
-) -> QueryResult<Option<SmolStr>> {
+) -> QueryResult<Option<Global>> {
     let Some(file_id) = queries.module_file(module_name) else { return Ok(None) };
     let indexed = queries.indexed(file_id)?;
     let mut terms = indexed.items.iter_terms();
@@ -588,7 +587,10 @@ fn find_constructor(
         item.name.as_deref() == Some(constructor_name)
             && indexed.constructor_type(term_id).is_some()
     });
-    Ok(constructor.and_then(|(_, item)| item.name.clone()))
+    Ok(constructor.and_then(|(term_id, item)| {
+        let item_name = item.name.clone()?;
+        Some(Global { id: GlobalId::Term(file_id, term_id), item_name })
+    }))
 }
 
 impl<'c, Q> Context<'c, Q>

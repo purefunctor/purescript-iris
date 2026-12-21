@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign discard
 
-@export unit = "Unit"
+@export unit = Unit
 
 @export test = discard (pure 1) (\$int%0:Unboxed(Int)@(_) -> pure unit)
 

@@ -1,0 +1,232 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Int = 1000
+    v2: Uniform = call Main.range(v0, v1)
+    v3: Heap = convert v2
+    v4: Uniform = call Main.mapList(v3)
+    v5: Heap = convert v4
+    v6: Uniform = convert v5
+    v7: Heap = closure Main.lambda$closure/0 [v6]
+    v8: Uniform = convert v7
+    return v8
+
+function Main.range(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Boolean = integer.greater_than v0, v1
+    branch v2 b1 b2
+  b1():
+    v3: Heap = constant 0
+    v4: Uniform = convert v3
+    return v4
+  b2():
+    v5: Int = 1
+    v6: Int = integer.add v0, v5
+    v7: Uniform = call Main.range(v6, v1)
+    v8: Uniform = convert v0
+    v9: Heap = construct 1 [v8, v7]
+    v10: Uniform = convert v9
+    return v10
+
+function Main.mapList(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v0
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    drop v0
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    unpack v0/2 keep [0, 1] reuse v17
+    v11: Heap = convert v10
+    v12: Int = convert v9
+    drop v9
+    v13: Uniform = call Main.lambda$4(v12)
+    v14: Uniform = call Main.mapList(v11)
+    v15: Heap = construct 1 [v13, v14] reusing v17
+    v16: Uniform = convert v15
+    return v16
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Int = 0
+    v4: Uniform = call Main.lambda(v3, v2)
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = foreign Data_Show__showIntImpl(v5)
+    v7: Uniform = foreign Effect_Console__log(v6)
+    drop v6
+    drop v7
+    v8: Int = 1
+    v9: Int = 100
+    v10: Uniform = call Main.range(v8, v9)
+    v11: Heap = convert v10
+    dup v11
+    v12: Uniform = call Main.mapList$2(v11)
+    v13: Heap = convert v12
+    dup v11
+    v14: Uniform = call Main.mapList$3(v11)
+    v15: Heap = convert v14
+    v16: Int = 0
+    v17: Uniform = call Main.lambda(v16, v13)
+    drop v13
+    v18: Int = convert v17
+    drop v17
+    v19: Int = 0
+    v20: Uniform = call Main.lambda(v19, v15)
+    drop v15
+    v21: Int = convert v20
+    drop v20
+    v22: Int = integer.add v18, v21
+    v23: Int = 0
+    v24: Uniform = call Main.lambda(v23, v11)
+    drop v11
+    v25: Int = convert v24
+    drop v24
+    v26: Int = integer.add v22, v25
+    v27: Heap = foreign Data_Show__showIntImpl(v26)
+    v28: Uniform = foreign Effect_Console__log(v27)
+    drop v27
+    drop v0
+    return v28
+
+function Main.lambda(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = convert v0
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    v10: Int = convert v9
+    v11: Uniform = field v1.1
+    v12: Heap = convert v11
+    v13: Int = integer.add v0, v10
+    tail call Main.lambda(v13, v12)
+
+function Main.mapList$2(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v0
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    drop v0
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    unpack v0/2 keep [0, 1] reuse v17
+    v11: Heap = convert v10
+    v12: Int = convert v9
+    drop v9
+    v13: Uniform = call Main.lambda$3(v12)
+    v14: Uniform = call Main.mapList$2(v11)
+    v15: Heap = construct 1 [v13, v14] reusing v17
+    v16: Uniform = convert v15
+    return v16
+
+function Main.mapList$3(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v0
+    v4: Heap = constant 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    drop v0
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Uniform = field v0.1
+    unpack v0/2 keep [0, 1] reuse v17
+    v11: Heap = convert v10
+    v12: Int = convert v9
+    drop v9
+    v13: Uniform = call Main.lambda$2(v12)
+    v14: Uniform = call Main.mapList$3(v11)
+    v15: Heap = construct 1 [v13, v14] reusing v17
+    v16: Uniform = convert v15
+    return v16
+
+function Main.lambda$2(v0: Int) -> Uniform
+  b0():
+    v1: Int = 3
+    v2: Int = integer.multiply v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.lambda$3(v0: Int) -> Uniform
+  b0():
+    v1: Int = 2
+    v2: Int = integer.multiply v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.lambda$4(v0: Int) -> Uniform
+  b0():
+    v1: Int = 2
+    v2: Int = integer.multiply v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+
+-- stdout
+1001000
+30300
+
+-- statistics
+allocations=1303 reuses=1000 peak_bytes=24024 immortal_bytes=24024 live_bytes=0 live_objects=0

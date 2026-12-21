@@ -11,5 +11,5 @@ source: tests-integration/src/fixtures.rs
 
 @export instance grouped1 = {
   grouped: \value%3:Heap $proxy%4:Heap@(_) -> identity value%3:Heap,
-  ranked: \$function%5:Uniform@(_) -> "Proxy"
+  ranked: \$function%5:Uniform@(_) -> Proxy
 }

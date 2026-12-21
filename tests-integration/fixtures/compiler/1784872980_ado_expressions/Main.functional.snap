@@ -16,10 +16,7 @@ source: tests-integration/src/fixtures.rs
 @export one = map (\value%1:Unboxed(Int) -> value%1:Unboxed(Int)) (pure 1)
 
 @export multiple = apply
-  (map
-    (\first%2:Unboxed(Int) second%3:Heap ->
-      { tag: "Tuple", _1: first%2:Unboxed(Int), _2: second%3:Heap })
-    (pure 1))
+  (map (\first%2:Unboxed(Int) second%3:Heap -> Tuple first%2:Unboxed(Int) second%3:Heap) (pure 1))
   (pure "two")
 
 @export discarded = apply (map (\$int%4:Unboxed(Int)@(_) value%5:Heap -> value%5:Heap) (pure 1))
@@ -28,7 +25,7 @@ source: tests-integration/src/fixtures.rs
 @export withLet = apply
   (map
     (\first%6:Unboxed(Int) second%7:Unboxed(Int) ->
-      { tag: "Tuple", _1: first%6:Unboxed(Int), _2: second%7:Unboxed(Int) })
+      Tuple first%6:Unboxed(Int) second%7:Unboxed(Int))
     (pure 1))
   (pure 2)
 

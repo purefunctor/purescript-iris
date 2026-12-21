@@ -726,6 +726,7 @@ fn is_trivial_expression(
         | ExpressionKind::Constructor { .. }
         | ExpressionKind::SynthesizedEvidence { .. }
         | ExpressionKind::TrivialEvidence => true,
+        ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
         ExpressionKind::Local { parameter } => !recursion.lazy_locals.contains(&parameter.id),
         ExpressionKind::Global { global } => !recursion.globals.contains(&global.id),
         _ => false,
@@ -756,7 +757,10 @@ fn is_simple_expression(
                     return false;
                 }
             }
-            ExpressionKind::Array { elements } => pending.extend(elements.iter().rev().copied()),
+            ExpressionKind::Array { elements }
+            | ExpressionKind::Construct { arguments: elements, .. } => {
+                pending.extend(elements.iter().rev().copied())
+            }
             ExpressionKind::ArrayConcatenation { elements } => {
                 pending.extend(elements.iter().rev().map(|element| element.expression()));
             }
@@ -807,7 +811,8 @@ pub fn try_for_each_expression_child<Error>(
         | ExpressionKind::Local { .. }
         | ExpressionKind::SynthesizedEvidence { .. }
         | ExpressionKind::TrivialEvidence => {}
-        ExpressionKind::Array { elements } => {
+        ExpressionKind::Array { elements }
+        | ExpressionKind::Construct { arguments: elements, .. } => {
             for &element in elements.iter() {
                 visit(element)?;
             }

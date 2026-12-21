@@ -17,5 +17,5 @@ source: tests-integration/src/fixtures.rs
     \left%2:Heap right%3:Heap ->
       case left%2:Heap, right%3:Heap of
         Unit, Unit ->
-          "EQ"
+          EQ
 }

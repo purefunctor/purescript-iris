@@ -41,7 +41,7 @@ pub(super) fn cyclic_instance_initializers(module: &Module) -> FxHashSet<GlobalI
             }
             DeclarationKind::Value(_)
             | DeclarationKind::Constructor { .. }
-            | DeclarationKind::Foreign => None,
+            | DeclarationKind::Foreign { .. } => None,
         });
     let initializers = initializers.collect_vec();
 
@@ -100,7 +100,7 @@ impl<'m> ReachableExpressions<'m> {
 fn reachable_expressions(module: &Module) -> FxHashSet<ExpressionId> {
     let roots = module.declarations.iter().filter_map(|declaration| match declaration.kind {
         DeclarationKind::Value(expression) => Some(expression),
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
     });
 
     let mut pending = roots.collect_vec();

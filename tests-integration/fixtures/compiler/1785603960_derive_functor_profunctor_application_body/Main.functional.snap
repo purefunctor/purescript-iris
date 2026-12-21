@@ -8,12 +8,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Function field0%3:Heap ->
-          {
-            tag: "Function",
-            _1:
-              \argument%4:Uniform ->
-                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
-          }
+          Function (\argument%4:Uniform ->
+            secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform)))
 }
 
 @export constructor DoubleInput/1
@@ -23,18 +19,13 @@ source: tests-integration/src/fixtures.rs
     \function%5:Heap value%6:Heap ->
       case value%6:Heap of
         DoubleInput field0%7:Heap ->
-          {
-            tag: "DoubleInput",
-            _1:
-              profunctorFunctionDictDimap
-                (\element%8:Heap ->
-                  profunctorFunctionDictDimap
-                    (\element%9:Uniform -> function%5:Heap element%9:Uniform)
-                    (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
-                    element%8:Heap)
-                (\unchanged%11:Unboxed(Int) -> unchanged%11:Unboxed(Int))
-                field0%7:Heap
-          }
+          DoubleInput (profunctorFunctionDictDimap
+            (\element%8:Heap ->
+              profunctorFunctionDictDimap (\element%9:Uniform -> function%5:Heap element%9:Uniform)
+                (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
+                element%8:Heap)
+            (\unchanged%11:Unboxed(Int) -> unchanged%11:Unboxed(Int))
+            field0%7:Heap)
 }
 
 profunctorFunctionDictDimap = dimap profunctorFunction
