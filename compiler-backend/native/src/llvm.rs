@@ -95,7 +95,7 @@ declare void @iris_make_immortal(i64)
 declare void @iris_count_reuse()
 declare i64 @iris_record_get(ptr, i32)
 declare ptr @iris_record_unique(ptr)
-declare void @iris_record_set(ptr, i32, i64)
+declare ptr @iris_record_set(ptr, i32, i64)
 declare ptr @iris_string_append(ptr, ptr)
 declare zeroext i1 @iris_string_equal(ptr, ptr)
 declare i32 @iris_string_compare(ptr, ptr)
@@ -927,11 +927,17 @@ impl FunctionWriter<'_, '_> {
             }
             Value::RecordUpdate { record, labels, values } => {
                 let record = self.pointer(*record);
-                self.line(format!("{name} = call ptr @iris_record_unique(ptr {record})"));
-                for (label, &value) in labels.iter().zip(values) {
+                let last = labels.len();
+                let step = |index: usize| {
+                    if index == last { name.clone() } else { format!("{name}.step{index}") }
+                };
+                self.line(format!("{} = call ptr @iris_record_unique(ptr {record})", step(0)));
+                for (index, (label, &value)) in labels.iter().zip(values).enumerate() {
                     let value = self.uniform(value);
                     self.line(format!(
-                        "call void @iris_record_set(ptr {name}, i32 {}, i64 {value})",
+                        "{} = call ptr @iris_record_set(ptr {}, i32 {}, i64 {value})",
+                        step(index + 1),
+                        step(index),
                         label.index()
                     ));
                 }
