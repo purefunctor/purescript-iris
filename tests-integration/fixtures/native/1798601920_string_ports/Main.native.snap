@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Data.Bounded.topChar, Data.Bounded.bottomChar, Data.Enum.boundedEnumChar, Data.String.CodePoints.boundedEnumCharDictFromEnum
+
 function iris.entry() -> Uniform entry
   b0():
     tail call Main.main()

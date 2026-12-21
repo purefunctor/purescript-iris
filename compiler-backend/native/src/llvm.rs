@@ -347,10 +347,13 @@ define weak {result} {}({}) {{
             return;
         };
         let name = quote(&self.program.function(entry).name);
+        let _ = writeln!(self.output, "define i64 @iris_main() {{");
+        for caf in &self.program.initialization {
+            let _ = writeln!(self.output, "  call i64 @caf{}.force()", caf.index());
+        }
         let _ = write!(
             self.output,
-            r#"define i64 @iris_main() {{
-  %result = call tailcc i64 {name}()
+            r#"  %result = call tailcc i64 {name}()
   ret i64 %result
 }}
 

@@ -67,6 +67,7 @@ pub struct Program {
     pub labels: Vec<SmolStr>,
     pub shapes: Vec<Vec<LabelId>>,
     pub entry: Option<FunctionId>,
+    pub initialization: Vec<CafId>,
 }
 
 impl Program {

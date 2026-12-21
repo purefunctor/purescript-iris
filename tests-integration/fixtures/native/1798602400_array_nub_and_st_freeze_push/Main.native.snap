@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.pushedAfterFreezes, Main.frozenCopyKeepsLength, Main.thawedThenPushed
+
 function iris.entry() -> Uniform entry
   b0():
     tail call Main.main()
