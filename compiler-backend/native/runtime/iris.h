@@ -140,7 +140,18 @@ iris_string *iris_number_to_string(double value);
 iris_array *iris_array_new(uint64_t length);
 
 uint32_t iris_label(const char *name);
+const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]);
+uint32_t iris_record_slot(const iris_record *record, uint32_t label);
+iris_record *iris_record_new(const iris_shape *shape);
 iris_value iris_record_get(iris_record *record, uint32_t label);
+
+typedef struct iris_record_layout {
+  const iris_shape *shape;
+  uint32_t *slots;
+} iris_record_layout;
+
+iris_record *iris_record_build(iris_record_layout *layout, uint32_t count, const char *const names[],
+                               const iris_value values[]);
 
 #define IRIS_FOREIGN_CLOSURE_ARITY 4
 

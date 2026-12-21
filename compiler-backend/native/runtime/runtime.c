@@ -354,11 +354,76 @@ int32_t iris_int_mod(int32_t x, int32_t y) {
 extern const char *const iris_label_names[];
 extern const uint32_t iris_label_count;
 
+static char **iris_runtime_labels;
+static uint32_t iris_runtime_label_count;
+static uint32_t iris_runtime_label_capacity;
+
 uint32_t iris_label(const char *name) {
   for (uint32_t label = 0; label < iris_label_count; label++) {
     if (strcmp(iris_label_names[label], name) == 0) return label;
   }
-  iris_fail("invariant violated: a foreign function reads an unknown record label");
+  for (uint32_t index = 0; index < iris_runtime_label_count; index++) {
+    if (strcmp(iris_runtime_labels[index], name) == 0) return iris_label_count + index;
+  }
+
+  if (iris_runtime_label_count == iris_runtime_label_capacity) {
+    iris_runtime_label_capacity = iris_runtime_label_capacity == 0 ? 16 : iris_runtime_label_capacity * 2;
+    iris_runtime_labels = realloc(iris_runtime_labels, sizeof(char *) * iris_runtime_label_capacity);
+    if (iris_runtime_labels == NULL) iris_fail("out of memory");
+  }
+  size_t length = strlen(name);
+  char *copy = malloc(length + 1);
+  if (copy == NULL) iris_fail("out of memory");
+  memcpy(copy, name, length + 1);
+  iris_runtime_labels[iris_runtime_label_count] = copy;
+  return iris_label_count + iris_runtime_label_count++;
+}
+
+static const iris_shape **iris_runtime_shapes;
+static uint32_t iris_runtime_shape_count;
+static uint32_t iris_runtime_shape_capacity;
+
+const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]) {
+  for (uint32_t index = 0; index < iris_runtime_shape_count; index++) {
+    const iris_shape *shape = iris_runtime_shapes[index];
+    if (shape->count == count && memcmp(shape->labels, labels, sizeof(uint32_t) * count) == 0) return shape;
+  }
+
+  if (iris_runtime_shape_count == iris_runtime_shape_capacity) {
+    iris_runtime_shape_capacity = iris_runtime_shape_capacity == 0 ? 16 : iris_runtime_shape_capacity * 2;
+    iris_runtime_shapes = realloc(iris_runtime_shapes, sizeof(iris_shape *) * iris_runtime_shape_capacity);
+    if (iris_runtime_shapes == NULL) iris_fail("out of memory");
+  }
+  iris_shape *shape = malloc(sizeof(iris_shape) + sizeof(uint32_t) * count);
+  if (shape == NULL) iris_fail("out of memory");
+  shape->count = count;
+  memcpy(shape->labels, labels, sizeof(uint32_t) * count);
+  iris_runtime_shapes[iris_runtime_shape_count++] = shape;
+  return shape;
+}
+
+uint32_t iris_record_slot(const iris_record *record, uint32_t label) {
+  const iris_shape *shape = record->shape;
+  uint32_t low = 0;
+  uint32_t high = shape->count;
+  while (low < high) {
+    uint32_t middle = (low + high) / 2;
+    if (shape->labels[middle] < label) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low < shape->count && shape->labels[low] == label ? low : UINT32_MAX;
+}
+
+iris_record *iris_record_new(const iris_shape *shape) {
+  iris_record *record = iris_alloc(16 + 8 * (uint64_t)shape->count);
+  record->header.count = 1;
+  record->header.meta = IRIS_META(IRIS_KIND_RECORD, shape->count, 0);
+  record->shape = shape;
+  for (uint32_t index = 0; index < shape->count; index++) record->values[index] = IRIS_UNIT;
+  return record;
 }
 
 iris_value iris_record_get(iris_record *record, uint32_t label) {
@@ -530,4 +595,35 @@ iris_closure *iris_closure_new(uint32_t arity, void *code, uint32_t capture_coun
     closure->captures[index + 1] = IRIS_UNIT;
   }
   return closure;
+}
+
+static void iris_record_layout_initialize(iris_record_layout *layout, uint32_t count, const char *const names[]) {
+  uint32_t *labels = malloc(sizeof(uint32_t) * (count + 1));
+  uint32_t *slots = malloc(sizeof(uint32_t) * (count + 1));
+  if (labels == NULL || slots == NULL) iris_fail("out of memory");
+  for (uint32_t index = 0; index < count; index++) {
+    uint32_t label = iris_label(names[index]);
+    uint32_t position = index;
+    while (position > 0 && labels[position - 1] > label) {
+      labels[position] = labels[position - 1];
+      position--;
+    }
+    labels[position] = label;
+  }
+  layout->shape = iris_shape_intern(count, labels);
+  for (uint32_t index = 0; index < count; index++) {
+    slots[index] = iris_record_slot(&(iris_record){.shape = layout->shape}, iris_label(names[index]));
+  }
+  free(labels);
+  layout->slots = slots;
+}
+
+iris_record *iris_record_build(iris_record_layout *layout, uint32_t count, const char *const names[],
+                               const iris_value values[]) {
+  if (layout->shape == NULL) iris_record_layout_initialize(layout, count, names);
+  iris_record *record = iris_record_new(layout->shape);
+  for (uint32_t index = 0; index < count; index++) {
+    record->values[layout->slots[index]] = values[index];
+  }
+  return record;
 }

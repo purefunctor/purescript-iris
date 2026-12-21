@@ -7,6 +7,22 @@ sources = ["Control.Bind.c"]
 [foreign."Control.Monad.ST.Uncurried"]
 sources = ["Control.Monad.ST.Uncurried.c"]
 
+[foreign."Data.Array"]
+sources = ["Data.Array.c"]
+
+[foreign."Data.Array".consumes]
+reverse = [1]
+_updateAt = [5]
+
+[foreign."Data.Array.ST"]
+sources = ["Data.Array.ST.c"]
+
+[foreign."Data.Array.ST".consumes]
+unsafeThawImpl = [1]
+
+[foreign."Data.Array.ST.Partial"]
+sources = ["Data.Array.ST.Partial.c"]
+
 [foreign."Data.Bounded"]
 sources = ["Data.Bounded.c"]
 
@@ -54,3 +70,6 @@ sources = ["Effect.Ref.c"]
 
 [foreign."Effect.Uncurried"]
 sources = ["Effect.Uncurried.c"]
+
+[foreign."Record.Unsafe"]
+sources = ["Record.Unsafe.c"]
