@@ -34,45 +34,50 @@ key seed = case below 3 seed of
   1 -> show (below 64 (next seed))
   _ -> "k" <> show (below 32 (next seed))
 
-persistentStep :: Seed -> Object.Object Int -> Object.Object Int
+type Entry = { n :: Int, label :: String }
+
+entry :: Int -> Entry
+entry n = { n, label: "v" <> show n }
+
+persistentStep :: Seed -> Object.Object Entry -> Object.Object Entry
 persistentStep seed object =
   let
     chosen = key (next seed)
-    value = below 1000 (next (next (next seed)))
+    value = entry (below 1000 (next (next (next seed))))
   in
     case below 9 seed of
       0 -> Object.insert chosen value object
       1 -> Object.insert chosen value object
       2 -> Object.delete chosen object
-      3 -> Object.alter (map (_ + 1)) chosen object
-      4 -> Object.update (\old -> if old > 500 then Nothing else Just (old * 2)) chosen object
-      5 -> Object.filter (\old -> old `mod` 3 /= 0) object
+      3 -> Object.alter (map (\old -> entry (old.n + 1))) chosen object
+      4 -> Object.update (\old -> if old.n > 500 then Nothing else Just (entry (old.n * 2))) chosen object
+      5 -> Object.filter (\old -> old.n `mod` 3 /= 0) object
       6 -> Object.union (Object.singleton chosen value) object
-      7 -> Object.mapWithKey (\name old -> if name == chosen then old + 7 else old) object
+      7 -> Object.mapWithKey (\name old -> if name == chosen then entry (old.n + 7) else old) object
       _ -> Object.filterKeys (_ /= chosen) object
 
-mutableSteps :: Seed -> Object.Object Int -> Object.Object Int
+mutableSteps :: Seed -> Object.Object Entry -> Object.Object Entry
 mutableSteps seed object = ST.run do
   target <- Object.thawST object
   for_ (Array.range 0 (below 6 seed)) \offset -> do
     let choice = next (Seed (offset * 104729 + below 100000 seed))
     case below 3 choice of
-      0 -> void (STObject.poke (key (next choice)) offset target)
+      0 -> void (STObject.poke (key (next choice)) (entry offset) target)
       1 -> void (STObject.delete (key (next choice)) target)
       _ -> do
         found <- STObject.peek (key (next choice)) target
-        void (STObject.poke "peeked" (fromMaybe (-1) found) target)
+        void (STObject.poke "peeked" (fromMaybe (entry (-1)) found) target)
   unsafeFreeze target
 
-describe :: Seed -> Object.Object Int -> String
+describe :: Seed -> Object.Object Entry -> String
 describe seed object =
   show object
     <> show (Object.size object)
     <> show (Object.lookup (key seed) object)
     <> show (Object.member (key (next seed)) object)
     <> show (Object.keys object)
-    <> show (foldl (+) 0 object)
-    <> show (Object.fold (\total name value -> total + value * (if name == "a" then 2 else 1)) 0 object)
+    <> show (foldl (\total value -> total + value.n) 0 object)
+    <> show (Object.fold (\total name value -> total + value.n * (if name == "a" then 2 else 1)) 0 object)
 
 cases :: Int
 cases = 3000
@@ -80,7 +85,7 @@ cases = 3000
 batch :: Int
 batch = 250
 
-loop :: Int -> Seed -> Object.Object Int -> Object.Object Int -> Int -> Array String -> Array String
+loop :: Int -> Seed -> Object.Object Entry -> Object.Object Entry -> Int -> Array String -> Array String
 loop step seed current previous hash lines
   | step >= cases = lines
   | otherwise =
