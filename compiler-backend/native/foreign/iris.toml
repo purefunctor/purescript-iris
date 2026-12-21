@@ -26,6 +26,9 @@ sources = ["Data.Array.ST.Partial.c"]
 [foreign."Data.Bounded"]
 sources = ["Data.Bounded.c"]
 
+[foreign."Data.Enum"]
+sources = ["Data.Enum.c"]
+
 [foreign."Data.Eq"]
 sources = ["Data.Eq.c"]
 
@@ -47,6 +50,9 @@ sources = ["Data.FunctorWithIndex.c"]
 [foreign."Data.HeytingAlgebra"]
 sources = ["Data.HeytingAlgebra.c"]
 
+[foreign."Data.Int"]
+sources = ["Data.Int.c"]
+
 [foreign."Data.Ord"]
 sources = ["Data.Ord.c"]
 
@@ -59,8 +65,26 @@ sources = ["Data.Show.c"]
 [foreign."Data.Show.Generic"]
 sources = ["Data.Show.Generic.c"]
 
+[foreign."Data.String.CodePoints"]
+sources = ["Data.String.CodePoints.c"]
+
+[foreign."Data.String.CodeUnits"]
+sources = ["Data.String.CodeUnits.c"]
+
+[foreign."Data.String.Common"]
+sources = ["Data.String.Common.c"]
+
+[foreign."Data.String.Unsafe"]
+sources = ["Data.String.Unsafe.c"]
+
 [foreign."Data.Traversable"]
 sources = ["Data.Traversable.c"]
+
+[foreign."Data.Unfoldable"]
+sources = ["Data.Unfoldable.c"]
+
+[foreign."Data.Unfoldable1"]
+sources = ["Data.Unfoldable1.c"]
 
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
