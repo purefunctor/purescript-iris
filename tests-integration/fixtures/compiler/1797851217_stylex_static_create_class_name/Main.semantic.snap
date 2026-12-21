@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+base :: { root :: Iris.StyleX.Style }
+base =
+  create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListNilTypeRow} {trivial}}}
+    { root: { color: "red" } }
+
+styles :: { root :: Iris.StyleX.Style }
+styles =
+  create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListNilTypeRow} {trivial}}}
+    { root: { color: className {propsInputStyleProps} base.root } }

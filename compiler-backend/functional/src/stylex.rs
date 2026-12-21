@@ -243,6 +243,7 @@ impl StyleXIntrinsic {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StyleXRootIntrinsic {
     Call(StyleXRootCall),
+    ClassName,
     RecordProps,
     RecordAttrs,
     MarkerStyle,
@@ -256,6 +257,7 @@ impl StyleXRootIntrinsic {
     fn name(self) -> &'static str {
         match self {
             StyleXRootIntrinsic::Call(call) => call.name(),
+            StyleXRootIntrinsic::ClassName => "className",
             StyleXRootIntrinsic::RecordProps => "recordProps",
             StyleXRootIntrinsic::RecordAttrs => "recordAttrs",
             StyleXRootIntrinsic::MarkerStyle => "markerStyle",

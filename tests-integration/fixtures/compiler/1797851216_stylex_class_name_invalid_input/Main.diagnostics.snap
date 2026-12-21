@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousConstraint] · Main.purs:5:1
+  •
+  │
+  • Ambiguous type class constraint 'PropsInput String ?3'
+  │
+  │   invalid = StyleX.className "red"
+  │   ╰───────────────────────────────
+  •

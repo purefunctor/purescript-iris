@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+styles :: { active :: Iris.StyleX.Style, base :: Iris.StyleX.Style }
+styles =
+  create {compileStyles {trivial} {compileStyleListConsTypeRecord {compileStyleListConsTypeRecord {compileStyleListNilTypeRow} {trivial}} {trivial}}}
+    { base: { color: "red" }, active: { color: "blue" } }
+
+base :: Prim.String
+base = className {propsInputStyleProps} styles.base
+
+button :: Prim.Boolean -> Prim.String
+button = \enabled ->
+  className {propsInputArrayStyleProps} [styles.base, conditional enabled styles.active]
+
+dynamic :: Iris.StyleX.DynamicStyle -> Prim.String
+dynamic = \style -> className {propsInputDynamicStyleDynamicProps} style

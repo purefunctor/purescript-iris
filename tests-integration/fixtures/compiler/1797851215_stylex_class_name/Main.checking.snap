@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+styles :: { active :: Iris.StyleX.Style, base :: Iris.StyleX.Style }
+base :: Prim.String
+button :: Prim.Boolean -> Prim.String
+dynamic :: Iris.StyleX.DynamicStyle -> Prim.String
+
+Types

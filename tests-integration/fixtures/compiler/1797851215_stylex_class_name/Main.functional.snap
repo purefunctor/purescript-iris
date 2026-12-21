@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export styles = stylex.create { base: { color: "red" }, active: { color: "blue" } }
+
+@export base = (stylex.props styles.base).className
+
+@export button = \enabled%0:Unboxed(Boolean) ->
+  (stylex.props [styles.base,
+    stylex.conditional enabled%0:Unboxed(Boolean) styles.active]).className
+
+@export dynamic = \style%1:Heap -> (stylex.props style%1:Heap).className

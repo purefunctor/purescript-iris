@@ -13,6 +13,7 @@ module Iris.StyleX
   , DynamicProps
   , create
   , props
+  , className
   , attrs
   , recordProps
   , recordAttrs
@@ -200,6 +201,12 @@ foreign import props
    . PropsInput input output
   => input
   -> output
+
+foreign import className
+  :: forall input output
+   . PropsInput input output
+  => input
+  -> String
 
 foreign import attrs
   :: forall input output

@@ -158,6 +158,12 @@ where
                 let elements = elements.to_vec();
                 Some(self.stylex_call(target, elements))
             }
+            (StyleXIntrinsic::Root(StyleXRootIntrinsic::ClassName), [_, argument]) => {
+                let target = StyleXCallTarget::Root(StyleXRootCall::Props);
+                let record = self.stylex_call(target, [*argument]);
+                let field = self.label_field("className".into());
+                Some(self.expression(ExpressionKind::Project { record, field }))
+            }
             (StyleXIntrinsic::Root(StyleXRootIntrinsic::RecordProps), [_, argument]) => {
                 let Some(result_type) = result_type else { return Ok(None) };
                 self.stylex_record_map(*argument, result_type, StyleXRootCall::Props)?
@@ -972,6 +978,7 @@ fn stylex_root_intrinsic(name: &str) -> Option<StyleXRootIntrinsic> {
         "viewTransitionClass" => StyleXRootCall::ViewTransitionClass,
         "positionTry" => StyleXRootCall::PositionTry,
         "firstThatWorks" => StyleXRootCall::FirstThatWorks,
+        "className" => return Some(StyleXRootIntrinsic::ClassName),
         "recordProps" => return Some(StyleXRootIntrinsic::RecordProps),
         "recordAttrs" => return Some(StyleXRootIntrinsic::RecordAttrs),
         "markerStyle" => return Some(StyleXRootIntrinsic::MarkerStyle),
