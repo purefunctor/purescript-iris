@@ -25,9 +25,7 @@
       packages = forEachSystem (
         pkgs:
         let
-          purescript-iris = pkgs.callPackage ./nix/package.nix {
-            inherit (pkgs.rustPackages_1_100) rustPlatform;
-          };
+          purescript-iris = pkgs.callPackage ./nix/package.nix { };
         in
         {
           inherit purescript-iris;
