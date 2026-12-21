@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 enum { IRIS_SMALL_WORDS = 32, IRIS_CHUNK_BYTES = 1 << 20 };
 
@@ -70,6 +71,8 @@ static uint64_t iris_object_size(iris_object *object) {
     return 16 + 2 * ((iris_string *)object)->length;
   case IRIS_KIND_REFERENCE:
     return 16;
+  case IRIS_KIND_FOREIGN:
+    return ((iris_foreign *)object)->size;
   default:
     iris_fail("invariant violated: freeing an object of unknown kind");
   }
@@ -112,9 +115,7 @@ static void iris_release_child(size_t *length, iris_value value) {
   }
 }
 
-void iris_release(iris_object *object) {
-  size_t length = 0;
-  iris_release_push(&length, object);
+static void iris_release_drain(size_t length) {
   while (length > 0) {
     iris_object *current = iris_release_stack[--length];
     switch (IRIS_KIND(current)) {
@@ -147,11 +148,35 @@ void iris_release(iris_object *object) {
     case IRIS_KIND_REFERENCE:
       iris_release_child(&length, ((iris_reference *)current)->value);
       break;
+    case IRIS_KIND_FOREIGN: {
+      iris_foreign *foreign = (iris_foreign *)current;
+      foreign->release(foreign, (iris_release_context *)&length);
+      break;
+    }
     default:
       break;
     }
     iris_free(current);
   }
+}
+
+void iris_release(iris_object *object) {
+  size_t length = 0;
+  iris_release_push(&length, object);
+  iris_release_drain(length);
+}
+
+void iris_release_value(iris_release_context *context, iris_value value) {
+  iris_release_child((size_t *)context, value);
+}
+
+iris_foreign *iris_foreign_new(uint64_t size, void (*release)(iris_foreign *foreign, iris_release_context *context)) {
+  iris_foreign *foreign = iris_alloc(size);
+  foreign->header.count = 1;
+  foreign->header.meta = IRIS_META(IRIS_KIND_FOREIGN, 0, 0);
+  foreign->release = release;
+  foreign->size = size;
+  return foreign;
 }
 
 static iris_reference **iris_immortal_references;
@@ -168,6 +193,19 @@ static void iris_record_immortal_reference(iris_reference *reference) {
   iris_immortal_references[iris_immortal_reference_count++] = reference;
 }
 
+static iris_foreign **iris_immortal_foreigns;
+static size_t iris_immortal_foreign_count;
+static size_t iris_immortal_foreign_capacity;
+
+static void iris_record_immortal_foreign(iris_foreign *foreign) {
+  if (iris_immortal_foreign_count == iris_immortal_foreign_capacity) {
+    iris_immortal_foreign_capacity = iris_immortal_foreign_capacity == 0 ? 8 : iris_immortal_foreign_capacity * 2;
+    iris_immortal_foreigns = realloc(iris_immortal_foreigns, sizeof(iris_foreign *) * iris_immortal_foreign_capacity);
+    if (iris_immortal_foreigns == NULL) iris_fail("out of memory");
+  }
+  iris_immortal_foreigns[iris_immortal_foreign_count++] = foreign;
+}
+
 static void iris_release_immortal_references(void) {
   for (size_t index = 0; index < iris_immortal_reference_count; index++) {
     iris_reference *reference = iris_immortal_references[index];
@@ -178,6 +216,16 @@ static void iris_release_immortal_references(void) {
   free(iris_immortal_references);
   iris_immortal_references = NULL;
   iris_immortal_reference_count = 0;
+
+  for (size_t index = 0; index < iris_immortal_foreign_count; index++) {
+    size_t length = 0;
+    iris_foreign *foreign = iris_immortal_foreigns[index];
+    foreign->release(foreign, (iris_release_context *)&length);
+    iris_release_drain(length);
+  }
+  free(iris_immortal_foreigns);
+  iris_immortal_foreigns = NULL;
+  iris_immortal_foreign_count = 0;
 }
 
 static void iris_immortal_child(size_t *length, iris_value value) {
@@ -226,6 +274,9 @@ void iris_make_immortal(iris_value value) {
     }
     case IRIS_KIND_REFERENCE:
       iris_record_immortal_reference((iris_reference *)current);
+      break;
+    case IRIS_KIND_FOREIGN:
+      iris_record_immortal_foreign((iris_foreign *)current);
       break;
     default:
       break;
@@ -555,9 +606,139 @@ static void iris_report_statistics(void) {
           (unsigned long long)iris_statistics_live_bytes, (unsigned long long)iris_statistics_live_objects);
 }
 
+typedef struct iris_timer {
+  uint64_t id;
+  double deadline;
+  iris_object *action;
+} iris_timer;
+
+static iris_timer *iris_timers;
+static size_t iris_timer_count;
+static size_t iris_timer_capacity;
+static iris_timer *iris_immediates;
+static size_t iris_immediate_count;
+static size_t iris_immediate_capacity;
+static uint64_t iris_next_timer = 1;
+static double iris_loop_now;
+
+static double iris_clock(void) {
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (double)now.tv_sec * 1000.0 + (double)now.tv_nsec / 1000000.0;
+}
+
+static void iris_timer_push(iris_timer **timers, size_t *count, size_t *capacity, iris_timer timer) {
+  if (*count == *capacity) {
+    *capacity = *capacity == 0 ? 16 : *capacity * 2;
+    *timers = realloc(*timers, *capacity * sizeof **timers);
+    if (*timers == NULL) iris_fail("out of memory");
+  }
+  (*timers)[(*count)++] = timer;
+}
+
+uint64_t iris_timer_start(double milliseconds, bool immediate, iris_object *action) {
+  iris_dup_object(action);
+  uint64_t id = iris_next_timer++;
+  if (immediate) {
+    iris_timer_push(&iris_immediates, &iris_immediate_count, &iris_immediate_capacity,
+                    (iris_timer){id, 0.0, action});
+    return id;
+  }
+
+  if (!(milliseconds >= 1.0 && milliseconds <= 2147483647.0)) {
+    milliseconds = 1.0;
+  }
+  iris_timer_push(&iris_timers, &iris_timer_count, &iris_timer_capacity,
+                  (iris_timer){id, iris_loop_now + milliseconds, action});
+  return id;
+}
+
+static bool iris_timer_remove(iris_timer *timers, size_t *count, uint64_t id) {
+  for (size_t index = 0; index < *count; index++) {
+    if (timers[index].id == id) {
+      iris_object *action = timers[index].action;
+      memmove(&timers[index], &timers[index + 1], (*count - index - 1) * sizeof *timers);
+      (*count)--;
+      iris_drop_object(action);
+      return true;
+    }
+  }
+  return false;
+}
+
+void iris_timer_cancel(uint64_t timer) {
+  if (!iris_timer_remove(iris_timers, &iris_timer_count, timer)) {
+    iris_timer_remove(iris_immediates, &iris_immediate_count, timer);
+  }
+}
+
+static bool iris_take_due_timer(double now, iris_timer *due) {
+  size_t earliest = iris_timer_count;
+  for (size_t index = 0; index < iris_timer_count; index++) {
+    if (iris_timers[index].deadline <= now &&
+        (earliest == iris_timer_count || iris_timers[index].deadline < iris_timers[earliest].deadline)) {
+      earliest = index;
+    }
+  }
+  if (earliest == iris_timer_count) {
+    return false;
+  }
+
+  *due = iris_timers[earliest];
+  memmove(&iris_timers[earliest], &iris_timers[earliest + 1], (iris_timer_count - earliest - 1) * sizeof *iris_timers);
+  iris_timer_count--;
+  return true;
+}
+
+static void iris_run_action(iris_object *action) { iris_drop(iris_call_0(iris_from_object(action))); }
+
+static void iris_run_event_loop(void) {
+  for (;;) {
+    iris_loop_now = iris_clock();
+    double phase = iris_loop_now;
+    iris_timer due;
+    while (iris_take_due_timer(phase, &due)) {
+      iris_run_action(due.action);
+    }
+
+    uint64_t last_immediate = iris_next_timer;
+    while (iris_immediate_count > 0 && iris_immediates[0].id < last_immediate) {
+      iris_timer immediate = iris_immediates[0];
+      memmove(&iris_immediates[0], &iris_immediates[1], (iris_immediate_count - 1) * sizeof *iris_immediates);
+      iris_immediate_count--;
+      iris_run_action(immediate.action);
+    }
+
+    if (iris_timer_count == 0 && iris_immediate_count == 0) {
+      break;
+    }
+
+    if (iris_immediate_count == 0) {
+      double next = iris_timers[0].deadline;
+      for (size_t index = 1; index < iris_timer_count; index++) {
+        if (iris_timers[index].deadline < next) next = iris_timers[index].deadline;
+      }
+      double wait = next - iris_clock();
+      if (wait > 0) {
+        struct timespec duration = {(time_t)(wait / 1000.0), (long)(fmod(wait, 1000.0) * 1000000.0)};
+        nanosleep(&duration, NULL);
+      }
+    }
+  }
+
+  free(iris_timers);
+  free(iris_immediates);
+  iris_timers = NULL;
+  iris_immediates = NULL;
+  iris_timer_capacity = 0;
+  iris_immediate_capacity = 0;
+}
+
 int main(void) {
+  iris_loop_now = iris_clock();
   iris_value result = iris_main();
   iris_drop(result);
+  iris_run_event_loop();
   iris_release_immortal_references();
   fflush(stdout);
   iris_report_statistics();

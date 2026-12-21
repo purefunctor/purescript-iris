@@ -29,6 +29,7 @@ enum {
   IRIS_KIND_ARRAY = 4,
   IRIS_KIND_STRING = 5,
   IRIS_KIND_REFERENCE = 6,
+  IRIS_KIND_FOREIGN = 7,
 };
 
 #define IRIS_META(kind, count, tag) ((uint32_t)(kind) | (uint32_t)(count) << 4 | (uint32_t)(tag) << 16)
@@ -88,6 +89,14 @@ typedef struct iris_closure {
   void *code;
   iris_value captures[];
 } iris_closure;
+
+typedef struct iris_release_context iris_release_context;
+
+typedef struct iris_foreign {
+  iris_object header;
+  void (*release)(struct iris_foreign *foreign, iris_release_context *context);
+  uint64_t size;
+} iris_foreign;
 
 typedef struct iris_reference {
   iris_object header;
@@ -191,5 +200,11 @@ iris_value iris_call_0(iris_value function);
 iris_value iris_call_1(iris_value function, iris_value argument);
 iris_value iris_call_2(iris_value function, iris_value first, iris_value second);
 iris_value iris_call_3(iris_value function, iris_value first, iris_value second, iris_value third);
+
+iris_foreign *iris_foreign_new(uint64_t size, void (*release)(iris_foreign *foreign, iris_release_context *context));
+void iris_release_value(iris_release_context *context, iris_value value);
+
+uint64_t iris_timer_start(double milliseconds, bool immediate, iris_object *action);
+void iris_timer_cancel(uint64_t timer);
 
 #endif
