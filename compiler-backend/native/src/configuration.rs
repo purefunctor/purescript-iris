@@ -11,6 +11,9 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Control.Apply.c", include_str!("../foreign/Control.Apply.c")),
     ("Control.Bind.c", include_str!("../foreign/Control.Bind.c")),
     ("Control.Monad.ST.Uncurried.c", include_str!("../foreign/Control.Monad.ST.Uncurried.c")),
+    ("Data.Array.c", include_str!("../foreign/Data.Array.c")),
+    ("Data.Array.ST.c", include_str!("../foreign/Data.Array.ST.c")),
+    ("Data.Array.ST.Partial.c", include_str!("../foreign/Data.Array.ST.Partial.c")),
     ("Data.Bounded.c", include_str!("../foreign/Data.Bounded.c")),
     ("Data.Eq.c", include_str!("../foreign/Data.Eq.c")),
     ("Data.EuclideanRing.c", include_str!("../foreign/Data.EuclideanRing.c")),
@@ -27,6 +30,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
+    ("Record.Unsafe.c", include_str!("../foreign/Record.Unsafe.c")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
