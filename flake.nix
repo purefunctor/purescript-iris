@@ -39,13 +39,7 @@
         pkgs:
         let
           rustBin = rust-overlay.lib.mkRustBin { } pkgs;
-          rust = rustBin.stable."1.100.0".minimal.override {
-            extensions = [
-              "clippy"
-              "rustfmt"
-            ];
-            targets = [ "wasm32-unknown-unknown" ];
-          };
+          rust = rustBin.fromRustupToolchainFile ./rust-toolchain.toml;
           nightlyRust = rustBin.nightly."2026-11-16".minimal.override {
             extensions = [ "rustfmt" ];
           };

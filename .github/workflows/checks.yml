@@ -59,7 +59,7 @@ jobs:
           key: v2-e2e-pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests-e2e/tools/pnpm-lock.yaml') }}
 
       - name: Install Rust toolchain
-        run: rustup update stable && rustup default stable
+        run: rustup toolchain install
 
       - name: Cache build artifacts
         uses: Swatinem/rust-cache@v2.9.3
@@ -130,7 +130,8 @@ jobs:
           path: base
 
       - name: Install Rust toolchain
-        run: rustup update stable && rustup default stable
+        working-directory: candidate
+        run: rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
 
       - name: Cache build artifacts
         uses: Swatinem/rust-cache@v2.9.3
@@ -325,8 +326,9 @@ jobs:
 
       - name: Install Rust toolchain
         id: toolchain
+        working-directory: candidate
         run: |
-          rustup update stable && rustup default stable
+          rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
           echo "rustc=$(rustc -V | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Install Valgrind
@@ -501,7 +503,8 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust toolchain
-        run: rustup update stable && rustup default stable
+        working-directory: candidate
+        run: rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
 
       - name: Cache build artifacts
         uses: Swatinem/rust-cache@v2.9.3
@@ -536,9 +539,7 @@ jobs:
 
       - name: Install Rust toolchains
         run: |
-          rustup update stable
-          rustup default stable
-          rustup target add wasm32-unknown-unknown
+          rustup toolchain install
           rustup toolchain install "$IRIS_NIGHTLY_TOOLCHAIN" --profile minimal --component rustfmt
           echo "IRIS_NIGHTLY_RUSTFMT=$(rustup which --toolchain "$IRIS_NIGHTLY_TOOLCHAIN" rustfmt)" >> "$GITHUB_ENV"
 
