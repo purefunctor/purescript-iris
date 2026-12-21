@@ -27,6 +27,7 @@ pub(crate) enum Intrinsic {
     BindEffect,
     MapEffect,
     RunEffect,
+    Const,
     Primitive { operator: Primitive, operand: Type, result: Type },
     Ordering(Operand),
 }
@@ -35,7 +36,10 @@ impl Intrinsic {
     pub(crate) fn arity(self) -> usize {
         match self {
             Intrinsic::Identity | Intrinsic::PureEffect | Intrinsic::RunEffect => 1,
-            Intrinsic::BindEffect | Intrinsic::MapEffect | Intrinsic::Primitive { .. } => 2,
+            Intrinsic::BindEffect
+            | Intrinsic::MapEffect
+            | Intrinsic::Const
+            | Intrinsic::Primitive { .. } => 2,
             Intrinsic::Ordering(_) => 5,
         }
     }

@@ -118,6 +118,9 @@ impl Lowerer<'_> {
             ExpressionKind::TrivialEvidence => {
                 Some(Value::from_static(Static::Record { fields: Vec::new() }))
             }
+            ExpressionKind::SynthesizedEvidence { evidence } => {
+                Some(self.synthesized_evidence(evidence))
+            }
             _ => None,
         }
     }
@@ -325,6 +328,12 @@ pub(crate) fn saturate_intrinsic(
                 unreachable!("invariant violated: an effect bind has missing operands");
             };
             Value::from_static(Static::BindEffect { action, continuation })
+        }
+        Intrinsic::Const => {
+            arguments.truncate(1);
+            arguments.pop().unwrap_or_else(|| {
+                unreachable!("invariant violated: a constant function has no value")
+            })
         }
         Intrinsic::MapEffect => {
             let action = arguments.pop();
