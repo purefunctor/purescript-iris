@@ -728,32 +728,32 @@ fn run_program(command: &mut Command, description: &str) -> FixtureResult<Progra
     Ok(output)
 }
 
-fn build_native(fixture: &Path, workspace: &Path, llvm: &str) -> FixtureResult<PathBuf> {
-    std::fs::write(workspace.join("iris.h"), native::RUNTIME_HEADER)?;
-    std::fs::write(workspace.join("runtime.c"), native::RUNTIME_SOURCE)?;
-    std::fs::write(workspace.join("program.ll"), llvm)?;
-    let mut sources = vec![workspace.join("program.ll"), workspace.join("runtime.c")];
-    for (module, source) in native::BUNDLED_FOREIGN_SOURCES {
-        let path = workspace.join(format!("{module}.c"));
-        std::fs::write(&path, source)?;
-        sources.push(path);
-    }
-    for entry in std::fs::read_dir(fixture)? {
-        let path = entry?.path();
-        if path.extension().is_some_and(|extension| extension == "c") {
-            sources.push(path);
+fn native_configuration(
+    loaded: &crate::LoadedFixture,
+    fixture: &Path,
+) -> FixtureResult<Result<native::ForeignConfiguration, String>> {
+    let platform = native::Platform::host()
+        .expect("invariant violated: native fixtures run only on Linux and macOS");
+    let mut configuration = native::ForeignConfiguration::bundled(platform);
+
+    let packages = loaded.packages.iter().map(|(root, files)| (root.as_path(), files));
+    let packages = packages.chain(std::iter::once((fixture, &loaded.fixture_files)));
+    for (root, files) in packages {
+        let manifest = match std::fs::read_to_string(root.join("iris.toml")) {
+            Ok(manifest) => manifest,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        let name = root.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
+        let defines = |module: &str| {
+            loaded.engine.module_file(module).is_some_and(|file| files.contains(&file))
+        };
+        if let Err(error) = configuration.add_package(&name, root, &manifest, defines) {
+            return Ok(Err(error.to_string()));
         }
     }
-    let executable = workspace.join("program");
-    let clang = env::var("IRIS_CLANG").unwrap_or_else(|_| "clang".to_string());
-    let mut command = Command::new(clang);
-    command.args(["-O2", "-flto", "-Wno-override-module", "-I"]).arg(workspace);
-    command.arg("-o").arg(&executable).args(&sources);
-    if cfg!(target_os = "linux") {
-        command.arg("-fuse-ld=lld");
-    }
-    run_program(&mut command, "clang")?;
-    Ok(executable)
+
+    Ok(Ok(configuration))
 }
 
 fn run_javascript_main(
@@ -793,11 +793,30 @@ pub fn native(path: &Path) -> FixtureResult {
         return Err(missing_module(path, &file).into());
     };
     let modules = functional_modules(&loaded.engine, id)?;
-    let program = native::lower(&modules, id).map_err(|error| FixtureFailure(error.to_string()))?;
+    let lowered = native_configuration(&loaded, &fixture)?.and_then(|configuration| {
+        let program =
+            native::lower(&modules, id, &configuration).map_err(|error| error.to_string());
+        program.map(|program| (configuration, program))
+    });
+    let (configuration, program) = match lowered {
+        Ok(lowered) => lowered,
+        Err(message) => {
+            let message = message.replace(&format!("{}/", fixture.display()), "");
+            return assert_native_snapshot(&fixture, &file, format!("-- error\n{message}\n"));
+        }
+    };
     let llvm = native::emit(&program);
 
     let workspace = tempfile::tempdir()?;
-    let executable = build_native(&fixture, workspace.path(), &llvm)?;
+    let executable = workspace.path().join("program");
+    let compiler = env::var_os("IRIS_CLANG").unwrap_or_else(|| "clang".into());
+    let platform = native::Platform::host()
+        .expect("invariant violated: native fixtures run only on Linux and macOS");
+    let toolchain = native::Toolchain { compiler, platform };
+    let units = native::foreign_units(&program, &configuration);
+    toolchain
+        .build_executable(&llvm, &units, &workspace.path().join("build"), &executable)
+        .map_err(|error| FixtureFailure(error.to_string()))?;
     let stack_limit = fixture.join("stack-kilobytes");
     let mut command = if stack_limit.exists() {
         let kilobytes = std::fs::read_to_string(&stack_limit)?;
@@ -832,8 +851,12 @@ pub fn native(path: &Path) -> FixtureResult {
         native_output.stdout,
         native_output.stderr
     );
+    assert_native_snapshot(&fixture, &file, report)
+}
+
+fn assert_native_snapshot(fixture: &Path, file: &str, report: String) -> FixtureResult {
     let mut settings = insta::Settings::clone_current();
-    settings.set_snapshot_path(&fixture);
+    settings.set_snapshot_path(fixture);
     settings.set_prepend_module_to_snapshot(false);
     settings.set_omit_expression(true);
     settings.bind(|| insta::assert_snapshot!(format!("{file}.native"), report));

@@ -126,11 +126,12 @@ fn value_text(program: &Program, value: &Value) -> String {
             format!("call {}({})", program.function(*function).name, variables(arguments))
         }
         Value::Foreign { foreign, arguments } => {
-            format!(
-                "foreign {}({})",
-                program.foreigns[foreign.index()].symbol,
-                variables(arguments)
-            )
+            let foreign = &program.foreigns[foreign.index()];
+            let arguments = arguments.iter().zip(foreign.consumed.iter().by_vals());
+            let arguments = arguments.map(|(argument, consumed)| {
+                if consumed { format!("owned {argument}") } else { argument.to_string() }
+            });
+            format!("foreign {}({})", foreign.symbol, arguments.format(", "))
         }
         Value::Apply { closure, arguments } => format!("apply {closure}({})", variables(arguments)),
         Value::ReferenceNew { value } => format!("ref.new {value}"),

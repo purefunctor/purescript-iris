@@ -1,0 +1,5 @@
+[foreign."Data.Show"]
+sources = ["Data.Show.c"]
+
+[foreign."Effect.Console"]
+sources = ["Effect.Console.c"]

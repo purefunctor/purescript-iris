@@ -9,6 +9,8 @@ mod value;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use bitvec::bitvec;
+use bitvec::vec::BitVec;
 use files::FileId;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, GlobalId, LocalId, Module,
@@ -17,6 +19,7 @@ use functional::tree::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
+use crate::configuration::ForeignConfiguration;
 use crate::error::{NativeError, NativeResult, unsupported};
 use crate::ir::{
     BlockId, Caf, CafId, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
@@ -42,7 +45,7 @@ pub(crate) enum Mode {
 pub(crate) enum GlobalKind {
     Value(ExpressionId),
     Constructor { arity: usize, tag: u32 },
-    Foreign { signature: ForeignSignature, symbol: String },
+    Foreign { signature: ForeignSignature, symbol: String, consumed: BitVec },
     Intrinsic(Intrinsic),
     Unit,
 }
@@ -86,8 +89,13 @@ pub(crate) struct Lowerer<'m> {
     pending: Vec<Pending>,
 }
 
-pub(crate) fn lower_program(modules: &[Arc<Module>], entry: FileId) -> NativeResult<Program> {
+pub(crate) fn lower_program(
+    modules: &[Arc<Module>],
+    entry: FileId,
+    configuration: &ForeignConfiguration,
+) -> NativeResult<Program> {
     let mut lowerer = Lowerer::new(modules);
+    lowerer.resolve_consumes(configuration)?;
     let entry_module = modules.iter().position(|module| module.file_id == entry);
     let entry_module = entry_module.ok_or(NativeError::MissingMain)?;
     let main = lowerer.globals.iter().position(|global| {
@@ -236,7 +244,9 @@ impl<'m> Lowerer<'m> {
                             Some(kind) => kind,
                             None => {
                                 let symbol = foreign_symbol(&module.name, &name);
-                                GlobalKind::Foreign { signature: signature.clone(), symbol }
+                                let consumed = bitvec![0; signature.parameters.len()];
+                                let signature = signature.clone();
+                                GlobalKind::Foreign { signature, symbol, consumed }
                             }
                         }
                     }
@@ -408,17 +418,71 @@ impl<'m> Lowerer<'m> {
         caf
     }
 
+    fn resolve_consumes(&mut self, configuration: &ForeignConfiguration) -> NativeResult<()> {
+        for (position, module) in self.modules.iter().enumerate() {
+            let Some(entry) = configuration.entry(&module.name) else {
+                continue;
+            };
+
+            for (name, positions) in &entry.consumes {
+                let invalid = |reason: String| NativeError::InvalidConsumes {
+                    manifest: entry.manifest(),
+                    module: SmolStr::clone(&module.name),
+                    name: SmolStr::clone(name),
+                    reason,
+                };
+
+                let global = self
+                    .globals
+                    .iter_mut()
+                    .find(|global| global.module == position as u32 && global.name == *name);
+                let Some(GlobalEntry {
+                    kind: GlobalKind::Foreign { signature, consumed, .. }, ..
+                }) = global
+                else {
+                    return Err(invalid("names a declaration that is not a foreign import".into()));
+                };
+
+                for &visible in positions {
+                    let count = signature.parameters.len();
+                    let index = (visible as usize).checked_sub(1).filter(|&index| index < count);
+                    let Some(index) = index else {
+                        let plural = if count == 1 { "" } else { "s" };
+                        return Err(invalid(format!(
+                            "lists argument {visible}, but the import takes {count} argument{plural}; \
+                             positions count the arguments from 1"
+                        )));
+                    };
+                    if let Representation::Unboxed(primitive) = signature.parameters[index] {
+                        return Err(invalid(format!(
+                            "lists argument {visible}, which is an unboxed {primitive:?} and has no \
+                             reference count to consume"
+                        )));
+                    }
+                    if consumed[index] {
+                        return Err(invalid(format!("lists argument {visible} more than once")));
+                    }
+                    consumed.set(index, true);
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn foreign(&mut self, global: GlobalIndex) -> ForeignId {
         if let Some(&foreign) = self.foreigns.get(&global) {
             return foreign;
         }
-        let GlobalKind::Foreign { signature, symbol } = &self.globals[global.index()].kind else {
+        let entry = &self.globals[global.index()];
+        let GlobalKind::Foreign { signature, symbol, consumed } = &entry.kind else {
             unreachable!("invariant violated: a foreign call names a non-foreign global");
         };
         let parameters = signature.parameters.iter().copied().map(representation_type);
         let foreign = Foreign {
+            module: SmolStr::clone(&self.modules[entry.module as usize].name),
             symbol: symbol.clone(),
             parameters: parameters.collect(),
+            consumed: consumed.clone(),
             result: representation_type(signature.result),
         };
         let id = ForeignId(self.program.foreigns.len() as u32);

@@ -120,6 +120,7 @@ pub struct LoadedFixture {
     pub engine: QueryEngine,
     pub files: Files,
     pub fixture_files: HashSet<FileId>,
+    pub packages: Vec<(PathBuf, HashSet<FileId>)>,
     pub prim_directory: TempDir,
 }
 
@@ -151,7 +152,9 @@ pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
     let prim_directory = configure_materialized_prim(&engine, &mut files);
 
     let mut registry_files = HashSet::new();
+    let mut package_files = Vec::new();
     for package in packages {
+        let mut files_of_package = HashSet::new();
         for path in load_folder(&package.join("src"))? {
             let id = load_file(
                 &mut engine,
@@ -163,7 +166,9 @@ pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
                 &mut BTreeMap::new(),
             )?;
             registry_files.insert(id);
+            files_of_package.insert(id);
         }
+        package_files.push((package, files_of_package));
     }
 
     let replacements_path =
@@ -211,5 +216,5 @@ pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
         .into());
     }
     fixtures::check_source_errors(&engine, &files, &library_files)?;
-    Ok(LoadedFixture { engine, files, fixture_files, prim_directory })
+    Ok(LoadedFixture { engine, files, fixture_files, packages: package_files, prim_directory })
 }

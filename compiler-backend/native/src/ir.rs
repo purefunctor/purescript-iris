@@ -1,5 +1,6 @@
 use std::fmt;
 
+use bitvec::vec::BitVec;
 use smol_str::SmolStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -263,8 +264,10 @@ pub struct Caf {
 
 #[derive(Debug)]
 pub struct Foreign {
+    pub module: SmolStr,
     pub symbol: String,
     pub parameters: Vec<Type>,
+    pub consumed: BitVec,
     pub result: Type,
 }
 

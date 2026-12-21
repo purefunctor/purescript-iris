@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+-- error
+iris.toml: `consumes` for `Main.describe` lists argument 2, but the import takes 1 argument; positions count the arguments from 1
