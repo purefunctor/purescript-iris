@@ -97,6 +97,7 @@ typedef struct iris_reference {
 void *iris_alloc(uint64_t size);
 void iris_free(iris_object *object);
 void iris_release(iris_object *object);
+void iris_make_immortal(iris_value value);
 void iris_count_reuse(void);
 _Noreturn void iris_fail(const char *message);
 
