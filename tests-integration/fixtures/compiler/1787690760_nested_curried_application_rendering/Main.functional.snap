@@ -7,12 +7,12 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign text
 
-@export render = \state%1 ->
+@export render = \state%1:Unboxed(Boolean) ->
   node "main" [attribute "root"]
     [node "span"
         [attribute
-            ((\value%2 ->
-              if value%2 then "active" else "inactive")
-              state%1)]
+            ((\value%2:Unboxed(Boolean) ->
+              if value%2:Unboxed(Boolean) then "active" else "inactive")
+              state%1:Unboxed(Boolean))]
         [text "first"],
       node "span" [] [text "second"]]

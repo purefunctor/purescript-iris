@@ -1,15 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export forwarded = \partialDict%2 ->
-  \first%1 second%3 ->
+@export forwarded = \partialDict%2:Heap ->
+  \first%1:Heap second%3:Heap ->
     {
-      first: (\wrapped%4 -> unwrap partialDict%2 wrapped%4) first%1,
-      second: unwrap partialDict%2 second%3
+      first: (\wrapped%4:Heap -> unwrap partialDict%2:Heap wrapped%4:Heap) first%1:Heap,
+      second: unwrap partialDict%2:Heap second%3:Heap
     }
 
-@export signed = \partialDict%5 -> forwarded partialDict%5
+@export signed = \partialDict%5:Heap -> forwarded partialDict%5:Heap
 
 @export foreign unsafePartial
 
-@export discharged = unsafePartial (\partialDict%6 -> forwarded partialDict%6)
+@export discharged = unsafePartial (\partialDict%6:Heap -> forwarded partialDict%6:Heap)

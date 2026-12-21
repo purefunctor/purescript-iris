@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+newtype Tagged :: forall k0. k0 -> Prim.Type -> Prim.Type
+newtype Tagged @tag @a
+  | Tagged :: a -> Main.Tagged tag a
+
+twice :: (Main.Years -> Main.Years) -> Main.Years -> Prim.Array Main.Years
+twice = \next -> \years ->
+  let
+    result :: Main.Years
+    result = next years
+  in
+    [result, result]

@@ -1,10 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export sharedEffect = \left%2 right%3 ->
+@export sharedEffect = \left%2:Unboxed(Int) right%3:Unboxed(Int) ->
   let
-    total%1 = integer.add left%2 right%3
-  in effect.bind (effect.pure unit) \$unit%0 -> effect.pure total%1
+    total%1:Unboxed(Int) = integer.add left%2:Unboxed(Int) right%3:Unboxed(Int)
+  in effect.bind (effect.pure unit) \$unit%0:Uniform -> effect.pure total%1:Unboxed(Int)
 
-@export runningBind = \left%6 right%7 ->
-  effect.bind (effect.pure unit) \$unit%4 -> effect.pure (integer.add left%6 right%7)
+@export runningBind = \left%6:Unboxed(Int) right%7:Unboxed(Int) ->
+  effect.bind (effect.pure unit)
+    \$unit%4:Uniform -> effect.pure (integer.add left%6:Unboxed(Int) right%7:Unboxed(Int))

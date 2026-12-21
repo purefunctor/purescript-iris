@@ -1,37 +1,37 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export integer = \$int%0 $a%1 ->
-  case $int%0, $a%1 of
-    -1, value%2 ->
-      value%2
-    _, value%3 ->
-      value%3
+@export integer = \$int%0:Unboxed(Int) $a%1:Uniform ->
+  case $int%0:Unboxed(Int), $a%1:Uniform of
+    -1, value%2:Uniform ->
+      value%2:Uniform
+    _, value%3:Uniform ->
+      value%3:Uniform
 
-@export number = \$number%4 $a%5 ->
-  case $number%4, $a%5 of
-    -1.5, value%6 ->
-      value%6
-    _, value%7 ->
-      value%7
+@export number = \$number%4:Unboxed(Number) $a%5:Uniform ->
+  case $number%4:Unboxed(Number), $a%5:Uniform of
+    -1.5, value%6:Uniform ->
+      value%6:Uniform
+    _, value%7:Uniform ->
+      value%7:Uniform
 
-@export string = \$string%8 $a%9 ->
-  case $string%8, $a%9 of
-    "life", value%10 ->
-      value%10
-    _, value%11 ->
-      value%11
+@export string = \$string%8:Heap $a%9:Uniform ->
+  case $string%8:Heap, $a%9:Uniform of
+    "life", value%10:Uniform ->
+      value%10:Uniform
+    _, value%11:Uniform ->
+      value%11:Uniform
 
-@export character = \$char%12 $a%13 ->
-  case $char%12, $a%13 of
-    'a', value%14 ->
-      value%14
-    _, value%15 ->
-      value%15
+@export character = \$char%12:Unboxed(Char) $a%13:Uniform ->
+  case $char%12:Unboxed(Char), $a%13:Uniform of
+    'a', value%14:Uniform ->
+      value%14:Uniform
+    _, value%15:Uniform ->
+      value%15:Uniform
 
-@export boolean = \$boolean%16 $a%17 ->
-  case $boolean%16, $a%17 of
-    true, value%18 ->
-      value%18
-    false, value%19 ->
-      value%19
+@export boolean = \$boolean%16:Unboxed(Boolean) $a%17:Uniform ->
+  case $boolean%16:Unboxed(Boolean), $a%17:Uniform of
+    true, value%18:Uniform ->
+      value%18:Uniform
+    false, value%19:Uniform ->
+      value%19:Uniform

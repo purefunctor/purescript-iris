@@ -5,24 +5,24 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorRightOnlyType = {
   bimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        RightOnly field0%3 ->
-          { tag: "RightOnly", _1: secondFunction%1 field0%3 }
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        RightOnly field0%3:Uniform ->
+          { tag: "RightOnly", _1: secondFunction%1:Heap field0%3:Uniform }
 }
 
 @export constructor NestedRightOnly/1
 
 @export instance bifunctorNestedRightOnlyType = {
   bimap:
-    \firstFunction%4 secondFunction%5 value%6 ->
-      case value%6 of
-        NestedRightOnly field0%7 ->
+    \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
+      case value%6:Heap of
+        NestedRightOnly field0%7:Heap ->
           {
             tag: "NestedRightOnly",
             _1:
-              bimap bifunctorRightOnlyType (\unchanged%8 -> unchanged%8)
-                (\element%9 -> secondFunction%5 element%9)
-                field0%7
+              bimap bifunctorRightOnlyType (\unchanged%8:Unboxed(Int) -> unchanged%8:Unboxed(Int))
+                (\element%9:Uniform -> secondFunction%5:Heap element%9:Uniform)
+                field0%7:Heap
           }
 }

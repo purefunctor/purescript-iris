@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export inferred = \partialDict%0 ->
+@export inferred = \partialDict%0:Heap ->
   | false -> 1
 
 @export annotated = | false -> 1
 
-@export partial = \partialDict%1 ->
+@export partial = \partialDict%1:Heap ->
   | false -> 1
 
 @export withFallback = case  of
@@ -16,5 +16,5 @@ source: tests-integration/src/fixtures.rs
     2
 
 @export localGuarded = let
-  y%2 = | false -> 1
-in y%2
+  y%2:Unboxed(Int) = | false -> 1
+in y%2:Unboxed(Int)

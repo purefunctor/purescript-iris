@@ -1,16 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export inlined = \x%1 -> x%1
+@export inlined = \x%1:Unboxed(Int) -> x%1:Unboxed(Int)
 
-@export shared = \x%3 ->
+@export shared = \x%3:Unboxed(Int) ->
   let
-    record%2 = { value: x%3, label: "unused" }
-  in integer.add record%2.value record%2.value
+    record%2:Heap = { value: x%3:Unboxed(Int), label: "unused" }
+  in integer.add record%2:Heap.value record%2:Heap.value
 
-@export captured = \x%6 ->
+@export captured = \x%6:Unboxed(Int) ->
   let
-    record%5 = { value: x%6, label: "unused" }
-  in \$unit%4@(_) -> record%5.value
+    record%5:Heap = { value: x%6:Unboxed(Int), label: "unused" }
+  in \$unit%4:Uniform@(_) -> record%5:Heap.value
 
-@export nested = \x%8 -> x%8
+@export nested = \x%8:Unboxed(Int) -> x%8:Unboxed(Int)

@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export reexported = [97, 98]
 
-@export unknown = \string%0 -> toCodePointArray string%0
+@export unknown = \string%0:Heap -> toCodePointArray string%0:Heap

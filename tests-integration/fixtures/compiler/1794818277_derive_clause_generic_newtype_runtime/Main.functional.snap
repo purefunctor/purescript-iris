@@ -5,37 +5,37 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericPhantomConstructorArgumentInt = {
   to:
-    \representation%0 ->
-      case representation%0 of
-        field0%1 ->
-          { tag: "Phantom", _1: field0%1 },
+    \representation%0:Unboxed(Int) ->
+      case representation%0:Unboxed(Int) of
+        field0%1:Unboxed(Int) ->
+          { tag: "Phantom", _1: field0%1:Unboxed(Int) },
   from:
-    \value%2 ->
-      case value%2 of
-        Phantom field0%3 ->
-          field0%3
+    \value%2:Heap ->
+      case value%2:Heap of
+        Phantom field0%3:Unboxed(Int) ->
+          field0%3:Unboxed(Int)
 }
 
 @export instance newtypeTagged = { "Coercible0": \() -> <trivial evidence> }
 
 @export instance genericTaggedConstructorArgument = {
   to:
-    \representation%4 ->
-      case representation%4 of
-        field0%5 ->
-          field0%5,
+    \representation%4:Uniform ->
+      case representation%4:Uniform of
+        field0%5:Uniform ->
+          field0%5:Uniform,
   from:
-    \value%6 ->
-      case value%6 of
-        field0%7 ->
-          field0%7
+    \value%6:Uniform ->
+      case value%6:Uniform of
+        field0%7:Uniform ->
+          field0%7:Uniform
 }
 
-@export roundtrip = \value%8 ->
-  to genericPhantomConstructorArgumentInt (from genericPhantomConstructorArgumentInt value%8)
+@export roundtrip = \value%8:Heap ->
+  to genericPhantomConstructorArgumentInt (from genericPhantomConstructorArgumentInt value%8:Heap)
 
 @export result = unwrap newtypeTagged (wrap newtypeTagged 42)
 
 @export observed = case roundtrip { tag: "Phantom", _1: 37 } of
-  Phantom value%9 ->
-    value%9
+  Phantom value%9:Unboxed(Int) ->
+    value%9:Unboxed(Int)

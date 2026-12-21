@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nil/0
 
-@export head = \$list%1@(Cons x%0 _) -> x%0
+@export head = \$list%1:Heap@(Cons x%0:Uniform _) -> x%0:Uniform

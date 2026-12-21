@@ -3,40 +3,43 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Compose/1
 
-@export instance foldableComposeTypeType = \foldableFDict%0 foldableGDict%1 ->
+@export instance foldableComposeTypeType = \foldableFDict%0:Heap foldableGDict%1:Heap ->
   {
     foldr:
-      \function%2 accumulator%3 value%4 ->
-        case value%4 of
-          Compose field0%5 ->
-            foldr foldableFDict%0
-              (\element%6 accumulator%7 ->
-                foldr foldableGDict%1
-                  (\element%8 accumulator%9 -> function%2 element%8 accumulator%9)
-                  accumulator%7
-                  element%6)
-              accumulator%3
-              field0%5,
+      \function%2:Heap accumulator%3:Uniform value%4:Heap ->
+        case value%4:Heap of
+          Compose field0%5:Uniform ->
+            foldr foldableFDict%0:Heap
+              (\element%6:Uniform accumulator%7:Uniform ->
+                foldr foldableGDict%1:Heap
+                  (\element%8:Uniform accumulator%9:Uniform ->
+                    function%2:Heap element%8:Uniform accumulator%9:Uniform)
+                  accumulator%7:Uniform
+                  element%6:Uniform)
+              accumulator%3:Uniform
+              field0%5:Uniform,
     foldl:
-      \function%10 accumulator%11 value%12 ->
-        case value%12 of
-          Compose field0%13 ->
-            foldl foldableFDict%0
-              (\accumulator%14 element%15 ->
-                foldl foldableGDict%1
-                  (\accumulator%16 element%17 -> function%10 accumulator%16 element%17)
-                  accumulator%14
-                  element%15)
-              accumulator%11
-              field0%13,
+      \function%10:Heap accumulator%11:Uniform value%12:Heap ->
+        case value%12:Heap of
+          Compose field0%13:Uniform ->
+            foldl foldableFDict%0:Heap
+              (\accumulator%14:Uniform element%15:Uniform ->
+                foldl foldableGDict%1:Heap
+                  (\accumulator%16:Uniform element%17:Uniform ->
+                    function%10:Heap accumulator%16:Uniform element%17:Uniform)
+                  accumulator%14:Uniform
+                  element%15:Uniform)
+              accumulator%11:Uniform
+              field0%13:Uniform,
     foldMap:
-      \monoidMDict%21 ->
-        \function%18 value%19 ->
-          case value%19 of
-            Compose field0%20 ->
-              foldMap foldableFDict%0 monoidMDict%21
-                (\element%22 ->
-                  foldMap foldableGDict%1 monoidMDict%21 (\element%23 -> function%18 element%23)
-                    element%22)
-                field0%20
+      \monoidMDict%21:Heap ->
+        \function%18:Heap value%19:Heap ->
+          case value%19:Heap of
+            Compose field0%20:Uniform ->
+              foldMap foldableFDict%0:Heap monoidMDict%21:Heap
+                (\element%22:Uniform ->
+                  foldMap foldableGDict%1:Heap monoidMDict%21:Heap
+                    (\element%23:Uniform -> function%18:Heap element%23:Uniform)
+                    element%22:Uniform)
+                field0%20:Uniform
   }

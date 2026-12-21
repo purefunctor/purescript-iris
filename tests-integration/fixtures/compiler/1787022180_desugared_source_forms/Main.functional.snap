@@ -1,14 +1,14 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export add = \left%0 right%1 -> left%0
+@export add = \left%0:Unboxed(Int) right%1:Unboxed(Int) -> left%0:Unboxed(Int)
 
-@export identity = \value%2 -> value%2
+@export identity = \value%2:Uniform -> value%2:Uniform
 
 @export operatorApplication = add 1 2
 
 @export visibleTypeApplication = identity 42
 
-@export increment = \section60%3 -> add section60%3 1
+@export increment = \section60%3:Unboxed(Int) -> add section60%3:Unboxed(Int) 1
 
-@export accessValue = \section79%4 -> section79%4.value
+@export accessValue = \section79%4:Heap -> section79%4:Heap.value

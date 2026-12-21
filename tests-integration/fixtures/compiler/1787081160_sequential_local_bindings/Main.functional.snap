@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export sequence = \input%2 -> input%2
+@export sequence = \input%2:Unboxed(Int) -> input%2:Unboxed(Int)

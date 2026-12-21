@@ -3,18 +3,18 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign unsafeCoerce
 
-@export convert = \dictionary%0 -> dictionary%0.convert
+@export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
 
-@export convertExplicit = \dictionary%1 -> dictionary%1.convertExplicit
+@export convertExplicit = \dictionary%1:Heap -> dictionary%1:Heap.convertExplicit
 
-@export clash = \dictionary%2 -> dictionary%2.clash
+@export clash = \dictionary%2:Heap -> dictionary%2:Heap.clash
 
 @export instance convertFG = { convert: unsafeCoerce, convertExplicit: unsafeCoerce }
 
 @export instance clash1 = {
   clash:
-    \value%3 ->
-      case value%3 of
-        matched%4 ->
-          unsafeCoerce matched%4
+    \value%3:Uniform ->
+      case value%3:Uniform of
+        matched%4:Uniform ->
+          unsafeCoerce matched%4:Uniform
 }

@@ -5,20 +5,20 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorIdentity = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Identity field0%2 ->
-          { tag: "Identity", _1: function%0 field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Identity field0%2:Uniform ->
+          { tag: "Identity", _1: function%0:Heap field0%2:Uniform }
 }
 
 @export constructor Const/1
 
 @export instance functorConstType = {
   map:
-    \function%3 value%4 ->
-      case value%4 of
-        Const field0%5 ->
-          { tag: "Const", _1: field0%5 }
+    \function%3:Heap value%4:Heap ->
+      case value%4:Heap of
+        Const field0%5:Uniform ->
+          { tag: "Const", _1: field0%5:Uniform }
 }
 
 @export constructor Nothing/0
@@ -27,43 +27,47 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorMaybe = {
   map:
-    \function%6 value%7 ->
-      case value%7 of
+    \function%6:Heap value%7:Heap ->
+      case value%7:Heap of
         Nothing ->
           "Nothing"
-        Just field0%8 ->
-          { tag: "Just", _1: function%6 field0%8 }
+        Just field0%8:Uniform ->
+          { tag: "Just", _1: function%6:Heap field0%8:Uniform }
 }
 
 @export constructor Wrap/1
 
-@export instance functorWrapType = \functorFDict%9 ->
+@export instance functorWrapType = \functorFDict%9:Heap ->
   {
     map:
-      \function%10 value%11 ->
-        case value%11 of
-          Wrap field0%12 ->
+      \function%10:Heap value%11:Heap ->
+        case value%11:Heap of
+          Wrap field0%12:Uniform ->
             {
               tag: "Wrap",
-              _1: map functorFDict%9 (\element%13 -> function%10 element%13) field0%12
+              _1:
+                map functorFDict%9:Heap (\element%13:Uniform -> function%10:Heap element%13:Uniform)
+                  field0%12:Uniform
             }
   }
 
 @export constructor Compose/1
 
-@export instance functorComposeTypeType = \functorFDict%14 functorGDict%15 ->
+@export instance functorComposeTypeType = \functorFDict%14:Heap functorGDict%15:Heap ->
   {
     map:
-      \function%16 value%17 ->
-        case value%17 of
-          Compose field0%18 ->
+      \function%16:Heap value%17:Heap ->
+        case value%17:Heap of
+          Compose field0%18:Uniform ->
             {
               tag: "Compose",
               _1:
-                map functorFDict%14
-                  (\element%19 ->
-                    map functorGDict%15 (\element%20 -> function%16 element%20) element%19)
-                  field0%18
+                map functorFDict%14:Heap
+                  (\element%19:Uniform ->
+                    map functorGDict%15:Heap
+                      (\element%20:Uniform -> function%16:Heap element%20:Uniform)
+                      element%19:Uniform)
+                  field0%18:Uniform
             }
   }
 
@@ -71,22 +75,28 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorReader = {
   map:
-    \function%21 value%22 ->
-      case value%22 of
-        Reader field0%23 ->
-          { tag: "Reader", _1: \argument%24 -> function%21 (field0%23 argument%24) }
+    \function%21:Heap value%22:Heap ->
+      case value%22:Heap of
+        Reader field0%23:Heap ->
+          {
+            tag: "Reader",
+            _1: \argument%24:Uniform -> function%21:Heap (field0%23:Heap argument%24:Uniform)
+          }
 }
 
 @export constructor NestedReader/1
 
 @export instance functorNestedReader = {
   map:
-    \function%25 value%26 ->
-      case value%26 of
-        NestedReader field0%27 ->
+    \function%25:Heap value%26:Heap ->
+      case value%26:Heap of
+        NestedReader field0%27:Heap ->
           {
             tag: "NestedReader",
-            _1: \argument%28 -> \argument1%29 -> function%25 (field0%27 argument%28 argument1%29)
+            _1:
+              \argument%28:Uniform ->
+                \argument1%29:Uniform ->
+                  function%25:Heap (field0%27:Heap argument%28:Uniform argument1%29:Uniform)
           }
 }
 
@@ -94,12 +104,16 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorCont = {
   map:
-    \function%30 value%31 ->
-      case value%31 of
-        Cont field0%32 ->
+    \function%30:Heap value%31:Heap ->
+      case value%31:Heap of
+        Cont field0%32:Heap ->
           {
             tag: "Cont",
-            _1: \argument%33 -> field0%32 (\argument1%34 -> argument%33 (function%30 argument1%34))
+            _1:
+              \argument%33:Heap ->
+                field0%32:Heap
+                  (\argument1%34:Uniform ->
+                    argument%33:Heap (function%30:Heap argument1%34:Uniform))
           }
 }
 
@@ -107,18 +121,24 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorRecord = {
   map:
-    \function%35 value%36 ->
-      case value%36 of
-        Record field0%37 ->
-          { tag: "Record", _1: field0%37 { changed = function%35 field0%37.changed } }
+    \function%35:Heap value%36:Heap ->
+      case value%36:Heap of
+        Record field0%37:Heap ->
+          {
+            tag: "Record",
+            _1: field0%37:Heap { changed = function%35:Heap field0%37:Heap.changed }
+          }
 }
 
 @export constructor OpenRecord/1
 
 @export instance functorOpenRecord = {
   map:
-    \function%38 value%39 ->
-      case value%39 of
-        OpenRecord field0%40 ->
-          { tag: "OpenRecord", _1: field0%40 { changed = function%38 field0%40.changed } }
+    \function%38:Heap value%39:Heap ->
+      case value%39:Heap of
+        OpenRecord field0%40:Heap ->
+          {
+            tag: "OpenRecord",
+            _1: field0%40:Heap { changed = function%38:Heap field0%40:Heap.changed }
+          }
 }

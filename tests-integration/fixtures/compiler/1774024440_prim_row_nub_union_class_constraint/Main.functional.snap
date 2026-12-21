@@ -5,21 +5,22 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign consume
 
-@export merge = \unionR1R2R3Dict%2 nubR3R4Dict%3 ->
-  \$record%0@(_) $record%1@(_) -> unsafeCoerce {  }
+@export merge = \unionR1R2R3Dict%2:Heap nubR3R4Dict%3:Heap ->
+  \$record%0:Heap@(_) $record%1:Heap@(_) -> unsafeCoerce {  }
 
-@export collect = \dictionary%4 -> dictionary%4.collect
+@export collect = \dictionary%4:Heap -> dictionary%4:Heap.collect
 
-@export instance collectArrayString = { collect: \xs%5 -> xs%5 }
+@export instance collectArrayString = { collect: \xs%5:Heap -> xs%5:Heap }
 
-@export combine = \collectItemsDict%12 unionRowPartialRowDict%9 nubRowDedupedDict%8 unionDedupedDeduped_RequiredDict%6 ->
-  \provided%10 $items%11@(_) ->
+@export combine = \collectItemsDict%12:Heap unionRowPartialRowDict%9:Heap nubRowDedupedDict%8:Heap unionDedupedDeduped_RequiredDict%6:Heap ->
+  \provided%10:Heap $items%11:Uniform@(_) ->
     let
-      merged%7 = merge unionRowPartialRowDict%9 nubRowDedupedDict%8 { key: "value" } provided%10
-    in consume unionDedupedDeduped_RequiredDict%6 merged%7
+      merged%7:Heap = merge unionRowPartialRowDict%9:Heap nubRowDedupedDict%8:Heap { key: "value" }
+        provided%10:Heap
+    in consume unionDedupedDeduped_RequiredDict%6:Heap merged%7:Heap
 
-@export combine' = \collectItemsDict%13 ->
-  combine collectItemsDict%13 <trivial evidence> <trivial evidence> <trivial evidence> {  }
+@export combine' = \collectItemsDict%13:Heap ->
+  combine collectItemsDict%13:Heap <trivial evidence> <trivial evidence> <trivial evidence> {  }
 
 @export repro = combine collectArrayString <trivial evidence> <trivial evidence> <trivial evidence>
   {  }

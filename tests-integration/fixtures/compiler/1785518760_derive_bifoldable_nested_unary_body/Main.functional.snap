@@ -3,39 +3,44 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Wrap/2
 
-@export instance bifoldableWrapTypeType = \foldableFDict%0 foldableGDict%1 ->
+@export instance bifoldableWrapTypeType = \foldableFDict%0:Heap foldableGDict%1:Heap ->
   {
     bifoldr:
-      \firstFunction%2 secondFunction%3 accumulator%4 value%5 ->
-        case value%5 of
-          Wrap field0%6 field1%7 ->
-            foldr foldableFDict%0
-              (\element%8 accumulator%9 -> firstFunction%2 element%8 accumulator%9)
-              (foldr foldableGDict%1
-                (\element%10 accumulator%11 -> secondFunction%3 element%10 accumulator%11)
-                accumulator%4
-                field1%7)
-              field0%6,
+      \firstFunction%2:Heap secondFunction%3:Heap accumulator%4:Uniform value%5:Heap ->
+        case value%5:Heap of
+          Wrap field0%6:Uniform field1%7:Uniform ->
+            foldr foldableFDict%0:Heap
+              (\element%8:Uniform accumulator%9:Uniform ->
+                firstFunction%2:Heap element%8:Uniform accumulator%9:Uniform)
+              (foldr foldableGDict%1:Heap
+                (\element%10:Uniform accumulator%11:Uniform ->
+                  secondFunction%3:Heap element%10:Uniform accumulator%11:Uniform)
+                accumulator%4:Uniform
+                field1%7:Uniform)
+              field0%6:Uniform,
     bifoldl:
-      \firstFunction%12 secondFunction%13 accumulator%14 value%15 ->
-        case value%15 of
-          Wrap field0%16 field1%17 ->
-            foldl foldableGDict%1
-              (\accumulator%18 element%19 -> secondFunction%13 accumulator%18 element%19)
-              (foldl foldableFDict%0
-                (\accumulator%20 element%21 -> firstFunction%12 accumulator%20 element%21)
-                accumulator%14
-                field0%16)
-              field1%17,
+      \firstFunction%12:Heap secondFunction%13:Heap accumulator%14:Uniform value%15:Heap ->
+        case value%15:Heap of
+          Wrap field0%16:Uniform field1%17:Uniform ->
+            foldl foldableGDict%1:Heap
+              (\accumulator%18:Uniform element%19:Uniform ->
+                secondFunction%13:Heap accumulator%18:Uniform element%19:Uniform)
+              (foldl foldableFDict%0:Heap
+                (\accumulator%20:Uniform element%21:Uniform ->
+                  firstFunction%12:Heap accumulator%20:Uniform element%21:Uniform)
+                accumulator%14:Uniform
+                field0%16:Uniform)
+              field1%17:Uniform,
     bifoldMap:
-      \monoidMDict%27 ->
-        \firstFunction%22 secondFunction%23 value%24 ->
-          case value%24 of
-            Wrap field0%25 field1%26 ->
-              append (monoidMDict%27."Semigroup0"())
-                (foldMap foldableFDict%0 monoidMDict%27 (\element%28 -> firstFunction%22 element%28)
-                  field0%25)
-                (foldMap foldableGDict%1 monoidMDict%27
-                  (\element%29 -> secondFunction%23 element%29)
-                  field1%26)
+      \monoidMDict%27:Heap ->
+        \firstFunction%22:Heap secondFunction%23:Heap value%24:Heap ->
+          case value%24:Heap of
+            Wrap field0%25:Uniform field1%26:Uniform ->
+              append (monoidMDict%27:Heap."Semigroup0"())
+                (foldMap foldableFDict%0:Heap monoidMDict%27:Heap
+                  (\element%28:Uniform -> firstFunction%22:Heap element%28:Uniform)
+                  field0%25:Uniform)
+                (foldMap foldableGDict%1:Heap monoidMDict%27:Heap
+                  (\element%29:Uniform -> secondFunction%23:Heap element%29:Uniform)
+                  field1%26:Uniform)
   }

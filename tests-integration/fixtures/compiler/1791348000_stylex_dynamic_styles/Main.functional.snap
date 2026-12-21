@@ -3,10 +3,13 @@ source: tests-integration/src/fixtures.rs
 ---
 @export styles = stylex.create {
   base: { color: "red" },
-  sized: \size%0 -> { width: size%0.width, height: size%0.height },
+  sized: \size%0:Heap -> { width: size%0:Heap.width, height: size%0:Heap.height },
   faded:
-    \opacity%1 ->
-      { opacity: stylex.conditionalValue opacity%1 [stylex.when.ancestor(":hover", 1.0)] }
+    \opacity%1:Unboxed(Number) ->
+      {
+        opacity:
+          stylex.conditionalValue opacity%1:Unboxed(Number) [stylex.when.ancestor(":hover", 1.0)]
+      }
 }
 
 @export sizedProps = stylex.props (styles.sized { width: 100, height: "50%" })

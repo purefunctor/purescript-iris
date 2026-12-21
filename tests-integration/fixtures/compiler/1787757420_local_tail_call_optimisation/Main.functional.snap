@@ -5,8 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign decrementInt
 
-@export localTail = \value%1 ->
+@export localTail = \value%1:Unboxed(Int) ->
   let
-    rec go%0 = \current%2 ->
-      if equalInt current%2 0 then current%2 else go%0 (decrementInt current%2)
-  in go%0 value%1
+    rec go%0:Heap = \current%2:Unboxed(Int) ->
+      if equalInt current%2:Unboxed(Int) 0
+        then current%2:Unboxed(Int)
+        else go%0:Heap (decrementInt current%2:Unboxed(Int))
+  in go%0:Heap value%1:Unboxed(Int)

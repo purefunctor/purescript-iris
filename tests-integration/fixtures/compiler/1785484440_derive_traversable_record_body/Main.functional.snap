@@ -5,55 +5,67 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorRecord = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Record field0%2 ->
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Record field0%2:Heap ->
           {
             tag: "Record",
-            _1: field0%2 { alpha = function%0 field0%2.alpha, zeta = function%0 field0%2.zeta }
+            _1:
+              field0%2:Heap {
+                alpha = function%0:Heap field0%2:Heap.alpha,
+                zeta = function%0:Heap field0%2:Heap.zeta
+              }
           }
 }
 
 @export instance foldableRecord = {
   foldr:
-    \function%3 accumulator%4 value%5 ->
-      case value%5 of
-        Record field0%6 ->
-          function%3 field0%6.alpha (function%3 field0%6.zeta accumulator%4),
+    \function%3:Heap accumulator%4:Uniform value%5:Heap ->
+      case value%5:Heap of
+        Record field0%6:Heap ->
+          function%3:Heap field0%6:Heap.alpha
+            (function%3:Heap field0%6:Heap.zeta accumulator%4:Uniform),
   foldl:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
-        Record field0%10 ->
-          function%7 (function%7 accumulator%8 field0%10.alpha) field0%10.zeta,
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Record field0%10:Heap ->
+          function%7:Heap (function%7:Heap accumulator%8:Uniform field0%10:Heap.alpha)
+            field0%10:Heap.zeta,
   foldMap:
-    \monoidMDict%14 ->
-      \function%11 value%12 ->
-        case value%12 of
-          Record field0%13 ->
-            append (monoidMDict%14."Semigroup0"()) (function%11 field0%13.alpha)
-              (function%11 field0%13.zeta)
+    \monoidMDict%14:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
+          Record field0%13:Heap ->
+            append (monoidMDict%14:Heap."Semigroup0"()) (function%11:Heap field0%13:Heap.alpha)
+              (function%11:Heap field0%13:Heap.zeta)
 }
 
 @export instance traversableRecord = {
   "Functor0": \() -> functorRecord,
   "Foldable1": \() -> foldableRecord,
   traverse:
-    \applicativeMDict%18 ->
-      \function%15 value%16 ->
+    \applicativeMDict%18:Heap ->
+      \function%15:Heap value%16:Heap ->
         let
-          Apply0Dict%20 = applicativeMDict%18."Apply0"()
-          Functor0Dict%21 = Apply0Dict%20."Functor0"()
-        in case value%16 of
-          Record field0%17 ->
-            map Functor0Dict%21 (\field0Result%19 -> { tag: "Record", _1: field0Result%19 })
-              (apply Apply0Dict%20
-                (map Functor0Dict%21
-                  (\recordField0%22 recordField1%23 ->
-                    field0%17 { alpha = recordField0%22, zeta = recordField1%23 })
-                  (function%15 field0%17.alpha))
-                (function%15 field0%17.zeta)),
+          Apply0Dict%20:Heap = applicativeMDict%18:Heap."Apply0"()
+          Functor0Dict%21:Heap = Apply0Dict%20:Heap."Functor0"()
+        in case value%16:Heap of
+          Record field0%17:Heap ->
+            map Functor0Dict%21:Heap
+              (\field0Result%19:Heap -> { tag: "Record", _1: field0Result%19:Heap })
+              (apply Apply0Dict%20:Heap
+                (map Functor0Dict%21:Heap
+                  (\recordField0%22:Uniform recordField1%23:Uniform ->
+                    field0%17:Heap {
+                      alpha = recordField0%22:Uniform,
+                      zeta = recordField1%23:Uniform
+                    })
+                  (function%15:Heap field0%17:Heap.alpha))
+                (function%15:Heap field0%17:Heap.zeta)),
   sequence:
-    \applicativeMDict%25 ->
-      \value%24 ->
-        traverse traversableRecord applicativeMDict%25 (\effect0%26 -> effect0%26) value%24
+    \applicativeMDict%25:Heap ->
+      \value%24:Heap ->
+        traverse traversableRecord applicativeMDict%25:Heap
+          (\effect0%26:Uniform -> effect0%26:Uniform)
+          value%24:Heap
 }

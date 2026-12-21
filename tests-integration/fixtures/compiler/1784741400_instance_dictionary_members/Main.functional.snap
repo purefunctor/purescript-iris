@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor SecondToken/0
 
-@export first = \dictionary%0 -> dictionary%0.first
+@export first = \dictionary%0:Heap -> dictionary%0:Heap.first
 
-@export second = \dictionary%1 -> dictionary%1.second
+@export second = \dictionary%1:Heap -> dictionary%1:Heap.second
 
 @export instance exampleToken = { first: "FirstToken", second: "SecondToken" }

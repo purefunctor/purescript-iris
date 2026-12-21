@@ -5,17 +5,17 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export unwrap = \dictionary%0 -> dictionary%0.unwrap
+@export unwrap = \dictionary%0:Heap -> dictionary%0:Heap.unwrap
 
 @export instance unwrapMaybe = {
   unwrap:
-    \partialDict%3 ->
-      \choice%2 ->
+    \partialDict%3:Heap ->
+      \choice%2:Heap ->
         let
-          Just value%1 = choice%2
-        in value%1
+          Just value%1:Unboxed(Int) = choice%2:Heap
+        in value%1:Unboxed(Int)
 }
 
 @export foreign unsafePartial
 
-@export discharged = unsafePartial (\partialDict%4 -> unwrap unwrapMaybe partialDict%4)
+@export discharged = unsafePartial (\partialDict%4:Heap -> unwrap unwrapMaybe partialDict%4:Heap)

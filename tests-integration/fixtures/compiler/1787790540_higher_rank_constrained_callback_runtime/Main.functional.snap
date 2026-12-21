@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export before = \dictionary%0 -> dictionary%0.before
+@export before = \dictionary%0:Heap -> dictionary%0:Heap.before
 
 @export constructor Left/0
 
@@ -9,15 +9,16 @@ source: tests-integration/src/fixtures.rs
 
 @export instance beforeMarker = {
   before:
-    \$marker%1 $marker%2 ->
-      case $marker%1, $marker%2 of
+    \$marker%1:Heap $marker%2:Heap ->
+      case $marker%1:Heap, $marker%2:Heap of
         Left, Right ->
           true
         _, _ ->
           false
 }
 
-@export runComparison = \comparison%3 -> comparison%3 beforeMarker "Left" "Right"
+@export runComparison = \comparison%3:Uniform -> comparison%3:Uniform beforeMarker "Left" "Right"
 
 @export result = runComparison
-  (\beforeValueDict%4 -> \left%5 right%6 -> before beforeValueDict%4 left%5 right%6)
+  (\beforeValueDict%4:Heap ->
+    \left%5:Uniform right%6:Uniform -> before beforeValueDict%4:Heap left%5:Uniform right%6:Uniform)

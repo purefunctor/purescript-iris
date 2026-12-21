@@ -3,23 +3,23 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export closedLeftOpenRight = \unionRowRowUDict%0 -> "Proxy"
+@export closedLeftOpenRight = \unionRowRowUDict%0:Heap -> "Proxy"
 
-@export closedLeftKnownFields = \unionRowRowUDict%1 -> "Proxy"
+@export closedLeftKnownFields = \unionRowRowUDict%1:Heap -> "Proxy"
 
-@export closedLeftEmpty = \unionRowRowUDict%2 -> "Proxy"
+@export closedLeftEmpty = \unionRowRowUDict%2:Heap -> "Proxy"
 
-@export closedRightOutputOpenLeft = \unionLRowRowDict%3 -> "Proxy"
+@export closedRightOutputOpenLeft = \unionLRowRowDict%3:Heap -> "Proxy"
 
-@export closedRightOutputKnownLeft = \unionRowRowRowDict%4 -> "Proxy"
+@export closedRightOutputKnownLeft = \unionRowRowRowDict%4:Heap -> "Proxy"
 
-@export closedRightOutputDuplicate = \unionLRowRowDict%5 -> "Proxy"
+@export closedRightOutputDuplicate = \unionLRowRowDict%5:Heap -> "Proxy"
 
-@export openLeftPrefixOne = \unionRowRowUDict%6 -> "Proxy"
+@export openLeftPrefixOne = \unionRowRowUDict%6:Heap -> "Proxy"
 
-@export openLeftPrefixMany = \unionRowRowUDict%7 -> "Proxy"
+@export openLeftPrefixMany = \unionRowRowUDict%7:Heap -> "Proxy"
 
-@export forceSolve = \unionRestRowDict%8 unionRestRowDict%9 ->
+@export forceSolve = \unionRestRowDict%8:Heap unionRestRowDict%9:Heap ->
   {
     closedLeftOpenRight: closedLeftOpenRight <trivial evidence>,
     closedLeftKnownFields: closedLeftKnownFields <trivial evidence>,

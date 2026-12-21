@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export pick = \dictionary%0 -> dictionary%0.pick
+@export pick = \dictionary%0:Heap -> dictionary%0:Heap.pick
 
-@export instance pick1 = { pick: \$proxy%1@(_) -> 10 }
+@export instance pick1 = { pick: \$proxy%1:Heap@(_) -> 10 }
 
 @export result = {
   third: pickDictPick "Proxy",

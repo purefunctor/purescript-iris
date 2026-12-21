@@ -5,15 +5,15 @@ source: tests-integration/src/fixtures.rs
 
 @export later = 42
 
-@export recursive[2] first = \$boolean%0 ->
-  case $boolean%0 of
+@export recursive[2] first = \$boolean%0:Unboxed(Boolean) ->
+  case $boolean%0:Unboxed(Boolean) of
     true ->
       1
     false ->
       second true
 
-@export recursive[2] second = \$boolean%1 ->
-  case $boolean%1 of
+@export recursive[2] second = \$boolean%1:Unboxed(Boolean) ->
+  case $boolean%1:Unboxed(Boolean) of
     true ->
       2
     false ->
@@ -21,12 +21,12 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive[3] recursiveValue = {
   run:
-    \value%2 ->
-      if value%2 then 3 else recursivePeer.run true
+    \value%2:Unboxed(Boolean) ->
+      if value%2:Unboxed(Boolean) then 3 else recursivePeer.run true
 }
 
 @export recursive[3] recursivePeer = {
   run:
-    \value%3 ->
-      if value%3 then 4 else recursiveValue.run true
+    \value%3:Unboxed(Boolean) ->
+      if value%3:Unboxed(Boolean) then 4 else recursiveValue.run true
 }

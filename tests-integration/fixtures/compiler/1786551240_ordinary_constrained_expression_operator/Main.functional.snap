@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export equal = \dictionary%0 -> dictionary%0.equal
+@export equal = \dictionary%0:Heap -> dictionary%0:Heap.equal
 
-@export instance equalInt = { equal: \left%1 right%2 -> true }
+@export instance equalInt = { equal: \left%1:Unboxed(Int) right%2:Unboxed(Int) -> true }
 
 @export ordinaryConstrainedOperator = equal equalInt 1 2

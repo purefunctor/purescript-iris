@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constrainedIdentity = \valueADict%1 -> \value%0 -> value%0
+@export constrainedIdentity = \valueADict%1:Heap -> \value%0:Uniform -> value%0:Uniform
 
-@export test = \valueADict%2 -> constrainedIdentity valueADict%2
+@export test = \valueADict%2:Heap -> constrainedIdentity valueADict%2:Heap

@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+select :: { letters :: Prim.Array Prim.Char, token :: Main.Token } ->
+{ letter :: Prim.Char, token :: Main.Token }
+select = \{ letters: [letter], token } -> { token, letter }
+select = \{ token } -> { token, letter: 'x' }

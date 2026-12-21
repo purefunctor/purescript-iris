@@ -5,29 +5,34 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantPredicate = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        Predicate field0%2 ->
-          { tag: "Predicate", _1: \argument%3 -> field0%2 (function%0 argument%3) }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          {
+            tag: "Predicate",
+            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
+          }
 }
 
 @export constructor TripleNegative/1
 
 @export instance contravariantTripleNegative = {
   cmap:
-    \function%4 value%5 ->
-      case value%5 of
-        TripleNegative field0%6 ->
+    \function%4:Heap value%5:Heap ->
+      case value%5:Heap of
+        TripleNegative field0%6:Heap ->
           {
             tag: "TripleNegative",
             _1:
               contravariantPredicateDictCmap
-                (\element%7 ->
+                (\element%7:Heap ->
                   contravariantPredicateDictCmap
-                    (\element%8 ->
-                      contravariantPredicateDictCmap (\element%9 -> function%4 element%9) element%8)
-                    element%7)
-                field0%6
+                    (\element%8:Heap ->
+                      contravariantPredicateDictCmap
+                        (\element%9:Uniform -> function%4:Heap element%9:Uniform)
+                        element%8:Heap)
+                    element%7:Heap)
+                field0%6:Heap
           }
 }
 

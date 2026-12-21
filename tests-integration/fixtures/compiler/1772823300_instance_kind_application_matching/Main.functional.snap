@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance newtypeEndo = { "Coercible0": \() -> <trivial evidence> }
 
-@export test = \x%0 -> unwrap newtypeEndo x%0
+@export test = \x%0:Heap -> unwrap newtypeEndo x%0:Heap

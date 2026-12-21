@@ -3,28 +3,28 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance genericVoidNoConstructors = {
   to:
-    \value%0 ->
-      case value%0 of
+    \value%0:Uniform ->
+      case value%0:Uniform of
         _ ->
-          to genericVoidNoConstructors value%0,
+          to genericVoidNoConstructors value%0:Uniform,
   from:
-    \value%1 ->
-      case value%1 of
+    \value%1:Heap ->
+      case value%1:Heap of
         _ ->
-          from genericVoidNoConstructors value%1
+          from genericVoidNoConstructors value%1:Heap
 }
 
 @export constructor Unit/0
 
 @export instance genericUnitConstructorNoArguments = {
   to:
-    \representation%2 ->
-      case representation%2 of
+    \representation%2:Heap ->
+      case representation%2:Heap of
         NoArguments ->
           "Unit",
   from:
-    \value%3 ->
-      case value%3 of
+    \value%3:Heap ->
+      case value%3:Heap of
         Unit ->
           "NoArguments"
 }
@@ -33,30 +33,30 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericIdentityConstructorArgument = {
   to:
-    \representation%4 ->
-      case representation%4 of
-        field0%5 ->
-          { tag: "Identity", _1: field0%5 },
+    \representation%4:Uniform ->
+      case representation%4:Uniform of
+        field0%5:Uniform ->
+          { tag: "Identity", _1: field0%5:Uniform },
   from:
-    \value%6 ->
-      case value%6 of
-        Identity field0%7 ->
-          field0%7
+    \value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          field0%7:Uniform
 }
 
 @export constructor Pair/2
 
 @export instance genericPairConstructorProductArgumentArgument = {
   to:
-    \representation%8 ->
-      case representation%8 of
-        Product field0%9 field1%10 ->
-          { tag: "Pair", _1: field0%9, _2: field1%10 },
+    \representation%8:Heap ->
+      case representation%8:Heap of
+        Product field0%9:Uniform field1%10:Uniform ->
+          { tag: "Pair", _1: field0%9:Uniform, _2: field1%10:Uniform },
   from:
-    \value%11 ->
-      case value%11 of
-        Pair field0%12 field1%13 ->
-          { tag: "Product", _1: field0%12, _2: field1%13 }
+    \value%11:Heap ->
+      case value%11:Heap of
+        Pair field0%12:Uniform field1%13:Uniform ->
+          { tag: "Product", _1: field0%12:Uniform, _2: field1%13:Uniform }
 }
 
 @export constructor Left/1
@@ -65,30 +65,30 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericEitherSumConstructorArgumentConstructorArgument = {
   to:
-    \representation%14 ->
-      case representation%14 of
-        Inl field0%15 ->
-          { tag: "Left", _1: field0%15 }
-        Inr field0%16 ->
-          { tag: "Right", _1: field0%16 },
+    \representation%14:Heap ->
+      case representation%14:Heap of
+        Inl field0%15:Uniform ->
+          { tag: "Left", _1: field0%15:Uniform }
+        Inr field0%16:Uniform ->
+          { tag: "Right", _1: field0%16:Uniform },
   from:
-    \value%17 ->
-      case value%17 of
-        Left field0%18 ->
-          { tag: "Inl", _1: field0%18 }
-        Right field0%19 ->
-          { tag: "Inr", _1: field0%19 }
+    \value%17:Heap ->
+      case value%17:Heap of
+        Left field0%18:Uniform ->
+          { tag: "Inl", _1: field0%18:Uniform }
+        Right field0%19:Uniform ->
+          { tag: "Inr", _1: field0%19:Uniform }
 }
 
 @export instance genericWrapperConstructorArgument = {
   to:
-    \representation%20 ->
-      case representation%20 of
-        field0%21 ->
-          field0%21,
+    \representation%20:Uniform ->
+      case representation%20:Uniform of
+        field0%21:Uniform ->
+          field0%21:Uniform,
   from:
-    \value%22 ->
-      case value%22 of
-        field0%23 ->
-          field0%23
+    \value%22:Uniform ->
+      case value%22:Uniform of
+        field0%23:Uniform ->
+          field0%23:Uniform
 }

@@ -3,26 +3,27 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Proxy/0
 
-@export base = \dictionary%0 -> dictionary%0.base
+@export base = \dictionary%0:Heap -> dictionary%0:Heap.base
 
 @export instance baseInt = { base: 42 }
 
-@export chain = \dictionary%1 -> dictionary%1.chain
+@export chain = \dictionary%1:Heap -> dictionary%1:Heap.chain
 
-@export instance chainZero = \baseValueDict%2 -> { chain: base baseValueDict%2 }
+@export instance chainZero = \baseValueDict%2:Heap -> { chain: base baseValueDict%2:Heap }
 
-@export instance chainNext = \addPreviousCurrentDict%3 chainValuePreviousDict%4 -> { chain: 0 }
+@export instance chainNext = \addPreviousCurrentDict%3:Heap chainValuePreviousDict%4:Heap ->
+  { chain: 0 }
 
-@export chainValue = \chainValueNumberDict%5 ->
-  \$proxy%6@(_) $proxy%7@(_) -> chain chainValueNumberDict%5
+@export chainValue = \chainValueNumberDict%5:Heap ->
+  \$proxy%6:Heap@(_) $proxy%7:Heap@(_) -> chain chainValueNumberDict%5:Heap
 
-@export useTwice = \baseValueDict%8 ->
-  \proxy%11 ->
+@export useTwice = \baseValueDict%8:Heap ->
+  \proxy%11:Heap ->
     let
-      chainZeroDict%12 = chainZero baseValueDict%8
+      chainZeroDict%12:Heap = chainZero baseValueDict%8:Heap
     in [chainValue
         (let
-          chainNextDict%9 = chainNext
+          chainNextDict%9:Heap = chainNext
             <trivial evidence>
             (chainNext
               <trivial evidence>
@@ -84,8 +85,8 @@ source: tests-integration/src/fixtures.rs
                                                                       <trivial evidence>
                                                                       (chainNext
                                                                         <trivial evidence>
-                                                                        chainZeroDict%12))))))))))))))))))))))))))))))
-          chainNextDict%10 = chainNext
+                                                                        chainZeroDict%12:Heap))))))))))))))))))))))))))))))
+          chainNextDict%10:Heap = chainNext
             <trivial evidence>
             (chainNext
               <trivial evidence>
@@ -149,7 +150,7 @@ source: tests-integration/src/fixtures.rs
                                                                         <trivial evidence>
                                                                         (chainNext
                                                                           <trivial evidence>
-                                                                          chainNextDict%9)))))))))))))))))))))))))))))))
+                                                                          chainNextDict%9:Heap)))))))))))))))))))))))))))))))
         in chainNext
           <trivial evidence>
           (chainNext
@@ -162,12 +163,12 @@ source: tests-integration/src/fixtures.rs
                   <trivial evidence>
                   (chainNext
                     <trivial evidence>
-                    (chainNext <trivial evidence> chainNextDict%10)))))))
-        proxy%11
+                    (chainNext <trivial evidence> chainNextDict%10:Heap)))))))
+        proxy%11:Heap
         "Proxy",
       chainValue
         (let
-          chainNextDict%13 = chainNext
+          chainNextDict%13:Heap = chainNext
             <trivial evidence>
             (chainNext
               <trivial evidence>
@@ -229,8 +230,8 @@ source: tests-integration/src/fixtures.rs
                                                                       <trivial evidence>
                                                                       (chainNext
                                                                         <trivial evidence>
-                                                                        chainZeroDict%12))))))))))))))))))))))))))))))
-          chainNextDict%14 = chainNext
+                                                                        chainZeroDict%12:Heap))))))))))))))))))))))))))))))
+          chainNextDict%14:Heap = chainNext
             <trivial evidence>
             (chainNext
               <trivial evidence>
@@ -294,7 +295,7 @@ source: tests-integration/src/fixtures.rs
                                                                         <trivial evidence>
                                                                         (chainNext
                                                                           <trivial evidence>
-                                                                          chainNextDict%13)))))))))))))))))))))))))))))))
+                                                                          chainNextDict%13:Heap)))))))))))))))))))))))))))))))
         in chainNext
           <trivial evidence>
           (chainNext
@@ -307,8 +308,8 @@ source: tests-integration/src/fixtures.rs
                   <trivial evidence>
                   (chainNext
                     <trivial evidence>
-                    (chainNext <trivial evidence> chainNextDict%14)))))))
-        proxy%11
+                    (chainNext <trivial evidence> chainNextDict%14:Heap)))))))
+        proxy%11:Heap
         "Proxy"]
 
 @export result = useTwice baseInt "Proxy"

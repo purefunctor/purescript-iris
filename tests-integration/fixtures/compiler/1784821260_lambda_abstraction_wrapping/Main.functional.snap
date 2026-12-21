@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \value%0 -> value%0
+@export identity = \value%0:Uniform -> value%0:Uniform
 
-@export wrap = \firstArgument%1 secondArgument%2 thirdArgument%3 fourthArgument%4 fifthArgument%5 sixthArgument%6 ->
-  firstArgument%1
+@export wrap = \firstArgument%1:Uniform secondArgument%2:Uniform thirdArgument%3:Uniform fourthArgument%4:Uniform fifthArgument%5:Uniform sixthArgument%6:Uniform ->
+  firstArgument%1:Uniform

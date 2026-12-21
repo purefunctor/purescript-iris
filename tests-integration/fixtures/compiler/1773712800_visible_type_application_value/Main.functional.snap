@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \a%0 -> a%0
+@export identity = \a%0:Uniform -> a%0:Uniform
 
-@export const = \a%1 $b%2@(_) -> a%1
+@export const = \a%1:Uniform $b%2:Uniform@(_) -> a%1:Uniform
 
 @export testIdentity = identity
 

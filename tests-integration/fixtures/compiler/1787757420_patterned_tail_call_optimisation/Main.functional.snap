@@ -5,5 +5,7 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign decrementInt
 
-@export recursive[2] patternedTail = \$record%1@({ value: value%0 }) ->
-  if equalInt value%0 0 then value%0 else patternedTail { value: decrementInt value%0 }
+@export recursive[2] patternedTail = \$record%1:Heap@({ value: value%0:Unboxed(Int) }) ->
+  if equalInt value%0:Unboxed(Int) 0
+    then value%0:Unboxed(Int)
+    else patternedTail { value: decrementInt value%0:Unboxed(Int) }

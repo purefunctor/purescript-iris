@@ -8,84 +8,97 @@ foreign later
 foreign complete
 
 pause = async
-  (\callback%0 ->
-    effect.bind (later (\composeArgument%1 -> callback%0 { tag: "Right", _1: composeArgument%1 }))
-      \$unit%2 -> effect.pure (\environment%3 -> { tag: "Pure", _1: unit }))
+  (\callback%0:Heap ->
+    effect.bind (later
+      (\composeArgument%1:Uniform ->
+        callback%0:Heap { tag: "Right", _1: composeArgument%1:Uniform }))
+      \$unit%2:Uniform -> effect.pure (\environment%3:Heap -> { tag: "Pure", _1: unit }))
 
-lowered = \hasOffsetServicesDict%4 ->
-  \environment%23 ->
+lowered = \hasOffsetServicesDict%4:Heap ->
+  \environment%23:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           let
-            offset%6 = hasOffsetServicesDict%4.getService environment%23
+            offset%6:Unboxed(Int) = hasOffsetServicesDict%4:Heap.getService environment%23:Heap
           in let
-            effArgument%7 = record (integer.add offset%6 1)
-          in uncurried.call effect.bind effArgument%7
-            \first%9 -> let
-              effArgument%10 = record (integer.add first%9 1)
-            in effect.bind effArgument%10
-              \second%12 -> effect.pure {
+            effArgument%7:Uniform = record (integer.add offset%6:Unboxed(Int) 1)
+          in uncurried.call effect.bind effArgument%7:Uniform
+            \first%9:Unboxed(Int) -> let
+              effArgument%10:Uniform = record (integer.add first%9:Unboxed(Int) 1)
+            in effect.bind effArgument%10:Uniform
+              \second%12:Unboxed(Int) -> effect.pure {
                 tag: "Bind",
-                _1: pause environment%23,
+                _1: pause environment%23:Heap,
                 _2:
-                  \third%13 ->
+                  \third%13:Unboxed(Int) ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
                           let
-                            effArgument%14 = record (integer.add second%12 third%13)
-                          in uncurried.call effect.bind effArgument%14
-                            \fourth%16 -> let
-                              effArgument%17 = complete fourth%16
-                            in effect.bind effArgument%17
-                              \value%42 -> effect.pure { tag: "Pure", _1: value%42 }()
+                            effArgument%14:Uniform = record
+                              (integer.add second%12:Unboxed(Int) third%13:Unboxed(Int))
+                          in uncurried.call effect.bind effArgument%14:Uniform
+                            \fourth%16:Unboxed(Int) -> let
+                              effArgument%17:Uniform = complete fourth%16:Unboxed(Int)
+                            in effect.bind effArgument%17:Uniform
+                              \value%42:Uniform -> effect.pure {
+                                tag: "Pure",
+                                _1: value%42:Uniform
+                              }()
                     }
               }()
     }
 
-generic = \monadMonadDict%24 ->
-  \step%25 suspend%28 finish%31 ->
-    bind (monadMonadDict%24."Bind1"()) (step%25 4)
-      (\first%26 ->
-        bind (monadMonadDict%24."Bind1"()) (step%25 (integer.add first%26 1))
-          (\second%27 ->
-            bind (monadMonadDict%24."Bind1"()) suspend%28
-              (\third%29 ->
-                bind (monadMonadDict%24."Bind1"()) (step%25 (integer.add second%27 third%29))
-                  (\fourth%30 -> finish%31 fourth%30))))
+generic = \monadMonadDict%24:Heap ->
+  \step%25:Heap suspend%28:Uniform finish%31:Heap ->
+    bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap 4)
+      (\first%26:Unboxed(Int) ->
+        bind (monadMonadDict%24:Heap."Bind1"()) (step%25:Heap (integer.add first%26:Unboxed(Int) 1))
+          (\second%27:Unboxed(Int) ->
+            bind (monadMonadDict%24:Heap."Bind1"()) suspend%28:Uniform
+              (\third%29:Unboxed(Int) ->
+                bind (monadMonadDict%24:Heap."Bind1"())
+                  (step%25:Heap (integer.add second%27:Unboxed(Int) third%29:Unboxed(Int)))
+                  (\fourth%30:Unboxed(Int) -> finish%31:Heap fourth%30:Unboxed(Int)))))
 
 @export runLowered = run
   (let
-    effArgument%33 = singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence> 3
-    effArgument%34 = lowered { getService: \environment%32 -> environment%32."Main.Offset" }
-  in \environment%35 ->
-    { tag: "Run", _1: uncurried \ -> uncurried.call effect.pure (effArgument%34 effArgument%33)() })
+    effArgument%33:Uniform = singleton <trivial evidence> (symbol "Main.Offset") <trivial evidence>
+      3
+    effArgument%34:Uniform = lowered
+      { getService: \environment%32:Heap -> environment%32:Heap."Main.Offset" }
+  in \environment%35:Heap ->
+    {
+      tag: "Run",
+      _1:
+        uncurried \ -> uncurried.call effect.pure (effArgument%34:Uniform effArgument%33:Uniform)()
+    })
 
 @export runGeneric = run
   (generic monadEff
-    (\composeArgument%36 ->
+    (\composeArgument%36:Uniform ->
       let
-        effArgument%37 = record composeArgument%36
-      in \environment%38 ->
+        effArgument%37:Uniform = record composeArgument%36:Uniform
+      in \environment%38:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%37
-                \value%43 -> effect.pure { tag: "Pure", _1: value%43 }()
+              uncurried.call effect.bind effArgument%37:Uniform
+                \value%43:Uniform -> effect.pure { tag: "Pure", _1: value%43:Uniform }()
         })
     pause
-    (\composeArgument%39 ->
+    (\composeArgument%39:Uniform ->
       let
-        effArgument%40 = complete composeArgument%39
-      in \environment%41 ->
+        effArgument%40:Uniform = complete composeArgument%39:Uniform
+      in \environment%41:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%40
-                \value%44 -> effect.pure { tag: "Pure", _1: value%44 }()
+              uncurried.call effect.bind effArgument%40:Uniform
+                \value%44:Uniform -> effect.pure { tag: "Pure", _1: value%44:Uniform }()
         }))

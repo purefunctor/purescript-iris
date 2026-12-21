@@ -5,23 +5,25 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorBox = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Box field0%2 ->
-          { tag: "Box", _1: function%0 field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Box field0%2:Uniform ->
+          { tag: "Box", _1: function%0:Heap field0%2:Uniform }
 }
 
 @export constructor BoxedPredicate/1
 
 @export instance contravariantBoxedPredicate = {
   cmap:
-    \function%3 value%4 ->
-      case value%4 of
-        BoxedPredicate field0%5 ->
+    \function%3:Heap value%4:Heap ->
+      case value%4:Heap of
+        BoxedPredicate field0%5:Heap ->
           {
             tag: "BoxedPredicate",
             _1:
-              map functorBox (\element%6 -> \argument%7 -> element%6 (function%3 argument%7))
-                field0%5
+              map functorBox
+                (\element%6:Heap ->
+                  \argument%7:Uniform -> element%6:Heap (function%3:Heap argument%7:Uniform))
+                field0%5:Heap
           }
 }

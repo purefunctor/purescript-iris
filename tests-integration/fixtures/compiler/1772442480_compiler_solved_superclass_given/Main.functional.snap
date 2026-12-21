@@ -3,6 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign unsafeCoerce
 
-@export merge = \unionR1R2R3Dict%2 -> \$record%0@(_) $record%1@(_) -> unsafeCoerce {  }
+@export merge = \unionR1R2R3Dict%2:Heap ->
+  \$record%0:Heap@(_) $record%1:Heap@(_) -> unsafeCoerce {  }
 
-@export merge2 = \mergeR1R2R3Dict%3 -> \r1%4 r2%5 -> merge (mergeR1R2R3Dict%3."Union0"()) r1%4 r2%5
+@export merge2 = \mergeR1R2R3Dict%3:Heap ->
+  \r1%4:Heap r2%5:Heap -> merge (mergeR1R2R3Dict%3:Heap."Union0"()) r1%4:Heap r2%5:Heap

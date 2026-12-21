@@ -5,52 +5,52 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Paragraph/1
 
-@export fromContent = \dictionary%0 -> dictionary%0.fromContent
+@export fromContent = \dictionary%0:Heap -> dictionary%0:Heap.fromContent
 
-@export fromContentPartialLambda = \dictionary%1 -> dictionary%1.fromContentPartialLambda
+@export fromContentPartialLambda = \dictionary%1:Heap -> dictionary%1:Heap.fromContentPartialLambda
 
-@export fromContentLambdaPartial = \dictionary%2 -> dictionary%2.fromContentLambdaPartial
+@export fromContentLambdaPartial = \dictionary%2:Heap -> dictionary%2:Heap.fromContentLambdaPartial
 
 @export instance contentOverloadString = {
   fromContent:
-    \composeArgument%8 ->
+    \composeArgument%8:Uniform ->
       unsafePartial
-        ((\section54%3 ->
-          \partialDict%4 ->
-            case section54%3 of
-              Sentence content%6 ->
-                content%6)
-          composeArgument%8),
+        ((\section54%3:Heap ->
+          \partialDict%4:Heap ->
+            case section54%3:Heap of
+              Sentence content%6:Heap ->
+                content%6:Heap)
+          composeArgument%8:Uniform),
   fromContentPartialLambda:
-    \content%10 ->
-      case content%10 of
-        Sentence value%11 ->
-          value%11,
+    \content%10:Heap ->
+      case content%10:Heap of
+        Sentence value%11:Heap ->
+          value%11:Heap,
   fromContentLambdaPartial:
-    \content%12 ->
-      case content%12 of
-        Sentence value%14 ->
-          value%14
+    \content%12:Heap ->
+      case content%12:Heap of
+        Sentence value%14:Heap ->
+          value%14:Heap
 }
 
 @export instance contentOverloadArrayString = {
   fromContent:
-    \composeArgument%20 ->
+    \composeArgument%20:Uniform ->
       unsafePartial
-        ((\section120%15 ->
-          \partialDict%16 ->
-            case section120%15 of
-              Paragraph content%18 ->
-                content%18)
-          composeArgument%20),
+        ((\section120%15:Heap ->
+          \partialDict%16:Heap ->
+            case section120%15:Heap of
+              Paragraph content%18:Heap ->
+                content%18:Heap)
+          composeArgument%20:Uniform),
   fromContentPartialLambda:
-    \content%22 ->
-      case content%22 of
-        Paragraph value%23 ->
-          value%23,
+    \content%22:Heap ->
+      case content%22:Heap of
+        Paragraph value%23:Heap ->
+          value%23:Heap,
   fromContentLambdaPartial:
-    \content%24 ->
-      case content%24 of
-        Paragraph value%26 ->
-          value%26
+    \content%24:Heap ->
+      case content%24:Heap of
+        Paragraph value%26:Heap ->
+          value%26:Heap
 }

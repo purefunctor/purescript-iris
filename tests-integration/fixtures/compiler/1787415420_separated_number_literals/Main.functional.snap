@@ -11,8 +11,8 @@ source: tests-integration/src/fixtures.rs
 
 @export separatedNegativeExponent = 1400e-02
 
-@export matchesSeparatedNumber = \$number%0 ->
-  case $number%0 of
+@export matchesSeparatedNumber = \$number%0:Unboxed(Number) ->
+  case $number%0:Unboxed(Number) of
     10.05e+02 ->
       true
     12e02 ->

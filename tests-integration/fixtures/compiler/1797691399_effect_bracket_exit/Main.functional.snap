@@ -1,88 +1,93 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-describe = \section59%0 ->
-  case section59%0 of
-    Succeeded value%1 ->
-      string.append "succeeded " (show showInt value%1)
-    Failed error%2 ->
-      string.append "failed " error%2
-    Died defect%3 ->
-      string.append "died " (message defect%3)
+describe = \section59%0:Heap ->
+  case section59%0:Heap of
+    Succeeded value%1:Unboxed(Int) ->
+      string.append "succeeded " (show showInt value%1:Unboxed(Int))
+    Failed error%2:Heap ->
+      string.append "failed " error%2:Heap
+    Died defect%3:Uniform ->
+      string.append "died " (message defect%3:Uniform)
     Cancelled ->
       "cancelled"
 
-transaction = \report%8 cleanup%13 body%7 ->
-  bracketExit (\environment%4 -> { tag: "Pure", _1: "tx" })
-    (\resource%9 exit%10 ->
+transaction = \report%8:Heap cleanup%13:Heap body%7:Heap ->
+  bracketExit (\environment%4:Heap -> { tag: "Pure", _1: "tx" })
+    (\resource%9:Heap exit%10:Heap ->
       let
-        effArgument%11 = report%8 (string.append resource%9 (string.append " " (describe exit%10)))
-      in \environment%14 ->
+        effArgument%11:Uniform = report%8:Heap
+          (string.append resource%9:Heap (string.append " " (describe exit%10:Heap)))
+      in \environment%14:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%11
-                \firstValue%15 -> effect.pure {
+              uncurried.call effect.bind effArgument%11:Uniform
+                \firstValue%15:Uniform -> effect.pure {
                   tag: "Bind",
-                  _1: cleanup%13 environment%14,
-                  _2: \secondValue%16 -> { tag: "Pure", _1: secondValue%16 }
+                  _1: cleanup%13:Heap environment%14:Heap,
+                  _2: \secondValue%16:Uniform -> { tag: "Pure", _1: secondValue%16:Uniform }
                 }()
         })
-    (\$string%6@(_) -> body%7)
+    (\$string%6:Heap@(_) -> body%7:Heap)
 
-@export run = \report%36 ->
+@export run = \report%36:Heap ->
   let
-    result%39 = \exit%46 -> report%36 (string.append "result: " (describe exit%46))
+    result%39:Heap = \exit%46:Heap ->
+      report%36:Heap (string.append "result: " (describe exit%46:Heap))
   in let
-    check%17 = \cleanup%44 body%45 ->
-      void functorEffect (run (transaction report%36 cleanup%44 body%45) result%39)
+    check%17:Heap = \cleanup%44:Heap body%45:Heap ->
+      void functorEffect
+        (run (transaction report%36:Heap cleanup%44:Heap body%45:Heap) result%39:Heap)
   in let
-    pending%38 = async
-      (\$function%42@(_) -> effect.pure (\environment%43 -> { tag: "Pure", _1: unit }))
-  in effect.bind (check%17 (\environment%18 -> { tag: "Pure", _1: unit })
-    (\environment%19 -> { tag: "Pure", _1: 17 }))
-    \$unit%20 -> effect.bind (check%17 (\environment%21 -> { tag: "Throw", _1: "commit failed" })
-      (\environment%22 -> { tag: "Pure", _1: 42 }))
-      \$unit%23 -> effect.bind (check%17
-        (\environment%24 -> { tag: "Throw", _1: "rollback failed" })
-        (\environment%25 -> { tag: "Throw", _1: "body" }))
-        \$unit%26 -> effect.bind (check%17
+    pending%38:Heap = async
+      (\$function%42:Heap@(_) -> effect.pure (\environment%43:Heap -> { tag: "Pure", _1: unit }))
+  in effect.bind (check%17:Heap (\environment%18:Heap -> { tag: "Pure", _1: unit })
+    (\environment%19:Heap -> { tag: "Pure", _1: 17 }))
+    \$unit%20:Uniform -> effect.bind (check%17:Heap
+      (\environment%21:Heap -> { tag: "Throw", _1: "commit failed" })
+      (\environment%22:Heap -> { tag: "Pure", _1: 42 }))
+      \$unit%23:Uniform -> effect.bind (check%17:Heap
+        (\environment%24:Heap -> { tag: "Throw", _1: "rollback failed" })
+        (\environment%25:Heap -> { tag: "Throw", _1: "body" }))
+        \$unit%26:Uniform -> effect.bind (check%17:Heap
           (let
-            effArgument%27 = throw "cleanup"
-          in \environment%28 ->
+            effArgument%27:Uniform = throw "cleanup"
+          in \environment%28:Heap ->
             {
               tag: "Run",
               _1:
                 uncurried \ ->
-                  uncurried.call effect.bind effArgument%27
-                    \value%47 -> effect.pure { tag: "Pure", _1: value%47 }()
+                  uncurried.call effect.bind effArgument%27:Uniform
+                    \value%47:Uniform -> effect.pure { tag: "Pure", _1: value%47:Uniform }()
             })
-          (\environment%29 -> { tag: "Throw", _1: "body" }))
-          \$unit%30 -> effect.bind (check%17
+          (\environment%29:Heap -> { tag: "Throw", _1: "body" }))
+          \$unit%30:Uniform -> effect.bind (check%17:Heap
             (let
-              effArgument%31 = throw "cleanup"
-            in \environment%32 ->
+              effArgument%31:Uniform = throw "cleanup"
+            in \environment%32:Heap ->
               {
                 tag: "Run",
                 _1:
                   uncurried \ ->
-                    uncurried.call effect.bind effArgument%31
-                      \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
+                    uncurried.call effect.bind effArgument%31:Uniform
+                      \value%48:Uniform -> effect.pure { tag: "Pure", _1: value%48:Uniform }()
               })
             (let
-              effArgument%33 = throw "body"
-            in \environment%34 ->
+              effArgument%33:Uniform = throw "body"
+            in \environment%34:Heap ->
               {
                 tag: "Run",
                 _1:
                   uncurried \ ->
-                    uncurried.call effect.bind effArgument%33
-                      \value%49 -> effect.pure { tag: "Pure", _1: value%49 }()
+                    uncurried.call effect.bind effArgument%33:Uniform
+                      \value%49:Uniform -> effect.pure { tag: "Pure", _1: value%49:Uniform }()
               }))
-            \$unit%35 -> effect.bind (run
-              (transaction report%36 (\environment%37 -> { tag: "Throw", _1: "rollback failed" })
-                pending%38)
-              result%39)
-              \fiber%40 -> void functorEffect
-                (run (kill fiber%40) (\$exit%41@(_) -> effect.pure unit))
+            \$unit%35:Uniform -> effect.bind (run
+              (transaction report%36:Heap
+                (\environment%37:Heap -> { tag: "Throw", _1: "rollback failed" })
+                pending%38:Heap)
+              result%39:Heap)
+              \fiber%40:Uniform -> void functorEffect
+                (run (kill fiber%40:Uniform) (\$exit%41:Heap@(_) -> effect.pure unit))

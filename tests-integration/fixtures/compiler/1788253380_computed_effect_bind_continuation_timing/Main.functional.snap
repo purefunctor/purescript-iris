@@ -3,4 +3,5 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign makeContinuation
 
-@export computedBind = \$unit%0@(_) -> bind bindEffect (effect.pure unit) (makeContinuation unit)
+@export computedBind = \$unit%0:Uniform@(_) ->
+  bind bindEffect (effect.pure unit) (makeContinuation unit)

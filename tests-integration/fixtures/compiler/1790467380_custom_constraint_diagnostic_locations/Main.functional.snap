@@ -5,15 +5,15 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Pair/2
 
-@export warned = \warnTextDict%1 -> \x%0 -> x%0
+@export warned = \warnTextDict%1:Heap -> \x%0:Uniform -> x%0:Uniform
 
 @export test = { tag: "Pair", _1: warned <trivial evidence> 1, _2: warned <trivial evidence> 2 }
 
-@export describe = \dictionary%2 -> dictionary%2.describe
+@export describe = \dictionary%2:Heap -> dictionary%2:Heap.describe
 
 @export constructor Legacy/0
 
-@export instance describeLegacy = \warnTextDict%3 -> { describe: \$legacy%4@(_) -> 0 }
+@export instance describeLegacy = \warnTextDict%3:Heap -> { describe: \$legacy%4:Heap@(_) -> 0 }
 
 @export test2 = describe (describeLegacy <trivial evidence>) "Legacy"
 
@@ -21,12 +21,12 @@ source: tests-integration/src/fixtures.rs
 
 @export instance resolveKeyInt = {  }
 
-@export instance lookupProxyType = \resolveKVDict%5 -> {  }
+@export instance lookupProxyType = \resolveKVDict%5:Heap -> {  }
 
-@export lookup = \lookupProxyKeyBDict%6 -> "Proxy"
+@export lookup = \lookupProxyKeyBDict%6:Heap -> "Proxy"
 
-@export warnResolved = \warnBesideTextQuoteBDict%8 -> \p%7 -> p%7
+@export warnResolved = \warnBesideTextQuoteBDict%8:Heap -> \p%7:Heap -> p%7:Heap
 
-@export consume = \$proxy%9@(_) -> 0
+@export consume = \$proxy%9:Heap@(_) -> 0
 
 @export test3 = consume (warnResolved <trivial evidence> (lookup (lookupProxyType resolveKeyInt)))

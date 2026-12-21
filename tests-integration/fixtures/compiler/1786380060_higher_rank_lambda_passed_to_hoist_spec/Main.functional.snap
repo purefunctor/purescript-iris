@@ -11,21 +11,23 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor SpecT/0
 
-@export identity = \x%0 -> x%0
+@export identity = \x%0:Uniform -> x%0:Uniform
 
-@export apply = \x%2 function%1 -> function%1 x%2
+@export apply = \x%2:Uniform function%1:Heap -> function%1:Heap x%2:Uniform
 
-@export describe = \$string%4@(_) specification%3 -> specification%3
+@export describe = \$string%4:Heap@(_) specification%3:Heap -> specification%3:Heap
 
-@export it = \$string%5@(_) $effect%6@(_) -> "SpecT"
+@export it = \$string%5:Heap@(_) $effect%6:Uniform@(_) -> "SpecT"
 
-@export hoistSpec = \$naturalTransformation%7@(_) $function%8@(_) $specT%9@(_) -> "SpecT"
+@export hoistSpec = \$naturalTransformation%7:Uniform@(_) $function%8:Heap@(_) $specT%9:Heap@(_) ->
+  "SpecT"
 
-@export catchFirst = \$first%10@(_) -> "Second"
+@export catchFirst = \$first%10:Heap@(_) -> "Second"
 
-@export catchSecond = \$second%11@(_) -> "Third"
+@export catchSecond = \$second%11:Heap@(_) -> "Third"
 
 @export runExample = "First"
 
 @export spec = apply (describe "outer" (it "inner" runExample))
-  (hoistSpec identity (\$unit%12@(_) -> \value%13 -> apply (apply value%13 catchFirst) catchSecond))
+  (hoistSpec identity
+    (\$unit%12:Heap@(_) -> \value%13:Heap -> apply (apply value%13:Heap catchFirst) catchSecond))

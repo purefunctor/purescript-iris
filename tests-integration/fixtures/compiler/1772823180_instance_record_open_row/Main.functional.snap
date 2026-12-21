@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export clone = \dictionary%0 -> dictionary%0.clone
+@export clone = \dictionary%0:Heap -> dictionary%0:Heap.clone
 
-@export instance cloneRecordRecord = { clone: \x%1 -> x%1 }
+@export instance cloneRecordRecord = { clone: \x%1:Heap -> x%1:Heap }
 
 @export testClonePerson = cloneRecordRowRecordRowDictClone
 
@@ -11,9 +11,9 @@ source: tests-integration/src/fixtures.rs
 
 @export testCloneSingle = cloneRecordRowRecordRowDictClone
 
-@export nest = \dictionary%2 -> dictionary%2.nest
+@export nest = \dictionary%2:Heap -> dictionary%2:Heap.nest
 
-@export instance nestRecordRecordRow = { nest: \x%3 -> { inner: x%3, outer: 0 } }
+@export instance nestRecordRecordRow = { nest: \x%3:Heap -> { inner: x%3:Heap, outer: 0 } }
 
 @export testNest = nest nestRecordRecordRow
 

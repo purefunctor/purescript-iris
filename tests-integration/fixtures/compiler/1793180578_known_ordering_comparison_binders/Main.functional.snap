@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export isLess = \left%0 right%1 ->
-  if integer.less_than left%0 right%1 then "less" else "not less"
+@export isLess = \left%0:Unboxed(Int) right%1:Unboxed(Int) ->
+  if integer.less_than left%0:Unboxed(Int) right%1:Unboxed(Int) then "less" else "not less"
 
-@export describeOrdering = \left%3 right%4 ->
-  case compare ordInt left%3 right%4 of
+@export describeOrdering = \left%3:Unboxed(Int) right%4:Unboxed(Int) ->
+  case compare ordInt left%3:Unboxed(Int) right%4:Unboxed(Int) of
     LT ->
       "less"
-    other%5 ->
-      show showOrdering other%5
+    other%5:Heap ->
+      show showOrdering other%5:Heap

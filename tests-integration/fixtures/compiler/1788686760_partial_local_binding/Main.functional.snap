@@ -5,10 +5,10 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export local = \partialDict%4 ->
-  \choice%1 ->
-    (\wrapped%3 ->
+@export local = \partialDict%4:Heap ->
+  \choice%1:Heap ->
+    (\wrapped%3:Heap ->
       let
-        Just value%2 = wrapped%3
-      in value%2)
-      choice%1
+        Just value%2:Unboxed(Int) = wrapped%3:Heap
+      in value%2:Unboxed(Int))
+      choice%1:Heap

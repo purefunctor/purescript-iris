@@ -1,19 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-describe = \section58%0 ->
-  case section58%0 of
-    Left error%1 ->
-      string.append "failed " error%1
-    Right value%2 ->
-      string.append "succeeded " (show showInt value%2)
+describe = \section58%0:Heap ->
+  case section58%0:Heap of
+    Left error%1:Heap ->
+      string.append "failed " error%1:Heap
+    Right value%2:Unboxed(Int) ->
+      string.append "succeeded " (show showInt value%2:Unboxed(Int))
 
-guarded = \release%5 body%7 ->
+guarded = \release%5:Heap body%7:Heap ->
   let
-    effArgument%8 = bracket (\environment%3 -> { tag: "Pure", _1: unit })
-      (\$unit%4@(_) -> release%5)
-      (\$unit%6@(_) -> body%7)
-  in \environment%9 ->
+    effArgument%8:Uniform = bracket (\environment%3:Heap -> { tag: "Pure", _1: unit })
+      (\$unit%4:Uniform@(_) -> release%5:Heap)
+      (\$unit%6:Uniform@(_) -> body%7:Heap)
+  in \environment%9:Heap ->
     {
       tag: "Run",
       _1:
@@ -23,120 +23,126 @@ guarded = \release%5 body%7 ->
             _1:
               {
                 tag: "Bind",
-                _1: effArgument%8 environment%9,
-                _2: \attemptValue%10 -> { tag: "Pure", _1: { tag: "Right", _1: attemptValue%10 } }
+                _1: effArgument%8:Uniform environment%9:Heap,
+                _2:
+                  \attemptValue%10:Uniform ->
+                    { tag: "Pure", _1: { tag: "Right", _1: attemptValue%10:Uniform } }
               },
-            _2: \caughtError%11 -> { tag: "Pure", _1: { tag: "Left", _1: caughtError%11 } }
+            _2:
+              \caughtError%11:Uniform ->
+                { tag: "Pure", _1: { tag: "Left", _1: caughtError%11:Uniform } }
           }()
     }
 
-program = \report%42 ->
+program = \report%42:Heap ->
   let
-    report'%15 = \message%43 ->
+    report'%15:Heap = \message%43:Heap ->
       let
-        effArgument%44 = report%42 message%43
-      in \environment%45 ->
+        effArgument%44:Uniform = report%42:Heap message%43:Heap
+      in \environment%45:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%44
-                \value%48 -> effect.pure { tag: "Pure", _1: value%48 }()
+              uncurried.call effect.bind effArgument%44:Uniform
+                \value%48:Uniform -> effect.pure { tag: "Pure", _1: value%48:Uniform }()
         }
   in let
-    effArgument%40 = guarded (\environment%12 -> { tag: "Throw", _1: "release" })
-      (\environment%13 -> { tag: "Pure", _1: 1 })
-  in \environment%41 ->
+    effArgument%40:Uniform = guarded (\environment%12:Heap -> { tag: "Throw", _1: "release" })
+      (\environment%13:Heap -> { tag: "Pure", _1: 1 })
+  in \environment%41:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%40 environment%41,
+            _1: effArgument%40:Uniform environment%41:Heap,
             _2:
-              \releaseFailed%14 ->
+              \releaseFailed%14:Heap ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%38 = report'%15
-                          (string.append "release fails: " (describe releaseFailed%14))
+                        effArgument%38:Uniform = report'%15:Heap
+                          (string.append "release fails: " (describe releaseFailed%14:Heap))
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: effArgument%38 environment%41,
+                        _1: effArgument%38:Uniform environment%41:Heap,
                         _2:
-                          \$unit%16 ->
+                          \$unit%16:Uniform ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%36 = guarded
-                                      (\environment%17 -> { tag: "Pure", _1: unit })
-                                      (\environment%18 -> { tag: "Throw", _1: "body" })
+                                    effArgument%36:Uniform = guarded
+                                      (\environment%17:Heap -> { tag: "Pure", _1: unit })
+                                      (\environment%18:Heap -> { tag: "Throw", _1: "body" })
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: effArgument%36 environment%41,
+                                    _1: effArgument%36:Uniform environment%41:Heap,
                                     _2:
-                                      \bodyFailed%19 ->
+                                      \bodyFailed%19:Heap ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               let
-                                                effArgument%34 = report'%15
+                                                effArgument%34:Uniform = report'%15:Heap
                                                   (string.append "body fails: " (describe
-                                                    bodyFailed%19))
+                                                    bodyFailed%19:Heap))
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: effArgument%34 environment%41,
+                                                _1: effArgument%34:Uniform environment%41:Heap,
                                                 _2:
-                                                  \$unit%20 ->
+                                                  \$unit%20:Uniform ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%32 = guarded
-                                                              (\environment%21 ->
+                                                            effArgument%32:Uniform = guarded
+                                                              (\environment%21:Heap ->
                                                                 { tag: "Throw", _1: "release" })
-                                                              (\environment%22 ->
+                                                              (\environment%22:Heap ->
                                                                 { tag: "Throw", _1: "body" })
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: effArgument%32 environment%41,
+                                                            _1:
+                                                              effArgument%32:Uniform
+                                                                environment%41:Heap,
                                                             _2:
-                                                              \bothFailed%23 ->
+                                                              \bothFailed%23:Heap ->
                                                                 {
                                                                   tag: "Run",
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        effArgument%30 = report'%15
+                                                                        effArgument%30:Uniform = report'%15:Heap
                                                                           (string.append "both fail: " (describe
-                                                                            bothFailed%23))
+                                                                            bothFailed%23:Heap))
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          effArgument%30
-                                                                            environment%41,
+                                                                          effArgument%30:Uniform
+                                                                            environment%41:Heap,
                                                                         _2:
-                                                                          \$unit%24 ->
+                                                                          \$unit%24:Uniform ->
                                                                             {
                                                                               tag: "Run",
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    effArgument%28 = guarded
-                                                                                      (\environment%25 ->
+                                                                                    effArgument%28:Uniform = guarded
+                                                                                      (\environment%25:Heap ->
                                                                                         {
                                                                                           tag:
                                                                                             "Pure",
                                                                                           _1: unit
                                                                                         })
-                                                                                      (\environment%26 ->
+                                                                                      (\environment%26:Heap ->
                                                                                         {
                                                                                           tag:
                                                                                             "Pure",
@@ -145,14 +151,14 @@ program = \report%42 ->
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
-                                                                                      effArgument%28
-                                                                                        environment%41,
+                                                                                      effArgument%28:Uniform
+                                                                                        environment%41:Heap,
                                                                                     _2:
-                                                                                      \neitherFailed%27 ->
-                                                                                        report'%15
+                                                                                      \neitherFailed%27:Heap ->
+                                                                                        report'%15:Heap
                                                                                           (string.append "neither fails: " (describe
-                                                                                            neitherFailed%27))
-                                                                                          environment%41
+                                                                                            neitherFailed%27:Heap))
+                                                                                          environment%41:Heap
                                                                                   }()
                                                                             }
                                                                       }()
@@ -168,7 +174,8 @@ program = \report%42 ->
           }()
     }
 
-@export run = \report%47 ->
+@export run = \report%47:Heap ->
   void functorEffect
-    (launch { onUncaught: \error%46 -> report%47 (string.append "uncaught " error%46) }
-      (program report%47))
+    (launch
+      { onUncaught: \error%46:Heap -> report%47:Heap (string.append "uncaught " error%46:Heap) }
+      (program report%47:Heap))

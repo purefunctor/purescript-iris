@@ -3,6 +3,6 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/0
 
-@export keep = \x%0 $record%1@(_) -> x%0
+@export keep = \x%0:Uniform $record%1:Heap@(_) -> x%0:Uniform
 
-@export result = \x%2 -> keep x%2 x%2
+@export result = \x%2:Heap -> keep x%2:Heap x%2:Heap

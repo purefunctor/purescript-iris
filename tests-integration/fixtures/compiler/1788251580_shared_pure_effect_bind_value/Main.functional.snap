@@ -1,5 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export sharedBind = \$unit%1@(_) ->
-  effect.bind (effect.pure 42) \value%0 -> effect.pure { left: value%0, right: value%0 }
+@export sharedBind = \$unit%1:Uniform@(_) ->
+  effect.bind (effect.pure 42)
+    \value%0:Unboxed(Int) -> effect.pure { left: value%0:Unboxed(Int), right: value%0:Unboxed(Int) }

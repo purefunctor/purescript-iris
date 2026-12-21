@@ -7,38 +7,47 @@ source: tests-integration/src/fixtures.rs
 
 @export instance foldableTree = {
   foldr:
-    \function%0 accumulator%1 value%2 ->
-      case value%2 of
-        Leaf field0%3 ->
-          function%0 field0%3 accumulator%1
-        Branch field0%4 field1%5 ->
-          foldr foldableTree (\element%6 accumulator%7 -> function%0 element%6 accumulator%7)
-            (foldr foldableTree (\element%8 accumulator%9 -> function%0 element%8 accumulator%9)
-              accumulator%1
-              field1%5)
-            field0%4,
+    \function%0:Heap accumulator%1:Uniform value%2:Heap ->
+      case value%2:Heap of
+        Leaf field0%3:Uniform ->
+          function%0:Heap field0%3:Uniform accumulator%1:Uniform
+        Branch field0%4:Heap field1%5:Heap ->
+          foldr foldableTree
+            (\element%6:Uniform accumulator%7:Uniform ->
+              function%0:Heap element%6:Uniform accumulator%7:Uniform)
+            (foldr foldableTree
+              (\element%8:Uniform accumulator%9:Uniform ->
+                function%0:Heap element%8:Uniform accumulator%9:Uniform)
+              accumulator%1:Uniform
+              field1%5:Heap)
+            field0%4:Heap,
   foldl:
-    \function%10 accumulator%11 value%12 ->
-      case value%12 of
-        Leaf field0%13 ->
-          function%10 accumulator%11 field0%13
-        Branch field0%14 field1%15 ->
-          foldl foldableTree (\accumulator%16 element%17 -> function%10 accumulator%16 element%17)
+    \function%10:Heap accumulator%11:Uniform value%12:Heap ->
+      case value%12:Heap of
+        Leaf field0%13:Uniform ->
+          function%10:Heap accumulator%11:Uniform field0%13:Uniform
+        Branch field0%14:Heap field1%15:Heap ->
+          foldl foldableTree
+            (\accumulator%16:Uniform element%17:Uniform ->
+              function%10:Heap accumulator%16:Uniform element%17:Uniform)
             (foldl foldableTree
-              (\accumulator%18 element%19 -> function%10 accumulator%18 element%19)
-              accumulator%11
-              field0%14)
-            field1%15,
+              (\accumulator%18:Uniform element%19:Uniform ->
+                function%10:Heap accumulator%18:Uniform element%19:Uniform)
+              accumulator%11:Uniform
+              field0%14:Heap)
+            field1%15:Heap,
   foldMap:
-    \monoidMDict%25 ->
-      \function%20 value%21 ->
-        case value%21 of
-          Leaf field0%22 ->
-            function%20 field0%22
-          Branch field0%23 field1%24 ->
-            append (monoidMDict%25."Semigroup0"())
-              (foldMap foldableTree monoidMDict%25 (\element%26 -> function%20 element%26)
-                field0%23)
-              (foldMap foldableTree monoidMDict%25 (\element%27 -> function%20 element%27)
-                field1%24)
+    \monoidMDict%25:Heap ->
+      \function%20:Heap value%21:Heap ->
+        case value%21:Heap of
+          Leaf field0%22:Uniform ->
+            function%20:Heap field0%22:Uniform
+          Branch field0%23:Heap field1%24:Heap ->
+            append (monoidMDict%25:Heap."Semigroup0"())
+              (foldMap foldableTree monoidMDict%25:Heap
+                (\element%26:Uniform -> function%20:Heap element%26:Uniform)
+                field0%23:Heap)
+              (foldMap foldableTree monoidMDict%25:Heap
+                (\element%27:Uniform -> function%20:Heap element%27:Uniform)
+                field1%24:Heap)
 }

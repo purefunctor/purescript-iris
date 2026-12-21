@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 @export instance parentInt = {  }
 
-@export instance childInt = \parentIntDict%0 -> { "Parent0": \() -> parentIntDict%0 }
+@export instance childInt = \parentIntDict%0:Heap -> { "Parent0": \() -> parentIntDict%0:Heap }
 
 @export foreign useParent
 
@@ -11,4 +11,4 @@ source: tests-integration/src/fixtures.rs
 
 @export instanceEvidence = useChild (childInt parentInt) 1
 
-@export superclassEvidence = \childValueDict%1 -> useParent (childValueDict%1."Parent0"())
+@export superclassEvidence = \childValueDict%1:Heap -> useParent (childValueDict%1:Heap."Parent0"())

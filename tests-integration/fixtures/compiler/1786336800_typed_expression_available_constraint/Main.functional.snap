@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export value = \dictionary%0 -> dictionary%0.value
+@export value = \dictionary%0:Heap -> dictionary%0:Heap.value
 
-@export test = \valueIntDict%1 -> value valueIntDict%1
+@export test = \valueIntDict%1:Heap -> value valueIntDict%1:Heap

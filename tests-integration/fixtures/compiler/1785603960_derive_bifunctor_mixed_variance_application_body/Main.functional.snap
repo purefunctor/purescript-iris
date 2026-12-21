@@ -5,22 +5,27 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantPredicate = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        Predicate field0%2 ->
-          { tag: "Predicate", _1: \argument%3 -> field0%2 (function%0 argument%3) }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          {
+            tag: "Predicate",
+            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
+          }
 }
 
 @export constructor Function/1
 
 @export instance profunctorFunction = {
   dimap:
-    \firstFunction%4 secondFunction%5 value%6 ->
-      case value%6 of
-        Function field0%7 ->
+    \firstFunction%4:Heap secondFunction%5:Heap value%6:Heap ->
+      case value%6:Heap of
+        Function field0%7:Heap ->
           {
             tag: "Function",
-            _1: \argument%8 -> secondFunction%5 (field0%7 (firstFunction%4 argument%8))
+            _1:
+              \argument%8:Uniform ->
+                secondFunction%5:Heap (field0%7:Heap (firstFunction%4:Heap argument%8:Uniform))
           }
 }
 
@@ -28,17 +33,18 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorMixed = {
   bimap:
-    \firstFunction%9 secondFunction%10 value%11 ->
-      case value%11 of
-        Mixed field0%12 ->
+    \firstFunction%9:Heap secondFunction%10:Heap value%11:Heap ->
+      case value%11:Heap of
+        Mixed field0%12:Heap ->
           {
             tag: "Mixed",
             _1:
               dimap profunctorFunction
-                (\element%13 ->
-                  cmap contravariantPredicate (\element%14 -> firstFunction%9 element%14)
-                    element%13)
-                (\element%15 -> secondFunction%10 element%15)
-                field0%12
+                (\element%13:Heap ->
+                  cmap contravariantPredicate
+                    (\element%14:Uniform -> firstFunction%9:Heap element%14:Uniform)
+                    element%13:Heap)
+                (\element%15:Uniform -> secondFunction%10:Heap element%15:Uniform)
+                field0%12:Heap
           }
 }

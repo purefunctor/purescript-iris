@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance showNonEmpty = \showADict%0 -> showArray showADict%0
+@export instance showNonEmpty = \showADict%0:Heap -> showArray showADict%0:Heap

@@ -13,99 +13,99 @@ source: tests-integration/src/fixtures.rs
 
 @export instance genericVoidNoConstructors = {
   to:
-    \value%0 ->
-      case value%0 of
+    \value%0:Uniform ->
+      case value%0:Uniform of
         _ ->
-          to genericVoidNoConstructors value%0,
+          to genericVoidNoConstructors value%0:Uniform,
   from:
-    \value%1 ->
-      case value%1 of
+    \value%1:Heap ->
+      case value%1:Heap of
         _ ->
-          from genericVoidNoConstructors value%1
+          from genericVoidNoConstructors value%1:Heap
 }
 
 @export instance genericMyUnitConstructorNoArguments = {
   to:
-    \representation%2 ->
-      case representation%2 of
+    \representation%2:Heap ->
+      case representation%2:Heap of
         NoArguments ->
           "MyUnit",
   from:
-    \value%3 ->
-      case value%3 of
+    \value%3:Heap ->
+      case value%3:Heap of
         MyUnit ->
           "NoArguments"
 }
 
 @export instance genericIdentityConstructorArgument = {
   to:
-    \representation%4 ->
-      case representation%4 of
-        field0%5 ->
-          { tag: "Identity", _1: field0%5 },
+    \representation%4:Uniform ->
+      case representation%4:Uniform of
+        field0%5:Uniform ->
+          { tag: "Identity", _1: field0%5:Uniform },
   from:
-    \value%6 ->
-      case value%6 of
-        Identity field0%7 ->
-          field0%7
+    \value%6:Heap ->
+      case value%6:Heap of
+        Identity field0%7:Uniform ->
+          field0%7:Uniform
 }
 
 @export instance genericEitherSumConstructorArgumentConstructorArgument = {
   to:
-    \representation%8 ->
-      case representation%8 of
-        Inl field0%9 ->
-          { tag: "Left", _1: field0%9 }
-        Inr field0%10 ->
-          { tag: "Right", _1: field0%10 },
+    \representation%8:Heap ->
+      case representation%8:Heap of
+        Inl field0%9:Uniform ->
+          { tag: "Left", _1: field0%9:Uniform }
+        Inr field0%10:Uniform ->
+          { tag: "Right", _1: field0%10:Uniform },
   from:
-    \value%11 ->
-      case value%11 of
-        Left field0%12 ->
-          { tag: "Inl", _1: field0%12 }
-        Right field0%13 ->
-          { tag: "Inr", _1: field0%13 }
+    \value%11:Heap ->
+      case value%11:Heap of
+        Left field0%12:Uniform ->
+          { tag: "Inl", _1: field0%12:Uniform }
+        Right field0%13:Uniform ->
+          { tag: "Inr", _1: field0%13:Uniform }
 }
 
 @export instance genericTupleConstructorProductArgumentArgument = {
   to:
-    \representation%14 ->
-      case representation%14 of
-        Product field0%15 field1%16 ->
-          { tag: "Tuple", _1: field0%15, _2: field1%16 },
+    \representation%14:Heap ->
+      case representation%14:Heap of
+        Product field0%15:Uniform field1%16:Uniform ->
+          { tag: "Tuple", _1: field0%15:Uniform, _2: field1%16:Uniform },
   from:
-    \value%17 ->
-      case value%17 of
-        Tuple field0%18 field1%19 ->
-          { tag: "Product", _1: field0%18, _2: field1%19 }
+    \value%17:Heap ->
+      case value%17:Heap of
+        Tuple field0%18:Uniform field1%19:Uniform ->
+          { tag: "Product", _1: field0%18:Uniform, _2: field1%19:Uniform }
 }
 
 @export instance genericWrapperConstructorArgument = {
   to:
-    \representation%20 ->
-      case representation%20 of
-        field0%21 ->
-          field0%21,
+    \representation%20:Uniform ->
+      case representation%20:Uniform of
+        field0%21:Uniform ->
+          field0%21:Uniform,
   from:
-    \value%22 ->
-      case value%22 of
-        field0%23 ->
-          field0%23
+    \value%22:Uniform ->
+      case value%22:Uniform of
+        field0%23:Uniform ->
+          field0%23:Uniform
 }
 
 @export constructor Proxy/0
 
-@export getVoid = \genericVoidRepDict%24 -> "Proxy"
+@export getVoid = \genericVoidRepDict%24:Heap -> "Proxy"
 
-@export getMyUnit = \genericMyUnitRepDict%25 -> "Proxy"
+@export getMyUnit = \genericMyUnitRepDict%25:Heap -> "Proxy"
 
-@export getIdentity = \genericIdentityARepDict%26 -> "Proxy"
+@export getIdentity = \genericIdentityARepDict%26:Heap -> "Proxy"
 
-@export getEither = \genericEitherABRepDict%27 -> "Proxy"
+@export getEither = \genericEitherABRepDict%27:Heap -> "Proxy"
 
-@export getTuple = \genericTupleABRepDict%28 -> "Proxy"
+@export getTuple = \genericTupleABRepDict%28:Heap -> "Proxy"
 
-@export getWrapper = \genericWrapperARepDict%29 -> "Proxy"
+@export getWrapper = \genericWrapperARepDict%29:Heap -> "Proxy"
 
 @export forceSolve = {
   getVoid: getVoid genericVoidNoConstructors,

@@ -7,26 +7,26 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign constructEffect
 
-@export branchResult = \condition%0 seed%1 ->
-  effect.bind (case condition%0 of
+@export branchResult = \condition%0:Unboxed(Boolean) seed%1:Heap ->
+  effect.bind (case condition%0:Unboxed(Boolean) of
     true ->
-      constructEffect "branch-then" seed%1
+      constructEffect "branch-then" seed%1:Heap
     false ->
-      constructEffect "branch-else" seed%1)
-    \selected%2 -> constructEffect "branch-after" selected%2
+      constructEffect "branch-else" seed%1:Heap)
+    \selected%2:Heap -> constructEffect "branch-after" selected%2:Heap
 
-@export caseResult = \choice%3 seed%4 ->
-  effect.bind (case choice%3 of
+@export caseResult = \choice%3:Heap seed%4:Heap ->
+  effect.bind (case choice%3:Heap of
     First ->
-      constructEffect "case-first" seed%4
+      constructEffect "case-first" seed%4:Heap
     Second ->
-      constructEffect "case-second" seed%4)
-    \selected%5 -> constructEffect "case-after" selected%5
+      constructEffect "case-second" seed%4:Heap)
+    \selected%5:Heap -> constructEffect "case-after" selected%5:Heap
 
-@export guardResult = \condition%8 seed%6 ->
-  effect.bind (case seed%6 of
-    value%7 ->
-      | condition%8 -> constructEffect "guard-true" value%7
-    value%9 ->
-      constructEffect "guard-false" value%9)
-    \selected%10 -> constructEffect "guard-after" selected%10
+@export guardResult = \condition%8:Unboxed(Boolean) seed%6:Heap ->
+  effect.bind (case seed%6:Heap of
+    value%7:Heap ->
+      | condition%8:Unboxed(Boolean) -> constructEffect "guard-true" value%7:Heap
+    value%9:Heap ->
+      constructEffect "guard-false" value%9:Heap)
+    \selected%10:Heap -> constructEffect "guard-after" selected%10:Heap

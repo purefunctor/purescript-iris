@@ -2,33 +2,35 @@
 source: tests-integration/src/fixtures.rs
 ---
 @export rangeClosures = effect.bind (reference.new [])
-  \closures%0 -> effect.bind (effect.forRange
+  \closures%0:Uniform -> effect.bind (effect.forRange
     0
     3
-    (\index%1 ->
-      effect.bind (reference.read closures%0)
-        \section68%2 -> reference.write.unit closures%0 [...section68%2, \$unit%3@(_) -> index%1]))
-    \$unit%4 -> reference.read closures%0
+    (\index%1:Unboxed(Int) ->
+      effect.bind (reference.read closures%0:Uniform)
+        \section68%2:Heap -> reference.write.unit
+          closures%0:Uniform
+          [...section68%2:Heap, \$unit%3:Uniform@(_) -> index%1:Unboxed(Int)]))
+    \$unit%4:Uniform -> reference.read closures%0:Uniform
 
-@export elementClosures = \values%6 ->
+@export elementClosures = \values%6:Heap ->
   effect.bind (reference.new [])
-    \closures%5 -> effect.bind (effect.forEach
-      values%6
-      (\value%7 ->
-        effect.bind (reference.read closures%5)
-          \section127%8 -> reference.write.unit
-            closures%5
-            [...section127%8, \$unit%9@(_) -> value%7]))
-      \$unit%10 -> reference.read closures%5
+    \closures%5:Uniform -> effect.bind (effect.forEach
+      values%6:Heap
+      (\value%7:Heap ->
+        effect.bind (reference.read closures%5:Uniform)
+          \section127%8:Heap -> reference.write.unit
+            closures%5:Uniform
+            [...section127%8:Heap, \$unit%9:Uniform@(_) -> value%7:Heap]))
+      \$unit%10:Uniform -> reference.read closures%5:Uniform
 
 @export stateClosures = run
   (effect.bind (reference.new [])
-    \closures%11 -> effect.bind (effect.forRange
+    \closures%11:Uniform -> effect.bind (effect.forRange
       5
       8
-      (\index%12 ->
-        effect.bind (reference.read closures%11)
-          \section184%13 -> reference.write
-            closures%11
-            [...section184%13, \$unit%14@(_) -> index%12]))
-      \$unit%15 -> reference.read closures%11)
+      (\index%12:Unboxed(Int) ->
+        effect.bind (reference.read closures%11:Uniform)
+          \section184%13:Heap -> reference.write
+            closures%11:Uniform
+            [...section184%13:Heap, \$unit%14:Uniform@(_) -> index%12:Unboxed(Int)]))
+      \$unit%15:Uniform -> reference.read closures%11:Uniform)

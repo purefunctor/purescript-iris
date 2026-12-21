@@ -1,16 +1,17 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export show = \dictionary%0 -> dictionary%0.show
+@export show = \dictionary%0:Heap -> dictionary%0:Heap.show
 
 @export instance typeEquals = {  }
 
-@export instance match3TypeTypeType = \typeEqualsFFunctionDict%1 typeEqualsGFunctionDict%2 typeEqualsHFunctionDict%3 ->
+@export instance match3TypeTypeType = \typeEqualsFFunctionDict%1:Heap typeEqualsGFunctionDict%2:Heap typeEqualsHFunctionDict%3:Heap ->
   {  }
 
-@export use = \match3FGHDict%7 -> \$f%4@(_) $g%5@(_) $h%6@(_) -> 0
+@export use = \match3FGHDict%7:Heap -> \$f%4:Uniform@(_) $g%5:Uniform@(_) $h%6:Uniform@(_) -> 0
 
-@export test = \showADict%9 showBDict%11 showCDict%13 ->
-  use (match3TypeTypeType typeEquals typeEquals typeEquals) (\x%8 -> show showADict%9 x%8)
-    (\y%10 -> show showBDict%11 y%10)
-    (\z%12 -> show showCDict%13 z%12)
+@export test = \showADict%9:Heap showBDict%11:Heap showCDict%13:Heap ->
+  use (match3TypeTypeType typeEquals typeEquals typeEquals)
+    (\x%8:Heap -> show showADict%9:Heap x%8:Heap)
+    (\y%10:Heap -> show showBDict%11:Heap y%10:Heap)
+    (\z%12:Heap -> show showCDict%13:Heap z%12:Heap)

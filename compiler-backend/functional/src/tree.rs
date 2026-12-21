@@ -212,6 +212,22 @@ pub struct RecursiveGroupId(pub u32);
 pub struct Parameter {
     pub id: LocalId,
     pub name: SmolStr,
+    pub representation: Representation,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Representation {
+    Unboxed(UnboxedPrimitive),
+    Heap,
+    Uniform,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnboxedPrimitive {
+    Int,
+    Number,
+    Boolean,
+    Char,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

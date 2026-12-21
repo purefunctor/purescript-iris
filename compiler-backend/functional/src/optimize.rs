@@ -952,14 +952,18 @@ mod tests {
     use crate::stylex::{
         StyleXCondition, StyleXConditionalCase, StyleXExpression, StyleXWhenRelation,
     };
-    use crate::tree::{Expression, Field, FieldIdentity, Parameter};
+    use crate::tree::{Expression, Field, FieldIdentity, Parameter, Representation};
+
+    fn parameter(index: u32, name: &str) -> Parameter {
+        Parameter { id: LocalId(index), name: name.into(), representation: Representation::Uniform }
+    }
 
     fn expression(index: u32) -> ExpressionId {
         ExpressionId::from_raw(index.into())
     }
 
     fn value_binding(expression: ExpressionId) -> Binding {
-        let parameter = Parameter { id: LocalId(0), name: "value".into() };
+        let parameter = parameter(0, "value");
         Binding { parameter, expression, source_order: 0, origin: None }
     }
 
@@ -975,8 +979,7 @@ mod tests {
             kind: ExpressionKind::Literal { literal: Literal::Integer(42) },
             origin: None,
         });
-        let local =
-            ExpressionKind::Local { parameter: Parameter { id: LocalId(0), name: "value".into() } };
+        let local = ExpressionKind::Local { parameter: parameter(0, "value") };
         let mut root = storage.allocate_expression(Expression { kind: local, origin: None });
         for _ in 0..depth {
             root = storage.allocate_expression(Expression {
@@ -995,7 +998,7 @@ mod tests {
         substitute_local(&mut storage, root, &value_binding(replacement));
         assert_eq!(local_uses(&storage, root, LocalId(0)), 0);
 
-        let parameter = Parameter { id: LocalId(1), name: "bound".into() };
+        let parameter = parameter(1, "bound");
         let body = storage.allocate_expression(Expression {
             kind: ExpressionKind::Local { parameter: Parameter::clone(&parameter) },
             origin: None,
@@ -1019,7 +1022,7 @@ mod tests {
         let reduction = std::thread::Builder::new().stack_size(256 * 1024).spawn(|| {
             let mut storage = Storage::default();
             let depth = 2_000;
-            let parameter = |index| Parameter { id: LocalId(index), name: "dictionary".into() };
+            let parameter = |index| parameter(index, "dictionary");
 
             let mut function = storage.allocate_expression(Expression {
                 kind: ExpressionKind::Local { parameter: parameter(depth - 1) },
@@ -1104,9 +1107,7 @@ mod tests {
     fn substitution_does_not_descend_into_a_new_replacement() {
         let (mut storage, replacement, _) = nested_arrays(1);
         let target = storage.allocate_expression(Expression {
-            kind: ExpressionKind::Local {
-                parameter: Parameter { id: LocalId(0), name: "target".into() },
-            },
+            kind: ExpressionKind::Local { parameter: parameter(0, "target") },
             origin: None,
         });
         substitute_local(&mut storage, target, &value_binding(replacement));

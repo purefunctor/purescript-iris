@@ -3,32 +3,37 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Duplicate/1
 
-@export instance foldableDuplicateType = \bifoldablePDict%0 ->
+@export instance foldableDuplicateType = \bifoldablePDict%0:Heap ->
   {
     foldr:
-      \function%1 accumulator%2 value%3 ->
-        case value%3 of
-          Duplicate field0%4 ->
-            bifoldr bifoldablePDict%0
-              (\element%5 accumulator%6 -> function%1 element%5 accumulator%6)
-              (\element%7 accumulator%8 -> function%1 element%7 accumulator%8)
-              accumulator%2
-              field0%4,
+      \function%1:Heap accumulator%2:Uniform value%3:Heap ->
+        case value%3:Heap of
+          Duplicate field0%4:Uniform ->
+            bifoldr bifoldablePDict%0:Heap
+              (\element%5:Uniform accumulator%6:Uniform ->
+                function%1:Heap element%5:Uniform accumulator%6:Uniform)
+              (\element%7:Uniform accumulator%8:Uniform ->
+                function%1:Heap element%7:Uniform accumulator%8:Uniform)
+              accumulator%2:Uniform
+              field0%4:Uniform,
     foldl:
-      \function%9 accumulator%10 value%11 ->
-        case value%11 of
-          Duplicate field0%12 ->
-            bifoldl bifoldablePDict%0
-              (\accumulator%13 element%14 -> function%9 accumulator%13 element%14)
-              (\accumulator%15 element%16 -> function%9 accumulator%15 element%16)
-              accumulator%10
-              field0%12,
+      \function%9:Heap accumulator%10:Uniform value%11:Heap ->
+        case value%11:Heap of
+          Duplicate field0%12:Uniform ->
+            bifoldl bifoldablePDict%0:Heap
+              (\accumulator%13:Uniform element%14:Uniform ->
+                function%9:Heap accumulator%13:Uniform element%14:Uniform)
+              (\accumulator%15:Uniform element%16:Uniform ->
+                function%9:Heap accumulator%15:Uniform element%16:Uniform)
+              accumulator%10:Uniform
+              field0%12:Uniform,
     foldMap:
-      \monoidMDict%20 ->
-        \function%17 value%18 ->
-          case value%18 of
-            Duplicate field0%19 ->
-              bifoldMap bifoldablePDict%0 monoidMDict%20 (\element%21 -> function%17 element%21)
-                (\element%22 -> function%17 element%22)
-                field0%19
+      \monoidMDict%20:Heap ->
+        \function%17:Heap value%18:Heap ->
+          case value%18:Heap of
+            Duplicate field0%19:Uniform ->
+              bifoldMap bifoldablePDict%0:Heap monoidMDict%20:Heap
+                (\element%21:Uniform -> function%17:Heap element%21:Uniform)
+                (\element%22:Uniform -> function%17:Heap element%22:Uniform)
+                field0%19:Uniform
   }

@@ -3,16 +3,19 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/1
 
-@export liftApplicative = \applicativeFunctorDict%0 ->
-  \function%1 value%2 ->
-    apply (applicativeFunctorDict%0."Apply0"()) (pure applicativeFunctorDict%0 function%1) value%2
+@export liftApplicative = \applicativeFunctorDict%0:Heap ->
+  \function%1:Heap value%2:Uniform ->
+    apply (applicativeFunctorDict%0:Heap."Apply0"())
+      (pure applicativeFunctorDict%0:Heap function%1:Heap)
+      value%2:Uniform
 
-@export applyMonad = \monadMonadDict%3 ->
-  \functions%4 values%6 ->
-    bind (monadMonadDict%3."Bind1"()) functions%4
-      (\function%5 ->
-        bind (monadMonadDict%3."Bind1"()) values%6
-          (\value%7 -> pure (monadMonadDict%3."Applicative0"()) (function%5 value%7)))
+@export applyMonad = \monadMonadDict%3:Heap ->
+  \functions%4:Uniform values%6:Uniform ->
+    bind (monadMonadDict%3:Heap."Bind1"()) functions%4:Uniform
+      (\function%5:Heap ->
+        bind (monadMonadDict%3:Heap."Bind1"()) values%6:Uniform
+          (\value%7:Uniform ->
+            pure (monadMonadDict%3:Heap."Applicative0"()) (function%5:Heap value%7:Uniform)))
 
 @export instance functorBox = { map: liftApplicative applicativeBox }
 
@@ -22,11 +25,13 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bindBox = {
   "Apply0": \() -> applyBox,
-  bind: \$box%10@(Box value%9) continuation%8 -> continuation%8 value%9
+  bind:
+    \$box%10:Heap@(Box value%9:Uniform) continuation%8:Heap -> continuation%8:Heap value%9:Uniform
 }
 
 @export instance monadBox = { "Applicative0": \() -> applicativeBox, "Bind1": \() -> bindBox }
 
-@export result = case map functorBox (\value%11 -> value%11) { tag: "Box", _1: 42 } of
-  Box value%12 ->
-    value%12
+@export result = case map functorBox (\value%11:Unboxed(Int) -> value%11:Unboxed(Int))
+  { tag: "Box", _1: 42 } of
+  Box value%12:Unboxed(Int) ->
+    value%12:Unboxed(Int)

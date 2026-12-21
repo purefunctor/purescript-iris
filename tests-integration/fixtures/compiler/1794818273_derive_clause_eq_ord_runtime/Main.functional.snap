@@ -10,8 +10,8 @@ source: tests-integration/src/fixtures.rs
 @export instance ordColour = {
   "Eq0": \() -> eqColour,
   compare:
-    \left%0 right%1 ->
-      case left%0, right%1 of
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
         Red, Red ->
           "EQ"
         Red, _ ->
@@ -30,8 +30,8 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqColour = {
   eq:
-    \left%2 right%3 ->
-      case left%2, right%3 of
+    \left%2:Heap right%3:Heap ->
+      case left%2:Heap, right%3:Heap of
         Red, Red ->
           true
         Green, Green ->
@@ -48,8 +48,8 @@ source: tests-integration/src/fixtures.rs
 
 @export instance eqControl = {
   eq:
-    \left%4 right%5 ->
-      case left%4, right%5 of
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
         First, First ->
           true
         Second, Second ->
@@ -61,8 +61,8 @@ source: tests-integration/src/fixtures.rs
 @export instance ordControl = {
   "Eq0": \() -> eqControl,
   compare:
-    \left%6 right%7 ->
-      case left%6, right%7 of
+    \left%6:Heap right%7:Heap ->
+      case left%6:Heap, right%7:Heap of
         First, First ->
           "EQ"
         First, _ ->

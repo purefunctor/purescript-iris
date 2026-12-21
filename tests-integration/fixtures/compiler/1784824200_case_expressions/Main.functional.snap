@@ -7,37 +7,37 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Pair/2
 
-@export checked = \choice%0 ->
-  case choice%0 of
+@export checked = \choice%0:Heap ->
+  case choice%0:Heap of
     Empty ->
       0
-    One value%1 ->
-      value%1
-    Pair left%2 _ ->
-      left%2
+    One value%1:Unboxed(Int) ->
+      value%1:Unboxed(Int)
+    Pair left%2:Unboxed(Int) _ ->
+      left%2:Unboxed(Int)
 
-@export inferred = \choice%3 ->
-  case choice%3 of
+@export inferred = \choice%3:Heap ->
+  case choice%3:Heap of
     Empty ->
       0
-    One value%4 ->
-      value%4
-    Pair left%5 _ ->
-      left%5
+    One value%4:Unboxed(Int) ->
+      value%4:Unboxed(Int)
+    Pair left%5:Unboxed(Int) _ ->
+      left%5:Unboxed(Int)
 
-@export multiple = \first%6 second%7 ->
-  case first%6, second%7 of
-    One left%8, One _ ->
-      left%8
-    Pair left%9 _, _ ->
-      left%9
-    _, One right%10 ->
-      right%10
+@export multiple = \first%6:Heap second%7:Heap ->
+  case first%6:Heap, second%7:Heap of
+    One left%8:Unboxed(Int), One _ ->
+      left%8:Unboxed(Int)
+    Pair left%9:Unboxed(Int) _, _ ->
+      left%9:Unboxed(Int)
+    _, One right%10:Unboxed(Int) ->
+      right%10:Unboxed(Int)
     _, _ ->
       0
 
-@export partial = \partialDict%13 ->
-  \choice%11 ->
-    case choice%11 of
-      One value%12 ->
-        value%12
+@export partial = \partialDict%13:Heap ->
+  \choice%11:Heap ->
+    case choice%11:Heap of
+      One value%12:Uniform ->
+        value%12:Uniform

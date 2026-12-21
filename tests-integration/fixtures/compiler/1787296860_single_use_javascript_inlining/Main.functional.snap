@@ -1,66 +1,70 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \value%0 -> value%0
+@export identity = \value%0:Uniform -> value%0:Uniform
 
-@export inlineGlobal = \value%1 -> identity value%1
+@export inlineGlobal = \value%1:Unboxed(Boolean) -> identity value%1:Unboxed(Boolean)
 
-@export inlineProperty = \record%2 -> identity record%2.value
+@export inlineProperty = \record%2:Heap -> identity record%2:Heap.value
 
-@export inlineLiteral = \condition%3 ->
-  if condition%3 then true else false
+@export inlineLiteral = \condition%3:Unboxed(Boolean) ->
+  if condition%3:Unboxed(Boolean) then true else false
 
-@export inlineClosure = \value%5 -> (\item%4 -> item%4) value%5
+@export inlineClosure = \value%5:Unboxed(Boolean) ->
+  (\item%4:Unboxed(Boolean) -> item%4:Unboxed(Boolean)) value%5:Unboxed(Boolean)
 
-@export inlineCall = \function%6 value%7 -> function%6 value%7
+@export inlineCall = \function%6:Heap value%7:Unboxed(Boolean) ->
+  function%6:Heap value%7:Unboxed(Boolean)
 
-@export inlineArray = \value%8 -> [value%8]
+@export inlineArray = \value%8:Unboxed(Boolean) -> [value%8:Unboxed(Boolean)]
 
-@export inlineRecord = \value%9 -> { value: value%9 }
+@export inlineRecord = \value%9:Unboxed(Boolean) -> { value: value%9:Unboxed(Boolean) }
 
-@export inlineCapturedClosure = \captured%11 -> \$boolean%10@(_) -> captured%11
+@export inlineCapturedClosure = \captured%11:Unboxed(Boolean) ->
+  \$boolean%10:Unboxed(Boolean)@(_) -> captured%11:Unboxed(Boolean)
 
-@export inlineAlias = \value%13 -> value%13
+@export inlineAlias = \value%13:Unboxed(Boolean) -> value%13:Unboxed(Boolean)
 
-@export inlineRepeatedAlias = \value%15 -> { first: value%15, second: value%15 }
+@export inlineRepeatedAlias = \value%15:Unboxed(Boolean) ->
+  { first: value%15:Unboxed(Boolean), second: value%15:Unboxed(Boolean) }
 
-@export inlineSingleUseProperty = \record%17 -> identity record%17.value
+@export inlineSingleUseProperty = \record%17:Heap -> identity record%17:Heap.value
 
-@export keepMultiUseClosure = \captured%20 ->
+@export keepMultiUseClosure = \captured%20:Unboxed(Boolean) ->
   let
-    closure%18 = \$boolean%19@(_) -> captured%20
-  in { first: closure%18, second: closure%18 }
+    closure%18:Heap = \$boolean%19:Unboxed(Boolean)@(_) -> captured%20:Unboxed(Boolean)
+  in { first: closure%18:Heap, second: closure%18:Heap }
 
-@export keepMultiUse = \record%22 ->
+@export keepMultiUse = \record%22:Heap ->
   let
-    value%21 = record%22.value
-  in { first: value%21, second: value%21 }
+    value%21:Unboxed(Boolean) = record%22:Heap.value
+  in { first: value%21:Unboxed(Boolean), second: value%21:Unboxed(Boolean) }
 
-@export inlineAcrossCall = \record%23 function%24 ->
-  { projected: record%23.value, called: function%24 true }
+@export inlineAcrossCall = \record%23:Heap function%24:Heap ->
+  { projected: record%23:Heap.value, called: function%24:Heap true }
 
-@export inlineOrderedCalls = \first%25 second%26 ->
-  { first: first%25 true, second: second%26 false }
+@export inlineOrderedCalls = \first%25:Heap second%26:Heap ->
+  { first: first%25:Heap true, second: second%26:Heap false }
 
-@export keepReorderedCalls = \first%30 second%29 ->
+@export keepReorderedCalls = \first%30:Heap second%29:Heap ->
   let
-    firstResult%28 = first%30 true
+    firstResult%28:Unboxed(Boolean) = first%30:Heap true
   in let
-    secondResult%27 = second%29 false
-  in { first: secondResult%27, second: firstResult%28 }
+    secondResult%27:Unboxed(Boolean) = second%29:Heap false
+  in { first: secondResult%27:Unboxed(Boolean), second: firstResult%28:Unboxed(Boolean) }
 
-@export keepMultiUseCall = \function%32 value%33 ->
+@export keepMultiUseCall = \function%32:Heap value%33:Unboxed(Boolean) ->
   let
-    result%31 = function%32 value%33
-  in { first: result%31, second: result%31 }
+    result%31:Unboxed(Boolean) = function%32:Heap value%33:Unboxed(Boolean)
+  in { first: result%31:Unboxed(Boolean), second: result%31:Unboxed(Boolean) }
 
-@export keepCallBeforeBranch = \condition%34 function%37 value%36 ->
+@export keepCallBeforeBranch = \condition%34:Unboxed(Boolean) function%37:Heap value%36:Unboxed(Boolean) ->
   let
-    result%35 = function%37 value%36
-  in if condition%34 then result%35 else value%36
+    result%35:Unboxed(Boolean) = function%37:Heap value%36:Unboxed(Boolean)
+  in if condition%34:Unboxed(Boolean) then result%35:Unboxed(Boolean) else value%36:Unboxed(Boolean)
 
-@export keepTestCall = \function%38 value%39 ->
-  case function%38 value%39 of
+@export keepTestCall = \function%38:Heap value%39:Unboxed(Boolean) ->
+  case function%38:Heap value%39:Unboxed(Boolean) of
     [] ->
       true
     _ ->

@@ -5,12 +5,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorFunction = {
   dimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Function field0%3 ->
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Function field0%3:Heap ->
           {
             tag: "Function",
-            _1: \argument%4 -> secondFunction%1 (field0%3 (firstFunction%0 argument%4))
+            _1:
+              \argument%4:Uniform ->
+                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
           }
 }
 
@@ -18,14 +20,15 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorNested = {
   dimap:
-    \firstFunction%5 secondFunction%6 value%7 ->
-      case value%7 of
-        Nested field0%8 ->
+    \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        Nested field0%8:Heap ->
           {
             tag: "Nested",
             _1:
-              dimap profunctorFunction (\element%9 -> firstFunction%5 element%9)
-                (\element%10 -> secondFunction%6 element%10)
-                field0%8
+              dimap profunctorFunction
+                (\element%9:Uniform -> firstFunction%5:Heap element%9:Uniform)
+                (\element%10:Uniform -> secondFunction%6:Heap element%10:Uniform)
+                field0%8:Heap
           }
 }

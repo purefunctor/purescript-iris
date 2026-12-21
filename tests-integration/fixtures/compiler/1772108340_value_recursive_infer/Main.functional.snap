@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recursive[0] id = \a%0 -> id a%0
+@export recursive[0] id = \a%0:Uniform -> id a%0:Uniform

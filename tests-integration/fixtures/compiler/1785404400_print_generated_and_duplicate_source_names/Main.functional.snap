@@ -1,18 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export generatedIdentity = \value%0 -> value%0
+@export generatedIdentity = \value%0:Uniform -> value%0:Uniform
 
-@export generatedConst = \first%1 $argument1%2@(_) -> first%1
+@export generatedConst = \first%1:Uniform $argument1%2:Uniform@(_) -> first%1:Uniform
 
-@export generatedApply = \function%3 value%4 -> function%3 value%4
+@export generatedApply = \function%3:Heap value%4:Uniform -> function%3:Heap value%4:Uniform
 
-@export sourceIdentity = \value%5 -> value%5
+@export sourceIdentity = \value%5:Uniform -> value%5:Uniform
 
-@export sourceConst = \first%6 $second%7@(_) -> first%6
+@export sourceConst = \first%6:Uniform $second%7:Uniform@(_) -> first%6:Uniform
 
-@export sourceNumeric = \first%8 $t1%9@(_) -> first%8
+@export sourceNumeric = \first%8:Uniform $t1%9:Uniform@(_) -> first%8:Uniform
 
-@export sourceShadowed = \value%10 $function%11@(_) -> value%10
+@export sourceShadowed = \value%10:Uniform $function%11:Uniform@(_) -> value%10:Uniform
 
 @export constructor Proxy/0

@@ -1,5 +1,5 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export run = \hasClockRDict%2 hasLoggerARDict%3 hasStoreRDict%4 ->
-  \$environment%1@(_) value%0 -> value%0
+@export run = \hasClockRDict%2:Heap hasLoggerARDict%3:Heap hasStoreRDict%4:Heap ->
+  \$environment%1:Heap@(_) value%0:Uniform -> value%0:Uniform

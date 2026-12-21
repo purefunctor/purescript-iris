@@ -1,8 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export qualifiedDo = bind action (\value%0 -> discard action (\$argument0%1@(_) -> pure value%0))
+@export qualifiedDo = bind action
+  (\value%0:Unboxed(Int) -> discard action (\$argument0%1:Uniform@(_) -> pure value%0:Unboxed(Int)))
 
-@export qualifiedAdo = apply (map (\left%2 right%3 -> left%2) action) action
+@export qualifiedAdo = apply
+  (map (\left%2:Unboxed(Int) right%3:Uniform -> left%2:Unboxed(Int)) action)
+  action
 
 @export qualifiedPure = pure 1

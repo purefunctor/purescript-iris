@@ -5,8 +5,9 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign unsafeCoerce
 
-@export coerceRecord = \typeEqualsABDict%0 -> unsafeCoerce
+@export coerceRecord = \typeEqualsABDict%0:Heap -> unsafeCoerce
 
-@export transform = \typeEqualsAIncludeDict%1 -> \v%2 -> coerceRecord typeEqualsAIncludeDict%1 v%2
+@export transform = \typeEqualsAIncludeDict%1:Heap ->
+  \v%2:Heap -> coerceRecord typeEqualsAIncludeDict%1:Heap v%2:Heap
 
 @export test = transform typeEquals { x: 42, y: "life", z: false }

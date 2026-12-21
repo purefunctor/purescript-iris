@@ -7,12 +7,14 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign incrementInt
 
-@export recursive[3] tailAccumulator = \value%0 accumulator%1 ->
-  if equalInt value%0 0
-    then accumulator%1
-    else tailAccumulator (decrementInt value%0) (incrementInt accumulator%1)
+@export recursive[3] tailAccumulator = \value%0:Unboxed(Int) accumulator%1:Unboxed(Int) ->
+  if equalInt value%0:Unboxed(Int) 0
+    then accumulator%1:Unboxed(Int)
+    else tailAccumulator (decrementInt value%0:Unboxed(Int))
+      (incrementInt accumulator%1:Unboxed(Int))
 
-@export recursive[4] rotateArguments = \iterations%2 left%3 right%4 ->
-  if equalInt iterations%2 0
-    then left%3
-    else rotateArguments (decrementInt iterations%2) right%4 left%3
+@export recursive[4] rotateArguments = \iterations%2:Unboxed(Int) left%3:Unboxed(Int) right%4:Unboxed(Int) ->
+  if equalInt iterations%2:Unboxed(Int) 0
+    then left%3:Unboxed(Int)
+    else rotateArguments (decrementInt iterations%2:Unboxed(Int)) right%4:Unboxed(Int)
+      left%3:Unboxed(Int)

@@ -3,14 +3,17 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Nested/1
 
-@export instance contravariantNestedType = \contravariantFDict%0 ->
+@export instance contravariantNestedType = \contravariantFDict%0:Heap ->
   {
     cmap:
-      \function%1 value%2 ->
-        case value%2 of
-          Nested field0%3 ->
+      \function%1:Heap value%2:Heap ->
+        case value%2:Heap of
+          Nested field0%3:Uniform ->
             {
               tag: "Nested",
-              _1: cmap contravariantFDict%0 (\element%4 -> function%1 element%4) field0%3
+              _1:
+                cmap contravariantFDict%0:Heap
+                  (\element%4:Uniform -> function%1:Heap element%4:Uniform)
+                  field0%3:Uniform
             }
   }

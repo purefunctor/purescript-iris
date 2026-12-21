@@ -21,23 +21,23 @@ source: tests-integration/src/fixtures.rs
 
 @export emptyUnion = singleton
 
-@export extend = \$box%0@(_) -> "Box"
+@export extend = \$box%0:Heap@(_) -> "Box"
 
 @export extended = extend "Box"
 
 @export repeated = extend closed
 
-@export polymorphic = \$box%1@(_) -> "Box"
+@export polymorphic = \$box%1:Heap@(_) -> "Box"
 
 @export remaining = polymorphic closed
 
-@export inferredArgument = \$box%2@(_) -> "Box"
+@export inferredArgument = \$box%2:Heap@(_) -> "Box"
 
 @export inferred = inferredArgument "Box"
 
 @export bundled = extended
 
-@export withLogger = \$box%3@(_) -> "Box"
+@export withLogger = \$box%3:Heap@(_) -> "Box"
 
-@export sharedTail = \condition%4 box%5 ->
-  if condition%4 then extend box%5 else withLogger box%5
+@export sharedTail = \condition%4:Unboxed(Boolean) box%5:Heap ->
+  if condition%4:Unboxed(Boolean) then extend box%5:Heap else withLogger box%5:Heap

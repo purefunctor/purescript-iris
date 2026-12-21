@@ -3,14 +3,14 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Box/1
 
-@export unbox = \$box%1@(Box x%0) -> x%0
+@export unbox = \$box%1:Heap@(Box x%0:Uniform) -> x%0:Uniform
 
 @export boxed = { tag: "Box", _1: 0 }
 
 @export result = unbox boxed
 
-@export box = \x%2 -> { tag: "Box", _1: x%2 }
+@export box = \x%2:Uniform -> { tag: "Box", _1: x%2:Uniform }
 
-@export consume = \$box%4@(Box x%3) -> x%3
+@export consume = \$box%4:Heap@(Box x%3:Unboxed(Int)) -> x%3:Unboxed(Int)
 
-@export argument = \x%5 -> consume (box x%5)
+@export argument = \x%5:Unboxed(Int) -> consume (box x%5:Unboxed(Int))

@@ -10,4 +10,4 @@ source: tests-integration/src/fixtures.rs
 @export foreign consumeConstrained
 
 @export constrainedSubtree = apply consumeConstrained
-  (\firstIntDict%0 -> apply identity (constrainedValue firstIntDict%0))
+  (\firstIntDict%0:Heap -> apply identity (constrainedValue firstIntDict%0:Heap))

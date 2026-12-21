@@ -7,4 +7,5 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign bind
 
-@export selected = \selectIntDict%0 -> bind (constrained selectIntDict%0) (\value%1 -> pure value%1)
+@export selected = \selectIntDict%0:Heap ->
+  bind (constrained selectIntDict%0:Heap) (\value%1:Unboxed(Int) -> pure value%1:Unboxed(Int))

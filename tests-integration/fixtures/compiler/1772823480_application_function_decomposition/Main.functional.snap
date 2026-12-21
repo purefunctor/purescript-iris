@@ -5,34 +5,39 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export foldMap = \dictionary%0 -> dictionary%0.foldMap
+@export foldMap = \dictionary%0:Heap -> dictionary%0:Heap.foldMap
 
-@export foldMapWithIndex = \dictionary%1 -> dictionary%1.foldMapWithIndex
+@export foldMapWithIndex = \dictionary%1:Heap -> dictionary%1:Heap.foldMapWithIndex
 
-@export foldlWithIndex = \dictionary%2 -> dictionary%2.foldlWithIndex
+@export foldlWithIndex = \dictionary%2:Heap -> dictionary%2:Heap.foldlWithIndex
 
-@export foldrWithIndex = \dictionary%3 -> dictionary%3.foldrWithIndex
+@export foldrWithIndex = \dictionary%3:Heap -> dictionary%3:Heap.foldrWithIndex
 
 @export constructor NonEmpty/2
 
-@export instance foldableNonEmpty = \foldableFDict%4 ->
-  { foldMap: \f%5 $nonEmpty%8@(NonEmpty a%6 fa%7) -> f%5 a%6 }
-
-@export instance foldableWithIndexMaybeNonEmpty = \foldableWithIndexIFDict%9 ->
+@export instance foldableNonEmpty = \foldableFDict%4:Heap ->
   {
-    "Foldable0": \() -> foldableNonEmpty (foldableWithIndexIFDict%9."Foldable0"()),
-    foldMapWithIndex: \f%10 $nonEmpty%13@(NonEmpty a%11 fa%12) -> f%10 "Nothing" a%11,
+    foldMap: \f%5:Heap $nonEmpty%8:Heap@(NonEmpty a%6:Uniform fa%7:Uniform) -> f%5:Heap a%6:Uniform
+  }
+
+@export instance foldableWithIndexMaybeNonEmpty = \foldableWithIndexIFDict%9:Heap ->
+  {
+    "Foldable0": \() -> foldableNonEmpty (foldableWithIndexIFDict%9:Heap."Foldable0"()),
+    foldMapWithIndex:
+      \f%10:Heap $nonEmpty%13:Heap@(NonEmpty a%11:Uniform fa%12:Uniform) ->
+        f%10:Heap "Nothing" a%11:Uniform,
     foldlWithIndex:
-      \f%14 b%16 $nonEmpty%19@(NonEmpty a%17 fa%18) ->
-        foldlWithIndex foldableWithIndexIFDict%9
-          (\composeArgument%15 -> f%14 { tag: "Just", _1: composeArgument%15 })
-          (f%14 "Nothing" b%16 a%17)
-          fa%18,
+      \f%14:Heap b%16:Uniform $nonEmpty%19:Heap@(NonEmpty a%17:Uniform fa%18:Uniform) ->
+        foldlWithIndex foldableWithIndexIFDict%9:Heap
+          (\composeArgument%15:Uniform -> f%14:Heap { tag: "Just", _1: composeArgument%15:Uniform })
+          (f%14:Heap "Nothing" b%16:Uniform a%17:Uniform)
+          fa%18:Uniform,
     foldrWithIndex:
-      \f%20 b%23 $nonEmpty%25@(NonEmpty a%21 fa%24) ->
-        f%20 "Nothing" a%21
-          (foldrWithIndex foldableWithIndexIFDict%9
-            (\composeArgument%22 -> f%20 { tag: "Just", _1: composeArgument%22 })
-            b%23
-            fa%24)
+      \f%20:Heap b%23:Uniform $nonEmpty%25:Heap@(NonEmpty a%21:Uniform fa%24:Uniform) ->
+        f%20:Heap "Nothing" a%21:Uniform
+          (foldrWithIndex foldableWithIndexIFDict%9:Heap
+            (\composeArgument%22:Uniform ->
+              f%20:Heap { tag: "Just", _1: composeArgument%22:Uniform })
+            b%23:Uniform
+            fa%24:Uniform)
   }

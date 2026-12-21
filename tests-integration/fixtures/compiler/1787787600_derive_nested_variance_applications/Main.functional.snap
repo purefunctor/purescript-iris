@@ -5,22 +5,27 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantPredicate = {
   cmap:
-    \function%0 value%1 ->
-      case value%1 of
-        Predicate field0%2 ->
-          { tag: "Predicate", _1: \argument%3 -> field0%2 (function%0 argument%3) }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Predicate field0%2:Heap ->
+          {
+            tag: "Predicate",
+            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
+          }
 }
 
 @export constructor UnaryContravariant/1
 
 @export instance contravariantUnaryContravariant = {
   cmap:
-    \function%4 value%5 ->
-      case value%5 of
-        UnaryContravariant field0%6 ->
+    \function%4:Heap value%5:Heap ->
+      case value%5:Heap of
+        UnaryContravariant field0%6:Heap ->
           {
             tag: "UnaryContravariant",
-            _1: cmap contravariantPredicate (\element%7 -> function%4 element%7) field0%6
+            _1:
+              cmap contravariantPredicate (\element%7:Uniform -> function%4:Heap element%7:Uniform)
+                field0%6:Heap
           }
 }
 
@@ -28,24 +33,26 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorBox = {
   map:
-    \function%8 value%9 ->
-      case value%9 of
-        Box field0%10 ->
-          { tag: "Box", _1: function%8 field0%10 }
+    \function%8:Heap value%9:Heap ->
+      case value%9:Heap of
+        Box field0%10:Uniform ->
+          { tag: "Box", _1: function%8:Heap field0%10:Uniform }
 }
 
 @export constructor UnaryCovariant/1
 
 @export instance contravariantUnaryCovariant = {
   cmap:
-    \function%11 value%12 ->
-      case value%12 of
-        UnaryCovariant field0%13 ->
+    \function%11:Heap value%12:Heap ->
+      case value%12:Heap of
+        UnaryCovariant field0%13:Heap ->
           {
             tag: "UnaryCovariant",
             _1:
-              map functorBox (\element%14 -> \argument%15 -> element%14 (function%11 argument%15))
-                field0%13
+              map functorBox
+                (\element%14:Heap ->
+                  \argument%15:Uniform -> element%14:Heap (function%11:Heap argument%15:Uniform))
+                field0%13:Heap
           }
 }
 
@@ -53,34 +60,39 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorPair = {
   bimap:
-    \firstFunction%16 secondFunction%17 value%18 ->
-      case value%18 of
-        Pair field0%19 field1%20 ->
-          { tag: "Pair", _1: firstFunction%16 field0%19, _2: secondFunction%17 field1%20 }
+    \firstFunction%16:Heap secondFunction%17:Heap value%18:Heap ->
+      case value%18:Heap of
+        Pair field0%19:Uniform field1%20:Uniform ->
+          {
+            tag: "Pair",
+            _1: firstFunction%16:Heap field0%19:Uniform,
+            _2: secondFunction%17:Heap field1%20:Uniform
+          }
 }
 
 @export instance functorPair = {
   map:
-    \function%21 value%22 ->
-      case value%22 of
-        Pair field0%23 field1%24 ->
-          { tag: "Pair", _1: field0%23, _2: function%21 field1%24 }
+    \function%21:Heap value%22:Heap ->
+      case value%22:Heap of
+        Pair field0%23:Uniform field1%24:Uniform ->
+          { tag: "Pair", _1: field0%23:Uniform, _2: function%21:Heap field1%24:Uniform }
 }
 
 @export constructor BinaryFirst/1
 
 @export instance contravariantBinaryFirst = {
   cmap:
-    \function%25 value%26 ->
-      case value%26 of
-        BinaryFirst field0%27 ->
+    \function%25:Heap value%26:Heap ->
+      case value%26:Heap of
+        BinaryFirst field0%27:Heap ->
           {
             tag: "BinaryFirst",
             _1:
               bifunctorPairDictBimap
-                (\element%28 -> \argument%29 -> element%28 (function%25 argument%29))
-                (\unchanged%30 -> unchanged%30)
-                field0%27
+                (\element%28:Heap ->
+                  \argument%29:Uniform -> element%28:Heap (function%25:Heap argument%29:Uniform))
+                (\unchanged%30:Unboxed(Int) -> unchanged%30:Unboxed(Int))
+                field0%27:Heap
           }
 }
 
@@ -88,14 +100,16 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantBinarySecond = {
   cmap:
-    \function%31 value%32 ->
-      case value%32 of
-        BinarySecond field0%33 ->
+    \function%31:Heap value%32:Heap ->
+      case value%32:Heap of
+        BinarySecond field0%33:Heap ->
           {
             tag: "BinarySecond",
             _1:
-              map functorPair (\element%34 -> \argument%35 -> element%34 (function%31 argument%35))
-                field0%33
+              map functorPair
+                (\element%34:Heap ->
+                  \argument%35:Uniform -> element%34:Heap (function%31:Heap argument%35:Uniform))
+                field0%33:Heap
           }
 }
 
@@ -103,16 +117,18 @@ source: tests-integration/src/fixtures.rs
 
 @export instance contravariantBinaryBoth = {
   cmap:
-    \function%36 value%37 ->
-      case value%37 of
-        BinaryBoth field0%38 ->
+    \function%36:Heap value%37:Heap ->
+      case value%37:Heap of
+        BinaryBoth field0%38:Heap ->
           {
             tag: "BinaryBoth",
             _1:
               bifunctorPairDictBimap
-                (\element%39 -> \argument%40 -> element%39 (function%36 argument%40))
-                (\element%41 -> \argument%42 -> element%41 (function%36 argument%42))
-                field0%38
+                (\element%39:Heap ->
+                  \argument%40:Uniform -> element%39:Heap (function%36:Heap argument%40:Uniform))
+                (\element%41:Heap ->
+                  \argument%42:Uniform -> element%41:Heap (function%36:Heap argument%42:Uniform))
+                field0%38:Heap
           }
 }
 
@@ -120,12 +136,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorFunctionLike = {
   dimap:
-    \firstFunction%43 secondFunction%44 value%45 ->
-      case value%45 of
-        FunctionLike field0%46 ->
+    \firstFunction%43:Heap secondFunction%44:Heap value%45:Heap ->
+      case value%45:Heap of
+        FunctionLike field0%46:Heap ->
           {
             tag: "FunctionLike",
-            _1: \argument%47 -> secondFunction%44 (field0%46 (firstFunction%43 argument%47))
+            _1:
+              \argument%47:Uniform ->
+                secondFunction%44:Heap (field0%46:Heap (firstFunction%43:Heap argument%47:Uniform))
           }
 }
 
@@ -133,15 +151,16 @@ source: tests-integration/src/fixtures.rs
 
 @export instance profunctorNestedProfunctor = {
   dimap:
-    \firstFunction%48 secondFunction%49 value%50 ->
-      case value%50 of
-        NestedProfunctor field0%51 ->
+    \firstFunction%48:Heap secondFunction%49:Heap value%50:Heap ->
+      case value%50:Heap of
+        NestedProfunctor field0%51:Heap ->
           {
             tag: "NestedProfunctor",
             _1:
-              dimap profunctorFunctionLike (\element%52 -> firstFunction%48 element%52)
-                (\element%53 -> secondFunction%49 element%53)
-                field0%51
+              dimap profunctorFunctionLike
+                (\element%52:Uniform -> firstFunction%48:Heap element%52:Uniform)
+                (\element%53:Uniform -> secondFunction%49:Heap element%53:Uniform)
+                field0%51:Heap
           }
 }
 

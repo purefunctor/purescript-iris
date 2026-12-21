@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export boom = \failTextDict%0 -> 0
+@export boom = \failTextDict%0:Heap -> 0
 
 @export test = 1

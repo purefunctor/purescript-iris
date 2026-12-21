@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export compareWith = \eqADict%0:Heap ->
+  \left%1:Uniform right%2:Uniform -> eq eqADict%0:Heap left%1:Uniform right%2:Uniform

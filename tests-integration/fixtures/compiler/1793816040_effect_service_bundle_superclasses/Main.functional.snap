@@ -1,22 +1,23 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance both = \hasBundleFirstSecondServicesDict%0 ->
-  { "Has0": \() -> hasBundleFirstSecondServicesDict%0 }
+@export instance both = \hasBundleFirstSecondServicesDict%0:Heap ->
+  { "Has0": \() -> hasBundleFirstSecondServicesDict%0:Heap }
 
-@export reading = \bothServicesDict%1 ->
-  \services%2 ->
+@export reading = \bothServicesDict%1:Heap ->
+  \services%2:Heap ->
     let
-      Has0Dict%3 = bothServicesDict%1."Has0"()
-    in case Has0Dict%3.service0.getService services%2, Has0Dict%3.service1.getService services%2 of
-      first%4, second%5 ->
-        integer.add (integer.multiply first%4 100) second%5
+      Has0Dict%3:Heap = bothServicesDict%1:Heap."Has0"()
+    in case Has0Dict%3:Heap.service0.getService services%2:Heap, Has0Dict%3:Heap.service1.getService
+      services%2:Heap of
+      first%4:Unboxed(Int), second%5:Unboxed(Int) ->
+        integer.add (integer.multiply first%4:Unboxed(Int) 100) second%5:Unboxed(Int)
 
 @export readingValue = reading
   (both
     {
-      service0: { getService: \environment%6 -> environment%6."Main.First" },
-      service1: { getService: \environment%7 -> environment%7."Main.Second" }
+      service0: { getService: \environment%6:Heap -> environment%6:Heap."Main.First" },
+      service1: { getService: \environment%7:Heap -> environment%7:Heap."Main.Second" }
     })
   (join
     (join1

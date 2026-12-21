@@ -7,47 +7,64 @@ source: tests-integration/src/fixtures.rs
 
 @export fresh = reference.new 0
 
-@export writeArgument = \reference%0 ->
-  effect.bind (reference.write.unit reference%0 (mark "write argument" 5))
-    \$unit%1 -> effect.bind (let
-      modifyFunction%3 = mark "modify function" (\section94%2 -> integer.add section94%2 1)
-    in effect.bind (reference.read reference%0)
-      \value%4 -> reference.write reference%0 (modifyFunction%3 value%4))
-      \$int%5 -> reference.read reference%0
+@export writeArgument = \reference%0:Uniform ->
+  effect.bind (reference.write.unit reference%0:Uniform (mark "write argument" 5))
+    \$unit%1:Uniform -> effect.bind (let
+      modifyFunction%3:Heap = mark "modify function"
+        (\section94%2:Unboxed(Int) -> integer.add section94%2:Unboxed(Int) 1)
+    in effect.bind (reference.read reference%0:Uniform)
+      \value%4:Uniform -> reference.write
+        reference%0:Uniform
+        (modifyFunction%3:Heap value%4:Uniform))
+      \$int%5:Unboxed(Int) -> reference.read reference%0:Uniform
 
-@export readLater = \reference%6 -> reference.read reference%6
+@export readLater = \reference%6:Uniform -> reference.read reference%6:Uniform
 
-@export reusedRead = \reference%9 ->
+@export reusedRead = \reference%9:Uniform ->
   let
-    read%7 = reference.read reference%9
-  in effect.bind read%7
-    \before%8 -> effect.bind (reference.write.unit reference%9 7)
-      \$unit%10 -> effect.bind read%7 \after%11 -> effect.pure { before: before%8, after: after%11 }
+    read%7:Heap = reference.read reference%9:Uniform
+  in effect.bind read%7:Heap
+    \before%8:Unboxed(Int) -> effect.bind (reference.write.unit reference%9:Uniform 7)
+      \$unit%10:Uniform -> effect.bind read%7:Heap
+        \after%11:Unboxed(Int) -> effect.pure {
+          before: before%8:Unboxed(Int),
+          after: after%11:Unboxed(Int)
+        }
 
-@export modifyOrder = \reference%13 ->
-  effect.bind (effect.bind (reference.read reference%13)
-    \old%12 -> let
-      modified%14 = {
-        state: integer.multiply old%12 10,
-        value: { returned: integer.add old%12 1, seen: peek reference%13 }
+@export modifyOrder = \reference%13:Uniform ->
+  effect.bind (effect.bind (reference.read reference%13:Uniform)
+    \old%12:Unboxed(Int) -> let
+      modified%14:Heap = {
+        state: integer.multiply old%12:Unboxed(Int) 10,
+        value: { returned: integer.add old%12:Unboxed(Int) 1, seen: peek reference%13:Uniform }
       }
-    in effect.bind (reference.write.unit reference%13 modified%14.state)
-      \unit%15 -> effect.pure modified%14.value)
-    \returned%16 -> effect.bind (reference.read reference%13)
-      \state%17 -> effect.pure {
-        returned: returned%16.returned,
-        seen: returned%16.seen,
-        state: state%17
+    in effect.bind (reference.write.unit reference%13:Uniform modified%14:Heap.state)
+      \unit%15:Uniform -> effect.pure modified%14:Heap.value)
+    \returned%16:Heap -> effect.bind (reference.read reference%13:Uniform)
+      \state%17:Unboxed(Int) -> effect.pure {
+        returned: returned%16:Heap.returned,
+        seen: returned%16:Heap.seen,
+        state: state%17:Unboxed(Int)
       }
 
-@export modifyResults = \reference%19 ->
-  effect.bind (effect.bind (reference.read reference%19)
-    \section277%18 -> reference.write reference%19 (integer.add section277%18 1))
-    \modified%20 -> effect.bind (effect.bind (reference.read reference%19)
-      \section291%21 -> reference.write.unit reference%19 (integer.multiply section291%21 2))
-      \discarded%22 -> effect.bind (reference.read reference%19)
-        \final%23 -> effect.pure { modified: modified%20, discarded: discarded%22, final: final%23 }
+@export modifyResults = \reference%19:Uniform ->
+  effect.bind (effect.bind (reference.read reference%19:Uniform)
+    \section277%18:Unboxed(Int) -> reference.write
+      reference%19:Uniform
+      (integer.add section277%18:Unboxed(Int) 1))
+    \modified%20:Unboxed(Int) -> effect.bind (effect.bind (reference.read reference%19:Uniform)
+      \section291%21:Unboxed(Int) -> reference.write.unit
+        reference%19:Uniform
+        (integer.multiply section291%21:Unboxed(Int) 2))
+      \discarded%22:Uniform -> effect.bind (reference.read reference%19:Uniform)
+        \final%23:Unboxed(Int) -> effect.pure {
+          modified: modified%20:Unboxed(Int),
+          discarded: discarded%22:Uniform,
+          final: final%23:Unboxed(Int)
+        }
 
 @export newPerExecution = effect.bind (reference.new 0)
-  \reference%24 -> effect.bind (reference.read reference%24)
-    \section335%25 -> reference.write reference%24 (integer.add section335%25 1)
+  \reference%24:Uniform -> effect.bind (reference.read reference%24:Uniform)
+    \section335%25:Unboxed(Int) -> reference.write
+      reference%24:Uniform
+      (integer.add section335%25:Unboxed(Int) 1)

@@ -1,30 +1,33 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export predicate = \dictionary%0 -> dictionary%0.predicate
+@export predicate = \dictionary%0:Heap -> dictionary%0:Heap.predicate
 
-@export defaultValue = \dictionary%1 -> dictionary%1.defaultValue
+@export defaultValue = \dictionary%1:Heap -> dictionary%1:Heap.defaultValue
 
-@export checked = \condition%2 ->
-  if condition%2 then 1 else 2
+@export checked = \condition%2:Unboxed(Boolean) ->
+  if condition%2:Unboxed(Boolean) then 1 else 2
 
-@export inferred = \condition%3 ->
-  if condition%3 then "yes" else "no"
+@export inferred = \condition%3:Unboxed(Boolean) ->
+  if condition%3:Unboxed(Boolean) then "yes" else "no"
 
-@export constrained = \predicateValueDict%4 ->
-  \value%5 ->
-    if predicate predicateValueDict%4 value%5 then 1 else 2
+@export constrained = \predicateValueDict%4:Heap ->
+  \value%5:Uniform ->
+    if predicate predicateValueDict%4:Heap value%5:Uniform then 1 else 2
 
-@export constrainedBranches = \defaultValueDict%7 ->
-  \condition%6 ->
-    if condition%6 then defaultValue defaultValueDict%7 else defaultValue defaultValueDict%7
+@export constrainedBranches = \defaultValueDict%7:Heap ->
+  \condition%6:Unboxed(Boolean) ->
+    if condition%6:Unboxed(Boolean)
+      then defaultValue defaultValueDict%7:Heap
+      else defaultValue defaultValueDict%7:Heap
 
-@export higherRank = \condition%8 ->
-  if condition%8 then identity else identity
+@export higherRank = \condition%8:Unboxed(Boolean) ->
+  if condition%8:Unboxed(Boolean) then identity else identity
 
-@export nested = \first%9 second%10 ->
-  if first%9 then if second%10 then 1 else 2 else 3
+@export nested = \first%9:Unboxed(Boolean) second%10:Unboxed(Boolean) ->
+  if first%9:Unboxed(Boolean) then if second%10:Unboxed(Boolean) then 1 else 2 else 3
 
-@export asArgument = \condition%11 -> identity (if condition%11 then 1 else 2)
+@export asArgument = \condition%11:Unboxed(Boolean) ->
+  identity (if condition%11:Unboxed(Boolean) then 1 else 2)
 
-@export identity = \value%12 -> value%12
+@export identity = \value%12:Uniform -> value%12:Uniform

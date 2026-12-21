@@ -7,68 +7,70 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifoldableEither = {
   bifoldr:
-    \firstFunction%0 secondFunction%1 accumulator%2 value%3 ->
-      case value%3 of
-        Left field0%4 ->
-          firstFunction%0 field0%4 accumulator%2
-        Right field0%5 ->
-          secondFunction%1 field0%5 accumulator%2,
+    \firstFunction%0:Heap secondFunction%1:Heap accumulator%2:Uniform value%3:Heap ->
+      case value%3:Heap of
+        Left field0%4:Uniform ->
+          firstFunction%0:Heap field0%4:Uniform accumulator%2:Uniform
+        Right field0%5:Uniform ->
+          secondFunction%1:Heap field0%5:Uniform accumulator%2:Uniform,
   bifoldl:
-    \firstFunction%6 secondFunction%7 accumulator%8 value%9 ->
-      case value%9 of
-        Left field0%10 ->
-          firstFunction%6 accumulator%8 field0%10
-        Right field0%11 ->
-          secondFunction%7 accumulator%8 field0%11,
+    \firstFunction%6:Heap secondFunction%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
+        Left field0%10:Uniform ->
+          firstFunction%6:Heap accumulator%8:Uniform field0%10:Uniform
+        Right field0%11:Uniform ->
+          secondFunction%7:Heap accumulator%8:Uniform field0%11:Uniform,
   bifoldMap:
-    \monoidMDict%17 ->
-      \firstFunction%12 secondFunction%13 value%14 ->
-        case value%14 of
-          Left field0%15 ->
-            firstFunction%12 field0%15
-          Right field0%16 ->
-            secondFunction%13 field0%16
+    \monoidMDict%17:Heap ->
+      \firstFunction%12:Heap secondFunction%13:Heap value%14:Heap ->
+        case value%14:Heap of
+          Left field0%15:Uniform ->
+            firstFunction%12:Heap field0%15:Uniform
+          Right field0%16:Uniform ->
+            secondFunction%13:Heap field0%16:Uniform
 }
 
 @export constructor Pair/2
 
 @export instance bifoldablePair = {
   bifoldr:
-    \firstFunction%18 secondFunction%19 accumulator%20 value%21 ->
-      case value%21 of
-        Pair field0%22 field1%23 ->
-          firstFunction%18 field0%22 (secondFunction%19 field1%23 accumulator%20),
+    \firstFunction%18:Heap secondFunction%19:Heap accumulator%20:Uniform value%21:Heap ->
+      case value%21:Heap of
+        Pair field0%22:Uniform field1%23:Uniform ->
+          firstFunction%18:Heap field0%22:Uniform
+            (secondFunction%19:Heap field1%23:Uniform accumulator%20:Uniform),
   bifoldl:
-    \firstFunction%24 secondFunction%25 accumulator%26 value%27 ->
-      case value%27 of
-        Pair field0%28 field1%29 ->
-          secondFunction%25 (firstFunction%24 accumulator%26 field0%28) field1%29,
+    \firstFunction%24:Heap secondFunction%25:Heap accumulator%26:Uniform value%27:Heap ->
+      case value%27:Heap of
+        Pair field0%28:Uniform field1%29:Uniform ->
+          secondFunction%25:Heap (firstFunction%24:Heap accumulator%26:Uniform field0%28:Uniform)
+            field1%29:Uniform,
   bifoldMap:
-    \monoidMDict%35 ->
-      \firstFunction%30 secondFunction%31 value%32 ->
-        case value%32 of
-          Pair field0%33 field1%34 ->
-            append (monoidMDict%35."Semigroup0"()) (firstFunction%30 field0%33)
-              (secondFunction%31 field1%34)
+    \monoidMDict%35:Heap ->
+      \firstFunction%30:Heap secondFunction%31:Heap value%32:Heap ->
+        case value%32:Heap of
+          Pair field0%33:Uniform field1%34:Uniform ->
+            append (monoidMDict%35:Heap."Semigroup0"()) (firstFunction%30:Heap field0%33:Uniform)
+              (secondFunction%31:Heap field1%34:Uniform)
 }
 
 @export constructor Const2/1
 
 @export instance bifoldableConst2TypeType = {
   bifoldr:
-    \firstFunction%36 secondFunction%37 accumulator%38 value%39 ->
-      case value%39 of
-        Const2 field0%40 ->
-          accumulator%38,
+    \firstFunction%36:Heap secondFunction%37:Heap accumulator%38:Uniform value%39:Heap ->
+      case value%39:Heap of
+        Const2 field0%40:Uniform ->
+          accumulator%38:Uniform,
   bifoldl:
-    \firstFunction%41 secondFunction%42 accumulator%43 value%44 ->
-      case value%44 of
-        Const2 field0%45 ->
-          accumulator%43,
+    \firstFunction%41:Heap secondFunction%42:Heap accumulator%43:Uniform value%44:Heap ->
+      case value%44:Heap of
+        Const2 field0%45:Uniform ->
+          accumulator%43:Uniform,
   bifoldMap:
-    \monoidMDict%50 ->
-      \firstFunction%46 secondFunction%47 value%48 ->
-        case value%48 of
-          Const2 field0%49 ->
-            mempty monoidMDict%50
+    \monoidMDict%50:Heap ->
+      \firstFunction%46:Heap secondFunction%47:Heap value%48:Heap ->
+        case value%48:Heap of
+          Const2 field0%49:Uniform ->
+            mempty monoidMDict%50:Heap
 }

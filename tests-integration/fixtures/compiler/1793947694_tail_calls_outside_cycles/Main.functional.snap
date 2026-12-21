@@ -13,48 +13,55 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Cons/2
 
-@export recursive[6] evaluate = \$expression%0 ->
-  case $expression%0 of
-    Literal value%1 ->
-      value%1
-    Add left%2 right%3 ->
-      integer.add (evaluate left%2) (evaluate right%3)
-    Parenthesised expression%4 ->
-      evaluate expression%4
-    Sum terms%5 ->
-      sumTerms 0 terms%5
+@export recursive[6] evaluate = \$expression%0:Heap ->
+  case $expression%0:Heap of
+    Literal value%1:Unboxed(Int) ->
+      value%1:Unboxed(Int)
+    Add left%2:Heap right%3:Heap ->
+      integer.add (evaluate left%2:Heap) (evaluate right%3:Heap)
+    Parenthesised expression%4:Heap ->
+      evaluate expression%4:Heap
+    Sum terms%5:Heap ->
+      sumTerms 0 terms%5:Heap
 
-@export recursive[6] sumTerms = \$int%6 $terms%7 ->
-  case $int%6, $terms%7 of
-    total%8, Nil ->
-      total%8
-    total%9, Cons expression%10 rest%11 ->
-      sumTerms (integer.add total%9 (evaluate expression%10)) rest%11
+@export recursive[6] sumTerms = \$int%6:Unboxed(Int) $terms%7:Heap ->
+  case $int%6:Unboxed(Int), $terms%7:Heap of
+    total%8:Unboxed(Int), Nil ->
+      total%8:Unboxed(Int)
+    total%9:Unboxed(Int), Cons expression%10:Heap rest%11:Heap ->
+      sumTerms (integer.add total%9:Unboxed(Int) (evaluate expression%10:Heap)) rest%11:Heap
 
-@export countToZero = \counter%14 ->
+@export countToZero = \counter%14:Uniform ->
   let
-    rec settle%13 = \step%16 ->
-      effect.bind (reference.read counter%14)
-        \count%15 -> if integer.less_than count%15 0
-          then effect.bind (advance%12 step%16) \$int%17 -> effect.pure count%15
-          else effect.pure count%15
-    rec advance%12 = \step%19 ->
-      effect.bind (effect.bind (reference.read counter%14)
-        \section160%18 -> reference.write.unit counter%14 (integer.add section160%18 step%19))
-        \$unit%20 -> settle%13 step%19
-  in advance%12 1
+    rec settle%13:Heap = \step%16:Unboxed(Int) ->
+      effect.bind (reference.read counter%14:Uniform)
+        \count%15:Unboxed(Int) -> if integer.less_than count%15:Unboxed(Int) 0
+          then effect.bind (advance%12:Heap step%16:Unboxed(Int))
+            \$int%17:Unboxed(Int) -> effect.pure count%15:Unboxed(Int)
+          else effect.pure count%15:Unboxed(Int)
+    rec advance%12:Heap = \step%19:Unboxed(Int) ->
+      effect.bind (effect.bind (reference.read counter%14:Uniform)
+        \section160%18:Unboxed(Int) -> reference.write.unit
+          counter%14:Uniform
+          (integer.add section160%18:Unboxed(Int) step%19:Unboxed(Int)))
+        \$unit%20:Uniform -> settle%13:Heap step%19:Unboxed(Int)
+  in advance%12:Heap 1
 
-@export skipToZero = \counter%23 ->
+@export skipToZero = \counter%23:Uniform ->
   let
-    rec settle%22 = \depth%25 ->
-      effect.bind (reference.read counter%23)
-        \count%24 -> if integer.less_than count%24 0
-          then effect.bind (skip%21 depth%25) \$int%26 -> effect.pure count%24
-          else effect.pure count%24
-    rec skip%21 = \depth%27 ->
-      | integer.greater_than depth%27 0 -> skip%21 (integer.subtract depth%27 1)
+    rec settle%22:Heap = \depth%25:Unboxed(Int) ->
+      effect.bind (reference.read counter%23:Uniform)
+        \count%24:Unboxed(Int) -> if integer.less_than count%24:Unboxed(Int) 0
+          then effect.bind (skip%21:Heap depth%25:Unboxed(Int))
+            \$int%26:Unboxed(Int) -> effect.pure count%24:Unboxed(Int)
+          else effect.pure count%24:Unboxed(Int)
+    rec skip%21:Heap = \depth%27:Unboxed(Int) ->
+      | integer.greater_than depth%27:Unboxed(Int) 0 ->
+        skip%21:Heap (integer.subtract depth%27:Unboxed(Int) 1)
       | otherwise ->
-        effect.bind (effect.bind (reference.read counter%23)
-          \section263%28 -> reference.write.unit counter%23 (integer.add section263%28 1))
-          \$unit%29 -> settle%22 depth%27
-  in skip%21
+        effect.bind (effect.bind (reference.read counter%23:Uniform)
+          \section263%28:Unboxed(Int) -> reference.write.unit
+            counter%23:Uniform
+            (integer.add section263%28:Unboxed(Int) 1))
+          \$unit%29:Uniform -> settle%22:Heap depth%27:Unboxed(Int)
+  in skip%21:Heap

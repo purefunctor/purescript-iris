@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export eq = \dictionary%0 -> dictionary%0.eq
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
-@export test = \eqADict%1 -> \a%2 -> eq eqADict%1 a%2 a%2
+@export test = \eqADict%1:Heap -> \a%2:Uniform -> eq eqADict%1:Heap a%2:Uniform a%2:Uniform

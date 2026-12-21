@@ -7,112 +7,122 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorEither = {
   bimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Left field0%3 ->
-          { tag: "Left", _1: firstFunction%0 field0%3 }
-        Right field0%4 ->
-          { tag: "Right", _1: secondFunction%1 field0%4 }
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Left field0%3:Uniform ->
+          { tag: "Left", _1: firstFunction%0:Heap field0%3:Uniform }
+        Right field0%4:Uniform ->
+          { tag: "Right", _1: secondFunction%1:Heap field0%4:Uniform }
 }
 
 @export instance bifoldableEither = {
   bifoldr:
-    \firstFunction%5 secondFunction%6 accumulator%7 value%8 ->
-      case value%8 of
-        Left field0%9 ->
-          firstFunction%5 field0%9 accumulator%7
-        Right field0%10 ->
-          secondFunction%6 field0%10 accumulator%7,
+    \firstFunction%5:Heap secondFunction%6:Heap accumulator%7:Uniform value%8:Heap ->
+      case value%8:Heap of
+        Left field0%9:Uniform ->
+          firstFunction%5:Heap field0%9:Uniform accumulator%7:Uniform
+        Right field0%10:Uniform ->
+          secondFunction%6:Heap field0%10:Uniform accumulator%7:Uniform,
   bifoldl:
-    \firstFunction%11 secondFunction%12 accumulator%13 value%14 ->
-      case value%14 of
-        Left field0%15 ->
-          firstFunction%11 accumulator%13 field0%15
-        Right field0%16 ->
-          secondFunction%12 accumulator%13 field0%16,
+    \firstFunction%11:Heap secondFunction%12:Heap accumulator%13:Uniform value%14:Heap ->
+      case value%14:Heap of
+        Left field0%15:Uniform ->
+          firstFunction%11:Heap accumulator%13:Uniform field0%15:Uniform
+        Right field0%16:Uniform ->
+          secondFunction%12:Heap accumulator%13:Uniform field0%16:Uniform,
   bifoldMap:
-    \monoidMDict%22 ->
-      \firstFunction%17 secondFunction%18 value%19 ->
-        case value%19 of
-          Left field0%20 ->
-            firstFunction%17 field0%20
-          Right field0%21 ->
-            secondFunction%18 field0%21
+    \monoidMDict%22:Heap ->
+      \firstFunction%17:Heap secondFunction%18:Heap value%19:Heap ->
+        case value%19:Heap of
+          Left field0%20:Uniform ->
+            firstFunction%17:Heap field0%20:Uniform
+          Right field0%21:Uniform ->
+            secondFunction%18:Heap field0%21:Uniform
 }
 
 @export instance bitraversableEither = {
   "Bifunctor0": \() -> bifunctorEither,
   "Bifoldable1": \() -> bifoldableEither,
   bitraverse:
-    \applicativeFDict%27 ->
-      \firstFunction%23 secondFunction%24 value%25 ->
+    \applicativeFDict%27:Heap ->
+      \firstFunction%23:Heap secondFunction%24:Heap value%25:Heap ->
         let
-          Functor0Dict%30 = (applicativeFDict%27."Apply0"())."Functor0"()
-        in case value%25 of
-          Left field0%26 ->
-            map Functor0Dict%30 (\field0Result%28 -> { tag: "Left", _1: field0Result%28 })
-              (firstFunction%23 field0%26)
-          Right field0%29 ->
-            map Functor0Dict%30 (\field0Result%31 -> { tag: "Right", _1: field0Result%31 })
-              (secondFunction%24 field0%29),
+          Functor0Dict%30:Heap = (applicativeFDict%27:Heap."Apply0"())."Functor0"()
+        in case value%25:Heap of
+          Left field0%26:Uniform ->
+            map Functor0Dict%30:Heap
+              (\field0Result%28:Uniform -> { tag: "Left", _1: field0Result%28:Uniform })
+              (firstFunction%23:Heap field0%26:Uniform)
+          Right field0%29:Uniform ->
+            map Functor0Dict%30:Heap
+              (\field0Result%31:Uniform -> { tag: "Right", _1: field0Result%31:Uniform })
+              (secondFunction%24:Heap field0%29:Uniform),
   bisequence:
-    \applicativeFDict%33 ->
-      \value%32 ->
-        bitraverse bitraversableEither applicativeFDict%33 (\effect0%34 -> effect0%34)
-          (\effect1%35 -> effect1%35)
-          value%32
+    \applicativeFDict%33:Heap ->
+      \value%32:Heap ->
+        bitraverse bitraversableEither applicativeFDict%33:Heap
+          (\effect0%34:Uniform -> effect0%34:Uniform)
+          (\effect1%35:Uniform -> effect1%35:Uniform)
+          value%32:Heap
 }
 
 @export constructor Pair/2
 
 @export instance bifunctorPair = {
   bimap:
-    \firstFunction%36 secondFunction%37 value%38 ->
-      case value%38 of
-        Pair field0%39 field1%40 ->
-          { tag: "Pair", _1: firstFunction%36 field0%39, _2: secondFunction%37 field1%40 }
+    \firstFunction%36:Heap secondFunction%37:Heap value%38:Heap ->
+      case value%38:Heap of
+        Pair field0%39:Uniform field1%40:Uniform ->
+          {
+            tag: "Pair",
+            _1: firstFunction%36:Heap field0%39:Uniform,
+            _2: secondFunction%37:Heap field1%40:Uniform
+          }
 }
 
 @export instance bifoldablePair = {
   bifoldr:
-    \firstFunction%41 secondFunction%42 accumulator%43 value%44 ->
-      case value%44 of
-        Pair field0%45 field1%46 ->
-          firstFunction%41 field0%45 (secondFunction%42 field1%46 accumulator%43),
+    \firstFunction%41:Heap secondFunction%42:Heap accumulator%43:Uniform value%44:Heap ->
+      case value%44:Heap of
+        Pair field0%45:Uniform field1%46:Uniform ->
+          firstFunction%41:Heap field0%45:Uniform
+            (secondFunction%42:Heap field1%46:Uniform accumulator%43:Uniform),
   bifoldl:
-    \firstFunction%47 secondFunction%48 accumulator%49 value%50 ->
-      case value%50 of
-        Pair field0%51 field1%52 ->
-          secondFunction%48 (firstFunction%47 accumulator%49 field0%51) field1%52,
+    \firstFunction%47:Heap secondFunction%48:Heap accumulator%49:Uniform value%50:Heap ->
+      case value%50:Heap of
+        Pair field0%51:Uniform field1%52:Uniform ->
+          secondFunction%48:Heap (firstFunction%47:Heap accumulator%49:Uniform field0%51:Uniform)
+            field1%52:Uniform,
   bifoldMap:
-    \monoidMDict%58 ->
-      \firstFunction%53 secondFunction%54 value%55 ->
-        case value%55 of
-          Pair field0%56 field1%57 ->
-            append (monoidMDict%58."Semigroup0"()) (firstFunction%53 field0%56)
-              (secondFunction%54 field1%57)
+    \monoidMDict%58:Heap ->
+      \firstFunction%53:Heap secondFunction%54:Heap value%55:Heap ->
+        case value%55:Heap of
+          Pair field0%56:Uniform field1%57:Uniform ->
+            append (monoidMDict%58:Heap."Semigroup0"()) (firstFunction%53:Heap field0%56:Uniform)
+              (secondFunction%54:Heap field1%57:Uniform)
 }
 
 @export instance bitraversablePair = {
   "Bifunctor0": \() -> bifunctorPair,
   "Bifoldable1": \() -> bifoldablePair,
   bitraverse:
-    \applicativeFDict%64 ->
-      \firstFunction%59 secondFunction%60 value%61 ->
+    \applicativeFDict%64:Heap ->
+      \firstFunction%59:Heap secondFunction%60:Heap value%61:Heap ->
         let
-          Apply0Dict%65 = applicativeFDict%64."Apply0"()
-        in case value%61 of
-          Pair field0%62 field1%63 ->
-            apply Apply0Dict%65
-              (map (Apply0Dict%65."Functor0"())
-                (\field0Result%66 field1Result%67 ->
-                  { tag: "Pair", _1: field0Result%66, _2: field1Result%67 })
-                (firstFunction%59 field0%62))
-              (secondFunction%60 field1%63),
+          Apply0Dict%65:Heap = applicativeFDict%64:Heap."Apply0"()
+        in case value%61:Heap of
+          Pair field0%62:Uniform field1%63:Uniform ->
+            apply Apply0Dict%65:Heap
+              (map (Apply0Dict%65:Heap."Functor0"())
+                (\field0Result%66:Uniform field1Result%67:Uniform ->
+                  { tag: "Pair", _1: field0Result%66:Uniform, _2: field1Result%67:Uniform })
+                (firstFunction%59:Heap field0%62:Uniform))
+              (secondFunction%60:Heap field1%63:Uniform),
   bisequence:
-    \applicativeFDict%69 ->
-      \value%68 ->
-        bitraverse bitraversablePair applicativeFDict%69 (\effect0%70 -> effect0%70)
-          (\effect1%71 -> effect1%71)
-          value%68
+    \applicativeFDict%69:Heap ->
+      \value%68:Heap ->
+        bitraverse bitraversablePair applicativeFDict%69:Heap
+          (\effect0%70:Uniform -> effect0%70:Uniform)
+          (\effect1%71:Uniform -> effect1%71:Uniform)
+          value%68:Heap
 }

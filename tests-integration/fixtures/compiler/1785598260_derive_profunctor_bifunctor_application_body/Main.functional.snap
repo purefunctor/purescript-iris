@@ -5,25 +5,30 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorPair = {
   bimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Pair field0%3 field1%4 ->
-          { tag: "Pair", _1: firstFunction%0 field0%3, _2: secondFunction%1 field1%4 }
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Pair field0%3:Uniform field1%4:Uniform ->
+          {
+            tag: "Pair",
+            _1: firstFunction%0:Heap field0%3:Uniform,
+            _2: secondFunction%1:Heap field1%4:Uniform
+          }
 }
 
 @export constructor Nested/1
 
 @export instance profunctorNested = {
   dimap:
-    \firstFunction%5 secondFunction%6 value%7 ->
-      case value%7 of
-        Nested field0%8 ->
+    \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        Nested field0%8:Heap ->
           {
             tag: "Nested",
             _1:
               bimap bifunctorPair
-                (\element%9 -> \argument%10 -> element%9 (firstFunction%5 argument%10))
-                (\element%11 -> secondFunction%6 element%11)
-                field0%8
+                (\element%9:Heap ->
+                  \argument%10:Uniform -> element%9:Heap (firstFunction%5:Heap argument%10:Uniform))
+                (\element%11:Uniform -> secondFunction%6:Heap element%11:Uniform)
+                field0%8:Heap
           }
 }

@@ -3,14 +3,17 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Identity/1
 
-@export letBinding = \value%1 -> value%1
+@export letBinding = \value%1:Uniform -> value%1:Uniform
 
-@export whereBinding = \value%3 -> value%3
+@export whereBinding = \value%3:Uniform -> value%3:Uniform
 
-@export siblingPolymorphicBindings = \value%5 ->
-  { first: (\inner%8 -> inner%8) value%5, second: (\inner%7 -> inner%7) value%5 }
+@export siblingPolymorphicBindings = \value%5:Uniform ->
+  {
+    first: (\inner%8:Uniform -> inner%8:Uniform) value%5:Uniform,
+    second: (\inner%7:Uniform -> inner%7:Uniform) value%5:Uniform
+  }
 
-@export unIdentity = \value%10 ->
+@export unIdentity = \value%10:Heap ->
   let
-    Identity inner%9 = value%10
-  in inner%9
+    Identity inner%9:Uniform = value%10:Heap
+  in inner%9:Uniform

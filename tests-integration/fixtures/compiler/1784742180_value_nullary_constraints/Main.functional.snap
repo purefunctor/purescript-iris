@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 @export foreign boolean
 
-@export deferred = \failTextDict%0 failTextDict%1 -> boolean
+@export deferred = \failTextDict%0:Heap failTextDict%1:Heap -> boolean

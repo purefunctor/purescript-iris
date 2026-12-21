@@ -7,31 +7,31 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign observe
 
-@export updateLocal = \source%0 ->
-  source%0 {
+@export updateLocal = \source%0:Heap ->
+  source%0:Heap {
     first = observe "local-first" 10,
     nested { value = observe "local-nested" 20 },
     last = observe "local-last" 30
   }
 
-@export updateCall = \shouldThrow%1 ->
+@export updateCall = \shouldThrow%1:Unboxed(Boolean) ->
   (makeModel "call") {
     first = observe "call-first" 10,
-    nested { value = failAt "call-nested" shouldThrow%1 20 },
+    nested { value = failAt "call-nested" shouldThrow%1:Unboxed(Boolean) 20 },
     last = observe "call-last" 30
   }
 
-@export updateDeep = \$boolean%2@(_) ->
+@export updateDeep = \$boolean%2:Unboxed(Boolean)@(_) ->
   (makeModel "deep") {
     nested { value = observe "deep-nested" 50, inner { value = observe "deep-inner" 60 } }
   }
 
-@export updateControl = \condition%4 source%3 ->
-  source%3 {
+@export updateControl = \condition%4:Unboxed(Boolean) source%3:Heap ->
+  source%3:Heap {
     first = observe "control-first" 10,
     nested {
       value =
-        case condition%4 of
+        case condition%4:Unboxed(Boolean) of
           true ->
             observe "control-then" 30
           false ->
@@ -40,4 +40,4 @@ source: tests-integration/src/fixtures.rs
     last = observe "control-last" 32
   }
 
-@export updateOpen = \source%5 -> source%5 { first = observe "open-first" 40 }
+@export updateOpen = \source%5:Heap -> source%5:Heap { first = observe "open-first" 40 }

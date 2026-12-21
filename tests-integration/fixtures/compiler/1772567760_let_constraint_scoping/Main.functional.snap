@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export method = \dictionary%0 -> dictionary%0.method
+@export method = \dictionary%0:Heap -> dictionary%0:Heap.method
 
-@export instance myClassInt = { method: \$int%1@(_) -> 42 }
+@export instance myClassInt = { method: \$int%1:Unboxed(Int)@(_) -> 42 }
 
-@export test = \myClassADict%6 ->
-  \x%3 ->
+@export test = \myClassADict%6:Heap ->
+  \x%3:Uniform ->
     let
-      baz%4 = \myClassIntDict%5 -> method myClassIntDict%5 42
-    in (\y%7 -> method myClassADict%6 y%7) x%3
+      baz%4:Uniform = \myClassIntDict%5:Heap -> method myClassIntDict%5:Heap 42
+    in (\y%7:Uniform -> method myClassADict%6:Heap y%7:Uniform) x%3:Uniform

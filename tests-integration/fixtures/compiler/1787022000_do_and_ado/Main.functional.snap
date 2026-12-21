@@ -7,10 +7,14 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign independentAction
 
-@export sequential = effect.bind firstAction \first%0 -> secondAction first%0
+@export sequential = effect.bind firstAction
+  \first%0:Unboxed(Int) -> secondAction first%0:Unboxed(Int)
 
 @export independent = effect.apply
-  (effect.map (\first%1 second%2 -> { first: first%1, second: second%2 }) firstAction)
+  (effect.map
+    (\first%1:Unboxed(Int) second%2:Unboxed(Boolean) ->
+      { first: first%1:Unboxed(Int), second: second%2:Unboxed(Boolean) })
+    firstAction)
   independentAction
 
 @export pureValue = effect.pure 42

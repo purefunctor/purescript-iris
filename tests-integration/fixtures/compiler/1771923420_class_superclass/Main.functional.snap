@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export eq = \dictionary%0 -> dictionary%0.eq
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
-@export compare = \dictionary%1 -> dictionary%1.compare
+@export compare = \dictionary%1:Heap -> dictionary%1:Heap.compare

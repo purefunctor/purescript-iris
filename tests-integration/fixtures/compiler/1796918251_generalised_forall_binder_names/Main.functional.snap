@@ -5,19 +5,21 @@ source: tests-integration/src/fixtures.rs
 
 @export chainedFromMaybe = reexportedFromMaybe
 
-@export mapShow = \functorFDict%0 showADict%1 -> map functorFDict%0 (show showADict%1)
+@export mapShow = \functorFDict%0:Heap showADict%1:Heap ->
+  map functorFDict%0:Heap (show showADict%1:Heap)
 
-@export unwrapWithDefault = \value%2 -> fromMaybe value%2 "Nothing"
+@export unwrapWithDefault = \value%2:Uniform -> fromMaybe value%2:Uniform "Nothing"
 
-@export twoDefaults = \first%3 second%4 ->
-  { first: fromMaybe first%3 "Nothing", second: fromMaybe second%4 "Nothing" }
+@export twoDefaults = \first%3:Uniform second%4:Uniform ->
+  { first: fromMaybe first%3:Uniform "Nothing", second: fromMaybe second%4:Uniform "Nothing" }
 
-@export applyDefault = \function%5 value%6 -> function%5 (fromMaybe value%6 "Nothing")
+@export applyDefault = \function%5:Heap value%6:Uniform ->
+  function%5:Heap (fromMaybe value%6:Uniform "Nothing")
 
-@export localIdentity = \value%7 -> value%7
+@export localIdentity = \value%7:Uniform -> value%7:Uniform
 
-@export applyScoped = \f%8 -> f%8 0
+@export applyScoped = \f%8:Uniform -> f%8:Uniform 0
 
-@export scopedNothing = \$s%9@(_) -> "Nothing"
+@export scopedNothing = \$s%9:Uniform@(_) -> "Nothing"
 
 @export promoted = applyScoped scopedNothing

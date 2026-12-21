@@ -3,29 +3,32 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor RightNested/1
 
-@export instance foldableRightNestedType = \bifoldablePDict%0 foldablePIntDict%1 ->
+@export instance foldableRightNestedType = \bifoldablePDict%0:Heap foldablePIntDict%1:Heap ->
   {
     foldr:
-      \function%2 accumulator%3 value%4 ->
-        case value%4 of
-          RightNested field0%5 ->
-            foldr foldablePIntDict%1
-              (\element%6 accumulator%7 -> function%2 element%6 accumulator%7)
-              accumulator%3
-              field0%5,
+      \function%2:Heap accumulator%3:Uniform value%4:Heap ->
+        case value%4:Heap of
+          RightNested field0%5:Uniform ->
+            foldr foldablePIntDict%1:Heap
+              (\element%6:Uniform accumulator%7:Uniform ->
+                function%2:Heap element%6:Uniform accumulator%7:Uniform)
+              accumulator%3:Uniform
+              field0%5:Uniform,
     foldl:
-      \function%8 accumulator%9 value%10 ->
-        case value%10 of
-          RightNested field0%11 ->
-            foldl foldablePIntDict%1
-              (\accumulator%12 element%13 -> function%8 accumulator%12 element%13)
-              accumulator%9
-              field0%11,
+      \function%8:Heap accumulator%9:Uniform value%10:Heap ->
+        case value%10:Heap of
+          RightNested field0%11:Uniform ->
+            foldl foldablePIntDict%1:Heap
+              (\accumulator%12:Uniform element%13:Uniform ->
+                function%8:Heap accumulator%12:Uniform element%13:Uniform)
+              accumulator%9:Uniform
+              field0%11:Uniform,
     foldMap:
-      \monoidMDict%17 ->
-        \function%14 value%15 ->
-          case value%15 of
-            RightNested field0%16 ->
-              foldMap foldablePIntDict%1 monoidMDict%17 (\element%18 -> function%14 element%18)
-                field0%16
+      \monoidMDict%17:Heap ->
+        \function%14:Heap value%15:Heap ->
+          case value%15:Heap of
+            RightNested field0%16:Uniform ->
+              foldMap foldablePIntDict%1:Heap monoidMDict%17:Heap
+                (\element%18:Uniform -> function%14:Heap element%18:Uniform)
+                field0%16:Uniform
   }

@@ -7,54 +7,56 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorMaybe = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
         Nothing ->
           "Nothing"
-        Just field0%2 ->
-          { tag: "Just", _1: function%0 field0%2 }
+        Just field0%2:Uniform ->
+          { tag: "Just", _1: function%0:Heap field0%2:Uniform }
 }
 
 @export instance foldableMaybe = {
   foldr:
-    \function%3 accumulator%4 value%5 ->
-      case value%5 of
+    \function%3:Heap accumulator%4:Uniform value%5:Heap ->
+      case value%5:Heap of
         Nothing ->
-          accumulator%4
-        Just field0%6 ->
-          function%3 field0%6 accumulator%4,
+          accumulator%4:Uniform
+        Just field0%6:Uniform ->
+          function%3:Heap field0%6:Uniform accumulator%4:Uniform,
   foldl:
-    \function%7 accumulator%8 value%9 ->
-      case value%9 of
+    \function%7:Heap accumulator%8:Uniform value%9:Heap ->
+      case value%9:Heap of
         Nothing ->
-          accumulator%8
-        Just field0%10 ->
-          function%7 accumulator%8 field0%10,
+          accumulator%8:Uniform
+        Just field0%10:Uniform ->
+          function%7:Heap accumulator%8:Uniform field0%10:Uniform,
   foldMap:
-    \monoidMDict%13 ->
-      \function%11 value%12 ->
-        case value%12 of
+    \monoidMDict%13:Heap ->
+      \function%11:Heap value%12:Heap ->
+        case value%12:Heap of
           Nothing ->
-            mempty monoidMDict%13
-          Just field0%14 ->
-            function%11 field0%14
+            mempty monoidMDict%13:Heap
+          Just field0%14:Uniform ->
+            function%11:Heap field0%14:Uniform
 }
 
 @export instance traversableMaybe = {
   "Functor0": \() -> functorMaybe,
   "Foldable1": \() -> foldableMaybe,
   traverse:
-    \applicativeMDict%17 ->
-      \function%15 value%16 ->
-        case value%16 of
+    \applicativeMDict%17:Heap ->
+      \function%15:Heap value%16:Heap ->
+        case value%16:Heap of
           Nothing ->
-            pure applicativeMDict%17 "Nothing"
-          Just field0%18 ->
-            map ((applicativeMDict%17."Apply0"())."Functor0"())
-              (\field0Result%19 -> { tag: "Just", _1: field0Result%19 })
-              (function%15 field0%18),
+            pure applicativeMDict%17:Heap "Nothing"
+          Just field0%18:Uniform ->
+            map ((applicativeMDict%17:Heap."Apply0"())."Functor0"())
+              (\field0Result%19:Uniform -> { tag: "Just", _1: field0Result%19:Uniform })
+              (function%15:Heap field0%18:Uniform),
   sequence:
-    \applicativeMDict%21 ->
-      \value%20 ->
-        traverse traversableMaybe applicativeMDict%21 (\effect0%22 -> effect0%22) value%20
+    \applicativeMDict%21:Heap ->
+      \value%20:Heap ->
+        traverse traversableMaybe applicativeMDict%21:Heap
+          (\effect0%22:Uniform -> effect0%22:Uniform)
+          value%20:Heap
 }

@@ -1,24 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export f = \showIntDict%1 hasLoggerRDict%2 -> \x%0 -> x%0
+@export f = \showIntDict%1:Heap hasLoggerRDict%2:Heap -> \x%0:Unboxed(Int) -> x%0:Unboxed(Int)
 
 @export discard = let
   _ = f showInt
 in 17
 
 @export unused = let
-  h%3 = f
+  h%3:Uniform = f
 in 19
 
 @export used = let
-  h%5 = f showInt
-in h%5 { getService: \environment%4 -> environment%4."Main.Logger" } 23
+  h%5:Uniform = f showInt
+in h%5:Uniform { getService: \environment%4:Heap -> environment%4:Heap."Main.Logger" } 23
 
-@export reverse = \hasLoggerServicesDict%7 showADict%8 -> \x%6 -> x%6
+@export reverse = \hasLoggerServicesDict%7:Heap showADict%8:Heap -> \x%6:Uniform -> x%6:Uniform
 
 @export nested = let
-  result%9 = let
-    _ = reverse { getService: \environment%10 -> environment%10."Main.Logger" }
+  result%9:Unboxed(Int) = let
+    _ = reverse { getService: \environment%10:Heap -> environment%10:Heap."Main.Logger" }
   in 29
-in result%9
+in result%9:Unboxed(Int)

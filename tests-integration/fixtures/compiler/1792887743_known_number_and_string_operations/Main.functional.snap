@@ -5,34 +5,41 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign readTrace
 
-@export numberAdd = \left%0 right%1 -> number.add left%0 right%1
+@export numberAdd = \left%0:Unboxed(Number) right%1:Unboxed(Number) ->
+  number.add left%0:Unboxed(Number) right%1:Unboxed(Number)
 
-@export numberSubtract = \left%2 right%3 -> number.subtract left%2 right%3
+@export numberSubtract = \left%2:Unboxed(Number) right%3:Unboxed(Number) ->
+  number.subtract left%2:Unboxed(Number) right%3:Unboxed(Number)
 
-@export numberMultiply = \left%4 right%5 -> number.multiply left%4 right%5
+@export numberMultiply = \left%4:Unboxed(Number) right%5:Unboxed(Number) ->
+  number.multiply left%4:Unboxed(Number) right%5:Unboxed(Number)
 
-@export numberDivide = \left%6 right%7 -> number.divide left%6 right%7
+@export numberDivide = \left%6:Unboxed(Number) right%7:Unboxed(Number) ->
+  number.divide left%6:Unboxed(Number) right%7:Unboxed(Number)
 
-@export numberSubtractGrouped = \first%8 second%9 third%10 ->
-  number.subtract first%8 (number.subtract second%9 third%10)
+@export numberSubtractGrouped = \first%8:Unboxed(Number) second%9:Unboxed(Number) third%10:Unboxed(Number) ->
+  number.subtract first%8:Unboxed(Number) (number.subtract second%9:Unboxed(Number) third%10:Unboxed(Number))
 
-@export numberAddGrouped = \first%11 second%12 third%13 ->
-  number.add first%11 (number.add second%12 third%13)
+@export numberAddGrouped = \first%11:Unboxed(Number) second%12:Unboxed(Number) third%13:Unboxed(Number) ->
+  number.add first%11:Unboxed(Number) (number.add second%12:Unboxed(Number) third%13:Unboxed(Number))
 
-@export stringAppend = \left%14 right%15 -> string.append left%14 right%15
+@export stringAppend = \left%14:Heap right%15:Heap -> string.append left%14:Heap right%15:Heap
 
-@export stringAppendGrouped = \first%16 second%17 third%18 ->
-  string.append first%16 (string.append second%17 third%18)
+@export stringAppendGrouped = \first%16:Heap second%17:Heap third%18:Heap ->
+  string.append first%16:Heap (string.append second%17:Heap third%18:Heap)
 
-@export numberAddOrder = \$boolean%19@(_) -> number.add (observe "left" 20.0) (observe "right" 22.0)
+@export numberAddOrder = \$boolean%19:Unboxed(Boolean)@(_) ->
+  number.add (observe "left" 20.0) (observe "right" 22.0)
 
 @export partiallyAppliedDivide = div euclideanRingNumber 1.0
 
 @export partiallyAppliedAppend = append semigroupString "prefix"
 
-@export integerDivide = \left%20 right%21 -> integer.divide left%20 right%21
+@export integerDivide = \left%20:Unboxed(Int) right%21:Unboxed(Int) ->
+  integer.divide left%20:Unboxed(Int) right%21:Unboxed(Int)
 
-@export arrayAppend = \left%22 right%23 -> [...left%22, ...right%23]
+@export arrayAppend = \left%22:Heap right%23:Heap -> [...left%22:Heap, ...right%23:Heap]
 
-@export genericAppend = \semigroupValueDict%24 ->
-  \left%25 right%26 -> append semigroupValueDict%24 left%25 right%26
+@export genericAppend = \semigroupValueDict%24:Heap ->
+  \left%25:Uniform right%26:Uniform ->
+    append semigroupValueDict%24:Heap left%25:Uniform right%26:Uniform

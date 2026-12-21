@@ -7,41 +7,41 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign readTrace
 
-@export applicationRecursive = \token%1 ->
+@export applicationRecursive = \token%1:Unboxed(Boolean) ->
   let
-    rec second%2 = observe "second"
-      (\condition%3 ->
-        if condition%3 then first%0 false else 2)
-    rec first%0 = observe "first"
-      (\condition%4 ->
-        if condition%4 then second%2 false else 1)
-  in { result: first%0 true, trace: readTrace token%1 }
+    rec second%2:Heap = observe "second"
+      (\condition%3:Unboxed(Boolean) ->
+        if condition%3:Unboxed(Boolean) then first%0:Heap false else 2)
+    rec first%0:Heap = observe "first"
+      (\condition%4:Unboxed(Boolean) ->
+        if condition%4:Unboxed(Boolean) then second%2:Heap false else 1)
+  in { result: first%0:Heap true, trace: readTrace token%1:Unboxed(Boolean) }
 
 @export recordRecursive = let
-  rec second%6 = \condition%7 ->
-    if condition%7 then first%5.value false else 20
-  rec first%5 = { value: second%6 }
-in same first%5.value second%6
+  rec second%6:Heap = \condition%7:Unboxed(Boolean) ->
+    if condition%7:Unboxed(Boolean) then first%5:Heap.value false else 20
+  rec first%5:Heap = { value: second%6:Heap }
+in same first%5:Heap.value second%6:Heap
 
-@export caseRecursive = \condition%9 ->
+@export caseRecursive = \condition%9:Unboxed(Boolean) ->
   let
-    rec go%8 = case condition%9 of
+    rec go%8:Heap = case condition%9:Unboxed(Boolean) of
       true ->
-        \current%10 ->
-          if current%10 then go%8 false else 30
+        \current%10:Unboxed(Boolean) ->
+          if current%10:Unboxed(Boolean) then go%8:Heap false else 30
       false ->
-        \$boolean%11@(_) -> 31
-  in go%8 true
+        \$boolean%11:Unboxed(Boolean)@(_) -> 31
+  in go%8:Heap true
 
-@export letRecursive = \condition%13 ->
+@export letRecursive = \condition%13:Unboxed(Boolean) ->
   let
-    rec go%12 = \current%15 ->
-      if current%15 then go%12 false else 40
-  in go%12 condition%13
+    rec go%12:Heap = \current%15:Unboxed(Boolean) ->
+      if current%15:Unboxed(Boolean) then go%12:Heap false else 40
+  in go%12:Heap condition%13:Unboxed(Boolean)
 
-@export strictCycle = \$boolean%17@(_) ->
+@export strictCycle = \$boolean%17:Unboxed(Boolean)@(_) ->
   let
-    rec value%16 = wrap value%16
-  in value%16
+    rec value%16:Unboxed(Int) = wrap value%16:Unboxed(Int)
+  in value%16:Unboxed(Int)
 
-@export wrap = \value%18 -> value%18
+@export wrap = \value%18:Uniform -> value%18:Uniform

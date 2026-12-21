@@ -1,10 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compose = \dictionary%0 -> dictionary%0.compose
+@export compose = \dictionary%0:Heap -> dictionary%0:Heap.compose
 
-@export instance semigroupoidFn = { compose: \f%1 g%2 x%3 -> f%1 (g%2 x%3) }
+@export instance semigroupoidFn = {
+  compose: \f%1:Heap g%2:Heap x%3:Uniform -> f%1:Heap (g%2:Heap x%3:Uniform)
+}
 
-@export make = \n%4 -> n%4
+@export make = \n%4:Uniform -> n%4:Uniform
 
-@export test = compose semigroupoidFn (\value%5 -> value%5) make
+@export test = compose semigroupoidFn (\value%5:Uniform -> value%5:Uniform) make

@@ -9,13 +9,15 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign observedRecord
 
-@export ordered = \branch%2 shouldThrow%1 ->
+@export ordered = \branch%2:Unboxed(Boolean) shouldThrow%1:Unboxed(Boolean) ->
   collect (observe "before" observedRecord.value)
-    ((\value%3 ->
-      if branch%2 then observe "branch-true" value%3 else observe "branch-false" value%3)
-      (failAt "middle" shouldThrow%1 2))
+    ((\value%3:Unboxed(Int) ->
+      if branch%2:Unboxed(Boolean)
+        then observe "branch-true" value%3:Unboxed(Int)
+        else observe "branch-false" value%3:Unboxed(Int))
+      (failAt "middle" shouldThrow%1:Unboxed(Boolean) 2))
     (observe "after" 3)
 
 @export reused = let
-  value%4 = observe "reused" 4
-in [value%4, value%4]
+  value%4:Unboxed(Int) = observe "reused" 4
+in [value%4:Unboxed(Int), value%4:Unboxed(Int)]

@@ -1,10 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export arrayLength = \values%0 -> array.length values%0
+@export arrayLength = \values%0:Heap -> array.length values%0:Heap
 
-@export firstValue = \values%2 -> values%2[0]
+@export firstValue = \values%2:Heap -> values%2:Heap[0]
 
-@export lastValue = \values%4 -> values%4[integer.subtract (array.length values%4) 1]
+@export lastValue = \values%4:Heap -> values%4:Heap[integer.subtract (array.length values%4:Heap) 1]
 
-@export indexWith = \partialDict%5 -> \values%6 -> unsafeIndex partialDict%5 values%6
+@export indexWith = \partialDict%5:Heap ->
+  \values%6:Heap -> unsafeIndex partialDict%5:Heap values%6:Heap

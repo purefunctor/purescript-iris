@@ -1,17 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export open = \showADict%0 ->
-  \value%2 ->
+@export open = \showADict%0:Heap ->
+  \value%2:Uniform ->
     (let
-      showBDict%3 = showArray showADict%0
-    in \other%4 -> string.append (show showBDict%3 other%4) (show showBDict%3 other%4))
-      [value%2]
+      showBDict%3:Heap = showArray showADict%0:Heap
+    in \other%4:Uniform ->
+      string.append (show showBDict%3:Heap other%4:Uniform) (show showBDict%3:Heap other%4:Uniform))
+      [value%2:Uniform]
 
-@export superclass = \ordADict%5 ->
-  \left%7 right%8 ->
+@export superclass = \ordADict%5:Heap ->
+  \left%7:Uniform right%8:Uniform ->
     (let
-      eqBDict%9 = ordADict%5."Eq0"()
-    in \x%10 y%11 -> eq eqBDict%9 x%10 y%11)
-      left%7
-      right%8
+      eqBDict%9:Heap = ordADict%5:Heap."Eq0"()
+    in \x%10:Uniform y%11:Uniform -> eq eqBDict%9:Heap x%10:Uniform y%11:Uniform)
+      left%7:Uniform
+      right%8:Uniform

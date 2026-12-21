@@ -1,40 +1,46 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export map = \f%0 x%1 -> []
+@export map = \f%0:Heap x%1:Heap -> []
 
-@export apply = \f%2 x%3 -> f%2 x%3
+@export apply = \f%2:Heap x%3:Uniform -> f%2:Heap x%3:Uniform
 
-@export f = \g%4 -> g%4 { foo: 1 }
+@export f = \g%4:Heap -> g%4:Heap { foo: 1 }
 
-@export test1 = \section74%5 -> section74%5.prop
+@export test1 = \section74%5:Heap -> section74%5:Heap.prop
 
-@export test2 = \section80%6 -> section80%6.a.b.c
+@export test2 = \section80%6:Heap -> section80%6:Heap.a.b.c
 
-@export test3 = \section88%7 -> section88%7.poly
+@export test3 = \section88%7:Heap -> section88%7:Heap.poly
 
-@export test4 = map (\section97%8 -> section97%8.prop)
+@export test4 = map (\section97%8:Heap -> section97%8:Heap.prop)
 
-@export test5 = f (\section106%9 -> section106%9.foo)
+@export test5 = f (\section106%9:Heap -> section106%9:Heap.foo)
 
-@export test6 = \r%12 g%10 -> g%10 (\section118%11 -> section118%11.bar)
+@export test6 = \r%12:Uniform g%10:Heap -> g%10:Heap (\section118%11:Heap -> section118%11:Heap.bar)
 
-@export test7 = \r%13 -> (\section128%14 -> section128%14.nonexistent) r%13
+@export test7 = \r%13:Heap -> (\section128%14:Heap -> section128%14:Heap.nonexistent) r%13:Heap
 
-@export test8 = \section137%15 -> section137%15 (\section140%16 -> section140%16.foo)
+@export test8 = \section137%15:Heap ->
+  section137%15:Heap (\section140%16:Heap -> section140%16:Heap.foo)
 
-@export test9 = map (\section150%17 -> section150%17 (\section153%18 -> section153%18.prop))
+@export test9 = map
+  (\section150%17:Heap -> section150%17:Heap (\section153%18:Heap -> section153%18:Heap.prop))
 
-@export test10 = apply (\section163%19 -> section163%19.a.b)
+@export test10 = apply (\section163%19:Heap -> section163%19:Heap.a.b)
 
-@export test11 = \section171%20 -> { a: section171%20, b: \section174%21 -> section174%21.foo }
+@export test11 = \section171%20:Uniform ->
+  { a: section171%20:Uniform, b: \section174%21:Heap -> section174%21:Heap.foo }
 
-@export test12 = \section180%22 -> [section180%22, \section182%23 -> section182%23.bar]
+@export test12 = \section180%22:Heap ->
+  [section180%22:Heap, \section182%23:Heap -> section182%23:Heap.bar]
 
-@export test13 = \section189%24 ->
-  case section189%24 of
+@export test13 = \section189%24:Uniform ->
+  case section189%24:Uniform of
     _ ->
-      \section197%25 -> section197%25.prop
+      \section197%25:Heap -> section197%25:Heap.prop
 
-@export test14 = \section204%26 ->
-  if section204%26 then \section207%27 -> section207%27.a else \section211%28 -> section211%28.b
+@export test14 = \section204%26:Unboxed(Boolean) ->
+  if section204%26:Unboxed(Boolean)
+    then \section207%27:Heap -> section207%27:Heap.a
+    else \section211%28:Heap -> section211%28:Heap.b

@@ -7,6 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export _child = "Proxy"
 
-@export slot = \consLabelSlotQueryOutputDict%2 -> \$proxy%0@(_) $key%1@(_) -> "Html"
+@export slot = \consLabelSlotQueryOutputDict%2:Heap ->
+  \$proxy%0:Heap@(_) $key%1:Uniform@(_) -> "Html"
 
-@export test = \key%3 -> slot <trivial evidence> _child key%3
+@export test = \key%3:Uniform -> slot <trivial evidence> _child key%3:Uniform

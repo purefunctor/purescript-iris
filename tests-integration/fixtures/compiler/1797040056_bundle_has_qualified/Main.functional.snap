@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export local = \hasARDict%1 hasBRDict%2 -> \$record%0@(_) -> 1
+@export local = \hasARDict%1:Heap hasBRDict%2:Heap -> \$record%0:Heap@(_) -> 1
 
-@export run = \hasBundleABRDict%4 hasCRDict%5 -> \$environment%3@(_) -> 1
+@export run = \hasBundleABRDict%4:Heap hasCRDict%5:Heap -> \$environment%3:Heap@(_) -> 1
 
-@export bundled = \hasBundleBundleABDict%7 -> \$environment%6@(_) -> 1
+@export bundled = \hasBundleBundleABDict%7:Heap -> \$environment%6:Heap@(_) -> 1

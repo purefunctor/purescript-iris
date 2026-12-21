@@ -5,16 +5,18 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export select = \dictionary%0 -> dictionary%0.select
+@export select = \dictionary%0:Heap -> dictionary%0:Heap.select
 
-@export instance selectInt = { select: \first%2 second%1 -> second%1 }
+@export instance selectInt = {
+  select: \first%2:Unboxed(Int) second%1:Unboxed(Int) -> second%1:Unboxed(Int)
+}
 
-@export mixed = \partialDict%7 selectADict%3 ->
-  \choice%6 fallback%5 ->
+@export mixed = \partialDict%7:Heap selectADict%3:Heap ->
+  \choice%6:Heap fallback%5:Uniform ->
     let
-      Just value%4 = choice%6
-    in select selectADict%3 value%4 fallback%5
+      Just value%4:Uniform = choice%6:Heap
+    in select selectADict%3:Heap value%4:Uniform fallback%5:Uniform
 
 @export foreign unsafePartial
 
-@export discharged = unsafePartial (\partialDict%8 -> mixed partialDict%8 selectInt)
+@export discharged = unsafePartial (\partialDict%8:Heap -> mixed partialDict%8:Heap selectInt)

@@ -1,24 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-guardThenFail = \action%0 ->
-  \environment%5 ->
+guardThenFail = \action%0:Heap ->
+  \environment%5:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: action%0 environment%5,
+            _1: action%0:Heap environment%5:Heap,
             _2:
-              \value%1 ->
+              \value%1:Unboxed(Int) ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
-                      case value%1 of
-                        n%2 ->
-                          | integer.greater_than n%2 10 ->
+                      case value%1:Unboxed(Int) of
+                        n%2:Unboxed(Int) ->
+                          | integer.greater_than n%2:Unboxed(Int) 10 ->
                             uncurried.call effect.pure { tag: "Pure", _1: "big" }()
                         _ ->
                           uncurried.call effect.pure { tag: "Throw", _1: "small" }()
@@ -26,177 +26,181 @@ guardThenFail = \action%0 ->
           }()
     }
 
-guardThenJust = \action%6 ->
-  \environment%13 ->
+guardThenJust = \action%6:Heap ->
+  \environment%13:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: action%6 environment%13,
+            _1: action%6:Heap environment%13:Heap,
             _2:
-              \prior%7 ->
+              \prior%7:Heap ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
-                      uncurried.call effect.bind (case prior%7 of
-                        Just hold%8 ->
-                          | integer.equal hold%8 1 -> effect.pure "same"
+                      uncurried.call effect.bind (case prior%7:Heap of
+                        Just hold%8:Unboxed(Int) ->
+                          | integer.equal hold%8:Unboxed(Int) 1 -> effect.pure "same"
                         Just _ ->
                           effect.pure "conflict"
                         Nothing ->
                           let
-                            effArgument%11 = effect.pure "missing"
-                          in effArgument%11)
-                        \value%58 -> effect.pure { tag: "Pure", _1: value%58 }()
+                            effArgument%11:Uniform = effect.pure "missing"
+                          in effArgument%11:Uniform)
+                        \value%58:Uniform -> effect.pure { tag: "Pure", _1: value%58:Uniform }()
                 }
           }()
     }
 
-guardThenContinue = \action%14 ->
-  \environment%27 ->
+guardThenContinue = \action%14:Heap ->
+  \environment%27:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: action%14 environment%27,
+            _1: action%14:Heap environment%27:Heap,
             _2:
-              \value%15 ->
+              \value%15:Unboxed(Int) ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        size%18 = | integer.greater_than value%15 10 -> "big"
+                        size%18:Heap = | integer.greater_than value%15:Unboxed(Int) 10 -> "big"
                         | otherwise -> "small"
                       in let
-                        join%59 = \label%24 ->
-                          effect.pure { tag: "Pure", _1: string.append "size: " label%24 }
-                      in case value%15 of
+                        join%59:Heap = \label%24:Heap ->
+                          effect.pure { tag: "Pure", _1: string.append "size: " label%24:Heap }
+                      in case value%15:Unboxed(Int) of
                         0 ->
                           uncurried.call effect.pure { tag: "Throw", _1: "zero" }()
-                        n%17 ->
-                          | integer.greater_than n%17 10 ->
-                            uncurried.call join%59 (string.append size%18 "!")()
+                        n%17:Unboxed(Int) ->
+                          | integer.greater_than n%17:Unboxed(Int) 10 ->
+                            uncurried.call join%59:Heap (string.append size%18:Heap "!")()
                         _ ->
-                          uncurried.call join%59 (string.append size%18 ".")()
+                          uncurried.call join%59:Heap (string.append size%18:Heap ".")()
                 }
           }()
     }
 
-describe = \section287%28 ->
-  case section287%28 of
-    Succeeded value%29 ->
-      string.append "succeeded " value%29
-    Failed error%30 ->
-      string.append "failed " error%30
+describe = \section287%28:Heap ->
+  case section287%28:Heap of
+    Succeeded value%29:Heap ->
+      string.append "succeeded " value%29:Heap
+    Failed error%30:Heap ->
+      string.append "failed " error%30:Heap
     Cancelled ->
       "cancelled"
     Died _ ->
       "died"
 
-@export run = \report%56 ->
+@export run = \report%56:Heap ->
   let
-    check%31 = \program%55 ->
+    check%31:Heap = \program%55:Heap ->
       void functorEffect
-        (run program%55 (\composeArgument%57 -> report%56 (describe composeArgument%57)))
-  in effect.bind (check%31
+        (run program%55:Heap
+          (\composeArgument%57:Uniform -> report%56:Heap (describe composeArgument%57:Uniform)))
+  in effect.bind (check%31:Heap
     (guardThenFail
       (let
-        effArgument%32 = effect.pure 30
-      in \environment%33 ->
+        effArgument%32:Uniform = effect.pure 30
+      in \environment%33:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
-              uncurried.call effect.bind effArgument%32
-                \value%60 -> effect.pure { tag: "Pure", _1: value%60 }()
+              uncurried.call effect.bind effArgument%32:Uniform
+                \value%60:Uniform -> effect.pure { tag: "Pure", _1: value%60:Uniform }()
         })))
-    \$unit%34 -> effect.bind (check%31
+    \$unit%34:Uniform -> effect.bind (check%31:Heap
       (guardThenFail
         (let
-          effArgument%35 = effect.pure 3
-        in \environment%36 ->
+          effArgument%35:Uniform = effect.pure 3
+        in \environment%36:Heap ->
           {
             tag: "Run",
             _1:
               uncurried \ ->
-                uncurried.call effect.bind effArgument%35
-                  \value%61 -> effect.pure { tag: "Pure", _1: value%61 }()
+                uncurried.call effect.bind effArgument%35:Uniform
+                  \value%61:Uniform -> effect.pure { tag: "Pure", _1: value%61:Uniform }()
           })))
-      \$unit%37 -> effect.bind (check%31
+      \$unit%37:Uniform -> effect.bind (check%31:Heap
         (guardThenJust
           (let
-            effArgument%38 = effect.pure { tag: "Just", _1: 1 }
-          in \environment%39 ->
+            effArgument%38:Uniform = effect.pure { tag: "Just", _1: 1 }
+          in \environment%39:Heap ->
             {
               tag: "Run",
               _1:
                 uncurried \ ->
-                  uncurried.call effect.bind effArgument%38
-                    \value%62 -> effect.pure { tag: "Pure", _1: value%62 }()
+                  uncurried.call effect.bind effArgument%38:Uniform
+                    \value%62:Uniform -> effect.pure { tag: "Pure", _1: value%62:Uniform }()
             })))
-        \$unit%40 -> effect.bind (check%31
+        \$unit%40:Uniform -> effect.bind (check%31:Heap
           (guardThenJust
             (let
-              effArgument%41 = effect.pure { tag: "Just", _1: 2 }
-            in \environment%42 ->
+              effArgument%41:Uniform = effect.pure { tag: "Just", _1: 2 }
+            in \environment%42:Heap ->
               {
                 tag: "Run",
                 _1:
                   uncurried \ ->
-                    uncurried.call effect.bind effArgument%41
-                      \value%63 -> effect.pure { tag: "Pure", _1: value%63 }()
+                    uncurried.call effect.bind effArgument%41:Uniform
+                      \value%63:Uniform -> effect.pure { tag: "Pure", _1: value%63:Uniform }()
               })))
-          \$unit%43 -> effect.bind (check%31
+          \$unit%43:Uniform -> effect.bind (check%31:Heap
             (guardThenJust
               (let
-                effArgument%44 = effect.pure "Nothing"
-              in \environment%45 ->
+                effArgument%44:Uniform = effect.pure "Nothing"
+              in \environment%45:Heap ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
-                      uncurried.call effect.bind effArgument%44
-                        \value%64 -> effect.pure { tag: "Pure", _1: value%64 }()
+                      uncurried.call effect.bind effArgument%44:Uniform
+                        \value%64:Uniform -> effect.pure { tag: "Pure", _1: value%64:Uniform }()
                 })))
-            \$unit%46 -> effect.bind (check%31
+            \$unit%46:Uniform -> effect.bind (check%31:Heap
               (guardThenContinue
                 (let
-                  effArgument%47 = effect.pure 30
-                in \environment%48 ->
+                  effArgument%47:Uniform = effect.pure 30
+                in \environment%48:Heap ->
                   {
                     tag: "Run",
                     _1:
                       uncurried \ ->
-                        uncurried.call effect.bind effArgument%47
-                          \value%65 -> effect.pure { tag: "Pure", _1: value%65 }()
+                        uncurried.call effect.bind effArgument%47:Uniform
+                          \value%65:Uniform -> effect.pure { tag: "Pure", _1: value%65:Uniform }()
                   })))
-              \$unit%49 -> effect.bind (check%31
+              \$unit%49:Uniform -> effect.bind (check%31:Heap
                 (guardThenContinue
                   (let
-                    effArgument%50 = effect.pure 10
-                  in \environment%51 ->
+                    effArgument%50:Uniform = effect.pure 10
+                  in \environment%51:Heap ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
-                          uncurried.call effect.bind effArgument%50
-                            \value%66 -> effect.pure { tag: "Pure", _1: value%66 }()
+                          uncurried.call effect.bind effArgument%50:Uniform
+                            \value%66:Uniform -> effect.pure { tag: "Pure", _1: value%66:Uniform }()
                     })))
-                \$unit%52 -> check%31
+                \$unit%52:Uniform -> check%31:Heap
                   (guardThenContinue
                     (let
-                      effArgument%53 = effect.pure 0
-                    in \environment%54 ->
+                      effArgument%53:Uniform = effect.pure 0
+                    in \environment%54:Heap ->
                       {
                         tag: "Run",
                         _1:
                           uncurried \ ->
-                            uncurried.call effect.bind effArgument%53
-                              \value%67 -> effect.pure { tag: "Pure", _1: value%67 }()
+                            uncurried.call effect.bind effArgument%53:Uniform
+                              \value%67:Uniform -> effect.pure {
+                                tag: "Pure",
+                                _1: value%67:Uniform
+                              }()
                       }))

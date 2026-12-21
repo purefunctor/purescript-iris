@@ -5,64 +5,78 @@ source: tests-integration/src/fixtures.rs
 
 @export foreign readTrace
 
-@export booleanNot = \value%0 -> boolean.not value%0
+@export booleanNot = \value%0:Unboxed(Boolean) -> boolean.not value%0:Unboxed(Boolean)
 
-@export booleanConj = \left%1 right%2 -> boolean.and left%1 right%2
+@export booleanConj = \left%1:Unboxed(Boolean) right%2:Unboxed(Boolean) ->
+  boolean.and left%1:Unboxed(Boolean) right%2:Unboxed(Boolean)
 
-@export booleanDisj = \left%3 right%4 -> boolean.or left%3 right%4
+@export booleanDisj = \left%3:Unboxed(Boolean) right%4:Unboxed(Boolean) ->
+  boolean.or left%3:Unboxed(Boolean) right%4:Unboxed(Boolean)
 
 @export partiallyAppliedConj = conj heytingAlgebraBoolean true
 
-@export genericConj = \heytingAlgebraValueDict%5 ->
-  \left%6 right%7 -> conj heytingAlgebraValueDict%5 left%6 right%7
+@export genericConj = \heytingAlgebraValueDict%5:Heap ->
+  \left%6:Uniform right%7:Uniform ->
+    conj heytingAlgebraValueDict%5:Heap left%6:Uniform right%7:Uniform
 
-@export conjOrder = \left%8 right%9 -> boolean.and (observe "left" left%8) (observe "right" right%9)
+@export conjOrder = \left%8:Unboxed(Boolean) right%9:Unboxed(Boolean) ->
+  boolean.and (observe "left" left%8:Unboxed(Boolean)) (observe "right" right%9:Unboxed(Boolean))
 
-@export disjOrder = \left%10 right%11 ->
-  boolean.or (observe "left" left%10) (observe "right" right%11)
+@export disjOrder = \left%10:Unboxed(Boolean) right%11:Unboxed(Boolean) ->
+  boolean.or (observe "left" left%10:Unboxed(Boolean)) (observe "right" right%11:Unboxed(Boolean))
 
-@export conjCase = \left%12 right%13 ->
-  boolean.and (observe "left" left%12) (case observe "right" right%13 of
+@export conjCase = \left%12:Unboxed(Boolean) right%13:Unboxed(Boolean) ->
+  boolean.and (observe "left" left%12:Unboxed(Boolean)) (case observe "right"
+    right%13:Unboxed(Boolean) of
     true ->
       true
     false ->
       false)
 
-@export disjCase = \left%14 right%15 ->
-  boolean.or (observe "left" left%14) (case observe "right" right%15 of
+@export disjCase = \left%14:Unboxed(Boolean) right%15:Unboxed(Boolean) ->
+  boolean.or (observe "left" left%14:Unboxed(Boolean)) (case observe "right"
+    right%15:Unboxed(Boolean) of
     true ->
       true
     false ->
       false)
 
-@export conjFunctionOrder = \left%17 right%18 ->
-  observe "function" (\value%16 -> value%16)
-    (boolean.and (observe "left" left%17) (case observe "right" right%18 of
+@export conjFunctionOrder = \left%17:Unboxed(Boolean) right%18:Unboxed(Boolean) ->
+  observe "function" (\value%16:Unboxed(Boolean) -> value%16:Unboxed(Boolean))
+    (boolean.and (observe "left" left%17:Unboxed(Boolean)) (case observe "right"
+      right%18:Unboxed(Boolean) of
       true ->
         true
       false ->
         false))
 
-@export conjPatternFunctionOrder = \left%20 right%23 ->
-  observe "function" (\value%19 -> value%19)
-    (boolean.and (observe "left" left%20) ((\$record%22@({ value: value%21 }) -> value%21)
-      { value: observe "right" right%23 }))
+@export conjPatternFunctionOrder = \left%20:Unboxed(Boolean) right%23:Unboxed(Boolean) ->
+  observe "function" (\value%19:Unboxed(Boolean) -> value%19:Unboxed(Boolean))
+    (boolean.and (observe "left" left%20:Unboxed(Boolean)) ((\$record%22:Heap@({
+      value: value%21:Unboxed(Boolean)
+    }) ->
+      value%21:Unboxed(Boolean))
+      { value: observe "right" right%23:Unboxed(Boolean) }))
 
-@export integerAdd = \left%24 right%25 -> integer.add left%24 right%25
+@export integerAdd = \left%24:Unboxed(Int) right%25:Unboxed(Int) ->
+  integer.add left%24:Unboxed(Int) right%25:Unboxed(Int)
 
-@export inlineIntegerAdd = \left%27 right%28 -> integer.add left%27 right%28
+@export inlineIntegerAdd = \left%27:Unboxed(Int) right%28:Unboxed(Int) ->
+  integer.add left%27:Unboxed(Int) right%28:Unboxed(Int)
 
-@export integerSubtract = \left%29 right%30 -> integer.subtract left%29 right%30
+@export integerSubtract = \left%29:Unboxed(Int) right%30:Unboxed(Int) ->
+  integer.subtract left%29:Unboxed(Int) right%30:Unboxed(Int)
 
-@export integerMultiply = \left%31 right%32 -> integer.multiply left%31 right%32
+@export integerMultiply = \left%31:Unboxed(Int) right%32:Unboxed(Int) ->
+  integer.multiply left%31:Unboxed(Int) right%32:Unboxed(Int)
 
-@export integerNegate = \value%33 -> integer.negate value%33
+@export integerNegate = \value%33:Unboxed(Int) -> integer.negate value%33:Unboxed(Int)
 
 @export integerNegateLiteral = -20
 
 @export inlineIntegerNegateLiteral = -20
 
-@export numberNegate = \value%35 -> number.negate value%35
+@export numberNegate = \value%35:Unboxed(Number) -> number.negate value%35:Unboxed(Number)
 
 @export numberNegateLiteral = -20.5
 
@@ -72,14 +86,17 @@ source: tests-integration/src/fixtures.rs
 
 @export syntacticNegativeZero = -0.0
 
-@export genericNegate = \ringValueDict%36 -> \value%37 -> negate ringValueDict%36 value%37
+@export genericNegate = \ringValueDict%36:Heap ->
+  \value%37:Uniform -> negate ringValueDict%36:Heap value%37:Uniform
 
 @export partiallyAppliedNegate = negate ringInt
 
-@export integerAddOrder = \$boolean%38@(_) -> integer.add (observe "left" 20) (observe "right" 22)
+@export integerAddOrder = \$boolean%38:Unboxed(Boolean)@(_) ->
+  integer.add (observe "left" 20) (observe "right" 22)
 
 @export partiallyAppliedAdd = add semiringInt 1
 
-@export lookalikeAdd = \left%39 right%40 -> add semiringInt left%39 right%40
+@export lookalikeAdd = \left%39:Unboxed(Int) right%40:Unboxed(Int) ->
+  add semiringInt left%39:Unboxed(Int) right%40:Unboxed(Int)
 
-@export lookalikeNegate = \value%41 -> negate value%41
+@export lookalikeNegate = \value%41:Unboxed(Int) -> negate value%41:Unboxed(Int)

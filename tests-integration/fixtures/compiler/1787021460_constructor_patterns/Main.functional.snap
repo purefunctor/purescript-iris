@@ -9,38 +9,40 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Outer/1
 
-@export first = \$choice%0 ->
-  case $choice%0 of
+@export first = \$choice%0:Heap ->
+  case $choice%0:Heap of
     Empty ->
       "Empty"
-    One value%1 ->
-      { tag: "One", _1: value%1 }
-    whole%2@(Pair left%3 _) ->
-      case whole%2 of
+    One value%1:Uniform ->
+      { tag: "One", _1: value%1:Uniform }
+    whole%2:Heap@(Pair left%3:Uniform _) ->
+      case whole%2:Heap of
         Pair _ _ ->
-          { tag: "One", _1: left%3 }
+          { tag: "One", _1: left%3:Uniform }
         _ ->
           "Empty"
 
-@export pair = \$choice%4 ->
-  case $choice%4 of
-    Pair left%5 right%6 ->
-      { tag: "Pair", _1: left%5, _2: right%6 }
-    choice%7 ->
-      choice%7
+@export pair = \$choice%4:Heap ->
+  case $choice%4:Heap of
+    Pair left%5:Uniform right%6:Uniform ->
+      { tag: "Pair", _1: left%5:Uniform, _2: right%6:Uniform }
+    choice%7:Heap ->
+      choice%7:Heap
 
-@export unwrap = \value%8 -> value%8
+@export unwrap = \value%8:Uniform -> value%8:Uniform
 
-@export nested = \$nested%9 ->
-  case $nested%9 of
-    Outer (One value%10) ->
-      { tag: "One", _1: value%10 }
+@export nested = \$nested%9:Heap ->
+  case $nested%9:Heap of
+    Outer (One value%10:Uniform) ->
+      { tag: "One", _1: value%10:Uniform }
     _ ->
       "Empty"
 
-@export bind = \value%12 continuation%11 -> continuation%11 value%12
+@export bind = \value%12:Uniform continuation%11:Heap -> continuation%11:Heap value%12:Uniform
 
-@export ordinaryBind = \identity%13 -> bind identity%13 (\value%14 -> value%14)
+@export ordinaryBind = \identity%13:Unboxed(Int) ->
+  bind identity%13:Unboxed(Int) (\value%14:Unboxed(Int) -> value%14:Unboxed(Int))
 
-@export partialBind = \partialDict%18 ->
-  \choice%15 -> bind choice%15 (\$choice%17@(One value%16) -> value%16)
+@export partialBind = \partialDict%18:Heap ->
+  \choice%15:Heap ->
+    bind choice%15:Heap (\$choice%17:Heap@(One value%16:Unboxed(Int)) -> value%16:Unboxed(Int))

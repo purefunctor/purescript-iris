@@ -1,29 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export read = \hasBundleTagABundleDict%0 ->
-  \env%1 ->
+@export read = \hasBundleTagABundleDict%0:Heap ->
+  \env%1:Heap ->
     {
-      tag: hasBundleTagABundleDict%0.service1.getService env%1,
-      clock: hasBundleTagABundleDict%0.service2.getService env%1
+      tag: hasBundleTagABundleDict%0:Heap.service1.getService env%1:Heap,
+      clock: hasBundleTagABundleDict%0:Heap.service2.getService env%1:Heap
     }
 
-@export reordered = \hasBundleClockTagIntDict%2 ->
-  \env%4 ->
+@export reordered = \hasBundleClockTagIntDict%2:Heap ->
+  \env%4:Heap ->
     let
-      service1Dict%3 = hasBundleClockTagIntDict%2.service1
+      service1Dict%3:Heap = hasBundleClockTagIntDict%2:Heap.service1
     in read
       {
-        service0: service1Dict%3,
-        service1: service1Dict%3,
-        service2: hasBundleClockTagIntDict%2.service0
+        service0: service1Dict%3:Heap,
+        service1: service1Dict%3:Heap,
+        service2: hasBundleClockTagIntDict%2:Heap.service0
       }
-      env%4
+      env%4:Heap
 
 @export result = reordered
   {
-    service0: { getService: \environment%5 -> environment%5."Main.Clock" },
-    service1: { getService: \environment%6 -> environment%6."Main.Tag" }
+    service0: { getService: \environment%5:Heap -> environment%5:Heap."Main.Clock" },
+    service1: { getService: \environment%6:Heap -> environment%6:Heap."Main.Tag" }
   }
   (join
     (join1

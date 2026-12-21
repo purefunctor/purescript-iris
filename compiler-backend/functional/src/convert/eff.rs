@@ -7,7 +7,7 @@ use smol_str::SmolStr;
 use crate::optimize::{local_uses, reachable_expressions};
 use crate::tree::{
     Binding, Declaration, DeclarationKind, EffExpression, EffectExpression, ExpressionId,
-    ExpressionKind, Origin, Parameter,
+    ExpressionKind, Origin, Parameter, Representation,
 };
 
 use super::known::{KnownInstance, KnownStepConstructors, KnownTerm};
@@ -151,7 +151,7 @@ where
                 _ => matches!(kind, ExpressionKind::Eff(EffExpression::Program { .. })),
             })?;
 
-        let parameter = self.fresh_parameter("environment".into())?;
+        let parameter = self.fresh_parameter("environment".into(), Representation::Heap)?;
         let environment = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
         let body = match (operation, operands.as_slice()) {
             (EffOperation::Pure, [value]) => *value,
@@ -175,7 +175,8 @@ where
             }
             (EffOperation::Map, [function, program]) => {
                 let value = self.execute_eff(*program, environment)?;
-                let parameter = self.fresh_parameter("mappedValue".into())?;
+                let parameter =
+                    self.fresh_parameter("mappedValue".into(), Representation::Uniform)?;
                 let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let body = self.apply_eff_operand(*function, local)?;
                 let binding =
@@ -183,18 +184,38 @@ where
                 self.eff_bindings(vec![binding], body)
             }
             (EffOperation::Apply, [function, argument]) => {
-                let (function, function_local) =
-                    self.sequenced_value(*function, environment, "appliedFunction", 0)?;
-                let (argument, argument_local) =
-                    self.sequenced_value(*argument, environment, "appliedArgument", 1)?;
+                let (function, function_local) = self.sequenced_value(
+                    *function,
+                    environment,
+                    "appliedFunction",
+                    Representation::Heap,
+                    0,
+                )?;
+                let (argument, argument_local) = self.sequenced_value(
+                    *argument,
+                    environment,
+                    "appliedArgument",
+                    Representation::Uniform,
+                    1,
+                )?;
                 let body = self.application(function_local, [argument_local])?;
                 self.eff_bindings(vec![function, argument], body)
             }
             (EffOperation::KeepFirst | EffOperation::KeepSecond, [first, second]) => {
-                let (first, first_local) =
-                    self.sequenced_value(*first, environment, "firstValue", 0)?;
-                let (second, second_local) =
-                    self.sequenced_value(*second, environment, "secondValue", 1)?;
+                let (first, first_local) = self.sequenced_value(
+                    *first,
+                    environment,
+                    "firstValue",
+                    Representation::Uniform,
+                    0,
+                )?;
+                let (second, second_local) = self.sequenced_value(
+                    *second,
+                    environment,
+                    "secondValue",
+                    Representation::Uniform,
+                    1,
+                )?;
                 let body = match operation {
                     EffOperation::KeepFirst => first_local,
                     _ => second_local,
@@ -212,7 +233,8 @@ where
             }
             (EffOperation::Catch, [program, handler]) => {
                 let body = self.execute_eff(*program, environment)?;
-                let parameter = self.fresh_parameter("caughtError".into())?;
+                let parameter =
+                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
                 let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let handler = self.apply_eff_operand(*handler, error)?;
                 let handler = self.execute_eff(handler, environment)?;
@@ -221,7 +243,8 @@ where
             }
             (EffOperation::MapError, [function, program]) => {
                 let body = self.execute_eff(*program, environment)?;
-                let parameter = self.fresh_parameter("caughtError".into())?;
+                let parameter =
+                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
                 let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let error = self.apply_eff_operand(*function, error)?;
                 let handler = self.expression(ExpressionKind::Eff(EffExpression::Fail(error)));
@@ -230,14 +253,16 @@ where
             }
             (EffOperation::Attempt, [program]) => {
                 let value = self.execute_eff(*program, environment)?;
-                let parameter = self.fresh_parameter("attemptValue".into())?;
+                let parameter =
+                    self.fresh_parameter("attemptValue".into(), Representation::Uniform)?;
                 let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let succeeded =
                     self.lowering_constructor_value(|constructors| &constructors.right, [local]);
                 let binding =
                     Binding { parameter, expression: value, source_order: 0, origin: self.origin };
                 let body = self.eff_bindings(vec![binding], succeeded);
-                let parameter = self.fresh_parameter("caughtError".into())?;
+                let parameter =
+                    self.fresh_parameter("caughtError".into(), Representation::Uniform)?;
                 let error = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let handler =
                     self.lowering_constructor_value(|constructors| &constructors.left, [error]);
@@ -256,10 +281,11 @@ where
         program: ExpressionId,
         environment: ExpressionId,
         name: &str,
+        representation: Representation,
         source_order: usize,
     ) -> ConversionResult<(Binding, ExpressionId)> {
         let expression = self.execute_eff(program, environment)?;
-        let parameter = self.fresh_parameter(name.into())?;
+        let parameter = self.fresh_parameter(name.into(), representation)?;
         let local = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
         Ok((Binding { parameter, expression, source_order, origin: self.origin }, local))
     }
@@ -417,7 +443,8 @@ where
                         (parameter, body, origin)
                     }
                     continuation => {
-                        let parameter = context.fresh_parameter("value".into())?;
+                        let parameter =
+                            context.fresh_parameter("value".into(), Representation::Uniform)?;
                         let value = context
                             .expression(ExpressionKind::Local { parameter: parameter.clone() });
                         (parameter, context.finish_statement(value, continuation), None)
@@ -541,7 +568,7 @@ where
             let kind = branches(self, continuation)?;
             return Ok(self.expression(kind));
         };
-        let function = self.fresh_parameter("join".into())?;
+        let function = self.fresh_parameter("join".into(), Representation::Heap)?;
         let join =
             self.with_origin(origin, |context| context.parameter_abstraction([parameter], body));
         let kind = branches(self, Some(Continuation::Join { function: function.clone() }))?;
@@ -664,7 +691,7 @@ where
                 )
             }
             Some(continuation @ Continuation::Join { .. }) => {
-                let parameter = self.fresh_parameter("value".into())?;
+                let parameter = self.fresh_parameter("value".into(), Representation::Uniform)?;
                 let value = self.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 let body = self.finish_statement(value, Some(continuation));
                 let body = self.resumed_step(body);

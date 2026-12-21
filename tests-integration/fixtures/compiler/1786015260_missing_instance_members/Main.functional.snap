@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export render = \dictionary%0 -> dictionary%0.render
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
 
-@export renderWithIndent = \dictionary%1 -> dictionary%1.renderWithIndent
+@export renderWithIndent = \dictionary%1:Heap -> dictionary%1:Heap.renderWithIndent
 
 @export instance renderInt = {  }
 
-@export instance renderBoolean = \failTextDict%2 -> {  }
+@export instance renderBoolean = \failTextDict%2:Heap -> {  }
 
-@export instance renderString = \failTextDict%3 -> { render: \value%4 -> value%4 }
+@export instance renderString = \failTextDict%3:Heap -> { render: \value%4:Heap -> value%4:Heap }

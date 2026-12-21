@@ -13,6 +13,6 @@ source: tests-integration/src/fixtures.rs
 
 @export test = imported
 
-@export shadow = \local%0 -> local%0
+@export shadow = \local%0:Unboxed(Int) -> local%0:Unboxed(Int)
 
 @export record = { local: dictionary }

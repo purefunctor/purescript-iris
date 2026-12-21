@@ -9,112 +9,120 @@ foreign failure
 
 foreign mark
 
-throughMonad = \monadMonadDict%0 ->
-  \action%1 ->
-    bind (monadMonadDict%0."Bind1"()) action%1
-      (\value%2 -> pure (monadMonadDict%0."Applicative0"()) (integer.multiply value%2 3))
+throughMonad = \monadMonadDict%0:Heap ->
+  \action%1:Uniform ->
+    bind (monadMonadDict%0:Heap."Bind1"()) action%1:Uniform
+      (\value%2:Unboxed(Int) ->
+        pure (monadMonadDict%0:Heap."Applicative0"()) (integer.multiply value%2:Unboxed(Int) 3))
 
-program = \hasCounterServicesDict%3 ->
-  \input%6 ->
-    \environment%31 ->
+program = \hasCounterServicesDict%3:Heap ->
+  \input%6:Unboxed(Int) ->
+    \environment%31:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             let
-              offset%5 = hasCounterServicesDict%3.getService environment%31
+              offset%5:Unboxed(Int) = hasCounterServicesDict%3:Heap.getService environment%31:Heap
             in let
-              effArgument%7 = step "first" input%6
-            in uncurried.call effect.bind effArgument%7
-              \first%9 -> let
-                effArgument%28 = throughMonad monadEff
+              effArgument%7:Uniform = step "first" input%6:Unboxed(Int)
+            in uncurried.call effect.bind effArgument%7:Uniform
+              \first%9:Unboxed(Int) -> let
+                effArgument%28:Uniform = throughMonad monadEff
                   (let
-                    effArgument%10 = integer.add first%9 offset%5
-                  in \environment%11 -> { tag: "Pure", _1: effArgument%10 })
+                    effArgument%10:Uniform = integer.add first%9:Unboxed(Int) offset%5:Unboxed(Int)
+                  in \environment%11:Heap -> { tag: "Pure", _1: effArgument%10:Uniform })
               in effect.pure {
                 tag: "Bind",
-                _1: effArgument%28 environment%31,
+                _1: effArgument%28:Uniform environment%31:Heap,
                 _2:
-                  \adjusted%12 ->
+                  \adjusted%12:Unboxed(Int) ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
                           let
-                            effArgument%15 = step "left" adjusted%12
+                            effArgument%15:Uniform = step "left" adjusted%12:Unboxed(Int)
                           in let
-                            effArgument%19 = step "right" offset%5
-                          in uncurried.call effect.bind effArgument%15
-                            \mappedValue%18 -> let
-                              appliedFunction%22 = (\left%13 right%14 ->
-                                integer.subtract left%13 right%14)
-                                mappedValue%18
-                            in effect.bind effArgument%19
-                              \appliedArgument%23 -> let
-                                result%24 = appliedFunction%22 appliedArgument%23
-                              in if integer.greater_than result%24 0
-                                then effect.pure { tag: "Pure", _1: result%24 }
+                            effArgument%19:Uniform = step "right" offset%5:Unboxed(Int)
+                          in uncurried.call effect.bind effArgument%15:Uniform
+                            \mappedValue%18:Uniform -> let
+                              appliedFunction%22:Heap = (\left%13:Unboxed(Int) right%14:Unboxed(Int) ->
+                                integer.subtract left%13:Unboxed(Int) right%14:Unboxed(Int))
+                                mappedValue%18:Uniform
+                            in effect.bind effArgument%19:Uniform
+                              \appliedArgument%23:Uniform -> let
+                                result%24:Unboxed(Int) = appliedFunction%22:Heap
+                                  appliedArgument%23:Uniform
+                              in if integer.greater_than result%24:Unboxed(Int) 0
+                                then effect.pure { tag: "Pure", _1: result%24:Unboxed(Int) }
                                 else effect.pure { tag: "Throw", _1: "negative result" }()
                     }
               }()
       }
 
-@export runOrdered = \$unit%42@(_) ->
+@export runOrdered = \$unit%42:Uniform@(_) ->
   let
-    environment%32 = mark "environment"
+    environment%32:Heap = mark "environment"
       (singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 7)
   in let
-    stored%33 = mark "program"
-      { action: program { getService: \environment%41 -> environment%41."Main.Counter" } 11 }
+    stored%33:Heap = mark "program"
+      {
+        action:
+          program { getService: \environment%41:Heap -> environment%41:Heap."Main.Counter" } 11
+      }
   in effect.bind (launch { onUncaught: failure }
     (let
-      effArgument%37 = stored%33.action
-    in \environment%39 ->
+      effArgument%37:Uniform = stored%33:Heap.action
+    in \environment%39:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: effArgument%37 environment%32,
+              _1: effArgument%37:Uniform environment%32:Heap,
               _2:
-                \result%34 ->
+                \result%34:Unboxed(Int) ->
                   {
                     tag: "Run",
                     _1:
                       uncurried \ ->
                         let
-                          effArgument%35 = complete result%34
-                        in uncurried.call effect.bind effArgument%35
-                          \value%52 -> effect.pure { tag: "Pure", _1: value%52 }()
+                          effArgument%35:Uniform = complete result%34:Unboxed(Int)
+                        in uncurried.call effect.bind effArgument%35:Uniform
+                          \value%52:Uniform -> effect.pure { tag: "Pure", _1: value%52:Uniform }()
                   }
             }()
       }))
-    \$fiber%40 -> effect.pure unit
+    \$fiber%40:Uniform -> effect.pure unit
 
 @export provided = effect.bind (launch { onUncaught: failure }
   (let
-    effArgument%44 = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence> 3
-    effArgument%45 = program { getService: \environment%43 -> environment%43."Main.Counter" } 5
-  in \environment%50 ->
+    effArgument%44:Uniform = singleton <trivial evidence> (symbol "Main.Counter") <trivial evidence>
+      3
+    effArgument%45:Uniform = program
+      { getService: \environment%43:Heap -> environment%43:Heap."Main.Counter" }
+      5
+  in \environment%50:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%45 effArgument%44,
+            _1: effArgument%45:Uniform effArgument%44:Uniform,
             _2:
-              \result%47 ->
+              \result%47:Unboxed(Int) ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%48 = complete result%47
-                      in uncurried.call effect.bind effArgument%48
-                        \value%53 -> effect.pure { tag: "Pure", _1: value%53 }()
+                        effArgument%48:Uniform = complete result%47:Unboxed(Int)
+                      in uncurried.call effect.bind effArgument%48:Uniform
+                        \value%53:Uniform -> effect.pure { tag: "Pure", _1: value%53:Uniform }()
                 }
           }()
     }))
-  \$fiber%51 -> effect.pure unit
+  \$fiber%51:Uniform -> effect.pure unit

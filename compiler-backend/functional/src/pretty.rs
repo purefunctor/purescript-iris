@@ -6,7 +6,7 @@ use crate::stylex::{StyleXCallTarget, StyleXCondition, StyleXConditionalCase, St
 use crate::tree::{
     ArrayElement, BinaryOperator, Comparison, Declaration, DeclarationKind, EffExpression,
     EffectExpression, EffectLoop, EffectStatement, ExpressionId, ExpressionKind, Field, GlobalId,
-    Guard, IndirectModuleExports, Literal, Module, Parameter, PatternId, PatternKind,
+    Guard, IndirectModuleExports, Literal, LocalId, Module, Parameter, PatternId, PatternKind,
     PrimitiveType, RecordUpdate, ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence,
     UnaryOperator,
 };
@@ -658,7 +658,8 @@ impl<'a> Printer<'a, '_> {
     }
 
     fn parameter(&self, parameter: &Parameter) -> Doc<'a> {
-        self.arena.text(format!("{}%{}", parameter.name, parameter.id.0))
+        let Parameter { id: LocalId(id), name, representation } = parameter;
+        self.arena.text(format!("{name}%{id}:{representation:?}"))
     }
 
     fn field(&self, field: &Field) -> String {

@@ -1,21 +1,21 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export deriveAppended = \appendAppendedDict%0 -> "Proxy"
+@export deriveAppended = \appendAppendedDict%0:Heap -> "Proxy"
 
-@export deriveLeft = \appendLeftDict%1 -> "Proxy"
+@export deriveLeft = \appendLeftDict%1:Heap -> "Proxy"
 
-@export deriveRight = \appendRightDict%2 -> "Proxy"
+@export deriveRight = \appendRightDict%2:Heap -> "Proxy"
 
-@export compareLT = \compareOrdDict%3 -> "Proxy"
+@export compareLT = \compareOrdDict%3:Heap -> "Proxy"
 
-@export compareEQ = \compareOrdDict%4 -> "Proxy"
+@export compareEQ = \compareOrdDict%4:Heap -> "Proxy"
 
-@export compareGT = \compareOrdDict%5 -> "Proxy"
+@export compareGT = \compareOrdDict%5:Heap -> "Proxy"
 
-@export deriveCons = \consSymbolDict%6 -> "Proxy"
+@export deriveCons = \consSymbolDict%6:Heap -> "Proxy"
 
-@export deriveHeadTail = \consHeadTailDict%7 -> "Proxy"
+@export deriveHeadTail = \consHeadTailDict%7:Heap -> "Proxy"
 
 @export symbolValue = reflectSymbol (symbol "hello") "Proxy"
 

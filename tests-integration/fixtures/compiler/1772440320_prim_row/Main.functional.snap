@@ -1,35 +1,35 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export deriveUnion = \unionRowRowUDict%0 -> "Proxy"
+@export deriveUnion = \unionRowRowUDict%0:Heap -> "Proxy"
 
-@export deriveUnionLeft = \unionLRowRowDict%1 -> "Proxy"
+@export deriveUnionLeft = \unionLRowRowDict%1:Heap -> "Proxy"
 
-@export deriveUnionRight = \unionRowRRowDict%2 -> "Proxy"
+@export deriveUnionRight = \unionRowRRowDict%2:Heap -> "Proxy"
 
-@export unionEmptyLeft = \unionRowRowUDict%3 -> "Proxy"
+@export unionEmptyLeft = \unionRowRowUDict%3:Heap -> "Proxy"
 
-@export unionEmptyRight = \unionRowRowUDict%4 -> "Proxy"
+@export unionEmptyRight = \unionRowRowUDict%4:Heap -> "Proxy"
 
-@export unionBothEmpty = \unionRowRowUDict%5 -> "Proxy"
+@export unionBothEmpty = \unionRowRowUDict%5:Heap -> "Proxy"
 
-@export unionMultiple = \unionRowRowUDict%6 -> "Proxy"
+@export unionMultiple = \unionRowRowUDict%6:Heap -> "Proxy"
 
-@export deriveCons = \consStringRowRowDict%7 -> "Proxy"
+@export deriveCons = \consStringRowRowDict%7:Heap -> "Proxy"
 
-@export deriveTail = \consStringTailRowDict%8 -> "Proxy"
+@export deriveTail = \consStringTailRowDict%8:Heap -> "Proxy"
 
-@export deriveType = \consTRowRowDict%9 -> "Proxy"
+@export deriveType = \consTRowRowDict%9:Heap -> "Proxy"
 
-@export nestedCons = \consIntRowRowDict%10 -> "Proxy"
+@export nestedCons = \consIntRowRowDict%10:Heap -> "Proxy"
 
-@export lacksSimple = \lacksRowDict%12 -> \x%11 -> x%11
+@export lacksSimple = \lacksRowDict%12:Heap -> \x%11:Heap -> x%11:Heap
 
-@export lacksEmpty = \lacksRowDict%14 -> \x%13 -> x%13
+@export lacksEmpty = \lacksRowDict%14:Heap -> \x%13:Heap -> x%13:Heap
 
-@export nubNoDuplicates = \nubRowNubbedDict%15 -> "Proxy"
+@export nubNoDuplicates = \nubRowNubbedDict%15:Heap -> "Proxy"
 
-@export nubEmpty = \nubRowNubbedDict%16 -> "Proxy"
+@export nubEmpty = \nubRowNubbedDict%16:Heap -> "Proxy"
 
 @export solveUnion = {
   deriveUnion: deriveUnion <trivial evidence>,

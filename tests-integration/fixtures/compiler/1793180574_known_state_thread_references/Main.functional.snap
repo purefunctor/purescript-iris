@@ -1,34 +1,48 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export newCounter = \value%0 -> reference.new value%0
+@export newCounter = \value%0:Unboxed(Int) -> reference.new value%0:Unboxed(Int)
 
-@export readCounter = \counter%1 -> reference.read counter%1
+@export readCounter = \counter%1:Uniform -> reference.read counter%1:Uniform
 
-@export resetCounter = \counter%2 -> reference.write counter%2 0
+@export resetCounter = \counter%2:Uniform -> reference.write counter%2:Uniform 0
 
-@export incrementCounter = \counter%4 ->
-  effect.bind (reference.read counter%4)
-    \section120%3 -> reference.write counter%4 (integer.add section120%3 1)
+@export incrementCounter = \counter%4:Uniform ->
+  effect.bind (reference.read counter%4:Uniform)
+    \section120%3:Unboxed(Int) -> reference.write
+      counter%4:Uniform
+      (integer.add section120%3:Unboxed(Int) 1)
 
-@export countTwice = \value%5 ->
+@export countTwice = \value%5:Unboxed(Int) ->
   run
-    (effect.bind (reference.new value%5)
-      \counter%6 -> effect.bind (effect.bind (reference.read counter%6)
-        \section156%7 -> reference.write counter%6 (integer.multiply section156%7 2))
-        \$int%8 -> effect.bind (reference.write counter%6 (integer.add value%5 1))
-          \written%9 -> effect.bind (effect.bind (reference.read counter%6)
-            \section184%10 -> reference.write counter%6 (integer.multiply section184%10 10))
-            \next%11 -> effect.bind (reference.read counter%6)
-              \current%12 -> effect.pure (integer.add (integer.add written%9 next%11) current%12))
+    (effect.bind (reference.new value%5:Unboxed(Int))
+      \counter%6:Uniform -> effect.bind (effect.bind (reference.read counter%6:Uniform)
+        \section156%7:Unboxed(Int) -> reference.write
+          counter%6:Uniform
+          (integer.multiply section156%7:Unboxed(Int) 2))
+        \$int%8:Unboxed(Int) -> effect.bind (reference.write
+          counter%6:Uniform
+          (integer.add value%5:Unboxed(Int) 1))
+          \written%9:Unboxed(Int) -> effect.bind (effect.bind (reference.read counter%6:Uniform)
+            \section184%10:Unboxed(Int) -> reference.write
+              counter%6:Uniform
+              (integer.multiply section184%10:Unboxed(Int) 10))
+            \next%11:Unboxed(Int) -> effect.bind (reference.read counter%6:Uniform)
+              \current%12:Unboxed(Int) -> effect.pure (integer.add (integer.add written%9:Unboxed(Int) next%11:Unboxed(Int)) current%12:Unboxed(Int)))
 
-@export swapCounter = \value%13 ->
+@export swapCounter = \value%13:Unboxed(Int) ->
   run
-    (effect.bind (reference.new value%13)
-      \counter%14 -> effect.bind (effect.bind (reference.read counter%14)
-        \old%15 -> let
-          modified%16 = { state: integer.add old%15 1, value: old%15 }
-        in effect.bind (reference.write.unit counter%14 modified%16.state)
-          \unit%17 -> effect.pure modified%16.value)
-        \previous%18 -> effect.bind (reference.read counter%14)
-          \current%19 -> effect.pure { previous: previous%18, current: current%19 })
+    (effect.bind (reference.new value%13:Unboxed(Int))
+      \counter%14:Uniform -> effect.bind (effect.bind (reference.read counter%14:Uniform)
+        \old%15:Unboxed(Int) -> let
+          modified%16:Heap = {
+            state: integer.add old%15:Unboxed(Int) 1,
+            value: old%15:Unboxed(Int)
+          }
+        in effect.bind (reference.write.unit counter%14:Uniform modified%16:Heap.state)
+          \unit%17:Uniform -> effect.pure modified%16:Heap.value)
+        \previous%18:Unboxed(Int) -> effect.bind (reference.read counter%14:Uniform)
+          \current%19:Unboxed(Int) -> effect.pure {
+            previous: previous%18:Unboxed(Int),
+            current: current%19:Unboxed(Int)
+          })

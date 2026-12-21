@@ -1,17 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export positive = \partialDict%1 ->
-  \value%0 ->
-    | integer.greater_than value%0 0 -> value%0
+@export positive = \partialDict%1:Heap ->
+  \value%0:Unboxed(Int) ->
+    | integer.greater_than value%0:Unboxed(Int) 0 -> value%0:Unboxed(Int)
 
-@export unusedDictionary = \value%3 -> integer.add value%3 1
+@export unusedDictionary = \value%3:Unboxed(Int) -> integer.add value%3:Unboxed(Int) 1
 
-@export forwardedDictionary = \value%5 -> positive <trivial evidence> value%5
+@export forwardedDictionary = \value%5:Unboxed(Int) ->
+  positive <trivial evidence> value%5:Unboxed(Int)
 
-@export forwardedCrash = \value%7 ->
-  crashWith <trivial evidence> (string.append "crashed with " (show showInt value%7))
+@export forwardedCrash = \value%7:Unboxed(Int) ->
+  crashWith <trivial evidence> (string.append "crashed with " (show showInt value%7:Unboxed(Int)))
 
-@export extraArguments = (\left%9 right%10 ->
-  integer.add (positive <trivial evidence> left%9) right%10)
+@export extraArguments = (\left%9:Unboxed(Int) right%10:Unboxed(Int) ->
+  integer.add (positive <trivial evidence> left%9:Unboxed(Int)) right%10:Unboxed(Int))
   10

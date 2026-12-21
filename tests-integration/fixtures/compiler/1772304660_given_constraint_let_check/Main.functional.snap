@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export eq = \dictionary%0 -> dictionary%0.eq
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
 @export test = let
-  impl%1 = \eqADict%2 -> \a%3 -> eq eqADict%2 a%3 a%3
+  impl%1:Uniform = \eqADict%2:Heap -> \a%3:Uniform -> eq eqADict%2:Heap a%3:Uniform a%3:Uniform
 in 42

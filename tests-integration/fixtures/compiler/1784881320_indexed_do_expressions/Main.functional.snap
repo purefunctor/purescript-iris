@@ -22,8 +22,10 @@ source: tests-integration/src/fixtures.rs
 @export foreign stepFour
 
 @export indexedBind = bind onZero stepZero
-  (\zero%0 ->
+  (\zero%0:Unboxed(Int) ->
     bind onDefault stepOne
-      (\one%1 -> bind onTwo stepTwo (\two%2 -> bind onDefault stepThree (\three%3 -> stepFour))))
+      (\one%1:Heap ->
+        bind onTwo stepTwo
+          (\two%2:Unboxed(Boolean) -> bind onDefault stepThree (\three%3:Heap -> stepFour))))
 
-@export indexedDiscard = discard onDefault stepFour (\$number%4@(_) -> stepTwo)
+@export indexedDiscard = discard onDefault stepFour (\$number%4:Unboxed(Number)@(_) -> stepTwo)

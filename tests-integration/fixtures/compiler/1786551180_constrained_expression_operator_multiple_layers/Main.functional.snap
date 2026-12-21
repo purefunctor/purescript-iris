@@ -8,4 +8,5 @@ source: tests-integration/src/fixtures.rs
 @export foreign consumeMultiplyConstrained
 
 @export multipleConstraintLayers = apply consumeMultiplyConstrained
-  (\firstIntDict%0 -> \secondIntDict%1 -> multiplyConstrained firstIntDict%0 secondIntDict%1)
+  (\firstIntDict%0:Heap ->
+    \secondIntDict%1:Heap -> multiplyConstrained firstIntDict%0:Heap secondIntDict%1:Heap)

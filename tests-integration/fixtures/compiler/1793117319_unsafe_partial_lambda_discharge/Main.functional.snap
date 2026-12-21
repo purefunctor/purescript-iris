@@ -1,14 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export positive = \partialDict%1 ->
-  \value%0 ->
-    | integer.greater_than value%0 0 -> value%0
+@export positive = \partialDict%1:Heap ->
+  \value%0:Unboxed(Int) ->
+    | integer.greater_than value%0:Unboxed(Int) 0 -> value%0:Unboxed(Int)
 
-@export unsafePositive = \value%3 -> positive <trivial evidence> value%3
+@export unsafePositive = \value%3:Unboxed(Int) -> positive <trivial evidence> value%3:Unboxed(Int)
 
 @export unsafePositiveFunction = positive <trivial evidence>
 
-@export unsafePositiveApplied = \value%6 -> positive <trivial evidence> value%6
+@export unsafePositiveApplied = \value%6:Unboxed(Int) ->
+  positive <trivial evidence> value%6:Unboxed(Int)
 
-@export unsafeLambda = \$int%8@(1) -> 1
+@export unsafeLambda = \$int%8:Unboxed(Int)@(1) -> 1

@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export recover = \fallback%2 input%0 ->
-  | Just value%1 <- input%0 -> value%1
-  | true -> fallback%2
+@export recover = \fallback%2:Uniform input%0:Heap ->
+  | Just value%1:Uniform <- input%0:Heap -> value%1:Uniform
+  | true -> fallback%2:Uniform

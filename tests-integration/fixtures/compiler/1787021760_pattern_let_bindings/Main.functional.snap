@@ -5,18 +5,18 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor One/1
 
-@export unwrap = \wrapped%1 ->
+@export unwrap = \wrapped%1:Uniform ->
   let
-    value%0 = wrapped%1
-  in value%0
+    value%0:Uniform = wrapped%1:Uniform
+  in value%0:Uniform
 
-@export select = \record%3 ->
+@export select = \record%3:Heap ->
   let
-    { first: first%4, second: second%2 } = record%3
-  in second%2
+    { first: first%4:Unboxed(Int), second: second%2:Heap } = record%3:Heap
+  in second%2:Heap
 
-@export unwrapOne = \partialDict%7 ->
-  \choice%6 ->
+@export unwrapOne = \partialDict%7:Heap ->
+  \choice%6:Heap ->
     let
-      One value%5 = choice%6
-    in value%5
+      One value%5:Uniform = choice%6:Heap
+    in value%5:Uniform

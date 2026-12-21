@@ -5,29 +5,30 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor ArrayBuffer/0
 
-@export test = \source%1 ->
-  mapFlipped functorEffect source%1
-    (\section48%2 ->
-      case section48%2 of
+@export test = \source%1:Heap ->
+  mapFlipped functorEffect source%1:Heap
+    (\section48%2:Heap ->
+      case section48%2:Heap of
         "blob" ->
           "Blob"
         "arraybuffer" ->
           "ArrayBuffer")
 
-@export test' = \partialDict%5 ->
-  \value%4 ->
-    case value%4 of
+@export test' = \partialDict%5:Heap ->
+  \value%4:Heap ->
+    case value%4:Heap of
       "blob" ->
         "Blob"
       "arraybuffer" ->
         "ArrayBuffer"
 
-@export test2 = \partialDict%7 -> \$binaryType%6@(Blob) -> 17
+@export test2 = \partialDict%7:Heap -> \$binaryType%6:Heap@(Blob) -> 17
 
-@export test3 = \value%9 -> test' <trivial evidence> value%9
+@export test3 = \value%9:Heap -> test' <trivial evidence> value%9:Heap
 
-@export test4 = \value%11 -> test2 <trivial evidence> value%11
+@export test4 = \value%11:Heap -> test2 <trivial evidence> value%11:Heap
 
-@export test5 = \source%13 -> mapFlipped functorEffect source%13 (\$binaryType%14@(Blob) -> 17)
+@export test5 = \source%13:Heap ->
+  mapFlipped functorEffect source%13:Heap (\$binaryType%14:Heap@(Blob) -> 17)
 
-@export test6 = \value%18 -> (\$binaryType%17@(Blob) -> 23) value%18
+@export test6 = \value%18:Heap -> (\$binaryType%17:Heap@(Blob) -> 23) value%18:Heap

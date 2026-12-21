@@ -1,14 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export eq = \dictionary%0 -> dictionary%0.eq
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
-@export compare = \dictionary%1 -> dictionary%1.compare
+@export compare = \dictionary%1:Heap -> dictionary%1:Heap.compare
 
-@export test1 = \eqADict%2 ->
-  \x%3 ->
-    if eq eqADict%2 x%3 x%3 then eq eqADict%2 x%3 x%3 else false
+@export test1 = \eqADict%2:Heap ->
+  \x%3:Uniform ->
+    if eq eqADict%2:Heap x%3:Uniform x%3:Uniform
+      then eq eqADict%2:Heap x%3:Uniform x%3:Uniform
+      else false
 
-@export test2 = \ordADict%6 eqADict%4 ->
-  \x%5 ->
-    if eq eqADict%4 x%5 x%5 then compare ordADict%6 x%5 x%5 else compare ordADict%6 x%5 x%5
+@export test2 = \ordADict%6:Heap eqADict%4:Heap ->
+  \x%5:Uniform ->
+    if eq eqADict%4:Heap x%5:Uniform x%5:Uniform
+      then compare ordADict%6:Heap x%5:Uniform x%5:Uniform
+      else compare ordADict%6:Heap x%5:Uniform x%5:Uniform

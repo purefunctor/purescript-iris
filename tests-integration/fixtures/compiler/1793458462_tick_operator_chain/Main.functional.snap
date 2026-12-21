@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export function = \left%0 $int%1@(_) -> left%0
+@export function = \left%0:Unboxed(Int) $int%1:Unboxed(Int)@(_) -> left%0:Unboxed(Int)
 
-@export x = \value%4 ->
+@export x = \value%4:Unboxed(Int) ->
   (let
-    composeInner%2 = identity categoryFn
-  in \composeArgument%3 -> function (composeInner%2 composeArgument%3))
-    value%4
-    value%4
+    composeInner%2:Heap = identity categoryFn
+  in \composeArgument%3:Uniform -> function (composeInner%2:Heap composeArgument%3:Uniform))
+    value%4:Unboxed(Int)
+    value%4:Unboxed(Int)

@@ -4,7 +4,7 @@ use smol_str::format_smolstr;
 use crate::error::UnsupportedState;
 use crate::tree::{
     CaseAlternative, ExpressionId, ExpressionKind, Literal, Origin, PatternId, PatternKind,
-    RecordField, RecordPatternField, RecordUpdate,
+    RecordField, RecordPatternField, RecordUpdate, Representation,
 };
 
 use super::declaration::{function_patterns, guarded_expression, let_bindings};
@@ -165,7 +165,11 @@ fn convert_expression_kind(
         checking_tree::ExpressionKind::Constructor { resolution } => {
             let &(file_id, term_id) = resolution;
             if context.constructor_is_newtype(file_id, term_id)? {
-                let parameter = context.fresh_parameter("value".into())?;
+                let representation = match *context.queries.lookup_type(expression.type_id) {
+                    checking::Type::Function(argument, _) => context.representation(argument)?,
+                    _ => Representation::Uniform,
+                };
+                let parameter = context.fresh_parameter("value".into(), representation)?;
                 let body =
                     context.expression(ExpressionKind::Local { parameter: parameter.clone() });
                 return Ok(context.parameter_abstraction([parameter], body));
@@ -311,8 +315,8 @@ pub(super) fn convert_pattern(
         checking_tree::BinderKind::Variable => {
             PatternKind::Variable(context.checked_binder_parameter(binder_id)?)
         }
-        checking_tree::BinderKind::Named { name, binder } => PatternKind::Named {
-            parameter: context.parameter(context.binding_source(binder_id), name.clone())?,
+        checking_tree::BinderKind::Named { binder, .. } => PatternKind::Named {
+            parameter: context.checked_binder_parameter(binder_id)?,
             pattern: convert_pattern(context, *binder)?,
         },
         checking_tree::BinderKind::Wildcard => PatternKind::Wildcard,
@@ -365,7 +369,7 @@ fn record_pattern_field(
             let Some(source) = context.record_pun_source(binder_id, label) else {
                 return Err(context.unsupported(UnsupportedState::BinderError(binder_id)));
             };
-            let parameter = context.record_pun_parameter(source, label.clone())?;
+            let parameter = context.record_pun_parameter(source)?;
             (label.clone(), context.pattern(PatternKind::Variable(parameter)))
         }
     };
@@ -383,8 +387,12 @@ fn variable(
         }
         checking_tree::VariableResolution::Source(resolution) => match resolution {
             lowering::TermVariableResolution::Binder(binder) => {
-                let name = context.source_binder_name(binder);
-                let parameter = context.parameter(BindingSource::SourceBinder(binder), name)?;
+                let parameter =
+                    context.parameter(BindingSource::SourceBinder(binder), |context| {
+                        let name = context.source_binder_name(binder);
+                        let type_id = context.checked.node_types.lookup_binder(binder);
+                        Ok((name, context.optional_representation(type_id)?))
+                    })?;
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Let(source) => {
@@ -392,8 +400,7 @@ fn variable(
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::RecordPun(source) => {
-                let name = context.record_pun_name(source);
-                let parameter = context.record_pun_parameter(source, name)?;
+                let parameter = context.record_pun_parameter(source)?;
                 Ok(context.expression(ExpressionKind::Local { parameter }))
             }
             lowering::TermVariableResolution::Reference(file_id, term_id) => {

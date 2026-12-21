@@ -1,6 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export useLacksEmpty = \lacksNameRowDict%1 -> \$proxy%0@(_) -> 0
+@export useLacksEmpty = \lacksNameRowDict%1:Heap -> \$proxy%0:Heap@(_) -> 0
 
-@export forwardLacksEmpty = \p%2 -> useLacksEmpty <trivial evidence> p%2
+@export forwardLacksEmpty = \p%2:Heap -> useLacksEmpty <trivial evidence> p%2:Heap

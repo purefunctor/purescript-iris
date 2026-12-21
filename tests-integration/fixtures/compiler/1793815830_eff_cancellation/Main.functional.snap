@@ -5,156 +5,163 @@ foreign setTimeout
 
 foreign clearTimeout
 
-say = \report%0 message%1 ->
+say = \report%0:Heap message%1:Heap ->
   let
-    effArgument%2 = report%0 message%1
-  in \environment%3 ->
+    effArgument%2:Uniform = report%0:Heap message%1:Heap
+  in \environment%3:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
-          uncurried.call effect.bind effArgument%2
-            \value%112 -> effect.pure { tag: "Pure", _1: value%112 }()
+          uncurried.call effect.bind effArgument%2:Uniform
+            \value%112:Uniform -> effect.pure { tag: "Pure", _1: value%112:Uniform }()
     }
 
-sleep = \report%7 milliseconds%5 ->
+sleep = \report%7:Heap milliseconds%5:Unboxed(Int) ->
   async
-    (\callback%4 ->
-      effect.bind (setTimeout milliseconds%5 (callback%4 { tag: "Right", _1: unit }))
-        \identifier%6 -> effect.pure (let
-          effArgument%10 = say report%7 "canceler"
-          effArgument%8 = clearTimeout identifier%6
-        in \environment%11 ->
+    (\callback%4:Heap ->
+      effect.bind (setTimeout milliseconds%5:Unboxed(Int)
+        (callback%4:Heap { tag: "Right", _1: unit }))
+        \identifier%6:Unboxed(Int) -> effect.pure (let
+          effArgument%10:Uniform = say report%7:Heap "canceler"
+          effArgument%8:Uniform = clearTimeout identifier%6:Unboxed(Int)
+        in \environment%11:Heap ->
           {
             tag: "Run",
             _1:
               uncurried \ ->
                 uncurried.call effect.pure {
                   tag: "Bind",
-                  _1: effArgument%10 environment%11,
+                  _1: effArgument%10:Uniform environment%11:Heap,
                   _2:
-                    \firstValue%12 ->
+                    \firstValue%12:Uniform ->
                       {
                         tag: "Run",
                         _1:
                           uncurried \ ->
-                            uncurried.call effect.bind effArgument%8
-                              \secondValue%13 -> effect.pure { tag: "Pure", _1: secondValue%13 }()
+                            uncurried.call effect.bind effArgument%8:Uniform
+                              \secondValue%13:Uniform -> effect.pure {
+                                tag: "Pure",
+                                _1: secondValue%13:Uniform
+                              }()
                       }
                 }()
           }))
 
-describe = \section206%14 ->
-  case section206%14 of
+describe = \section206%14:Heap ->
+  case section206%14:Heap of
     Succeeded _ ->
       "succeeded"
-    Failed error%15 ->
-      string.append "failed " error%15
+    Failed error%15:Heap ->
+      string.append "failed " error%15:Heap
     Cancelled ->
       "cancelled"
     Died _ ->
       "died"
 
-program = \report%16 ->
+program = \report%16:Heap ->
   let
-    effArgument%57 = fork
+    effArgument%57:Uniform = fork
       (let
-        effArgument%17 = sleep report%16 1000
-        effArgument%18 = say report%16 "woke"
-      in \environment%19 ->
+        effArgument%17:Uniform = sleep report%16:Heap 1000
+        effArgument%18:Uniform = say report%16:Heap "woke"
+      in \environment%19:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: effArgument%17 environment%19,
+                _1: effArgument%17:Uniform environment%19:Heap,
                 _2:
-                  \firstValue%20 ->
+                  \firstValue%20:Uniform ->
                     {
                       tag: "Bind",
-                      _1: effArgument%18 environment%19,
-                      _2: \secondValue%21 -> { tag: "Pure", _1: secondValue%21 }
+                      _1: effArgument%18:Uniform environment%19:Heap,
+                      _2: \secondValue%21:Uniform -> { tag: "Pure", _1: secondValue%21:Uniform }
                     }
               }()
         })
-  in \environment%58 ->
+  in \environment%58:Heap ->
     {
       tag: "Run",
       _1:
         uncurried \ ->
           uncurried.call effect.pure {
             tag: "Bind",
-            _1: effArgument%57 environment%58,
+            _1: effArgument%57:Uniform environment%58:Heap,
             _2:
-              \sleeping%22 ->
+              \sleeping%22:Uniform ->
                 {
                   tag: "Run",
                   _1:
                     uncurried \ ->
                       let
-                        effArgument%55 = say report%16 "forked"
+                        effArgument%55:Uniform = say report%16:Heap "forked"
                       in uncurried.call effect.pure {
                         tag: "Bind",
-                        _1: effArgument%55 environment%58,
+                        _1: effArgument%55:Uniform environment%58:Heap,
                         _2:
-                          \$unit%23 ->
+                          \$unit%23:Uniform ->
                             {
                               tag: "Run",
                               _1:
                                 uncurried \ ->
                                   let
-                                    effArgument%53 = kill sleeping%22
+                                    effArgument%53:Uniform = kill sleeping%22:Uniform
                                   in uncurried.call effect.pure {
                                     tag: "Bind",
-                                    _1: effArgument%53 environment%58,
+                                    _1: effArgument%53:Uniform environment%58:Heap,
                                     _2:
-                                      \$unit%24 ->
+                                      \$unit%24:Uniform ->
                                         {
                                           tag: "Run",
                                           _1:
                                             uncurried \ ->
                                               let
-                                                effArgument%51 = say report%16 "killed"
+                                                effArgument%51:Uniform = say report%16:Heap "killed"
                                               in uncurried.call effect.pure {
                                                 tag: "Bind",
-                                                _1: effArgument%51 environment%58,
+                                                _1: effArgument%51:Uniform environment%58:Heap,
                                                 _2:
-                                                  \$unit%25 ->
+                                                  \$unit%25:Uniform ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%49 = await sleeping%22
+                                                            effArgument%49:Uniform = await
+                                                              sleeping%22:Uniform
                                                           in uncurried.call effect.pure {
                                                             tag: "Bind",
-                                                            _1: effArgument%49 environment%58,
+                                                            _1:
+                                                              effArgument%49:Uniform
+                                                                environment%58:Heap,
                                                             _2:
-                                                              \sleepingExit%26 ->
+                                                              \sleepingExit%26:Heap ->
                                                                 {
                                                                   tag: "Run",
                                                                   _1:
                                                                     uncurried \ ->
                                                                       let
-                                                                        effArgument%47 = say
-                                                                          report%16
+                                                                        effArgument%47:Uniform = say
+                                                                          report%16:Heap
                                                                           (string.append "sleeping " (describe
-                                                                            sleepingExit%26))
+                                                                            sleepingExit%26:Heap))
                                                                       in uncurried.call effect.pure {
                                                                         tag: "Bind",
                                                                         _1:
-                                                                          effArgument%47
-                                                                            environment%58,
+                                                                          effArgument%47:Uniform
+                                                                            environment%58:Heap,
                                                                         _2:
-                                                                          \$unit%27 ->
+                                                                          \$unit%27:Uniform ->
                                                                             {
                                                                               tag: "Run",
                                                                               _1:
                                                                                 uncurried \ ->
                                                                                   let
-                                                                                    effArgument%45 = fork
-                                                                                      (\environment%28 ->
+                                                                                    effArgument%45:Uniform = fork
+                                                                                      (\environment%28:Heap ->
                                                                                         {
                                                                                           tag:
                                                                                             "Pure",
@@ -163,97 +170,97 @@ program = \report%16 ->
                                                                                   in uncurried.call effect.pure {
                                                                                     tag: "Bind",
                                                                                     _1:
-                                                                                      effArgument%45
-                                                                                        environment%58,
+                                                                                      effArgument%45:Uniform
+                                                                                        environment%58:Heap,
                                                                                     _2:
-                                                                                      \finished%29 ->
+                                                                                      \finished%29:Uniform ->
                                                                                         {
                                                                                           tag:
                                                                                             "Run",
                                                                                           _1:
                                                                                             uncurried \ ->
                                                                                               let
-                                                                                                effArgument%43 = await
-                                                                                                  finished%29
+                                                                                                effArgument%43:Uniform = await
+                                                                                                  finished%29:Uniform
                                                                                               in uncurried.call effect.pure {
                                                                                                 tag:
                                                                                                   "Bind",
                                                                                                 _1:
-                                                                                                  effArgument%43
-                                                                                                    environment%58,
+                                                                                                  effArgument%43:Uniform
+                                                                                                    environment%58:Heap,
                                                                                                 _2:
-                                                                                                  \$exit%30 ->
+                                                                                                  \$exit%30:Heap ->
                                                                                                     {
                                                                                                       tag:
                                                                                                         "Run",
                                                                                                       _1:
                                                                                                         uncurried \ ->
                                                                                                           let
-                                                                                                            effArgument%41 = kill
-                                                                                                              finished%29
+                                                                                                            effArgument%41:Uniform = kill
+                                                                                                              finished%29:Uniform
                                                                                                           in uncurried.call effect.pure {
                                                                                                             tag:
                                                                                                               "Bind",
                                                                                                             _1:
-                                                                                                              effArgument%41
-                                                                                                                environment%58,
+                                                                                                              effArgument%41:Uniform
+                                                                                                                environment%58:Heap,
                                                                                                             _2:
-                                                                                                              \$unit%31 ->
+                                                                                                              \$unit%31:Uniform ->
                                                                                                                 {
                                                                                                                   tag:
                                                                                                                     "Run",
                                                                                                                   _1:
                                                                                                                     uncurried \ ->
                                                                                                                       let
-                                                                                                                        effArgument%39 = await
-                                                                                                                          finished%29
+                                                                                                                        effArgument%39:Uniform = await
+                                                                                                                          finished%29:Uniform
                                                                                                                       in uncurried.call effect.pure {
                                                                                                                         tag:
                                                                                                                           "Bind",
                                                                                                                         _1:
-                                                                                                                          effArgument%39
-                                                                                                                            environment%58,
+                                                                                                                          effArgument%39:Uniform
+                                                                                                                            environment%58:Heap,
                                                                                                                         _2:
-                                                                                                                          \finishedExit%32 ->
+                                                                                                                          \finishedExit%32:Heap ->
                                                                                                                             {
                                                                                                                               tag:
                                                                                                                                 "Run",
                                                                                                                               _1:
                                                                                                                                 uncurried \ ->
                                                                                                                                   let
-                                                                                                                                    effArgument%37 = say
-                                                                                                                                      report%16
+                                                                                                                                    effArgument%37:Uniform = say
+                                                                                                                                      report%16:Heap
                                                                                                                                       (string.append "finished " (describe
-                                                                                                                                        finishedExit%32))
+                                                                                                                                        finishedExit%32:Heap))
                                                                                                                                   in uncurried.call effect.pure {
                                                                                                                                     tag:
                                                                                                                                       "Bind",
                                                                                                                                     _1:
-                                                                                                                                      effArgument%37
-                                                                                                                                        environment%58,
+                                                                                                                                      effArgument%37:Uniform
+                                                                                                                                        environment%58:Heap,
                                                                                                                                     _2:
-                                                                                                                                      \$unit%33 ->
+                                                                                                                                      \$unit%33:Uniform ->
                                                                                                                                         {
                                                                                                                                           tag:
                                                                                                                                             "Run",
                                                                                                                                           _1:
                                                                                                                                             uncurried \ ->
                                                                                                                                               let
-                                                                                                                                                effArgument%35 = sleep
-                                                                                                                                                  report%16
+                                                                                                                                                effArgument%35:Uniform = sleep
+                                                                                                                                                  report%16:Heap
                                                                                                                                                   20
                                                                                                                                               in uncurried.call effect.pure {
                                                                                                                                                 tag:
                                                                                                                                                   "Bind",
                                                                                                                                                 _1:
-                                                                                                                                                  effArgument%35
-                                                                                                                                                    environment%58,
+                                                                                                                                                  effArgument%35:Uniform
+                                                                                                                                                    environment%58:Heap,
                                                                                                                                                 _2:
-                                                                                                                                                  \$unit%34 ->
+                                                                                                                                                  \$unit%34:Uniform ->
                                                                                                                                                     say
-                                                                                                                                                      report%16
+                                                                                                                                                      report%16:Heap
                                                                                                                                                       "done"
-                                                                                                                                                      environment%58
+                                                                                                                                                      environment%58:Heap
                                                                                                                                               }(
                                                                                                                                               )
                                                                                                                                         }
@@ -283,13 +290,14 @@ program = \report%16 ->
           }()
     }
 
-@export run = \report%60 ->
+@export run = \report%60:Heap ->
   void functorEffect
-    (launch { onUncaught: \error%59 -> report%60 (string.append "uncaught " error%59) }
-      (program report%60))
+    (launch
+      { onUncaught: \error%59:Heap -> report%60:Heap (string.append "uncaught " error%59:Heap) }
+      (program report%60:Heap))
 
-exitTag = \section434%61 ->
-  case section434%61 of
+exitTag = \section434%61:Heap ->
+  case section434%61:Heap of
     Succeeded _ ->
       "Succeeded"
     Failed _ ->
@@ -299,100 +307,108 @@ exitTag = \section434%61 ->
     Died _ ->
       "Died"
 
-serviceCanceler = \environment%66 ->
+serviceCanceler = \environment%66:Heap ->
   {
     tag: "Run",
     _1:
       uncurried \ ->
         let
-          cancel%64 = environment%66."Main.Canceler"
-        in uncurried.call effect.bind cancel%64
-          \value%113 -> effect.pure { tag: "Pure", _1: value%113 }()
+          cancel%64:Heap = environment%66:Heap."Main.Canceler"
+        in uncurried.call effect.bind cancel%64:Heap
+          \value%113:Uniform -> effect.pure { tag: "Pure", _1: value%113:Uniform }()
   }
 
-runWithCanceler = \report%71 observe%70 program%68 ->
+runWithCanceler = \report%71:Heap observe%70:Heap program%68:Heap ->
   let
-    environment%67 = singleton <trivial evidence> (symbol "Main.Canceler") <trivial evidence>
-      (report%71 "cancel")
+    environment%67:Heap = singleton <trivial evidence> (symbol "Main.Canceler") <trivial evidence>
+      (report%71:Heap "cancel")
   in run
-    (\environment%69 ->
-      { tag: "Run", _1: uncurried \ -> uncurried.call effect.pure (program%68 environment%67)() })
-    observe%70
+    (\environment%69:Heap ->
+      {
+        tag: "Run",
+        _1: uncurried \ -> uncurried.call effect.pure (program%68:Heap environment%67:Heap)()
+      })
+    observe%70:Heap
 
-recordExit = \report%72 -> \composeArgument%73 -> report%72 (exitTag composeArgument%73)
+recordExit = \report%72:Heap ->
+  \composeArgument%73:Uniform -> report%72:Heap (exitTag composeArgument%73:Uniform)
 
-waitForResume = \resume%75 ->
+waitForResume = \resume%75:Uniform ->
   async
-    (\callback%74 ->
+    (\callback%74:Heap ->
       effect.bind (reference.write.unit
-        resume%75
-        { tag: "Just", _1: callback%74 { tag: "Right", _1: unit } })
-        \$unit%76 -> effect.pure serviceCanceler)
+        resume%75:Uniform
+        { tag: "Just", _1: callback%74:Heap { tag: "Right", _1: unit } })
+        \$unit%76:Uniform -> effect.pure serviceCanceler)
 
-resumeWaiting = \resume%77 ->
-  bind bindEffect (reference.read resume%77) (sequence_ applicativeEffect foldableMaybe)
+resumeWaiting = \resume%77:Uniform ->
+  bind bindEffect (reference.read resume%77:Uniform) (sequence_ applicativeEffect foldableMaybe)
 
-@export runServiceCanceler = \report%78 ->
-  effect.bind (runWithCanceler report%78 (recordExit report%78)
+@export runServiceCanceler = \report%78:Heap ->
+  effect.bind (runWithCanceler report%78:Heap (recordExit report%78:Heap)
     (async
-      (\callback%79 ->
-        effect.bind (callback%79 { tag: "Right", _1: 42 })
-          \$unit%80 -> effect.pure serviceCanceler)))
-    \$fiber%81 -> effect.bind (runWithCanceler report%78 (recordExit report%78)
-      (async (\$function%82@(_) -> effect.pure serviceCanceler)))
-      \pending%83 -> effect.bind (report%78 "killing")
-        \$unit%84 -> void functorEffect
-          (runWithCanceler report%78 (recordExit report%78) (kill pending%83))
+      (\callback%79:Heap ->
+        effect.bind (callback%79:Heap { tag: "Right", _1: 42 })
+          \$unit%80:Uniform -> effect.pure serviceCanceler)))
+    \$fiber%81:Uniform -> effect.bind (runWithCanceler report%78:Heap (recordExit report%78:Heap)
+      (async (\$function%82:Heap@(_) -> effect.pure serviceCanceler)))
+      \pending%83:Uniform -> effect.bind (report%78:Heap "killing")
+        \$unit%84:Uniform -> void functorEffect
+          (runWithCanceler report%78:Heap (recordExit report%78:Heap) (kill pending%83:Uniform))
 
-@export runThrowingObserver = \report%85 ->
-  effect.bind (runWithCanceler report%85 (\$exit%86@(_) -> throw "observer")
-    (async (\$function%87@(_) -> effect.pure serviceCanceler)))
-    \target%88 -> void functorEffect
-      (runWithCanceler report%85 (recordExit report%85) (kill target%88))
+@export runThrowingObserver = \report%85:Heap ->
+  effect.bind (runWithCanceler report%85:Heap (\$exit%86:Heap@(_) -> throw "observer")
+    (async (\$function%87:Heap@(_) -> effect.pure serviceCanceler)))
+    \target%88:Uniform -> void functorEffect
+      (runWithCanceler report%85:Heap (recordExit report%85:Heap) (kill target%88:Uniform))
 
-@export runSelfKill = \report%91 ->
+@export runSelfKill = \report%91:Heap ->
   effect.bind (reference.new "Nothing")
-    \resume%89 -> effect.bind (reference.new "Nothing")
-      \self%90 -> let
-        killSelf%92 = async
-          (\callback%99 ->
-            effect.bind (callback%99 { tag: "Right", _1: unit })
-              \$unit%100 -> effect.bind (reference.read self%90)
-                \fiber%101 -> effect.bind (for_ applicativeEffect foldableMaybe fiber%101
-                  (\target%102 ->
-                    runWithCanceler report%91 (recordExit report%91) (kill target%102)))
-                  \$unit%103 -> effect.bind (report%91 "registered")
-                    \$unit%104 -> effect.pure serviceCanceler)
-      in effect.bind (runWithCanceler report%91 (recordExit report%91)
+    \resume%89:Uniform -> effect.bind (reference.new "Nothing")
+      \self%90:Uniform -> let
+        killSelf%92:Heap = async
+          (\callback%99:Heap ->
+            effect.bind (callback%99:Heap { tag: "Right", _1: unit })
+              \$unit%100:Uniform -> effect.bind (reference.read self%90:Uniform)
+                \fiber%101:Heap -> effect.bind (for_ applicativeEffect foldableMaybe fiber%101:Heap
+                  (\target%102:Uniform ->
+                    runWithCanceler report%91:Heap (recordExit report%91:Heap)
+                      (kill target%102:Uniform)))
+                  \$unit%103:Uniform -> effect.bind (report%91:Heap "registered")
+                    \$unit%104:Uniform -> effect.pure serviceCanceler)
+      in effect.bind (runWithCanceler report%91:Heap (recordExit report%91:Heap)
         (let
-          effArgument%93 = waitForResume resume%89
-        in \environment%94 ->
+          effArgument%93:Uniform = waitForResume resume%89:Uniform
+        in \environment%94:Heap ->
           {
             tag: "Run",
             _1:
               uncurried \ ->
                 uncurried.call effect.pure {
                   tag: "Bind",
-                  _1: effArgument%93 environment%94,
+                  _1: effArgument%93:Uniform environment%94:Heap,
                   _2:
-                    \firstValue%95 ->
+                    \firstValue%95:Uniform ->
                       {
                         tag: "Bind",
-                        _1: killSelf%92 environment%94,
-                        _2: \secondValue%96 -> { tag: "Pure", _1: secondValue%96 }
+                        _1: killSelf%92:Heap environment%94:Heap,
+                        _2: \secondValue%96:Uniform -> { tag: "Pure", _1: secondValue%96:Uniform }
                       }
                 }()
           }))
-        \fiber%97 -> effect.bind (reference.write.unit self%90 { tag: "Just", _1: fiber%97 })
-          \$unit%98 -> resumeWaiting resume%89
+        \fiber%97:Uniform -> effect.bind (reference.write.unit
+          self%90:Uniform
+          { tag: "Just", _1: fiber%97:Uniform })
+          \$unit%98:Uniform -> resumeWaiting resume%89:Uniform
 
-@export runFinallyDoubleKill = \report%106 ->
+@export runFinallyDoubleKill = \report%106:Heap ->
   effect.bind (reference.new "Nothing")
-    \resume%105 -> effect.bind (runWithCanceler report%106 (recordExit report%106)
-      (finally (waitForResume resume%105)
-        (async (\$function%107@(_) -> effect.pure serviceCanceler))))
-      \guarded%108 -> effect.bind (void functorEffect
-        (runWithCanceler report%106 (recordExit report%106) (kill guarded%108)))
-        \$unit%109 -> effect.bind (void functorEffect
-          (runWithCanceler report%106 (recordExit report%106) (kill guarded%108)))
-          \$unit%110 -> effect.bind (report%106 "resuming") \$unit%111 -> resumeWaiting resume%105
+    \resume%105:Uniform -> effect.bind (runWithCanceler report%106:Heap (recordExit report%106:Heap)
+      (finally (waitForResume resume%105:Uniform)
+        (async (\$function%107:Heap@(_) -> effect.pure serviceCanceler))))
+      \guarded%108:Uniform -> effect.bind (void functorEffect
+        (runWithCanceler report%106:Heap (recordExit report%106:Heap) (kill guarded%108:Uniform)))
+        \$unit%109:Uniform -> effect.bind (void functorEffect
+          (runWithCanceler report%106:Heap (recordExit report%106:Heap) (kill guarded%108:Uniform)))
+          \$unit%110:Uniform -> effect.bind (report%106:Heap "resuming")
+            \$unit%111:Uniform -> resumeWaiting resume%105:Uniform

@@ -14,7 +14,7 @@ use crate::optimize::{ExpressionReachability, reachable_expressions};
 use crate::tree::{
     Binding, Declaration, DeclarationKind, ExpressionId, ExpressionKind, Field, FieldIdentity,
     Global, GlobalId, InstanceIdentity, Parameter, RecordField, ReflectableEvidence,
-    ReflectableOrdering, Storage, SynthesizedEvidence,
+    ReflectableOrdering, Representation, Storage, SynthesizedEvidence,
 };
 
 use super::{BindingSource, Context, ConversionResult, lowercase_initial};
@@ -516,7 +516,7 @@ fn synthesized_evidence(
             SynthesizedEvidence::IsSymbol(symbol.clone())
         }
         checking::evidence::SynthesizedEvidence::Service(role) => {
-            let parameter = context.fresh_parameter("environment".into())?;
+            let parameter = context.fresh_parameter("environment".into(), Representation::Heap)?;
             let record = context.expression(ExpressionKind::Local { parameter: parameter.clone() });
             let field = context.label_field(role.clone());
             let getter = context.expression(ExpressionKind::Project { record, field });
@@ -732,7 +732,7 @@ where
                     // The first occurrence stays inline until repetition justifies a binding.
                     // Replacing its arena node with a local updates that occurrence without a
                     // separate tree pass.
-                    let parameter = self.fresh_parameter(name)?;
+                    let parameter = self.fresh_parameter(name, Representation::Heap)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
                     let construction = self.storage.relocate_expression(expression, local);
                     let scope = self
@@ -762,7 +762,7 @@ where
             match construction {
                 OccurrenceConstruction::Shared(parameter) => parameter,
                 OccurrenceConstruction::Inline { expression, name, order } => {
-                    let parameter = self.fresh_parameter(name)?;
+                    let parameter = self.fresh_parameter(name, Representation::Heap)?;
                     let local = ExpressionKind::Local { parameter: Parameter::clone(&parameter) };
                     let construction = self.storage.relocate_expression(expression, local);
                     occurrence.constructions.insert(
@@ -812,7 +812,7 @@ where
         let order = occurrence.next_order;
         occurrence.next_order += 1;
         if self.evidence_keys.is_cut_point(evidence) {
-            let parameter = self.fresh_parameter(name)?;
+            let parameter = self.fresh_parameter(name, Representation::Heap)?;
             occurrence
                 .constructions
                 .insert(evidence, OccurrenceConstruction::Shared(Parameter::clone(&parameter)));
@@ -893,9 +893,11 @@ where
         &mut self,
         binder: EvidenceBinderId,
     ) -> ConversionResult<Parameter> {
-        let constraint = self.checked.evidence[binder].constraint;
-        let name = self.evidence_parameter_name(constraint)?;
-        self.parameter(BindingSource::Evidence(binder), name)
+        self.parameter(BindingSource::Evidence(binder), |context| {
+            let constraint = context.checked.evidence[binder].constraint;
+            let name = context.evidence_parameter_name(constraint)?;
+            Ok((name, Representation::Heap))
+        })
     }
 
     fn evidence_parameter_name(&self, constraint: checking::TypeId) -> QueryResult<SmolStr> {

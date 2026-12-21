@@ -1,24 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export nestedBind = \left%2 right%3 ->
+@export nestedBind = \left%2:Unboxed(Int) right%3:Unboxed(Int) ->
   effect.bind (let
-    total%1 = integer.add left%2 right%3
-  in effect.bind (effect.pure unit) \$unit%0 -> effect.pure total%1)
-    \value%4 -> effect.pure value%4
+    total%1:Unboxed(Int) = integer.add left%2:Unboxed(Int) right%3:Unboxed(Int)
+  in effect.bind (effect.pure unit) \$unit%0:Uniform -> effect.pure total%1:Unboxed(Int))
+    \value%4:Unboxed(Int) -> effect.pure value%4:Unboxed(Int)
 
-@export nestedMap = \left%7 right%8 ->
+@export nestedMap = \left%7:Unboxed(Int) right%8:Unboxed(Int) ->
   effect.map
     categoryFunctionDictIdentity
     (let
-      total%6 = integer.add left%7 right%8
-    in effect.bind (effect.pure unit) \$unit%5 -> effect.pure total%6)
+      total%6:Unboxed(Int) = integer.add left%7:Unboxed(Int) right%8:Unboxed(Int)
+    in effect.bind (effect.pure unit) \$unit%5:Uniform -> effect.pure total%6:Unboxed(Int))
 
-@export nestedApply = \left%11 right%12 ->
+@export nestedApply = \left%11:Unboxed(Int) right%12:Unboxed(Int) ->
   effect.apply
     (effect.pure categoryFunctionDictIdentity)
     (let
-      total%10 = integer.add left%11 right%12
-    in effect.bind (effect.pure unit) \$unit%9 -> effect.pure total%10)
+      total%10:Unboxed(Int) = integer.add left%11:Unboxed(Int) right%12:Unboxed(Int)
+    in effect.bind (effect.pure unit) \$unit%9:Uniform -> effect.pure total%10:Unboxed(Int))
 
 categoryFunctionDictIdentity = identity categoryFn

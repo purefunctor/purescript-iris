@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export ignore = \$a%1@(_) value%0 -> value%0
+@export ignore = \$a%1:Uniform@(_) value%0:Uniform -> value%0:Uniform

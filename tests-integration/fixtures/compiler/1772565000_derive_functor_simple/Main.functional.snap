@@ -5,20 +5,20 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorIdentity = {
   map:
-    \function%0 value%1 ->
-      case value%1 of
-        Identity field0%2 ->
-          { tag: "Identity", _1: function%0 field0%2 }
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Identity field0%2:Uniform ->
+          { tag: "Identity", _1: function%0:Heap field0%2:Uniform }
 }
 
 @export constructor Const/1
 
 @export instance functorConstType = {
   map:
-    \function%3 value%4 ->
-      case value%4 of
-        Const field0%5 ->
-          { tag: "Const", _1: field0%5 }
+    \function%3:Heap value%4:Heap ->
+      case value%4:Heap of
+        Const field0%5:Uniform ->
+          { tag: "Const", _1: field0%5:Uniform }
 }
 
 @export constructor Nothing/0
@@ -27,10 +27,10 @@ source: tests-integration/src/fixtures.rs
 
 @export instance functorMaybe = {
   map:
-    \function%6 value%7 ->
-      case value%7 of
+    \function%6:Heap value%7:Heap ->
+      case value%7:Heap of
         Nothing ->
           "Nothing"
-        Just field0%8 ->
-          { tag: "Just", _1: function%6 field0%8 }
+        Just field0%8:Uniform ->
+          { tag: "Just", _1: function%6:Heap field0%8:Uniform }
 }

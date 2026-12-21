@@ -5,40 +5,54 @@ source: tests-integration/src/fixtures.rs
 
 @export fresh = reference.new 0
 
-@export forCaptured = \counter%2 ->
+@export forCaptured = \counter%2:Uniform ->
   effect.forRange
     0
     (mark "high" 3)
     (mark "callback"
-      (\index%0 ->
-        effect.bind (reference.read counter%2)
-          \section90%1 -> reference.write.unit counter%2 (integer.add section90%1 index%0)))
+      (\index%0:Unboxed(Int) ->
+        effect.bind (reference.read counter%2:Uniform)
+          \section90%1:Unboxed(Int) -> reference.write.unit
+            counter%2:Uniform
+            (integer.add section90%1:Unboxed(Int) index%0:Unboxed(Int))))
 
-@export forInlineBody = \counter%4 ->
-  effect.forRange 0 3 (\index%3 -> reference.write.unit counter%4 (mark "body" index%3))
+@export forInlineBody = \counter%4:Uniform ->
+  effect.forRange
+    0
+    3
+    (\index%3:Unboxed(Int) ->
+      reference.write.unit counter%4:Uniform (mark "body" index%3:Unboxed(Int)))
 
-@export untilCaptured = \counter%7 ->
+@export untilCaptured = \counter%7:Uniform ->
   effect.until
     (mark "action"
       (effect.map
-        (\section160%5 -> integer.greater_than_or_equal section160%5 2)
-        (effect.bind (reference.read counter%7)
-          \section172%6 -> reference.write counter%7 (integer.add section172%6 1))))
+        (\section160%5:Unboxed(Int) -> integer.greater_than_or_equal section160%5:Unboxed(Int) 2)
+        (effect.bind (reference.read counter%7:Uniform)
+          \section172%6:Unboxed(Int) -> reference.write
+            counter%7:Uniform
+            (integer.add section172%6:Unboxed(Int) 1))))
 
-@export whileCaptured = \counter%9 ->
+@export whileCaptured = \counter%9:Uniform ->
   effect.while
     (mark "condition"
-      (effect.map (\section206%8 -> integer.less_than section206%8 3) (reference.read counter%9)))
+      (effect.map
+        (\section206%8:Unboxed(Int) -> integer.less_than section206%8:Unboxed(Int) 3)
+        (reference.read counter%9:Uniform)))
     (mark "action"
-      (effect.bind (reference.read counter%9)
-        \section231%10 -> reference.write.unit counter%9 (integer.add section231%10 1)))
+      (effect.bind (reference.read counter%9:Uniform)
+        \section231%10:Unboxed(Int) -> reference.write.unit
+          counter%9:Uniform
+          (integer.add section231%10:Unboxed(Int) 1)))
 
-@export foreachCaptured = \counter%14 elements%11 ->
+@export foreachCaptured = \counter%14:Uniform elements%11:Heap ->
   effect.forEach
-    (mark "elements" elements%11)
+    (mark "elements" elements%11:Heap)
     (mark "callback"
-      (\element%12 ->
-        effect.bind (reference.read counter%14)
-          \section281%13 -> reference.write.unit counter%14 (integer.add section281%13 element%12)))
+      (\element%12:Unboxed(Int) ->
+        effect.bind (reference.read counter%14:Uniform)
+          \section281%13:Unboxed(Int) -> reference.write.unit
+            counter%14:Uniform
+            (integer.add section281%13:Unboxed(Int) element%12:Unboxed(Int))))
 
-@export forPartial = \count%15 -> forE 0 count%15
+@export forPartial = \count%15:Unboxed(Int) -> forE 0 count%15:Unboxed(Int)

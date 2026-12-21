@@ -1,29 +1,33 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export compareIntegers = \left%0 right%1 ->
-  if integer.less_than left%0 right%1
+@export compareIntegers = \left%0:Unboxed(Int) right%1:Unboxed(Int) ->
+  if integer.less_than left%0:Unboxed(Int) right%1:Unboxed(Int)
     then "less"
-    else if integer.equal left%0 right%1 then "equal" else "greater"
+    else if integer.equal left%0:Unboxed(Int) right%1:Unboxed(Int) then "equal" else "greater"
 
-@export compareStrings = \left%2 right%3 ->
-  if string.equal left%2 right%3
+@export compareStrings = \left%2:Heap right%3:Heap ->
+  if string.equal left%2:Heap right%3:Heap
     then "equal"
-    else if string.greater_than left%2 right%3 then "greater" else "less"
+    else if string.greater_than left%2:Heap right%3:Heap then "greater" else "less"
 
-@export compareNumbers = \left%4 right%5 ->
-  if boolean.not (number.less_than_or_equal left%4 right%5)
+@export compareNumbers = \left%4:Unboxed(Number) right%5:Unboxed(Number) ->
+  if boolean.not (number.less_than_or_equal left%4:Unboxed(Number) right%5:Unboxed(Number))
     then "greater"
-    else if number.equal left%4 right%5 then "equal" else "less"
+    else if number.equal left%4:Unboxed(Number) right%5:Unboxed(Number) then "equal" else "less"
 
-@export numberIsGreater = \left%6 right%7 ->
-  if boolean.not (number.less_than_or_equal left%6 right%7) then true else false
+@export numberIsGreater = \left%6:Unboxed(Number) right%7:Unboxed(Number) ->
+  if boolean.not (number.less_than_or_equal left%6:Unboxed(Number) right%7:Unboxed(Number))
+    then true
+    else false
 
-@export computedIsLess = \left%8 right%9 ->
-  if integer.less_than (integer.add left%8 1) (integer.multiply right%9 2) then true else false
+@export computedIsLess = \left%8:Unboxed(Int) right%9:Unboxed(Int) ->
+  if integer.less_than (integer.add left%8:Unboxed(Int) 1) (integer.multiply right%9:Unboxed(Int) 2)
+    then true
+    else false
 
-@export arrayIsLess = \left%12 right%13 ->
-  case compare (ordArray ordInt) left%12 right%13 of
+@export arrayIsLess = \left%12:Heap right%13:Heap ->
+  case compare (ordArray ordInt) left%12:Heap right%13:Heap of
     LT ->
       true
     _ ->

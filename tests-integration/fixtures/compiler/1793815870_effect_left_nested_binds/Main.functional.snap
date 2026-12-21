@@ -2,167 +2,177 @@
 source: tests-integration/src/fixtures.rs
 ---
 counted = foldl
-  (\action%0 $int%1@(_) ->
-    \environment%5 ->
+  (\action%0:Heap $int%1:Unboxed(Int)@(_) ->
+    \environment%5:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: action%0 environment%5,
-              _2: \value%2 -> { tag: "Pure", _1: integer.add value%2 1 }
+              _1: action%0:Heap environment%5:Heap,
+              _2: \value%2:Unboxed(Int) -> { tag: "Pure", _1: integer.add value%2:Unboxed(Int) 1 }
             }()
       })
-  (\environment%6 -> { tag: "Pure", _1: 0 })
+  (\environment%6:Heap -> { tag: "Pure", _1: 0 })
   (range 1 100000)
 
-sequenced = \effects%10 ->
+sequenced = \effects%10:Uniform ->
   foldl
-    (\action%7 $int%8@(_) ->
+    (\action%7:Heap $int%8:Unboxed(Int)@(_) ->
       let
-        effArgument%11 = effect.bind (reference.read effects%10)
-          \section133%9 -> reference.write effects%10 (integer.add section133%9 1)
-      in \environment%13 ->
+        effArgument%11:Uniform = effect.bind (reference.read effects%10:Uniform)
+          \section133%9:Unboxed(Int) -> reference.write
+            effects%10:Uniform
+            (integer.add section133%9:Unboxed(Int) 1)
+      in \environment%13:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: action%7 environment%13,
+                _1: action%7:Heap environment%13:Heap,
                 _2:
-                  \firstValue%14 ->
+                  \firstValue%14:Uniform ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
-                          uncurried.call effect.bind effArgument%11
-                            \secondValue%15 -> effect.pure { tag: "Pure", _1: secondValue%15 }()
+                          uncurried.call effect.bind effArgument%11:Uniform
+                            \secondValue%15:Uniform -> effect.pure {
+                              tag: "Pure",
+                              _1: secondValue%15:Uniform
+                            }()
                     }
               }()
         })
-    (\environment%16 -> { tag: "Pure", _1: 0 })
+    (\environment%16:Heap -> { tag: "Pure", _1: 0 })
     (range 1 100000)
 
 mapped = foldl
-  (\action%17 $int%18@(_) ->
-    \environment%20 ->
+  (\action%17:Heap $int%18:Unboxed(Int)@(_) ->
+    \environment%20:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: action%17 environment%20,
-              _2: \mappedValue%21 -> { tag: "Pure", _1: integer.add mappedValue%21 1 }
+              _1: action%17:Heap environment%20:Heap,
+              _2:
+                \mappedValue%21:Uniform -> { tag: "Pure", _1: integer.add mappedValue%21:Uniform 1 }
             }()
       })
-  (\environment%22 -> { tag: "Pure", _1: 0 })
+  (\environment%22:Heap -> { tag: "Pure", _1: 0 })
   (range 1 100000)
 
 applied = foldl
-  (\action%23 $int%24@(_) ->
+  (\action%23:Heap $int%24:Unboxed(Int)@(_) ->
     let
-      effArgument%25 = add semiringInt
-    in \environment%29 ->
+      effArgument%25:Uniform = add semiringInt
+    in \environment%29:Heap ->
       {
         tag: "Run",
         _1:
           uncurried \ ->
             uncurried.call effect.pure {
               tag: "Bind",
-              _1: action%23 environment%29,
+              _1: action%23:Heap environment%29:Heap,
               _2:
-                \mappedValue%27 ->
+                \mappedValue%27:Uniform ->
                   {
                     tag: "Run",
                     _1:
                       uncurried \ ->
                         let
-                          appliedFunction%30 = effArgument%25 mappedValue%27
-                        in uncurried.call effect.pure { tag: "Pure", _1: appliedFunction%30 1 }()
+                          appliedFunction%30:Heap = effArgument%25:Uniform mappedValue%27:Uniform
+                        in uncurried.call effect.pure {
+                          tag: "Pure",
+                          _1: appliedFunction%30:Heap 1
+                        }()
                   }
             }()
       })
-  (\environment%32 -> { tag: "Pure", _1: 0 })
+  (\environment%32:Heap -> { tag: "Pure", _1: 0 })
   (range 1 100000)
 
-@export run = \report%34 ->
+@export run = \report%34:Heap ->
   void functorEffect
-    (launch { onUncaught: \failure%33 -> report%34 (string.append "uncaught " failure%33) }
-      (\environment%65 ->
+    (launch
+      { onUncaught: \failure%33:Heap -> report%34:Heap (string.append "uncaught " failure%33:Heap) }
+      (\environment%65:Heap ->
         {
           tag: "Run",
           _1:
             uncurried \ ->
               uncurried.call effect.pure {
                 tag: "Bind",
-                _1: counted environment%65,
+                _1: counted environment%65:Heap,
                 _2:
-                  \total%35 ->
+                  \total%35:Unboxed(Int) ->
                     {
                       tag: "Run",
                       _1:
                         uncurried \ ->
                           let
-                            effArgument%36 = report%34
-                              (string.append "total " (showIntDictShow total%35))
-                          in uncurried.call effect.bind effArgument%36
-                            \$unit%38 -> let
-                              effArgument%39 = reference.new 0
-                            in effect.bind effArgument%39
-                              \effects%41 -> let
-                                effArgument%61 = sequenced effects%41
+                            effArgument%36:Uniform = report%34:Heap
+                              (string.append "total " (showIntDictShow total%35:Unboxed(Int)))
+                          in uncurried.call effect.bind effArgument%36:Uniform
+                            \$unit%38:Uniform -> let
+                              effArgument%39:Uniform = reference.new 0
+                            in effect.bind effArgument%39:Uniform
+                              \effects%41:Uniform -> let
+                                effArgument%61:Uniform = sequenced effects%41:Uniform
                               in effect.pure {
                                 tag: "Bind",
-                                _1: effArgument%61 environment%65,
+                                _1: effArgument%61:Uniform environment%65:Heap,
                                 _2:
-                                  \last%42 ->
+                                  \last%42:Unboxed(Int) ->
                                     {
                                       tag: "Run",
                                       _1:
                                         uncurried \ ->
                                           let
-                                            effArgument%43 = reference.read effects%41
-                                          in uncurried.call effect.bind effArgument%43
-                                            \performed%45 -> let
-                                              effArgument%46 = report%34
+                                            effArgument%43:Uniform = reference.read effects%41:Uniform
+                                          in uncurried.call effect.bind effArgument%43:Uniform
+                                            \performed%45:Unboxed(Int) -> let
+                                              effArgument%46:Uniform = report%34:Heap
                                                 (string.append "effects " (string.append (showIntDictShow
-                                                  last%42) (string.append " " (showIntDictShow
-                                                  performed%45))))
-                                            in effect.bind effArgument%46
-                                              \$unit%48 -> effect.pure {
+                                                  last%42:Unboxed(Int)) (string.append " " (showIntDictShow
+                                                  performed%45:Unboxed(Int)))))
+                                            in effect.bind effArgument%46:Uniform
+                                              \$unit%48:Uniform -> effect.pure {
                                                 tag: "Bind",
-                                                _1: mapped environment%65,
+                                                _1: mapped environment%65:Heap,
                                                 _2:
-                                                  \mappedTotal%49 ->
+                                                  \mappedTotal%49:Unboxed(Int) ->
                                                     {
                                                       tag: "Run",
                                                       _1:
                                                         uncurried \ ->
                                                           let
-                                                            effArgument%50 = report%34
+                                                            effArgument%50:Uniform = report%34:Heap
                                                               (string.append "mapped " (showIntDictShow
-                                                                mappedTotal%49))
-                                                          in uncurried.call effect.bind effArgument%50
-                                                            \$unit%52 -> effect.pure {
+                                                                mappedTotal%49:Unboxed(Int)))
+                                                          in uncurried.call effect.bind effArgument%50:Uniform
+                                                            \$unit%52:Uniform -> effect.pure {
                                                               tag: "Bind",
-                                                              _1: applied environment%65,
+                                                              _1: applied environment%65:Heap,
                                                               _2:
-                                                                \appliedTotal%53 ->
+                                                                \appliedTotal%53:Unboxed(Int) ->
                                                                   {
                                                                     tag: "Run",
                                                                     _1:
                                                                       uncurried \ ->
                                                                         let
-                                                                          effArgument%54 = report%34
+                                                                          effArgument%54:Uniform = report%34:Heap
                                                                             (string.append "applied " (showIntDictShow
-                                                                              appliedTotal%53))
-                                                                        in uncurried.call effect.bind effArgument%54
-                                                                          \value%66 -> effect.pure {
+                                                                              appliedTotal%53:Unboxed(Int)))
+                                                                        in uncurried.call effect.bind effArgument%54:Uniform
+                                                                          \value%66:Uniform -> effect.pure {
                                                                             tag: "Pure",
-                                                                            _1: value%66
+                                                                            _1: value%66:Uniform
                                                                           }()
                                                                   }
                                                             }()

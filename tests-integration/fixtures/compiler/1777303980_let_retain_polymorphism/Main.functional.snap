@@ -3,8 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 @export constructor Tuple/2
 
-@export append = \dictionary%0 -> dictionary%0.append
+@export append = \dictionary%0:Heap -> dictionary%0:Heap.append
 
-@export test = \semigroupADict%1 semigroupBDict%5 ->
-  \a1%3 a2%4 b1%6 b2%7 ->
-    { tag: "Tuple", _1: append semigroupADict%1 a1%3 a2%4, _2: append semigroupBDict%5 b1%6 b2%7 }
+@export test = \semigroupADict%1:Heap semigroupBDict%5:Heap ->
+  \a1%3:Uniform a2%4:Uniform b1%6:Uniform b2%7:Uniform ->
+    {
+      tag: "Tuple",
+      _1: append semigroupADict%1:Heap a1%3:Uniform a2%4:Uniform,
+      _2: append semigroupBDict%5:Heap b1%6:Uniform b2%7:Uniform
+    }

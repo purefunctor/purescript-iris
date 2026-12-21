@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export apply = \function%0 value%1 -> function%0 value%1
+@export apply = \function%0:Heap value%1:Uniform -> function%0:Heap value%1:Uniform
 
-@export argument = apply (\value%2 -> value%2)
+@export argument = apply (\value%2:Uniform -> value%2:Uniform)
 
-@export functionPosition = (\function%3 -> function%3) apply
+@export functionPosition = (\function%3:Heap -> function%3:Heap) apply

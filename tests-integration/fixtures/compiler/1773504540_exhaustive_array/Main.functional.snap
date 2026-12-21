@@ -1,27 +1,27 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export testNonExhaustive = \$array%0 ->
-  case $array%0 of
+@export testNonExhaustive = \$array%0:Heap ->
+  case $array%0:Heap of
     [] ->
       0
-    [x%1] ->
-      x%1
+    [x%1:Unboxed(Int)] ->
+      x%1:Unboxed(Int)
 
-@export testRedundant = \$array%2 ->
-  case $array%2 of
-    [x%3] ->
-      x%3
-    [y%4] ->
-      y%4
+@export testRedundant = \$array%2:Heap ->
+  case $array%2:Heap of
+    [x%3:Unboxed(Int)] ->
+      x%3:Unboxed(Int)
+    [y%4:Unboxed(Int)] ->
+      y%4:Unboxed(Int)
     _ ->
       0
 
-@export testExhaustive = \$array%5 ->
-  case $array%5 of
+@export testExhaustive = \$array%5:Heap ->
+  case $array%5:Heap of
     [] ->
       0
-    [x%6] ->
-      x%6
+    [x%6:Unboxed(Int)] ->
+      x%6:Unboxed(Int)
     _ ->
       0

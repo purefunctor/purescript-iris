@@ -5,20 +5,22 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifoldableRecordPair = {
   bifoldr:
-    \firstFunction%0 secondFunction%1 accumulator%2 value%3 ->
-      case value%3 of
-        RecordPair field0%4 ->
-          firstFunction%0 field0%4.alpha (secondFunction%1 field0%4.zeta accumulator%2),
+    \firstFunction%0:Heap secondFunction%1:Heap accumulator%2:Uniform value%3:Heap ->
+      case value%3:Heap of
+        RecordPair field0%4:Heap ->
+          firstFunction%0:Heap field0%4:Heap.alpha
+            (secondFunction%1:Heap field0%4:Heap.zeta accumulator%2:Uniform),
   bifoldl:
-    \firstFunction%5 secondFunction%6 accumulator%7 value%8 ->
-      case value%8 of
-        RecordPair field0%9 ->
-          secondFunction%6 (firstFunction%5 accumulator%7 field0%9.alpha) field0%9.zeta,
+    \firstFunction%5:Heap secondFunction%6:Heap accumulator%7:Uniform value%8:Heap ->
+      case value%8:Heap of
+        RecordPair field0%9:Heap ->
+          secondFunction%6:Heap (firstFunction%5:Heap accumulator%7:Uniform field0%9:Heap.alpha)
+            field0%9:Heap.zeta,
   bifoldMap:
-    \monoidMDict%14 ->
-      \firstFunction%10 secondFunction%11 value%12 ->
-        case value%12 of
-          RecordPair field0%13 ->
-            append (monoidMDict%14."Semigroup0"()) (firstFunction%10 field0%13.alpha)
-              (secondFunction%11 field0%13.zeta)
+    \monoidMDict%14:Heap ->
+      \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
+        case value%12:Heap of
+          RecordPair field0%13:Heap ->
+            append (monoidMDict%14:Heap."Semigroup0"()) (firstFunction%10:Heap field0%13:Heap.alpha)
+              (secondFunction%11:Heap field0%13:Heap.zeta)
 }

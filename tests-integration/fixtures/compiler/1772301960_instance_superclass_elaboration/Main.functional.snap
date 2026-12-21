@@ -1,12 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export eq = \dictionary%0 -> dictionary%0.eq
+@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq
 
-@export compare = \dictionary%1 -> dictionary%1.compare
+@export compare = \dictionary%1:Heap -> dictionary%1:Heap.compare
 
-@export test = \ordADict%2 ->
-  \x%3 ->
-    if eq (ordADict%2."Eq0"()) x%3 x%3
-      then compare ordADict%2 x%3 x%3
-      else compare ordADict%2 x%3 x%3
+@export test = \ordADict%2:Heap ->
+  \x%3:Uniform ->
+    if eq (ordADict%2:Heap."Eq0"()) x%3:Uniform x%3:Uniform
+      then compare ordADict%2:Heap x%3:Uniform x%3:Uniform
+      else compare ordADict%2:Heap x%3:Uniform x%3:Uniform

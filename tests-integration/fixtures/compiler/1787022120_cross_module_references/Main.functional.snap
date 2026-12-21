@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export unbox = \$box%1@(Box value%0) -> value%0
+@export unbox = \$box%1:Heap@(Box value%0:Unboxed(Int)) -> value%0:Unboxed(Int)
 
 @export fromLibrary = unbox box
 

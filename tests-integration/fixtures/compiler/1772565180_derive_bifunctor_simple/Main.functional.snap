@@ -7,30 +7,34 @@ source: tests-integration/src/fixtures.rs
 
 @export instance bifunctorEither = {
   bimap:
-    \firstFunction%0 secondFunction%1 value%2 ->
-      case value%2 of
-        Left field0%3 ->
-          { tag: "Left", _1: firstFunction%0 field0%3 }
-        Right field0%4 ->
-          { tag: "Right", _1: secondFunction%1 field0%4 }
+    \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
+      case value%2:Heap of
+        Left field0%3:Uniform ->
+          { tag: "Left", _1: firstFunction%0:Heap field0%3:Uniform }
+        Right field0%4:Uniform ->
+          { tag: "Right", _1: secondFunction%1:Heap field0%4:Uniform }
 }
 
 @export constructor Pair/2
 
 @export instance bifunctorPair = {
   bimap:
-    \firstFunction%5 secondFunction%6 value%7 ->
-      case value%7 of
-        Pair field0%8 field1%9 ->
-          { tag: "Pair", _1: firstFunction%5 field0%8, _2: secondFunction%6 field1%9 }
+    \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
+      case value%7:Heap of
+        Pair field0%8:Uniform field1%9:Uniform ->
+          {
+            tag: "Pair",
+            _1: firstFunction%5:Heap field0%8:Uniform,
+            _2: secondFunction%6:Heap field1%9:Uniform
+          }
 }
 
 @export constructor Const2/1
 
 @export instance bifunctorConst2TypeType = {
   bimap:
-    \firstFunction%10 secondFunction%11 value%12 ->
-      case value%12 of
-        Const2 field0%13 ->
-          { tag: "Const2", _1: field0%13 }
+    \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
+      case value%12:Heap of
+        Const2 field0%13:Uniform ->
+          { tag: "Const2", _1: field0%13:Uniform }
 }

@@ -5,8 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test = \partialDict%1 ->
-  \section15%0 ->
-    case section15%0 of
+@export test = \partialDict%1:Heap ->
+  \section15%0:Heap ->
+    case section15%0:Heap of
       Just _ ->
         1

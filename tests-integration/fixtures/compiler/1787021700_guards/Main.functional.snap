@@ -5,33 +5,33 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor One/1
 
-@export booleanGuard = \value%0 ->
-  | value%0 -> 1
+@export booleanGuard = \value%0:Unboxed(Boolean) ->
+  | value%0:Unboxed(Boolean) -> 1
   | true -> 0
 
-@export patternGuard = \choice%1 ->
-  | One value%2 <- choice%1 -> value%2
+@export patternGuard = \choice%1:Heap ->
+  | One value%2:Unboxed(Int) <- choice%1:Heap -> value%2:Unboxed(Int)
   | true -> 0
 
-@export caseBooleanGuard = \value%3 ->
-  case value%3 of
+@export caseBooleanGuard = \value%3:Unboxed(Boolean) ->
+  case value%3:Unboxed(Boolean) of
     _ ->
       | false -> 1
     _ ->
       2
 
-@export casePatternGuard = \choice%4 ->
-  case choice%4 of
+@export casePatternGuard = \choice%4:Heap ->
+  case choice%4:Heap of
     _ ->
-      | One value%5 <- choice%4 -> value%5
+      | One value%5:Unboxed(Int) <- choice%4:Heap -> value%5:Unboxed(Int)
     _ ->
       0
 
-@export nestedCaseGuard = \value%6 ->
-  case value%6 of
+@export nestedCaseGuard = \value%6:Unboxed(Boolean) ->
+  case value%6:Unboxed(Boolean) of
     true ->
       | true ->
-        case value%6 of
+        case value%6:Unboxed(Boolean) of
           _ ->
             | false -> 1
           _ ->

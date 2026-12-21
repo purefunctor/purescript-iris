@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export const = \a%0 $b%1@(_) -> a%0
+@export const = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
 
-@export choose = \$int%3@(_) a%2 $b%4@(_) -> a%2
+@export choose = \$int%3:Unboxed(Int)@(_) a%2:Uniform $b%4:Uniform@(_) -> a%2:Uniform
 
 @export normal = { parenthesised: const }
 

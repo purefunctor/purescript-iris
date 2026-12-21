@@ -8,4 +8,4 @@ source: tests-integration/src/fixtures.rs
 @export foreign consumeConstrained
 
 @export constrainedLeaf = apply consumeConstrained
-  (\firstIntDict%0 -> constrainedValue firstIntDict%0)
+  (\firstIntDict%0:Heap -> constrainedValue firstIntDict%0:Heap)
