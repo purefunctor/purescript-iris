@@ -469,6 +469,17 @@ impl<'m> Lowerer<'m> {
         Ok(())
     }
 
+    pub(crate) fn known_foreign(&mut self, module: &str, name: &str) -> ForeignId {
+        let global = self.globals.iter().position(|global| {
+            matches!(global.kind, GlobalKind::Foreign { .. })
+                && global.name == name
+                && self.modules[global.module as usize].name == module
+        });
+        let global =
+            global.expect("invariant violated: a known foreign import is not in the program");
+        self.foreign(GlobalIndex(global as u32))
+    }
+
     pub(crate) fn foreign(&mut self, global: GlobalIndex) -> ForeignId {
         if let Some(&foreign) = self.foreigns.get(&global) {
             return foreign;

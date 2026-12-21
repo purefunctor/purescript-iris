@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use functional::tree::{
-    BinaryOperator, Comparison as FunctionalComparison, EffectExpression, EffectLoop,
+    ArrayElement, BinaryOperator, Comparison as FunctionalComparison, EffectExpression, EffectLoop,
     EffectStatement, ExpressionKind, PrimitiveType, RecordUpdate, Representation, UnaryOperator,
 };
 use smol_str::SmolStr;
@@ -216,6 +216,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 let function = self.value(at(*function), environment)?;
+                if arguments.is_empty() {
+                    return self.apply(&function, Vec::new(), Mode::Run, destination);
+                }
+
                 let mut values = Vec::with_capacity(arguments.len());
                 for &argument in arguments.iter() {
                     values.push(self.value(at(argument), environment)?);
@@ -380,8 +384,40 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 environment: Rc::clone(environment),
                 inline: true,
             }),
-            ExpressionKind::ArrayConcatenation { .. } => {
-                return unsupported("array concatenation");
+            ExpressionKind::ArrayConcatenation { elements } => {
+                let mut parts = Vec::new();
+                let mut pending = Vec::new();
+                for element in elements.iter() {
+                    match *element {
+                        ArrayElement::Value(element) => {
+                            let value = self.value(at(element), environment)?;
+                            pending.push(self.materialize(&value, Type::Uniform));
+                        }
+                        ArrayElement::Spread(element) => {
+                            if !pending.is_empty() {
+                                let elements = std::mem::take(&mut pending);
+                                let array = Instruction_Value::Array { elements };
+                                parts.push(self.builder.emit(array, Type::Heap));
+                            }
+                            let value = self.value(at(element), environment)?;
+                            parts.push(self.materialize(&value, Type::Heap));
+                        }
+                    }
+                }
+                if !pending.is_empty() || parts.is_empty() {
+                    let array = Instruction_Value::Array { elements: pending };
+                    parts.push(self.builder.emit(array, Type::Heap));
+                }
+
+                let concatenate = self.lowerer.known_foreign("Data.Semigroup", "concatArray");
+                let mut parts = parts.into_iter();
+                let first = parts.next().expect("invariant violated: a concatenation has no parts");
+                let array = parts.fold(first, |left, right| {
+                    let arguments = vec![left, right];
+                    let call = Instruction_Value::Foreign { foreign: concatenate, arguments };
+                    self.builder.emit(call, Type::Heap)
+                });
+                Value::Dynamic(array, Type::Heap)
             }
             ExpressionKind::SynthesizedEvidence { .. } => {
                 return unsupported("synthesized type class evidence");
