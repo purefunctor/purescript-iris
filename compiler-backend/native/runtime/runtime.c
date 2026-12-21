@@ -544,12 +544,45 @@ iris_string *iris_text_finish(iris_text *text) {
   return string;
 }
 
+static bool iris_nudge_last_digit(char *buffer, int delta) {
+  char *cursor = strchr(buffer, 'e') - 1;
+  while (cursor >= buffer) {
+    if (*cursor == '.') {
+      cursor--;
+      continue;
+    }
+    if (delta > 0 && *cursor < '9') {
+      (*cursor)++;
+      return cursor != buffer || *cursor != '0';
+    }
+    if (delta < 0 && *cursor > '0') {
+      (*cursor)--;
+      return cursor != buffer || *cursor != '0';
+    }
+    *cursor = delta > 0 ? '0' : '9';
+    cursor--;
+  }
+  return false;
+}
+
+static bool iris_round_trips_nudged(double value, const char *buffer, char *candidate, size_t size, int delta) {
+  snprintf(candidate, size, "%s", buffer);
+  return iris_nudge_last_digit(candidate, delta) && strtod(candidate, NULL) == value;
+}
+
 static int iris_shortest_digits(double value, char *digits) {
   char buffer[40];
+  char candidate[40];
   int exponent = 0;
   for (int precision = 1; precision <= 17; precision++) {
     snprintf(buffer, sizeof buffer, "%.*e", precision - 1, value);
     if (strtod(buffer, NULL) == value) break;
+
+    if (iris_round_trips_nudged(value, buffer, candidate, sizeof candidate, 1) ||
+        iris_round_trips_nudged(value, buffer, candidate, sizeof candidate, -1)) {
+      memcpy(buffer, candidate, sizeof buffer);
+      break;
+    }
   }
 
   int count = 0;

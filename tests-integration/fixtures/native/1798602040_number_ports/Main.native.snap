@@ -580,7 +580,88 @@ function Main.main() -> Uniform
     drop v415
     v417: Uniform = foreign Effect_Console__log(v416)
     drop v416
-    return v417
+    drop v417
+    v418: Number = 2.0
+    v419: Number = -24.0
+    v420: Number = foreign Data_Number__pow(v418, v419)
+    v421: Heap = foreign Data_Show__showNumberImpl(v420)
+    v422: Heap = constant 7
+    v423: Number = 2.0
+    v424: Number = -30.0
+    v425: Number = foreign Data_Number__pow(v423, v424)
+    v426: Heap = foreign Data_Show__showNumberImpl(v425)
+    v427: Heap = constant 7
+    v428: Number = 2.0
+    v429: Number = 60.0
+    v430: Number = foreign Data_Number__pow(v428, v429)
+    v431: Heap = foreign Data_Show__showNumberImpl(v430)
+    v432: Heap = constant 7
+    v433: Number = 2.0
+    v434: Number = -50.0
+    v435: Number = foreign Data_Number__pow(v433, v434)
+    v436: Heap = foreign Data_Show__showNumberImpl(v435)
+    v437: Heap = constant 7
+    v438: Number = 2.0
+    v439: Number = -100.0
+    v440: Number = foreign Data_Number__pow(v438, v439)
+    v441: Heap = foreign Data_Show__showNumberImpl(v440)
+    v442: Heap = constant 7
+    v443: Number = 2.0
+    v444: Number = 100.0
+    v445: Number = foreign Data_Number__pow(v443, v444)
+    v446: Heap = foreign Data_Show__showNumberImpl(v445)
+    v447: Heap = constant 7
+    v448: Number = 5e-324
+    v449: Heap = foreign Data_Show__showNumberImpl(v448)
+    v450: Heap = constant 7
+    v451: Number = 1.7976931348623157e308
+    v452: Heap = foreign Data_Show__showNumberImpl(v451)
+    v453: Heap = constant 7
+    v454: Number = 1e23
+    v455: Heap = foreign Data_Show__showNumberImpl(v454)
+    v456: Heap = string.append v453, v455
+    drop v455
+    v457: Heap = string.append v452, v456
+    drop v452
+    drop v456
+    v458: Heap = string.append v450, v457
+    drop v457
+    v459: Heap = string.append v449, v458
+    drop v449
+    drop v458
+    v460: Heap = string.append v447, v459
+    drop v459
+    v461: Heap = string.append v446, v460
+    drop v446
+    drop v460
+    v462: Heap = string.append v442, v461
+    drop v461
+    v463: Heap = string.append v441, v462
+    drop v441
+    drop v462
+    v464: Heap = string.append v437, v463
+    drop v463
+    v465: Heap = string.append v436, v464
+    drop v436
+    drop v464
+    v466: Heap = string.append v432, v465
+    drop v465
+    v467: Heap = string.append v431, v466
+    drop v431
+    drop v466
+    v468: Heap = string.append v427, v467
+    drop v467
+    v469: Heap = string.append v426, v468
+    drop v426
+    drop v468
+    v470: Heap = string.append v422, v469
+    drop v469
+    v471: Heap = string.append v421, v470
+    drop v421
+    drop v470
+    v472: Uniform = foreign Effect_Console__log(v471)
+    drop v471
+    return v472
 
 function Data.Number.fromString(v0: &Heap) -> Uniform
   b0():
@@ -971,6 +1052,7 @@ function Data.Number.isFinite$closure(v0: Heap, v1: Uniform) -> Uniform closure/
 1.23e+4 1e-4 -1.000e+0 1.0e+1
 0.1 1e+21 -1.5e-7 1e+22
 2-2221474836473.0
+5.960464477539063e-8 9.313225746154785e-10 1152921504606847000.0 8.881784197001252e-16 7.888609052210118e-31 1.2676506002282294e+30 5e-324 1.7976931348623157e+308 1e+23
 
 -- statistics
-allocations=180 reuses=0 peak_bytes=424 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=206 reuses=0 peak_bytes=720 immortal_bytes=0 live_bytes=0 live_objects=0
