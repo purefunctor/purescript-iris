@@ -24,6 +24,9 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.FunctorWithIndex.c", include_str!("../foreign/Data.FunctorWithIndex.c")),
     ("Data.HeytingAlgebra.c", include_str!("../foreign/Data.HeytingAlgebra.c")),
     ("Data.Int.c", include_str!("../foreign/Data.Int.c")),
+    ("Data.Lazy.c", include_str!("../foreign/Data.Lazy.c")),
+    ("Data.Number.c", include_str!("../foreign/Data.Number.c")),
+    ("Data.Number.Format.c", include_str!("../foreign/Data.Number.Format.c")),
     ("Data.Ord.c", include_str!("../foreign/Data.Ord.c")),
     ("Data.Semigroup.c", include_str!("../foreign/Data.Semigroup.c")),
     ("Data.Show.c", include_str!("../foreign/Data.Show.c")),
@@ -36,8 +39,10 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.Unfoldable.c", include_str!("../foreign/Data.Unfoldable.c")),
     ("Data.Unfoldable1.c", include_str!("../foreign/Data.Unfoldable1.c")),
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
+    ("Effect.Exception.c", include_str!("../foreign/Effect.Exception.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
+    ("Partial.c", include_str!("../foreign/Partial.c")),
     ("Record.Unsafe.c", include_str!("../foreign/Record.Unsafe.c")),
 ];
 
