@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
-use std::{env, io};
+use std::{env, io, slice};
 
 use iris_progress::ProgressRuntime;
 use itertools::Itertools;
@@ -9,7 +9,7 @@ use path_absolutize::Absolutize;
 use thiserror::Error;
 use url::Url;
 
-use super::compile::{self, CompileError, Teardown};
+use super::compile::{self, Backend, CompileError, Teardown};
 use super::events::{BuildEvent, BuildEventSink, ProgressEventSink, SilentBuildEvents};
 use super::fetch::FetchStamp;
 use super::output::BuildOutput;
@@ -20,6 +20,7 @@ use super::workspace::{Workspace, WorkspaceError};
 const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
 
 pub struct BuildConfig {
+    pub backend: Backend,
     pub package: Option<String>,
     pub output: Option<PathBuf>,
     pub quiet: bool,
@@ -36,6 +37,7 @@ pub struct ProjectConfig {
 }
 
 pub struct RunConfig {
+    pub backend: Backend,
     pub project: ProjectConfig,
     pub color: bool,
     pub version: String,
@@ -44,6 +46,7 @@ pub struct RunConfig {
 }
 
 pub struct TestConfig {
+    pub backend: Backend,
     pub project: ProjectConfig,
     pub color: bool,
     pub version: String,
@@ -85,6 +88,14 @@ enum ProjectFailure {
     ModuleUrl { path: PathBuf },
     #[error("no selected packages contain tests")]
     NoTests,
+    #[error("failed to start {}: {source}", path.display())]
+    Program {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+    #[error("{} exited with {status}", path.display())]
+    ProgramFailed { path: PathBuf, status: ExitStatus },
 }
 
 #[derive(Debug, Error)]
@@ -109,6 +120,7 @@ impl ExecutionError {
     pub fn exit_code(&self) -> i32 {
         match &self.0 {
             ProjectFailure::NodeFailed { status } => status.code().unwrap_or(1),
+            ProjectFailure::ProgramFailed { status, .. } => status.code().unwrap_or(1),
             _ => 1,
         }
     }
@@ -170,12 +182,35 @@ pub fn test(config: TestConfig) -> Result<(), ExecutionError> {
 }
 
 fn build_project(config: BuildConfig) -> Result<(), ProjectFailure> {
+    if config.backend == Backend::Native {
+        return build_native_project(config);
+    }
+
     let project = prepare_project_inner(ProjectConfig {
         package: Option::clone(&config.package),
         output: Option::clone(&config.output),
         quiet: config.quiet,
     })?;
     compile_project(project, config)?;
+    Ok(())
+}
+
+fn build_native_project(config: BuildConfig) -> Result<(), ProjectFailure> {
+    let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
+    let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
+    let package = workspace.require_selected()?;
+    let execution = Option::clone(&package.manifest.run).unwrap_or_default();
+    let main = execution.main.unwrap_or_else(|| "Main".to_owned());
+    let output = project_output(&workspace.root, config.output.as_deref())?;
+
+    let quiet = config.quiet;
+    let project = prepare_workspace(&workspace, &current_directory, quiet, output)?;
+    let executables = compile_native_project(project, config, &[main])?;
+    if !quiet {
+        for executable in executables {
+            println!("{}", executable.display());
+        }
+    }
     Ok(())
 }
 
@@ -197,6 +232,27 @@ fn compile_project(
         events: &events,
     })?;
     Ok(compiled)
+}
+
+fn compile_native_project(
+    project: PreparedProject,
+    config: BuildConfig,
+    entries: &[String],
+) -> Result<Vec<PathBuf>, ProjectFailure> {
+    let progress = ProgressRuntime::start(!config.quiet, config.color);
+    let events = ProgressEventSink::new(progress.reporter());
+    events.send(BuildEvent::Preparing);
+    let config = compile::BuildConfig {
+        root: project.root,
+        output: BuildOutput::new(project.output, config.version),
+        source_globs: project.source_globs,
+        packages: project.packages,
+        color: config.color,
+        diagnostics: config.diagnostics,
+        teardown: config.teardown,
+        events: &events,
+    };
+    Ok(compile::build_native(config, entries)?)
 }
 
 fn initialize_project_inner(
@@ -224,7 +280,13 @@ fn run_project(config: RunConfig) -> Result<(), ProjectFailure> {
         config.project.quiet,
         PathBuf::clone(&output),
     )?;
-    let build_config = execution_build_config(config.project, config.color, config.version);
+    let build_config =
+        execution_build_config(config.backend, config.project, config.color, config.version);
+    if config.backend == Backend::Native {
+        let executables = compile_native_project(project, build_config, &[main])?;
+        return execute_programs(&workspace.root, &executables, &arguments);
+    }
+
     let compiled = compile_project(project, build_config)?;
     execute_module(&workspace.root, &output, &compiled, &main, &arguments)
 }
@@ -247,8 +309,8 @@ fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
         config.project.quiet,
         PathBuf::clone(&output),
     )?;
-    let build_config = execution_build_config(config.project, config.color, config.version);
-    let compiled = compile_project(project, build_config)?;
+    let build_config =
+        execution_build_config(config.backend, config.project, config.color, config.version);
 
     let packages = workspace.packages.values().filter(|package| {
         workspace
@@ -257,7 +319,7 @@ fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
             .is_some_and(|selected| selected.as_str() == package.manifest.name.as_str())
             || (workspace.selected.is_none() && package.has_tests)
     });
-    for package in packages {
+    let tests = packages.map(|package| {
         let execution = Option::clone(&package.manifest.test);
         let main = Option::clone(&config.main)
             .or_else(|| execution.as_ref().map(|execution| execution.main.clone()))
@@ -267,13 +329,36 @@ fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
         } else {
             Vec::clone(&config.arguments)
         };
-        execute_module(&workspace.root, &output, &compiled, &main, &arguments)?;
+        (main, arguments)
+    });
+    let tests = tests.collect_vec();
+
+    if config.backend == Backend::Native {
+        let entries = tests.iter().map(|(main, _)| main.clone()).unique().collect_vec();
+        let executables = compile_native_project(project, build_config, &entries)?;
+        for (main, arguments) in &tests {
+            let position = entries.iter().position(|entry| entry == main);
+            let position = position.expect("invariant violated: a test entry was not built");
+            execute_programs(&workspace.root, slice::from_ref(&executables[position]), arguments)?;
+        }
+        return Ok(());
+    }
+
+    let compiled = compile_project(project, build_config)?;
+    for (main, arguments) in &tests {
+        execute_module(&workspace.root, &output, &compiled, main, arguments)?;
     }
     Ok(())
 }
 
-fn execution_build_config(project: ProjectConfig, color: bool, version: String) -> BuildConfig {
+fn execution_build_config(
+    backend: Backend,
+    project: ProjectConfig,
+    color: bool,
+    version: String,
+) -> BuildConfig {
     BuildConfig {
+        backend,
         package: project.package,
         output: project.output,
         quiet: project.quiet,
@@ -371,6 +456,24 @@ fn execute_module(
         .status()
         .map_err(|source| ProjectFailure::Node { source })?;
     ensure_node_success(status)
+}
+
+fn execute_programs(
+    workspace_root: &Path,
+    executables: &[PathBuf],
+    arguments: &[String],
+) -> Result<(), ProjectFailure> {
+    for executable in executables {
+        let status = Command::new(executable)
+            .args(arguments)
+            .current_dir(workspace_root)
+            .status()
+            .map_err(|source| ProjectFailure::Program { path: executable.clone(), source })?;
+        if !status.success() {
+            return Err(ProjectFailure::ProgramFailed { path: executable.clone(), status });
+        }
+    }
+    Ok(())
 }
 
 fn ensure_node_success(status: ExitStatus) -> Result<(), ProjectFailure> {
