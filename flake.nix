@@ -25,13 +25,14 @@
       packages = forEachSystem (
         pkgs:
         let
-          purescript-iris = pkgs.callPackage ./nix/package.nix {
-            inherit (pkgs.rustPackages_1_100) rustPlatform;
-          };
+          purescript-iris = pkgs.callPackage ./nix/package.nix { };
         in
         {
           inherit purescript-iris;
           default = purescript-iris;
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          purescript-iris-musl = pkgs.pkgsStatic.callPackage ./nix/package.nix { };
         }
       );
 
@@ -41,13 +42,7 @@
         pkgs:
         let
           rustBin = rust-overlay.lib.mkRustBin { } pkgs;
-          rust = rustBin.stable."1.100.0".minimal.override {
-            extensions = [
-              "clippy"
-              "rustfmt"
-            ];
-            targets = [ "wasm32-unknown-unknown" ];
-          };
+          rust = rustBin.fromRustupToolchainFile ./rust-toolchain.toml;
           nightlyRust = rustBin.nightly."2026-11-16".minimal.override {
             extensions = [ "rustfmt" ];
           };

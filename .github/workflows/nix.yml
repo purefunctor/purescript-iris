@@ -11,12 +11,18 @@ permissions:
 
 jobs:
   nix:
-    name: Nix package (${{ matrix.os }})
+    name: Nix package (${{ matrix.package }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            package: purescript-iris
+          - os: ubuntu-latest
+            package: purescript-iris-musl
+          - os: macos-latest
+            package: purescript-iris
 
     steps:
       - name: Checkout repository
@@ -39,7 +45,7 @@ jobs:
         run: nix fmt -- --ci
 
       - name: Build package
-        run: nix build --print-build-logs
+        run: nix build --print-build-logs .#${{ matrix.package }}
 
       - name: Publish package
         env:
