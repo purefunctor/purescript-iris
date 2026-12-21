@@ -58,7 +58,7 @@ static double time_clip(double time) {
   if (isnan(time) || fabs(time) > 8.64e15) {
     return NAN;
   }
-  return time + 0.0;
+  return trunc(time) + 0.0;
 }
 
 static double make_time(int64_t year, int64_t month, int64_t day, double time_of_day) {
@@ -84,6 +84,7 @@ static double date_utc(int32_t year, int32_t month, int32_t day, int32_t hour, i
 }
 
 static iris_date_time date_split(double time) {
+  time = trunc(time);
   double days = floor(time / IRIS_MILLISECONDS_PER_DAY);
   iris_civil civil = civil_from_days((int64_t)days);
   int64_t within_day = (int64_t)(time - days * IRIS_MILLISECONDS_PER_DAY);
