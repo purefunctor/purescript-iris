@@ -300,8 +300,9 @@ done:
         for (index, foreign) in self.program.foreigns.iter().enumerate() {
             let result = foreign_type(foreign.result);
             let parameters = foreign.parameters.iter().enumerate();
-            let parameters = parameters
-                .map(|(position, &parameter)| format!("{} %p{position}", foreign_type(parameter)));
+            let parameters = parameters.map(|(position, &parameter)| {
+                format!("{} %p{position}", foreign_parameter(parameter))
+            });
             let name = foreign.symbol.as_bytes();
             let bytes = name.iter().map(|byte| format!("\\{byte:02X}")).join("");
             let _ = write!(
@@ -641,6 +642,13 @@ fn foreign_type(variable_type: Type) -> &'static str {
     }
 }
 
+fn foreign_parameter(variable_type: Type) -> &'static str {
+    match variable_type {
+        Type::Boolean => "i1 zeroext",
+        other => llvm_type(other),
+    }
+}
+
 struct FunctionWriter<'e, 'p> {
     emitter: &'e mut Emitter<'p>,
     function: &'e Function,
@@ -958,7 +966,7 @@ impl FunctionWriter<'_, '_> {
                 let result = foreign_type(declaration.result);
                 let arguments = arguments.iter().zip(&declaration.parameters);
                 let mut arguments = arguments.map(|(&argument, &parameter)| {
-                    format!("{} {}", foreign_type(parameter), self.variable(argument))
+                    format!("{} {}", foreign_parameter(parameter), self.variable(argument))
                 });
                 let arguments = arguments.join(", ");
                 self.line(format!("{name} = call {result} {symbol}({arguments})"));
