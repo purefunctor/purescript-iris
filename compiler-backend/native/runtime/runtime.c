@@ -619,7 +619,6 @@ static iris_timer *iris_immediates;
 static size_t iris_immediate_count;
 static size_t iris_immediate_capacity;
 static uint64_t iris_next_timer = 1;
-static double iris_loop_now;
 
 static double iris_clock(void) {
   struct timespec now;
@@ -649,7 +648,7 @@ uint64_t iris_timer_start(double milliseconds, bool immediate, iris_object *acti
     milliseconds = 1.0;
   }
   iris_timer_push(&iris_timers, &iris_timer_count, &iris_timer_capacity,
-                  (iris_timer){id, iris_loop_now + milliseconds, action});
+                  (iris_timer){id, floor(iris_clock()) + trunc(milliseconds), action});
   return id;
 }
 
@@ -694,8 +693,7 @@ static void iris_run_action(iris_object *action) { iris_drop(iris_call_0(iris_fr
 
 static void iris_run_event_loop(void) {
   for (;;) {
-    iris_loop_now = iris_clock();
-    double phase = iris_loop_now;
+    double phase = iris_clock();
     iris_timer due;
     while (iris_take_due_timer(phase, &due)) {
       iris_run_action(due.action);
@@ -735,7 +733,6 @@ static void iris_run_event_loop(void) {
 }
 
 int main(void) {
-  iris_loop_now = iris_clock();
   iris_value result = iris_main();
   iris_drop(result);
   iris_run_event_loop();

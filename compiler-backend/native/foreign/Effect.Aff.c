@@ -431,6 +431,7 @@ static void fiber_continue(fiber *self) {
 
   case FORK: {
     self->status = STEP_RESULT;
+    self->step = NONE;
     fiber *child = fiber_new(iris_dup(self->util), iris_dup(self->supervisor), iris_dup(node_field(step, 1)));
     if (self->supervisor != NONE) {
       supervisor_register(self->supervisor, child);
@@ -439,7 +440,7 @@ static void fiber_continue(fiber *self) {
       fiber_start(child);
     }
     iris_drop(step);
-    self->step = make_right(self->util, fiber_record(child));
+    replace(&self->step, make_right(self->util, fiber_record(child)));
     iris_drop_object(&child->foreign.header);
     break;
   }
@@ -742,6 +743,9 @@ static iris_value fiber_kill(fiber *self, iris_value error, iris_value callback)
       self->interrupt = make_left(self->util, iris_dup(error));
     }
     if (self->bracket_count == 0) {
+      if (self->step == NONE) {
+        iris_fail("Effect.Aff: a fiber was killed while its makeAff was still starting");
+      }
       iris_value step = self->step;
       self->step = NONE;
       iris_value finalizer = node(FINALIZER, 1, iris_call_1(step, iris_dup(error)), NONE, NONE);
