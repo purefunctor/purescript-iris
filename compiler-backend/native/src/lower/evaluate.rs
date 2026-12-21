@@ -283,6 +283,9 @@ impl Lowerer<'_> {
             Static::BindEffect { action, continuation } => {
                 self.is_closed(action) && self.is_closed(continuation)
             }
+            Static::MapEffect { function, action } => {
+                self.is_closed(function) && self.is_closed(action)
+            }
         }
     }
 
@@ -323,7 +326,15 @@ pub(crate) fn saturate_intrinsic(
             };
             Value::from_static(Static::BindEffect { action, continuation })
         }
-        Intrinsic::Primitive { .. } | Intrinsic::Ordering(_) => {
+        Intrinsic::MapEffect => {
+            let action = arguments.pop();
+            let function = arguments.pop();
+            let (Some(function), Some(action)) = (function, action) else {
+                unreachable!("invariant violated: an effect map has missing operands");
+            };
+            Value::from_static(Static::MapEffect { function, action })
+        }
+        Intrinsic::RunEffect | Intrinsic::Primitive { .. } | Intrinsic::Ordering(_) => {
             return None;
         }
     };

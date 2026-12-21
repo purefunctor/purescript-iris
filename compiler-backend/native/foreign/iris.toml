@@ -48,6 +48,3 @@ sources = ["Effect.Ref.c"]
 
 [foreign."Effect.Uncurried"]
 sources = ["Effect.Uncurried.c"]
-
-[foreign."Effect.Unsafe"]
-sources = ["Effect.Unsafe.c"]

@@ -161,9 +161,9 @@ where
                     walk = head.with_current(result);
                 }
                 Head::Item { file_id, item_id }
-                    if self.functional_core.known_effect == Some((file_id, item_id)) =>
+                    if self.functional_core.known_thunk_types.contains(&(file_id, item_id)) =>
                 {
-                    let result = match head.pending.pop() {
+                    let result = match head.pending.first().copied() {
                         Some(argument) => {
                             let mut result = head.with_current(argument.type_id);
                             result.environment = argument.environment;
@@ -233,7 +233,7 @@ where
         if file_id == self.checked_core.prim.prim_id {
             return Ok(ControlFlow::Break(self.primitive_representation(walk.current)));
         }
-        if self.functional_core.known_effect == Some((file_id, item_id)) {
+        if self.functional_core.known_thunk_types.contains(&(file_id, item_id)) {
             return Ok(ControlFlow::Break(Representation::Heap));
         }
 

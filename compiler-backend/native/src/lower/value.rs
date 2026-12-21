@@ -25,6 +25,8 @@ pub(crate) enum Intrinsic {
     Identity,
     PureEffect,
     BindEffect,
+    MapEffect,
+    RunEffect,
     Primitive { operator: Primitive, operand: Type, result: Type },
     Ordering(Operand),
 }
@@ -32,8 +34,8 @@ pub(crate) enum Intrinsic {
 impl Intrinsic {
     pub(crate) fn arity(self) -> usize {
         match self {
-            Intrinsic::Identity | Intrinsic::PureEffect => 1,
-            Intrinsic::BindEffect | Intrinsic::Primitive { .. } => 2,
+            Intrinsic::Identity | Intrinsic::PureEffect | Intrinsic::RunEffect => 1,
+            Intrinsic::BindEffect | Intrinsic::MapEffect | Intrinsic::Primitive { .. } => 2,
             Intrinsic::Ordering(_) => 5,
         }
     }
@@ -68,6 +70,7 @@ pub(crate) enum Static {
     ForeignEffect { global: GlobalIndex, arguments: Vec<Value> },
     PureEffect { value: Value },
     BindEffect { action: Value, continuation: Value },
+    MapEffect { function: Value, action: Value },
     Caf(GlobalIndex),
 }
 
@@ -159,6 +162,7 @@ pub(crate) enum Key {
     ForeignEffect { global: GlobalIndex, arguments: Vec<Key> },
     PureEffect { value: Box<Key> },
     BindEffect { action: Box<Key>, continuation: Box<Key> },
+    MapEffect { function: Box<Key>, action: Box<Key> },
     Caf(GlobalIndex),
     Integer(i32),
     Number(u64),
@@ -193,6 +197,7 @@ impl Key {
             Key::BindEffect { action, continuation } => {
                 action.is_closed() && continuation.is_closed()
             }
+            Key::MapEffect { function, action } => function.is_closed() && action.is_closed(),
         }
     }
 }
