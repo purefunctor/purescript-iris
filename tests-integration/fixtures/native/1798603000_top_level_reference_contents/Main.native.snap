@@ -1,0 +1,130 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.history, Main.nested
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Uniform = global Main.history
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Heap = convert v2
+    v4: Uniform = global Main.history
+    v5: Heap = convert v4
+    v6: Int = 4
+    v7: Heap = foreign Data_Show__showIntImpl(v6)
+    v8: Uniform = convert v7
+    v9: Heap = array [v8]
+    v10: Heap = foreign Data_Semigroup__concatArray(v3, v9)
+    drop v3
+    drop v9
+    v11: Uniform = convert v10
+    write v5 := v11
+    v12: Uniform = global Main.history
+    v13: Heap = convert v12
+    v14: Uniform = ref.read v13
+    v15: Uniform = call Main.lambda(v14)
+    drop v14
+    drop v15
+    v16: Uniform = global Main.nested
+    v17: Heap = convert v16
+    v18: Uniform = ref.read v17
+    v19: Heap = convert v18
+    v20: Heap = constant 0
+    v21: Int = 5
+    v22: Heap = foreign Data_Show__showIntImpl(v21)
+    v23: Heap = string.append v20, v22
+    drop v22
+    v24: Uniform = convert v23
+    write v19 := v24
+    v25: Heap = convert v18
+    v26: Uniform = ref.read v25
+    drop v25
+    v27: Heap = convert v26
+    v28: Uniform = foreign Effect_Console__log(v27)
+    drop v27
+    drop v28
+    v29: Heap = constant 1
+    v30: Int = 6
+    v31: Heap = foreign Data_Show__showIntImpl(v30)
+    v32: Heap = string.append v29, v31
+    drop v31
+    v33: Uniform = convert v32
+    v34: Uniform = ref.new v33
+    v35: Uniform = global Main.nested
+    v36: Heap = convert v35
+    write v36 := v34
+    v37: Uniform = global Main.nested
+    v38: Heap = convert v37
+    v39: Uniform = ref.read v38
+    v40: Heap = convert v39
+    v41: Uniform = ref.read v40
+    drop v40
+    v42: Heap = convert v41
+    v43: Uniform = foreign Effect_Console__log(v42)
+    drop v42
+    return v43
+
+function Main.history$init() -> Uniform initializer
+  b0():
+    v0: Int = 1
+    v1: Uniform = convert v0
+    v2: Int = 2
+    v3: Uniform = convert v2
+    v4: Int = 3
+    v5: Uniform = convert v4
+    v6: Heap = array [v1, v3, v5]
+    v7: Heap = constant 4
+    v8: Heap = foreign Data_Functor__arrayMap(v7, v6)
+    drop v6
+    v9: Uniform = convert v8
+    v10: Uniform = ref.new v9
+    return v10
+
+function Main.lambda(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 3
+    v2: Heap = convert v0
+    v3: Heap = foreign Data_Show__showArrayImpl(v1, v2)
+    v4: Uniform = foreign Effect_Console__log(v3)
+    drop v3
+    return v4
+
+function Main.nested$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 2
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Uniform = ref.new v2
+    return v3
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2)
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+
+-- stdout
+["1","2","3","4"]
+updated 5
+replacement 6
+
+-- statistics
+allocations=21 reuses=0 peak_bytes=272 immortal_bytes=32 live_bytes=0 live_objects=0
