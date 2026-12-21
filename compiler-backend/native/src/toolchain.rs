@@ -78,7 +78,7 @@ impl Toolchain {
                         return Err(ToolchainError::MissingSource { module, path: path.clone() });
                     }
                 };
-                if !compiled.insert(path.clone()) {
+                if !compiled.insert((path.clone(), flags.clone())) {
                     continue;
                 }
 

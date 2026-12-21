@@ -191,7 +191,8 @@ iris_value Effect_Console__timeEnd(iris_string *label) {
 }
 
 iris_value Effect_Console__clear(void) {
-  if (isatty(STDOUT_FILENO)) {
+  const char *terminal = getenv("TERM");
+  if (isatty(STDOUT_FILENO) && (terminal == NULL || strcmp(terminal, "dumb") != 0)) {
     fputs("\x1b[1;1H\x1b[0J", stdout);
   }
   return IRIS_UNIT;

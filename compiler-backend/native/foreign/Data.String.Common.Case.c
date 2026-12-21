@@ -3747,13 +3747,17 @@ static bool in_ranges(const iris_case_range table[], uint32_t count, uint32_t co
 }
 
 uint32_t iris_case_upper(uint32_t code_point, uint32_t mapped[3]) {
-  return mapped_code_points(upper_mappings, 1580, code_point, mapped);
+  return mapped_code_points(upper_mappings, sizeof upper_mappings / sizeof upper_mappings[0], code_point, mapped);
 }
 
 uint32_t iris_case_lower(uint32_t code_point, uint32_t mapped[3]) {
-  return mapped_code_points(lower_mappings, 1488, code_point, mapped);
+  return mapped_code_points(lower_mappings, sizeof lower_mappings / sizeof lower_mappings[0], code_point, mapped);
 }
 
-bool iris_case_cased(uint32_t code_point) { return in_ranges(cased_ranges, 158, code_point); }
+bool iris_case_cased(uint32_t code_point) {
+  return in_ranges(cased_ranges, sizeof cased_ranges / sizeof cased_ranges[0], code_point);
+}
 
-bool iris_case_ignorable(uint32_t code_point) { return in_ranges(case_ignorable_ranges, 464, code_point); }
+bool iris_case_ignorable(uint32_t code_point) {
+  return in_ranges(case_ignorable_ranges, sizeof case_ignorable_ranges / sizeof case_ignorable_ranges[0], code_point);
+}
