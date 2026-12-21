@@ -45,3 +45,4 @@ main = do
   log (show (CodePoints.countPrefix (_ /= CodePoints.codePointFromChar ' ') text))
   log (show (CodePoints.indexOf (Pattern "bye") text) <> show (CodePoints.uncons "😀x"))
   log (show (map (\c -> c == Just 'b') [ CodeUnits.charAt 1 "abc" ]))
+  log (String.toLower "ŁÓDŹ ŽLUŤOUČKÝ ĹŇ" <> " " <> String.toUpper "łódź žluťoučký ĺň")
