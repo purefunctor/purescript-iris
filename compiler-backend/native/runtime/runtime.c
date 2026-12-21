@@ -559,20 +559,42 @@ uint32_t iris_label(const char *name) {
   return iris_label_add(string, hash);
 }
 
+typedef struct iris_label_memo {
+  const iris_string *name;
+  uint32_t label;
+} iris_label_memo;
+
+static iris_label_memo iris_label_memos[256];
+
+static iris_label_memo *iris_label_memo_of(const iris_string *name) {
+  if (name->header.count != 0) return NULL;
+  return &iris_label_memos[(uintptr_t)name >> 3 & 255];
+}
+
+static uint32_t iris_label_remember(iris_label_memo *memo, const iris_string *name, uint32_t label) {
+  if (memo != NULL && label != UINT32_MAX) *memo = (iris_label_memo){.name = name, .label = label};
+  return label;
+}
+
 uint32_t iris_label_find(const iris_string *name) {
-  return iris_label_lookup(name->units, name->length, iris_units_hash(name->units, name->length));
+  iris_label_memo *memo = iris_label_memo_of(name);
+  if (memo != NULL && memo->name == name) return memo->label;
+  uint32_t label = iris_label_lookup(name->units, name->length, iris_units_hash(name->units, name->length));
+  return iris_label_remember(memo, name, label);
 }
 
 uint32_t iris_label_intern(iris_string *name) {
+  iris_label_memo *memo = iris_label_memo_of(name);
+  if (memo != NULL && memo->name == name) return memo->label;
   uint64_t hash = iris_units_hash(name->units, name->length);
   uint32_t label = iris_label_lookup(name->units, name->length, hash);
-  if (label != UINT32_MAX) return label;
-  if (name->header.count != 0) {
-    iris_string *copy = iris_label_string(name->length);
-    memcpy(copy->units, name->units, 2 * name->length);
-    name = copy;
+  if (label != UINT32_MAX) return iris_label_remember(memo, name, label);
+  iris_string *kept = name;
+  if (memo == NULL) {
+    kept = iris_label_string(name->length);
+    memcpy(kept->units, name->units, 2 * name->length);
   }
-  return iris_label_add(name, hash);
+  return iris_label_remember(memo, name, iris_label_add(kept, hash));
 }
 
 iris_string *iris_label_name(uint32_t label) {
