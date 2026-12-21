@@ -154,6 +154,32 @@ void iris_release(iris_object *object) {
   }
 }
 
+static iris_reference **iris_immortal_references;
+static size_t iris_immortal_reference_count;
+static size_t iris_immortal_reference_capacity;
+
+static void iris_record_immortal_reference(iris_reference *reference) {
+  if (iris_immortal_reference_count == iris_immortal_reference_capacity) {
+    iris_immortal_reference_capacity = iris_immortal_reference_capacity == 0 ? 8 : iris_immortal_reference_capacity * 2;
+    iris_immortal_references =
+        realloc(iris_immortal_references, sizeof(iris_reference *) * iris_immortal_reference_capacity);
+    if (iris_immortal_references == NULL) iris_fail("out of memory");
+  }
+  iris_immortal_references[iris_immortal_reference_count++] = reference;
+}
+
+static void iris_release_immortal_references(void) {
+  for (size_t index = 0; index < iris_immortal_reference_count; index++) {
+    iris_reference *reference = iris_immortal_references[index];
+    iris_value value = reference->value;
+    reference->value = IRIS_UNIT;
+    iris_drop(value);
+  }
+  free(iris_immortal_references);
+  iris_immortal_references = NULL;
+  iris_immortal_reference_count = 0;
+}
+
 static void iris_immortal_child(size_t *length, iris_value value) {
   if (!iris_is_object(value)) return;
   iris_object *child = iris_as_object(value);
@@ -198,6 +224,9 @@ void iris_make_immortal(iris_value value) {
       }
       break;
     }
+    case IRIS_KIND_REFERENCE:
+      iris_record_immortal_reference((iris_reference *)current);
+      break;
     default:
       break;
     }
@@ -529,6 +558,7 @@ static void iris_report_statistics(void) {
 int main(void) {
   iris_value result = iris_main();
   iris_drop(result);
+  iris_release_immortal_references();
   fflush(stdout);
   iris_report_statistics();
   return 0;
