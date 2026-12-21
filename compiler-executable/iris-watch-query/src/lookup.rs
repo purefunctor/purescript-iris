@@ -5,7 +5,7 @@ use std::path::Path;
 use files::FileId;
 use iris_analysis::nominal::{self, NamedItem, QualifiedName};
 use iris_analysis::position::PositionEncoding;
-use iris_analysis::refactor::let_signatures;
+use iris_analysis::refactor::{let_signatures, stylex_class_name};
 use iris_analysis::{
     AnalyzerCapabilities, AnalyzerContext, AnalyzerError, AnalyzerHost, type_search,
 };
@@ -280,6 +280,9 @@ pub(crate) fn refactor(
         RefactorKind::LetSignatures => {
             let_signatures::add_let_signatures(&context.engine, target_files)?
         }
+        RefactorKind::StyleXClassName => {
+            stylex_class_name::rewrite_stylex_class_names(&context.engine, target_files)?
+        }
     };
 
     let mut files = Vec::with_capacity(plan.files.len());
@@ -303,6 +306,7 @@ pub(crate) fn refactor(
             sha256,
             edits,
             signatures_added: file_plan.signatures_added,
+            calls_rewritten: file_plan.calls_rewritten,
             imports_added: file_plan.imports_added,
             imports_updated: file_plan.imports_updated,
         });

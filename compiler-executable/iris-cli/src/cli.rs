@@ -347,12 +347,18 @@ pub struct RefactorOptions {
 pub enum RefactorCommand {
     #[usage(help = "Add type signatures to let and where bindings.")]
     LetSignatures(OptionalQueryName),
+    #[usage(
+        name = "stylex-class-name",
+        help = "Rewrite (StyleX.props styles).className to StyleX.className styles."
+    )]
+    StyleXClassName(OptionalQueryName),
 }
 
 impl RefactorCommand {
     pub fn has_module(&self) -> bool {
         match self {
-            RefactorCommand::LetSignatures(OptionalQueryName { name }) => name.is_some(),
+            RefactorCommand::LetSignatures(OptionalQueryName { name })
+            | RefactorCommand::StyleXClassName(OptionalQueryName { name }) => name.is_some(),
         }
     }
 
@@ -360,6 +366,9 @@ impl RefactorCommand {
         match self {
             RefactorCommand::LetSignatures(OptionalQueryName { name }) => {
                 Query::Refactor { refactor: RefactorKind::LetSignatures, module: name }
+            }
+            RefactorCommand::StyleXClassName(OptionalQueryName { name }) => {
+                Query::Refactor { refactor: RefactorKind::StyleXClassName, module: name }
             }
         }
     }

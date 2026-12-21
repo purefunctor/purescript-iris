@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+No changes.
+
+Skipped:
+Main.purs:9:3: StyleX.props (enclosed_comment)
+Main.purs:14:12: StyleX.props (enclosed_comment)

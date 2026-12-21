@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+--- a/Main.purs
++++ b/Main.purs
+@@ -10,7 +10,7 @@
+ infixr 5 prefixed as <>
+ 
+ argument :: String
+-argument = prefixed "card " (StyleX.props styles.root).className
++argument = prefixed "card " (StyleX.className styles.root)
+ 
+ operand :: String
+-operand = "card " <> (StyleX.props styles.root).className
++operand = "card " <> StyleX.className styles.root

@@ -219,6 +219,7 @@ fn answers_watch_queries_through_mcp_tools() {
     javascript(module) readOnlyHint
     module(module) readOnlyHint
     refactor_let_signatures(module?, preview?) idempotentHint
+    refactor_stylex_class_name(module?, preview?) idempotentHint
     references(name, namespace?) readOnlyHint
     search(pattern) readOnlyHint
     search_type(signature) readOnlyHint

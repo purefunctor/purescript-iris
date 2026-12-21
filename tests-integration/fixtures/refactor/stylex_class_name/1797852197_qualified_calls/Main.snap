@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+--- a/Main.purs
++++ b/Main.purs
+@@ -8,18 +8,17 @@
+   }
+ 
+ button :: String
+-button = (StyleX.props styles.button).className
++button = StyleX.className styles.button
+ 
+ toggle :: Boolean -> String
+-toggle active = ( StyleX.props [ styles.button, StyleX.conditional active styles.active ] ).className
++toggle active = StyleX.className [ styles.button, StyleX.conditional active styles.active ]
+ 
+ element :: Boolean -> { className :: String, title :: String }
+ element active =
+   { className:
+-      (StyleX.props
++      StyleX.className
+         [ styles.button
+         , StyleX.conditional active styles.active
+-        ])
+-        .className
++        ]
+   , title: "Button"
+   }

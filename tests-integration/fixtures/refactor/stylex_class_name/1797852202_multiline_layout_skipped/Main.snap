@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+--- a/Main.purs
++++ b/Main.purs
+@@ -13,6 +13,6 @@
+                                 false -> styles.small)).className
+ 
+ conditional :: Boolean -> String
+-conditional large = (StyleX.props
++conditional large = StyleX.className
+   if large then styles.large
+-  else styles.small).className
++  else styles.small
+
+Skipped:
+Main.purs:11:16: StyleX.props (multiline_layout)

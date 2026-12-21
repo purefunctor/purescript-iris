@@ -16,7 +16,9 @@ use syntax::cst;
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::refactor::imports::{self, Importability, ImportableType};
-use crate::refactor::{FileRefactorPlan, RefactorPlan, SkipReason, SkippedEntry, SourceEdit};
+use crate::refactor::{
+    FileRefactorPlan, RefactorPlan, SkipReason, SkippedEntry, SourceEdit, module_errors,
+};
 use crate::scope::{ModuleTypeScopes, RigidScopeStatus};
 use crate::{AnalyzerError, AnalyzerQueries};
 
@@ -274,20 +276,8 @@ where
     let content = engine.content(file_id)?;
     let (parsed, _) = engine.parsed(file_id)?;
 
-    let error_counts = iris_diagnostics::count_errors(engine, file_id)?;
-    if let Some(detail) = error_counts.summary() {
-        let module_name = parsed
-            .module_name(&content)
-            .map(|name| name.to_string())
-            .unwrap_or_else(|| "<module>".to_string());
-        let skipped = vec![SkippedEntry {
-            file_id,
-            offset: 0,
-            name: module_name,
-            reason: SkipReason::ModuleHasErrors,
-            detail: Some(detail),
-        }];
-        return Ok((None, skipped));
+    if let Some(skipped) = module_errors(engine, file_id)? {
+        return Ok((None, vec![skipped]));
     }
 
     let indexed = engine.indexed(file_id)?;
@@ -484,6 +474,7 @@ where
         file_id,
         edits,
         signatures_added,
+        calls_rewritten: 0,
         imports_added: planned_imports.imports_added,
         imports_updated: planned_imports.imports_updated,
     };

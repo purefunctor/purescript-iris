@@ -8,8 +8,9 @@ Run a type-aware refactoring against a running `iris watch`.
 Usage: iris watch refactor [FLAGS] <SUBCOMMAND>
 
 Commands:
-  let-signatures  Add type signatures to let and where bindings.
-  help            Print this message or the help of the given subcommand(s)
+  let-signatures     Add type signatures to let and where bindings.
+  stylex-class-name  Rewrite (StyleX.props styles).className to StyleX.className styles.
+  help               Print this message or the help of the given subcommand(s)
 
 Flags:
   -o, --output <DIR>  Output directory of the watcher. Defaults to output in the workspace root.
