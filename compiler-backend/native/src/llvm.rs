@@ -327,12 +327,9 @@ define weak {result} {}({}) {{
     fn labels(&mut self) {
         let mut names = Vec::with_capacity(self.program.labels.len());
         for (index, label) in self.program.labels.iter().enumerate() {
-            let bytes = label.as_bytes().iter().map(|byte| format!("\\{byte:02X}")).join("");
-            let _ = writeln!(
-                self.output,
-                r#"@label.name{index} = private unnamed_addr constant [{} x i8] c"{bytes}\00""#,
-                label.len() + 1
-            );
+            let units = label.encode_utf16().collect_vec();
+            let body = string_constant(&units);
+            let _ = writeln!(self.output, "@label.name{index} = private constant {body}, align 8");
             names.push(format!("ptr @label.name{index}"));
         }
         let _ = writeln!(

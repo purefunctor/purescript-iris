@@ -198,10 +198,7 @@ static iris_value object_open(iris_value value) {
   iris_record *record = (iris_record *)object;
   iris_value opened = object_empty();
   for (uint32_t index = 0; index < record->shape->count; index++) {
-    iris_string *key = iris_string_from_utf8(iris_label_name(record->shape->labels[index]),
-                                             strlen(iris_label_name(record->shape->labels[index])));
-    object_insert(opened, key, iris_dup(record->values[index]));
-    iris_drop_object(&key->header);
+    object_insert(opened, iris_label_name(record->shape->labels[index]), iris_dup(record->values[index]));
   }
   return opened;
 }

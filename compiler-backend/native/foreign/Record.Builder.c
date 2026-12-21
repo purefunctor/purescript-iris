@@ -2,14 +2,6 @@
 
 #include <stdlib.h>
 
-static uint32_t string_label(iris_string *name) {
-  size_t length;
-  char *bytes = iris_string_to_utf8(name, &length);
-  uint32_t label = iris_label(bytes);
-  free(bytes);
-  return label;
-}
-
 static iris_record *without_label(iris_record *record, uint32_t label) {
   uint32_t slot = iris_record_slot(record, label);
   if (slot == UINT32_MAX) return record;
@@ -37,11 +29,11 @@ iris_record *Record_Builder__copyRecord(iris_record *record) {
 }
 
 iris_record *Record_Builder__unsafeInsert(iris_string *name, iris_value value, iris_record *record) {
-  return iris_record_set(iris_record_unique(record), string_label(name), iris_dup(value));
+  return iris_record_set(iris_record_unique(record), iris_label_intern(name), iris_dup(value));
 }
 
 iris_record *Record_Builder__unsafeModify(iris_string *name, iris_object *function, iris_record *record) {
-  uint32_t label = string_label(name);
+  uint32_t label = iris_label_intern(name);
   uint32_t slot = iris_record_slot(record, label);
   iris_value current = slot == UINT32_MAX ? IRIS_UNIT : iris_dup(record->values[slot]);
   iris_dup_object(function);
@@ -50,13 +42,13 @@ iris_record *Record_Builder__unsafeModify(iris_string *name, iris_object *functi
 }
 
 iris_record *Record_Builder__unsafeDelete(iris_string *name, iris_record *record) {
-  return without_label(record, string_label(name));
+  return without_label(record, iris_label_find(name));
 }
 
 iris_record *Record_Builder__unsafeRename(iris_string *from, iris_string *to, iris_record *record) {
-  uint32_t from_label = string_label(from);
+  uint32_t from_label = iris_label_find(from);
   uint32_t slot = iris_record_slot(record, from_label);
   iris_value value = slot == UINT32_MAX ? IRIS_UNIT : iris_dup(record->values[slot]);
   iris_record *removed = without_label(record, from_label);
-  return iris_record_set(iris_record_unique(removed), string_label(to), value);
+  return iris_record_set(iris_record_unique(removed), iris_label_intern(to), value);
 }
