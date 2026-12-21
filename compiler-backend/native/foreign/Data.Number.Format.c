@@ -13,9 +13,27 @@ typedef struct decimal {
   int exponent;
 } decimal;
 
+static int significant_digits(double magnitude) {
+  if (magnitude == 0) return 1;
+
+  int binary_exponent;
+  double fraction = frexp(magnitude, &binary_exponent);
+  uint64_t mantissa = (uint64_t)ldexp(fraction, 53);
+  int exponent = binary_exponent - 53;
+  while ((mantissa & 1) == 0) {
+    mantissa >>= 1;
+    exponent++;
+  }
+
+  int digits = (int)floor(log10(magnitude)) + 2 + (exponent < 0 ? -exponent : 0);
+  if (digits < 1) return 1;
+  if (digits > EXACT_DIGITS) return EXACT_DIGITS;
+  return digits;
+}
+
 static void exact_decimal(double value, decimal *result) {
   char buffer[EXACT_DIGITS + 16];
-  snprintf(buffer, sizeof buffer, "%.*e", EXACT_DIGITS - 1, fabs(value));
+  snprintf(buffer, sizeof buffer, "%.*e", significant_digits(fabs(value)) - 1, fabs(value));
   result->count = 0;
   char *cursor = buffer;
   for (; *cursor != 'e'; cursor++) {
