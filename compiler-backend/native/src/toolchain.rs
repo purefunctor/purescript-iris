@@ -92,7 +92,7 @@ impl Toolchain {
         if self.platform == Platform::Linux {
             command.arg("-fuse-ld=lld");
         }
-        command.args(&inputs).arg("-o").arg(executable).args(&link);
+        command.args(&inputs).arg("-o").arg(executable).args(&link).arg("-lm");
         output(&mut command, "linking the executable", COMPILER_HINT).map(|_| ())
     }
 
