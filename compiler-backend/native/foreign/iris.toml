@@ -13,8 +13,14 @@ sources = ["Data.Eq.c"]
 [foreign."Data.EuclideanRing"]
 sources = ["Data.EuclideanRing.c"]
 
+[foreign."Data.Foldable"]
+sources = ["Data.Foldable.c"]
+
 [foreign."Data.Functor"]
 sources = ["Data.Functor.c"]
+
+[foreign."Data.FunctorWithIndex"]
+sources = ["Data.FunctorWithIndex.c"]
 
 [foreign."Data.HeytingAlgebra"]
 sources = ["Data.HeytingAlgebra.c"]
@@ -30,6 +36,9 @@ sources = ["Data.Show.c"]
 
 [foreign."Data.Show.Generic"]
 sources = ["Data.Show.Generic.c"]
+
+[foreign."Data.Traversable"]
+sources = ["Data.Traversable.c"]
 
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
