@@ -1986,4 +1986,4 @@ function Foreign.Object.lambda$closure$9(v0: Heap) -> Uniform closure/0
 2999 -442157397
 
 -- statistics
-allocations=2864315 reuses=111 peak_bytes=26472 immortal_bytes=1568 live_bytes=0 live_objects=0
+allocations=2864791 reuses=111 peak_bytes=26592 immortal_bytes=1504 live_bytes=0 live_objects=0
