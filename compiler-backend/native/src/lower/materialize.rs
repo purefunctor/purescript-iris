@@ -89,8 +89,8 @@ impl FunctionLowering<'_, '_> {
                 if let Static::Record { fields } = inner {
                     let labels = fields.iter().map(|&(label, _)| label).collect();
                     let shape = self.lowerer.shape(labels);
-                    let fields =
-                        fields.iter().map(|(_, field)| self.materialize(field, Type::Uniform));
+                    let fields = fields.iter().map(|(_, field)| field);
+                    let fields = fields.map(|field| self.materialize(field, Type::Uniform));
                     let fields = fields.collect();
                     return self
                         .builder
@@ -108,8 +108,8 @@ impl FunctionLowering<'_, '_> {
                 let mut dynamics = Vec::new();
                 let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut dynamics);
                 let function = self.lowerer.adapter(key, arity);
-                let captures =
-                    dynamics.iter().map(|&dynamic| self.builder.convert(dynamic, Type::Uniform));
+                let captures = dynamics.iter().copied();
+                let captures = captures.map(|dynamic| self.builder.convert(dynamic, Type::Uniform));
                 let captures = captures.collect();
                 let closure = InstructionValue::Closure { function, arity, captures };
                 let variable = self.builder.emit(closure, Type::Heap);

@@ -24,8 +24,10 @@ fn prune_unreachable(function: &mut Function) {
         }
     }
     order.sort_by_key(|block| block.index());
-    let renumber =
-        order.iter().enumerate().map(|(position, block)| (*block, BlockId(position as u32)));
+    let renumber = order.iter().enumerate().map(|(position, block)| {
+        let renumbered = BlockId(position as u32);
+        (*block, renumbered)
+    });
     let renumber = renumber.collect::<FxHashMap<_, _>>();
     let mut blocks = std::mem::take(&mut function.blocks).into_iter().map(Some).collect::<Vec<_>>();
     for block in order {
@@ -68,8 +70,8 @@ fn split_edges(function: &mut Function) {
     }
     let count = function.blocks.len();
     for index in 0..count {
-        let terminator =
-            std::mem::replace(&mut function.blocks[index].terminator, Terminator::Pending);
+        let block = &mut function.blocks[index];
+        let terminator = std::mem::replace(&mut block.terminator, Terminator::Pending);
         let split = |target: &mut BlockId, function: &mut Function| {
             let block = &function.blocks[target.index()];
             if predecessors[target.index()] <= 1 && block.parameters.is_empty() {

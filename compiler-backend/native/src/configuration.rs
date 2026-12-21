@@ -249,8 +249,8 @@ impl ForeignConfiguration {
                 });
             }
 
-            let provider =
-                Provider::Package { name: SmolStr::new(package), manifest: path.clone() };
+            let name = SmolStr::new(package);
+            let provider = Provider::Package { name, manifest: path.clone() };
             let entry = entry.into_entry(self.platform, provider, |source| {
                 ForeignSource::File(root.join(source))
             });
