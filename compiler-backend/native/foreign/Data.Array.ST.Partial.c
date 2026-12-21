@@ -4,7 +4,7 @@ static iris_array *st_buffer(iris_value value) {
   return (iris_array *)iris_as_object(iris_fields(iris_as_object(value))[0]);
 }
 
-static uint64_t st_length(iris_value value) { return (uint64_t)iris_to_int(iris_fields(iris_as_object(value))[1]); }
+static uint64_t st_length(iris_value value) { return st_buffer(value)->length; }
 
 iris_value Data_Array_ST_Partial__peekImpl(int32_t index, iris_value array) {
   if (index < 0 || (uint64_t)index >= st_length(array)) iris_fail("Data.Array.ST.Partial.peek: index out of bounds");
