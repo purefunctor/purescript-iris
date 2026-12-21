@@ -141,8 +141,16 @@ fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
         ("Unsafe.Coerce" | "Data.Symbol" | "Data.Reflectable", "unsafeCoerce") => {
             GlobalKind::Intrinsic(Intrinsic::Identity)
         }
-        ("Effect", "pureE") => GlobalKind::Intrinsic(Intrinsic::PureEffect),
-        ("Effect", "bindE") => GlobalKind::Intrinsic(Intrinsic::BindEffect),
+        ("Effect", "pureE") | ("Control.Monad.ST.Internal", "pure_") => {
+            GlobalKind::Intrinsic(Intrinsic::PureEffect)
+        }
+        ("Effect", "bindE") | ("Control.Monad.ST.Internal", "bind_") => {
+            GlobalKind::Intrinsic(Intrinsic::BindEffect)
+        }
+        ("Control.Monad.ST.Internal", "map_") => GlobalKind::Intrinsic(Intrinsic::MapEffect),
+        ("Effect.Unsafe", "unsafePerformEffect") | ("Control.Monad.ST.Internal", "run") => {
+            GlobalKind::Intrinsic(Intrinsic::RunEffect)
+        }
         ("Data.Unit", "unit") => GlobalKind::Unit,
         ("Data.Semiring", "intAdd") => primitive(Primitive::IntegerAdd, Type::Int, Type::Int),
         ("Data.Semiring", "intMul") => primitive(Primitive::IntegerMultiply, Type::Int, Type::Int),
@@ -725,6 +733,10 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
             collect_dynamic_types(action, types);
             collect_dynamic_types(continuation, types);
         }
+        Key::MapEffect { function, action } => {
+            collect_dynamic_types(function, types);
+            collect_dynamic_types(action, types);
+        }
     }
 }
 
@@ -852,6 +864,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 action: Box::new(self.key(action, deeper, dynamics)?),
                 continuation: Box::new(self.key(continuation, deeper, dynamics)?),
             },
+            Static::MapEffect { function, action } => Key::MapEffect {
+                function: Box::new(self.key(function, deeper, dynamics)?),
+                action: Box::new(self.key(action, deeper, dynamics)?),
+            },
         };
         Some(key)
     }
@@ -966,6 +982,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let action = self.rebuild(action, dynamics);
                 let continuation = self.rebuild(continuation, dynamics);
                 Static::BindEffect { action, continuation }
+            }
+            Key::MapEffect { function, action } => {
+                let function = self.rebuild(function, dynamics);
+                let action = self.rebuild(action, dynamics);
+                Static::MapEffect { function, action }
             }
         };
         Value::from_static(value)

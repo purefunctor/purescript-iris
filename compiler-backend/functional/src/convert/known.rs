@@ -17,7 +17,7 @@ pub struct FunctionalCore {
     pub(super) known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
     pub(super) known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
     pub(super) known_unit_term: Option<(FileId, TermItemId)>,
-    pub(super) known_effect: Option<(FileId, TypeItemId)>,
+    pub(super) known_thunk_types: Vec<(FileId, TypeItemId)>,
     pub(super) known_step_constructors: Option<KnownStepConstructors>,
 }
 
@@ -29,7 +29,10 @@ impl FunctionalCore {
         let known_instances = collect_known_instances(queries)?;
         let known_thunk_instances = collect_known_thunk_instances(queries)?;
         let known_unit_term = find_term(queries, "Data.Unit", "unit")?;
-        let known_effect = find_exported_type(queries, "Effect", "Effect")?;
+        let known_thunk_types = THUNK_TYPES.iter().map(|&(module_name, type_name)| {
+            find_exported_type(queries, module_name, type_name).transpose()
+        });
+        let known_thunk_types = known_thunk_types.flatten().collect::<QueryResult<_>>()?;
         let known_step_constructors = KnownStepConstructors::collect(queries)?;
         Ok(FunctionalCore {
             iris_effect,
@@ -38,7 +41,7 @@ impl FunctionalCore {
             known_instances,
             known_thunk_instances,
             known_unit_term,
-            known_effect,
+            known_thunk_types,
             known_step_constructors,
         })
     }
@@ -512,6 +515,8 @@ fn find_exported_type(
 }
 
 const THUNK_MODULES: [&str; 2] = ["Effect", "Control.Monad.ST.Internal"];
+
+const THUNK_TYPES: [(&str, &str); 2] = [("Effect", "Effect"), ("Control.Monad.ST.Internal", "ST")];
 
 fn collect_known_thunk_instances(
     queries: &impl checking::ExternalQueries,

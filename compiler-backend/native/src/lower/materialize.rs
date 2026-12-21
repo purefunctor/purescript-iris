@@ -39,7 +39,8 @@ impl<'m> Lowerer<'m> {
             Static::Thunk { .. }
             | Static::ForeignEffect { .. }
             | Static::PureEffect { .. }
-            | Static::BindEffect { .. } => 0,
+            | Static::BindEffect { .. }
+            | Static::MapEffect { .. } => 0,
             _ => {
                 return None;
             }

@@ -668,6 +668,16 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     };
                 }
                 let rest = all.split_off(intrinsic.arity());
+                if let (Intrinsic::RunEffect, [effect]) = (intrinsic, all.as_slice()) {
+                    if rest.is_empty() && mode == Mode::Value {
+                        return self.run(effect, destination);
+                    }
+
+                    let result = self.run(effect, Destination::Continue)?;
+                    let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
+                    return self.apply(&result, rest, mode, destination);
+                }
+
                 let result = match saturate_intrinsic(*intrinsic, all.clone()) {
                     Some(result) => result,
                     None => self.dynamic_intrinsic(*intrinsic, &all),
@@ -961,6 +971,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let result = self.run(action, Destination::Continue)?;
                 let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
                 self.apply(continuation, vec![result], Mode::Run, destination)
+            }
+            Static::MapEffect { function, action } => {
+                let result = self.run(action, Destination::Continue)?;
+                let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
+                self.apply(function, vec![result], Mode::Value, destination)
             }
             Static::Function { code, bound, .. } => {
                 let (parameters, _) = self.lowerer.abstraction(*code);

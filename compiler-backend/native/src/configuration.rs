@@ -25,7 +25,6 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
-    ("Effect.Unsafe.c", include_str!("../foreign/Effect.Unsafe.c")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
