@@ -1,5 +1,6 @@
 #include "iris.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -418,4 +419,100 @@ int main(void) {
   fflush(stdout);
   iris_report_statistics();
   return 0;
+}
+
+void iris_text_push_unit(iris_text *text, uint16_t unit) {
+  if (text->length == text->capacity) {
+    text->capacity = text->capacity == 0 ? 16 : text->capacity * 2;
+    text->units = realloc(text->units, text->capacity * sizeof(uint16_t));
+    if (text->units == NULL) iris_fail("out of memory");
+  }
+  text->units[text->length++] = unit;
+}
+
+void iris_text_push_ascii(iris_text *text, const char *ascii) {
+  for (const char *cursor = ascii; *cursor != '\0'; cursor++) {
+    iris_text_push_unit(text, (unsigned char)*cursor);
+  }
+}
+
+void iris_text_push_string(iris_text *text, const iris_string *string) {
+  for (uint64_t index = 0; index < string->length; index++) {
+    iris_text_push_unit(text, string->units[index]);
+  }
+}
+
+iris_string *iris_text_finish(iris_text *text) {
+  iris_string *string = iris_string_new(text->length);
+  if (text->length != 0) memcpy(string->units, text->units, text->length * sizeof(uint16_t));
+  free(text->units);
+  *text = (iris_text){0};
+  return string;
+}
+
+static int iris_shortest_digits(double value, char *digits) {
+  char buffer[40];
+  int exponent = 0;
+  for (int precision = 1; precision <= 17; precision++) {
+    snprintf(buffer, sizeof buffer, "%.*e", precision - 1, value);
+    if (strtod(buffer, NULL) == value) break;
+  }
+
+  int count = 0;
+  for (const char *cursor = buffer; *cursor != 'e'; cursor++) {
+    if (*cursor != '.') digits[count++] = *cursor;
+  }
+  while (count > 1 && digits[count - 1] == '0') count--;
+  digits[count] = '\0';
+
+  const char *marker = strchr(buffer, 'e');
+  exponent = atoi(marker + 1);
+  return exponent + 1;
+}
+
+iris_string *iris_number_to_string(double value) {
+  if (isnan(value)) return iris_string_from_ascii("NaN");
+  if (value == 0) return iris_string_from_ascii("0");
+  if (isinf(value)) return iris_string_from_ascii(value < 0 ? "-Infinity" : "Infinity");
+
+  char output[64];
+  size_t length = 0;
+  if (value < 0) {
+    output[length++] = '-';
+    value = -value;
+  }
+
+  char digits[24];
+  int point = iris_shortest_digits(value, digits);
+  int count = (int)strlen(digits);
+
+  if (count <= point && point <= 21) {
+    memcpy(output + length, digits, (size_t)count);
+    length += (size_t)count;
+    for (int index = count; index < point; index++) output[length++] = '0';
+  } else if (0 < point && point <= 21) {
+    memcpy(output + length, digits, (size_t)point);
+    length += (size_t)point;
+    output[length++] = '.';
+    memcpy(output + length, digits + point, (size_t)(count - point));
+    length += (size_t)(count - point);
+  } else if (-6 < point && point <= 0) {
+    output[length++] = '0';
+    output[length++] = '.';
+    for (int index = point; index < 0; index++) output[length++] = '0';
+    memcpy(output + length, digits, (size_t)count);
+    length += (size_t)count;
+  } else {
+    output[length++] = digits[0];
+    if (count > 1) {
+      output[length++] = '.';
+      memcpy(output + length, digits + 1, (size_t)(count - 1));
+      length += (size_t)(count - 1);
+    }
+    length += (size_t)snprintf(output + length, sizeof output - length, "e%c%d",
+                               point - 1 < 0 ? '-' : '+', abs(point - 1));
+  }
+
+  output[length] = '\0';
+  return iris_string_from_ascii(output);
 }
