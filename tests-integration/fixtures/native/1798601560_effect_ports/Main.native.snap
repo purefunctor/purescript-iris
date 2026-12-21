@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.counted
+
 function iris.entry() -> Uniform entry
   b0():
     tail call Main.main()

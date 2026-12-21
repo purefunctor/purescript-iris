@@ -9,6 +9,10 @@ use crate::ir::{
 
 pub fn render_program(program: &Program) -> String {
     let mut output = String::new();
+    if !program.initialization.is_empty() {
+        let names = program.initialization.iter().map(|caf| &program.cafs[caf.index()].name);
+        let _ = writeln!(output, "initialize {}\n", names.format(", "));
+    }
     for function in &program.functions {
         output.push_str(&render_function(program, function));
         output.push('\n');

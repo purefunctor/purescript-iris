@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.edited, Main.shrunk, Main.sorted, Main.indexed, Main.partial, Main.reversedUnique, Main.withArray
+
 function iris.entry() -> Uniform entry
   b0():
     tail call Main.main()

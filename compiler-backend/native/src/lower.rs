@@ -117,6 +117,8 @@ pub(crate) fn lower_program(
         lowerer.lower_pending(pending)?;
     }
 
+    lowerer.program.initialization = lowerer.initialization_order(entry_module);
+
     let mut labels = lowerer.labels.into_iter().collect::<Vec<_>>();
     labels.sort_by_key(|&(_, label)| label.index());
     lowerer.program.labels = labels.into_iter().map(|(name, _)| name).collect();
@@ -447,6 +449,43 @@ impl<'m> Lowerer<'m> {
                 }
             }
         }
+    }
+
+    fn initialization_order(&self, entry_module: usize) -> Vec<CafId> {
+        let positions = self.modules.iter().enumerate();
+        let positions = positions.map(|(position, module)| (module.file_id, position));
+        let positions = positions.collect::<FxHashMap<_, _>>();
+
+        let mut visited = vec![false; self.modules.len()];
+        let mut modules = Vec::with_capacity(self.modules.len());
+        let mut stack = vec![(entry_module, false)];
+        while let Some((position, expanded)) = stack.pop() {
+            if expanded {
+                modules.push(position);
+                continue;
+            }
+            if visited[position] {
+                continue;
+            }
+
+            visited[position] = true;
+            stack.push((position, true));
+            for dependency in self.modules[position].dependencies.iter().rev() {
+                if let Some(&dependency) = positions.get(&dependency.file_id) {
+                    stack.push((dependency, false));
+                }
+            }
+        }
+
+        let mut initialization = Vec::new();
+        for position in modules {
+            for global in self.globals.iter().filter(|global| global.module == position as u32) {
+                if let GlobalState::Caf(caf) = global.state {
+                    initialization.push(caf);
+                }
+            }
+        }
+        initialization
     }
 
     pub(crate) fn caf(&mut self, global: GlobalIndex) -> CafId {

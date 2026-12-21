@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.main
+
 function iris.entry() -> Uniform entry
   b0():
     v0: Uniform = global Main.main

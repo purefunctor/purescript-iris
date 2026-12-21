@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.combiners, Main.appliers, Main.loggers, Main.adders, Main.accumulated
+
 function iris.entry() -> Uniform entry
   b0():
     tail call Main.main()
