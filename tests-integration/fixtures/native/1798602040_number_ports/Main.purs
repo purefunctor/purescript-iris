@@ -20,3 +20,4 @@ main = do
   log (toStringWith (exponential 2) 12345.678 <> " " <> toStringWith (exponential 0) 0.00015 <> " " <> toStringWith (exponential 3) (-1.0) <> " " <> toStringWith (exponential 1) 9.96)
   log (toString 0.1 <> " " <> toString 1.0e21 <> " " <> toString (-1.5e-7) <> " " <> toStringWith (fixed 2) 1.0e22)
   log (show (Int.floor 2.9) <> show (Int.round (-2.5)) <> show (Int.ceil 1.1) <> show (Int.floor 1.0e20) <> show (Int.toNumber 3))
+  log (show (Number.pow 2.0 (-24.0)) <> " " <> show (Number.pow 2.0 (-30.0)) <> " " <> show (Number.pow 2.0 60.0) <> " " <> show (Number.pow 2.0 (-50.0)) <> " " <> show (Number.pow 2.0 (-100.0)) <> " " <> show (Number.pow 2.0 100.0) <> " " <> show 5.0e-324 <> " " <> show 1.7976931348623157e308 <> " " <> show 9.999999999999999e22)
