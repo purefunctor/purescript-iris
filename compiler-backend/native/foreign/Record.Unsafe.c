@@ -1,11 +1,5 @@
 #include "iris.h"
 
-#include <stdlib.h>
-
-static iris_record *with_labels(const uint32_t labels[], uint32_t count) {
-  return iris_record_new(iris_shape_intern(count, labels));
-}
-
 bool Record_Unsafe__unsafeHas(iris_string *name, iris_record *record) {
   return iris_record_slot(record, iris_label_find(name)) != UINT32_MAX;
 }
@@ -18,31 +12,13 @@ iris_value Record_Unsafe__unsafeGet(iris_string *name, iris_record *record) {
 
 iris_record *Record_Unsafe__unsafeSet(iris_string *name, iris_value value, iris_record *record) {
   uint32_t label = iris_label_intern(name);
-  uint32_t count = record->shape->count;
-  uint32_t *labels = malloc(sizeof(uint32_t) * (count + 1));
-  if (labels == NULL) iris_fail("out of memory");
-
-  uint32_t total = 0;
-  bool placed = false;
-  for (uint32_t index = 0; index < count; index++) {
-    uint32_t existing = record->shape->labels[index];
-    if (!placed && label <= existing) {
-      labels[total++] = label;
-      placed = true;
-      if (label == existing) continue;
-    }
-    labels[total++] = existing;
-  }
-  if (!placed) labels[total++] = label;
-
-  iris_record *result = with_labels(labels, total);
-  free(labels);
-  for (uint32_t index = 0; index < total; index++) {
-    uint32_t current = result->shape->labels[index];
-    if (current == label) {
+  iris_record *result = iris_record_new(iris_shape_insert(record->shape, label));
+  for (uint32_t index = 0, source = 0; index < result->shape->count; index++) {
+    if (result->shape->labels[index] == label) {
       result->values[index] = iris_dup(value);
+      if (source < record->shape->count && record->shape->labels[source] == label) source++;
     } else {
-      result->values[index] = iris_dup(record->values[iris_record_slot(record, current)]);
+      result->values[index] = iris_dup(record->values[source++]);
     }
   }
   return result;
@@ -50,20 +26,10 @@ iris_record *Record_Unsafe__unsafeSet(iris_string *name, iris_value value, iris_
 
 iris_record *Record_Unsafe__unsafeDelete(iris_string *name, iris_record *record) {
   uint32_t label = iris_label_find(name);
-  uint32_t count = record->shape->count;
-  uint32_t *labels = malloc(sizeof(uint32_t) * (count + 1));
-  if (labels == NULL) iris_fail("out of memory");
-
-  uint32_t total = 0;
-  for (uint32_t index = 0; index < count; index++) {
-    if (record->shape->labels[index] != label) labels[total++] = record->shape->labels[index];
-  }
-
-  iris_record *result = with_labels(labels, total);
-  free(labels);
-  for (uint32_t index = 0; index < total; index++) {
-    uint32_t slot = iris_record_slot(record, result->shape->labels[index]);
-    result->values[index] = iris_dup(record->values[slot]);
+  iris_record *result = iris_record_new(iris_shape_remove(record->shape, label));
+  for (uint32_t index = 0, source = 0; index < result->shape->count; index++, source++) {
+    if (record->shape->labels[source] == label) source++;
+    result->values[index] = iris_dup(record->values[source]);
   }
   return result;
 }

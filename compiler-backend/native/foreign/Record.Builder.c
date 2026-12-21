@@ -1,21 +1,11 @@
 #include "iris.h"
 
-#include <stdlib.h>
-
 static iris_record *without_label(iris_record *record, uint32_t label) {
   uint32_t slot = iris_record_slot(record, label);
   if (slot == UINT32_MAX) return record;
 
   uint32_t count = record->shape->count;
-  uint32_t *labels = malloc(sizeof(uint32_t) * count);
-  if (labels == NULL) iris_fail("out of memory");
-  uint32_t total = 0;
-  for (uint32_t index = 0; index < count; index++) {
-    if (index != slot) labels[total++] = record->shape->labels[index];
-  }
-  iris_record *result = iris_record_new(iris_shape_intern(total, labels));
-  free(labels);
-
+  iris_record *result = iris_record_new(iris_shape_remove(record->shape, label));
   for (uint32_t index = 0, target = 0; index < count; index++) {
     if (index != slot) result->values[target++] = iris_dup(record->values[index]);
   }
