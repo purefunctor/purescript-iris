@@ -177,6 +177,26 @@ where
                         effect: true,
                     });
                 }
+                Head::Item { file_id, item_id }
+                    if let Some(&uncurried) =
+                        self.functional_core.known_uncurried_types.get(&(file_id, item_id))
+                        && head.pending.len() == uncurried.arguments =>
+                {
+                    let arguments = head.pending.iter().rev().take(uncurried.parameters);
+                    for argument in arguments {
+                        let mut parameter = head.with_current(argument.type_id);
+                        parameter.environment = argument.environment;
+                        parameters.push(self.representation_from(parameter)?);
+                    }
+                    let Some(&result) = head.pending.first() else {
+                        unreachable!(
+                            "invariant violated: an uncurried function type has no result"
+                        );
+                    };
+                    let mut next = head.with_current(result.type_id);
+                    next.environment = result.environment;
+                    walk = next;
+                }
                 Head::Item { file_id, item_id } => {
                     let checked = if file_id == self.file_id {
                         self.checked
