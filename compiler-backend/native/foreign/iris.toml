@@ -84,7 +84,7 @@ sources = ["Data.String.CodePoints.c"]
 sources = ["Data.String.CodeUnits.c"]
 
 [foreign."Data.String.Common"]
-sources = ["Data.String.Common.c"]
+sources = ["Data.String.Common.c", "Data.String.Common.Case.c"]
 
 [foreign."Data.String.Unsafe"]
 sources = ["Data.String.Unsafe.c"]

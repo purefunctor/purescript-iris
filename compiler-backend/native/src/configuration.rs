@@ -35,6 +35,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.String.CodePoints.c", include_str!("../foreign/Data.String.CodePoints.c")),
     ("Data.String.CodeUnits.c", include_str!("../foreign/Data.String.CodeUnits.c")),
     ("Data.String.Common.c", include_str!("../foreign/Data.String.Common.c")),
+    ("Data.String.Common.Case.c", include_str!("../foreign/Data.String.Common.Case.c")),
     ("Data.String.Unsafe.c", include_str!("../foreign/Data.String.Unsafe.c")),
     ("Data.Traversable.c", include_str!("../foreign/Data.Traversable.c")),
     ("Data.Unfoldable.c", include_str!("../foreign/Data.Unfoldable.c")),

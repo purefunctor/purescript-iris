@@ -104,52 +104,108 @@ iris_array *Data_String_Common__split(iris_string *separator, iris_string *strin
   return result;
 }
 
-static uint16_t lower_unit(uint16_t unit) {
-  if ((unit >= 'A' && unit <= 'Z') || (unit >= 0xC0 && unit <= 0xDE && unit != 0xD7)) return unit + 0x20;
-  if (unit >= 0x391 && unit <= 0x3A9 && unit != 0x3A2) return unit + 0x20;
-  if (unit >= 0x410 && unit <= 0x42F) return unit + 0x20;
-  if (unit >= 0x400 && unit <= 0x40F) return unit + 0x50;
-  if (unit == 0x178) return 0xFF;
-  if (((unit >= 0x100 && unit <= 0x12F) || (unit >= 0x132 && unit <= 0x137) || (unit >= 0x14A && unit <= 0x177)) &&
-      unit % 2 == 0) {
-    return unit + 1;
+uint32_t iris_case_upper(uint32_t code_point, uint32_t mapped[3]);
+uint32_t iris_case_lower(uint32_t code_point, uint32_t mapped[3]);
+bool iris_case_cased(uint32_t code_point);
+bool iris_case_ignorable(uint32_t code_point);
+
+static uint32_t code_point_at(const iris_string *string, uint64_t index, uint64_t *width) {
+  uint16_t unit = string->units[index];
+  if (unit >= 0xD800 && unit <= 0xDBFF && index + 1 < string->length) {
+    uint16_t low = string->units[index + 1];
+    if (low >= 0xDC00 && low <= 0xDFFF) {
+      *width = 2;
+      return 0x10000 + (((uint32_t)unit - 0xD800) << 10) + ((uint32_t)low - 0xDC00);
+    }
   }
-  if (((unit >= 0x139 && unit <= 0x147) || (unit >= 0x179 && unit <= 0x17D)) && unit % 2 == 1) return unit + 1;
+  *width = 1;
   return unit;
 }
 
-static uint16_t upper_unit(uint16_t unit) {
-  if ((unit >= 'a' && unit <= 'z') || (unit >= 0xE0 && unit <= 0xFE && unit != 0xF7)) return unit - 0x20;
-  if (unit >= 0x3B1 && unit <= 0x3C9 && unit != 0x3C2) return unit - 0x20;
-  if (unit == 0x3C2) return 0x3A3;
-  if (unit >= 0x430 && unit <= 0x44F) return unit - 0x20;
-  if (unit >= 0x450 && unit <= 0x45F) return unit - 0x50;
-  if (unit == 0xFF) return 0x178;
-  if (unit == 0xB5) return 0x39C;
-  if (((unit >= 0x101 && unit <= 0x12F) || (unit >= 0x133 && unit <= 0x137) || (unit >= 0x14B && unit <= 0x177)) &&
-      unit % 2 == 1) {
-    return unit - 1;
+static uint32_t code_point_before(const iris_string *string, uint64_t index, uint64_t *width) {
+  uint16_t unit = string->units[index - 1];
+  if (unit >= 0xDC00 && unit <= 0xDFFF && index >= 2) {
+    uint16_t high = string->units[index - 2];
+    if (high >= 0xD800 && high <= 0xDBFF) {
+      *width = 2;
+      return 0x10000 + (((uint32_t)high - 0xD800) << 10) + ((uint32_t)unit - 0xDC00);
+    }
   }
-  if (((unit >= 0x13A && unit <= 0x148) || (unit >= 0x17A && unit <= 0x17E)) && unit % 2 == 0) return unit - 1;
+  *width = 1;
   return unit;
+}
+
+static void push_code_point(iris_text *text, uint32_t code_point) {
+  if (code_point < 0x10000) {
+    iris_text_push_unit(text, (uint16_t)code_point);
+    return;
+  }
+
+  uint32_t offset = code_point - 0x10000;
+  iris_text_push_unit(text, (uint16_t)(0xD800 + (offset >> 10)));
+  iris_text_push_unit(text, (uint16_t)(0xDC00 + (offset & 0x3FF)));
+}
+
+static bool cased_before(const iris_string *string, uint64_t index) {
+  while (index > 0) {
+    uint64_t width;
+    uint32_t code_point = code_point_before(string, index, &width);
+    index -= width;
+    if (!iris_case_ignorable(code_point)) return iris_case_cased(code_point);
+  }
+  return false;
+}
+
+static bool cased_after(const iris_string *string, uint64_t index) {
+  while (index < string->length) {
+    uint64_t width;
+    uint32_t code_point = code_point_at(string, index, &width);
+    index += width;
+    if (!iris_case_ignorable(code_point)) return iris_case_cased(code_point);
+  }
+  return false;
+}
+
+static bool final_sigma(const iris_string *string, uint64_t index) {
+  return cased_before(string, index) && !cased_after(string, index + 1);
 }
 
 iris_string *Data_String_Common__toLower(iris_string *string) {
-  iris_string *result = iris_string_new(string->length);
-  for (uint64_t index = 0; index < string->length; index++) result->units[index] = lower_unit(string->units[index]);
-  return result;
+  iris_text text = {0};
+  uint64_t index = 0;
+  while (index < string->length) {
+    uint64_t width;
+    uint32_t code_point = code_point_at(string, index, &width);
+    if (code_point == 0x3A3 && final_sigma(string, index)) {
+      iris_text_push_unit(&text, 0x3C2);
+    } else {
+      uint32_t mapped[3];
+      uint32_t count = iris_case_lower(code_point, mapped);
+      for (uint32_t position = 0; position < count; position++) push_code_point(&text, mapped[position]);
+    }
+    index += width;
+  }
+  return iris_text_finish(&text);
 }
 
 iris_string *Data_String_Common__toUpper(iris_string *string) {
   iris_text text = {0};
-  for (uint64_t index = 0; index < string->length; index++) {
-    if (string->units[index] == 0xDF) {
-      iris_text_push_ascii(&text, "SS");
-    } else {
-      iris_text_push_unit(&text, upper_unit(string->units[index]));
-    }
+  uint64_t index = 0;
+  while (index < string->length) {
+    uint64_t width;
+    uint32_t mapped[3];
+    uint32_t count = iris_case_upper(code_point_at(string, index, &width), mapped);
+    for (uint32_t position = 0; position < count; position++) push_code_point(&text, mapped[position]);
+    index += width;
   }
   return iris_text_finish(&text);
+}
+
+static uint16_t lower_unit(uint16_t unit) {
+  uint32_t mapped[3];
+  if (unit >= 0xD800 && unit <= 0xDFFF) return unit;
+  if (iris_case_lower(unit, mapped) != 1 || mapped[0] > 0xFFFF) return unit;
+  return (uint16_t)mapped[0];
 }
 
 static bool is_space(uint16_t unit) {
