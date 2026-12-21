@@ -124,6 +124,19 @@ bool iris_string_equal(iris_string *left, iris_string *right);
 int32_t iris_string_compare(iris_string *left, iris_string *right);
 char *iris_string_to_utf8(iris_string *string, size_t *length);
 
+typedef struct iris_text {
+  uint16_t *units;
+  uint64_t length;
+  uint64_t capacity;
+} iris_text;
+
+void iris_text_push_unit(iris_text *text, uint16_t unit);
+void iris_text_push_ascii(iris_text *text, const char *ascii);
+void iris_text_push_string(iris_text *text, const iris_string *string);
+iris_string *iris_text_finish(iris_text *text);
+
+iris_string *iris_number_to_string(double value);
+
 iris_array *iris_array_new(uint64_t length);
 
 uint32_t iris_label(const char *name);

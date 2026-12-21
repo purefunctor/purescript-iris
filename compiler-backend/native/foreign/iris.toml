@@ -1,5 +1,44 @@
+[foreign."Control.Apply"]
+sources = ["Control.Apply.c"]
+
+[foreign."Control.Bind"]
+sources = ["Control.Bind.c"]
+
+[foreign."Data.Bounded"]
+sources = ["Data.Bounded.c"]
+
+[foreign."Data.Eq"]
+sources = ["Data.Eq.c"]
+
+[foreign."Data.EuclideanRing"]
+sources = ["Data.EuclideanRing.c"]
+
+[foreign."Data.Functor"]
+sources = ["Data.Functor.c"]
+
+[foreign."Data.HeytingAlgebra"]
+sources = ["Data.HeytingAlgebra.c"]
+
+[foreign."Data.Ord"]
+sources = ["Data.Ord.c"]
+
+[foreign."Data.Semigroup"]
+sources = ["Data.Semigroup.c"]
+
 [foreign."Data.Show"]
 sources = ["Data.Show.c"]
 
+[foreign."Data.Show.Generic"]
+sources = ["Data.Show.Generic.c"]
+
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
+
+[foreign."Effect.Ref"]
+sources = ["Effect.Ref.c"]
+
+[foreign."Effect.Uncurried"]
+sources = ["Effect.Uncurried.c"]
+
+[foreign."Effect.Unsafe"]
+sources = ["Effect.Unsafe.c"]

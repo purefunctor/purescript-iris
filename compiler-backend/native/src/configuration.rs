@@ -8,8 +8,21 @@ use thiserror::Error;
 const BUNDLED_MANIFEST: &str = include_str!("../foreign/iris.toml");
 
 const BUNDLED_SOURCES: &[(&str, &str)] = &[
+    ("Control.Apply.c", include_str!("../foreign/Control.Apply.c")),
+    ("Control.Bind.c", include_str!("../foreign/Control.Bind.c")),
+    ("Data.Bounded.c", include_str!("../foreign/Data.Bounded.c")),
+    ("Data.Eq.c", include_str!("../foreign/Data.Eq.c")),
+    ("Data.EuclideanRing.c", include_str!("../foreign/Data.EuclideanRing.c")),
+    ("Data.Functor.c", include_str!("../foreign/Data.Functor.c")),
+    ("Data.HeytingAlgebra.c", include_str!("../foreign/Data.HeytingAlgebra.c")),
+    ("Data.Ord.c", include_str!("../foreign/Data.Ord.c")),
+    ("Data.Semigroup.c", include_str!("../foreign/Data.Semigroup.c")),
     ("Data.Show.c", include_str!("../foreign/Data.Show.c")),
+    ("Data.Show.Generic.c", include_str!("../foreign/Data.Show.Generic.c")),
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
+    ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
+    ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
+    ("Effect.Unsafe.c", include_str!("../foreign/Effect.Unsafe.c")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
