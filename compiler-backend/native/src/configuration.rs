@@ -18,6 +18,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.Array.ST.c", include_str!("../foreign/Data.Array.ST.c")),
     ("Data.Array.ST.Partial.c", include_str!("../foreign/Data.Array.ST.Partial.c")),
     ("Data.Bounded.c", include_str!("../foreign/Data.Bounded.c")),
+    ("Data.DateTime.c", include_str!("../foreign/Data.DateTime.c")),
     ("Data.Enum.c", include_str!("../foreign/Data.Enum.c")),
     ("Data.Eq.c", include_str!("../foreign/Data.Eq.c")),
     ("Data.EuclideanRing.c", include_str!("../foreign/Data.EuclideanRing.c")),

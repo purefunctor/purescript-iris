@@ -35,6 +35,15 @@ sources = ["Data.Array.ST.Partial.c"]
 [foreign."Data.Bounded"]
 sources = ["Data.Bounded.c"]
 
+[foreign."Data.Date"]
+sources = ["Data.DateTime.c"]
+
+[foreign."Data.DateTime"]
+sources = ["Data.DateTime.c"]
+
+[foreign."Data.DateTime.Instant"]
+sources = ["Data.DateTime.c"]
+
 [foreign."Data.Enum"]
 sources = ["Data.Enum.c"]
 
