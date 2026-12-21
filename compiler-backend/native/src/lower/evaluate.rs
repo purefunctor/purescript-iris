@@ -1,0 +1,332 @@
+use std::rc::Rc;
+
+use functional::tree::{ExpressionId, ExpressionKind, Literal, PatternId, PatternKind};
+
+use super::value::{Code, Environment, EnvironmentNode, Static, Value, bind, lookup, lookup_group};
+use super::{GlobalKind, Lowerer};
+
+impl Lowerer<'_> {
+    pub(crate) fn abstraction(&self, code: Code) -> (&[PatternId], ExpressionId) {
+        let module = self.module(code.module);
+        match &module.storage[code.expression].kind {
+            ExpressionKind::Abstraction { parameters, body, .. }
+            | ExpressionKind::UncurriedAbstraction { parameters, body } => (parameters, *body),
+            _ => unreachable!("invariant violated: a function value has no abstraction"),
+        }
+    }
+
+    pub(crate) fn evaluate(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        fuel: &mut u32,
+    ) -> Option<Value> {
+        if *fuel == 0 {
+            return None;
+        }
+        *fuel -= 1;
+
+        let module = self.module(code.module);
+        let at = |expression| Code { module: code.module, expression };
+        match &module.storage[code.expression].kind {
+            ExpressionKind::Literal { literal } => literal_value(literal),
+            ExpressionKind::Local { parameter } => lookup(environment, parameter.id),
+            ExpressionKind::Global { global } => {
+                let index = self.global_index(&global.id).ok()?;
+                Some(self.global_value(index))
+            }
+            ExpressionKind::Construct { constructor, arguments } if arguments.is_empty() => {
+                let global = module.storage.constructor_global(*constructor);
+                let index = self.global_index(&global.id).ok()?;
+                Some(self.global_value(index))
+            }
+            ExpressionKind::Constructor { global } => {
+                let index = self.global_index(&global.id).ok()?;
+                Some(self.global_value(index))
+            }
+            ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } => {
+                Some(Value::from_static(Static::Function {
+                    code,
+                    bound: Vec::new(),
+                    environment: Rc::clone(environment),
+                    inline: true,
+                }))
+            }
+            ExpressionKind::Effect { .. } => Some(Value::from_static(Static::Thunk {
+                code,
+                environment: Rc::clone(environment),
+                inline: true,
+            })),
+            ExpressionKind::Record { fields } => {
+                let mut values = Vec::with_capacity(fields.len());
+                for field in fields.iter() {
+                    let value = self.evaluate(at(field.expression), environment, fuel)?;
+                    if !self.is_closed(&value) {
+                        return None;
+                    }
+                    values.push((self.label(&field.field.name), value));
+                }
+                values.sort_by_key(|&(label, _)| label.0);
+                Some(Value::from_static(Static::Record { fields: values }))
+            }
+            ExpressionKind::Project { record, field } => {
+                let record = self.evaluate(at(*record), environment, fuel)?;
+                let label = self.label(&field.name);
+                project(&record, label)
+            }
+            ExpressionKind::Application { function, arguments, .. }
+            | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
+                let function = self.evaluate(at(*function), environment, fuel)?;
+                let mut values = Vec::with_capacity(arguments.len());
+                for &argument in arguments.iter() {
+                    values.push(self.evaluate(at(argument), environment, fuel)?);
+                }
+                self.apply_static(&function, values, fuel)
+            }
+            ExpressionKind::Let { recursive: false, bindings, body } => {
+                let mut environment = Rc::clone(environment);
+                for binding in bindings.iter() {
+                    let value = self.evaluate(at(binding.expression), &environment, fuel)?;
+                    environment = bind(&environment, binding.parameter.id, value);
+                }
+                self.evaluate(at(*body), &environment, fuel)
+            }
+            ExpressionKind::Let { recursive: true, bindings, body } => {
+                let functions = bindings.iter().all(|binding| {
+                    matches!(
+                        module.storage[binding.expression].kind,
+                        ExpressionKind::Abstraction { .. }
+                            | ExpressionKind::UncurriedAbstraction { .. }
+                    )
+                });
+                if !functions {
+                    return None;
+                }
+                let members = self.group_members(code);
+                let environment = Rc::new(EnvironmentNode::Group {
+                    group: code,
+                    members,
+                    parent: Rc::clone(environment),
+                });
+                self.evaluate(at(*body), &environment, fuel)
+            }
+            ExpressionKind::TrivialEvidence => {
+                Some(Value::from_static(Static::Record { fields: Vec::new() }))
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn apply_static(
+        &mut self,
+        function: &Value,
+        mut arguments: Vec<Value>,
+        fuel: &mut u32,
+    ) -> Option<Value> {
+        if arguments.is_empty() {
+            return Some(function.clone());
+        }
+        let Value::Static(inner) = function else {
+            return None;
+        };
+        match &**inner {
+            Static::Function { code, bound, environment, inline } => {
+                let (parameters, _) = self.abstraction(*code);
+                let needed = parameters.len() - bound.len();
+                if arguments.len() < needed {
+                    let mut bound = bound.clone();
+                    bound.extend(arguments);
+                    return Some(Value::from_static(Static::Function {
+                        code: *code,
+                        bound,
+                        environment: Rc::clone(environment),
+                        inline: *inline,
+                    }));
+                }
+                let rest = arguments.split_off(needed);
+                let mut all = bound.clone();
+                all.extend(arguments);
+                let result = self.evaluate_body(*code, &all, environment, *inline, fuel)?;
+                self.apply_static(&result, rest, fuel)
+            }
+            Static::Foreign { global, bound } => {
+                let signature = self.foreign_signature(*global);
+                let parameters = signature.parameters.len();
+                let effect = signature.effect;
+                let mut all = bound.clone();
+                all.extend(arguments);
+                if all.len() < parameters {
+                    return Some(Value::from_static(Static::Foreign {
+                        global: *global,
+                        bound: all,
+                    }));
+                }
+                if all.len() == parameters && effect {
+                    return Some(Value::from_static(Static::ForeignEffect {
+                        global: *global,
+                        arguments: all,
+                    }));
+                }
+                None
+            }
+            Static::Constructor { global, bound } => {
+                let GlobalKind::Constructor { arity, .. } = self.global(*global).kind else {
+                    return None;
+                };
+                let mut all = bound.clone();
+                all.extend(arguments);
+                if all.len() < arity {
+                    return Some(Value::from_static(Static::Constructor {
+                        global: *global,
+                        bound: all,
+                    }));
+                }
+                None
+            }
+            Static::Intrinsic { intrinsic, bound } => {
+                let mut all = bound.clone();
+                all.extend(arguments);
+                let arity = intrinsic.arity();
+                if all.len() < arity {
+                    return Some(Value::from_static(Static::Intrinsic {
+                        intrinsic: *intrinsic,
+                        bound: all,
+                    }));
+                }
+                let rest = all.split_off(arity);
+                let result = saturate_intrinsic(*intrinsic, all)?;
+                self.apply_static(&result, rest, fuel)
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn evaluate_body(
+        &mut self,
+        code: Code,
+        arguments: &[Value],
+        environment: &Environment,
+        inline: bool,
+        fuel: &mut u32,
+    ) -> Option<Value> {
+        let (parameters, body) = self.abstraction(code);
+        let parameters = parameters.to_vec();
+        let module = self.module(code.module);
+        let mut environment = Rc::clone(environment);
+        for (&pattern, argument) in parameters.iter().zip(arguments) {
+            match &module.storage[pattern].kind {
+                PatternKind::Variable(parameter) => {
+                    environment = bind(&environment, parameter.id, argument.clone());
+                }
+                PatternKind::Wildcard => {}
+                _ => {
+                    return None;
+                }
+            }
+        }
+        let body = Code { module: code.module, expression: body };
+        let result = self.evaluate(body, &environment, fuel)?;
+        if inline { Some(result) } else { Some(self.without_inlining_value(result)) }
+    }
+
+    pub(crate) fn without_inlining_value(&self, value: Value) -> Value {
+        self.without_inlining(value)
+    }
+
+    pub(crate) fn is_closed(&mut self, value: &Value) -> bool {
+        let Value::Static(inner) = value else {
+            return false;
+        };
+        match &**inner {
+            Static::Integer(_)
+            | Static::Number(_)
+            | Static::Boolean(_)
+            | Static::Char(_)
+            | Static::String(_)
+            | Static::Unit
+            | Static::Caf(_) => true,
+            Static::Function { bound, environment, code, .. } => {
+                bound.iter().all(|value| self.is_closed(value))
+                    && self.environment_is_closed(*code, environment)
+            }
+            Static::Thunk { code, environment, .. } => {
+                self.environment_is_closed(*code, environment)
+            }
+            Static::Foreign { bound, .. }
+            | Static::Constructor { bound, .. }
+            | Static::Intrinsic { bound, .. }
+            | Static::ForeignEffect { arguments: bound, .. } => {
+                bound.iter().all(|value| self.is_closed(value))
+            }
+            Static::Record { fields } => fields.iter().all(|(_, value)| self.is_closed(value)),
+            Static::PureEffect { value } => self.is_closed(value),
+            Static::BindEffect { action, continuation } => {
+                self.is_closed(action) && self.is_closed(continuation)
+            }
+        }
+    }
+
+    fn environment_is_closed(&mut self, code: Code, environment: &Environment) -> bool {
+        let free = self.free_locals(code);
+        free.iter().all(|&local| {
+            if let Some((group, _, parent)) = lookup_group(environment, local) {
+                let group_free = self.free_locals(group);
+                return group_free.iter().all(|&group_local| {
+                    lookup(&parent, group_local).is_some_and(|value| self.is_closed(&value))
+                });
+            }
+            lookup(environment, local).is_some_and(|value| self.is_closed(&value))
+        })
+    }
+}
+
+pub(crate) fn saturate_intrinsic(
+    intrinsic: super::value::Intrinsic,
+    mut arguments: Vec<Value>,
+) -> Option<Value> {
+    use super::value::Intrinsic;
+    let value = match intrinsic {
+        Intrinsic::Identity => arguments.pop().unwrap_or_else(|| {
+            unreachable!("invariant violated: an identity application has no argument")
+        }),
+        Intrinsic::PureEffect => {
+            let value = arguments
+                .pop()
+                .unwrap_or_else(|| unreachable!("invariant violated: a pure effect has no value"));
+            Value::from_static(Static::PureEffect { value })
+        }
+        Intrinsic::BindEffect => {
+            let continuation = arguments.pop();
+            let action = arguments.pop();
+            let (Some(action), Some(continuation)) = (action, continuation) else {
+                unreachable!("invariant violated: an effect bind has missing operands");
+            };
+            Value::from_static(Static::BindEffect { action, continuation })
+        }
+        Intrinsic::Primitive { .. } | Intrinsic::Ordering(_) => {
+            return None;
+        }
+    };
+    Some(value)
+}
+
+pub(crate) fn project(record: &Value, label: crate::ir::LabelId) -> Option<Value> {
+    let Value::Static(inner) = record else {
+        return None;
+    };
+    let Static::Record { fields } = &**inner else {
+        return None;
+    };
+    fields.iter().find(|&&(field, _)| field == label).map(|(_, value)| value.clone())
+}
+
+pub(crate) fn literal_value(literal: &Literal) -> Option<Value> {
+    let value = match literal {
+        Literal::String(string) => Static::String(string.as_utf16().into()),
+        Literal::Char(character) => Static::Char(*character as u32),
+        Literal::Boolean(boolean) => Static::Boolean(*boolean),
+        Literal::Integer(integer) => Static::Integer(*integer as i32),
+        Literal::Number(number) => Static::Number(number.parse::<f64>().ok()?.to_bits()),
+    };
+    Some(Value::from_static(value))
+}

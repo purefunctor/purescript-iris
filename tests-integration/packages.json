@@ -3,6 +3,7 @@
   "roots": [
     "aff",
     "bifunctors",
+    "console",
     "contravariant",
     "effect",
     "foldable-traversable",

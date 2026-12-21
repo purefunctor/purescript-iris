@@ -1,0 +1,421 @@
+#include "iris.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { IRIS_SMALL_WORDS = 32, IRIS_CHUNK_BYTES = 1 << 20 };
+
+typedef struct iris_free_cell {
+  struct iris_free_cell *next;
+} iris_free_cell;
+
+static iris_free_cell *iris_free_lists[IRIS_SMALL_WORDS + 1];
+static char *iris_chunk_cursor;
+static char *iris_chunk_end;
+
+static uint64_t iris_statistics_allocations;
+static uint64_t iris_statistics_reuses;
+static uint64_t iris_statistics_live_bytes;
+static uint64_t iris_statistics_peak_bytes;
+static uint64_t iris_statistics_live_objects;
+static uint64_t iris_statistics_immortal_bytes;
+
+static uint64_t iris_words(uint64_t size) { return (size + 7) / 8; }
+
+static void iris_account(int64_t bytes) {
+  iris_statistics_live_bytes += (uint64_t)bytes;
+  if (iris_statistics_live_bytes > iris_statistics_peak_bytes) {
+    iris_statistics_peak_bytes = iris_statistics_live_bytes;
+  }
+}
+
+void *iris_alloc(uint64_t size) {
+  uint64_t words = iris_words(size);
+  iris_statistics_allocations++;
+  iris_statistics_live_objects++;
+  iris_account((int64_t)(words * 8));
+  if (words > IRIS_SMALL_WORDS) {
+    void *memory = malloc(words * 8);
+    if (memory == NULL) iris_fail("out of memory");
+    return memory;
+  }
+  iris_free_cell *cell = iris_free_lists[words];
+  if (cell != NULL) {
+    iris_free_lists[words] = cell->next;
+    return cell;
+  }
+  uint64_t bytes = words * 8;
+  if (iris_chunk_cursor == NULL || (uint64_t)(iris_chunk_end - iris_chunk_cursor) < bytes) {
+    iris_chunk_cursor = malloc(IRIS_CHUNK_BYTES);
+    if (iris_chunk_cursor == NULL) iris_fail("out of memory");
+    iris_chunk_end = iris_chunk_cursor + IRIS_CHUNK_BYTES;
+  }
+  void *memory = iris_chunk_cursor;
+  iris_chunk_cursor += bytes;
+  return memory;
+}
+
+static uint64_t iris_object_size(iris_object *object) {
+  switch (IRIS_KIND(object)) {
+  case IRIS_KIND_DATA:
+    return 8 + 8 * (uint64_t)IRIS_COUNT_FIELD(object);
+  case IRIS_KIND_CLOSURE:
+  case IRIS_KIND_RECORD:
+    return 16 + 8 * (uint64_t)IRIS_COUNT_FIELD(object);
+  case IRIS_KIND_ARRAY:
+    return 16 + 8 * ((iris_array *)object)->length;
+  case IRIS_KIND_STRING:
+    return 16 + 2 * ((iris_string *)object)->length;
+  case IRIS_KIND_REFERENCE:
+    return 16;
+  default:
+    iris_fail("invariant violated: freeing an object of unknown kind");
+  }
+}
+
+void iris_free(iris_object *object) {
+  uint64_t words = iris_words(iris_object_size(object));
+  iris_statistics_live_objects--;
+  iris_account(-(int64_t)(words * 8));
+  if (words > IRIS_SMALL_WORDS) {
+    free(object);
+    return;
+  }
+  iris_free_cell *cell = (iris_free_cell *)object;
+  cell->next = iris_free_lists[words];
+  iris_free_lists[words] = cell;
+}
+
+void iris_count_reuse(void) { iris_statistics_reuses++; }
+
+static iris_object **iris_release_stack;
+static size_t iris_release_capacity;
+
+static void iris_release_push(size_t *length, iris_object *object) {
+  if (*length == iris_release_capacity) {
+    iris_release_capacity = iris_release_capacity == 0 ? 256 : iris_release_capacity * 2;
+    iris_release_stack = realloc(iris_release_stack, iris_release_capacity * sizeof *iris_release_stack);
+    if (iris_release_stack == NULL) iris_fail("out of memory");
+  }
+  iris_release_stack[(*length)++] = object;
+}
+
+static void iris_release_child(size_t *length, iris_value value) {
+  if (!iris_is_object(value)) return;
+  iris_object *child = iris_as_object(value);
+  if (child->count == 1) {
+    iris_release_push(length, child);
+  } else if (child->count != 0) {
+    child->count--;
+  }
+}
+
+void iris_release(iris_object *object) {
+  size_t length = 0;
+  iris_release_push(&length, object);
+  while (length > 0) {
+    iris_object *current = iris_release_stack[--length];
+    switch (IRIS_KIND(current)) {
+    case IRIS_KIND_DATA:
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_release_child(&length, iris_fields(current)[index]);
+      }
+      break;
+    case IRIS_KIND_CLOSURE: {
+      iris_closure *closure = (iris_closure *)current;
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_release_child(&length, closure->captures[index]);
+      }
+      break;
+    }
+    case IRIS_KIND_RECORD: {
+      iris_record *record = (iris_record *)current;
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_release_child(&length, record->values[index]);
+      }
+      break;
+    }
+    case IRIS_KIND_ARRAY: {
+      iris_array *array = (iris_array *)current;
+      for (uint64_t index = 0; index < array->length; index++) {
+        iris_release_child(&length, array->elements[index]);
+      }
+      break;
+    }
+    case IRIS_KIND_REFERENCE:
+      iris_release_child(&length, ((iris_reference *)current)->value);
+      break;
+    default:
+      break;
+    }
+    iris_free(current);
+  }
+}
+
+static void iris_immortal_child(size_t *length, iris_value value) {
+  if (!iris_is_object(value)) return;
+  iris_object *child = iris_as_object(value);
+  if (child->count != 0) iris_release_push(length, child);
+}
+
+void iris_make_immortal(iris_value value) {
+  size_t length = 0;
+  iris_immortal_child(&length, value);
+  while (length > 0) {
+    iris_object *current = iris_release_stack[--length];
+    if (current->count == 0) continue;
+    current->count = 0;
+    uint64_t bytes = iris_words(iris_object_size(current)) * 8;
+    iris_statistics_live_objects--;
+    iris_account(-(int64_t)bytes);
+    iris_statistics_immortal_bytes += bytes;
+    switch (IRIS_KIND(current)) {
+    case IRIS_KIND_DATA:
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_immortal_child(&length, iris_fields(current)[index]);
+      }
+      break;
+    case IRIS_KIND_CLOSURE: {
+      iris_closure *closure = (iris_closure *)current;
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_immortal_child(&length, closure->captures[index]);
+      }
+      break;
+    }
+    case IRIS_KIND_RECORD: {
+      iris_record *record = (iris_record *)current;
+      for (uint32_t index = 0; index < IRIS_COUNT_FIELD(current); index++) {
+        iris_immortal_child(&length, record->values[index]);
+      }
+      break;
+    }
+    case IRIS_KIND_ARRAY: {
+      iris_array *array = (iris_array *)current;
+      for (uint64_t index = 0; index < array->length; index++) {
+        iris_immortal_child(&length, array->elements[index]);
+      }
+      break;
+    }
+    default:
+      break;
+    }
+  }
+}
+
+_Noreturn void iris_fail(const char *message) {
+  fflush(stdout);
+  fprintf(stderr, "iris: %s\n", message);
+  exit(70);
+}
+
+_Noreturn void iris_missing_foreign(const char *name) {
+  fflush(stdout);
+  fprintf(stderr, "iris: the foreign function %s has no native implementation\n", name);
+  exit(70);
+}
+
+iris_string *iris_string_new(uint64_t length) {
+  iris_string *string = iris_alloc(16 + 2 * length);
+  string->header.count = 1;
+  string->header.meta = IRIS_META(IRIS_KIND_STRING, 0, 0);
+  string->length = length;
+  return string;
+}
+
+iris_string *iris_string_from_ascii(const char *text) {
+  size_t length = strlen(text);
+  iris_string *string = iris_string_new(length);
+  for (size_t index = 0; index < length; index++) string->units[index] = (unsigned char)text[index];
+  return string;
+}
+
+static size_t iris_decode_utf8(const unsigned char *bytes, size_t length, size_t index, uint32_t *code) {
+  uint32_t value = bytes[index];
+  size_t extra = value >= 0xF0 ? 3 : value >= 0xE0 ? 2 : value >= 0xC0 ? 1 : 0;
+  if (extra != 0) value &= 0x3F >> extra;
+  index++;
+  for (size_t position = 0; position < extra && index < length; position++, index++) {
+    value = value << 6 | (bytes[index] & 0x3F);
+  }
+  *code = value;
+  return index;
+}
+
+iris_string *iris_string_from_utf8(const char *text, size_t length) {
+  const unsigned char *bytes = (const unsigned char *)text;
+  uint64_t units = 0;
+  for (size_t index = 0; index < length;) {
+    uint32_t code;
+    index = iris_decode_utf8(bytes, length, index, &code);
+    units += code >= 0x10000 ? 2 : 1;
+  }
+  iris_string *string = iris_string_new(units);
+  uint64_t unit = 0;
+  for (size_t index = 0; index < length;) {
+    uint32_t code;
+    index = iris_decode_utf8(bytes, length, index, &code);
+    if (code >= 0x10000) {
+      code -= 0x10000;
+      string->units[unit++] = (uint16_t)(0xD800 | code >> 10);
+      string->units[unit++] = (uint16_t)(0xDC00 | (code & 0x3FF));
+    } else {
+      string->units[unit++] = (uint16_t)code;
+    }
+  }
+  return string;
+}
+
+char *iris_string_to_utf8(iris_string *string, size_t *length) {
+  char *bytes = malloc(3 * string->length + 1);
+  size_t output = 0;
+  for (uint64_t index = 0; index < string->length; index++) {
+    uint32_t code = string->units[index];
+    if (code >= 0xD800 && code <= 0xDBFF && index + 1 < string->length &&
+        string->units[index + 1] >= 0xDC00 && string->units[index + 1] <= 0xDFFF) {
+      code = 0x10000 + ((code - 0xD800) << 10) + (string->units[index + 1] - 0xDC00);
+      index++;
+    } else if (code >= 0xD800 && code <= 0xDFFF) {
+      code = 0xFFFD;
+    }
+    if (code < 0x80) {
+      bytes[output++] = (char)code;
+    } else if (code < 0x800) {
+      bytes[output++] = (char)(0xC0 | code >> 6);
+      bytes[output++] = (char)(0x80 | (code & 0x3F));
+    } else if (code < 0x10000) {
+      bytes[output++] = (char)(0xE0 | code >> 12);
+      bytes[output++] = (char)(0x80 | (code >> 6 & 0x3F));
+      bytes[output++] = (char)(0x80 | (code & 0x3F));
+    } else {
+      bytes[output++] = (char)(0xF0 | code >> 18);
+      bytes[output++] = (char)(0x80 | (code >> 12 & 0x3F));
+      bytes[output++] = (char)(0x80 | (code >> 6 & 0x3F));
+      bytes[output++] = (char)(0x80 | (code & 0x3F));
+    }
+  }
+  bytes[output] = 0;
+  *length = output;
+  return bytes;
+}
+
+iris_string *iris_string_append(iris_string *left, iris_string *right) {
+  iris_string *result = iris_string_new(left->length + right->length);
+  memcpy(result->units, left->units, 2 * left->length);
+  memcpy(result->units + left->length, right->units, 2 * right->length);
+  return result;
+}
+
+bool iris_string_equal(iris_string *left, iris_string *right) {
+  return left->length == right->length && memcmp(left->units, right->units, 2 * left->length) == 0;
+}
+
+int32_t iris_string_compare(iris_string *left, iris_string *right) {
+  uint64_t length = left->length < right->length ? left->length : right->length;
+  for (uint64_t index = 0; index < length; index++) {
+    if (left->units[index] != right->units[index]) {
+      return left->units[index] < right->units[index] ? -1 : 1;
+    }
+  }
+  return left->length == right->length ? 0 : left->length < right->length ? -1 : 1;
+}
+
+iris_array *iris_array_new(uint64_t length) {
+  iris_array *array = iris_alloc(16 + 8 * length);
+  array->header.count = 1;
+  array->header.meta = IRIS_META(IRIS_KIND_ARRAY, 0, 0);
+  array->length = length;
+  return array;
+}
+
+int32_t iris_int_mul(int32_t x, int32_t y) {
+  double product = (double)x * (double)y;
+  return (int32_t)(uint32_t)(uint64_t)(int64_t)product;
+}
+
+int32_t iris_int_div(int32_t x, int32_t y) {
+  if (y == 0) return 0;
+  int64_t numerator = x;
+  int64_t magnitude = y < 0 ? -(int64_t)y : (int64_t)y;
+  int64_t quotient = numerator / magnitude;
+  if (numerator % magnitude != 0 && numerator < 0) quotient--;
+  if (y < 0) quotient = -quotient;
+  return (int32_t)(uint32_t)(uint64_t)quotient;
+}
+
+int32_t iris_int_mod(int32_t x, int32_t y) {
+  if (y == 0) return 0;
+  int64_t magnitude = y < 0 ? -(int64_t)y : (int64_t)y;
+  int64_t remainder = ((int64_t)x % magnitude + magnitude) % magnitude;
+  return (int32_t)remainder;
+}
+
+extern const char *const iris_label_names[];
+extern const uint32_t iris_label_count;
+
+uint32_t iris_label(const char *name) {
+  for (uint32_t label = 0; label < iris_label_count; label++) {
+    if (strcmp(iris_label_names[label], name) == 0) return label;
+  }
+  iris_fail("invariant violated: a foreign function reads an unknown record label");
+}
+
+iris_value iris_record_get(iris_record *record, uint32_t label) {
+  const iris_shape *shape = record->shape;
+  uint32_t low = 0;
+  uint32_t high = shape->count;
+  while (low < high) {
+    uint32_t middle = (low + high) / 2;
+    if (shape->labels[middle] < label) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return record->values[low];
+}
+
+iris_record *iris_record_unique(iris_record *record) {
+  if (record->header.count == 1) return record;
+  uint32_t count = IRIS_COUNT_FIELD(&record->header);
+  iris_record *copy = iris_alloc(16 + 8 * (uint64_t)count);
+  copy->header.count = 1;
+  copy->header.meta = record->header.meta;
+  copy->shape = record->shape;
+  for (uint32_t index = 0; index < count; index++) copy->values[index] = iris_dup(record->values[index]);
+  iris_drop_object(&record->header);
+  return copy;
+}
+
+void iris_record_set(iris_record *record, uint32_t label, iris_value value) {
+  const iris_shape *shape = record->shape;
+  for (uint32_t index = 0; index < shape->count; index++) {
+    if (shape->labels[index] == label) {
+      iris_drop(record->values[index]);
+      record->values[index] = value;
+      return;
+    }
+  }
+  iris_fail("invariant violated: a record update names a missing label");
+}
+
+extern iris_value iris_main(void);
+
+static void iris_report_statistics(void) {
+  const char *setting = getenv("IRIS_STATISTICS");
+  if (setting == NULL || setting[0] == 0) return;
+  fprintf(stderr,
+          "allocations=%llu reuses=%llu peak_bytes=%llu immortal_bytes=%llu live_bytes=%llu "
+          "live_objects=%llu\n",
+          (unsigned long long)iris_statistics_allocations, (unsigned long long)iris_statistics_reuses,
+          (unsigned long long)iris_statistics_peak_bytes, (unsigned long long)iris_statistics_immortal_bytes,
+          (unsigned long long)iris_statistics_live_bytes, (unsigned long long)iris_statistics_live_objects);
+}
+
+int main(void) {
+  iris_value result = iris_main();
+  iris_drop(result);
+  fflush(stdout);
+  iris_report_statistics();
+  return 0;
+}

@@ -1,0 +1,2191 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 0
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v2
+    v7: Int = 1
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    dup v2
+    v10: Uniform = call Main.a0(v2)
+    drop v10
+    dup v2
+    v11: Uniform = call Main.a1(v2)
+    drop v11
+    dup v2
+    v12: Uniform = call Main.a2(v2)
+    drop v12
+    dup v2
+    v13: Uniform = call Main.a3(v2)
+    drop v13
+    dup v2
+    v14: Uniform = call Main.a4(v2)
+    drop v14
+    dup v2
+    v15: Heap = closure Main.a0$closure/0 [v2]
+    dup v15
+    v16: Uniform = call Main.a5(v15)
+    drop v16
+    dup v2
+    v17: Heap = closure Main.a1$closure/0 [v2]
+    dup v17
+    v18: Uniform = call Main.a6(v17)
+    drop v18
+    dup v2
+    v19: Heap = closure Main.a2$closure/0 [v2]
+    v20: Uniform = call Main.a7(v19)
+    drop v20
+    dup v2
+    v21: Heap = closure Main.a3$closure/0 [v2]
+    v22: Uniform = call Main.a8(v21)
+    drop v22
+    dup v2
+    v23: Heap = closure Main.a4$closure/0 [v2]
+    v24: Uniform = call Main.a9(v23)
+    drop v24
+    v25: Uniform = convert v15
+    v26: Heap = closure Main.a5$closure/0 [v25]
+    v27: Uniform = call Main.a10(v26)
+    drop v27
+    v28: Uniform = convert v17
+    v29: Heap = closure Main.a6$closure/0 [v28]
+    v30: Uniform = call Main.a11(v29)
+    drop v30
+    v31: Heap = convert v2
+    v32: Uniform = ref.read v31
+    drop v31
+    v33: Int = convert v32
+    drop v32
+    v34: Heap = foreign Data_Show__showIntImpl(v33)
+    v35: Uniform = foreign Effect_Console__log(v34)
+    drop v34
+    drop v35
+    v36: Int = 0
+    v37: Uniform = convert v36
+    v38: Uniform = ref.new v37
+    v39: Heap = convert v38
+    v40: Uniform = ref.read v39
+    v41: Int = convert v40
+    drop v40
+    v42: Heap = convert v38
+    v43: Int = 1
+    v44: Int = integer.add v41, v43
+    v45: Uniform = convert v44
+    write v42 := v45
+    v46: Int = 1
+    v47: Int = 1
+    v48: Int = integer.add v46, v47
+    dup v38
+    v49: Uniform = call Main.lambda(v38, v48)
+    drop v49
+    v50: Int = 1
+    v51: Int = 1
+    v52: Int = integer.add v50, v51
+    dup v38
+    v53: Uniform = call Main.lambda$2(v38, v52)
+    drop v53
+    v54: Int = 1
+    v55: Int = 1
+    v56: Int = integer.add v54, v55
+    dup v38
+    v57: Uniform = call Main.lambda$3(v38, v56)
+    drop v57
+    v58: Int = 1
+    v59: Int = 1
+    v60: Int = integer.add v58, v59
+    dup v38
+    v61: Uniform = call Main.lambda$4(v38, v60)
+    drop v61
+    v62: Int = 1
+    v63: Int = 1
+    v64: Int = integer.add v62, v63
+    dup v38
+    v65: Uniform = call Main.lambda$5(v38, v64)
+    drop v65
+    v66: Int = 1
+    v67: Int = 1
+    v68: Int = integer.add v66, v67
+    dup v38
+    v69: Heap = closure Main.b0$closure/1 [v38]
+    dup v69
+    v70: Uniform = call Main.lambda$6(v69, v68)
+    drop v70
+    v71: Int = 1
+    v72: Int = 1
+    v73: Int = integer.add v71, v72
+    dup v38
+    v74: Heap = closure Main.b1$closure/1 [v38]
+    dup v74
+    v75: Uniform = call Main.lambda$7(v74, v73)
+    drop v75
+    v76: Int = 1
+    v77: Int = 1
+    v78: Int = integer.add v76, v77
+    dup v38
+    v79: Heap = closure Main.b2$closure/1 [v38]
+    v80: Uniform = call Main.lambda$8(v79, v78)
+    drop v80
+    v81: Int = 1
+    v82: Int = 1
+    v83: Int = integer.add v81, v82
+    dup v38
+    v84: Heap = closure Main.b3$closure/1 [v38]
+    v85: Uniform = call Main.lambda$9(v84, v83)
+    drop v85
+    v86: Int = 1
+    v87: Int = 1
+    v88: Int = integer.add v86, v87
+    dup v38
+    v89: Heap = closure Main.b4$closure/1 [v38]
+    v90: Uniform = call Main.lambda$10(v89, v88)
+    drop v90
+    v91: Int = 1
+    v92: Int = 1
+    v93: Int = integer.add v91, v92
+    v94: Uniform = convert v69
+    v95: Heap = closure Main.b5$closure/1 [v94]
+    v96: Uniform = call Main.lambda$11(v95, v93)
+    drop v96
+    v97: Int = 1
+    v98: Int = 1
+    v99: Int = integer.add v97, v98
+    v100: Uniform = convert v74
+    v101: Heap = closure Main.b6$closure/1 [v100]
+    v102: Uniform = call Main.lambda$12(v101, v99)
+    drop v102
+    v103: Heap = convert v38
+    v104: Uniform = ref.read v103
+    drop v103
+    v105: Int = convert v104
+    drop v104
+    v106: Heap = foreign Data_Show__showIntImpl(v105)
+    v107: Uniform = foreign Effect_Console__log(v106)
+    drop v106
+    return v107
+
+function Main.a0(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = convert v0
+    v5: Int = 1
+    v6: Int = integer.add v3, v5
+    v7: Uniform = convert v6
+    write v4 := v7
+    drop v4
+    v8: Uniform = unit
+    return v8
+
+function Main.a1(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = convert v0
+    v5: Int = 1
+    v6: Int = integer.add v3, v5
+    v7: Uniform = convert v6
+    write v4 := v7
+    tail call Main.a0(v0)
+
+function Main.a2(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = convert v0
+    v5: Int = 1
+    v6: Int = integer.add v3, v5
+    v7: Uniform = convert v6
+    write v4 := v7
+    dup v0
+    v8: Uniform = call Main.a0(v0)
+    drop v8
+    tail call Main.a1(v0)
+
+function Main.a3(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = convert v0
+    v5: Int = 1
+    v6: Int = integer.add v3, v5
+    v7: Uniform = convert v6
+    write v4 := v7
+    dup v0
+    v8: Uniform = call Main.a0(v0)
+    drop v8
+    dup v0
+    v9: Uniform = call Main.a1(v0)
+    drop v9
+    tail call Main.a2(v0)
+
+function Main.a4(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = ref.read v1
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = convert v0
+    v5: Int = 1
+    v6: Int = integer.add v3, v5
+    v7: Uniform = convert v6
+    write v4 := v7
+    dup v0
+    v8: Uniform = call Main.a0(v0)
+    drop v8
+    dup v0
+    v9: Uniform = call Main.a1(v0)
+    drop v9
+    dup v0
+    v10: Uniform = call Main.a2(v0)
+    drop v10
+    tail call Main.a3(v0)
+
+function Main.a0$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    v9: Uniform = unit
+    drop v0
+    return v9
+
+function Main.a5(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a1$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a2$3(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a3$3(v0)
+    drop v5
+    tail call Main.a4$5(v0)
+
+function Main.a1$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    v9: Heap = convert v1
+    v10: Uniform = ref.read v9
+    v11: Int = convert v10
+    drop v10
+    v12: Heap = convert v1
+    v13: Int = 1
+    v14: Int = integer.add v11, v13
+    v15: Uniform = convert v14
+    write v12 := v15
+    v16: Uniform = unit
+    drop v0
+    return v16
+
+function Main.a6(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a2$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a3$2(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a4$2(v0)
+    drop v5
+    tail call Main.a5$5(v0)
+
+function Main.a2$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    dup v1
+    v9: Uniform = call Main.a0(v1)
+    drop v9
+    dup v1
+    v10: Uniform = call Main.a0(v1)
+    drop v10
+    dup v1
+    drop v0
+    tail call Main.a0(v1)
+
+function Main.a7(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a3$4(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a4$4(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a5$4(v0)
+    drop v5
+    tail call Main.a6$5(v0)
+
+function Main.a3$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    dup v1
+    v9: Uniform = call Main.a0(v1)
+    drop v9
+    dup v1
+    v10: Uniform = call Main.a1(v1)
+    drop v10
+    dup v1
+    v11: Uniform = call Main.a1(v1)
+    drop v11
+    dup v1
+    drop v0
+    tail call Main.a1(v1)
+
+function Main.a8(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a4$3(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a5$3(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a6$4(v0)
+    drop v5
+    tail call Main.a7$5(v0)
+
+function Main.a4$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    dup v1
+    v9: Uniform = call Main.a0(v1)
+    drop v9
+    dup v1
+    v10: Uniform = call Main.a1(v1)
+    drop v10
+    dup v1
+    v11: Uniform = call Main.a2(v1)
+    drop v11
+    dup v1
+    v12: Uniform = call Main.a2(v1)
+    drop v12
+    dup v1
+    drop v0
+    tail call Main.a2(v1)
+
+function Main.a9(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a5$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a6$3(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a7$4(v0)
+    drop v5
+    tail call Main.a8$4(v0)
+
+function Main.a5$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2()
+    drop v3
+    dup v2
+    v4: Uniform = apply v2()
+    drop v4
+    dup v2
+    v5: Uniform = call Main.a1$2(v2)
+    drop v5
+    dup v2
+    v6: Uniform = call Main.a2$3(v2)
+    drop v6
+    dup v2
+    v7: Uniform = call Main.a3$3(v2)
+    drop v7
+    dup v2
+    v8: Uniform = call Main.a3$3(v2)
+    drop v8
+    dup v2
+    drop v0
+    tail call Main.a3$3(v2)
+
+function Main.a10(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a6$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a7$3(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a8$3(v0)
+    drop v5
+    tail call Main.a9$3(v0)
+
+function Main.a6$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2()
+    drop v3
+    dup v2
+    v4: Uniform = apply v2()
+    drop v4
+    dup v2
+    v5: Uniform = call Main.a2$2(v2)
+    drop v5
+    dup v2
+    v6: Uniform = call Main.a3$2(v2)
+    drop v6
+    dup v2
+    v7: Uniform = call Main.a4$2(v2)
+    drop v7
+    dup v2
+    v8: Uniform = call Main.a4$2(v2)
+    drop v8
+    dup v2
+    drop v0
+    tail call Main.a4$2(v2)
+
+function Main.a11(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a7$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a8$2(v0)
+    drop v4
+    dup v0
+    v5: Uniform = call Main.a9$2(v0)
+    drop v5
+    tail call Main.a10$2(v0)
+
+function Main.lambda(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v0
+    v6: Int = integer.add v4, v1
+    v7: Uniform = convert v6
+    write v5 := v7
+    drop v5
+    v8: Uniform = unit
+    return v8
+
+function Main.lambda$2(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v0
+    v6: Int = integer.add v4, v1
+    v7: Uniform = convert v6
+    write v5 := v7
+    v8: Int = 1
+    v9: Int = integer.add v1, v8
+    tail call Main.lambda(v0, v9)
+
+function Main.lambda$3(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v0
+    v6: Int = integer.add v4, v1
+    v7: Uniform = convert v6
+    write v5 := v7
+    v8: Int = 1
+    v9: Int = integer.add v1, v8
+    dup v0
+    v10: Uniform = call Main.lambda(v0, v9)
+    drop v10
+    v11: Int = 1
+    v12: Int = integer.add v1, v11
+    tail call Main.lambda$2(v0, v12)
+
+function Main.lambda$4(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v0
+    v6: Int = integer.add v4, v1
+    v7: Uniform = convert v6
+    write v5 := v7
+    v8: Int = 1
+    v9: Int = integer.add v1, v8
+    dup v0
+    v10: Uniform = call Main.lambda(v0, v9)
+    drop v10
+    v11: Int = 1
+    v12: Int = integer.add v1, v11
+    dup v0
+    v13: Uniform = call Main.lambda$2(v0, v12)
+    drop v13
+    v14: Int = 1
+    v15: Int = integer.add v1, v14
+    tail call Main.lambda$3(v0, v15)
+
+function Main.lambda$5(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v0
+    v6: Int = integer.add v4, v1
+    v7: Uniform = convert v6
+    write v5 := v7
+    v8: Int = 1
+    v9: Int = integer.add v1, v8
+    dup v0
+    v10: Uniform = call Main.lambda(v0, v9)
+    drop v10
+    v11: Int = 1
+    v12: Int = integer.add v1, v11
+    dup v0
+    v13: Uniform = call Main.lambda$2(v0, v12)
+    drop v13
+    v14: Int = 1
+    v15: Int = integer.add v1, v14
+    dup v0
+    v16: Uniform = call Main.lambda$3(v0, v15)
+    drop v16
+    v17: Int = 1
+    v18: Int = integer.add v1, v17
+    tail call Main.lambda$4(v0, v18)
+
+function Main.b0$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$7/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$6(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$24(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$25(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$26(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$40(v0, v22)
+
+function Main.b1$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$6/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$7(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$17(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$18(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$19(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$39(v0, v22)
+
+function Main.b2$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$5/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$8(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$35(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$36(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$37(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$38(v0, v22)
+
+function Main.b3$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$4/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$9(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$31(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$32(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$33(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$34(v0, v22)
+
+function Main.b4$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$3/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$10(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$27(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$28(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$29(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$30(v0, v22)
+
+function Main.b5$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = convert v3
+    dup v4
+    v5: Heap = closure Main.lambda$closure$2/0 [v4, v1]
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.lambda$11(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$20(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$21(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$22(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$23(v0, v22)
+
+function Main.b6$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = convert v3
+    dup v4
+    v5: Heap = closure Main.lambda$closure/0 [v4, v1]
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.lambda$12(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$13(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$14(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    dup v0
+    v20: Uniform = call Main.lambda$15(v0, v19)
+    drop v20
+    v21: Int = 1
+    v22: Int = integer.add v1, v21
+    tail call Main.lambda$16(v0, v22)
+
+function Main.lambda$13(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$14(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$13(v0, v13)
+
+function Main.lambda$15(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$13(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$14(v0, v16)
+
+function Main.lambda$16(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$13(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$14(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$15(v0, v19)
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    dup v2
+    dup v3
+    v4: Uniform = apply v2(v3)
+    v5: Heap = convert v4
+    v6: Uniform = apply v5()
+    drop v6
+    v7: Int = convert v3
+    v8: Int = 1
+    v9: Int = integer.add v7, v8
+    v10: Uniform = convert v9
+    dup v2
+    v11: Uniform = apply v2(v10)
+    v12: Heap = convert v11
+    v13: Uniform = apply v12()
+    drop v13
+    v14: Int = convert v3
+    v15: Int = 1
+    v16: Int = integer.add v14, v15
+    dup v2
+    v17: Uniform = call Main.lambda$17(v2, v16)
+    drop v17
+    v18: Int = convert v3
+    v19: Int = 1
+    v20: Int = integer.add v18, v19
+    dup v2
+    v21: Uniform = call Main.lambda$18(v2, v20)
+    drop v21
+    v22: Int = convert v3
+    v23: Int = 1
+    v24: Int = integer.add v22, v23
+    dup v2
+    v25: Uniform = call Main.lambda$19(v2, v24)
+    drop v25
+    v26: Int = convert v3
+    v27: Int = 1
+    v28: Int = integer.add v26, v27
+    dup v2
+    v29: Uniform = call Main.lambda$19(v2, v28)
+    drop v29
+    v30: Int = 1
+    v31: Int = integer.add v28, v30
+    dup v2
+    drop v0
+    tail call Main.lambda$19(v2, v31)
+
+function Main.lambda$17(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$18(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$17(v0, v13)
+
+function Main.lambda$19(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$17(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$18(v0, v16)
+
+function Main.lambda$20(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$21(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$20(v0, v13)
+
+function Main.lambda$22(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$20(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$21(v0, v16)
+
+function Main.lambda$23(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$20(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$21(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$22(v0, v19)
+
+function Main.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    dup v2
+    dup v3
+    v4: Uniform = apply v2(v3)
+    v5: Heap = convert v4
+    v6: Uniform = apply v5()
+    drop v6
+    v7: Int = convert v3
+    v8: Int = 1
+    v9: Int = integer.add v7, v8
+    v10: Uniform = convert v9
+    dup v2
+    v11: Uniform = apply v2(v10)
+    v12: Heap = convert v11
+    v13: Uniform = apply v12()
+    drop v13
+    v14: Int = convert v3
+    v15: Int = 1
+    v16: Int = integer.add v14, v15
+    dup v2
+    v17: Uniform = call Main.lambda$24(v2, v16)
+    drop v17
+    v18: Int = convert v3
+    v19: Int = 1
+    v20: Int = integer.add v18, v19
+    dup v2
+    v21: Uniform = call Main.lambda$25(v2, v20)
+    drop v21
+    v22: Int = convert v3
+    v23: Int = 1
+    v24: Int = integer.add v22, v23
+    dup v2
+    v25: Uniform = call Main.lambda$26(v2, v24)
+    drop v25
+    v26: Int = convert v3
+    v27: Int = 1
+    v28: Int = integer.add v26, v27
+    dup v2
+    v29: Uniform = call Main.lambda$26(v2, v28)
+    drop v29
+    v30: Int = 1
+    v31: Int = integer.add v28, v30
+    dup v2
+    drop v0
+    tail call Main.lambda$26(v2, v31)
+
+function Main.lambda$24(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$25(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$24(v0, v13)
+
+function Main.lambda$26(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$24(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$25(v0, v16)
+
+function Main.lambda$27(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$28(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$27(v0, v13)
+
+function Main.lambda$29(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$27(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$28(v0, v16)
+
+function Main.lambda$30(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$27(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$28(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$29(v0, v19)
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Int = convert v2
+    v11: Int = 1
+    v12: Int = integer.add v10, v11
+    dup v1
+    v13: Uniform = call Main.lambda(v1, v12)
+    drop v13
+    v14: Int = convert v2
+    v15: Int = 1
+    v16: Int = integer.add v14, v15
+    dup v1
+    v17: Uniform = call Main.lambda$2(v1, v16)
+    drop v17
+    v18: Int = convert v2
+    v19: Int = 1
+    v20: Int = integer.add v18, v19
+    dup v1
+    v21: Uniform = call Main.lambda$3(v1, v20)
+    drop v21
+    v22: Int = convert v2
+    v23: Int = 1
+    v24: Int = integer.add v22, v23
+    dup v1
+    v25: Uniform = call Main.lambda$3(v1, v24)
+    drop v25
+    v26: Int = 1
+    v27: Int = integer.add v24, v26
+    dup v1
+    drop v0
+    tail call Main.lambda$3(v1, v27)
+
+function Main.lambda$31(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$32(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$31(v0, v13)
+
+function Main.lambda$33(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$31(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$32(v0, v16)
+
+function Main.lambda$34(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$31(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$32(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$33(v0, v19)
+
+function Main.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Int = convert v2
+    v11: Int = 1
+    v12: Int = integer.add v10, v11
+    dup v1
+    v13: Uniform = call Main.lambda(v1, v12)
+    drop v13
+    v14: Int = convert v2
+    v15: Int = 1
+    v16: Int = integer.add v14, v15
+    dup v1
+    v17: Uniform = call Main.lambda$2(v1, v16)
+    drop v17
+    v18: Int = convert v2
+    v19: Int = 1
+    v20: Int = integer.add v18, v19
+    dup v1
+    v21: Uniform = call Main.lambda$2(v1, v20)
+    drop v21
+    v22: Int = 1
+    v23: Int = integer.add v20, v22
+    dup v1
+    drop v0
+    tail call Main.lambda$2(v1, v23)
+
+function Main.lambda$35(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    tail apply v10()
+
+function Main.lambda$36(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    tail call Main.lambda$35(v0, v13)
+
+function Main.lambda$37(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$35(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    tail call Main.lambda$36(v0, v16)
+
+function Main.lambda$38(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$35(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$36(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$37(v0, v19)
+
+function Main.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Int = convert v2
+    v11: Int = 1
+    v12: Int = integer.add v10, v11
+    dup v1
+    v13: Uniform = call Main.lambda(v1, v12)
+    drop v13
+    v14: Int = convert v2
+    v15: Int = 1
+    v16: Int = integer.add v14, v15
+    dup v1
+    v17: Uniform = call Main.lambda(v1, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v16, v18
+    dup v1
+    drop v0
+    tail call Main.lambda(v1, v19)
+
+function Main.lambda$39(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$17(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$18(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$19(v0, v19)
+
+function Main.lambda$closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Int = convert v2
+    v11: Int = 1
+    v12: Int = integer.add v10, v11
+    v13: Heap = convert v1
+    v14: Uniform = ref.read v13
+    v15: Int = convert v14
+    drop v14
+    v16: Heap = convert v1
+    v17: Int = integer.add v15, v12
+    v18: Uniform = convert v17
+    write v16 := v18
+    v19: Uniform = unit
+    drop v0
+    return v19
+
+function Main.lambda$40(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v1
+    dup v0
+    v3: Uniform = apply v0(v2)
+    v4: Heap = convert v3
+    v5: Uniform = apply v4()
+    drop v5
+    v6: Int = 1
+    v7: Int = integer.add v1, v6
+    v8: Uniform = convert v7
+    dup v0
+    v9: Uniform = apply v0(v8)
+    v10: Heap = convert v9
+    v11: Uniform = apply v10()
+    drop v11
+    v12: Int = 1
+    v13: Int = integer.add v1, v12
+    dup v0
+    v14: Uniform = call Main.lambda$24(v0, v13)
+    drop v14
+    v15: Int = 1
+    v16: Int = integer.add v1, v15
+    dup v0
+    v17: Uniform = call Main.lambda$25(v0, v16)
+    drop v17
+    v18: Int = 1
+    v19: Int = integer.add v1, v18
+    tail call Main.lambda$26(v0, v19)
+
+function Main.lambda$closure$7(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = convert v1
+    v7: Int = convert v2
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    write v6 := v9
+    v10: Uniform = unit
+    drop v0
+    return v10
+
+function Main.a7$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a8$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a7$2(v0)
+
+function Main.a9$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a7$2(v0)
+    drop v3
+    tail call Main.a8$2(v0)
+
+function Main.a10$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a7$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a8$2(v0)
+    drop v4
+    tail call Main.a9$2(v0)
+
+function Main.a2$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a3$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a2$2(v0)
+
+function Main.a4$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a2$2(v0)
+    drop v3
+    tail call Main.a3$2(v0)
+
+function Main.a6$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a7$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a6$2(v0)
+
+function Main.a8$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a6$2(v0)
+    drop v3
+    tail call Main.a7$3(v0)
+
+function Main.a9$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a6$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a7$3(v0)
+    drop v4
+    tail call Main.a8$3(v0)
+
+function Main.a1$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a2$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a1$2(v0)
+
+function Main.a3$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a1$2(v0)
+    drop v3
+    tail call Main.a2$3(v0)
+
+function Main.a5$2(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a6$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a5$2(v0)
+
+function Main.a7$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a5$2(v0)
+    drop v3
+    tail call Main.a6$3(v0)
+
+function Main.a8$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a5$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a6$3(v0)
+    drop v4
+    tail call Main.a7$4(v0)
+
+function Main.a4$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a5$3(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a4$3(v0)
+
+function Main.a6$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a4$3(v0)
+    drop v3
+    tail call Main.a5$3(v0)
+
+function Main.a7$5(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a4$3(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a5$3(v0)
+    drop v4
+    tail call Main.a6$4(v0)
+
+function Main.a3$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    tail apply v0()
+
+function Main.a4$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    tail call Main.a3$4(v0)
+
+function Main.a5$4(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a3$4(v0)
+    drop v3
+    tail call Main.a4$4(v0)
+
+function Main.a6$5(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a3$4(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a4$4(v0)
+    drop v4
+    tail call Main.a5$4(v0)
+
+function Main.a5$5(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a2$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a3$2(v0)
+    drop v4
+    tail call Main.a4$2(v0)
+
+function Main.a4$5(v0: Heap) -> Uniform
+  b0():
+    dup v0
+    v1: Uniform = apply v0()
+    drop v1
+    dup v0
+    v2: Uniform = apply v0()
+    drop v2
+    dup v0
+    v3: Uniform = call Main.a1$2(v0)
+    drop v3
+    dup v0
+    v4: Uniform = call Main.a2$3(v0)
+    drop v4
+    tail call Main.a3$3(v0)
+
+
+-- stdout
+4096
+28672
+
+-- statistics
+allocations=2290 reuses=0 peak_bytes=152 immortal_bytes=0 live_bytes=0 live_objects=0

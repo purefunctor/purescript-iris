@@ -1,0 +1,184 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 100
+    v1: Uniform = call Main.run(v0)
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = foreign Effect_Console__log(v3)
+    drop v3
+    drop v4
+    v5: Int = 5
+    v6: Uniform = call Main.run(v5)
+    v7: Int = convert v6
+    drop v6
+    v8: Heap = foreign Data_Show__showIntImpl(v7)
+    v9: Uniform = foreign Effect_Console__log(v8)
+    drop v8
+    return v9
+
+function Main.run(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = call Main.wrap(v0)
+    v2: Heap = convert v1
+    tail call Main.combine(v2)
+
+function Main.wrap(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = call Main.build(v0)
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    return v3
+
+function Main.combine(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    tail call Main.unwrap(v0)
+  b2():
+    v4: Uniform = field v0.0
+    v5: Heap = convert v4
+    dup v0
+    v6: Uniform = call Main.merge(v0, v5)
+    drop v0
+    v7: Heap = convert v6
+    tail call Main.unwrap(v7)
+
+function Main.merge(v0: Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v17: Uniform = convert v0
+    return v17
+  b2():
+    v5: Uniform = field v0.0
+    unpack v0/1 keep [0] reuse v18
+    v6: Heap = convert v5
+    v7: Int = 0
+    v8: Uniform = call Main.size(v6, v7)
+    drop v6
+    v9: Int = convert v8
+    drop v8
+    v10: Int = 0
+    v11: Uniform = call Main.size(v1, v10)
+    v12: Int = convert v11
+    drop v11
+    v13: Int = integer.add v9, v12
+    v14: Uniform = convert v13
+    v15: Heap = construct 1 [v14] reusing v18
+    v16: Uniform = convert v15
+    return v16
+
+function Main.unwrap(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v7: Int = tag v0
+    v8: Int = 0
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v4: Uniform = field v0.0
+    unpack v0/1 keep [0]
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = convert v5
+    return v6
+  b3():
+    drop v0
+    fail "pattern match failure"
+  b4():
+    v10: Uniform = field v0.0
+    unpack v0/1 keep [0]
+    v11: Heap = convert v10
+    v12: Int = 1
+    v13: Int = 0
+    v14: Uniform = call Main.size(v11, v13)
+    drop v11
+    v15: Int = convert v14
+    drop v14
+    v16: Int = integer.add v12, v15
+    v17: Uniform = convert v16
+    return v17
+
+function Main.size(v0: &Heap, v1: Int) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = convert v1
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Int = convert v9
+    v11: Uniform = field v0.1
+    v12: Heap = convert v11
+    v13: Int = integer.add v1, v10
+    tail call Main.size(v12, v13)
+
+function Main.build(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    v7: Uniform = convert v0
+    v8: Heap = constant 0
+    v9: Uniform = convert v8
+    v10: Heap = construct 1 [v7, v9]
+    tail call Main.build$2(v6, v10)
+  b2():
+    v3: Heap = constant 0
+    v4: Uniform = convert v3
+    return v4
+
+function Main.build$2(v0: Int, v1: Heap) -> Uniform
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v0, v2
+    branch v3 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    v7: Uniform = convert v0
+    v8: Uniform = convert v1
+    v9: Heap = construct 1 [v7, v8]
+    tail call Main.build$2(v6, v9)
+  b2():
+    v4: Uniform = convert v1
+    return v4
+
+
+-- stdout
+10100
+30
+
+-- statistics
+allocations=111 reuses=0 peak_bytes=2432 immortal_bytes=0 live_bytes=0 live_objects=0

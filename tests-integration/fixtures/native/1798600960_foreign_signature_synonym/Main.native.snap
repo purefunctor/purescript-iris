@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 2
+    v1: Int = 3
+    v2: Int = foreign Main__addSynonym(v0, v1)
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = foreign Effect_Console__log(v3)
+    drop v3
+    drop v4
+    v5: Heap = constant 1
+    v6: Int = 7
+    v7: Uniform = convert v6
+    v8: Heap = foreign Main__showWith(v5, v7)
+    v9: Uniform = foreign Effect_Console__log(v8)
+    drop v8
+    return v9
+
+function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+
+-- stdout
+5
+dictionary
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=40 immortal_bytes=0 live_bytes=0 live_objects=0

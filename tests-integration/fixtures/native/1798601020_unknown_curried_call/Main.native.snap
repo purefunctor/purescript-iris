@@ -1,0 +1,84 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 0
+    v1: Uniform = convert v0
+    v2: Heap = construct 0 [v1]
+    v3: Int = 5000
+    v4: Int = 0
+    v5: Uniform = call Main.run(v2, v3, v4)
+    drop v2
+    v6: Int = convert v5
+    drop v5
+    v7: Heap = foreign Data_Show__showIntImpl(v6)
+    v8: Uniform = convert v7
+    v9: Heap = closure Effect.Console.log$closure/0 [v8]
+    v10: Uniform = convert v9
+    return v10
+
+function Main.combine$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Int = convert v1
+    drop v1
+    v5: Int = convert v2
+    drop v2
+    v6: Int = convert v3
+    drop v3
+    v7: Int = integer.multiply v5, v6
+    v8: Int = integer.add v4, v7
+    v9: Uniform = convert v8
+    drop v0
+    return v9
+
+function Main.run(v0: &Heap, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Int = tag v0
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    fail "pattern match failure"
+  b2():
+    v6: Uniform = field v0.0
+    v7: Heap = convert v6
+    v8: Int = 0
+    v9: Boolean = integer.equal v1, v8
+    branch v9 b3 b4
+  b3():
+    v10: Uniform = convert v2
+    return v10
+  b4():
+    v11: Int = 1
+    v12: Int = integer.subtract v1, v11
+    v13: Uniform = convert v2
+    v14: Uniform = convert v1
+    v15: Int = 2
+    v16: Uniform = convert v15
+    dup v7
+    v17: Uniform = apply v7(v13, v14, v16)
+    v18: Int = convert v17
+    drop v17
+    tail call Main.run(v0, v12, v18)
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2)
+    drop v0
+    return v3
+
+
+-- stdout
+25005000
+
+-- statistics
+allocations=3 reuses=0 peak_bytes=56 immortal_bytes=56 live_bytes=0 live_objects=0

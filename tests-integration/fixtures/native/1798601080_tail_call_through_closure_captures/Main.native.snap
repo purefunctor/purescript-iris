@@ -1,0 +1,126 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Heap = constant 0
+    v1: Int = 3000
+    v2: Uniform = call Main.countDown(v0, v1)
+    v3: Int = convert v2
+    drop v2
+    v4: Heap = foreign Data_Show__showIntImpl(v3)
+    v5: Uniform = foreign Effect_Console__log(v4)
+    drop v4
+    drop v5
+    v6: Heap = constant 1
+    v7: Int = 1
+    v8: Heap = foreign Data_Show__showIntImpl(v7)
+    v9: Heap = string.append v6, v8
+    drop v8
+    v10: Uniform = convert v9
+    v11: Heap = closure Main.countDown$closure/1 [v10]
+    v12: Uniform = convert v11
+    v13: Heap = construct 0 [v12]
+    v14: Int = 3000
+    dup v13
+    v15: Uniform = call Main.next(v13, v14)
+    v16: Int = convert v15
+    drop v15
+    v17: Int = 10
+    v18: Uniform = call Main.next(v13, v17)
+    v19: Int = convert v18
+    drop v18
+    v20: Int = integer.add v16, v19
+    v21: Heap = foreign Data_Show__showIntImpl(v20)
+    v22: Uniform = foreign Effect_Console__log(v21)
+    drop v21
+    return v22
+
+function Main.countDown(v0: &Heap, v1: Int) -> Uniform
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b1 b2
+  b1():
+    v4: Heap = constant 2
+    v5: Boolean = string.equal v0, v4
+    branch v5 b3 b4
+  b2():
+    v10: Uniform = convert v0
+    dup v10
+    v11: Heap = closure Main.countDown$closure/1 [v10]
+    v12: Uniform = convert v11
+    v13: Heap = construct 0 [v12]
+    v14: Int = 1
+    v15: Int = integer.subtract v1, v14
+    tail call Main.next(v13, v15)
+  b3():
+    v6: Int = 1
+    v7: Uniform = convert v6
+    return v7
+  b4():
+    v8: Int = 0
+    v9: Uniform = convert v8
+    return v9
+
+function Main.countDown$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b1 b2
+  b1():
+    v7: Heap = constant 2
+    v8: Boolean = string.equal v3, v7
+    branch v8 b3 b4
+  b2():
+    v13: Uniform = convert v3
+    dup v13
+    v14: Heap = closure Main.countDown$closure/1 [v13]
+    v15: Uniform = convert v14
+    v16: Heap = construct 0 [v15]
+    v17: Int = 1
+    v18: Int = integer.subtract v4, v17
+    drop v0
+    tail call Main.next(v16, v18)
+  b3():
+    v9: Int = 1
+    v10: Uniform = convert v9
+    drop v0
+    return v10
+  b4():
+    v11: Int = 0
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Main.next(v0: Heap, v1: Int) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    drop v0
+    fail "pattern match failure"
+  b2():
+    v5: Uniform = field v0.0
+    unpack v0/1 keep [0]
+    v6: Heap = convert v5
+    v7: Uniform = convert v1
+    tail apply v6(v7)
+
+
+-- stdout
+0
+0
+
+-- statistics
+allocations=12026 reuses=0 peak_bytes=136 immortal_bytes=0 live_bytes=0 live_objects=0

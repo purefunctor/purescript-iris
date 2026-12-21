@@ -1,0 +1,100 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 1000000
+    v1: Uniform = call Main.isEven(v0)
+    v2: Boolean = convert v1
+    drop v1
+    v3: Uniform = call Data.Show.lambda(v2)
+    v4: Heap = convert v3
+    v5: Uniform = foreign Effect_Console__log(v4)
+    drop v4
+    drop v5
+    v6: Int = 1000001
+    v7: Uniform = call Main.isOdd(v6)
+    v8: Boolean = convert v7
+    drop v7
+    v9: Uniform = call Data.Show.lambda(v8)
+    v10: Heap = convert v9
+    v11: Uniform = foreign Effect_Console__log(v10)
+    drop v10
+    drop v11
+    v12: Int = 1000000
+    tail call Main.countdown(v12)
+
+function Main.isEven(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    tail call Main.isOdd(v6)
+  b2():
+    v3: Boolean = true
+    v4: Uniform = convert v3
+    return v4
+
+function Data.Show.lambda(v0: Boolean) -> Uniform
+  b0():
+    v1: Boolean = true
+    v2: Boolean = boolean.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Boolean = false
+    v6: Boolean = boolean.equal v0, v5
+    branch v6 b4 b3
+  b2():
+    v3: Heap = constant 1
+    v4: Uniform = convert v3
+    return v4
+  b3():
+    fail "pattern match failure"
+  b4():
+    v7: Heap = constant 2
+    v8: Uniform = convert v7
+    return v8
+
+function Main.isOdd(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    tail call Main.isEven(v6)
+  b2():
+    v3: Boolean = false
+    v4: Uniform = convert v3
+    return v4
+
+function Main.countdown(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    tail call Main.countdown(v6)
+  b2():
+    v3: Heap = constant 0
+    v4: Uniform = foreign Effect_Console__log(v3)
+    return v4
+
+
+-- stdout
+true
+true
+done
+
+-- statistics
+allocations=0 reuses=0 peak_bytes=0 immortal_bytes=0 live_bytes=0 live_objects=0

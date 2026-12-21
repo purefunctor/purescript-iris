@@ -1,0 +1,173 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 0
+    v1: Uniform = convert v0
+    v2: Heap = constant 1
+    v3: Uniform = convert v2
+    v4: Heap = construct 1 [v1, v3]
+    v5: Heap = constant 2
+    v6: Uniform = convert v5
+    v7: Uniform = convert v4
+    v8: Heap = construct 1 [v6, v7]
+    v9: Heap = constant 3
+    v10: Uniform = convert v9
+    v11: Uniform = convert v8
+    v12: Heap = construct 1 [v10, v11]
+    v13: Uniform = convert v12
+    v14: Heap = closure Main.lambda$closure/0 [v13]
+    v15: Uniform = convert v14
+    return v15
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Heap = constant 4
+    dup v2
+    v4: Uniform = call Main.split(v3, v2)
+    v5: Heap = convert v4
+    v6: Int = tag v5
+    v7: Int = 0
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b2 b1
+  b1():
+    drop v5
+    fail "pattern match failure"
+  b2():
+    v9: Uniform = field v5.0
+    v10: Heap = convert v9
+    v11: Uniform = field v5.1
+    dup v10
+    unpack v5/2 keep [1]
+    v12: Heap = convert v11
+    v13: Heap = constant 5
+    v14: Uniform = call Main.length(v12)
+    drop v12
+    v15: Int = convert v14
+    drop v14
+    v16: Heap = foreign Data_Show__showIntImpl(v15)
+    v17: Heap = string.append v13, v16
+    drop v16
+    v18: Heap = string.append v10, v17
+    drop v10
+    drop v17
+    v19: Uniform = foreign Effect_Console__log(v18)
+    drop v18
+    jump b3(v19)
+  b3(v20: Uniform):
+    drop v20
+    v21: Heap = constant 6
+    v22: Uniform = convert v21
+    v23: Heap = constant 1
+    v24: Uniform = convert v23
+    v25: Heap = construct 1 [v22, v24]
+    v26: Heap = constant 4
+    v27: Uniform = call Main.split(v26, v25)
+    v28: Heap = convert v27
+    v29: Int = tag v28
+    v30: Int = 0
+    v31: Boolean = integer.equal v29, v30
+    branch v31 b5 b4
+  b4():
+    drop v28
+    fail "pattern match failure"
+  b5():
+    v32: Uniform = field v28.0
+    v33: Heap = convert v32
+    v34: Uniform = field v28.1
+    dup v33
+    unpack v28/2 keep [1]
+    v35: Heap = convert v34
+    v36: Heap = constant 5
+    v37: Uniform = call Main.length(v35)
+    drop v35
+    v38: Int = convert v37
+    drop v37
+    v39: Heap = foreign Data_Show__showIntImpl(v38)
+    v40: Heap = string.append v36, v39
+    drop v39
+    v41: Heap = string.append v33, v40
+    drop v33
+    drop v40
+    v42: Uniform = foreign Effect_Console__log(v41)
+    drop v41
+    drop v0
+    return v42
+
+function Main.split(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v10: Int = tag v1
+    v11: Int = 1
+    v12: Boolean = integer.equal v10, v11
+    branch v12 b4 b3
+  b2():
+    drop v1
+    v5: Uniform = convert v0
+    v6: Heap = constant 1
+    v7: Uniform = convert v6
+    dup v5
+    v8: Heap = construct 0 [v5, v7]
+    v9: Uniform = convert v8
+    return v9
+  b3():
+    drop v1
+    fail "pattern match failure"
+  b4():
+    v13: Uniform = field v1.0
+    v14: Uniform = field v1.1
+    unpack v1/2 keep [0, 1] reuse v19
+    v15: Heap = convert v14
+    v16: Uniform = convert v15
+    v17: Heap = construct 0 [v13, v16] reusing v19
+    v18: Uniform = convert v17
+    return v18
+
+function Main.length(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v4: Int = 0
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.1
+    v10: Heap = convert v9
+    v11: Int = 1
+    v12: Uniform = call Main.length(v10)
+    v13: Int = convert v12
+    drop v12
+    v14: Int = integer.add v11, v13
+    v15: Uniform = convert v14
+    return v15
+
+
+-- stdout
+a 2
+x 0
+
+-- statistics
+allocations=12 reuses=1 peak_bytes=96 immortal_bytes=96 live_bytes=0 live_objects=0

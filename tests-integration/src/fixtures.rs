@@ -648,3 +648,176 @@ pub fn refactor(path: &Path) -> FixtureResult {
 
     Ok(())
 }
+
+fn functional_modules(
+    engine: &QueryEngine,
+    entry: FileId,
+) -> FixtureResult<Vec<Arc<functional::tree::Module>>> {
+    let mut pending = vec![entry];
+    let mut visited = HashSet::new();
+    let mut modules = Vec::new();
+    while let Some(file_id) = pending.pop() {
+        if !visited.insert(file_id) {
+            continue;
+        }
+        let module = engine
+            .functional(file_id)?
+            .map_err(|error| FixtureFailure(format!("functional conversion failed: {error:?}")))?;
+        pending.extend(module.dependencies.iter().rev().map(|dependency| dependency.file_id));
+        modules.push(module);
+    }
+    Ok(modules)
+}
+
+struct ProgramOutput {
+    stdout: String,
+    stderr: String,
+}
+
+fn run_program(command: &mut Command, description: &str) -> FixtureResult<ProgramOutput> {
+    let mut stdout = tempfile::tempfile()?;
+    let mut stderr = tempfile::tempfile()?;
+    let mut child = command
+        .stdout(Stdio::from(stdout.try_clone()?))
+        .stderr(Stdio::from(stderr.try_clone()?))
+        .spawn()
+        .map_err(|error| FixtureFailure(format!("failed to start {description}: {error}")))?;
+    let status = child
+        .controlled()
+        .time_limit(JAVASCRIPT_VERIFICATION_TIMEOUT)
+        .terminate_for_timeout()
+        .wait()?;
+    stdout.rewind()?;
+    stderr.rewind()?;
+    let mut stdout_bytes = Vec::new();
+    let mut stderr_bytes = Vec::new();
+    stdout.read_to_end(&mut stdout_bytes)?;
+    stderr.read_to_end(&mut stderr_bytes)?;
+    let output = ProgramOutput {
+        stdout: String::from_utf8_lossy(&stdout_bytes).into_owned(),
+        stderr: String::from_utf8_lossy(&stderr_bytes).into_owned(),
+    };
+    let Some(status) = status else {
+        return Err(FixtureFailure(format!("{description} timed out")).into());
+    };
+    if !status.success() {
+        let message = format!(
+            "{description} failed with {status}\nstdout:\n{}\nstderr:\n{}",
+            output.stdout, output.stderr
+        );
+        return Err(FixtureFailure(message).into());
+    }
+    Ok(output)
+}
+
+fn build_native(fixture: &Path, workspace: &Path, llvm: &str) -> FixtureResult<PathBuf> {
+    std::fs::write(workspace.join("iris.h"), native::RUNTIME_HEADER)?;
+    std::fs::write(workspace.join("runtime.c"), native::RUNTIME_SOURCE)?;
+    std::fs::write(workspace.join("program.ll"), llvm)?;
+    let mut sources = vec![workspace.join("program.ll"), workspace.join("runtime.c")];
+    for (module, source) in native::BUNDLED_FOREIGN_SOURCES {
+        let path = workspace.join(format!("{module}.c"));
+        std::fs::write(&path, source)?;
+        sources.push(path);
+    }
+    for entry in std::fs::read_dir(fixture)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|extension| extension == "c") {
+            sources.push(path);
+        }
+    }
+    let executable = workspace.join("program");
+    let clang = env::var("IRIS_CLANG").unwrap_or_else(|_| "clang".to_string());
+    let mut command = Command::new(clang);
+    command.args(["-O2", "-flto", "-Wno-override-module", "-I"]).arg(workspace);
+    command.arg("-o").arg(&executable).args(&sources);
+    if cfg!(target_os = "linux") {
+        command.arg("-fuse-ld=lld");
+    }
+    run_program(&mut command, "clang")?;
+    Ok(executable)
+}
+
+fn run_javascript_main(
+    engine: &QueryEngine,
+    files: &Files,
+    entry: FileId,
+    workspace: &Path,
+) -> FixtureResult<String> {
+    let output = workspace.join("output");
+    std::fs::create_dir_all(&output)?;
+    let modules = match javascript_modules(engine, entry)? {
+        Ok(modules) => modules,
+        Err((_, error)) => {
+            return Err(FixtureFailure(format!("JavaScript conversion failed: {error:?}")).into());
+        }
+    };
+    modules.write_to(files, &output)?;
+    std::fs::write(workspace.join("package.json"), "{\"type\":\"module\"}\n")?;
+    let script = "import { main } from \"./output/Main/index.js\";\nmain();\n";
+    std::fs::write(workspace.join("run.mjs"), script)?;
+    let mut command = Command::new("node");
+    command.arg("run.mjs").current_dir(workspace);
+    let output = run_program(&mut command, "Node")?;
+    Ok(output.stdout)
+}
+
+pub fn native(path: &Path) -> FixtureResult {
+    if cfg!(windows) {
+        return Ok(());
+    }
+
+    let folder = fixture_folder(path)?;
+    let fixture = snapshot_path(folder);
+    let file = module_name(path)?;
+    let loaded = crate::load_fixture(folder)?;
+    let Some(id) = loaded.engine.module_file(&file) else {
+        return Err(missing_module(path, &file).into());
+    };
+    let modules = functional_modules(&loaded.engine, id)?;
+    let program = native::lower(&modules, id).map_err(|error| FixtureFailure(error.to_string()))?;
+    let llvm = native::emit(&program);
+
+    let workspace = tempfile::tempdir()?;
+    let executable = build_native(&fixture, workspace.path(), &llvm)?;
+    let stack_limit = fixture.join("stack-kilobytes");
+    let mut command = if stack_limit.exists() {
+        let kilobytes = std::fs::read_to_string(&stack_limit)?;
+        let mut command = Command::new("/bin/sh");
+        command.arg("-c").arg(format!("ulimit -s {} && exec \"$0\"", kilobytes.trim()));
+        command.arg(&executable);
+        command
+    } else {
+        Command::new(&executable)
+    };
+    command.env_clear().env("IRIS_STATISTICS", "1");
+    let native_output = run_program(&mut command, "the native program")?;
+    if !native_output.stderr.contains(" live_bytes=0 ") {
+        let message = format!("the native program leaked memory\n{}", native_output.stderr);
+        return Err(FixtureFailure(message).into());
+    }
+    let javascript_stdout =
+        run_javascript_main(&loaded.engine, &loaded.files, id, workspace.path())?;
+    if native_output.stdout != javascript_stdout {
+        let message = format!(
+            "native output differs from JavaScript\nnative:\n{}\nJavaScript:\n{}\nprogram:\n{}",
+            native_output.stdout,
+            javascript_stdout,
+            native::pretty::render_program(&program)
+        );
+        return Err(FixtureFailure(message).into());
+    }
+
+    let report = format!(
+        "{}\n-- stdout\n{}\n-- statistics\n{}",
+        native::pretty::render_program(&program),
+        native_output.stdout,
+        native_output.stderr
+    );
+    let mut settings = insta::Settings::clone_current();
+    settings.set_snapshot_path(&fixture);
+    settings.set_prepend_module_to_snapshot(false);
+    settings.set_omit_expression(true);
+    settings.bind(|| insta::assert_snapshot!(format!("{file}.native"), report));
+    Ok(())
+}
