@@ -1,5 +1,10 @@
 #include "iris.h"
 
+iris_value Data_Function_Uncurried__mkFn0(iris_object *function) {
+  iris_dup_object(function);
+  return iris_call_1(iris_from_object(function), IRIS_UNIT);
+}
+
 iris_value Data_Function_Uncurried__mkFn2(iris_object *function, iris_value argument1, iris_value argument2) {
   iris_dup_object(function);
   iris_value result = iris_from_object(function);

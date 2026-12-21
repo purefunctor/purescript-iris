@@ -519,7 +519,8 @@ fn find_exported_type(
 
 const THUNK_MODULES: [&str; 2] = ["Effect", "Control.Monad.ST.Internal"];
 
-const THUNK_TYPES: [(&str, &str); 2] = [("Effect", "Effect"), ("Control.Monad.ST.Internal", "ST")];
+const THUNK_TYPES: [(&str, &str); 3] =
+    [("Effect", "Effect"), ("Control.Monad.ST.Internal", "ST"), ("Data.Function.Uncurried", "Fn0")];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct KnownUncurriedType {

@@ -4,6 +4,9 @@ sources = ["Control.Apply.c"]
 [foreign."Control.Bind"]
 sources = ["Control.Bind.c"]
 
+[foreign."Control.Monad.ST.Internal"]
+sources = ["Control.Monad.ST.Internal.c"]
+
 [foreign."Control.Monad.ST.Uncurried"]
 sources = ["Control.Monad.ST.Uncurried.c"]
 
@@ -94,6 +97,9 @@ sources = ["Data.Unfoldable.c"]
 
 [foreign."Data.Unfoldable1"]
 sources = ["Data.Unfoldable1.c"]
+
+[foreign."Effect"]
+sources = ["Effect.c"]
 
 [foreign."Effect.Console"]
 sources = ["Effect.Console.c"]
