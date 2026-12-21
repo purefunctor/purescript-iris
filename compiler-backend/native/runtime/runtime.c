@@ -65,7 +65,7 @@ static uint64_t iris_object_size(iris_object *object) {
   case IRIS_KIND_RECORD:
     return 16 + 8 * (uint64_t)IRIS_COUNT_FIELD(object);
   case IRIS_KIND_ARRAY:
-    return 16 + 8 * ((iris_array *)object)->length;
+    return 16 + 8 * iris_array_capacity((iris_array *)object);
   case IRIS_KIND_STRING:
     return 16 + 2 * ((iris_string *)object)->length;
   case IRIS_KIND_REFERENCE:

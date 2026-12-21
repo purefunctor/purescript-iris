@@ -72,6 +72,11 @@ typedef struct iris_array {
   iris_value elements[];
 } iris_array;
 
+static inline uint64_t iris_array_capacity(const iris_array *array) {
+  uint32_t exponent = IRIS_TAG(&array->header);
+  return exponent == 0 ? array->length : (uint64_t)1 << exponent;
+}
+
 typedef struct iris_record {
   iris_object header;
   const iris_shape *shape;

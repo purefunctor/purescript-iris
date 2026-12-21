@@ -2473,4 +2473,4 @@ truefalse
 ["k9"]
 
 -- statistics
-allocations=419 reuses=1 peak_bytes=504 immortal_bytes=120 live_bytes=0 live_objects=0
+allocations=406 reuses=1 peak_bytes=528 immortal_bytes=120 live_bytes=0 live_objects=0
