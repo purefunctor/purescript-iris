@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -56,6 +57,7 @@ impl Toolchain {
         inputs.push(runtime);
 
         let mut link = Vec::new();
+        let mut compiled = HashSet::new();
         for (index, &ForeignUnit { module, build }) in units.iter().enumerate() {
             let mut flags = build.compile.clone();
             if !build.pkg_config.is_empty() {
@@ -76,6 +78,10 @@ impl Toolchain {
                         return Err(ToolchainError::MissingSource { module, path: path.clone() });
                     }
                 };
+                if !compiled.insert(path.clone()) {
+                    continue;
+                }
+
                 let object = objects.join(format!("{index}-{position}.o"));
                 self.compile(directory, &path, &flags, &object, &step)?;
                 inputs.push(object);
