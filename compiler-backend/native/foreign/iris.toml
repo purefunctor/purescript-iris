@@ -116,5 +116,17 @@ sources = ["Effect.Uncurried.c"]
 [foreign."Partial"]
 sources = ["Partial.c"]
 
+[foreign."Record.Builder"]
+sources = ["Record.Builder.c"]
+
+[foreign."Record.Builder".consumes]
+unsafeInsert = [3]
+unsafeModify = [3]
+unsafeDelete = [2]
+unsafeRename = [3]
+
 [foreign."Record.Unsafe"]
 sources = ["Record.Unsafe.c"]
+
+[foreign."Record.Unsafe.Union"]
+sources = ["Record.Unsafe.Union.c"]

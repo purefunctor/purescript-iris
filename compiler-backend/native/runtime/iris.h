@@ -157,6 +157,8 @@ const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]);
 uint32_t iris_record_slot(const iris_record *record, uint32_t label);
 iris_record *iris_record_new(const iris_shape *shape);
 iris_value iris_record_get(iris_record *record, uint32_t label);
+iris_record *iris_record_unique(iris_record *record);
+iris_record *iris_record_set(iris_record *record, uint32_t label, iris_value value);
 
 typedef struct iris_record_layout {
   const iris_shape *shape;

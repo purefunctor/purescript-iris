@@ -45,7 +45,9 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
     ("Partial.c", include_str!("../foreign/Partial.c")),
+    ("Record.Builder.c", include_str!("../foreign/Record.Builder.c")),
     ("Record.Unsafe.c", include_str!("../foreign/Record.Unsafe.c")),
+    ("Record.Unsafe.Union.c", include_str!("../foreign/Record.Unsafe.Union.c")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
