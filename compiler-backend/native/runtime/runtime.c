@@ -408,6 +408,11 @@ uint32_t iris_label(const char *name) {
   return iris_label_count + iris_runtime_label_count++;
 }
 
+const char *iris_label_name(uint32_t label) {
+  if (label < iris_label_count) return iris_label_names[label];
+  return iris_runtime_labels[label - iris_label_count];
+}
+
 static const iris_shape **iris_runtime_shapes;
 static uint32_t iris_runtime_shape_count;
 static uint32_t iris_runtime_shape_capacity;

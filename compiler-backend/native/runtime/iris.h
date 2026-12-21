@@ -159,6 +159,7 @@ iris_string *iris_number_to_string(double value);
 iris_array *iris_array_new(uint64_t length);
 
 uint32_t iris_label(const char *name);
+const char *iris_label_name(uint32_t label);
 const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]);
 uint32_t iris_record_slot(const iris_record *record, uint32_t label);
 iris_record *iris_record_new(const iris_shape *shape);
