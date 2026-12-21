@@ -4,6 +4,9 @@ sources = ["Control.Apply.c"]
 [foreign."Control.Bind"]
 sources = ["Control.Bind.c"]
 
+[foreign."Control.Extend"]
+sources = ["Control.Extend.c"]
+
 [foreign."Control.Monad.ST.Internal"]
 sources = ["Control.Monad.ST.Internal.c"]
 
@@ -16,6 +19,9 @@ sources = ["Data.Array.c"]
 [foreign."Data.Array".consumes]
 reverse = [1]
 _updateAt = [5]
+
+[foreign."Data.Array.NonEmpty.Internal"]
+sources = ["Data.Array.NonEmpty.Internal.c", "Data.Traversable.c"]
 
 [foreign."Data.Array.ST"]
 sources = ["Data.Array.ST.c"]
@@ -55,6 +61,9 @@ sources = ["Data.HeytingAlgebra.c"]
 
 [foreign."Data.Int"]
 sources = ["Data.Int.c"]
+
+[foreign."Data.Int.Bits"]
+sources = ["Data.Int.Bits.c"]
 
 [foreign."Data.Lazy"]
 sources = ["Data.Lazy.c"]

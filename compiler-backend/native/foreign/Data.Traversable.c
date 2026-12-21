@@ -94,3 +94,8 @@ iris_value Data_Traversable__traverseArrayImpl(iris_object *apply, iris_object *
   traversal state = {apply, map, pure, function, array};
   return go(&state, 0, array->length);
 }
+
+iris_value iris_traverse_nonempty(iris_object *apply, iris_object *map, iris_object *function, iris_array *array) {
+  traversal state = {apply, map, NULL, function, array};
+  return go(&state, 0, array->length);
+}
