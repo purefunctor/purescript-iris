@@ -33,6 +33,7 @@ iris_value Effect_Exception__errorWithCause(iris_string *message, iris_value cau
 }
 
 iris_value Effect_Exception__errorWithName(iris_string *message, iris_string *name) {
+  if (name->length == 0) return Effect_Exception__error(message);
   return iris_error_new(message, name);
 }
 
