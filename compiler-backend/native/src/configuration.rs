@@ -10,10 +10,12 @@ const BUNDLED_MANIFEST: &str = include_str!("../foreign/iris.toml");
 const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Control.Apply.c", include_str!("../foreign/Control.Apply.c")),
     ("Control.Bind.c", include_str!("../foreign/Control.Bind.c")),
+    ("Control.Monad.ST.Uncurried.c", include_str!("../foreign/Control.Monad.ST.Uncurried.c")),
     ("Data.Bounded.c", include_str!("../foreign/Data.Bounded.c")),
     ("Data.Eq.c", include_str!("../foreign/Data.Eq.c")),
     ("Data.EuclideanRing.c", include_str!("../foreign/Data.EuclideanRing.c")),
     ("Data.Foldable.c", include_str!("../foreign/Data.Foldable.c")),
+    ("Data.Function.Uncurried.c", include_str!("../foreign/Data.Function.Uncurried.c")),
     ("Data.Functor.c", include_str!("../foreign/Data.Functor.c")),
     ("Data.FunctorWithIndex.c", include_str!("../foreign/Data.FunctorWithIndex.c")),
     ("Data.HeytingAlgebra.c", include_str!("../foreign/Data.HeytingAlgebra.c")),

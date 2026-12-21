@@ -4,6 +4,9 @@ sources = ["Control.Apply.c"]
 [foreign."Control.Bind"]
 sources = ["Control.Bind.c"]
 
+[foreign."Control.Monad.ST.Uncurried"]
+sources = ["Control.Monad.ST.Uncurried.c"]
+
 [foreign."Data.Bounded"]
 sources = ["Data.Bounded.c"]
 
@@ -15,6 +18,9 @@ sources = ["Data.EuclideanRing.c"]
 
 [foreign."Data.Foldable"]
 sources = ["Data.Foldable.c"]
+
+[foreign."Data.Function.Uncurried"]
+sources = ["Data.Function.Uncurried.c"]
 
 [foreign."Data.Functor"]
 sources = ["Data.Functor.c"]
