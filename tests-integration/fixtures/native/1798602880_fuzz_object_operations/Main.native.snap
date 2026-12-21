@@ -1,0 +1,1989 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Data.Bounded.topChar, Data.Bounded.bottomChar, Data.Enum.boundedEnumChar, Data.Char.toCharCode, Foreign.Object.empty, Main.fixedKeys, Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Heap = array []
+    v1: Int = 0
+    v2: Int = 1798602880
+    v3: Uniform = global Foreign.Object.empty
+    v4: Uniform = global Foreign.Object.empty
+    v5: Int = 17
+    v6: Uniform = call Main.loop(v1, v2, v3, v4, v5, v0)
+    v7: Heap = constant 0
+    v8: Heap = constant 1
+    v9: Uniform = convert v8
+    v10: Heap = convert v6
+    v11: Uniform = foreign Data_Foldable__foldrArray(v7, v9, v10)
+    drop v10
+    return v11
+
+function Foreign.Object.empty$init() -> Uniform initializer
+  b0():
+    v0: Uniform = foreign Foreign_Object__empty()
+    return v0
+
+function Main.loop(v0: Int, v1: Int, v2: Uniform, v3: Uniform, v4: Int, v5: Heap) -> Uniform
+  b0():
+    v6: Int = 3000
+    v7: Boolean = integer.greater_than_or_equal v0, v6
+    branch v7 b3 b2
+  b1():
+    fail "guard failure"
+  b2():
+    v9: Boolean = true
+    branch v9 b5 b4
+  b3():
+    drop v2
+    drop v3
+    v8: Uniform = convert v5
+    return v8
+  b4():
+    drop v2
+    drop v3
+    drop v5
+    jump b1()
+  b5():
+    dup v2
+    v10: Uniform = call Main.persistentStep(v1, v2)
+    v11: Uniform = call Main.next(v1)
+    v12: Int = convert v11
+    drop v11
+    v13: Uniform = call Main.next(v12)
+    v14: Int = convert v13
+    drop v13
+    v15: Uniform = call Main.next(v14)
+    v16: Int = convert v15
+    drop v15
+    v17: Uniform = call Main.next(v16)
+    v18: Int = convert v17
+    drop v17
+    v19: Int = 4
+    v20: Uniform = call Main.below(v19, v18)
+    v21: Int = convert v20
+    drop v20
+    v22: Int = 0
+    v23: Boolean = integer.equal v21, v22
+    branch v23 b6 b7
+  b6():
+    v24: Uniform = call Main.next(v1)
+    v25: Int = convert v24
+    drop v24
+    v26: Uniform = call Main.next(v25)
+    v27: Int = convert v26
+    drop v26
+    v28: Uniform = call Main.next(v27)
+    v29: Int = convert v28
+    drop v28
+    v30: Uniform = call Main.next(v29)
+    v31: Int = convert v30
+    drop v30
+    v32: Uniform = call Main.next(v31)
+    v33: Int = convert v32
+    drop v32
+    v34: Uniform = call Main.mutableSteps(v33, v10)
+    drop v10
+    jump b8(v34)
+  b7():
+    jump b8(v10)
+  b8(v35: Uniform):
+    v36: Int = 5
+    v37: Int = integer.modulo v0, v36
+    v38: Int = 0
+    v39: Boolean = integer.equal v37, v38
+    branch v39 b9 b10
+  b9():
+    drop v3
+    jump b11(v2)
+  b10():
+    drop v2
+    jump b11(v3)
+  b11(v40: Uniform):
+    v41: Uniform = call Main.next(v1)
+    v42: Int = convert v41
+    drop v41
+    v43: Uniform = call Main.next(v42)
+    v44: Int = convert v43
+    drop v43
+    v45: Uniform = call Main.describe(v44, v35)
+    v46: Heap = convert v45
+    v47: Uniform = call Main.hashString(v4, v46)
+    drop v46
+    v48: Uniform = call Foreign.Object.lambda(v40)
+    v49: Int = convert v47
+    drop v47
+    v50: Heap = convert v48
+    v51: Uniform = call Main.hashString(v49, v50)
+    drop v50
+    v52: Int = convert v51
+    drop v51
+    v53: Int = 250
+    v54: Int = integer.modulo v0, v53
+    v55: Int = 250
+    v56: Int = 1
+    v57: Int = integer.subtract v55, v56
+    v58: Boolean = integer.equal v54, v57
+    branch v58 b12 b13
+  b12():
+    v59: Heap = foreign Data_Show__showIntImpl(v0)
+    v60: Heap = constant 16
+    v61: Heap = foreign Data_Show__showIntImpl(v52)
+    v62: Heap = string.append v60, v61
+    drop v61
+    v63: Heap = string.append v59, v62
+    drop v59
+    drop v62
+    v64: Uniform = call Data.Array.snoc(v5, v63)
+    drop v5
+    drop v63
+    jump b14(v64)
+  b13():
+    v66: Uniform = convert v5
+    jump b14(v66)
+  b14(v65: Uniform):
+    v67: Heap = convert v65
+    v68: Int = 1
+    v69: Int = integer.add v0, v68
+    v70: Uniform = call Main.next(v1)
+    v71: Int = convert v70
+    drop v70
+    v72: Uniform = call Main.next(v71)
+    v73: Int = convert v72
+    drop v72
+    v74: Uniform = call Main.next(v73)
+    v75: Int = convert v74
+    drop v74
+    v76: Uniform = call Main.next(v75)
+    v77: Int = convert v76
+    drop v76
+    v78: Uniform = call Main.next(v77)
+    v79: Int = convert v78
+    drop v78
+    v80: Uniform = call Main.next(v79)
+    v81: Int = convert v80
+    drop v80
+    tail call Main.loop(v69, v81, v35, v40, v52, v67)
+
+function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = closure Control.Apply.applySecond$closure/1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Control.Apply.applySecond$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = constant 2
+    v4: Heap = constant 3
+    v5: Heap = constant 4
+    v6: Uniform = convert v3
+    v7: Uniform = convert v4
+    v8: Uniform = convert v5
+    dup v2
+    v9: Heap = closure closure$2/0 [v6, v7, v8, v2, v1]
+    v10: Uniform = convert v9
+    drop v0
+    return v10
+
+function Control.Category.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
+
+function Effect.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 15
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 7
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    dup v6
+    dup v7
+    v9: Uniform = call Control.Monad.lambda(v2, v4, v6, v7)
+    v10: Heap = convert v8
+    dup v10
+    v11: Uniform = apply v10()
+    v12: Heap = convert v9
+    v13: Uniform = apply v12(v11)
+    drop v0
+    return v13
+
+function Control.Monad.lambda(v0: &Heap, v1: &Heap, v2: Heap, v3: Uniform) -> Uniform
+  b0():
+    dup v2
+    v4: Uniform = apply v2()
+    v5: Heap = convert v4
+    v6: Uniform = call Control.Bind.bind(v5)
+    drop v5
+    v7: Heap = convert v6
+    v8: Heap = closure Effect.Console.log$closure/0 [v3]
+    v9: Uniform = convert v8
+    v10: Uniform = convert v1
+    v11: Uniform = convert v2
+    v12: Uniform = convert v0
+    dup v10
+    dup v12
+    v13: Heap = closure Control.Monad.lambda$closure/1 [v10, v11, v12]
+    v14: Uniform = convert v13
+    v15: Uniform = apply v7(v9, v14)
+    v16: Heap = convert v15
+    tail apply v16()
+
+function Control.Bind.bind(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.bind
+    dup v1
+    return v1
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2)
+    drop v0
+    return v3
+
+function Control.Monad.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.2
+    v7: Heap = convert v6
+    dup v3
+    v8: Uniform = apply v3()
+    v9: Uniform = call Data.Function.const(v7, v1)
+    drop v1
+    v10: Heap = convert v8
+    v11: Uniform = call Control.Applicative.pure(v10)
+    drop v10
+    v12: Heap = convert v11
+    drop v0
+    tail apply v12(v9)
+
+function Data.Function.const(v0: &Heap, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    dup v2
+    return v2
+
+function Control.Applicative.pure(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.pure
+    dup v1
+    return v1
+
+function Effect.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 10
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$4/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5(v4)
+    v7: Heap = convert v6
+    drop v0
+    tail apply v7()
+
+function Effect.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 12
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$5/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5()
+    v7: Heap = convert v4
+    v8: Uniform = apply v7(v6)
+    drop v0
+    return v8
+
+function Control.Applicative.liftA1$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$6/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v1
+    dup v5
+    v6: Uniform = apply v5(v4)
+    drop v0
+    return v6
+
+function Effect.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 10
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = closure closure$8/0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function closure$8(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    dup v1
+    drop v0
+    return v1
+
+function Main.persistentStep(v0: Int, v1: Uniform) -> Uniform
+  b0():
+    v2: Uniform = call Main.next(v0)
+    v3: Int = convert v2
+    drop v2
+    v4: Uniform = call Main.key(v3)
+    v5: Heap = convert v4
+    v6: Uniform = call Main.next(v0)
+    v7: Int = convert v6
+    drop v6
+    v8: Uniform = call Main.next(v7)
+    v9: Int = convert v8
+    drop v8
+    v10: Uniform = call Main.next(v9)
+    v11: Int = convert v10
+    drop v10
+    v12: Int = 1000
+    v13: Uniform = call Main.below(v12, v11)
+    v14: Int = convert v13
+    drop v13
+    v15: Int = 9
+    v16: Uniform = call Main.below(v15, v0)
+    v17: Int = convert v16
+    v18: Int = 0
+    v19: Boolean = integer.equal v17, v18
+    branch v19 b2 b1
+  b1():
+    v20: Int = convert v16
+    v21: Int = 1
+    v22: Boolean = integer.equal v20, v21
+    branch v22 b4 b3
+  b2():
+    drop v16
+    tail call Foreign.Object.mutate(v5, v14, v1)
+  b3():
+    v23: Int = convert v16
+    v24: Int = 2
+    v25: Boolean = integer.equal v23, v24
+    branch v25 b6 b5
+  b4():
+    drop v16
+    tail call Foreign.Object.mutate(v5, v14, v1)
+  b5():
+    v26: Int = convert v16
+    v27: Int = 3
+    v28: Boolean = integer.equal v26, v27
+    branch v28 b8 b7
+  b6():
+    drop v16
+    tail call Foreign.Object.mutate$2(v5, v1)
+  b7():
+    v29: Int = convert v16
+    v30: Int = 4
+    v31: Boolean = integer.equal v29, v30
+    branch v31 b10 b9
+  b8():
+    drop v16
+    tail call Foreign.Object.alter(v5, v1)
+  b9():
+    v32: Int = convert v16
+    v33: Int = 5
+    v34: Boolean = integer.equal v32, v33
+    branch v34 b12 b11
+  b10():
+    drop v16
+    tail call Foreign.Object.update(v5, v1)
+  b11():
+    v35: Int = convert v16
+    v36: Int = 6
+    v37: Boolean = integer.equal v35, v36
+    branch v37 b14 b13
+  b12():
+    drop v5
+    drop v16
+    tail call Foreign.Object.filterWithKey(v1)
+  b13():
+    v39: Int = convert v16
+    drop v16
+    v40: Int = 7
+    v41: Boolean = integer.equal v39, v40
+    branch v41 b16 b15
+  b14():
+    drop v16
+    v38: Uniform = call Foreign.Object.singleton(v5, v14)
+    drop v5
+    tail call Foreign.Object.mutate$3(v38, v1)
+  b15():
+    tail call Foreign.Object.filterWithKey$2(v5, v1)
+  b16():
+    tail call Foreign.Object.mapWithKey(v5, v1)
+
+function Main.next(v0: Int) -> Uniform
+  b0():
+    v1: Int = 1103515245
+    v2: Int = integer.multiply v0, v1
+    v3: Int = 12345
+    v4: Int = integer.add v2, v3
+    v5: Uniform = convert v4
+    return v5
+
+function Main.below(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = 65536
+    v3: Int = integer.divide v1, v2
+    v4: Int = integer.modulo v3, v0
+    v5: Uniform = convert v4
+    return v5
+
+function Main.mutableSteps(v0: Int, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = foreign Foreign_Object___copyST(v1)
+    v3: Int = 6
+    v4: Uniform = call Main.below(v3, v0)
+    v5: Int = 0
+    v6: Int = convert v4
+    drop v4
+    v7: Heap = foreign Data_Array__rangeImpl(v5, v6)
+    dup v2
+    v8: Uniform = call Data.Function.flip(v7, v2, v0)
+    drop v7
+    drop v8
+    v9: Uniform = foreign Foreign_Object_ST_Unsafe__unsafeFreeze(v2)
+    drop v2
+    return v9
+
+function Main.describe(v0: Int, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = call Foreign.Object.lambda(v1)
+    v3: Heap = convert v2
+    v4: Int = foreign Foreign_Object__size(v1)
+    v5: Heap = foreign Data_Show__showIntImpl(v4)
+    v6: Uniform = call Main.key(v0)
+    v7: Heap = constant 30
+    v8: Uniform = convert v7
+    v9: Heap = constant 44
+    v10: Heap = convert v6
+    v11: Uniform = foreign Foreign_Object___lookup(v8, v9, v10, v1)
+    drop v10
+    v12: Heap = convert v11
+    v13: Uniform = call Data.Maybe.lambda(v12)
+    drop v12
+    v14: Heap = convert v13
+    v15: Uniform = call Main.next(v0)
+    v16: Int = convert v15
+    drop v15
+    v17: Uniform = call Main.key(v16)
+    v18: Boolean = false
+    v19: Uniform = convert v18
+    v20: Heap = constant 45
+    v21: Heap = convert v17
+    v22: Uniform = foreign Foreign_Object___lookup(v19, v20, v21, v1)
+    drop v21
+    v23: Boolean = convert v22
+    drop v22
+    v24: Uniform = call Data.Show.lambda(v23)
+    v25: Heap = convert v24
+    v26: Heap = foreign Foreign_Object__keys(v1)
+    v27: Heap = constant 46
+    v28: Heap = foreign Data_Show__showArrayImpl(v27, v26)
+    drop v26
+    v29: Heap = constant 47
+    v30: Heap = constant 48
+    v31: Int = 0
+    v32: Uniform = convert v31
+    v33: Uniform = foreign Foreign_Object___foldM(v29, v30, v32, v1)
+    v34: Int = convert v33
+    drop v33
+    v35: Heap = foreign Data_Show__showIntImpl(v34)
+    v36: Heap = constant 47
+    v37: Heap = constant 49
+    v38: Int = 0
+    v39: Uniform = convert v38
+    v40: Uniform = foreign Foreign_Object___foldM(v36, v37, v39, v1)
+    v41: Int = convert v40
+    drop v40
+    v42: Heap = foreign Data_Show__showIntImpl(v41)
+    v43: Heap = string.append v35, v42
+    drop v35
+    drop v42
+    v44: Heap = string.append v28, v43
+    drop v28
+    drop v43
+    v45: Heap = string.append v25, v44
+    drop v25
+    drop v44
+    v46: Heap = string.append v14, v45
+    drop v14
+    drop v45
+    v47: Heap = string.append v5, v46
+    drop v5
+    drop v46
+    v48: Heap = string.append v3, v47
+    drop v3
+    drop v47
+    v49: Uniform = convert v48
+    return v49
+
+function Main.hashString(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Heap = foreign Data_String_CodeUnits__toCharArray(v1)
+    v3: Uniform = global Data.Char.toCharCode
+    v4: Heap = convert v3
+    v5: Heap = foreign Data_Functor__arrayMap(v4, v2)
+    drop v2
+    v6: Heap = constant 25
+    v7: Uniform = convert v0
+    v8: Uniform = foreign Data_Foldable__foldlArray(v6, v7, v5)
+    drop v5
+    return v8
+
+function Foreign.Object.lambda(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 20
+    v2: Heap = constant 21
+    v3: Heap = foreign Foreign_Object__toArrayWithKey(v2, v0)
+    v4: Heap = constant 22
+    v5: Heap = foreign Data_Show__showArrayImpl(v4, v3)
+    drop v3
+    v6: Heap = constant 23
+    v7: Heap = string.append v5, v6
+    drop v5
+    v8: Heap = string.append v1, v7
+    drop v7
+    v9: Uniform = convert v8
+    return v9
+
+function Data.Array.snoc(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    tail call Data.Array.ST.withArray(v0, v1)
+
+function Data.Array.ST.withArray(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Heap = constant 17
+    v3: Uniform = convert v2
+    v4: Uniform = convert v0
+    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, v4)
+    v6: Heap = constant 18
+    v7: Uniform = convert v6
+    v8: Uniform = convert v1
+    v9: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, v8, v5)
+    drop v9
+    v10: Heap = constant 19
+    v11: Uniform = convert v10
+    v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v11, v5)
+    drop v5
+    return v12
+
+function Data.Array.ST.thawImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Uniform = foreign Data_Array_ST__thawImpl(v2)
+    drop v2
+    drop v0
+    return v3
+
+function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = foreign Data_Array_ST__pushImpl(v1, v2)
+    drop v1
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Array.ST.unsafeFreezeImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = foreign Data_Array_ST__unsafeFreezeImpl(v1)
+    drop v1
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Tuple.Tuple$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = construct 0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Tuple.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = convert v1
+    v4: Int = tag v3
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b2 b1
+  b1():
+    drop v3
+    fail "pattern match failure"
+  b2():
+    v7: Uniform = field v3.0
+    v8: Uniform = field v3.1
+    unpack v3/2 keep [0, 1]
+    v9: Heap = constant 24
+    v10: Heap = convert v7
+    v11: Heap = foreign Data_Show__showStringImpl(v10)
+    drop v10
+    v12: Heap = constant 16
+    v13: Int = convert v8
+    drop v8
+    v14: Heap = foreign Data_Show__showIntImpl(v13)
+    v15: Heap = constant 23
+    v16: Heap = string.append v14, v15
+    drop v14
+    v17: Heap = string.append v12, v16
+    drop v16
+    v18: Heap = string.append v11, v17
+    drop v11
+    drop v17
+    v19: Heap = string.append v9, v18
+    drop v18
+    v20: Uniform = convert v19
+    drop v0
+    return v20
+
+function Data.Char.toCharCode$init() -> Uniform initializer
+  b0():
+    v0: Uniform = global Data.Enum.boundedEnumChar
+    tail call Data.Enum.fromEnum(v0)
+
+function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Int = convert v1
+    drop v1
+    v4: Int = convert v2
+    drop v2
+    v5: Int = 31
+    v6: Int = integer.multiply v3, v5
+    v7: Int = integer.add v6, v4
+    v8: Uniform = convert v7
+    drop v0
+    return v8
+
+function Data.Enum.boundedEnumChar$init() -> Uniform initializer
+  b0():
+    v0: Uniform = global Data.Bounded.topChar
+    v1: Char = convert v0
+    v2: Int = foreign Data_Enum__toCharCode(v1)
+    v3: Uniform = global Data.Bounded.bottomChar
+    v4: Char = convert v3
+    v5: Int = foreign Data_Enum__toCharCode(v4)
+    v6: Int = integer.subtract v2, v5
+    v7: Heap = constant 26
+    v8: Uniform = convert v7
+    v9: Heap = constant 27
+    v10: Uniform = convert v9
+    v11: Heap = constant 28
+    v12: Uniform = convert v11
+    v13: Uniform = convert v6
+    v14: Heap = constant 29
+    v15: Uniform = convert v14
+    v16: Heap = record { Bounded0: v8, Enum1: v10, fromEnum: v12, cardinality: v13, toEnum: v15 }
+    v17: Uniform = convert v16
+    return v17
+
+function Data.Enum.fromEnum(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = v1.fromEnum
+    dup v2
+    return v2
+
+function Data.Bounded.topChar$init() -> Uniform initializer
+  b0():
+    v0: Char = foreign Data_Bounded__topChar()
+    v1: Uniform = convert v0
+    return v1
+
+function Data.Bounded.bottomChar$init() -> Uniform initializer
+  b0():
+    v0: Char = foreign Data_Bounded__bottomChar()
+    v1: Uniform = convert v0
+    return v1
+
+function Data.Enum.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 43
+    v2: Uniform = convert v1
+    v3: Uniform = global Data.Bounded.topChar
+    v4: Uniform = global Data.Bounded.bottomChar
+    v5: Heap = record { Ord0: v2, top: v3, bottom: v4 }
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Data.Enum.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 34
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Char = convert v1
+    drop v1
+    v3: Int = foreign Data_Enum__toCharCode(v2)
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Uniform = global Data.Bounded.bottomChar
+    v4: Char = convert v3
+    v5: Int = foreign Data_Enum__toCharCode(v4)
+    v6: Boolean = integer.greater_than_or_equal v2, v5
+    branch v6 b3 b4
+  b1():
+    v17: Heap = constant 30
+    v18: Uniform = convert v17
+    drop v0
+    return v18
+  b2():
+    jump b1()
+  b3():
+    v7: Uniform = global Data.Bounded.topChar
+    v8: Char = convert v7
+    v9: Int = foreign Data_Enum__toCharCode(v8)
+    v10: Boolean = integer.less_than_or_equal v2, v9
+    jump b5(v10)
+  b4():
+    v12: Boolean = false
+    jump b5(v12)
+  b5(v11: Boolean):
+    branch v11 b6 b2
+  b6():
+    v13: Char = foreign Data_Enum__fromCharCode(v2)
+    v14: Uniform = convert v13
+    v15: Heap = construct 1 [v14]
+    v16: Uniform = convert v15
+    drop v0
+    return v16
+
+function Data.Enum.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 37
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Data.Enum.defaultSucc$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Char = convert v1
+    drop v1
+    v3: Int = foreign Data_Enum__toCharCode(v2)
+    v4: Int = 1
+    v5: Int = integer.add v3, v4
+    drop v0
+    tail call Data.Enum.charToEnum(v5)
+
+function Data.Enum.defaultPred$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Char = convert v1
+    drop v1
+    v3: Int = foreign Data_Enum__toCharCode(v2)
+    v4: Int = 1
+    v5: Int = integer.subtract v3, v4
+    drop v0
+    tail call Data.Enum.charToEnum(v5)
+
+function Data.Enum.charToEnum(v0: Int) -> Uniform
+  b0():
+    v1: Uniform = global Data.Bounded.bottomChar
+    v2: Char = convert v1
+    v3: Int = foreign Data_Enum__toCharCode(v2)
+    v4: Boolean = integer.greater_than_or_equal v0, v3
+    branch v4 b3 b4
+  b1():
+    v15: Heap = constant 30
+    v16: Uniform = convert v15
+    return v16
+  b2():
+    jump b1()
+  b3():
+    v5: Uniform = global Data.Bounded.topChar
+    v6: Char = convert v5
+    v7: Int = foreign Data_Enum__toCharCode(v6)
+    v8: Boolean = integer.less_than_or_equal v0, v7
+    jump b5(v8)
+  b4():
+    v10: Boolean = false
+    jump b5(v10)
+  b5(v9: Boolean):
+    branch v9 b6 b2
+  b6():
+    v11: Char = foreign Data_Enum__fromCharCode(v0)
+    v12: Uniform = convert v11
+    v13: Heap = construct 1 [v12]
+    v14: Uniform = convert v13
+    return v14
+
+function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 42
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$9(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Char = convert v1
+    drop v1
+    v4: Char = convert v2
+    drop v2
+    v5: Boolean = char.less_than v3, v4
+    branch v5 b1 b2
+  b1():
+    v8: Heap = constant 38
+    jump b5(v8)
+  b2():
+    v6: Boolean = char.equal v3, v4
+    branch v6 b3 b4
+  b3():
+    v9: Heap = constant 39
+    jump b5(v9)
+  b4():
+    v10: Heap = constant 40
+    jump b5(v10)
+  b5(v7: Heap):
+    v11: Uniform = convert v7
+    drop v0
+    return v11
+
+function closure$10(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Char = convert v1
+    drop v1
+    v4: Char = convert v2
+    drop v2
+    v5: Boolean = char.equal v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Data.Bounded.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 37
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Main.key(v0: Int) -> Uniform
+  b0():
+    v1: Int = 3
+    v2: Uniform = call Main.below(v1, v0)
+    v3: Int = convert v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v21: Int = convert v2
+    drop v2
+    v22: Int = 1
+    v23: Boolean = integer.equal v21, v22
+    branch v23 b4 b3
+  b2():
+    drop v2
+    v6: Uniform = global Main.fixedKeys
+    v7: Heap = convert v6
+    v8: Int = array.length v7
+    v9: Uniform = call Main.next(v0)
+    v10: Int = convert v9
+    drop v9
+    v11: Uniform = call Main.below(v8, v10)
+    v12: Heap = constant 44
+    v13: Uniform = convert v12
+    v14: Heap = constant 30
+    v15: Uniform = convert v14
+    v16: Uniform = global Main.fixedKeys
+    v17: Heap = convert v16
+    v18: Int = convert v11
+    drop v11
+    v19: Heap = foreign Data_Array__indexImpl(v13, v15, v17, v18)
+    v20: Heap = constant 55
+    tail call Data.Maybe.maybe(v20, v19)
+  b3():
+    v31: Heap = constant 56
+    v32: Uniform = call Main.next(v0)
+    v33: Int = convert v32
+    drop v32
+    v34: Int = 32
+    v35: Uniform = call Main.below(v34, v33)
+    v36: Int = convert v35
+    drop v35
+    v37: Heap = foreign Data_Show__showIntImpl(v36)
+    v38: Heap = string.append v31, v37
+    drop v37
+    v39: Uniform = convert v38
+    return v39
+  b4():
+    v24: Uniform = call Main.next(v0)
+    v25: Int = convert v24
+    drop v24
+    v26: Int = 64
+    v27: Uniform = call Main.below(v26, v25)
+    v28: Int = convert v27
+    drop v27
+    v29: Heap = foreign Data_Show__showIntImpl(v28)
+    v30: Uniform = convert v29
+    return v30
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Maybe.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v12: Int = tag v0
+    v13: Int = 0
+    v14: Boolean = integer.equal v12, v13
+    branch v14 b4 b3
+  b2():
+    v4: Uniform = field v0.0
+    v5: Heap = constant 53
+    v6: Int = convert v4
+    v7: Heap = foreign Data_Show__showIntImpl(v6)
+    v8: Heap = constant 23
+    v9: Heap = string.append v7, v8
+    drop v7
+    v10: Heap = string.append v5, v9
+    drop v9
+    v11: Uniform = convert v10
+    return v11
+  b3():
+    fail "pattern match failure"
+  b4():
+    v15: Heap = constant 54
+    v16: Uniform = convert v15
+    return v16
+
+function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Boolean = true
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Show.lambda(v0: Boolean) -> Uniform
+  b0():
+    v1: Boolean = true
+    v2: Boolean = boolean.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Boolean = false
+    v6: Boolean = boolean.equal v0, v5
+    branch v6 b4 b3
+  b2():
+    v3: Heap = constant 51
+    v4: Uniform = convert v3
+    return v4
+  b3():
+    fail "pattern match failure"
+  b4():
+    v7: Heap = constant 52
+    v8: Uniform = convert v7
+    return v8
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2)
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Function.applyFlipped$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v2
+    drop v0
+    tail apply v3(v1)
+
+function Foreign.Object.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v2
+    drop v2
+    v4: Heap = closure closure$11/1 [v1]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Int = convert v1
+    drop v1
+    v5: Heap = convert v2
+    v6: Int = convert v3
+    drop v3
+    v7: Heap = constant 50
+    v8: Boolean = string.equal v5, v7
+    drop v5
+    branch v8 b1 b2
+  b1():
+    v10: Int = 2
+    jump b3(v10)
+  b2():
+    v11: Int = 1
+    jump b3(v11)
+  b3(v9: Int):
+    v12: Int = integer.multiply v6, v9
+    v13: Int = integer.add v4, v12
+    v14: Uniform = convert v13
+    drop v0
+    return v14
+
+function closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = integer.add v3, v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.fixedKeys$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 57
+    v1: Uniform = convert v0
+    v2: Heap = constant 58
+    v3: Uniform = convert v2
+    v4: Heap = constant 59
+    v5: Uniform = convert v4
+    v6: Heap = constant 60
+    v7: Uniform = convert v6
+    v8: Heap = constant 61
+    v9: Uniform = convert v8
+    v10: Heap = constant 62
+    v11: Uniform = convert v10
+    v12: Heap = constant 63
+    v13: Uniform = convert v12
+    v14: Heap = constant 55
+    v15: Uniform = convert v14
+    v16: Heap = constant 50
+    v17: Uniform = convert v16
+    v18: Heap = constant 64
+    v19: Uniform = convert v18
+    v20: Heap = constant 65
+    v21: Uniform = convert v20
+    v22: Heap = constant 66
+    v23: Uniform = convert v22
+    v24: Heap = constant 67
+    v25: Uniform = convert v24
+    v26: Heap = constant 68
+    v27: Uniform = convert v26
+    v28: Heap = constant 56
+    v29: Uniform = convert v28
+    v30: Heap = array [v1, v3, v5, v7, v9, v11, v13, v15, v17, v19, v21, v23, v25, v27, v29]
+    v31: Uniform = convert v30
+    return v31
+
+function Data.Maybe.maybe(v0: &Heap, v1: Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    drop v1
+    v5: Uniform = convert v0
+    dup v5
+    return v5
+  b3():
+    drop v1
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    unpack v1/1 keep [0]
+    return v9
+
+function Data.Function.flip(v0: &Heap, v1: Uniform, v2: Int) -> Uniform
+  b0():
+    v3: Heap = constant 69
+    v4: Heap = constant 70
+    v5: Uniform = convert v2
+    v6: Uniform = convert v3
+    v7: Uniform = convert v4
+    v8: Heap = closure Data.Foldable.lambda$closure$2/1 [v1, v5, v6, v7]
+    v9: Heap = constant 1
+    v10: Uniform = convert v9
+    v11: Uniform = foreign Data_Foldable__foldrArray(v8, v10, v0)
+    drop v8
+    v12: Heap = convert v11
+    tail apply v12()
+
+function Control.Monad.ST.Internal.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 80
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ST.Internal.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 73
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Data.Foldable.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Uniform = capture v0.1
+    v4: Int = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Heap = convert v7
+    v9: Int = convert v1
+    drop v1
+    dup v2
+    v10: Uniform = call Main.lambda(v9, v2, v4)
+    v11: Uniform = convert v6
+    v12: Uniform = convert v8
+    dup v11
+    dup v12
+    v13: Heap = closure Control.Apply.applySecond$closure$2/1 [v10, v11, v12]
+    v14: Uniform = convert v13
+    drop v0
+    return v14
+
+function Main.lambda(v0: Int, v1: Uniform, v2: Int) -> Uniform
+  b0():
+    v3: Int = 104729
+    v4: Int = integer.multiply v0, v3
+    v5: Int = 100000
+    v6: Uniform = call Main.below(v5, v2)
+    v7: Int = convert v6
+    drop v6
+    v8: Int = integer.add v4, v7
+    v9: Uniform = call Main.next(v8)
+    v10: Int = convert v9
+    drop v9
+    v11: Int = 3
+    v12: Uniform = call Main.below(v11, v10)
+    v13: Int = convert v12
+    v14: Int = 0
+    v15: Boolean = integer.equal v13, v14
+    branch v15 b2 b1
+  b1():
+    v22: Int = convert v12
+    drop v12
+    v23: Int = 1
+    v24: Boolean = integer.equal v22, v23
+    branch v24 b4 b3
+  b2():
+    drop v12
+    v16: Uniform = call Main.next(v10)
+    v17: Int = convert v16
+    drop v16
+    v18: Uniform = call Main.key(v17)
+    v19: Uniform = convert v0
+    v20: Heap = closure closure$13/0 [v18, v19, v1]
+    v21: Uniform = convert v20
+    return v21
+  b3():
+    v30: Uniform = convert v10
+    v31: Heap = closure Main.lambda$closure$3/0 [v1, v30]
+    v32: Uniform = convert v31
+    return v32
+  b4():
+    v25: Uniform = call Main.next(v10)
+    v26: Int = convert v25
+    drop v25
+    v27: Uniform = call Main.key(v26)
+    v28: Heap = closure closure$14/0 [v27, v1]
+    v29: Uniform = convert v28
+    return v29
+
+function Control.Apply.applySecond$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    dup v2
+    dup v4
+    dup v6
+    drop v0
+    tail call Control.Monad.ap(v2, v1, v4, v6)
+
+function Control.Monad.ap(v0: Uniform, v1: Uniform, v2: Heap, v3: Heap) -> Uniform
+  b0():
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v4
+    v6: Uniform = call Control.Bind.bind(v5)
+    drop v5
+    v7: Heap = convert v6
+    v8: Heap = closure closure$12/0 [v0]
+    v9: Uniform = convert v8
+    v10: Uniform = convert v2
+    v11: Uniform = convert v3
+    v12: Heap = closure Control.Monad.lambda$closure$2/1 [v10, v11, v1]
+    v13: Uniform = convert v12
+    tail apply v7(v9, v13)
+
+function closure$12(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2()
+    drop v3
+    v4: Heap = constant 2
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Control.Monad.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.2
+    v7: Heap = convert v1
+    dup v5
+    v8: Uniform = apply v5()
+    v9: Heap = convert v8
+    v10: Uniform = call Control.Bind.bind(v9)
+    drop v9
+    v11: Heap = convert v10
+    v12: Uniform = convert v3
+    v13: Uniform = convert v5
+    v14: Uniform = convert v7
+    dup v12
+    dup v13
+    v15: Heap = closure Control.Monad.lambda$closure$3/1 [v12, v13, v14]
+    v16: Uniform = convert v15
+    dup v6
+    drop v0
+    tail apply v11(v6, v16)
+
+function Control.Monad.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.2
+    v7: Heap = convert v6
+    dup v3
+    v8: Uniform = apply v3()
+    dup v7
+    v9: Uniform = apply v7(v1)
+    v10: Heap = convert v8
+    v11: Uniform = call Control.Applicative.pure(v10)
+    drop v10
+    v12: Heap = convert v11
+    drop v0
+    tail apply v12(v9)
+
+function closure$13(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Int = convert v2
+    v4: Uniform = capture v0.2
+    v5: Heap = convert v1
+    v6: Uniform = convert v3
+    v7: Uniform = foreign Foreign_Object_ST__poke(v5, v6, v4)
+    drop v7
+    v8: Uniform = unit
+    drop v0
+    return v8
+
+function closure$14(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = foreign Foreign_Object_ST__delete(v3, v2)
+    drop v4
+    v5: Uniform = unit
+    drop v0
+    return v5
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Int = convert v2
+    v4: Uniform = call Main.next(v3)
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.key(v5)
+    v7: Heap = constant 44
+    v8: Heap = constant 30
+    v9: Uniform = convert v8
+    v10: Heap = convert v6
+    v11: Uniform = foreign Foreign_Object_ST__peekImpl(v7, v9, v10, v1)
+    drop v10
+    v12: Heap = convert v11
+    v13: Int = -1
+    v14: Uniform = call Data.Maybe.maybe$2(v13, v12)
+    drop v12
+    v15: Heap = constant 71
+    v16: Uniform = foreign Foreign_Object_ST__poke(v15, v14, v1)
+    drop v14
+    drop v16
+    v17: Uniform = unit
+    drop v0
+    return v17
+
+function Data.Maybe.maybe$2(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = convert v0
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    dup v9
+    return v9
+
+function Control.Monad.ST.Internal.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 76
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ST.Internal.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 78
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ap$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$15/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$15(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5()
+    v7: Heap = convert v4
+    v8: Uniform = apply v7(v6)
+    drop v0
+    return v8
+
+function closure$16(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$17/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$17(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3()
+    v5: Heap = convert v1
+    dup v5
+    drop v0
+    tail apply v5(v4)
+
+function Control.Monad.ST.Internal.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 76
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Foreign.Object.mutate(v0: Heap, v1: Int, v2: Uniform) -> Uniform
+  b0():
+    v3: Uniform = convert v0
+    v4: Uniform = convert v1
+    v5: Heap = closure Foreign.Object.lambda$closure$9/0 [v2, v3, v4]
+    v6: Uniform = convert v5
+    v7: Uniform = foreign Foreign_Object__runST(v6)
+    drop v6
+    return v7
+
+function Foreign.Object.mutate$2(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Heap = closure Foreign.Object.lambda$closure$8/0 [v1, v2]
+    v4: Uniform = convert v3
+    v5: Uniform = foreign Foreign_Object__runST(v4)
+    drop v4
+    return v5
+
+function Foreign.Object.alter(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Heap = constant 30
+    v3: Uniform = convert v2
+    v4: Heap = constant 44
+    v5: Uniform = foreign Foreign_Object___lookup(v3, v4, v0, v1)
+    v6: Heap = convert v5
+    v7: Uniform = call Data.Maybe.lambda$2(v6)
+    v8: Heap = convert v7
+    v9: Int = tag v8
+    v10: Int = 0
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b2 b1
+  b1():
+    v12: Heap = convert v7
+    v13: Int = tag v12
+    v14: Int = 1
+    v15: Boolean = integer.equal v13, v14
+    branch v15 b4 b3
+  b2():
+    drop v7
+    tail call Foreign.Object.mutate$2(v0, v1)
+  b3():
+    drop v0
+    drop v1
+    drop v12
+    fail "pattern match failure"
+  b4():
+    v16: Uniform = field v12.0
+    unpack v12/1 keep [0]
+    tail call Foreign.Object.mutate$4(v0, v16, v1)
+
+function Foreign.Object.update(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    tail call Foreign.Object.alter$2(v0, v1)
+
+function Foreign.Object.filterWithKey(v0: Uniform) -> Uniform
+  b0():
+    v1: Heap = closure Foreign.Object.go$closure$2/0 [v0]
+    v2: Uniform = convert v1
+    v3: Uniform = foreign Foreign_Object__runST(v2)
+    drop v2
+    return v3
+
+function Foreign.Object.singleton(v0: &Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Uniform = convert v1
+    dup v2
+    v4: Heap = closure closure$18/0 [v2, v3]
+    v5: Uniform = convert v4
+    v6: Uniform = foreign Foreign_Object__runST(v5)
+    drop v5
+    return v6
+
+function Foreign.Object.mutate$3(v0: Uniform, v1: Uniform) -> Uniform
+  b0():
+    v2: Heap = closure Foreign.Object.lambda$closure$4/0 [v1, v0]
+    v3: Uniform = convert v2
+    v4: Uniform = foreign Foreign_Object__runST(v3)
+    drop v3
+    return v4
+
+function Foreign.Object.mapWithKey(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Heap = closure Main.lambda$closure$4/2 [v2]
+    v4: Uniform = foreign Foreign_Object___mapWithKey(v1, v3)
+    drop v1
+    drop v3
+    return v4
+
+function Foreign.Object.filterWithKey$2(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Heap = closure Foreign.Object.go$closure/0 [v1, v2]
+    v4: Uniform = convert v3
+    v5: Uniform = foreign Foreign_Object__runST(v4)
+    drop v4
+    return v5
+
+function Foreign.Object.go$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    v4: Uniform = foreign Foreign_Object_ST__new()
+    v5: Heap = constant 6
+    v6: Uniform = convert v3
+    dup v6
+    v7: Heap = closure Foreign.Object.lambda$closure$2/3 [v6]
+    v8: Heap = closure closure$8/0 [v4]
+    v9: Uniform = convert v8
+    v10: Uniform = foreign Foreign_Object___foldM(v5, v7, v9, v1)
+    drop v7
+    drop v9
+    v11: Heap = convert v10
+    drop v0
+    tail apply v11()
+
+function Foreign.Object.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Uniform = capture v0.0
+    v5: Heap = convert v4
+    v6: Heap = convert v2
+    v7: Uniform = call Foreign.Object.lambda$2(v6, v5)
+    v8: Heap = convert v7
+    dup v3
+    v9: Uniform = apply v8(v3)
+    v10: Boolean = convert v9
+    drop v9
+    branch v10 b1 b2
+  b1():
+    v11: Uniform = convert v6
+    v12: Heap = closure Foreign.Object.ST.poke$closure/0 [v11, v3, v1]
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+  b2():
+    drop v3
+    drop v6
+    v14: Heap = closure Foreign.Object.lambda$closure$3/0 [v1]
+    v15: Uniform = convert v14
+    drop v0
+    return v15
+
+function Foreign.Object.lambda$2(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = call Main.lambda$2(v0, v1)
+    v3: Heap = closure Data.Function.const$closure$2/1 [v2]
+    v4: Uniform = convert v3
+    return v4
+
+function Foreign.Object.ST.poke$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Uniform = capture v0.2
+    v5: Uniform = foreign Foreign_Object_ST__poke(v2, v3, v4)
+    drop v0
+    return v5
+
+function Foreign.Object.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    dup v1
+    drop v0
+    return v1
+
+function Main.lambda$2(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Boolean = string.not_equal v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    dup v2
+    drop v0
+    return v2
+
+function Main.lambda$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = capture v0.0
+    v4: Heap = convert v3
+    v5: Heap = convert v1
+    v6: Int = convert v2
+    drop v2
+    v7: Boolean = string.equal v5, v4
+    drop v5
+    branch v7 b1 b2
+  b1():
+    v8: Int = 7
+    v9: Int = integer.add v6, v8
+    v10: Uniform = convert v9
+    drop v0
+    return v10
+  b2():
+    v11: Uniform = convert v6
+    drop v0
+    return v11
+
+function Foreign.Object.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Uniform = foreign Foreign_Object___copyST(v1)
+    dup v3
+    v4: Uniform = call Foreign.Object.lambda$3(v3, v2)
+    drop v4
+    drop v0
+    return v3
+
+function Foreign.Object.lambda$3(v0: Uniform, v1: &Uniform) -> Uniform
+  b0():
+    v2: Heap = constant 6
+    v3: Heap = constant 81
+    v4: Heap = closure closure$8/0 [v0]
+    v5: Uniform = convert v4
+    v6: Uniform = foreign Foreign_Object___foldM(v2, v3, v5, v1)
+    drop v5
+    v7: Heap = convert v6
+    tail apply v7()
+
+function Foreign.Object.lambda$closure$5(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Heap = closure Foreign.Object.ST.poke$closure$2/0 [v2, v3, v1]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Foreign.Object.ST.poke$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Uniform = capture v0.2
+    v4: Heap = convert v1
+    v5: Uniform = foreign Foreign_Object_ST__poke(v4, v2, v3)
+    drop v0
+    return v5
+
+function closure$18(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Int = convert v3
+    v5: Uniform = foreign Foreign_Object_ST__new()
+    v6: Uniform = convert v4
+    v7: Uniform = foreign Foreign_Object_ST__poke(v2, v6, v5)
+    drop v5
+    drop v0
+    return v7
+
+function Foreign.Object.go$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = foreign Foreign_Object_ST__new()
+    v3: Heap = constant 6
+    v4: Heap = constant 82
+    v5: Heap = closure closure$8/0 [v2]
+    v6: Uniform = convert v5
+    v7: Uniform = foreign Foreign_Object___foldM(v3, v4, v6, v1)
+    drop v6
+    v8: Heap = convert v7
+    drop v0
+    tail apply v8()
+
+function Foreign.Object.lambda$closure$6(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+  b0():
+    v4: Heap = convert v2
+    v5: Uniform = call Data.Function.const$2(v4)
+    v6: Heap = convert v5
+    dup v3
+    v7: Uniform = apply v6(v3)
+    v8: Boolean = convert v7
+    drop v7
+    branch v8 b1 b2
+  b1():
+    v9: Uniform = convert v4
+    v10: Heap = closure Foreign.Object.ST.poke$closure/0 [v9, v3, v1]
+    v11: Uniform = convert v10
+    drop v0
+    return v11
+  b2():
+    drop v3
+    drop v4
+    v12: Heap = closure Foreign.Object.lambda$closure$3/0 [v1]
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+
+function Data.Function.const$2(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 83
+    v2: Uniform = convert v1
+    return v2
+
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Int = 3
+    v4: Int = integer.modulo v2, v3
+    v5: Int = 0
+    v6: Boolean = integer.not_equal v4, v5
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+
+function Foreign.Object.alter$2(v0: Heap, v1: Uniform) -> Uniform
+  b0():
+    v2: Heap = constant 30
+    v3: Uniform = convert v2
+    v4: Heap = constant 44
+    v5: Uniform = foreign Foreign_Object___lookup(v3, v4, v0, v1)
+    v6: Heap = convert v5
+    v7: Uniform = call Data.Maybe.maybe$3(v6)
+    drop v6
+    v8: Heap = convert v7
+    v9: Int = tag v8
+    v10: Int = 0
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b2 b1
+  b1():
+    v12: Heap = convert v7
+    v13: Int = tag v12
+    v14: Int = 1
+    v15: Boolean = integer.equal v13, v14
+    branch v15 b4 b3
+  b2():
+    drop v7
+    tail call Foreign.Object.mutate$2(v0, v1)
+  b3():
+    drop v0
+    drop v1
+    drop v12
+    fail "pattern match failure"
+  b4():
+    v16: Uniform = field v12.0
+    unpack v12/1 keep [0]
+    tail call Foreign.Object.mutate$4(v0, v16, v1)
+
+function Data.Maybe.maybe$3(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = tag v0
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v4: Heap = constant 30
+    v5: Uniform = convert v4
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v0.0
+    v10: Int = convert v9
+    tail call Main.lambda$3(v10)
+
+function Foreign.Object.mutate$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform
+  b0():
+    v3: Uniform = convert v0
+    v4: Heap = closure Foreign.Object.lambda$closure$7/0 [v2, v3, v1]
+    v5: Uniform = convert v4
+    v6: Uniform = foreign Foreign_Object__runST(v5)
+    drop v5
+    return v6
+
+function Foreign.Object.lambda$closure$7(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.2
+    v5: Uniform = foreign Foreign_Object___copyST(v1)
+    v6: Uniform = foreign Foreign_Object_ST__poke(v3, v4, v5)
+    drop v6
+    drop v0
+    return v5
+
+function Main.lambda$3(v0: Int) -> Uniform
+  b0():
+    v1: Int = 500
+    v2: Boolean = integer.greater_than v0, v1
+    branch v2 b1 b2
+  b1():
+    v3: Heap = constant 30
+    v4: Uniform = convert v3
+    return v4
+  b2():
+    v5: Int = 2
+    v6: Int = integer.multiply v0, v5
+    v7: Uniform = convert v6
+    v8: Heap = construct 1 [v7]
+    v9: Uniform = convert v8
+    return v9
+
+function Data.Maybe.lambda$2(v0: Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    drop v0
+    v9: Heap = constant 30
+    v10: Uniform = convert v9
+    return v10
+  b2():
+    v4: Uniform = field v0.0
+    unpack v0/1 keep [0] reuse v11
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.lambda$4(v5)
+    v7: Heap = construct 1 [v6] reusing v11
+    v8: Uniform = convert v7
+    return v8
+
+function Main.lambda$4(v0: Int) -> Uniform
+  b0():
+    v1: Int = 1
+    v2: Int = integer.add v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Foreign.Object.lambda$closure$8(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    v4: Uniform = foreign Foreign_Object___copyST(v1)
+    v5: Uniform = foreign Foreign_Object_ST__delete(v3, v4)
+    drop v5
+    drop v0
+    return v4
+
+function Foreign.Object.lambda$closure$9(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.2
+    v5: Int = convert v4
+    v6: Uniform = foreign Foreign_Object___copyST(v1)
+    v7: Uniform = convert v5
+    v8: Uniform = foreign Foreign_Object_ST__poke(v3, v7, v6)
+    drop v8
+    drop v0
+    return v6
+
+
+-- stdout
+249 359922217
+499 590252632
+749 -1688598762
+999 669875117
+1249 -1910199606
+1499 311888640
+1749 -1733841482
+1999 -876315865
+2249 559438010
+2499 188623788
+2749 683415836
+2999 -442157397
+
+-- statistics
+allocations=2864315 reuses=111 peak_bytes=26472 immortal_bytes=1568 live_bytes=0 live_objects=0
