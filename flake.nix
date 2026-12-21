@@ -31,6 +31,9 @@
           inherit purescript-iris;
           default = purescript-iris;
         }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          purescript-iris-musl = pkgs.pkgsStatic.callPackage ./nix/package.nix { };
+        }
       );
 
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
