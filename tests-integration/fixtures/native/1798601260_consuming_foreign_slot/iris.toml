@@ -1,0 +1,6 @@
+[foreign."Main"]
+sources = ["Main.c"]
+
+[foreign."Main".consumes]
+push = [2]
+pushLabelled = [2]

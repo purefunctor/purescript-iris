@@ -101,8 +101,14 @@ pub(crate) fn value_uses(program: &Program, value: &Value, uses: &mut Vec<(Varia
         | Value::Constant(_)
         | Value::Caf(_) => {}
         Value::Convert { value } => uses.push((*value, Use::Borrow)),
-        Value::Primitive { arguments, .. } | Value::Foreign { arguments, .. } => {
+        Value::Primitive { arguments, .. } => {
             uses.extend(arguments.iter().map(|&argument| (argument, Use::Borrow)));
+        }
+        Value::Foreign { foreign, arguments } => {
+            let consumed = &program.foreigns[foreign.index()].consumed;
+            for (&argument, consumed) in arguments.iter().zip(consumed.iter().by_vals()) {
+                uses.push((argument, if consumed { Use::Consume } else { Use::Borrow }));
+            }
         }
         Value::Construct { fields, token, .. } => {
             consume(fields, uses);

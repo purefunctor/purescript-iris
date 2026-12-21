@@ -1,0 +1,235 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+use smol_str::SmolStr;
+use thiserror::Error;
+
+const BUNDLED_MANIFEST: &str = include_str!("../foreign/iris.toml");
+
+const BUNDLED_SOURCES: &[(&str, &str)] = &[
+    ("Data.Show.c", include_str!("../foreign/Data.Show.c")),
+    ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Platform {
+    Linux,
+    Macos,
+}
+
+impl Platform {
+    pub fn host() -> Option<Platform> {
+        if cfg!(target_os = "linux") {
+            Some(Platform::Linux)
+        } else if cfg!(target_os = "macos") {
+            Some(Platform::Macos)
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Provider {
+    Bundled,
+    Package { name: SmolStr, manifest: PathBuf },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ForeignSource {
+    Bundled { name: &'static str, contents: &'static str },
+    File(PathBuf),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ForeignBuild {
+    pub sources: Vec<ForeignSource>,
+    pub pkg_config: Vec<String>,
+    pub compile: Vec<String>,
+    pub link: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForeignEntry {
+    pub provider: Provider,
+    pub build: ForeignBuild,
+    pub consumes: BTreeMap<SmolStr, Vec<u32>>,
+}
+
+impl ForeignEntry {
+    pub fn manifest(&self) -> String {
+        match &self.provider {
+            Provider::Bundled => "the iris.toml bundled with Iris".to_string(),
+            Provider::Package { manifest, .. } => manifest.display().to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ForeignUnit<'c> {
+    pub module: &'c str,
+    pub build: &'c ForeignBuild,
+}
+
+#[derive(Debug, Clone)]
+pub struct ForeignConfiguration {
+    platform: Platform,
+    entries: BTreeMap<SmolStr, ForeignEntry>,
+}
+
+#[derive(Debug, Error)]
+pub enum ConfigurationError {
+    #[error("{path}: {message}", path = path.display())]
+    Parse { path: PathBuf, message: String },
+    #[error(
+        "{path}: package `{package}` configures foreign code for `{module}`, which it does not define; only the package that defines a module can provide its foreign code",
+        path = path.display()
+    )]
+    UndefinedModule { path: PathBuf, package: SmolStr, module: SmolStr },
+    #[error("packages `{first}` and `{second}` both provide foreign code for `{module}`")]
+    DuplicateProvider { module: SmolStr, first: SmolStr, second: SmolStr },
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Manifest {
+    #[serde(default)]
+    foreign: BTreeMap<String, ManifestEntry>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct ManifestEntry {
+    #[serde(default)]
+    sources: Vec<String>,
+    #[serde(default)]
+    pkg_config: Vec<String>,
+    #[serde(default)]
+    compile: Vec<String>,
+    #[serde(default)]
+    link: Vec<String>,
+    #[serde(default)]
+    consumes: BTreeMap<String, Vec<u32>>,
+    #[serde(default)]
+    linux: ManifestBuild,
+    #[serde(default)]
+    macos: ManifestBuild,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct ManifestBuild {
+    #[serde(default)]
+    sources: Vec<String>,
+    #[serde(default)]
+    pkg_config: Vec<String>,
+    #[serde(default)]
+    compile: Vec<String>,
+    #[serde(default)]
+    link: Vec<String>,
+}
+
+fn parse_manifest(path: &Path, contents: &str) -> Result<Manifest, ConfigurationError> {
+    toml::from_str(contents).map_err(|error| ConfigurationError::Parse {
+        path: path.to_path_buf(),
+        message: error.to_string(),
+    })
+}
+
+impl ManifestEntry {
+    fn into_entry<F>(self, platform: Platform, provider: Provider, mut source: F) -> ForeignEntry
+    where
+        F: FnMut(String) -> ForeignSource,
+    {
+        let specific = match platform {
+            Platform::Linux => self.linux,
+            Platform::Macos => self.macos,
+        };
+
+        let sources = self.sources.into_iter().chain(specific.sources);
+        let build = ForeignBuild {
+            sources: sources.map(&mut source).collect(),
+            pkg_config: self.pkg_config.into_iter().chain(specific.pkg_config).collect(),
+            compile: self.compile.into_iter().chain(specific.compile).collect(),
+            link: self.link.into_iter().chain(specific.link).collect(),
+        };
+
+        let consumes = self.consumes.into_iter();
+        let consumes = consumes.map(|(name, positions)| (SmolStr::new(name), positions));
+        ForeignEntry { provider, build, consumes: consumes.collect() }
+    }
+}
+
+impl ForeignConfiguration {
+    pub fn bundled(platform: Platform) -> ForeignConfiguration {
+        let manifest = parse_manifest(Path::new("iris.toml"), BUNDLED_MANIFEST)
+            .expect("invariant violated: the bundled iris.toml is malformed");
+
+        let mut entries = BTreeMap::new();
+        for (module, entry) in manifest.foreign {
+            let entry = entry.into_entry(platform, Provider::Bundled, |name| {
+                let source = BUNDLED_SOURCES.iter().find(|&&(bundled, _)| bundled == name);
+                let &(name, contents) = source
+                    .expect("invariant violated: the bundled iris.toml names a missing source");
+                ForeignSource::Bundled { name, contents }
+            });
+            entries.insert(SmolStr::new(module), entry);
+        }
+
+        ForeignConfiguration { platform, entries }
+    }
+
+    pub fn add_package<F>(
+        &mut self,
+        package: &str,
+        root: &Path,
+        contents: &str,
+        defines: F,
+    ) -> Result<(), ConfigurationError>
+    where
+        F: Fn(&str) -> bool,
+    {
+        let path = root.join("iris.toml");
+        let manifest = parse_manifest(&path, contents)?;
+
+        for (module, entry) in manifest.foreign {
+            if !defines(&module) {
+                return Err(ConfigurationError::UndefinedModule {
+                    path,
+                    package: SmolStr::new(package),
+                    module: SmolStr::new(module),
+                });
+            }
+
+            let module = SmolStr::new(module);
+            if let Some(existing) = self.entries.get(&module)
+                && let Provider::Package { name: first, .. } = &existing.provider
+            {
+                return Err(ConfigurationError::DuplicateProvider {
+                    module,
+                    first: first.clone(),
+                    second: SmolStr::new(package),
+                });
+            }
+
+            let provider =
+                Provider::Package { name: SmolStr::new(package), manifest: path.clone() };
+            let entry = entry.into_entry(self.platform, provider, |source| {
+                ForeignSource::File(root.join(source))
+            });
+            self.entries.insert(module, entry);
+        }
+
+        Ok(())
+    }
+
+    pub fn entry(&self, module: &str) -> Option<&ForeignEntry> {
+        self.entries.get(module)
+    }
+
+    pub fn unit<'c>(&'c self, module: &'c str) -> Option<ForeignUnit<'c>> {
+        let entry = self.entries.get(module)?;
+        Some(ForeignUnit { module, build: &entry.build })
+    }
+}
