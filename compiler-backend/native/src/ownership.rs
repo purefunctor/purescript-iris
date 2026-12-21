@@ -18,7 +18,7 @@ pub(crate) enum Use {
 pub(crate) fn classes(function: &Function) -> Vec<Class> {
     let mut classes = vec![Class::Unboxed; function.variables.len()];
     for (&parameter, &borrowed) in function.parameters.iter().zip(&function.borrowed) {
-        classes[parameter.0 as usize] = if !function.variable_type(parameter).is_counted() {
+        classes[parameter.index()] = if !function.variable_type(parameter).is_counted() {
             Class::Unboxed
         } else if borrowed {
             Class::Borrowed
@@ -29,7 +29,7 @@ pub(crate) fn classes(function: &Function) -> Vec<Class> {
     for block in &function.blocks {
         for &parameter in &block.parameters {
             if function.variable_type(parameter).is_counted() {
-                classes[parameter.0 as usize] = Class::Owned;
+                classes[parameter.index()] = Class::Owned;
             }
         }
     }
@@ -73,14 +73,14 @@ pub(crate) fn classes(function: &Function) -> Vec<Class> {
                     | Value::ReferenceRead { .. } => Class::Owned,
                 }
             };
-            classes[target.0 as usize] = class;
+            classes[target.index()] = class;
         }
     }
     classes
 }
 
 fn derived(classes: &[Class], source: Variable, alias: bool) -> Class {
-    match classes[source.0 as usize] {
+    match classes[source.index()] {
         Class::Unboxed => Class::Unboxed,
         Class::Immortal if alias => Class::Immortal,
         Class::Immortal | Class::Borrowed => Class::Borrowed,

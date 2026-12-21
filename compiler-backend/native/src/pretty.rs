@@ -87,8 +87,8 @@ fn value_text(program: &Program, value: &Value) -> String {
         Value::Boolean(boolean) => boolean.to_string(),
         Value::Char(character) => format!("char {character}"),
         Value::Unit => "unit".to_string(),
-        Value::Constant(constant) => format!("constant {}", constant.0),
-        Value::Caf(caf) => format!("global {}", program.cafs[caf.0 as usize].name),
+        Value::Constant(constant) => format!("constant {}", constant.index()),
+        Value::Caf(caf) => format!("global {}", program.cafs[caf.index()].name),
         Value::Convert { value } => format!("convert {value}"),
         Value::Primitive { operator, arguments } => {
             format!("{} {}", primitive_name(*operator), variables(arguments))
@@ -105,19 +105,19 @@ fn value_text(program: &Program, value: &Value) -> String {
             format!("closure {name}/{arity} [{}]", variables(captures))
         }
         Value::Record { shape, fields } => {
-            let labels = &program.shapes[shape.0 as usize];
+            let labels = &program.shapes[shape.index()];
             let fields = labels.iter().zip(fields);
-            let fields = fields
-                .map(|(label, field)| format!("{}: {field}", program.labels[label.0 as usize]));
+            let fields =
+                fields.map(|(label, field)| format!("{}: {field}", program.labels[label.index()]));
             format!("record {{ {} }}", fields.format(", "))
         }
         Value::RecordGet { record, label } => {
-            format!("{record}.{}", program.labels[label.0 as usize])
+            format!("{record}.{}", program.labels[label.index()])
         }
         Value::RecordUpdate { record, labels, values } => {
             let updates = labels.iter().zip(values);
             let updates = updates
-                .map(|(label, value)| format!("{} = {value}", program.labels[label.0 as usize]));
+                .map(|(label, value)| format!("{} = {value}", program.labels[label.index()]));
             format!("update {record} {{ {} }}", updates.format(", "))
         }
         Value::Array { elements } => format!("array [{}]", variables(elements)),
@@ -128,7 +128,7 @@ fn value_text(program: &Program, value: &Value) -> String {
         Value::Foreign { foreign, arguments } => {
             format!(
                 "foreign {}({})",
-                program.foreigns[foreign.0 as usize].symbol,
+                program.foreigns[foreign.index()].symbol,
                 variables(arguments)
             )
         }

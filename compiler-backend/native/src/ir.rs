@@ -42,6 +42,21 @@ pub struct LabelId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ShapeId(pub u32);
 
+macro_rules! index_type {
+    ($($name:ident),*) => {
+        $(
+            impl $name {
+                pub fn index(self) -> usize {
+                    let $name(index) = self;
+                    index as usize
+                }
+            }
+        )*
+    };
+}
+
+index_type!(Variable, BlockId, FunctionId, ConstantId, CafId, ForeignId, LabelId, ShapeId);
+
 #[derive(Debug, Default)]
 pub struct Program {
     pub functions: Vec<Function>,
@@ -55,7 +70,7 @@ pub struct Program {
 
 impl Program {
     pub fn function(&self, function: FunctionId) -> &Function {
-        &self.functions[function.0 as usize]
+        &self.functions[function.index()]
     }
 }
 
@@ -92,11 +107,11 @@ impl Function {
     }
 
     pub fn variable_type(&self, variable: Variable) -> Type {
-        self.variables[variable.0 as usize]
+        self.variables[variable.index()]
     }
 
     pub fn block(&self, block: BlockId) -> &Block {
-        &self.blocks[block.0 as usize]
+        &self.blocks[block.index()]
     }
 }
 
@@ -255,12 +270,12 @@ pub struct Foreign {
 
 impl fmt::Display for Variable {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "v{}", self.0)
+        write!(formatter, "v{}", self.index())
     }
 }
 
 impl fmt::Display for BlockId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "b{}", self.0)
+        write!(formatter, "b{}", self.index())
     }
 }

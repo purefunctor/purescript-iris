@@ -17,19 +17,19 @@ fn prune_unreachable(function: &mut Function) {
     while let Some(block) = pending.pop() {
         order.push(block);
         for successor in function.block(block).terminator.successors() {
-            if !seen[successor.0 as usize] {
-                seen[successor.0 as usize] = true;
+            if !seen[successor.index()] {
+                seen[successor.index()] = true;
                 pending.push(successor);
             }
         }
     }
-    order.sort_by_key(|block| block.0);
+    order.sort_by_key(|block| block.index());
     let renumber =
         order.iter().enumerate().map(|(position, block)| (*block, BlockId(position as u32)));
     let renumber = renumber.collect::<FxHashMap<_, _>>();
     let mut blocks = std::mem::take(&mut function.blocks).into_iter().map(Some).collect::<Vec<_>>();
     for block in order {
-        let mut block = blocks[block.0 as usize].take().unwrap_or_else(|| {
+        let mut block = blocks[block.index()].take().unwrap_or_else(|| {
             unreachable!("invariant violated: a reachable block was visited twice")
         });
         rename_targets(&mut block.terminator, &renumber);
@@ -63,7 +63,7 @@ fn split_edges(function: &mut Function) {
     let mut predecessors = vec![0u32; function.blocks.len()];
     for block in &function.blocks {
         for successor in block.terminator.successors() {
-            predecessors[successor.0 as usize] += 1;
+            predecessors[successor.index()] += 1;
         }
     }
     let count = function.blocks.len();
@@ -71,8 +71,8 @@ fn split_edges(function: &mut Function) {
         let terminator =
             std::mem::replace(&mut function.blocks[index].terminator, Terminator::Pending);
         let split = |target: &mut BlockId, function: &mut Function| {
-            let block = &function.blocks[target.0 as usize];
-            if predecessors[target.0 as usize] <= 1 && block.parameters.is_empty() {
+            let block = &function.blocks[target.index()];
+            if predecessors[target.index()] <= 1 && block.parameters.is_empty() {
                 return;
             }
             let edge = BlockId(function.blocks.len() as u32);

@@ -34,14 +34,14 @@ pub(crate) fn infer_borrowing(program: &mut Program) {
             break;
         }
         for (function, position) in demands {
-            program.functions[function.0 as usize].borrowed[position] = false;
+            program.functions[function.index()].borrowed[position] = false;
         }
     }
 }
 
 fn alias_root(classes: &[Class], variable: Variable) -> Variable {
     let mut current = variable;
-    while let Class::Derived { root, alias: true } = classes[current.0 as usize] {
+    while let Class::Derived { root, alias: true } = classes[current.index()] {
         current = root;
     }
     current
@@ -101,8 +101,7 @@ fn tail_call_demands(program: &Program, function_id: FunctionId) -> Vec<(Functio
             if !callee_function.borrowed[position] {
                 continue;
             }
-            let owned =
-                matches!(classes[argument.0 as usize], Class::Owned | Class::Derived { .. });
+            let owned = matches!(classes[argument.index()], Class::Owned | Class::Derived { .. });
             if owned {
                 demands.push((*callee, position));
             }

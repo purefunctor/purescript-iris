@@ -46,7 +46,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
     }
 
     fn open(&self) -> bool {
-        let block = &self.builder.function.blocks[self.builder.current.0 as usize];
+        let block = &self.builder.function.blocks[self.builder.current.index()];
         matches!(block.terminator, Terminator::Pending)
     }
 
@@ -292,7 +292,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     let value = self.value(at(field.expression), environment)?;
                     values.push((label, value));
                 }
-                values.sort_by_key(|&(label, _)| label.0);
+                values.sort_by_key(|&(label, _)| label.index());
                 let labels = values.iter().map(|&(label, _)| label).collect();
                 let shape = self.lowerer.shape(labels);
                 let fields = values.iter().map(|(_, value)| self.materialize(value, Type::Uniform));
@@ -794,7 +794,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
 
     fn call_foreign(&mut self, global: super::value::GlobalIndex, arguments: &[Value]) -> Value {
         let foreign = self.lowerer.foreign(global);
-        let declaration = &self.lowerer.program.foreigns[foreign.0 as usize];
+        let declaration = &self.lowerer.program.foreigns[foreign.index()];
         let parameters = declaration.parameters.clone();
         let result = declaration.result;
         let arguments = arguments.iter().zip(parameters);
@@ -1088,12 +1088,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         }
     }
 
-    fn counted_loop(
-        &mut self,
-        start: Variable,
-        end: Variable,
-        mut body: impl FnMut(&mut FunctionLowering<'l, 'm>, Variable) -> NativeResult<()>,
-    ) -> NativeResult<()> {
+    fn counted_loop<B>(&mut self, start: Variable, end: Variable, mut body: B) -> NativeResult<()>
+    where
+        B: FnMut(&mut FunctionLowering<'l, 'm>, Variable) -> NativeResult<()>,
+    {
         let (header, parameters) = self.builder.block(&[Type::Int]);
         let index = parameters[0];
         self.jump(header, vec![start]);

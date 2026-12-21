@@ -66,7 +66,7 @@ impl Lowerer<'_> {
                     }
                     values.push((self.label(&field.field.name), value));
                 }
-                values.sort_by_key(|&(label, _)| label.0);
+                values.sort_by_key(|&(label, _)| label.index());
                 Some(Value::from_static(Static::Record { fields: values }))
             }
             ExpressionKind::Project { record, field } => {
