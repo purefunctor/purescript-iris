@@ -424,8 +424,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 });
                 Value::Dynamic(array, Type::Heap)
             }
-            ExpressionKind::SynthesizedEvidence { .. } => {
-                return unsupported("synthesized type class evidence");
+            ExpressionKind::SynthesizedEvidence { evidence } => {
+                self.lowerer.synthesized_evidence(evidence)
             }
             ExpressionKind::StyleX(_) => {
                 return unsupported("StyleX expressions");

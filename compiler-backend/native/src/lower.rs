@@ -14,7 +14,8 @@ use bitvec::vec::BitVec;
 use files::FileId;
 use functional::tree::{
     DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, GlobalId, LocalId, Module,
-    Representation, UnboxedPrimitive,
+    ReflectableEvidence, ReflectableOrdering, Representation, SynthesizedEvidence,
+    UnboxedPrimitive,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
@@ -301,6 +302,47 @@ impl<'m> Lowerer<'m> {
             Some(&index) => Ok(index),
             None => unsupported(format!("a reference to an unknown global {global:?}")),
         }
+    }
+
+    pub(crate) fn synthesized_evidence(&mut self, evidence: &SynthesizedEvidence) -> Value {
+        let (field, value) = match evidence {
+            SynthesizedEvidence::IsSymbol(symbol) => {
+                ("reflectSymbol", Static::String(symbol.as_utf16().into()))
+            }
+            SynthesizedEvidence::Reflectable(evidence) => {
+                let value = match evidence {
+                    ReflectableEvidence::Integer(value) => Static::Integer(*value),
+                    ReflectableEvidence::String(value) => Static::String(value.as_utf16().into()),
+                    ReflectableEvidence::Boolean(value) => Static::Boolean(*value),
+                    ReflectableEvidence::Ordering(ordering) => {
+                        let name = match ordering {
+                            ReflectableOrdering::Less => "LT",
+                            ReflectableOrdering::Equal => "EQ",
+                            ReflectableOrdering::Greater => "GT",
+                        };
+                        let global = self.globals.iter().position(|global| {
+                            matches!(global.kind, GlobalKind::Constructor { .. })
+                                && global.name == name
+                                && self.modules[global.module as usize].name == "Data.Ordering"
+                        });
+                        let global = global.expect(
+                            "invariant violated: reflected Ordering evidence without Data.Ordering",
+                        );
+                        Static::Constructor {
+                            global: GlobalIndex(global as u32),
+                            bound: Vec::new(),
+                        }
+                    }
+                };
+                ("reflectType", value)
+            }
+        };
+        let reflect = Static::Intrinsic {
+            intrinsic: Intrinsic::Const,
+            bound: vec![Value::from_static(value)],
+        };
+        let label = self.label(&SmolStr::new_static(field));
+        Value::from_static(Static::Record { fields: vec![(label, Value::from_static(reflect))] })
     }
 
     pub(crate) fn label(&mut self, name: &SmolStr) -> LabelId {
