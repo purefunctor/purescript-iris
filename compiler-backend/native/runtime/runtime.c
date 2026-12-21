@@ -352,27 +352,28 @@ static size_t iris_decode_utf8(const unsigned char *bytes, size_t length, size_t
   return index;
 }
 
-iris_string *iris_string_from_utf8(const char *text, size_t length) {
+static uint64_t iris_utf8_units(const char *text, size_t length, uint16_t units[]) {
   const unsigned char *bytes = (const unsigned char *)text;
-  uint64_t units = 0;
-  for (size_t index = 0; index < length;) {
-    uint32_t code;
-    index = iris_decode_utf8(bytes, length, index, &code);
-    units += code >= 0x10000 ? 2 : 1;
-  }
-  iris_string *string = iris_string_new(units);
   uint64_t unit = 0;
   for (size_t index = 0; index < length;) {
     uint32_t code;
     index = iris_decode_utf8(bytes, length, index, &code);
-    if (code >= 0x10000) {
+    if (units == NULL) {
+      unit += code >= 0x10000 ? 2 : 1;
+    } else if (code >= 0x10000) {
       code -= 0x10000;
-      string->units[unit++] = (uint16_t)(0xD800 | code >> 10);
-      string->units[unit++] = (uint16_t)(0xDC00 | (code & 0x3FF));
+      units[unit++] = (uint16_t)(0xD800 | code >> 10);
+      units[unit++] = (uint16_t)(0xDC00 | (code & 0x3FF));
     } else {
-      string->units[unit++] = (uint16_t)code;
+      units[unit++] = (uint16_t)code;
     }
   }
+  return unit;
+}
+
+iris_string *iris_string_from_utf8(const char *text, size_t length) {
+  iris_string *string = iris_string_new(iris_utf8_units(text, length, NULL));
+  iris_utf8_units(text, length, string->units);
   return string;
 }
 
@@ -460,37 +461,122 @@ int32_t iris_int_mod(int32_t x, int32_t y) {
   return (int32_t)remainder;
 }
 
-extern const char *const iris_label_names[];
+extern iris_string *const iris_label_names[];
 extern const uint32_t iris_label_count;
 
-static char **iris_runtime_labels;
-static uint32_t iris_runtime_label_count;
-static uint32_t iris_runtime_label_capacity;
-
-uint32_t iris_label(const char *name) {
-  for (uint32_t label = 0; label < iris_label_count; label++) {
-    if (strcmp(iris_label_names[label], name) == 0) return label;
-  }
-  for (uint32_t index = 0; index < iris_runtime_label_count; index++) {
-    if (strcmp(iris_runtime_labels[index], name) == 0) return iris_label_count + index;
-  }
-
-  if (iris_runtime_label_count == iris_runtime_label_capacity) {
-    iris_runtime_label_capacity = iris_runtime_label_capacity == 0 ? 16 : iris_runtime_label_capacity * 2;
-    iris_runtime_labels = realloc(iris_runtime_labels, sizeof(char *) * iris_runtime_label_capacity);
-    if (iris_runtime_labels == NULL) iris_fail("out of memory");
-  }
-  size_t length = strlen(name);
-  char *copy = malloc(length + 1);
-  if (copy == NULL) iris_fail("out of memory");
-  memcpy(copy, name, length + 1);
-  iris_runtime_labels[iris_runtime_label_count] = copy;
-  return iris_label_count + iris_runtime_label_count++;
+static uint64_t iris_mix(uint64_t hash) {
+  hash ^= hash >> 33;
+  hash *= 0xFF51AFD7ED558CCDull;
+  hash ^= hash >> 33;
+  hash *= 0xC4CEB9FE1A85EC53ull;
+  return hash ^ hash >> 33;
 }
 
-const char *iris_label_name(uint32_t label) {
-  if (label < iris_label_count) return iris_label_names[label];
-  return iris_runtime_labels[label - iris_label_count];
+static uint64_t iris_units_hash(const uint16_t units[], uint64_t length) {
+  uint64_t hash = 0xCBF29CE484222325ull ^ length;
+  for (uint64_t index = 0; index < length; index++) hash = (hash ^ units[index]) * 0x100000001B3ull;
+  return iris_mix(hash);
+}
+
+static iris_string **iris_labels;
+static uint64_t *iris_label_hashes;
+static uint32_t iris_labels_length;
+static uint32_t iris_labels_capacity;
+static uint32_t *iris_label_buckets;
+static uint32_t iris_label_bucket_mask;
+
+static void iris_label_place(uint32_t label) {
+  uint32_t bucket = (uint32_t)iris_label_hashes[label] & iris_label_bucket_mask;
+  while (iris_label_buckets[bucket] != UINT32_MAX) bucket = (bucket + 1) & iris_label_bucket_mask;
+  iris_label_buckets[bucket] = label;
+}
+
+static void iris_label_reserve(uint32_t length) {
+  if (length > iris_labels_capacity) {
+    iris_labels_capacity = length < 16 ? 16 : length * 2;
+    iris_labels = realloc(iris_labels, sizeof(iris_string *) * iris_labels_capacity);
+    iris_label_hashes = realloc(iris_label_hashes, sizeof(uint64_t) * iris_labels_capacity);
+    if (iris_labels == NULL || iris_label_hashes == NULL) iris_fail("out of memory");
+  }
+  if (iris_label_buckets != NULL && 2 * (uint64_t)length <= (uint64_t)iris_label_bucket_mask + 1) return;
+  uint64_t buckets = 32;
+  while (buckets < 2 * (uint64_t)length) buckets *= 2;
+  free(iris_label_buckets);
+  iris_label_buckets = malloc(sizeof(uint32_t) * buckets);
+  if (iris_label_buckets == NULL) iris_fail("out of memory");
+  memset(iris_label_buckets, 0xFF, sizeof(uint32_t) * buckets);
+  iris_label_bucket_mask = (uint32_t)(buckets - 1);
+  for (uint32_t label = 0; label < iris_labels_length; label++) iris_label_place(label);
+}
+
+static uint32_t iris_label_add(iris_string *name, uint64_t hash) {
+  iris_label_reserve(iris_labels_length + 1);
+  uint32_t label = iris_labels_length++;
+  iris_labels[label] = name;
+  iris_label_hashes[label] = hash;
+  iris_label_place(label);
+  return label;
+}
+
+static uint32_t iris_label_lookup(const uint16_t units[], uint64_t length, uint64_t hash) {
+  if (iris_label_buckets == NULL) {
+    iris_label_reserve(iris_label_count);
+    for (uint32_t label = 0; label < iris_label_count; label++) {
+      iris_string *name = iris_label_names[label];
+      iris_label_add(name, iris_units_hash(name->units, name->length));
+    }
+  }
+  for (uint32_t bucket = (uint32_t)hash & iris_label_bucket_mask;; bucket = (bucket + 1) & iris_label_bucket_mask) {
+    uint32_t label = iris_label_buckets[bucket];
+    if (label == UINT32_MAX) return UINT32_MAX;
+    iris_string *name = iris_labels[label];
+    if (iris_label_hashes[label] == hash && name->length == length &&
+        memcmp(name->units, units, 2 * length) == 0) {
+      return label;
+    }
+  }
+}
+
+static iris_string *iris_label_string(uint64_t length) {
+  iris_string *string = malloc(sizeof(iris_string) + 2 * length);
+  if (string == NULL) iris_fail("out of memory");
+  string->header.count = 0;
+  string->header.meta = IRIS_META(IRIS_KIND_STRING, 0, 0);
+  string->length = length;
+  return string;
+}
+
+uint32_t iris_label(const char *name) {
+  size_t length = strlen(name);
+  iris_string *string = iris_label_string(iris_utf8_units(name, length, NULL));
+  iris_utf8_units(name, length, string->units);
+  uint64_t hash = iris_units_hash(string->units, string->length);
+  uint32_t label = iris_label_lookup(string->units, string->length, hash);
+  if (label != UINT32_MAX) {
+    free(string);
+    return label;
+  }
+  return iris_label_add(string, hash);
+}
+
+uint32_t iris_label_find(const iris_string *name) {
+  return iris_label_lookup(name->units, name->length, iris_units_hash(name->units, name->length));
+}
+
+uint32_t iris_label_intern(iris_string *name) {
+  uint64_t hash = iris_units_hash(name->units, name->length);
+  uint32_t label = iris_label_lookup(name->units, name->length, hash);
+  if (label != UINT32_MAX) return label;
+  if (name->header.count != 0) {
+    iris_string *copy = iris_label_string(name->length);
+    memcpy(copy->units, name->units, 2 * name->length);
+    name = copy;
+  }
+  return iris_label_add(name, hash);
+}
+
+iris_string *iris_label_name(uint32_t label) {
+  return label < iris_label_count ? iris_label_names[label] : iris_labels[label];
 }
 
 static const iris_shape **iris_runtime_shapes;

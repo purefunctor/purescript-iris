@@ -1570,4 +1570,4 @@ truefalse
 928 ["7","21","35","49","63"] Nothing
 
 -- statistics
-allocations=2664 reuses=1 peak_bytes=70408 immortal_bytes=128 live_bytes=0 live_objects=0
+allocations=2662 reuses=1 peak_bytes=70408 immortal_bytes=128 live_bytes=0 live_objects=0
