@@ -142,6 +142,18 @@ iris_array *iris_array_new(uint64_t length);
 uint32_t iris_label(const char *name);
 iris_value iris_record_get(iris_record *record, uint32_t label);
 
+#define IRIS_FOREIGN_CLOSURE_ARITY 4
+
+iris_closure *iris_closure_new(uint32_t arity, void *code, uint32_t capture_count);
+
+static inline iris_value iris_closure_capture(iris_closure *closure, uint32_t index) {
+  return closure->captures[index + 1];
+}
+
+static inline void iris_closure_set_capture(iris_closure *closure, uint32_t index, iris_value value) {
+  closure->captures[index + 1] = value;
+}
+
 iris_value iris_call_0(iris_value function);
 iris_value iris_call_1(iris_value function, iris_value argument);
 iris_value iris_call_2(iris_value function, iris_value first, iris_value second);
