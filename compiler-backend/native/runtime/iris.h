@@ -172,6 +172,8 @@ uint32_t iris_label_find(const iris_string *name);
 uint32_t iris_label_intern(iris_string *name);
 iris_string *iris_label_name(uint32_t label);
 const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]);
+const iris_shape *iris_shape_insert(const iris_shape *shape, uint32_t label);
+const iris_shape *iris_shape_remove(const iris_shape *shape, uint32_t label);
 uint32_t iris_record_slot(const iris_record *record, uint32_t label);
 iris_record *iris_record_new(const iris_shape *shape);
 iris_value iris_record_get(iris_record *record, uint32_t label);

@@ -579,27 +579,127 @@ iris_string *iris_label_name(uint32_t label) {
   return label < iris_label_count ? iris_label_names[label] : iris_labels[label];
 }
 
-static const iris_shape **iris_runtime_shapes;
-static uint32_t iris_runtime_shape_count;
-static uint32_t iris_runtime_shape_capacity;
+typedef struct iris_shape_bucket {
+  uint64_t hash;
+  const iris_shape *shape;
+} iris_shape_bucket;
+
+static iris_shape_bucket *iris_shape_buckets;
+static uint32_t iris_shape_bucket_mask;
+static uint32_t iris_shapes_length;
+
+static void iris_shape_place(iris_shape_bucket entry) {
+  uint32_t bucket = (uint32_t)entry.hash & iris_shape_bucket_mask;
+  while (iris_shape_buckets[bucket].shape != NULL) bucket = (bucket + 1) & iris_shape_bucket_mask;
+  iris_shape_buckets[bucket] = entry;
+}
+
+static void iris_shape_reserve(void) {
+  uint64_t capacity = iris_shape_buckets == NULL ? 0 : (uint64_t)iris_shape_bucket_mask + 1;
+  if (2 * ((uint64_t)iris_shapes_length + 1) <= capacity) return;
+  iris_shape_bucket *previous = iris_shape_buckets;
+  uint64_t buckets = capacity == 0 ? 64 : capacity * 2;
+  iris_shape_buckets = calloc(buckets, sizeof(iris_shape_bucket));
+  if (iris_shape_buckets == NULL) iris_fail("out of memory");
+  iris_shape_bucket_mask = (uint32_t)(buckets - 1);
+  for (uint64_t bucket = 0; bucket < capacity; bucket++) {
+    if (previous[bucket].shape != NULL) iris_shape_place(previous[bucket]);
+  }
+  free(previous);
+}
 
 const iris_shape *iris_shape_intern(uint32_t count, const uint32_t labels[]) {
-  for (uint32_t index = 0; index < iris_runtime_shape_count; index++) {
-    const iris_shape *shape = iris_runtime_shapes[index];
-    if (shape->count == count && memcmp(shape->labels, labels, sizeof(uint32_t) * count) == 0) return shape;
+  uint64_t hash = count;
+  for (uint32_t index = 0; index < count; index++) hash = (hash ^ labels[index]) * 0x9E3779B97F4A7C15ull;
+  hash = iris_mix(hash);
+  iris_shape_reserve();
+
+  uint32_t bucket = (uint32_t)hash & iris_shape_bucket_mask;
+  for (; iris_shape_buckets[bucket].shape != NULL; bucket = (bucket + 1) & iris_shape_bucket_mask) {
+    const iris_shape *shape = iris_shape_buckets[bucket].shape;
+    if (iris_shape_buckets[bucket].hash == hash && shape->count == count &&
+        memcmp(shape->labels, labels, sizeof(uint32_t) * count) == 0) {
+      return shape;
+    }
   }
 
-  if (iris_runtime_shape_count == iris_runtime_shape_capacity) {
-    iris_runtime_shape_capacity = iris_runtime_shape_capacity == 0 ? 16 : iris_runtime_shape_capacity * 2;
-    iris_runtime_shapes = realloc(iris_runtime_shapes, sizeof(iris_shape *) * iris_runtime_shape_capacity);
-    if (iris_runtime_shapes == NULL) iris_fail("out of memory");
-  }
   iris_shape *shape = malloc(sizeof(iris_shape) + sizeof(uint32_t) * count);
   if (shape == NULL) iris_fail("out of memory");
   shape->count = count;
   memcpy(shape->labels, labels, sizeof(uint32_t) * count);
-  iris_runtime_shapes[iris_runtime_shape_count++] = shape;
+  iris_shape_buckets[bucket] = (iris_shape_bucket){.hash = hash, .shape = shape};
+  iris_shapes_length++;
   return shape;
+}
+
+typedef struct iris_transition {
+  const iris_shape *from;
+  uint32_t label;
+  bool insert;
+  const iris_shape *to;
+} iris_transition;
+
+static iris_transition *iris_transitions;
+static uint32_t iris_transition_mask;
+static uint32_t iris_transitions_length;
+
+static uint32_t iris_transition_bucket(const iris_shape *from, uint32_t label, bool insert) {
+  uint64_t hash = iris_mix((uint64_t)(uintptr_t)from ^ (uint64_t)label << 1 ^ (uint64_t)insert);
+  uint32_t bucket = (uint32_t)hash & iris_transition_mask;
+  while (iris_transitions[bucket].from != NULL &&
+         (iris_transitions[bucket].from != from || iris_transitions[bucket].label != label ||
+          iris_transitions[bucket].insert != insert)) {
+    bucket = (bucket + 1) & iris_transition_mask;
+  }
+  return bucket;
+}
+
+static void iris_transition_reserve(void) {
+  uint64_t capacity = iris_transitions == NULL ? 0 : (uint64_t)iris_transition_mask + 1;
+  if (2 * ((uint64_t)iris_transitions_length + 1) <= capacity) return;
+  iris_transition *previous = iris_transitions;
+  uint64_t buckets = capacity == 0 ? 64 : capacity * 2;
+  iris_transitions = calloc(buckets, sizeof(iris_transition));
+  if (iris_transitions == NULL) iris_fail("out of memory");
+  iris_transition_mask = (uint32_t)(buckets - 1);
+  for (uint64_t bucket = 0; bucket < capacity; bucket++) {
+    iris_transition entry = previous[bucket];
+    if (entry.from != NULL) iris_transitions[iris_transition_bucket(entry.from, entry.label, entry.insert)] = entry;
+  }
+  free(previous);
+}
+
+static const iris_shape *iris_shape_transition(const iris_shape *from, uint32_t label, bool insert) {
+  iris_transition_reserve();
+  uint32_t bucket = iris_transition_bucket(from, label, insert);
+  if (iris_transitions[bucket].from != NULL) return iris_transitions[bucket].to;
+
+  uint32_t position = 0;
+  while (position < from->count && from->labels[position] < label) position++;
+  bool present = position < from->count && from->labels[position] == label;
+  const iris_shape *to = from;
+  if (insert != present) {
+    uint32_t *labels = malloc(sizeof(uint32_t) * (from->count + 1));
+    if (labels == NULL) iris_fail("out of memory");
+    memcpy(labels, from->labels, sizeof(uint32_t) * position);
+    uint32_t count = position;
+    if (insert) labels[count++] = label;
+    uint32_t rest = present ? position + 1 : position;
+    memcpy(labels + count, from->labels + rest, sizeof(uint32_t) * (from->count - rest));
+    to = iris_shape_intern(count + from->count - rest, labels);
+    free(labels);
+  }
+  iris_transitions[bucket] = (iris_transition){.from = from, .label = label, .insert = insert, .to = to};
+  iris_transitions_length++;
+  return to;
+}
+
+const iris_shape *iris_shape_insert(const iris_shape *shape, uint32_t label) {
+  return iris_shape_transition(shape, label, true);
+}
+
+const iris_shape *iris_shape_remove(const iris_shape *shape, uint32_t label) {
+  return iris_shape_transition(shape, label, false);
 }
 
 uint32_t iris_record_slot(const iris_record *record, uint32_t label) {
@@ -663,14 +763,7 @@ iris_record *iris_record_set(iris_record *record, uint32_t label, iris_value val
     return record;
   }
 
-  uint32_t *labels = malloc(sizeof(uint32_t) * (shape->count + 1));
-  if (labels == NULL) iris_fail("out of memory");
-  memcpy(labels, shape->labels, sizeof(uint32_t) * position);
-  labels[position] = label;
-  memcpy(labels + position + 1, shape->labels + position, sizeof(uint32_t) * (shape->count - position));
-  iris_record *extended = iris_record_new(iris_shape_intern(shape->count + 1, labels));
-  free(labels);
-
+  iris_record *extended = iris_record_new(iris_shape_insert(shape, label));
   memcpy(extended->values, record->values, sizeof(iris_value) * position);
   extended->values[position] = value;
   memcpy(extended->values + position + 1, record->values + position,
