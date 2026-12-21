@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+--- a/Main.purs
++++ b/Main.purs
+@@ -5,7 +5,7 @@
+ styles = create { root: { color: "red" } }
+ 
+ root :: String
+-root = (props styles.root).className
++root = className styles.root
+ 
+ shadowed :: String -> String
+ shadowed className = (props styles.root).className
+
+Skipped:
+Main.purs:11:22: props (not_in_scope: className)

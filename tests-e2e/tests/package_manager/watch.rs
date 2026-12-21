@@ -1053,6 +1053,43 @@ keepInt n = n
 }
 
 #[test]
+fn refactors_stylex_class_names_through_the_running_watcher() {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+"#,
+    );
+    workspace.write(
+        "src/Main.purs",
+        r#"module Main where
+
+import Iris.StyleX as StyleX
+
+styles = StyleX.create { root: { color: "red" } }
+
+root :: String
+root = (StyleX.props styles.root).className
+"#,
+    );
+    let mut watch = WatchProcess::new(workspace.spawn(&["watch"]));
+    watch.wait_for("initial compilation", |stdout, _| stdout.contains("Build succeeded"));
+
+    let write = workspace.command(&["watch", "refactor", "stylex-class-name"]);
+    assert_success(&write);
+    insta::assert_snapshot!(String::from_utf8_lossy(&write.stdout), @"Rewrote 1 call across 1 file.");
+    assert!(workspace.read("src/Main.purs").contains("root = StyleX.className styles.root\n"));
+
+    let wait = workspace.command(&["watch", "query", "wait"]);
+    assert_success(&wait);
+    assert_eq!(String::from_utf8_lossy(&wait.stdout).trim(), "Build succeeded.");
+    watch.stop();
+}
+
+#[test]
 fn refactors_let_signatures_through_the_running_watcher() {
     let workspace = TestWorkspace::empty();
     workspace.write(

@@ -109,6 +109,56 @@ struct WatchTools {
 
 #[tool_router]
 impl WatchTools {
+    async fn refactor(
+        &self,
+        refactor: RefactorKind,
+        RefactorParameters { module, preview }: RefactorParameters,
+    ) -> CallToolResult {
+        let explicit_module = module.is_some();
+        let query = Query::Refactor { refactor, module };
+        let (discovery, value) = match self.request(&query).await {
+            Ok(answer) => answer,
+            Err(failure) => return failure,
+        };
+        let warning = discovery.version_warning(&self.version);
+        let answer = match iris_watch_query::parse_refactor_answer(value) {
+            Ok(answer) => answer,
+            Err(error) => return failed(unreadable(&error), warning),
+        };
+        if explicit_module && answer.is_blocked_by_module_errors() {
+            return failed(iris_watch_query::render_refactor_summary(&answer), warning);
+        }
+        let root = match discovery.root.map_or_else(env::current_dir, Ok) {
+            Ok(root) => root,
+            Err(error) => {
+                let message = format!("could not determine working directory: {error}");
+                return failed(message, warning);
+            }
+        };
+        let changes = match RefactorChanges::prepare(&root, &answer) {
+            Ok(changes) => changes,
+            Err(error) => return failed(error.to_string(), warning),
+        };
+        let (text, patch) = if preview {
+            let patch = changes.patch();
+            let text = if patch.is_empty() {
+                iris_watch_query::render_refactor_summary(&answer)
+            } else if let Some(skipped) = iris_watch_query::render_refactor_skipped(&answer) {
+                format!("{patch}{skipped}")
+            } else {
+                String::clone(&patch)
+            };
+            (text, Some(patch))
+        } else {
+            if let Err(error) = changes.write() {
+                return failed(error.to_string(), warning);
+            }
+            (iris_watch_query::render_refactor_summary(&answer), None)
+        };
+        let outcome = RefactorOutcome { answer, written: !preview, patch };
+        answered(text, iris_watch_query::to_value(&outcome), warning)
+    }
+
     fn new(output: PathBuf, version: String) -> WatchTools {
         WatchTools { output, version, tool_router: WatchTools::tool_router() }
     }
@@ -271,51 +321,31 @@ impl WatchTools {
     )]
     async fn refactor_let_signatures(
         &self,
-        Parameters(RefactorParameters { module, preview }): Parameters<RefactorParameters>,
+        Parameters(parameters): Parameters<RefactorParameters>,
     ) -> CallToolResult {
-        let explicit_module = module.is_some();
-        let query = Query::Refactor { refactor: RefactorKind::LetSignatures, module };
-        let (discovery, value) = match self.request(&query).await {
-            Ok(answer) => answer,
-            Err(failure) => return failure,
-        };
-        let warning = discovery.version_warning(&self.version);
-        let answer = match iris_watch_query::parse_refactor_answer(value) {
-            Ok(answer) => answer,
-            Err(error) => return failed(unreadable(&error), warning),
-        };
-        if explicit_module && answer.is_blocked_by_module_errors() {
-            return failed(iris_watch_query::render_refactor_summary(&answer), warning);
-        }
-        let root = match discovery.root.map_or_else(env::current_dir, Ok) {
-            Ok(root) => root,
-            Err(error) => {
-                let message = format!("could not determine working directory: {error}");
-                return failed(message, warning);
-            }
-        };
-        let changes = match RefactorChanges::prepare(&root, &answer) {
-            Ok(changes) => changes,
-            Err(error) => return failed(error.to_string(), warning),
-        };
-        let (text, patch) = if preview {
-            let patch = changes.patch();
-            let text = if patch.is_empty() {
-                iris_watch_query::render_refactor_summary(&answer)
-            } else if let Some(skipped) = iris_watch_query::render_refactor_skipped(&answer) {
-                format!("{patch}{skipped}")
-            } else {
-                String::clone(&patch)
-            };
-            (text, Some(patch))
-        } else {
-            if let Err(error) = changes.write() {
-                return failed(error.to_string(), warning);
-            }
-            (iris_watch_query::render_refactor_summary(&answer), None)
-        };
-        let outcome = RefactorOutcome { answer, written: !preview, patch };
-        answered(text, iris_watch_query::to_value(&outcome), warning)
+        self.refactor(RefactorKind::LetSignatures, parameters).await
+    }
+
+    #[tool(
+        description = "Rewrite `(StyleX.props styles).className` to `StyleX.className styles` \
+                       across the project's modules, or in one module. Matches only calls of \
+                       Iris.StyleX.props where Iris.StyleX.className is in scope under the same \
+                       qualifier, and reports the calls it skips. Writes the files unless \
+                       preview is set. Only editable project files change; modules with errors \
+                       are skipped and reported. Call wait afterwards.",
+        output_schema = schema_for_output::<RefactorOutcome>(),
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn refactor_stylex_class_name(
+        &self,
+        Parameters(parameters): Parameters<RefactorParameters>,
+    ) -> CallToolResult {
+        self.refactor(RefactorKind::StyleXClassName, parameters).await
     }
 }
 

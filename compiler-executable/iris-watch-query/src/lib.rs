@@ -226,6 +226,7 @@ pub struct RefactorFile {
     pub sha256: String,
     pub edits: Vec<RefactorEdit>,
     pub signatures_added: usize,
+    pub calls_rewritten: usize,
     pub imports_added: usize,
     pub imports_updated: usize,
 }
@@ -282,6 +283,7 @@ pub fn render_refactor_skipped(answer: &RefactorAnswer) -> Option<String> {
 pub fn render_refactor_summary(answer: &RefactorAnswer) -> String {
     let file_count = answer.files.len();
     let signatures_added: usize = answer.files.iter().map(|file| file.signatures_added).sum();
+    let calls_rewritten: usize = answer.files.iter().map(|file| file.calls_rewritten).sum();
     let imports_added: usize = answer.files.iter().map(|file| file.imports_added).sum();
     let imports_updated: usize = answer.files.iter().map(|file| file.imports_updated).sum();
 
@@ -289,11 +291,17 @@ pub fn render_refactor_summary(answer: &RefactorAnswer) -> String {
     if file_count == 0 {
         lines.push("No changes.".to_string());
     } else {
-        let mut parts = vec![format!(
-            "Added {signatures_added} {} across {file_count} {}",
-            plural(signatures_added, "signature", "signatures"),
-            plural(file_count, "file", "files"),
-        )];
+        let files = plural(file_count, "file", "files");
+        let mut parts = Vec::new();
+        if signatures_added > 0 {
+            let signatures = plural(signatures_added, "signature", "signatures");
+            parts
+                .push(format!("Added {signatures_added} {signatures} across {file_count} {files}"));
+        }
+        if calls_rewritten > 0 {
+            let calls = plural(calls_rewritten, "call", "calls");
+            parts.push(format!("Rewrote {calls_rewritten} {calls} across {file_count} {files}"));
+        }
         if imports_added > 0 {
             parts.push(format!(
                 "added {imports_added} {}",

@@ -569,7 +569,26 @@ pub fn lsp(path: &Path) -> FixtureResult {
     Ok(())
 }
 
-pub fn refactor(path: &Path) -> FixtureResult {
+pub fn refactor_let_signatures(path: &Path) -> FixtureResult {
+    refactor(path, |engine, id| {
+        iris_analysis::refactor::let_signatures::add_let_signatures(engine, [id])
+    })
+}
+
+pub fn refactor_stylex_class_name(path: &Path) -> FixtureResult {
+    refactor(path, |engine, id| {
+        iris_analysis::refactor::stylex_class_name::rewrite_stylex_class_names(engine, [id])
+    })
+}
+
+fn refactor<Plan>(path: &Path, plan: Plan) -> FixtureResult
+where
+    Plan: FnOnce(
+        &QueryEngine,
+        FileId,
+    )
+        -> Result<iris_analysis::refactor::RefactorPlan, iris_analysis::AnalyzerError>,
+{
     let folder = fixture_folder(path)?;
     let file = module_name(path)?;
     let loaded = crate::load_fixture(folder)?;
@@ -587,8 +606,7 @@ pub fn refactor(path: &Path) -> FixtureResult {
     })?;
 
     let original = loaded.engine.content(id).map_err(|error| invalid_data(error.to_string()))?;
-    let plan = iris_analysis::refactor::let_signatures::add_let_signatures(&loaded.engine, [id])
-        .map_err(|error| invalid_data(error.to_string()))?;
+    let plan = plan(&loaded.engine, id).map_err(|error| invalid_data(error.to_string()))?;
 
     let mut report = String::new();
     if let Some(file_plan) = plan.files.first() {

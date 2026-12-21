@@ -1,8 +1,11 @@
 pub mod imports;
 pub mod let_signatures;
+pub mod stylex_class_name;
 
 use files::FileId;
 use thiserror::Error;
+
+use crate::{AnalyzerError, AnalyzerQueries};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceEdit {
@@ -16,6 +19,7 @@ pub struct FileRefactorPlan {
     pub file_id: FileId,
     pub edits: Vec<SourceEdit>,
     pub signatures_added: usize,
+    pub calls_rewritten: usize,
     pub imports_added: usize,
     pub imports_updated: usize,
 }
@@ -39,6 +43,9 @@ pub enum SkipReason {
     NotAtLineStart,
     TabIndentation,
     UnimportableTypes,
+    NotInScope,
+    EnclosedComment,
+    MultilineLayout,
 }
 
 impl SkipReason {
@@ -52,6 +59,9 @@ impl SkipReason {
             SkipReason::NotAtLineStart => "not_at_line_start",
             SkipReason::TabIndentation => "tab_indentation",
             SkipReason::UnimportableTypes => "unimportable_types",
+            SkipReason::NotInScope => "not_in_scope",
+            SkipReason::EnclosedComment => "enclosed_comment",
+            SkipReason::MultilineLayout => "multiline_layout",
         }
     }
 }
@@ -60,6 +70,31 @@ impl SkipReason {
 pub struct RefactorPlan {
     pub files: Vec<FileRefactorPlan>,
     pub skipped: Vec<SkippedEntry>,
+}
+
+pub(crate) fn module_errors<Queries>(
+    engine: &Queries,
+    file_id: FileId,
+) -> Result<Option<SkippedEntry>, AnalyzerError>
+where
+    Queries: AnalyzerQueries
+        + iris_diagnostics::ExternalQueries
+        + foreign_javascript::ForeignQueries
+        + javascript::ModuleQueries,
+{
+    let error_counts = iris_diagnostics::count_errors(engine, file_id)?;
+    let Some(detail) = error_counts.summary() else {
+        return Ok(None);
+    };
+
+    let content = engine.content(file_id)?;
+    let (parsed, _) = engine.parsed(file_id)?;
+    let name = parsed
+        .module_name(&content)
+        .map(|name| name.to_string())
+        .unwrap_or_else(|| "<module>".to_string());
+    let reason = SkipReason::ModuleHasErrors;
+    Ok(Some(SkippedEntry { file_id, offset: 0, name, reason, detail: Some(detail) }))
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]

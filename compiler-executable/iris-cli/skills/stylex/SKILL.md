@@ -92,8 +92,7 @@ sizeStyle = case _ of
 DOM.span styleProps.label [ DOM.text label ]
 DOM.button
   { className:
-      (StyleX.props [ styles.button, sizeStyle size, StyleX.conditional active styles.label ])
-        .className
+      StyleX.className [ styles.button, sizeStyle size, StyleX.conditional active styles.label ]
   , onClick: handler_ onPress
   }
   children
@@ -104,7 +103,8 @@ DOM.button
   Use it for elements with a single style, and `props` for compositions and conditional styles.
 - `props` takes a `Style`, an `Array Style`, a `Marker`, a `DynamicStyle`, or an
   `Array DynamicStyle`. Pass the result as an element's props when it needs nothing else;
-  otherwise take `.className`. `attrs` and `recordAttrs` are the same for renderers that take an
+  otherwise use `StyleX.className`, which takes the same inputs and returns the class string.
+  Keep `props` for dynamic styles whose inline `style` the element also needs. `attrs` and `recordAttrs` are the same for renderers that take an
   HTML `class` attribute and return `Attrs`.
 - A named `Marker` joins an array of styles through `StyleX.markerStyle marker`, which compiles
   away; pass the marker itself to `When.*Marker`. `StyleX.defaultMarker` is already a `Style`.

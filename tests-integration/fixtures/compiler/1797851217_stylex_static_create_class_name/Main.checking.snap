@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+base :: { root :: Iris.StyleX.Style }
+styles :: { root :: Iris.StyleX.Style }
+
+Types

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [FunctionalCodegen] · Main.purs:7:1
+  •
+  │
+  • 'Iris.StyleX.create' requires statically evaluable arguments
+  │
+  │   styles = StyleX.create { root: { color: StyleX.className base.root } }
+  │   ╰─────────────────────────────────────────────────────────────────────
+  │
+  • Hint: Avoid runtime parameters, lambdas, and ordinary function calls here.

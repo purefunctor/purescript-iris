@@ -89,6 +89,7 @@ verifies file digests before writing edits back to disk.
 | Command | Effect |
 |---|---|
 | `iris watch refactor let-signatures [Main]` | Add explicit type signatures to `let`, `where`, and multi-line `do`/`ado` `let` bindings across project modules (or one named module), respecting enclosing scoped type variables and auto-importing missing types and classes as needed |
+| `iris watch refactor stylex-class-name [Main]` | Rewrite `(StyleX.props styles).className` to `StyleX.className styles` across project modules (or one named module), matching only `Iris.StyleX.props` and skipping calls where `className` is not in scope, a comment sits inside the parentheses, or the argument is a multi-line layout block |
 
 - Writes modified files by default and prints a summary of signatures added, imports added or
   updated, and skipped bindings or modules.
@@ -114,11 +115,12 @@ does, so `iris watch` must still be running:
 ```
 
 - Each query is a tool with the same name, such as `wait`, `signature`, and `references`.
-  `iris watch refactor let-signatures` is `refactor_let_signatures`, which writes files unless
+  `iris watch refactor let-signatures` is `refactor_let_signatures` and
+  `iris watch refactor stylex-class-name` is `refactor_stylex_class_name`; both write files unless
   `preview` is set.
 - Each result has the text `iris watch query` prints and, as structured content, the same `value`
-  that `--json` prints. Every tool declares an output schema for it. `refactor_let_signatures` also
-  reports `written`, and `patch` when previewing.
+  that `--json` prints. Every tool declares an output schema for it. The refactoring tools also
+  report `written`, and `patch` when previewing.
 - Add `"--output", "DIR"` to `args` when the watcher was started with `--output DIR`.
 - Without a watcher, tools return an error rather than exit status 4. The server keeps running and
   finds a watcher that starts later.

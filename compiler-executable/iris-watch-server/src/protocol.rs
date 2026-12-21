@@ -56,6 +56,8 @@ pub enum Query {
 #[serde(rename_all = "kebab-case")]
 pub enum RefactorKind {
     LetSignatures,
+    #[serde(rename = "stylex-class-name")]
+    StyleXClassName,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
