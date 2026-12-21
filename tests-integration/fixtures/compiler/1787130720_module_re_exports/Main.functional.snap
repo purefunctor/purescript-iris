@@ -7,7 +7,7 @@ source: tests-integration/src/fixtures.rs
 
 @export Transitive { marker }
 
-@export constructorValue = { tag: "Just", _1: 42 }
+@export constructorValue = Just 42
 
 @export operatorValue = append (visible 23) 9
 

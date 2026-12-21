@@ -10,17 +10,12 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Leaf field0%2:Uniform ->
-          { tag: "Leaf", _1: function%0:Heap field0%2:Uniform }
+          Leaf (function%0:Heap field0%2:Uniform)
         Branch field0%3:Heap field1%4:Heap ->
-          {
-            tag: "Branch",
-            _1:
-              map functorTree (\element%5:Uniform -> function%0:Heap element%5:Uniform)
-                field0%3:Heap,
-            _2:
-              map functorTree (\element%6:Uniform -> function%0:Heap element%6:Uniform)
-                field1%4:Heap
-          }
+          Branch (map functorTree (\element%5:Uniform -> function%0:Heap element%5:Uniform)
+            field0%3:Heap) (map functorTree
+            (\element%6:Uniform -> function%0:Heap element%6:Uniform)
+            field1%4:Heap)
 }
 
 @export instance foldableTree = {
@@ -81,14 +76,13 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%43:Heap = Apply0Dict%42:Heap."Functor0"()
         in case value%36:Heap of
           Leaf field0%37:Uniform ->
-            map Functor0Dict%43:Heap
-              (\field0Result%39:Uniform -> { tag: "Leaf", _1: field0Result%39:Uniform })
+            map Functor0Dict%43:Heap (\field0Result%39:Uniform -> Leaf field0Result%39:Uniform)
               (function%35:Heap field0%37:Uniform)
           Branch field0%40:Heap field1%41:Heap ->
             apply Apply0Dict%42:Heap
               (map Functor0Dict%43:Heap
                 (\field0Result%44:Heap field1Result%45:Heap ->
-                  { tag: "Branch", _1: field0Result%44:Heap, _2: field1Result%45:Heap })
+                  Branch field0Result%44:Heap field1Result%45:Heap)
                 (traverse traversableTree applicativeMDict%38:Heap
                   (\element%46:Uniform -> function%35:Heap element%46:Uniform)
                   field0%40:Heap))

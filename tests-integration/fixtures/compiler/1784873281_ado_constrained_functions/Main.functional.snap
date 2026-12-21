@@ -12,8 +12,7 @@ source: tests-integration/src/fixtures.rs
 @export usingMapApply = \operationsEffectDict%3:Heap ->
   apply operationsEffectDict%3:Heap
     (map operationsEffectDict%3:Heap
-      (\first%4:Unboxed(Int) second%5:Heap ->
-        { tag: "Tuple", _1: first%4:Unboxed(Int), _2: second%5:Heap })
+      (\first%4:Unboxed(Int) second%5:Heap -> Tuple first%4:Unboxed(Int) second%5:Heap)
       (pure operationsEffectDict%3:Heap 1))
     (pure operationsEffectDict%3:Heap "two")
 

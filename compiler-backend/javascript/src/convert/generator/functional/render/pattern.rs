@@ -214,15 +214,15 @@ impl Generator<'_> {
         value: RenderedExpression,
         context: &mut FunctionContext,
     ) -> ExpressionId {
-        if !value.pending_evaluation
-            || matches!(
-                self.module.storage[source].kind,
-                ExpressionKind::Literal { .. }
-                    | ExpressionKind::Constructor { .. }
-                    | ExpressionKind::Global { .. }
-                    | ExpressionKind::Local { .. }
-            )
-        {
+        let atomic = match &self.module.storage[source].kind {
+            ExpressionKind::Literal { .. }
+            | ExpressionKind::Constructor { .. }
+            | ExpressionKind::Global { .. }
+            | ExpressionKind::Local { .. } => true,
+            ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
+            _ => false,
+        };
+        if !value.pending_evaluation || atomic {
             return value.value;
         }
         let name = context.allocate("$scrutinee");

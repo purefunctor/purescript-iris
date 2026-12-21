@@ -8,11 +8,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Pair field0%3:Uniform field1%4:Uniform ->
-          {
-            tag: "Pair",
-            _1: firstFunction%0:Heap field0%3:Uniform,
-            _2: secondFunction%1:Heap field1%4:Uniform
-          }
+          Pair (firstFunction%0:Heap field0%3:Uniform) (secondFunction%1:Heap field1%4:Uniform)
 }
 
 @export instance bifoldablePair = {
@@ -50,7 +46,7 @@ source: tests-integration/src/fixtures.rs
             apply Apply0Dict%29:Heap
               (map (Apply0Dict%29:Heap."Functor0"())
                 (\field0Result%30:Uniform field1Result%31:Uniform ->
-                  { tag: "Pair", _1: field0Result%30:Uniform, _2: field1Result%31:Uniform })
+                  Pair field0Result%30:Uniform field1Result%31:Uniform)
                 (firstFunction%23:Heap field0%26:Uniform))
               (secondFunction%24:Heap field1%27:Uniform),
   bisequence:
@@ -76,17 +72,17 @@ source: tests-integration/src/fixtures.rs
 @export mapped = eq eqPairIntStringDict
   (bimap bifunctorPair (\section65%44:Unboxed(Int) -> integer.add section65%44:Unboxed(Int) 7)
     (\section72%45:Heap -> string.append section72%45:Heap "!")
-    { tag: "Pair", _1: 3, _2: "right" })
-  { tag: "Pair", _1: 10, _2: "right!" }
+    (Pair 3 "right"))
+  (Pair 10 "right!")
 
 @export folded = bifoldMap bifoldablePair monoidString (show showInt) (identity categoryFn)
-  { tag: "Pair", _1: 3, _2: "right" }
+  (Pair 3 "right")
 
 @export traversed = eq (eqMaybe eqPairIntStringDict)
   (bitraverse bitraversablePair applicativeMaybe
-    (\a%46:Unboxed(Int) -> { tag: "Just", _1: integer.add a%46:Unboxed(Int) 7 })
-    (\b%47:Heap -> { tag: "Just", _1: string.append b%47:Heap "!" })
-    { tag: "Pair", _1: 3, _2: "right" })
-  { tag: "Just", _1: { tag: "Pair", _1: 10, _2: "right!" } }
+    (\a%46:Unboxed(Int) -> Just (integer.add a%46:Unboxed(Int) 7))
+    (\b%47:Heap -> Just (string.append b%47:Heap "!"))
+    (Pair 3 "right"))
+  (Just (Pair 10 "right!"))
 
 eqPairIntStringDict = eqPair eqInt eqString

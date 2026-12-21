@@ -139,6 +139,7 @@ impl Generator<'_> {
     ) -> bool {
         match &self.module.storage[expression].kind {
             ExpressionKind::Literal { .. } | ExpressionKind::Constructor { .. } => true,
+            ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
             ExpressionKind::Global { global } => !self.lazy_global_names.contains_key(&global.id),
             ExpressionKind::Local { parameter } => {
                 matches!(context.locals.get(&parameter.id), Some(LocalBinding::Direct(_)))

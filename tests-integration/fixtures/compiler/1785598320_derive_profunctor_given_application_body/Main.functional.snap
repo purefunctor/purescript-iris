@@ -9,12 +9,8 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%1:Heap secondFunction%2:Heap value%3:Heap ->
         case value%3:Heap of
           Nested field0%4:Uniform ->
-            {
-              tag: "Nested",
-              _1:
-                dimap profunctorPDict%0:Heap
-                  (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
-                  (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
-                  field0%4:Uniform
-            }
+            Nested (dimap profunctorPDict%0:Heap
+              (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
+              (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
+              field0%4:Uniform)
   }

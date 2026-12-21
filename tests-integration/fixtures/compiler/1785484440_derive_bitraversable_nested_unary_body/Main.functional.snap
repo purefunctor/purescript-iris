@@ -9,17 +9,11 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%2:Heap secondFunction%3:Heap value%4:Heap ->
         case value%4:Heap of
           Wrap field0%5:Uniform field1%6:Uniform ->
-            {
-              tag: "Wrap",
-              _1:
-                map functorFDict%0:Heap
-                  (\element%7:Uniform -> firstFunction%2:Heap element%7:Uniform)
-                  field0%5:Uniform,
-              _2:
-                map functorGDict%1:Heap
-                  (\element%8:Uniform -> secondFunction%3:Heap element%8:Uniform)
-                  field1%6:Uniform
-            }
+            Wrap (map functorFDict%0:Heap
+              (\element%7:Uniform -> firstFunction%2:Heap element%7:Uniform)
+              field0%5:Uniform) (map functorGDict%1:Heap
+              (\element%8:Uniform -> secondFunction%3:Heap element%8:Uniform)
+              field1%6:Uniform)
   }
 
 @export instance bifoldableWrapTypeType = \foldableFDict%9:Heap foldableGDict%10:Heap ->
@@ -86,7 +80,7 @@ source: tests-integration/src/fixtures.rs
               apply Apply0Dict%47:Heap
                 (map (Apply0Dict%47:Heap."Functor0"())
                   (\field0Result%48:Uniform field1Result%49:Uniform ->
-                    { tag: "Wrap", _1: field0Result%48:Uniform, _2: field1Result%49:Uniform })
+                    Wrap field0Result%48:Uniform field1Result%49:Uniform)
                   (traverse traversableFDict%39:Heap applicativeFDict%46:Heap
                     (\element%50:Uniform -> firstFunction%41:Heap element%50:Uniform)
                     field0%44:Uniform))

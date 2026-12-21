@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Identity field0%2:Uniform ->
-          { tag: "Identity", _1: function%0:Heap field0%2:Uniform }
+          Identity (function%0:Heap field0%2:Uniform)
 }
 
 @export instance foldableIdentity = {
@@ -39,7 +39,7 @@ source: tests-integration/src/fixtures.rs
         case value%16:Heap of
           Identity field0%17:Uniform ->
             map ((applicativeMDict%18:Heap."Apply0"())."Functor0"())
-              (\field0Result%19:Uniform -> { tag: "Identity", _1: field0Result%19:Uniform })
+              (\field0Result%19:Uniform -> Identity field0Result%19:Uniform)
               (function%15:Heap field0%17:Uniform),
   sequence:
     \applicativeMDict%21:Heap ->
@@ -58,9 +58,9 @@ source: tests-integration/src/fixtures.rs
     \function%23:Heap value%24:Heap ->
       case value%24:Heap of
         Nothing ->
-          "Nothing"
+          Nothing
         Just field0%25:Uniform ->
-          { tag: "Just", _1: function%23:Heap field0%25:Uniform }
+          Just (function%23:Heap field0%25:Uniform)
 }
 
 @export instance foldableMaybe = {
@@ -96,10 +96,10 @@ source: tests-integration/src/fixtures.rs
       \function%38:Heap value%39:Heap ->
         case value%39:Heap of
           Nothing ->
-            pure applicativeMDict%40:Heap "Nothing"
+            pure applicativeMDict%40:Heap Nothing
           Just field0%41:Uniform ->
             map ((applicativeMDict%40:Heap."Apply0"())."Functor0"())
-              (\field0Result%42:Uniform -> { tag: "Just", _1: field0Result%42:Uniform })
+              (\field0Result%42:Uniform -> Just field0Result%42:Uniform)
               (function%38:Heap field0%41:Uniform),
   sequence:
     \applicativeMDict%44:Heap ->
@@ -116,7 +116,7 @@ source: tests-integration/src/fixtures.rs
     \function%46:Heap value%47:Heap ->
       case value%47:Heap of
         Const field0%48:Uniform ->
-          { tag: "Const", _1: field0%48:Uniform }
+          Const field0%48:Uniform
 }
 
 @export instance foldableConstType = {
@@ -146,7 +146,7 @@ source: tests-integration/src/fixtures.rs
       \function%61:Heap value%62:Heap ->
         case value%62:Heap of
           Const field0%63:Uniform ->
-            pure applicativeMDict%64:Heap { tag: "Const", _1: field0%63:Uniform },
+            pure applicativeMDict%64:Heap (Const field0%63:Uniform),
   sequence:
     \applicativeMDict%66:Heap ->
       \value%65:Heap ->

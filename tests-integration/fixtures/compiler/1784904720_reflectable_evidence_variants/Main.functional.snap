@@ -1,16 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export symbol = reflectType (reflectable "symbol") "Proxy"
+@export symbol = reflectType (reflectable "symbol") Proxy
 
-@export integer = reflectType (reflectable 42) "Proxy"
+@export integer = reflectType (reflectable 42) Proxy
 
-@export booleanTrue = reflectType (reflectable true) "Proxy"
+@export booleanTrue = reflectType (reflectable true) Proxy
 
-@export booleanFalse = reflectType (reflectable false) "Proxy"
+@export booleanFalse = reflectType (reflectable false) Proxy
 
-@export orderingLess = reflectType (reflectable LT) "Proxy"
+@export orderingLess = reflectType (reflectable LT) Proxy
 
-@export orderingEqual = reflectType (reflectable EQ) "Proxy"
+@export orderingEqual = reflectType (reflectable EQ) Proxy
 
-@export orderingGreater = reflectType (reflectable GT) "Proxy"
+@export orderingGreater = reflectType (reflectable GT) Proxy

@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Identity field0%2:Uniform ->
-          { tag: "Identity", _1: function%0:Heap field0%2:Uniform }
+          Identity (function%0:Heap field0%2:Uniform)
 }
 
 @export constructor Const/1
@@ -18,7 +18,7 @@ source: tests-integration/src/fixtures.rs
     \function%3:Heap value%4:Heap ->
       case value%4:Heap of
         Const field0%5:Uniform ->
-          { tag: "Const", _1: field0%5:Uniform }
+          Const field0%5:Uniform
 }
 
 @export constructor Nothing/0
@@ -30,7 +30,7 @@ source: tests-integration/src/fixtures.rs
     \function%6:Heap value%7:Heap ->
       case value%7:Heap of
         Nothing ->
-          "Nothing"
+          Nothing
         Just field0%8:Uniform ->
-          { tag: "Just", _1: function%6:Heap field0%8:Uniform }
+          Just (function%6:Heap field0%8:Uniform)
 }

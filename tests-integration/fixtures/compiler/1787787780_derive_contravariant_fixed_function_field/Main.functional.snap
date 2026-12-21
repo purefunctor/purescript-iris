@@ -8,9 +8,6 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         PredicateWithFormatter field0%2:Heap field1%3:Heap ->
-          {
-            tag: "PredicateWithFormatter",
-            _1: \argument%4:Uniform -> field0%2:Heap (function%0:Heap argument%4:Uniform),
-            _2: field1%3:Heap
-          }
+          PredicateWithFormatter (\argument%4:Uniform ->
+            field0%2:Heap (function%0:Heap argument%4:Uniform)) field1%3:Heap
 }

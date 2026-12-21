@@ -8,10 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         CovariantRecord field0%2:Heap ->
-          {
-            tag: "CovariantRecord",
-            _1: field0%2:Heap { value = function%0:Heap field0%2:Heap.value }
-          }
+          CovariantRecord (field0%2:Heap { value = function%0:Heap field0%2:Heap.value })
 }
 
 @export instance foldableCovariantRecord = {
@@ -43,8 +40,7 @@ source: tests-integration/src/fixtures.rs
           Functor0Dict%20:Heap = (applicativeMDict%18:Heap."Apply0"())."Functor0"()
         in case value%16:Heap of
           CovariantRecord field0%17:Heap ->
-            map Functor0Dict%20:Heap
-              (\field0Result%19:Heap -> { tag: "CovariantRecord", _1: field0Result%19:Heap })
+            map Functor0Dict%20:Heap (\field0Result%19:Heap -> CovariantRecord field0Result%19:Heap)
               (map Functor0Dict%20:Heap
                 (\recordField0%21:Uniform -> field0%17:Heap { value = recordField0%21:Uniform })
                 (function%15:Heap field0%17:Heap.value)),
@@ -63,14 +59,10 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%25:Heap secondFunction%26:Heap value%27:Heap ->
       case value%27:Heap of
         BivariantRecord field0%28:Heap ->
-          {
-            tag: "BivariantRecord",
-            _1:
-              field0%28:Heap {
-                first = firstFunction%25:Heap field0%28:Heap.first,
-                second = secondFunction%26:Heap field0%28:Heap.second
-              }
-          }
+          BivariantRecord (field0%28:Heap {
+            first = firstFunction%25:Heap field0%28:Heap.first,
+            second = secondFunction%26:Heap field0%28:Heap.second
+          })
 }
 
 @export constructor ContravariantRecord/1
@@ -80,15 +72,11 @@ source: tests-integration/src/fixtures.rs
     \function%29:Heap value%30:Heap ->
       case value%30:Heap of
         ContravariantRecord field0%31:Heap ->
-          {
-            tag: "ContravariantRecord",
-            _1:
-              field0%31:Heap {
-                predicate =
-                  \argument%32:Uniform ->
-                    field0%31:Heap.predicate (function%29:Heap argument%32:Uniform)
-              }
-          }
+          ContravariantRecord (field0%31:Heap {
+            predicate =
+              \argument%32:Uniform ->
+                field0%31:Heap.predicate (function%29:Heap argument%32:Uniform)
+          })
 }
 
 @export constructor ProfunctorRecord/1
@@ -98,14 +86,10 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%33:Heap secondFunction%34:Heap value%35:Heap ->
       case value%35:Heap of
         ProfunctorRecord field0%36:Heap ->
-          {
-            tag: "ProfunctorRecord",
-            _1:
-              field0%36:Heap {
-                run =
-                  \argument%37:Uniform ->
-                    secondFunction%34:Heap
-                      (field0%36:Heap.run (firstFunction%33:Heap argument%37:Uniform))
-              }
-          }
+          ProfunctorRecord (field0%36:Heap {
+            run =
+              \argument%37:Uniform ->
+                secondFunction%34:Heap
+                  (field0%36:Heap.run (firstFunction%33:Heap argument%37:Uniform))
+          })
 }

@@ -10,47 +10,31 @@ foreign complete
 pause = async
   (\callback%0:Heap ->
     effect.bind (later
-      (\composeArgument%1:Uniform ->
-        callback%0:Heap { tag: "Right", _1: composeArgument%1:Uniform }))
-      \$unit%2:Uniform -> effect.pure (\environment%3:Heap -> { tag: "Pure", _1: unit }))
+      (\composeArgument%1:Uniform -> callback%0:Heap (Right composeArgument%1:Uniform)))
+      \$unit%2:Uniform -> effect.pure (\environment%3:Heap -> Pure unit))
 
 lowered = \hasOffsetServicesDict%4:Heap ->
   \environment%23:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          let
-            offset%6:Unboxed(Int) = hasOffsetServicesDict%4:Heap.getService environment%23:Heap
-          in let
-            effArgument%7:Uniform = record (integer.add offset%6:Unboxed(Int) 1)
-          in uncurried.call effect.bind effArgument%7:Uniform
-            \first%9:Unboxed(Int) -> let
-              effArgument%10:Uniform = record (integer.add first%9:Unboxed(Int) 1)
-            in effect.bind effArgument%10:Uniform
-              \second%12:Unboxed(Int) -> effect.pure {
-                tag: "Bind",
-                _1: pause environment%23:Heap,
-                _2:
-                  \third%13:Unboxed(Int) ->
-                    {
-                      tag: "Run",
-                      _1:
-                        uncurried \ ->
-                          let
-                            effArgument%14:Uniform = record
-                              (integer.add second%12:Unboxed(Int) third%13:Unboxed(Int))
-                          in uncurried.call effect.bind effArgument%14:Uniform
-                            \fourth%16:Unboxed(Int) -> let
-                              effArgument%17:Uniform = complete fourth%16:Unboxed(Int)
-                            in effect.bind effArgument%17:Uniform
-                              \value%42:Uniform -> effect.pure {
-                                tag: "Pure",
-                                _1: value%42:Uniform
-                              }()
-                    }
-              }()
-    }
+    Run (uncurried \ ->
+      let
+        offset%6:Unboxed(Int) = hasOffsetServicesDict%4:Heap.getService environment%23:Heap
+      in let
+        effArgument%7:Uniform = record (integer.add offset%6:Unboxed(Int) 1)
+      in uncurried.call effect.bind effArgument%7:Uniform
+        \first%9:Unboxed(Int) -> let
+          effArgument%10:Uniform = record (integer.add first%9:Unboxed(Int) 1)
+        in effect.bind effArgument%10:Uniform
+          \second%12:Unboxed(Int) -> effect.pure (Bind (pause
+            environment%23:Heap) (\third%13:Unboxed(Int) ->
+            Run (uncurried \ ->
+              let
+                effArgument%14:Uniform = record
+                  (integer.add second%12:Unboxed(Int) third%13:Unboxed(Int))
+              in uncurried.call effect.bind effArgument%14:Uniform
+                \fourth%16:Unboxed(Int) -> let
+                  effArgument%17:Uniform = complete fourth%16:Unboxed(Int)
+                in effect.bind effArgument%17:Uniform
+                  \value%42:Uniform -> effect.pure (Pure value%42:Uniform)())))())
 
 generic = \monadMonadDict%24:Heap ->
   \step%25:Heap suspend%28:Uniform finish%31:Heap ->
@@ -71,11 +55,8 @@ generic = \monadMonadDict%24:Heap ->
     effArgument%34:Uniform = lowered
       { getService: \environment%32:Heap -> environment%32:Heap."Main.Offset" }
   in \environment%35:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ -> uncurried.call effect.pure (effArgument%34:Uniform effArgument%33:Uniform)()
-    })
+    Run (uncurried \ ->
+      uncurried.call effect.pure (effArgument%34:Uniform effArgument%33:Uniform)()))
 
 @export runGeneric = run
   (generic monadEff
@@ -83,22 +64,14 @@ generic = \monadMonadDict%24:Heap ->
       let
         effArgument%37:Uniform = record composeArgument%36:Uniform
       in \environment%38:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.bind effArgument%37:Uniform
-                \value%43:Uniform -> effect.pure { tag: "Pure", _1: value%43:Uniform }()
-        })
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%37:Uniform
+            \value%43:Uniform -> effect.pure (Pure value%43:Uniform)()))
     pause
     (\composeArgument%39:Uniform ->
       let
         effArgument%40:Uniform = complete composeArgument%39:Uniform
       in \environment%41:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.bind effArgument%40:Uniform
-                \value%44:Uniform -> effect.pure { tag: "Pure", _1: value%44:Uniform }()
-        }))
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%40:Uniform
+            \value%44:Uniform -> effect.pure (Pure value%44:Uniform)())))

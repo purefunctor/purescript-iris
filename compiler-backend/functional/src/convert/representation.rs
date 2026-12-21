@@ -7,7 +7,7 @@ use checking::{Type, TypeId};
 use files::FileId;
 use indexing::TypeItemId;
 
-use crate::tree::{Representation, UnboxedPrimitive};
+use crate::tree::{ForeignSignature, Representation, UnboxedPrimitive};
 
 use super::Context;
 
@@ -23,6 +23,7 @@ struct Argument {
     environment: u32,
 }
 
+#[derive(Clone, Copy)]
 struct Binding {
     environment: u32,
     name: Name,
@@ -35,6 +36,7 @@ enum Head {
     Opaque,
 }
 
+#[derive(Clone)]
 struct Walk {
     current: TypeId,
     environment: u32,
@@ -85,6 +87,13 @@ impl Walk {
         }
     }
 
+    fn with_current(&self, type_id: TypeId) -> Walk {
+        let mut walk = self.clone();
+        walk.current = type_id;
+        walk.pending.clear();
+        walk
+    }
+
     fn lookup(&self, name: Name) -> Option<Argument> {
         let bindings = self.bindings.iter().rev();
         let mut bindings = bindings.filter(|binding| binding.environment == self.environment);
@@ -124,8 +133,78 @@ where
         }
     }
 
-    pub(super) fn representation(&self, type_id: TypeId) -> QueryResult<Representation> {
+    pub(super) fn foreign_signature(&self, type_id: TypeId) -> QueryResult<ForeignSignature> {
         let mut walk = Walk::new(type_id);
+        let mut parameters = Vec::new();
+        while walk.expansions < MAX_EXPANSIONS {
+            match *self.queries.lookup_type(walk.current) {
+                Type::Forall(_, inner) | Type::Kinded(inner, _) => {
+                    walk.current = inner;
+                    continue;
+                }
+                Type::Constrained(_, inner) => {
+                    parameters.push(Representation::Heap);
+                    walk.current = inner;
+                    continue;
+                }
+                _ => {}
+            }
+
+            let mut head = walk.clone();
+            match head.head(self.queries) {
+                Head::Function if head.pending.is_empty() => {
+                    let Type::Function(argument, result) = *self.queries.lookup_type(head.current)
+                    else {
+                        unreachable!("invariant violated: a function head is not a function type");
+                    };
+                    parameters.push(self.representation_from(head.with_current(argument))?);
+                    walk = head.with_current(result);
+                }
+                Head::Item { file_id, item_id }
+                    if self.functional_core.known_effect == Some((file_id, item_id)) =>
+                {
+                    let result = match head.pending.pop() {
+                        Some(argument) => {
+                            let mut result = head.with_current(argument.type_id);
+                            result.environment = argument.environment;
+                            self.representation_from(result)?
+                        }
+                        None => Representation::Uniform,
+                    };
+                    return Ok(ForeignSignature {
+                        parameters: parameters.into(),
+                        result,
+                        effect: true,
+                    });
+                }
+                Head::Item { file_id, item_id } => {
+                    let checked = if file_id == self.file_id {
+                        self.checked
+                    } else {
+                        &*self.queries.checked(file_id)?
+                    };
+                    let Some(synonym) = checked.synonyms.get(&item_id) else {
+                        break;
+                    };
+                    let names = synonym.parameters.iter().map(|parameter| parameter.name);
+                    if head.expand(names, synonym.expansion).is_break() {
+                        break;
+                    }
+                    walk = head;
+                }
+                Head::Function | Head::Opaque => break,
+            }
+        }
+
+        let result = self.representation_from(walk)?;
+        Ok(ForeignSignature { parameters: parameters.into(), result, effect: false })
+    }
+
+    pub(super) fn representation(&self, type_id: TypeId) -> QueryResult<Representation> {
+        self.representation_from(Walk::new(type_id))
+    }
+
+    fn representation_from(&self, mut walk: Walk) -> QueryResult<Representation> {
         while walk.expansions < MAX_EXPANSIONS {
             if let ControlFlow::Break(representation) = self.step(&mut walk)? {
                 return Ok(representation);

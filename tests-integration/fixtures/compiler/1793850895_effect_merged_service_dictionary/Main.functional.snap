@@ -4,29 +4,21 @@ source: tests-integration/src/fixtures.rs
 handle = \hasLoggerServicesDict%3:Heap hasClockServicesDict%0:Heap ->
   \request%4:Heap ->
     \environment%5:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            let
-              now%2:Unboxed(Int) = hasClockServicesDict%0:Heap.getService environment%5:Heap
-            in uncurried.call effect.pure (logLine hasLoggerServicesDict%3:Heap
-              (string.append (show showInt now%2:Unboxed(Int)) (string.append " " request%4:Heap))
-              environment%5:Heap)()
-      }
+      Run (uncurried \ ->
+        let
+          now%2:Unboxed(Int) = hasClockServicesDict%0:Heap.getService environment%5:Heap
+        in uncurried.call effect.pure (logLine hasLoggerServicesDict%3:Heap
+          (string.append (show showInt now%2:Unboxed(Int)) (string.append " " request%4:Heap))
+          environment%5:Heap)())
 
 labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServicesDict%9:Heap ->
   \environment%11:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          let
-            value%8:Uniform = hasLabelValueServicesDict%6:Heap.getService environment%11:Heap
-          in uncurried.call effect.pure (logLine hasLoggerServicesDict%9:Heap
-            (show showValueDict%10:Heap value%8:Uniform)
-            environment%11:Heap)()
-    }
+    Run (uncurried \ ->
+      let
+        value%8:Uniform = hasLabelValueServicesDict%6:Heap.getService environment%11:Heap
+      in uncurried.call effect.pure (logLine hasLoggerServicesDict%9:Heap
+        (show showValueDict%10:Heap value%8:Uniform)
+        environment%11:Heap)())
 
 @export run = \write%12:Heap ->
   void functorEffect
@@ -55,18 +47,10 @@ labelled = \showValueDict%10:Heap hasLabelValueServicesDict%6:Heap hasLoggerServ
           { getService: \environment%13:Heap -> environment%13:Heap."Main.Clock" }
           "first"
       in \environment%21:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Bind",
-                _1: effArgument%18:Uniform effArgument%20:Uniform,
-                _2:
-                  \$unit%15:Uniform ->
-                    labelled showBoolean
-                      { getService: \environment%17:Heap -> environment%17:Heap."Main.Label" }
-                      { getService: \environment%16:Heap -> environment%16:Heap."Logging.Logger" }
-                      effArgument%20:Uniform
-              }()
-        }))
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (effArgument%18:Uniform
+            effArgument%20:Uniform) (\$unit%15:Uniform ->
+            labelled showBoolean
+              { getService: \environment%17:Heap -> environment%17:Heap."Main.Label" }
+              { getService: \environment%16:Heap -> environment%16:Heap."Logging.Logger" }
+              effArgument%20:Uniform))())))

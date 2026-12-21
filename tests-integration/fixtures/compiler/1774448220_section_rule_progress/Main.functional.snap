@@ -35,10 +35,10 @@ source: tests-integration/src/fixtures.rs
             (pure applicativeFDict%22:Heap x%19:Uniform)))
 
 @export loop = \applicativeMDict%23:Heap ->
-  \a%24:Uniform -> pure applicativeMDict%23:Heap { tag: "Loop", _1: a%24:Uniform }
+  \a%24:Uniform -> pure applicativeMDict%23:Heap (Loop a%24:Uniform)
 
 @export done = \applicativeMDict%25:Heap ->
-  \b%26:Uniform -> pure applicativeMDict%25:Heap { tag: "Done", _1: b%26:Uniform }
+  \b%26:Uniform -> pure applicativeMDict%25:Heap (Done b%26:Uniform)
 
 @export whileM' = \monadRecMDict%27:Heap applicativeFDict%31:Heap monoidFADict%30:Heap ->
   \p%28:Uniform f%32:Uniform ->

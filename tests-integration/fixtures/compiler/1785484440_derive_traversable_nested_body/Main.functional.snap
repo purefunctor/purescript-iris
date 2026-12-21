@@ -9,16 +9,11 @@ source: tests-integration/src/fixtures.rs
       \function%2:Heap value%3:Heap ->
         case value%3:Heap of
           Compose field0%4:Uniform ->
-            {
-              tag: "Compose",
-              _1:
-                map functorFDict%0:Heap
-                  (\element%5:Uniform ->
-                    map functorGDict%1:Heap
-                      (\element%6:Uniform -> function%2:Heap element%6:Uniform)
-                      element%5:Uniform)
-                  field0%4:Uniform
-            }
+            Compose (map functorFDict%0:Heap
+              (\element%5:Uniform ->
+                map functorGDict%1:Heap (\element%6:Uniform -> function%2:Heap element%6:Uniform)
+                  element%5:Uniform)
+              field0%4:Uniform)
   }
 
 @export instance foldableComposeTypeType = \foldableFDict%7:Heap foldableGDict%8:Heap ->
@@ -80,7 +75,7 @@ source: tests-integration/src/fixtures.rs
           case value%34:Heap of
             Compose field0%35:Uniform ->
               map ((applicativeMDict%36:Heap."Apply0"())."Functor0"())
-                (\field0Result%37:Uniform -> { tag: "Compose", _1: field0Result%37:Uniform })
+                (\field0Result%37:Uniform -> Compose field0Result%37:Uniform)
                 (traverse traversableFDict%31:Heap applicativeMDict%36:Heap
                   (\element%38:Uniform ->
                     traverse traversableGDict%32:Heap applicativeMDict%36:Heap

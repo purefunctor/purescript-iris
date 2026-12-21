@@ -610,7 +610,7 @@ where
 
         let roots = declarations.iter().filter_map(|declaration| match declaration.kind {
             DeclarationKind::Value(expression) => Some(expression),
-            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+            DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
         });
         let reachable = reachable_expressions(&self.storage, roots);
         let unsafe_instances = unsafe_local_instances(&self.storage, declarations);
@@ -1045,7 +1045,7 @@ fn unsafe_local_instances(
         DeclarationKind::Value(expression) => {
             Some((declaration.global.id, declaration.recursive_group, expression))
         }
-        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign => None,
+        DeclarationKind::Constructor { .. } | DeclarationKind::Foreign { .. } => None,
     });
     let values = values.collect_vec();
 

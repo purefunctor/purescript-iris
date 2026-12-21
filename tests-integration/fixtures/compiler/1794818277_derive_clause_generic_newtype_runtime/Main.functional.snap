@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
     \representation%0:Unboxed(Int) ->
       case representation%0:Unboxed(Int) of
         field0%1:Unboxed(Int) ->
-          { tag: "Phantom", _1: field0%1:Unboxed(Int) },
+          Phantom field0%1:Unboxed(Int),
   from:
     \value%2:Heap ->
       case value%2:Heap of
@@ -36,6 +36,6 @@ source: tests-integration/src/fixtures.rs
 
 @export result = unwrap newtypeTagged (wrap newtypeTagged 42)
 
-@export observed = case roundtrip { tag: "Phantom", _1: 37 } of
+@export observed = case roundtrip (Phantom 37) of
   Phantom value%9:Unboxed(Int) ->
     value%9:Unboxed(Int)

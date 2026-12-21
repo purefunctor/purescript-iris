@@ -8,7 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Box field0%2:Uniform ->
-          { tag: "Box", _1: function%0:Heap field0%2:Uniform }
+          Box (function%0:Heap field0%2:Uniform)
 }
 
 @export constructor Predicate/1
@@ -18,10 +18,7 @@ source: tests-integration/src/fixtures.rs
     \function%3:Heap value%4:Heap ->
       case value%4:Heap of
         Predicate field0%5:Heap ->
-          {
-            tag: "Predicate",
-            _1: \argument%6:Uniform -> field0%5:Heap (function%3:Heap argument%6:Uniform)
-          }
+          Predicate (\argument%6:Uniform -> field0%5:Heap (function%3:Heap argument%6:Uniform))
 }
 
 @export constructor BoxedInput/1
@@ -31,13 +28,9 @@ source: tests-integration/src/fixtures.rs
     \function%7:Heap value%8:Heap ->
       case value%8:Heap of
         BoxedInput field0%9:Heap ->
-          {
-            tag: "BoxedInput",
-            _1:
-              cmap contravariantPredicate
-                (\element%10:Heap ->
-                  map functorBox (\element%11:Uniform -> function%7:Heap element%11:Uniform)
-                    element%10:Heap)
-                field0%9:Heap
-          }
+          BoxedInput (cmap contravariantPredicate
+            (\element%10:Heap ->
+              map functorBox (\element%11:Uniform -> function%7:Heap element%11:Uniform)
+                element%10:Heap)
+            field0%9:Heap)
 }

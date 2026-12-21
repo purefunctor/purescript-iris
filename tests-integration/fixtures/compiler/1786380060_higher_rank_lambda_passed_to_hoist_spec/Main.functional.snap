@@ -17,16 +17,16 @@ source: tests-integration/src/fixtures.rs
 
 @export describe = \$string%4:Heap@(_) specification%3:Heap -> specification%3:Heap
 
-@export it = \$string%5:Heap@(_) $effect%6:Uniform@(_) -> "SpecT"
+@export it = \$string%5:Heap@(_) $effect%6:Uniform@(_) -> SpecT
 
 @export hoistSpec = \$naturalTransformation%7:Uniform@(_) $function%8:Heap@(_) $specT%9:Heap@(_) ->
-  "SpecT"
+  SpecT
 
-@export catchFirst = \$first%10:Heap@(_) -> "Second"
+@export catchFirst = \$first%10:Heap@(_) -> Second
 
-@export catchSecond = \$second%11:Heap@(_) -> "Third"
+@export catchSecond = \$second%11:Heap@(_) -> Third
 
-@export runExample = "First"
+@export runExample = First
 
 @export spec = apply (describe "outer" (it "inner" runExample))
   (hoistSpec identity

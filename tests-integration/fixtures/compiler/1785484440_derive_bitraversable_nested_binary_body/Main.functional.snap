@@ -9,14 +9,10 @@ source: tests-integration/src/fixtures.rs
       \firstFunction%1:Heap secondFunction%2:Heap value%3:Heap ->
         case value%3:Heap of
           Nested field0%4:Uniform ->
-            {
-              tag: "Nested",
-              _1:
-                bimap bifunctorPDict%0:Heap
-                  (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
-                  (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
-                  field0%4:Uniform
-            }
+            Nested (bimap bifunctorPDict%0:Heap
+              (\element%5:Uniform -> firstFunction%1:Heap element%5:Uniform)
+              (\element%6:Uniform -> secondFunction%2:Heap element%6:Uniform)
+              field0%4:Uniform)
   }
 
 @export instance bifoldableNestedTypeType = \bifoldablePDict%7:Heap ->
@@ -64,7 +60,7 @@ source: tests-integration/src/fixtures.rs
           case value%36:Heap of
             Nested field0%37:Uniform ->
               map ((applicativeFDict%38:Heap."Apply0"())."Functor0"())
-                (\field0Result%39:Uniform -> { tag: "Nested", _1: field0Result%39:Uniform })
+                (\field0Result%39:Uniform -> Nested field0Result%39:Uniform)
                 (bitraverse bitraversablePDict%33:Heap applicativeFDict%38:Heap
                   (\element%40:Uniform -> firstFunction%34:Heap element%40:Uniform)
                   (\element%41:Uniform -> secondFunction%35:Heap element%41:Uniform)

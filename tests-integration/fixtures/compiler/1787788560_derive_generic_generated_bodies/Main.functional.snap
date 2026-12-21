@@ -21,12 +21,12 @@ source: tests-integration/src/fixtures.rs
     \representation%2:Heap ->
       case representation%2:Heap of
         NoArguments ->
-          "Unit",
+          Unit,
   from:
     \value%3:Heap ->
       case value%3:Heap of
         Unit ->
-          "NoArguments"
+          NoArguments
 }
 
 @export constructor Identity/1
@@ -36,7 +36,7 @@ source: tests-integration/src/fixtures.rs
     \representation%4:Uniform ->
       case representation%4:Uniform of
         field0%5:Uniform ->
-          { tag: "Identity", _1: field0%5:Uniform },
+          Identity field0%5:Uniform,
   from:
     \value%6:Heap ->
       case value%6:Heap of
@@ -51,12 +51,12 @@ source: tests-integration/src/fixtures.rs
     \representation%8:Heap ->
       case representation%8:Heap of
         Product field0%9:Uniform field1%10:Uniform ->
-          { tag: "Pair", _1: field0%9:Uniform, _2: field1%10:Uniform },
+          Pair field0%9:Uniform field1%10:Uniform,
   from:
     \value%11:Heap ->
       case value%11:Heap of
         Pair field0%12:Uniform field1%13:Uniform ->
-          { tag: "Product", _1: field0%12:Uniform, _2: field1%13:Uniform }
+          Product field0%12:Uniform field1%13:Uniform
 }
 
 @export constructor Left/1
@@ -68,16 +68,16 @@ source: tests-integration/src/fixtures.rs
     \representation%14:Heap ->
       case representation%14:Heap of
         Inl field0%15:Uniform ->
-          { tag: "Left", _1: field0%15:Uniform }
+          Left field0%15:Uniform
         Inr field0%16:Uniform ->
-          { tag: "Right", _1: field0%16:Uniform },
+          Right field0%16:Uniform,
   from:
     \value%17:Heap ->
       case value%17:Heap of
         Left field0%18:Uniform ->
-          { tag: "Inl", _1: field0%18:Uniform }
+          Inl field0%18:Uniform
         Right field0%19:Uniform ->
-          { tag: "Inr", _1: field0%19:Uniform }
+          Inr field0%19:Uniform
 }
 
 @export instance genericWrapperConstructorArgument = {

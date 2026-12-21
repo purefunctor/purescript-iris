@@ -16,7 +16,7 @@ pub(super) fn render_constructors(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     let ModuleRenderer { generator, tree, writer, file } = renderer;
     let mut rendered = false;
     for declaration in generator.module.declarations.iter() {
-        let DeclarationKind::Constructor { arity } = declaration.kind else {
+        let DeclarationKind::Constructor { arity, .. } = declaration.kind else {
             continue;
         };
         let _origin = tree.enter_origin(declaration.origin);
@@ -81,7 +81,7 @@ pub(super) fn render_foreign_declarations(renderer: &mut ModuleRenderer<'_, '_, 
     };
     let mut rendered = false;
     for declaration in generator.module.declarations.iter() {
-        if !matches!(declaration.kind, DeclarationKind::Foreign) {
+        if !matches!(declaration.kind, DeclarationKind::Foreign { .. }) {
             continue;
         }
         let _origin = tree.enter_origin(declaration.origin);

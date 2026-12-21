@@ -25,15 +25,15 @@ source: tests-integration/src/fixtures.rs
       \left%6:Heap right%7:Heap ->
         case left%6:Heap, right%7:Heap of
           Nothing, Nothing ->
-            "EQ"
+            EQ
           Nothing, _ ->
-            "LT"
+            LT
           _, Nothing ->
-            "GT"
+            GT
           Just left0%8:Uniform, Just right0%9:Uniform ->
             case compare ordADict%5:Heap left0%8:Uniform right0%9:Uniform of
               EQ ->
-                "EQ"
+                EQ
               ordering%10:Heap ->
                 ordering%10:Heap
   }

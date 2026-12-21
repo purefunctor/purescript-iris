@@ -10,9 +10,9 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Nothing ->
-          "Nothing"
+          Nothing
         Just field0%2:Uniform ->
-          { tag: "Just", _1: function%0:Heap field0%2:Uniform }
+          Just (function%0:Heap field0%2:Uniform)
 }
 
 @export instance foldableMaybe = {
@@ -48,10 +48,10 @@ source: tests-integration/src/fixtures.rs
       \function%15:Heap value%16:Heap ->
         case value%16:Heap of
           Nothing ->
-            pure applicativeMDict%17:Heap "Nothing"
+            pure applicativeMDict%17:Heap Nothing
           Just field0%18:Uniform ->
             map ((applicativeMDict%17:Heap."Apply0"())."Functor0"())
-              (\field0Result%19:Uniform -> { tag: "Just", _1: field0Result%19:Uniform })
+              (\field0Result%19:Uniform -> Just field0Result%19:Uniform)
               (function%15:Heap field0%18:Uniform),
   sequence:
     \applicativeMDict%21:Heap ->

@@ -15,4 +15,4 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Tagged/1
 
-@export tagged = { tag: "Tagged", _1: default }
+@export tagged = Tagged default

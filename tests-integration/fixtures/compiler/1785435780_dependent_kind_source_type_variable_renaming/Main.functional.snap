@@ -5,4 +5,4 @@ source: tests-integration/src/fixtures.rs
 
 @export dependent = \dictionary%0:Heap -> dictionary%0:Heap.dependent
 
-@export instance dependent1 = { dependent: "Proxy" }
+@export instance dependent1 = { dependent: Proxy }

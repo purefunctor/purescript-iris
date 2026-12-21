@@ -6,12 +6,12 @@ source: tests-integration/src/fixtures.rs
 @export instance pick1 = { pick: \$proxy%1:Heap@(_) -> 10 }
 
 @export result = {
-  third: pickDictPick "Proxy",
-  first: pick pick2 "Proxy",
-  second: pick pick3 "Proxy",
-  named: pick pick4 "Proxy",
-  repeated: pickDictPick "Proxy",
-  local: pick pick1 "Proxy"
+  third: pickDictPick Proxy,
+  first: pick pick2 Proxy,
+  second: pick pick3 Proxy,
+  named: pick pick4 Proxy,
+  repeated: pickDictPick Proxy,
+  local: pick pick1 Proxy
 }
 
 pickDictPick = pick pick5

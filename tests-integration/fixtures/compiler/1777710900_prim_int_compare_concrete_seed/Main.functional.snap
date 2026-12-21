@@ -1,9 +1,9 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export assertGreater = \compareLRGTDict%0:Heap -> "Proxy"
+@export assertGreater = \compareLRGTDict%0:Heap -> Proxy
 
-@export assertLesser = \compareLRLTDict%1:Heap -> "Proxy"
+@export assertLesser = \compareLRLTDict%1:Heap -> Proxy
 
 @export weakenZeroToNegOne = \compareHGTDict%2:Heap -> assertGreater <trivial evidence>
 

@@ -1,11 +1,11 @@
 use functional::tree::{
     ArrayElement as FunctionalArrayElement, BinaryOperator as FunctionalBinaryOperator, Binding,
-    EffectExpression, ExpressionId as FunctionalExpressionId, ExpressionKind, Global, Parameter,
-    RecordField, RecordUpdate,
+    EffectExpression, ExpressionId as FunctionalExpressionId, ExpressionKind, Field, FieldIdentity,
+    Global, Parameter, RecordField, RecordUpdate,
 };
 use itertools::Itertools;
 use rustc_hash::FxHashSet;
-use smol_str::format_smolstr;
+use smol_str::{SmolStr, format_smolstr};
 use std::rc::Rc;
 
 use crate::error::{ModuleResult, UnsupportedState};
@@ -273,6 +273,25 @@ impl Generator<'_> {
                 let properties = fields.iter().zip(values).map(|(field, value)| {
                     ObjectProperty::Field { name: field.field.name.clone(), value }
                 });
+                let value = tree.object(properties.collect_vec());
+                Ok(RenderedExpression { value, pending_evaluation: true })
+            }
+            ExpressionKind::Construct { constructor, arguments } => {
+                let global = self.module.storage.constructor_global(*constructor);
+                let fields = arguments.iter().enumerate().map(|(index, &expression)| {
+                    let name = format_smolstr!("_{}", index + 1);
+                    let identity = FieldIdentity::Label(SmolStr::clone(&name));
+                    RecordField { field: Field { identity, name }, expression }
+                });
+                let fields = fields.collect_vec();
+                let items = fields.iter().map(SequenceItem::Field);
+                let values = self.render_sequence(tree, writer, items, "$field", context)?;
+                let tag = tree.string(global.item_name.as_str());
+                let tag = ObjectProperty::Field { name: SmolStr::new_static("tag"), value: tag };
+                let properties = fields.iter().zip(values).map(|(field, value)| {
+                    ObjectProperty::Field { name: field.field.name.clone(), value }
+                });
+                let properties = std::iter::once(tag).chain(properties);
                 let value = tree.object(properties.collect_vec());
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }
@@ -659,6 +678,9 @@ impl Generator<'_> {
             ExpressionKind::Record { fields } => fields
                 .iter()
                 .any(|field| self.expression_rendering_is_eager(field.expression, context)),
+            ExpressionKind::Construct { arguments, .. } => arguments
+                .iter()
+                .any(|argument| self.expression_rendering_is_eager(*argument, context)),
             ExpressionKind::RecordUpdate { record, updates } => {
                 self.expression_rendering_is_eager(*record, context)
                     || record_updates_reuse_source(updates)
@@ -741,6 +763,7 @@ impl Generator<'_> {
     ) -> bool {
         match &self.module.storage[expression].kind {
             ExpressionKind::Literal { .. } => true,
+            ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
             ExpressionKind::Constructor { global } | ExpressionKind::Global { global } => {
                 global_file(global.id) == self.module.file_id
                     && !self.lazy_global_names.contains_key(&global.id)

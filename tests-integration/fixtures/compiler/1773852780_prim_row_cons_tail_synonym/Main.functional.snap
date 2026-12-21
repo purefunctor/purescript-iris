@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export mk = \consSAR'CombinedRowDict%2:Heap -> \$proxy%0:Heap@(_) $a%1:Uniform@(_) -> "Proxy"
+@export mk = \consSAR'CombinedRowDict%2:Heap -> \$proxy%0:Heap@(_) $a%1:Uniform@(_) -> Proxy
 
-@export test = mk <trivial evidence> "Proxy" ""
+@export test = mk <trivial evidence> Proxy ""
 
 @export forceSolve = { test: test }

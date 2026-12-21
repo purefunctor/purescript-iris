@@ -56,9 +56,9 @@ impl<'a> Printer<'a, '_> {
     fn declaration(&self, declaration: &Declaration) -> Doc<'a> {
         let name = &declaration.global.item_name;
         let export = if declaration.exported { "@export " } else { "" };
-        match declaration.kind {
-            DeclarationKind::Foreign => self.arena.text(format!("{export}foreign {name}")),
-            DeclarationKind::Constructor { arity } => {
+        match &declaration.kind {
+            DeclarationKind::Foreign { .. } => self.arena.text(format!("{export}foreign {name}")),
+            DeclarationKind::Constructor { arity, .. } => {
                 self.arena.text(format!("{export}constructor {name}/{arity}"))
             }
             DeclarationKind::Value(expression) => {
@@ -71,7 +71,7 @@ impl<'a> Printer<'a, '_> {
                     .map(|group| format!("recursive[{}] ", group.0))
                     .unwrap_or_default();
                 let declaration = self.arena.text(format!("{export}{prefix}{recursion}{name} ="));
-                let expression = self.expression(expression);
+                let expression = self.expression(*expression);
                 declaration.append(self.arena.space()).append(expression)
             }
         }
@@ -102,6 +102,9 @@ impl<'a> Printer<'a, '_> {
             | ExpressionKind::StyleX(_)
             | ExpressionKind::Effect { .. }
             | ExpressionKind::SynthesizedEvidence { .. } => ExpressionPrecedence::Application,
+            ExpressionKind::Construct { ref arguments, .. } if !arguments.is_empty() => {
+                ExpressionPrecedence::Application
+            }
             ExpressionKind::Eff(EffExpression::Program { .. } | EffExpression::Catch { .. }) => {
                 ExpressionPrecedence::Abstraction
             }
@@ -114,6 +117,7 @@ impl<'a> Printer<'a, '_> {
             | ExpressionKind::Project { .. }
             | ExpressionKind::Index { .. }
             | ExpressionKind::Constructor { .. }
+            | ExpressionKind::Construct { .. }
             | ExpressionKind::Global { .. }
             | ExpressionKind::Local { .. }
             | ExpressionKind::TrivialEvidence => ExpressionPrecedence::Atom,
@@ -229,6 +233,15 @@ impl<'a> Printer<'a, '_> {
             }
             ExpressionKind::Constructor { global } | ExpressionKind::Global { global } => {
                 self.arena.text(global.item_name.to_string())
+            }
+            ExpressionKind::Construct { constructor, arguments } => {
+                let constructor = self.expression_at(*constructor, ExpressionPrecedence::Atom);
+                let arguments = arguments
+                    .iter()
+                    .map(|argument| self.expression_at(*argument, ExpressionPrecedence::Atom));
+                arguments.fold(constructor, |document, argument| {
+                    document.append(self.arena.space()).append(argument)
+                })
             }
             ExpressionKind::Local { parameter } => self.parameter(parameter),
             ExpressionKind::Abstraction { parameters, body, .. } => {

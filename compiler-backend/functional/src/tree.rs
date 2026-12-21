@@ -75,6 +75,13 @@ impl Storage {
         self.expressions.len()
     }
 
+    pub fn constructor_global(&self, constructor: ExpressionId) -> &Global {
+        let ExpressionKind::Constructor { global } = &self.expressions[constructor].kind else {
+            unreachable!("invariant violated: a construction names a non-constructor");
+        };
+        global
+    }
+
     pub fn patterns(&self) -> impl Iterator<Item = (PatternId, &Pattern)> {
         self.patterns.iter()
     }
@@ -141,8 +148,15 @@ pub struct Declaration {
 #[derive(Debug, PartialEq, Eq)]
 pub enum DeclarationKind {
     Value(ExpressionId),
-    Constructor { arity: usize },
-    Foreign,
+    Constructor { arity: usize, tag: u32 },
+    Foreign { signature: ForeignSignature },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForeignSignature {
+    pub parameters: Arc<[Representation]>,
+    pub result: Representation,
+    pub effect: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -280,6 +294,7 @@ pub enum ExpressionKind {
     Binary { operator: BinaryOperator, left: ExpressionId, right: ExpressionId },
     Index { value: ExpressionId, index: ExpressionId },
     Constructor { global: Global },
+    Construct { constructor: ExpressionId, arguments: Arc<[ExpressionId]> },
     Global { global: Global },
     Local { parameter: Parameter },
     Abstraction { parameters: Arc<[PatternId]>, body: ExpressionId, implicit: bool },

@@ -4,7 +4,7 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::{IndexedTermItemKind, TypeItemId};
 use itertools::Itertools;
-use smol_str::{SmolStr, format_smolstr};
+use smol_str::SmolStr;
 
 use crate::optimize::local_uses;
 use crate::tree::{
@@ -148,7 +148,7 @@ where
             };
             let arity = self.constructor_arity(file_id, term_id)?;
             if known_arguments.len() == arity {
-                return Ok(self.constructor_value(&global.item_name, known_arguments));
+                return Ok(self.constructor_value(&global, known_arguments));
             }
             synthetic = true;
         }
@@ -321,18 +321,13 @@ where
 
     pub(super) fn constructor_value(
         &mut self,
-        name: &str,
+        global: &Global,
         arguments: impl IntoIterator<Item = ExpressionId>,
     ) -> ExpressionId {
-        let tag =
-            self.expression(ExpressionKind::Literal { literal: Literal::String(name.into()) });
-        let mut fields =
-            vec![RecordField { field: self.label_field("tag".into()), expression: tag }];
-        for (index, expression) in arguments.into_iter().enumerate() {
-            let field = self.label_field(format_smolstr!("_{}", index + 1));
-            fields.push(RecordField { field, expression });
-        }
-        self.expression(ExpressionKind::Record { fields: fields.into() })
+        let global = global.clone();
+        let arguments = arguments.into_iter().collect();
+        let constructor = self.expression(ExpressionKind::Constructor { global });
+        self.expression(ExpressionKind::Construct { constructor, arguments })
     }
 
     fn known_composition_application(
@@ -1162,13 +1157,14 @@ where
     }
 
     pub(super) fn expression_is_stable(&self, expression: ExpressionId) -> bool {
-        matches!(
-            self.storage[expression].kind,
+        match &self.storage[expression].kind {
             ExpressionKind::Literal { .. }
-                | ExpressionKind::Constructor { .. }
-                | ExpressionKind::Global { .. }
-                | ExpressionKind::Local { .. }
-        )
+            | ExpressionKind::Constructor { .. }
+            | ExpressionKind::Global { .. }
+            | ExpressionKind::Local { .. } => true,
+            ExpressionKind::Construct { arguments, .. } => arguments.is_empty(),
+            _ => false,
+        }
     }
 
     pub(super) fn unit_value(&mut self) -> ConversionResult<Option<ExpressionId>> {

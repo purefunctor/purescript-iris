@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Push/2
 
-@export sumTree = \tree%0:Heap -> walkTree tree%0:Heap "Empty" 0
+@export sumTree = \tree%0:Heap -> walkTree tree%0:Heap Empty 0
 
 @export recursive[5] walkTree = \tree%1:Heap stack%3:Heap accumulator%4:Unboxed(Int) ->
   case tree%1:Heap of
@@ -22,5 +22,4 @@ source: tests-integration/src/fixtures.rs
         Push next%5:Heap rest%6:Heap ->
           walkTree next%5:Heap rest%6:Heap (addInt accumulator%4:Unboxed(Int) value%2:Unboxed(Int))
     Branch left%7:Heap right%8:Heap ->
-      walkTree left%7:Heap { tag: "Push", _1: right%8:Heap, _2: stack%3:Heap }
-        accumulator%4:Unboxed(Int)
+      walkTree left%7:Heap (Push right%8:Heap stack%3:Heap) accumulator%4:Unboxed(Int)

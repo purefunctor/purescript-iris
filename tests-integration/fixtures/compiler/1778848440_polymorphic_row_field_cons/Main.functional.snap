@@ -5,9 +5,8 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Html/0
 
-@export _child = "Proxy"
+@export _child = Proxy
 
-@export slot = \consLabelSlotQueryOutputDict%2:Heap ->
-  \$proxy%0:Heap@(_) $key%1:Uniform@(_) -> "Html"
+@export slot = \consLabelSlotQueryOutputDict%2:Heap -> \$proxy%0:Heap@(_) $key%1:Uniform@(_) -> Html
 
 @export test = \key%3:Uniform -> slot <trivial evidence> _child key%3:Uniform

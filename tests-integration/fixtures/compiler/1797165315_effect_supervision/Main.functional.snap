@@ -8,70 +8,37 @@ scoped = \first%2:Heap second%4:Heap body%6:Heap ->
     (let
       effArgument%9:Uniform = fork (worker first%2:Heap)
     in \environment%10:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%9:Uniform environment%10:Heap,
-              _2:
-                \$fiber%3:Uniform ->
-                  {
-                    tag: "Run",
-                    _1:
-                      uncurried \ ->
-                        let
-                          effArgument%7:Uniform = fork (fork (worker second%4:Heap))
-                        in uncurried.call effect.pure {
-                          tag: "Bind",
-                          _1: effArgument%7:Uniform environment%10:Heap,
-                          _2: \$fiber%5:Uniform -> body%6:Heap environment%10:Heap
-                        }()
-                  }
-            }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%9:Uniform
+          environment%10:Heap) (\$fiber%3:Uniform ->
+          Run (uncurried \ ->
+            let
+              effArgument%7:Uniform = fork (fork (worker second%4:Heap))
+            in uncurried.call effect.pure (Bind (effArgument%7:Uniform
+              environment%10:Heap) (\$fiber%5:Uniform -> body%6:Heap environment%10:Heap))())))()))
 
 nested = \outer%11:Heap inner%13:Heap between%15:Heap ->
   supervise
     (let
       effArgument%18:Uniform = fork (worker outer%11:Heap)
     in \environment%19:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%18:Uniform environment%19:Heap,
-              _2:
-                \$fiber%12:Uniform ->
-                  {
-                    tag: "Run",
-                    _1:
-                      uncurried \ ->
-                        let
-                          effArgument%16:Uniform = supervise (fork (worker inner%13:Heap))
-                        in uncurried.call effect.pure {
-                          tag: "Bind",
-                          _1: effArgument%16:Uniform environment%19:Heap,
-                          _2: \$fiber%14:Uniform -> between%15:Heap environment%19:Heap
-                        }()
-                  }
-            }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%18:Uniform
+          environment%19:Heap) (\$fiber%12:Uniform ->
+          Run (uncurried \ ->
+            let
+              effArgument%16:Uniform = supervise (fork (worker inner%13:Heap))
+            in uncurried.call effect.pure (Bind (effArgument%16:Uniform
+              environment%19:Heap) (\$fiber%14:Uniform -> between%15:Heap environment%19:Heap))(
+            ))))()))
 
 mark = \report%20:Heap label%21:Heap ->
   let
     effArgument%22:Uniform = report%20:Heap label%21:Heap
   in \environment%23:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%22:Uniform
-            \value%74:Uniform -> effect.pure { tag: "Pure", _1: value%74:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%22:Uniform
+        \value%74:Uniform -> effect.pure (Pure value%74:Uniform)())
 
 describeExit = \section244%24:Heap ->
   case section244%24:Heap of
@@ -97,12 +64,12 @@ pending = \report%28:Heap ->
       (reportExit report%29:Heap))
 
 @export killDetached = \report%31:Heap ->
-  effect.bind (reference.new "Nothing")
+  effect.bind (reference.new Nothing)
     \detachedReference%30:Uniform -> effect.bind (run (fork (pending report%31:Heap))
       (\section421%37:Heap ->
         case section421%37:Heap of
           Succeeded fiber%38:Uniform ->
-            reference.write.unit detachedReference%30:Uniform { tag: "Just", _1: fiber%38:Uniform }
+            reference.write.unit detachedReference%30:Uniform (Just fiber%38:Uniform)
           _ ->
             effect.pure unit))
       \$fiber%33:Uniform -> effect.bind (report%31:Heap "killing detached")
@@ -126,7 +93,7 @@ cleanupAwaitingRelease = \report%45:Heap releaseReference%43:Uniform ->
     (\done%42:Heap ->
       effect.bind (reference.write.unit
         releaseReference%43:Uniform
-        { tag: "Just", _1: done%42:Heap { tag: "Right", _1: unit } })
+        (Just (done%42:Heap (Right unit))))
         \$unit%44:Uniform -> effect.pure (mark report%45:Heap "interrupted cleanup"))
 
 release = \report%46:Heap label%47:Heap releaseReference%49:Uniform ->
@@ -147,8 +114,8 @@ registered = \label%54:Heap releaseReference%52:Uniform ->
         [])
 
 scopedScenario = \report%58:Heap killParent%60:Unboxed(Boolean) body%66:Heap ->
-  effect.bind (reference.new "Nothing")
-    \childRelease%55:Uniform -> effect.bind (reference.new "Nothing")
+  effect.bind (reference.new Nothing)
+    \childRelease%55:Uniform -> effect.bind (reference.new Nothing)
       \grandchildRelease%56:Uniform -> let
         program%57:Heap = scoped (cleanupAwaitingRelease report%58:Heap childRelease%55:Uniform)
           (cleanupAwaitingRelease report%58:Heap grandchildRelease%56:Uniform)
@@ -172,20 +139,16 @@ scopedScenario = \report%58:Heap killParent%60:Unboxed(Boolean) body%66:Heap ->
   scopedScenario report%67:Heap false (mark report%67:Heap "body")
 
 @export scopedFailed = \report%68:Heap ->
-  scopedScenario report%68:Heap false (\environment%69:Heap -> { tag: "Throw", _1: "error" })
+  scopedScenario report%68:Heap false (\environment%69:Heap -> Throw "error")
 
 @export scopedDied = \report%70:Heap ->
   scopedScenario report%70:Heap false
     (let
       effArgument%71:Uniform = throwException (error "broken")
     in \environment%72:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.bind effArgument%71:Uniform
-              \value%75:Uniform -> effect.pure { tag: "Pure", _1: value%75:Uniform }()
-      })
+      Run (uncurried \ ->
+        uncurried.call effect.bind effArgument%71:Uniform
+          \value%75:Uniform -> effect.pure (Pure value%75:Uniform)()))
 
 @export scopedCancelled = \report%73:Heap ->
   scopedScenario report%73:Heap true (pending report%73:Heap)

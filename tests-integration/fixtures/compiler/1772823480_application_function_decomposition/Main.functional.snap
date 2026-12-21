@@ -25,19 +25,18 @@ source: tests-integration/src/fixtures.rs
     "Foldable0": \() -> foldableNonEmpty (foldableWithIndexIFDict%9:Heap."Foldable0"()),
     foldMapWithIndex:
       \f%10:Heap $nonEmpty%13:Heap@(NonEmpty a%11:Uniform fa%12:Uniform) ->
-        f%10:Heap "Nothing" a%11:Uniform,
+        f%10:Heap Nothing a%11:Uniform,
     foldlWithIndex:
       \f%14:Heap b%16:Uniform $nonEmpty%19:Heap@(NonEmpty a%17:Uniform fa%18:Uniform) ->
         foldlWithIndex foldableWithIndexIFDict%9:Heap
-          (\composeArgument%15:Uniform -> f%14:Heap { tag: "Just", _1: composeArgument%15:Uniform })
-          (f%14:Heap "Nothing" b%16:Uniform a%17:Uniform)
+          (\composeArgument%15:Uniform -> f%14:Heap (Just composeArgument%15:Uniform))
+          (f%14:Heap Nothing b%16:Uniform a%17:Uniform)
           fa%18:Uniform,
     foldrWithIndex:
       \f%20:Heap b%23:Uniform $nonEmpty%25:Heap@(NonEmpty a%21:Uniform fa%24:Uniform) ->
-        f%20:Heap "Nothing" a%21:Uniform
+        f%20:Heap Nothing a%21:Uniform
           (foldrWithIndex foldableWithIndexIFDict%9:Heap
-            (\composeArgument%22:Uniform ->
-              f%20:Heap { tag: "Just", _1: composeArgument%22:Uniform })
+            (\composeArgument%22:Uniform -> f%20:Heap (Just composeArgument%22:Uniform))
             b%23:Uniform
             fa%24:Uniform)
   }

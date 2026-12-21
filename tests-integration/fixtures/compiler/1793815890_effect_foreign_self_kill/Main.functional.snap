@@ -7,109 +7,70 @@ say = \report%0:Heap message%1:Heap ->
   let
     effArgument%2:Uniform = report%0:Heap message%1:Heap
   in \environment%3:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%2:Uniform
-            \value%72:Uniform -> effect.pure { tag: "Pure", _1: value%72:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%2:Uniform
+        \value%72:Uniform -> effect.pure (Pure value%72:Uniform)())
 
 killSelf = \fiber%4:Uniform ->
   let
     effArgument%5:Uniform = void functorEffect (killFiber fiber%4:Uniform (effect.pure unit))
   in \environment%6:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%5:Uniform
-            \value%73:Uniform -> effect.pure { tag: "Pure", _1: value%73:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%5:Uniform
+        \value%73:Uniform -> effect.pure (Pure value%73:Uniform)())
 
 withSelf = \report%8:Heap body%20:Heap ->
   void functorEffect
     (launch
       { onUncaught: \failure%7:Heap -> report%8:Heap (string.append "uncaught " failure%7:Heap) }
       (let
-        effArgument%9:Uniform = reference.new "Nothing"
+        effArgument%9:Uniform = reference.new Nothing
       in \environment%35:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.bind effArgument%9:Uniform
-                \self%11:Uniform -> let
-                  effArgument%33:Uniform = fork
-                    (let
-                      effArgument%22:Uniform = async
-                        (\callback%12:Heap ->
-                          effect.bind (later (callback%12:Heap { tag: "Right", _1: unit }))
-                            \$unit%13:Uniform -> effect.pure (\environment%14:Heap ->
-                              { tag: "Pure", _1: unit }))
-                    in \environment%23:Heap ->
-                      {
-                        tag: "Run",
-                        _1:
-                          uncurried \ ->
-                            uncurried.call effect.pure {
-                              tag: "Bind",
-                              _1: effArgument%22:Uniform environment%23:Heap,
-                              _2:
-                                \$unit%15:Uniform ->
-                                  {
-                                    tag: "Run",
-                                    _1:
-                                      uncurried \ ->
-                                        let
-                                          effArgument%16:Uniform = reference.read self%11:Uniform
-                                        in uncurried.call effect.bind effArgument%16:Uniform
-                                          \found%18:Heap -> case found%18:Heap of
-                                            Just me%19:Uniform ->
-                                              effect.pure (body%20:Heap me%19:Uniform
-                                                environment%23:Heap)
-                                            Nothing ->
-                                              effect.pure (say report%8:Heap "missing fiber"
-                                                environment%23:Heap)()
-                                  }
-                            }()
-                      })
-                in effect.pure {
-                  tag: "Bind",
-                  _1: effArgument%33:Uniform environment%35:Heap,
-                  _2:
-                    \fiber%24:Uniform ->
-                      {
-                        tag: "Run",
-                        _1:
-                          uncurried \ ->
-                            let
-                              effArgument%25:Uniform = reference.write.unit
-                                self%11:Uniform
-                                { tag: "Just", _1: fiber%24:Uniform }
-                            in uncurried.call effect.bind effArgument%25:Uniform
-                              \$unit%27:Uniform -> let
-                                effArgument%30:Uniform = await fiber%24:Uniform
-                              in effect.pure {
-                                tag: "Bind",
-                                _1: effArgument%30:Uniform environment%35:Heap,
-                                _2:
-                                  \exit%28:Heap ->
-                                    say report%8:Heap
-                                      (case exit%28:Heap of
-                                        Succeeded _ ->
-                                          "succeeded"
-                                        Failed failure%29:Heap ->
-                                          string.append "failed " failure%29:Heap
-                                        Cancelled ->
-                                          "cancelled"
-                                        Died _ ->
-                                          "died")
-                                      environment%35:Heap
-                              }()
-                      }
-                }()
-        }))
+        Run (uncurried \ ->
+          uncurried.call effect.bind effArgument%9:Uniform
+            \self%11:Uniform -> let
+              effArgument%33:Uniform = fork
+                (let
+                  effArgument%22:Uniform = async
+                    (\callback%12:Heap ->
+                      effect.bind (later (callback%12:Heap (Right unit)))
+                        \$unit%13:Uniform -> effect.pure (\environment%14:Heap -> Pure unit))
+                in \environment%23:Heap ->
+                  Run (uncurried \ ->
+                    uncurried.call effect.pure (Bind (effArgument%22:Uniform
+                      environment%23:Heap) (\$unit%15:Uniform ->
+                      Run (uncurried \ ->
+                        let
+                          effArgument%16:Uniform = reference.read self%11:Uniform
+                        in uncurried.call effect.bind effArgument%16:Uniform
+                          \found%18:Heap -> case found%18:Heap of
+                            Just me%19:Uniform ->
+                              effect.pure (body%20:Heap me%19:Uniform environment%23:Heap)
+                            Nothing ->
+                              effect.pure (say report%8:Heap "missing fiber" environment%23:Heap)(
+                        ))))()))
+            in effect.pure (Bind (effArgument%33:Uniform environment%35:Heap) (\fiber%24:Uniform ->
+              Run (uncurried \ ->
+                let
+                  effArgument%25:Uniform = reference.write.unit
+                    self%11:Uniform
+                    (Just fiber%24:Uniform)
+                in uncurried.call effect.bind effArgument%25:Uniform
+                  \$unit%27:Uniform -> let
+                    effArgument%30:Uniform = await fiber%24:Uniform
+                  in effect.pure (Bind (effArgument%30:Uniform
+                    environment%35:Heap) (\exit%28:Heap ->
+                    say report%8:Heap
+                      (case exit%28:Heap of
+                        Succeeded _ ->
+                          "succeeded"
+                        Failed failure%29:Heap ->
+                          string.append "failed " failure%29:Heap
+                        Cancelled ->
+                          "cancelled"
+                        Died _ ->
+                          "died")
+                      environment%35:Heap))())))())))
 
 @export insideCatch = \report%36:Heap ->
   withSelf report%36:Heap
@@ -117,55 +78,22 @@ withSelf = \report%8:Heap body%20:Heap ->
       let
         effArgument%42:Uniform = say report%36:Heap "before kill"
       in \environment%48:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Bind",
-                _1:
-                  {
-                    tag: "Catch",
-                    _1:
-                      {
-                        tag: "Run",
-                        _1:
-                          uncurried \ ->
-                            uncurried.call effect.pure {
-                              tag: "Bind",
-                              _1: effArgument%42:Uniform environment%48:Heap,
-                              _2:
-                                \$unit%38:Uniform ->
-                                  {
-                                    tag: "Run",
-                                    _1:
-                                      uncurried \ ->
-                                        let
-                                          effArgument%40:Uniform = killSelf me%37:Uniform
-                                        in uncurried.call effect.pure {
-                                          tag: "Bind",
-                                          _1: effArgument%40:Uniform environment%48:Heap,
-                                          _2:
-                                            \$unit%39:Uniform ->
-                                              say report%36:Heap "after kill" environment%48:Heap
-                                        }()
-                                  }
-                            }()
-                      },
-                    _2:
-                      \caughtError%46:Uniform ->
-                        {
-                          tag: "Run",
-                          _1:
-                            uncurried \ ->
-                              uncurried.call effect.pure (say report%36:Heap
-                                (string.append "caught " caughtError%46:Uniform)
-                                environment%48:Heap)()
-                        }
-                  },
-                _2: \$unit%47:Uniform -> say report%36:Heap "after catch" environment%48:Heap
-              }()
-        })
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (Catch (Run (uncurried \ ->
+            uncurried.call effect.pure (Bind (effArgument%42:Uniform
+              environment%48:Heap) (\$unit%38:Uniform ->
+              Run (uncurried \ ->
+                let
+                  effArgument%40:Uniform = killSelf me%37:Uniform
+                in uncurried.call effect.pure (Bind (effArgument%40:Uniform
+                  environment%48:Heap) (\$unit%39:Uniform ->
+                  say report%36:Heap "after kill" environment%48:Heap))())))(
+            ))) (\caughtError%46:Uniform ->
+            Run (uncurried \ ->
+              uncurried.call effect.pure (say report%36:Heap
+                (string.append "caught " caughtError%46:Uniform)
+                environment%48:Heap)()))) (\$unit%47:Uniform ->
+            say report%36:Heap "after catch" environment%48:Heap))()))
 
 @export beforeImmediateCallback = \report%49:Heap ->
   withSelf report%49:Heap
@@ -173,51 +101,25 @@ withSelf = \report%8:Heap body%20:Heap ->
       let
         effArgument%61:Uniform = say report%49:Heap "before kill"
       in \environment%62:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Bind",
-                _1: effArgument%61:Uniform environment%62:Heap,
-                _2:
-                  \$unit%51:Uniform ->
-                    {
-                      tag: "Run",
-                      _1:
-                        uncurried \ ->
-                          let
-                            effArgument%59:Uniform = killSelf me%50:Uniform
-                          in uncurried.call effect.pure {
-                            tag: "Bind",
-                            _1: effArgument%59:Uniform environment%62:Heap,
-                            _2:
-                              \$unit%52:Uniform ->
-                                {
-                                  tag: "Run",
-                                  _1:
-                                    uncurried \ ->
-                                      let
-                                        effArgument%57:Uniform = async
-                                          (\callback%53:Heap ->
-                                            effect.bind (callback%53:Heap { tag: "Right", _1: 5 })
-                                              \$unit%54:Uniform -> effect.pure (\environment%55:Heap ->
-                                                { tag: "Pure", _1: unit }))
-                                      in uncurried.call effect.pure {
-                                        tag: "Bind",
-                                        _1: effArgument%57:Uniform environment%62:Heap,
-                                        _2:
-                                          \value%56:Unboxed(Int) ->
-                                            say report%49:Heap
-                                              (string.append "after callback " (show showInt
-                                                value%56:Unboxed(Int)))
-                                              environment%62:Heap
-                                      }()
-                                }
-                          }()
-                    }
-              }()
-        })
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (effArgument%61:Uniform
+            environment%62:Heap) (\$unit%51:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%59:Uniform = killSelf me%50:Uniform
+              in uncurried.call effect.pure (Bind (effArgument%59:Uniform
+                environment%62:Heap) (\$unit%52:Uniform ->
+                Run (uncurried \ ->
+                  let
+                    effArgument%57:Uniform = async
+                      (\callback%53:Heap ->
+                        effect.bind (callback%53:Heap (Right 5))
+                          \$unit%54:Uniform -> effect.pure (\environment%55:Heap -> Pure unit))
+                  in uncurried.call effect.pure (Bind (effArgument%57:Uniform
+                    environment%62:Heap) (\value%56:Unboxed(Int) ->
+                    say report%49:Heap
+                      (string.append "after callback " (show showInt value%56:Unboxed(Int)))
+                      environment%62:Heap))())))())))()))
 
 @export beforeSuspension = \report%63:Heap ->
   withSelf report%63:Heap
@@ -225,30 +127,13 @@ withSelf = \report%8:Heap body%20:Heap ->
       let
         effArgument%70:Uniform = killSelf me%64:Uniform
       in \environment%71:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Bind",
-                _1: effArgument%70:Uniform environment%71:Heap,
-                _2:
-                  \$unit%65:Uniform ->
-                    {
-                      tag: "Run",
-                      _1:
-                        uncurried \ ->
-                          let
-                            effArgument%68:Uniform = async
-                              (\$function%66:Heap@(_) ->
-                                effect.pure (say report%63:Heap "canceler"))
-                          in uncurried.call effect.pure {
-                            tag: "Bind",
-                            _1: effArgument%68:Uniform environment%71:Heap,
-                            _2:
-                              \$argument0%67:Uniform ->
-                                say report%63:Heap "resumed" environment%71:Heap
-                          }()
-                    }
-              }()
-        })
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Bind (effArgument%70:Uniform
+            environment%71:Heap) (\$unit%65:Uniform ->
+            Run (uncurried \ ->
+              let
+                effArgument%68:Uniform = async
+                  (\$function%66:Heap@(_) -> effect.pure (say report%63:Heap "canceler"))
+              in uncurried.call effect.pure (Bind (effArgument%68:Uniform
+                environment%71:Heap) (\$argument0%67:Uniform ->
+                say report%63:Heap "resumed" environment%71:Heap))())))()))

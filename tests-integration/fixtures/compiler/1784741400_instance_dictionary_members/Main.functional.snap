@@ -9,4 +9,4 @@ source: tests-integration/src/fixtures.rs
 
 @export second = \dictionary%1:Heap -> dictionary%1:Heap.second
 
-@export instance exampleToken = { first: "FirstToken", second: "SecondToken" }
+@export instance exampleToken = { first: FirstToken, second: SecondToken }

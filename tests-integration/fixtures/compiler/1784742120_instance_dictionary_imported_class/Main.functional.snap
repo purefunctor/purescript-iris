@@ -4,4 +4,4 @@ source: tests-integration/src/fixtures.rs
 @export constructor Token/0
 
 @export instance childToken = \parentTokenDict%0:Heap ->
-  { "Parent0": \() -> parentTokenDict%0:Heap, child: "Token" }
+  { "Parent0": \() -> parentTokenDict%0:Heap, child: Token }

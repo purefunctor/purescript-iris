@@ -3,84 +3,47 @@ source: tests-integration/src/fixtures.rs
 ---
 recursive[0] nestedForks = \depth%0:Unboxed(Int) ->
   \environment%7:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          if integer.equal depth%0:Unboxed(Int) 0
-            then uncurried.call effect.pure { tag: "Pure", _1: 719 }()
-            else let
-              effArgument%5:Uniform = fork (nestedForks (integer.subtract depth%0:Unboxed(Int) 1))
-            in uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%5:Uniform environment%7:Heap,
-              _2: \child%4:Uniform -> join child%4:Uniform environment%7:Heap
-            }()
-    }
+    Run (uncurried \ ->
+      if integer.equal depth%0:Unboxed(Int) 0
+        then uncurried.call effect.pure (Pure 719)()
+        else let
+          effArgument%5:Uniform = fork (nestedForks (integer.subtract depth%0:Unboxed(Int) 1))
+        in uncurried.call effect.pure (Bind (effArgument%5:Uniform
+          environment%7:Heap) (\child%4:Uniform -> join child%4:Uniform environment%7:Heap))())
 
 recursive[1] countdown = \remaining%8:Unboxed(Int) ->
   if integer.equal remaining%8:Unboxed(Int) 0
-    then \environment%9:Heap -> { tag: "Pure", _1: 0 }
+    then \environment%9:Heap -> Pure 0
     else \environment%17:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            let
-              effArgument%15:Uniform = countdown (integer.subtract remaining%8:Unboxed(Int) 1)
-            in uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%15:Uniform environment%17:Heap,
-              _2: \next%12:Unboxed(Int) -> { tag: "Pure", _1: integer.add next%12:Unboxed(Int) 1 }
-            }()
-      }
+      Run (uncurried \ ->
+        let
+          effArgument%15:Uniform = countdown (integer.subtract remaining%8:Unboxed(Int) 1)
+        in uncurried.call effect.pure (Bind (effArgument%15:Uniform
+          environment%17:Heap) (\next%12:Unboxed(Int) ->
+          Pure (integer.add next%12:Unboxed(Int) 1)))())
 
 program = \report%19:Heap ->
   let
     effArgument%29:Uniform = nestedForks 10000
   in \environment%30:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%29:Uniform environment%30:Heap,
-            _2:
-              \forked%18:Unboxed(Int) ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
-                      let
-                        effArgument%20:Uniform = report%19:Heap
-                          (string.append "nested forks " (showIntDictShow forked%18:Unboxed(Int)))
-                      in uncurried.call effect.bind effArgument%20:Uniform
-                        \$unit%22:Uniform -> let
-                          effArgument%26:Uniform = countdown 100000
-                        in effect.pure {
-                          tag: "Bind",
-                          _1: effArgument%26:Uniform environment%30:Heap,
-                          _2:
-                            \counted%23:Unboxed(Int) ->
-                              {
-                                tag: "Run",
-                                _1:
-                                  uncurried \ ->
-                                    let
-                                      effArgument%24:Uniform = report%19:Heap
-                                        (string.append "binds " (showIntDictShow
-                                          counted%23:Unboxed(Int)))
-                                    in uncurried.call effect.bind effArgument%24:Uniform
-                                      \value%33:Uniform -> effect.pure {
-                                        tag: "Pure",
-                                        _1: value%33:Uniform
-                                      }()
-                              }
-                        }()
-                }
-          }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%29:Uniform
+        environment%30:Heap) (\forked%18:Unboxed(Int) ->
+        Run (uncurried \ ->
+          let
+            effArgument%20:Uniform = report%19:Heap
+              (string.append "nested forks " (showIntDictShow forked%18:Unboxed(Int)))
+          in uncurried.call effect.bind effArgument%20:Uniform
+            \$unit%22:Uniform -> let
+              effArgument%26:Uniform = countdown 100000
+            in effect.pure (Bind (effArgument%26:Uniform
+              environment%30:Heap) (\counted%23:Unboxed(Int) ->
+              Run (uncurried \ ->
+                let
+                  effArgument%24:Uniform = report%19:Heap
+                    (string.append "binds " (showIntDictShow counted%23:Unboxed(Int)))
+                in uncurried.call effect.bind effArgument%24:Uniform
+                  \value%33:Uniform -> effect.pure (Pure value%33:Uniform)())))())))())
 
 @export run = \report%32:Heap ->
   void functorEffect

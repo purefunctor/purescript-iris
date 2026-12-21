@@ -6,67 +6,51 @@ source: tests-integration/src/fixtures.rs
     effArgument%4:Uniform = configuration%0:Heap.enabled
     effArgument%2:Uniform = reference.write.unit reference%1:Uniform configuration%0:Heap.value
   in \environment%5:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind (if effArgument%4:Uniform
-            then effArgument%2:Uniform
-            else effect.pure unit)
-            \value%35:Uniform -> effect.pure { tag: "Pure", _1: value%35:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind (if effArgument%4:Uniform
+        then effArgument%2:Uniform
+        else effect.pure unit)
+        \value%35:Uniform -> effect.pure (Pure value%35:Uniform)())
 
 @export unlessConfigured = \configuration%6:Heap reference%7:Uniform ->
   let
     effArgument%10:Uniform = boolean.not configuration%6:Heap.enabled
     effArgument%8:Uniform = reference.write.unit reference%7:Uniform configuration%6:Heap.value
   in \environment%11:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind (if effArgument%10:Uniform
-            then effArgument%8:Uniform
-            else effect.pure unit)
-            \value%36:Uniform -> effect.pure { tag: "Pure", _1: value%36:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind (if effArgument%10:Uniform
+        then effArgument%8:Uniform
+        else effect.pure unit)
+        \value%36:Uniform -> effect.pure (Pure value%36:Uniform)())
 
 @export failWhen = \condition%12:Unboxed(Boolean) ->
   \environment%14:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          if condition%12:Unboxed(Boolean)
-            then uncurried.call effect.pure { tag: "Throw", _1: "failure" }()
-            else uncurried.call effect.pure { tag: "Pure", _1: unit }()
-    }
+    Run (uncurried \ ->
+      if condition%12:Unboxed(Boolean)
+        then uncurried.call effect.pure (Throw "failure")()
+        else uncurried.call effect.pure (Pure unit)())
 
 @export step = \reference%15:Uniform limit%19:Unboxed(Int) ->
   let
     effArgument%16:Uniform = reference.read reference%15:Uniform
   in \environment%34:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.bind effArgument%16:Uniform
-            \current%18:Unboxed(Int) -> let
-              effArgument%20:Uniform = reference.write.unit
-                reference%15:Uniform
-                (integer.add current%18:Unboxed(Int) 1)
-            in effect.bind (if integer.less_than current%18:Unboxed(Int) limit%19:Unboxed(Int)
-              then effArgument%20:Uniform
-              else effect.pure unit)
-              \$unit%24:Uniform -> let
-                effArgument%25:Uniform = reference.write.unit reference%15:Uniform 0
-              in effect.bind (if boolean.not (integer.less_than current%18:Unboxed(Int) limit%19:Unboxed(Int))
-                then effArgument%25:Uniform
-                else effect.pure unit)
-                \$unit%29:Uniform -> let
-                  effArgument%30:Uniform = reference.read reference%15:Uniform
-                in effect.bind effArgument%30:Uniform
-                  \value%37:Uniform -> effect.pure { tag: "Pure", _1: value%37:Uniform }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.bind effArgument%16:Uniform
+        \current%18:Unboxed(Int) -> let
+          effArgument%20:Uniform = reference.write.unit
+            reference%15:Uniform
+            (integer.add current%18:Unboxed(Int) 1)
+        in effect.bind (if integer.less_than current%18:Unboxed(Int) limit%19:Unboxed(Int)
+          then effArgument%20:Uniform
+          else effect.pure unit)
+          \$unit%24:Uniform -> let
+            effArgument%25:Uniform = reference.write.unit reference%15:Uniform 0
+          in effect.bind (if boolean.not (integer.less_than current%18:Unboxed(Int) limit%19:Unboxed(Int))
+            then effArgument%25:Uniform
+            else effect.pure unit)
+            \$unit%29:Uniform -> let
+              effArgument%30:Uniform = reference.read reference%15:Uniform
+            in effect.bind effArgument%30:Uniform
+              \value%37:Uniform -> effect.pure (Pure value%37:Uniform)())
 
 @export run = run

@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export test = (\$maybe%1:Heap@(Just _) -> 1) "Nothing"
+@export test = (\$maybe%1:Heap@(Just _) -> 1) Nothing
 
-@export test2 = (\$maybe%3:Heap@(Nothing) -> 1) { tag: "Just", _1: 42 }
+@export test2 = (\$maybe%3:Heap@(Nothing) -> 1) (Just 42)

@@ -31,7 +31,6 @@ source: tests-integration/src/fixtures.rs
 
 @export instance monadBox = { "Applicative0": \() -> applicativeBox, "Bind1": \() -> bindBox }
 
-@export result = case map functorBox (\value%11:Unboxed(Int) -> value%11:Unboxed(Int))
-  { tag: "Box", _1: 42 } of
+@export result = case map functorBox (\value%11:Unboxed(Int) -> value%11:Unboxed(Int)) (Box 42) of
   Box value%12:Unboxed(Int) ->
     value%12:Unboxed(Int)

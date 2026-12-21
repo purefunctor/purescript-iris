@@ -13,8 +13,7 @@ source: tests-integration/src/fixtures.rs
   {
     select:
       \$wrapped%6:Heap@(Wrapped first%4:Uniform) $wrapped%7:Heap@(Wrapped second%5:Uniform) ->
-        { tag: "Wrapped", _1: select selectADict%3:Heap first%4:Uniform second%5:Uniform }
+        Wrapped (select selectADict%3:Heap first%4:Uniform second%5:Uniform)
   }
 
-@export ordinaryPrerequisite = select (selectWrapped selectInt) { tag: "Wrapped", _1: 10 }
-  { tag: "Wrapped", _1: 20 }
+@export ordinaryPrerequisite = select (selectWrapped selectInt) (Wrapped 10) (Wrapped 20)

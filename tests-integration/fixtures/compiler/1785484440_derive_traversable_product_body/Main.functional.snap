@@ -8,12 +8,8 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Product field0%2:Uniform field1%3:Unboxed(Int) field2%4:Uniform ->
-          {
-            tag: "Product",
-            _1: function%0:Heap field0%2:Uniform,
-            _2: field1%3:Unboxed(Int),
-            _3: function%0:Heap field2%4:Uniform
-          }
+          Product (function%0:Heap field0%2:Uniform) field1%3:Unboxed(Int) (function%0:Heap
+            field2%4:Uniform)
 }
 
 @export instance foldableProduct = {
@@ -51,12 +47,7 @@ source: tests-integration/src/fixtures.rs
             apply Apply0Dict%29:Heap
               (map (Apply0Dict%29:Heap."Functor0"())
                 (\field0Result%30:Uniform field2Result%31:Uniform ->
-                  {
-                    tag: "Product",
-                    _1: field0Result%30:Uniform,
-                    _2: field1%26:Unboxed(Int),
-                    _3: field2Result%31:Uniform
-                  })
+                  Product field0Result%30:Uniform field1%26:Unboxed(Int) field2Result%31:Uniform)
                 (function%23:Heap field0%25:Uniform))
               (function%23:Heap field2%27:Uniform),
   sequence:

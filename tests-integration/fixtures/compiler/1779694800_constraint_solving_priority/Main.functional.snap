@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 
 @export ask = \dictionary%3:Heap -> dictionary%3:Heap.ask
 
-@export instance askM = { ask: unsafeCoerce { tag: "M", _1: {  } } }
+@export instance askM = { ask: unsafeCoerce (M {  }) }
 
 @export consume = \rowToListRowListDict%5:Heap -> \$record%4:Heap@(_) -> {  }
 
@@ -25,4 +25,4 @@ source: tests-integration/src/fixtures.rs
         let
           output%12:Heap = produce produceContextInputOutputDict%13:Heap context%10:Heap
             input%14:Heap
-        in { tag: "M", _1: consume rowToListOutputOutputListDict%11:Heap output%12:Heap })
+        in M (consume rowToListOutputOutputListDict%11:Heap output%12:Heap))

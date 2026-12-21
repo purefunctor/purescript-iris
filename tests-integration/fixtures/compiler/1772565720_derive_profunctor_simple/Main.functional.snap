@@ -8,12 +8,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Fn field0%3:Heap ->
-          {
-            tag: "Fn",
-            _1:
-              \argument%4:Uniform ->
-                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
-          }
+          Fn (\argument%4:Uniform ->
+            secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform)))
 }
 
 @export constructor ConstR/1
@@ -23,10 +19,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
       case value%7:Heap of
         ConstR field0%8:Heap ->
-          {
-            tag: "ConstR",
-            _1: \argument%9:Uniform -> field0%8:Heap (firstFunction%5:Heap argument%9:Uniform)
-          }
+          ConstR (\argument%9:Uniform -> field0%8:Heap (firstFunction%5:Heap argument%9:Uniform))
 }
 
 @export constructor GoLeft/1
@@ -38,10 +31,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%10:Heap secondFunction%11:Heap value%12:Heap ->
       case value%12:Heap of
         GoLeft field0%13:Heap ->
-          {
-            tag: "GoLeft",
-            _1: \argument%14:Uniform -> field0%13:Heap (firstFunction%10:Heap argument%14:Uniform)
-          }
+          GoLeft (\argument%14:Uniform ->
+            field0%13:Heap (firstFunction%10:Heap argument%14:Uniform))
         GoRight field0%15:Uniform ->
-          { tag: "GoRight", _1: secondFunction%11:Heap field0%15:Uniform }
+          GoRight (secondFunction%11:Heap field0%15:Uniform)
 }

@@ -5,24 +5,17 @@ source: tests-integration/src/fixtures.rs
   let
     effArgument%1:Uniform = hasBundleClockLoggerServicesDict%0:Heap.service0
   in \environment%14:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Pure",
-            _1:
-              let
-                first%3:Unboxed(Int) = effArgument%1:Uniform.getService environment%14:Heap
-              in let
-                offset%6:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service1.getService
-                  environment%14:Heap
-              in let
-                second%9:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service0.getService
-                  environment%14:Heap
-              in integer.add (integer.add first%3:Unboxed(Int) offset%6:Unboxed(Int)) second%9:Unboxed(Int)
-          }()
-    }
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Pure (let
+        first%3:Unboxed(Int) = effArgument%1:Uniform.getService environment%14:Heap
+      in let
+        offset%6:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service1.getService
+          environment%14:Heap
+      in let
+        second%9:Unboxed(Int) = hasBundleClockLoggerServicesDict%0:Heap.service0.getService
+          environment%14:Heap
+      in integer.add (integer.add first%3:Unboxed(Int) offset%6:Unboxed(Int)) second%9:Unboxed(Int)))(
+      ))
 
 @export run = run
   (let
@@ -43,34 +36,19 @@ source: tests-integration/src/fixtures.rs
         service1: { getService: \environment%16:Heap -> environment%16:Heap."Main.Logger" }
       }
   in \environment%19:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ -> uncurried.call effect.pure (effArgument%18:Uniform effArgument%17:Uniform)()
-    })
+    Run (uncurried \ ->
+      uncurried.call effect.pure (effArgument%18:Uniform effArgument%17:Uniform)()))
 
 @export separate = \hasClockServicesDict%20:Heap hasTimeServicesDict%22:Heap ->
   {
     first:
       \environment%21:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Pure",
-                _1: hasClockServicesDict%20:Heap.getService environment%21:Heap
-              }()
-        },
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Pure (hasClockServicesDict%20:Heap.getService
+            environment%21:Heap))()),
     second:
       \environment%23:Heap ->
-        {
-          tag: "Run",
-          _1:
-            uncurried \ ->
-              uncurried.call effect.pure {
-                tag: "Pure",
-                _1: hasTimeServicesDict%22:Heap.getService environment%23:Heap
-              }()
-        }
+        Run (uncurried \ ->
+          uncurried.call effect.pure (Pure (hasTimeServicesDict%22:Heap.getService
+            environment%23:Heap))())
   }

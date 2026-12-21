@@ -25,7 +25,7 @@ source: tests-integration/src/fixtures.rs
               EQ ->
                 case compare ordBDict%9:Heap left1%13:Uniform right1%15:Uniform of
                   EQ ->
-                    "EQ"
+                    EQ
                   ordering%16:Heap ->
                     ordering%16:Heap
               ordering%17:Heap ->

@@ -8,12 +8,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%0:Heap secondFunction%1:Heap value%2:Heap ->
       case value%2:Heap of
         Function field0%3:Heap ->
-          {
-            tag: "Function",
-            _1:
-              \argument%4:Uniform ->
-                secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform))
-          }
+          Function (\argument%4:Uniform ->
+            secondFunction%1:Heap (field0%3:Heap (firstFunction%0:Heap argument%4:Uniform)))
 }
 
 @export constructor NestedLeft/1
@@ -23,12 +19,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%5:Heap secondFunction%6:Heap value%7:Heap ->
       case value%7:Heap of
         NestedLeft field0%8:Heap ->
-          {
-            tag: "NestedLeft",
-            _1:
-              dimap profunctorFunction
-                (\element%9:Uniform -> firstFunction%5:Heap element%9:Uniform)
-                (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
-                field0%8:Heap
-          }
+          NestedLeft (dimap profunctorFunction
+            (\element%9:Uniform -> firstFunction%5:Heap element%9:Uniform)
+            (\unchanged%10:Unboxed(Int) -> unchanged%10:Unboxed(Int))
+            field0%8:Heap)
 }

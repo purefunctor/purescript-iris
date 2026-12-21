@@ -5,6 +5,6 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Nothing/0
 
-@export constructor = \state%0:Heap -> state%0:Heap { example = "Nothing" }
+@export constructor = \state%0:Heap -> state%0:Heap { example = Nothing }
 
-@export variable = \state%1:Heap -> state%1:Heap { example = "Nothing" }
+@export variable = \state%1:Heap -> state%1:Heap { example = Nothing }

@@ -52,18 +52,44 @@ pub(super) fn term_declaration(
             let value = context.with_origin(origin, |context| value_declaration(context, value))?;
             DeclarationKind::Value(value)
         }
-        checking_tree::TermDeclarationKind::Foreign => DeclarationKind::Foreign,
+        checking_tree::TermDeclarationKind::Foreign => {
+            let type_id = checked.lookup_term_item_type(term_id).ok_or_else(|| {
+                context.unsupported(UnsupportedState::MissingTermDeclaration(term_id))
+            })?;
+            let signature = context.foreign_signature(type_id)?;
+            DeclarationKind::Foreign { signature }
+        }
         checking_tree::TermDeclarationKind::Constructor(constructor) => {
             if context.constructor_is_newtype(context.file_id, term_id)? {
                 return Ok(None);
             }
-            DeclarationKind::Constructor { arity: constructor.arguments.len() }
+            let tag = constructor_tag(checked, &indexed.kind, declaration_id);
+            DeclarationKind::Constructor { arity: constructor.arguments.len(), tag }
         }
         checking_tree::TermDeclarationKind::Instance(_) => {
             unreachable!("invariant violated: instance stored as a term declaration")
         }
     };
     Ok(Some(Declaration { global, exported, recursive_group, kind, origin }))
+}
+
+fn constructor_tag(
+    checked: &checking::CheckedModule,
+    kind: &IndexedTermItemKind,
+    declaration_id: checking_tree::TermDeclarationId,
+) -> u32 {
+    let IndexedTermItemKind::Constructor { type_id: Some(type_id), .. } = kind else {
+        return 0;
+    };
+    let tree = &checked.tree;
+    let Some(type_declaration) = tree.lookup_type_declaration(*type_id) else {
+        return 0;
+    };
+    let checking_tree::TypeDeclarationKind::Data(data) = &tree[type_declaration].declaration else {
+        return 0;
+    };
+    let position = data.constructors.iter().position(|&constructor| constructor == declaration_id);
+    position.map_or(0, |position| position as u32)
 }
 
 fn term_origin(kind: &IndexedTermItemKind) -> Option<Origin> {

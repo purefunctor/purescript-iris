@@ -8,10 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Predicate field0%2:Heap ->
-          {
-            tag: "Predicate",
-            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
-          }
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
 }
 
 @export constructor TripleNegative/1
@@ -21,19 +18,15 @@ source: tests-integration/src/fixtures.rs
     \function%4:Heap value%5:Heap ->
       case value%5:Heap of
         TripleNegative field0%6:Heap ->
-          {
-            tag: "TripleNegative",
-            _1:
+          TripleNegative (contravariantPredicateDictCmap
+            (\element%7:Heap ->
               contravariantPredicateDictCmap
-                (\element%7:Heap ->
+                (\element%8:Heap ->
                   contravariantPredicateDictCmap
-                    (\element%8:Heap ->
-                      contravariantPredicateDictCmap
-                        (\element%9:Uniform -> function%4:Heap element%9:Uniform)
-                        element%8:Heap)
-                    element%7:Heap)
-                field0%6:Heap
-          }
+                    (\element%9:Uniform -> function%4:Heap element%9:Uniform)
+                    element%8:Heap)
+                element%7:Heap)
+            field0%6:Heap)
 }
 
 contravariantPredicateDictCmap = cmap contravariantPredicate

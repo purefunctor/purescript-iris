@@ -9,7 +9,7 @@ source: tests-integration/src/fixtures.rs
 @export instance ordOpaque = \ordADict%4:Heap ->
   {
     "Eq0": \() -> eqOpaque (ordADict%4:Heap."Eq0"()),
-    compare: \$opaque%5:Uniform@(_) $opaque%6:Uniform@(_) -> "EQ"
+    compare: \$opaque%5:Uniform@(_) $opaque%6:Uniform@(_) -> EQ
   }
 
 @export instance ord1Opaque = {

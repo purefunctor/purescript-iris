@@ -8,10 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Predicate field0%2:Heap ->
-          {
-            tag: "Predicate",
-            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
-          }
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
 }
 
 @export constructor UnaryContravariant/1
@@ -21,12 +18,9 @@ source: tests-integration/src/fixtures.rs
     \function%4:Heap value%5:Heap ->
       case value%5:Heap of
         UnaryContravariant field0%6:Heap ->
-          {
-            tag: "UnaryContravariant",
-            _1:
-              cmap contravariantPredicate (\element%7:Uniform -> function%4:Heap element%7:Uniform)
-                field0%6:Heap
-          }
+          UnaryContravariant (cmap contravariantPredicate
+            (\element%7:Uniform -> function%4:Heap element%7:Uniform)
+            field0%6:Heap)
 }
 
 @export constructor Box/1
@@ -36,7 +30,7 @@ source: tests-integration/src/fixtures.rs
     \function%8:Heap value%9:Heap ->
       case value%9:Heap of
         Box field0%10:Uniform ->
-          { tag: "Box", _1: function%8:Heap field0%10:Uniform }
+          Box (function%8:Heap field0%10:Uniform)
 }
 
 @export constructor UnaryCovariant/1
@@ -46,14 +40,10 @@ source: tests-integration/src/fixtures.rs
     \function%11:Heap value%12:Heap ->
       case value%12:Heap of
         UnaryCovariant field0%13:Heap ->
-          {
-            tag: "UnaryCovariant",
-            _1:
-              map functorBox
-                (\element%14:Heap ->
-                  \argument%15:Uniform -> element%14:Heap (function%11:Heap argument%15:Uniform))
-                field0%13:Heap
-          }
+          UnaryCovariant (map functorBox
+            (\element%14:Heap ->
+              \argument%15:Uniform -> element%14:Heap (function%11:Heap argument%15:Uniform))
+            field0%13:Heap)
 }
 
 @export constructor Pair/2
@@ -63,11 +53,7 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%16:Heap secondFunction%17:Heap value%18:Heap ->
       case value%18:Heap of
         Pair field0%19:Uniform field1%20:Uniform ->
-          {
-            tag: "Pair",
-            _1: firstFunction%16:Heap field0%19:Uniform,
-            _2: secondFunction%17:Heap field1%20:Uniform
-          }
+          Pair (firstFunction%16:Heap field0%19:Uniform) (secondFunction%17:Heap field1%20:Uniform)
 }
 
 @export instance functorPair = {
@@ -75,7 +61,7 @@ source: tests-integration/src/fixtures.rs
     \function%21:Heap value%22:Heap ->
       case value%22:Heap of
         Pair field0%23:Uniform field1%24:Uniform ->
-          { tag: "Pair", _1: field0%23:Uniform, _2: function%21:Heap field1%24:Uniform }
+          Pair field0%23:Uniform (function%21:Heap field1%24:Uniform)
 }
 
 @export constructor BinaryFirst/1
@@ -85,15 +71,11 @@ source: tests-integration/src/fixtures.rs
     \function%25:Heap value%26:Heap ->
       case value%26:Heap of
         BinaryFirst field0%27:Heap ->
-          {
-            tag: "BinaryFirst",
-            _1:
-              bifunctorPairDictBimap
-                (\element%28:Heap ->
-                  \argument%29:Uniform -> element%28:Heap (function%25:Heap argument%29:Uniform))
-                (\unchanged%30:Unboxed(Int) -> unchanged%30:Unboxed(Int))
-                field0%27:Heap
-          }
+          BinaryFirst (bifunctorPairDictBimap
+            (\element%28:Heap ->
+              \argument%29:Uniform -> element%28:Heap (function%25:Heap argument%29:Uniform))
+            (\unchanged%30:Unboxed(Int) -> unchanged%30:Unboxed(Int))
+            field0%27:Heap)
 }
 
 @export constructor BinarySecond/1
@@ -103,14 +85,10 @@ source: tests-integration/src/fixtures.rs
     \function%31:Heap value%32:Heap ->
       case value%32:Heap of
         BinarySecond field0%33:Heap ->
-          {
-            tag: "BinarySecond",
-            _1:
-              map functorPair
-                (\element%34:Heap ->
-                  \argument%35:Uniform -> element%34:Heap (function%31:Heap argument%35:Uniform))
-                field0%33:Heap
-          }
+          BinarySecond (map functorPair
+            (\element%34:Heap ->
+              \argument%35:Uniform -> element%34:Heap (function%31:Heap argument%35:Uniform))
+            field0%33:Heap)
 }
 
 @export constructor BinaryBoth/1
@@ -120,16 +98,12 @@ source: tests-integration/src/fixtures.rs
     \function%36:Heap value%37:Heap ->
       case value%37:Heap of
         BinaryBoth field0%38:Heap ->
-          {
-            tag: "BinaryBoth",
-            _1:
-              bifunctorPairDictBimap
-                (\element%39:Heap ->
-                  \argument%40:Uniform -> element%39:Heap (function%36:Heap argument%40:Uniform))
-                (\element%41:Heap ->
-                  \argument%42:Uniform -> element%41:Heap (function%36:Heap argument%42:Uniform))
-                field0%38:Heap
-          }
+          BinaryBoth (bifunctorPairDictBimap
+            (\element%39:Heap ->
+              \argument%40:Uniform -> element%39:Heap (function%36:Heap argument%40:Uniform))
+            (\element%41:Heap ->
+              \argument%42:Uniform -> element%41:Heap (function%36:Heap argument%42:Uniform))
+            field0%38:Heap)
 }
 
 @export constructor FunctionLike/1
@@ -139,12 +113,8 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%43:Heap secondFunction%44:Heap value%45:Heap ->
       case value%45:Heap of
         FunctionLike field0%46:Heap ->
-          {
-            tag: "FunctionLike",
-            _1:
-              \argument%47:Uniform ->
-                secondFunction%44:Heap (field0%46:Heap (firstFunction%43:Heap argument%47:Uniform))
-          }
+          FunctionLike (\argument%47:Uniform ->
+            secondFunction%44:Heap (field0%46:Heap (firstFunction%43:Heap argument%47:Uniform)))
 }
 
 @export constructor NestedProfunctor/1
@@ -154,14 +124,10 @@ source: tests-integration/src/fixtures.rs
     \firstFunction%48:Heap secondFunction%49:Heap value%50:Heap ->
       case value%50:Heap of
         NestedProfunctor field0%51:Heap ->
-          {
-            tag: "NestedProfunctor",
-            _1:
-              dimap profunctorFunctionLike
-                (\element%52:Uniform -> firstFunction%48:Heap element%52:Uniform)
-                (\element%53:Uniform -> secondFunction%49:Heap element%53:Uniform)
-                field0%51:Heap
-          }
+          NestedProfunctor (dimap profunctorFunctionLike
+            (\element%52:Uniform -> firstFunction%48:Heap element%52:Uniform)
+            (\element%53:Uniform -> secondFunction%49:Heap element%53:Uniform)
+            field0%51:Heap)
 }
 
 bifunctorPairDictBimap = bimap bifunctorPair

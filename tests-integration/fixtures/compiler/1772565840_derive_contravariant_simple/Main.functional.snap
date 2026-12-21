@@ -8,10 +8,7 @@ source: tests-integration/src/fixtures.rs
     \function%0:Heap value%1:Heap ->
       case value%1:Heap of
         Predicate field0%2:Heap ->
-          {
-            tag: "Predicate",
-            _1: \argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform)
-          }
+          Predicate (\argument%3:Uniform -> field0%2:Heap (function%0:Heap argument%3:Uniform))
 }
 
 @export constructor Comparison/1
@@ -21,14 +18,10 @@ source: tests-integration/src/fixtures.rs
     \function%4:Heap value%5:Heap ->
       case value%5:Heap of
         Comparison field0%6:Heap ->
-          {
-            tag: "Comparison",
-            _1:
-              \argument%7:Uniform ->
-                \argument1%8:Uniform ->
-                  field0%6:Heap (function%4:Heap argument%7:Uniform)
-                    (function%4:Heap argument1%8:Uniform)
-          }
+          Comparison (\argument%7:Uniform ->
+            \argument1%8:Uniform ->
+              field0%6:Heap (function%4:Heap argument%7:Uniform)
+                (function%4:Heap argument1%8:Uniform))
 }
 
 @export constructor Op/1
@@ -38,8 +31,5 @@ source: tests-integration/src/fixtures.rs
     \function%9:Heap value%10:Heap ->
       case value%10:Heap of
         Op field0%11:Heap ->
-          {
-            tag: "Op",
-            _1: \argument%12:Uniform -> field0%11:Heap (function%9:Heap argument%12:Uniform)
-          }
+          Op (\argument%12:Uniform -> field0%11:Heap (function%9:Heap argument%12:Uniform))
 }

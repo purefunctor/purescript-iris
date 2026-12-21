@@ -5,11 +5,11 @@ source: tests-integration/src/fixtures.rs
 
 @export unbox = \$box%1:Heap@(Box x%0:Uniform) -> x%0:Uniform
 
-@export boxed = { tag: "Box", _1: 0 }
+@export boxed = Box 0
 
 @export result = unbox boxed
 
-@export box = \x%2:Uniform -> { tag: "Box", _1: x%2:Uniform }
+@export box = \x%2:Uniform -> Box x%2:Uniform
 
 @export consume = \$box%4:Heap@(Box x%3:Unboxed(Int)) -> x%3:Unboxed(Int)
 

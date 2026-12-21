@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export assertLesser = \compareLRLTDict%0:Heap -> "Proxy"
+@export assertLesser = \compareLRLTDict%0:Heap -> Proxy
 
-@export assertGreater = \compareLRGTDict%1:Heap -> "Proxy"
+@export assertGreater = \compareLRGTDict%1:Heap -> Proxy
 
-@export assertEqual = \compareLREQDict%2:Heap -> "Proxy"
+@export assertEqual = \compareLREQDict%2:Heap -> Proxy
 
 @export transLt = \compareMNLTDict%4:Heap compareNPLTDict%5:Heap ->
   \$proxy%3:Heap@(_) -> assertLesser <trivial evidence>

@@ -18,48 +18,35 @@ throughMonad = \monadMonadDict%0:Heap ->
 program = \hasCounterServicesDict%3:Heap ->
   \input%6:Unboxed(Int) ->
     \environment%31:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            let
-              offset%5:Unboxed(Int) = hasCounterServicesDict%3:Heap.getService environment%31:Heap
-            in let
-              effArgument%7:Uniform = step "first" input%6:Unboxed(Int)
-            in uncurried.call effect.bind effArgument%7:Uniform
-              \first%9:Unboxed(Int) -> let
-                effArgument%28:Uniform = throughMonad monadEff
-                  (let
-                    effArgument%10:Uniform = integer.add first%9:Unboxed(Int) offset%5:Unboxed(Int)
-                  in \environment%11:Heap -> { tag: "Pure", _1: effArgument%10:Uniform })
-              in effect.pure {
-                tag: "Bind",
-                _1: effArgument%28:Uniform environment%31:Heap,
-                _2:
-                  \adjusted%12:Unboxed(Int) ->
-                    {
-                      tag: "Run",
-                      _1:
-                        uncurried \ ->
-                          let
-                            effArgument%15:Uniform = step "left" adjusted%12:Unboxed(Int)
-                          in let
-                            effArgument%19:Uniform = step "right" offset%5:Unboxed(Int)
-                          in uncurried.call effect.bind effArgument%15:Uniform
-                            \mappedValue%18:Uniform -> let
-                              appliedFunction%22:Heap = (\left%13:Unboxed(Int) right%14:Unboxed(Int) ->
-                                integer.subtract left%13:Unboxed(Int) right%14:Unboxed(Int))
-                                mappedValue%18:Uniform
-                            in effect.bind effArgument%19:Uniform
-                              \appliedArgument%23:Uniform -> let
-                                result%24:Unboxed(Int) = appliedFunction%22:Heap
-                                  appliedArgument%23:Uniform
-                              in if integer.greater_than result%24:Unboxed(Int) 0
-                                then effect.pure { tag: "Pure", _1: result%24:Unboxed(Int) }
-                                else effect.pure { tag: "Throw", _1: "negative result" }()
-                    }
-              }()
-      }
+      Run (uncurried \ ->
+        let
+          offset%5:Unboxed(Int) = hasCounterServicesDict%3:Heap.getService environment%31:Heap
+        in let
+          effArgument%7:Uniform = step "first" input%6:Unboxed(Int)
+        in uncurried.call effect.bind effArgument%7:Uniform
+          \first%9:Unboxed(Int) -> let
+            effArgument%28:Uniform = throughMonad monadEff
+              (let
+                effArgument%10:Uniform = integer.add first%9:Unboxed(Int) offset%5:Unboxed(Int)
+              in \environment%11:Heap -> Pure effArgument%10:Uniform)
+          in effect.pure (Bind (effArgument%28:Uniform
+            environment%31:Heap) (\adjusted%12:Unboxed(Int) ->
+            Run (uncurried \ ->
+              let
+                effArgument%15:Uniform = step "left" adjusted%12:Unboxed(Int)
+              in let
+                effArgument%19:Uniform = step "right" offset%5:Unboxed(Int)
+              in uncurried.call effect.bind effArgument%15:Uniform
+                \mappedValue%18:Uniform -> let
+                  appliedFunction%22:Heap = (\left%13:Unboxed(Int) right%14:Unboxed(Int) ->
+                    integer.subtract left%13:Unboxed(Int) right%14:Unboxed(Int))
+                    mappedValue%18:Uniform
+                in effect.bind effArgument%19:Uniform
+                  \appliedArgument%23:Uniform -> let
+                    result%24:Unboxed(Int) = appliedFunction%22:Heap appliedArgument%23:Uniform
+                  in if integer.greater_than result%24:Unboxed(Int) 0
+                    then effect.pure (Pure result%24:Unboxed(Int))
+                    else effect.pure (Throw "negative result")())))())
 
 @export runOrdered = \$unit%42:Uniform@(_) ->
   let
@@ -75,26 +62,14 @@ program = \hasCounterServicesDict%3:Heap ->
     (let
       effArgument%37:Uniform = stored%33:Heap.action
     in \environment%39:Heap ->
-      {
-        tag: "Run",
-        _1:
-          uncurried \ ->
-            uncurried.call effect.pure {
-              tag: "Bind",
-              _1: effArgument%37:Uniform environment%32:Heap,
-              _2:
-                \result%34:Unboxed(Int) ->
-                  {
-                    tag: "Run",
-                    _1:
-                      uncurried \ ->
-                        let
-                          effArgument%35:Uniform = complete result%34:Unboxed(Int)
-                        in uncurried.call effect.bind effArgument%35:Uniform
-                          \value%52:Uniform -> effect.pure { tag: "Pure", _1: value%52:Uniform }()
-                  }
-            }()
-      }))
+      Run (uncurried \ ->
+        uncurried.call effect.pure (Bind (effArgument%37:Uniform
+          environment%32:Heap) (\result%34:Unboxed(Int) ->
+          Run (uncurried \ ->
+            let
+              effArgument%35:Uniform = complete result%34:Unboxed(Int)
+            in uncurried.call effect.bind effArgument%35:Uniform
+              \value%52:Uniform -> effect.pure (Pure value%52:Uniform)())))())))
     \$fiber%40:Uniform -> effect.pure unit
 
 @export provided = effect.bind (launch { onUncaught: failure }
@@ -105,24 +80,12 @@ program = \hasCounterServicesDict%3:Heap ->
       { getService: \environment%43:Heap -> environment%43:Heap."Main.Counter" }
       5
   in \environment%50:Heap ->
-    {
-      tag: "Run",
-      _1:
-        uncurried \ ->
-          uncurried.call effect.pure {
-            tag: "Bind",
-            _1: effArgument%45:Uniform effArgument%44:Uniform,
-            _2:
-              \result%47:Unboxed(Int) ->
-                {
-                  tag: "Run",
-                  _1:
-                    uncurried \ ->
-                      let
-                        effArgument%48:Uniform = complete result%47:Unboxed(Int)
-                      in uncurried.call effect.bind effArgument%48:Uniform
-                        \value%53:Uniform -> effect.pure { tag: "Pure", _1: value%53:Uniform }()
-                }
-          }()
-    }))
+    Run (uncurried \ ->
+      uncurried.call effect.pure (Bind (effArgument%45:Uniform
+        effArgument%44:Uniform) (\result%47:Unboxed(Int) ->
+        Run (uncurried \ ->
+          let
+            effArgument%48:Uniform = complete result%47:Unboxed(Int)
+          in uncurried.call effect.bind effArgument%48:Uniform
+            \value%53:Uniform -> effect.pure (Pure value%53:Uniform)())))())))
   \$fiber%51:Uniform -> effect.pure unit

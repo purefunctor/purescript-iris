@@ -15,7 +15,7 @@ source: tests-integration/src/fixtures.rs
     \function%2:Heap value%3:Heap ->
       case value%3:Heap of
         Phantom field0%4:Unboxed(Int) ->
-          { tag: "Phantom", _1: field0%4:Unboxed(Int) }
+          Phantom field0%4:Unboxed(Int)
 }
 
 @export instance foldablePhantomType = {
@@ -45,7 +45,7 @@ source: tests-integration/src/fixtures.rs
       \function%17:Heap value%18:Heap ->
         case value%18:Heap of
           Phantom field0%19:Unboxed(Int) ->
-            pure applicativeMDict%20:Heap { tag: "Phantom", _1: field0%19:Unboxed(Int) },
+            pure applicativeMDict%20:Heap (Phantom field0%19:Unboxed(Int)),
   sequence:
     \applicativeMDict%22:Heap ->
       \value%21:Heap ->
@@ -59,7 +59,7 @@ source: tests-integration/src/fixtures.rs
     \function%24:Heap value%25:Heap ->
       case value%25:Heap of
         Phantom field0%26:Unboxed(Int) ->
-          { tag: "Phantom", _1: field0%26:Unboxed(Int) }
+          Phantom field0%26:Unboxed(Int)
 }
 
 @export instance eqPhantom = {
@@ -78,22 +78,22 @@ source: tests-integration/src/fixtures.rs
         Phantom left0%33:Unboxed(Int), Phantom right0%34:Unboxed(Int) ->
           case compare ordInt left0%33:Unboxed(Int) right0%34:Unboxed(Int) of
             EQ ->
-              "EQ"
+              EQ
             ordering%35:Heap ->
               ordering%35:Heap
 }
 
 @export mapped = case map functorPhantomType
   (\section79%36:Unboxed(Int) -> integer.add section79%36:Unboxed(Int) 2)
-  { tag: "Phantom", _1: 13 } of
+  (Phantom 13) of
   Phantom n%37:Unboxed(Int) ->
     n%37:Unboxed(Int)
 
-@export folded = foldl foldablePhantomType (sub ringInt) 17 { tag: "Phantom", _1: 13 }
+@export folded = foldl foldablePhantomType (sub ringInt) 17 (Phantom 13)
 
 @export traversed = case traverse traversablePhantomType applicativeMaybe
-  (\n%38:Unboxed(Int) -> { tag: "Just", _1: integer.add n%38:Unboxed(Int) 1 })
-  { tag: "Phantom", _1: 13 } of
+  (\n%38:Unboxed(Int) -> Just (integer.add n%38:Unboxed(Int) 1))
+  (Phantom 13) of
   Just (Phantom n%39:Unboxed(Int)) ->
     n%39:Unboxed(Int)
   Nothing ->
@@ -101,12 +101,10 @@ source: tests-integration/src/fixtures.rs
 
 @export contramapped = case cmap contravariantPhantomType
   (\section183%40:Unboxed(Int) -> integer.add section183%40:Unboxed(Int) 2)
-  { tag: "Phantom", _1: 13 } of
+  (Phantom 13) of
   Phantom n%41:Unboxed(Int) ->
     n%41:Unboxed(Int)
 
-@export equal = eq1 eq1PhantomType eqInt { tag: "Phantom", _1: 13 } { tag: "Phantom", _1: 14 }
+@export equal = eq1 eq1PhantomType eqInt (Phantom 13) (Phantom 14)
 
-@export ordered = eq eqOrdering
-  (compare1 ord1PhantomType ordInt { tag: "Phantom", _1: 13 } { tag: "Phantom", _1: 14 })
-  "LT"
+@export ordered = eq eqOrdering (compare1 ord1PhantomType ordInt (Phantom 13) (Phantom 14)) LT

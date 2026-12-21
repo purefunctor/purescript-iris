@@ -31,7 +31,7 @@ source: tests-integration/src/fixtures.rs
             left0%6:Heap
             right0%7:Heap of
             EQ ->
-              "EQ"
+              EQ
             ordering%8:Heap ->
               ordering%8:Heap
 }

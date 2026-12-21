@@ -9,11 +9,7 @@ source: tests-integration/src/fixtures.rs
       \function%1:Heap value%2:Heap ->
         case value%2:Heap of
           Nested field0%3:Uniform ->
-            {
-              tag: "Nested",
-              _1:
-                cmap contravariantFDict%0:Heap
-                  (\element%4:Uniform -> function%1:Heap element%4:Uniform)
-                  field0%3:Uniform
-            }
+            Nested (cmap contravariantFDict%0:Heap
+              (\element%4:Uniform -> function%1:Heap element%4:Uniform)
+              field0%3:Uniform)
   }

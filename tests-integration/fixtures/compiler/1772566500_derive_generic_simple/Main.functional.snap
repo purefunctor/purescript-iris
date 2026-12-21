@@ -29,12 +29,12 @@ source: tests-integration/src/fixtures.rs
     \representation%2:Heap ->
       case representation%2:Heap of
         NoArguments ->
-          "MyUnit",
+          MyUnit,
   from:
     \value%3:Heap ->
       case value%3:Heap of
         MyUnit ->
-          "NoArguments"
+          NoArguments
 }
 
 @export instance genericIdentityConstructorArgument = {
@@ -42,7 +42,7 @@ source: tests-integration/src/fixtures.rs
     \representation%4:Uniform ->
       case representation%4:Uniform of
         field0%5:Uniform ->
-          { tag: "Identity", _1: field0%5:Uniform },
+          Identity field0%5:Uniform,
   from:
     \value%6:Heap ->
       case value%6:Heap of
@@ -55,16 +55,16 @@ source: tests-integration/src/fixtures.rs
     \representation%8:Heap ->
       case representation%8:Heap of
         Inl field0%9:Uniform ->
-          { tag: "Left", _1: field0%9:Uniform }
+          Left field0%9:Uniform
         Inr field0%10:Uniform ->
-          { tag: "Right", _1: field0%10:Uniform },
+          Right field0%10:Uniform,
   from:
     \value%11:Heap ->
       case value%11:Heap of
         Left field0%12:Uniform ->
-          { tag: "Inl", _1: field0%12:Uniform }
+          Inl field0%12:Uniform
         Right field0%13:Uniform ->
-          { tag: "Inr", _1: field0%13:Uniform }
+          Inr field0%13:Uniform
 }
 
 @export instance genericTupleConstructorProductArgumentArgument = {
@@ -72,12 +72,12 @@ source: tests-integration/src/fixtures.rs
     \representation%14:Heap ->
       case representation%14:Heap of
         Product field0%15:Uniform field1%16:Uniform ->
-          { tag: "Tuple", _1: field0%15:Uniform, _2: field1%16:Uniform },
+          Tuple field0%15:Uniform field1%16:Uniform,
   from:
     \value%17:Heap ->
       case value%17:Heap of
         Tuple field0%18:Uniform field1%19:Uniform ->
-          { tag: "Product", _1: field0%18:Uniform, _2: field1%19:Uniform }
+          Product field0%18:Uniform field1%19:Uniform
 }
 
 @export instance genericWrapperConstructorArgument = {
@@ -95,17 +95,17 @@ source: tests-integration/src/fixtures.rs
 
 @export constructor Proxy/0
 
-@export getVoid = \genericVoidRepDict%24:Heap -> "Proxy"
+@export getVoid = \genericVoidRepDict%24:Heap -> Proxy
 
-@export getMyUnit = \genericMyUnitRepDict%25:Heap -> "Proxy"
+@export getMyUnit = \genericMyUnitRepDict%25:Heap -> Proxy
 
-@export getIdentity = \genericIdentityARepDict%26:Heap -> "Proxy"
+@export getIdentity = \genericIdentityARepDict%26:Heap -> Proxy
 
-@export getEither = \genericEitherABRepDict%27:Heap -> "Proxy"
+@export getEither = \genericEitherABRepDict%27:Heap -> Proxy
 
-@export getTuple = \genericTupleABRepDict%28:Heap -> "Proxy"
+@export getTuple = \genericTupleABRepDict%28:Heap -> Proxy
 
-@export getWrapper = \genericWrapperARepDict%29:Heap -> "Proxy"
+@export getWrapper = \genericWrapperARepDict%29:Heap -> Proxy
 
 @export forceSolve = {
   getVoid: getVoid genericVoidNoConstructors,
