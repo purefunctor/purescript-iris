@@ -210,6 +210,7 @@ static iris_array *select_elements(iris_array *array, const bool *selected, uint
 
 iris_array *Data_Array__filterImpl(iris_object *predicate, iris_array *array) {
   bool *selected = malloc(array->length + 1);
+  if (selected == NULL) iris_fail("out of memory");
   uint64_t count = 0;
   for (uint64_t index = 0; index < array->length; index++) {
     selected[index] = test(predicate, array->elements[index]);
@@ -223,6 +224,7 @@ iris_array *Data_Array__filterImpl(iris_object *predicate, iris_array *array) {
 iris_record *Data_Array__partitionImpl(iris_object *predicate, iris_array *array) {
   bool *selected = malloc(array->length + 1);
   bool *rejected = malloc(array->length + 1);
+  if (selected == NULL || rejected == NULL) iris_fail("out of memory");
   uint64_t count = 0;
   for (uint64_t index = 0; index < array->length; index++) {
     selected[index] = test(predicate, array->elements[index]);
@@ -302,7 +304,8 @@ iris_array *Data_Array__sortByImpl(iris_object *compare, iris_object *from_order
   }
 
   iris_array *result = iris_array_new(array->length);
-  iris_value *scratch = malloc(sizeof(iris_value) * array->length);
+  iris_value *scratch = malloc(sizeof(iris_value) * (array->length + 1));
+  if (scratch == NULL) iris_fail("out of memory");
   for (uint64_t index = 0; index < array->length; index++) {
     result->elements[index] = array->elements[index];
     scratch[index] = array->elements[index];

@@ -4,6 +4,7 @@
 
 iris_array *Control_Bind__arrayBind(iris_array *array, iris_object *function) {
   iris_array **parts = malloc(sizeof(iris_array *) * (array->length + 1));
+  if (parts == NULL) iris_fail("out of memory");
   uint64_t total = 0;
   for (uint64_t index = 0; index < array->length; index++) {
     iris_dup_object(function);
