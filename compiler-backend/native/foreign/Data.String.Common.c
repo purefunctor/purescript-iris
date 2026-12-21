@@ -114,6 +114,7 @@ static uint16_t lower_unit(uint16_t unit) {
       unit % 2 == 0) {
     return unit + 1;
   }
+  if (((unit >= 0x139 && unit <= 0x147) || (unit >= 0x179 && unit <= 0x17D)) && unit % 2 == 1) return unit + 1;
   return unit;
 }
 
@@ -129,6 +130,7 @@ static uint16_t upper_unit(uint16_t unit) {
       unit % 2 == 1) {
     return unit - 1;
   }
+  if (((unit >= 0x13A && unit <= 0x148) || (unit >= 0x17A && unit <= 0x17E)) && unit % 2 == 0) return unit - 1;
   return unit;
 }
 
