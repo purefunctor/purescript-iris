@@ -14,6 +14,8 @@ pub(crate) const CANONICAL_NAN: u64 = 0x7FF8_0000_0000_0000;
 
 const KIND_DATA: u32 = 1;
 const KIND_CLOSURE: u32 = 2;
+const FOREIGN_CLOSURE_ARITY: usize = 4;
+const POINTER_MASK: u64 = 0x0000_FFFF_FFFF_FFFF;
 const KIND_RECORD: u32 = 3;
 const KIND_ARRAY: u32 = 4;
 const KIND_STRING: u32 = 5;
@@ -375,10 +377,11 @@ define weak {result} {}({}) {{
                 }
             }
         }
-        let maximum_arity = maximum_arity.max(maximum_apply);
+        let maximum_arity = maximum_arity.max(maximum_apply).max(FOREIGN_CLOSURE_ARITY);
         for count in 0..=maximum_apply {
             self.apply_helper(count, maximum_arity);
         }
+        self.foreign_closure_entries();
         for total in 1..=maximum_arity {
             for held in 1..total {
                 if held <= maximum_apply {
@@ -404,6 +407,37 @@ define weak {result} {}({}) {{
                 arguments.format(", ")
             );
         }
+    }
+
+    fn foreign_closure_entries(&mut self) {
+        let output = &mut self.output;
+        for arity in 0..=FOREIGN_CLOSURE_ARITY {
+            let parameters = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
+            let _ = writeln!(
+                output,
+                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}) {{"
+            );
+            let _ = writeln!(output, "entry:");
+            let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %f, i64 16");
+            let _ = writeln!(output, "  %codeword = load i64, ptr %codeaddress");
+            let _ = writeln!(output, "  %codebits = and i64 %codeword, {POINTER_MASK}");
+            let _ = writeln!(output, "  %code = inttoptr i64 %codebits to ptr");
+            let _ = writeln!(output, "  %result = call i64 %code(ptr %f{parameters})");
+            for index in 0..arity {
+                let _ = writeln!(output, "  call void @iris.drop(i64 %a{index})");
+            }
+            let _ = writeln!(output, "  call void @iris.drop.heap(ptr %f)");
+            let _ = writeln!(output, "  ret i64 %result");
+            let _ = writeln!(output, "}}\n");
+        }
+        let entries = (0..=FOREIGN_CLOSURE_ARITY)
+            .map(|arity| format!("ptr @iris.foreign.closure.{arity}"))
+            .join(", ");
+        let _ = writeln!(
+            output,
+            "@iris_foreign_closure_entries = constant [{} x ptr] [{entries}]\n",
+            FOREIGN_CLOSURE_ARITY + 1
+        );
     }
 
     fn apply_helper(&mut self, count: usize, maximum_arity: usize) {

@@ -516,3 +516,18 @@ iris_string *iris_number_to_string(double value) {
   output[length] = '\0';
   return iris_string_from_ascii(output);
 }
+
+extern void *const iris_foreign_closure_entries[IRIS_FOREIGN_CLOSURE_ARITY + 1];
+
+iris_closure *iris_closure_new(uint32_t arity, void *code, uint32_t capture_count) {
+  if (arity > IRIS_FOREIGN_CLOSURE_ARITY) iris_fail("a foreign closure takes too many arguments");
+  iris_closure *closure = iris_alloc(sizeof(iris_closure) + sizeof(iris_value) * (capture_count + 1));
+  closure->header.count = 1;
+  closure->header.meta = IRIS_META(IRIS_KIND_CLOSURE, capture_count + 1, arity);
+  closure->code = iris_foreign_closure_entries[arity];
+  closure->captures[0] = IRIS_INTEGER_TAG | (uint64_t)(uintptr_t)code;
+  for (uint32_t index = 0; index < capture_count; index++) {
+    closure->captures[index + 1] = IRIS_UNIT;
+  }
+  return closure;
+}
