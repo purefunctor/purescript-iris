@@ -744,7 +744,12 @@ static iris_value fiber_kill(fiber *self, iris_value error, iris_value callback)
     }
     if (self->bracket_count == 0) {
       if (self->step == NONE) {
-        iris_fail("Effect.Aff: a fiber was killed while its makeAff was still starting");
+        iris_string *message = iris_string_from_ascii("step is not a function");
+        iris_string *name = iris_string_from_ascii("TypeError");
+        iris_value error_value = iris_error_new(message, name);
+        iris_drop_object(&message->header);
+        iris_drop_object(&name->header);
+        iris_throw(error_value);
       }
       iris_value step = self->step;
       self->step = NONE;
@@ -1081,7 +1086,6 @@ static iris_value supervisor_kill_all(supervisor *self, iris_value error, iris_v
   self->fiber_count = 0;
   self->fiber_capacity = 0;
   self->next_fiber = 0;
-  self->count = 0;
 
   supervisor_kill *kill = (supervisor_kill *)iris_foreign_new(sizeof(supervisor_kill), supervisor_kill_release);
   kill->callback = callback;
@@ -1104,6 +1108,7 @@ static iris_value supervisor_kill_all(supervisor *self, iris_value error, iris_v
     kill->length++;
   }
 
+  self->count = 0;
   for (uint32_t index = 0; index < fiber_count; index++) {
     iris_drop(fibers[index].fiber);
   }
