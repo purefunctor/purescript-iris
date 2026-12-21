@@ -10,6 +10,7 @@ const BUNDLED_MANIFEST: &str = include_str!("../foreign/iris.toml");
 const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Control.Apply.c", include_str!("../foreign/Control.Apply.c")),
     ("Control.Bind.c", include_str!("../foreign/Control.Bind.c")),
+    ("Control.Monad.ST.Internal.c", include_str!("../foreign/Control.Monad.ST.Internal.c")),
     ("Control.Monad.ST.Uncurried.c", include_str!("../foreign/Control.Monad.ST.Uncurried.c")),
     ("Data.Array.c", include_str!("../foreign/Data.Array.c")),
     ("Data.Array.ST.c", include_str!("../foreign/Data.Array.ST.c")),
@@ -38,6 +39,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.Traversable.c", include_str!("../foreign/Data.Traversable.c")),
     ("Data.Unfoldable.c", include_str!("../foreign/Data.Unfoldable.c")),
     ("Data.Unfoldable1.c", include_str!("../foreign/Data.Unfoldable1.c")),
+    ("Effect.c", include_str!("../foreign/Effect.c")),
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
     ("Effect.Exception.c", include_str!("../foreign/Effect.Exception.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),

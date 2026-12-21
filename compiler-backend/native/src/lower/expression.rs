@@ -221,8 +221,15 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 let function = self.value(at(*function), environment)?;
-                if arguments.is_empty() {
+                if arguments.is_empty() && mode == Mode::Value {
                     return self.apply(&function, Vec::new(), Mode::Run, destination);
+                }
+
+                if arguments.is_empty() {
+                    let result =
+                        self.apply(&function, Vec::new(), Mode::Run, Destination::Continue)?;
+                    let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
+                    return self.run(&result, destination);
                 }
 
                 let mut values = Vec::with_capacity(arguments.len());

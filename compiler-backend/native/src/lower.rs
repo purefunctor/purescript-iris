@@ -149,9 +149,9 @@ fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
             GlobalKind::Intrinsic(Intrinsic::BindEffect)
         }
         ("Control.Monad.ST.Internal", "map_") => GlobalKind::Intrinsic(Intrinsic::MapEffect),
-        ("Effect.Unsafe", "unsafePerformEffect") | ("Control.Monad.ST.Internal", "run") => {
-            GlobalKind::Intrinsic(Intrinsic::RunEffect)
-        }
+        ("Effect.Unsafe", "unsafePerformEffect")
+        | ("Control.Monad.ST.Internal", "run")
+        | ("Data.Function.Uncurried", "runFn0") => GlobalKind::Intrinsic(Intrinsic::RunEffect),
         ("Data.Unit", "unit") => GlobalKind::Unit,
         ("Data.Semiring", "intAdd") => primitive(Primitive::IntegerAdd, Type::Int, Type::Int),
         ("Data.Semiring", "intMul") => primitive(Primitive::IntegerMultiply, Type::Int, Type::Int),
