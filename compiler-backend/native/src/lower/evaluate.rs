@@ -75,6 +75,10 @@ impl Lowerer<'_> {
                 project(&record, label)
             }
             ExpressionKind::UncurriedApplication { arguments, .. } if arguments.is_empty() => None,
+            ExpressionKind::Application { function, arguments, .. } if arguments.is_empty() => {
+                let function = self.evaluate(at(*function), environment, fuel)?;
+                self.call_static(&function, fuel)
+            }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 let function = self.evaluate(at(*function), environment, fuel)?;
@@ -116,6 +120,21 @@ impl Lowerer<'_> {
             }
             _ => None,
         }
+    }
+
+    fn call_static(&mut self, function: &Value, fuel: &mut u32) -> Option<Value> {
+        let Value::Static(inner) = function else {
+            return None;
+        };
+        let Static::Function { code, bound, environment, inline } = &**inner else {
+            return None;
+        };
+        let (parameters, _) = self.abstraction(*code);
+        if parameters.len() != bound.len() {
+            return None;
+        }
+
+        self.evaluate_body(*code, bound, environment, *inline, fuel)
     }
 
     pub(crate) fn apply_static(

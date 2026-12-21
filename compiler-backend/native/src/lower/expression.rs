@@ -196,11 +196,16 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 self.builder.switch_to(current);
                 self.expression(at(*body), &environment, mode, destination)
             }
+            ExpressionKind::Application { function, arguments, .. } if arguments.is_empty() => {
+                let function = self.value(at(*function), environment)?;
+                self.call_without_arguments(&function, mode, destination)
+            }
             ExpressionKind::Application { function, arguments, .. } => {
                 let mut head = *function;
                 let mut spine = vec![arguments];
                 while let ExpressionKind::Application { function, arguments, .. } =
                     &module.storage[head].kind
+                    && !arguments.is_empty()
                 {
                     spine.push(arguments);
                     head = *function;
@@ -495,6 +500,32 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         }
         let update = Instruction_Value::RecordUpdate { record, labels, values };
         Ok(self.builder.emit(update, Type::Heap))
+    }
+
+    fn call_without_arguments(
+        &mut self,
+        function: &Value,
+        mode: Mode,
+        destination: Destination,
+    ) -> NativeResult<Option<Value>> {
+        if let Value::Static(inner) = function
+            && let Static::Function { .. } = &**inner
+        {
+            return self.apply(function, Vec::new(), mode, destination);
+        }
+
+        let closure = self.materialize(function, Type::Heap);
+        if let (Mode::Value, Destination::Return) = (mode, destination) {
+            self.builder.terminate(Terminator::TailApply { closure, arguments: Vec::new() });
+            return Ok(None);
+        }
+
+        let apply = Instruction_Value::Apply { closure, arguments: Vec::new() };
+        let result = Value::Dynamic(self.builder.emit(apply, Type::Uniform), Type::Uniform);
+        match mode {
+            Mode::Value => Ok(self.finish(result, destination)),
+            Mode::Run => self.run(&result, destination),
+        }
     }
 
     pub(crate) fn apply(
