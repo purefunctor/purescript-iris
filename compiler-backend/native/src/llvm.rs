@@ -367,8 +367,8 @@ define weak {result} {}({}) {{
             }
             for block in &function.blocks {
                 for instruction in &block.instructions {
-                    if let Instruction::Let { value: Value::Apply { arguments, .. }, .. } =
-                        instruction
+                    if let Instruction::Let { value, .. } = instruction
+                        && let Value::Apply { arguments, .. } = value
                     {
                         maximum_apply = maximum_apply.max(arguments.len());
                     }
@@ -472,8 +472,8 @@ define weak {result} {}({}) {{
             let rest = (arity..count).map(|index| format!(", i64 %a{index}")).join("");
             let _ = writeln!(output, "over{arity}:");
             let _ = writeln!(output, "  %overresult{arity} = call tailcc i64 %code(ptr %f{taken})");
-            let _ =
-                writeln!(output, "  %overclosure{arity} = inttoptr i64 %overresult{arity} to ptr");
+            let cast = format!("%overclosure{arity} = inttoptr i64 %overresult{arity} to ptr");
+            let _ = writeln!(output, "  {cast}");
             let _ = writeln!(
                 output,
                 "  %overfinal{arity} = tail call tailcc i64 @iris.apply.{}(ptr %overclosure{arity}{rest})",
@@ -509,8 +509,8 @@ define weak {result} {}({}) {{
                 "  %partialfunction{arity} = getelementptr i8, ptr %partial{arity}, i64 16"
             );
             let _ = writeln!(output, "  %functionword{arity} = ptrtoint ptr %f to i64");
-            let _ =
-                writeln!(output, "  store i64 %functionword{arity}, ptr %partialfunction{arity}");
+            let store = format!("store i64 %functionword{arity}, ptr %partialfunction{arity}");
+            let _ = writeln!(output, "  {store}");
             for index in 0..count {
                 let _ = writeln!(
                     output,

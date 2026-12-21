@@ -188,13 +188,13 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             ExpressionKind::LetPattern { pattern, value, body } => {
                 let value = self.value(at(*value), environment)?;
                 let failure = self.builder.empty_block();
-                let environment =
-                    self.match_pattern(code.module, *pattern, value, environment, failure)?;
+                let module_id = code.module;
+                let scope = self.match_pattern(module_id, *pattern, value, environment, failure)?;
                 let current = self.builder.current;
                 self.builder.switch_to(failure);
                 self.fail("pattern match failure");
                 self.builder.switch_to(current);
-                self.expression(at(*body), &environment, mode, destination)
+                self.expression(at(*body), &scope, mode, destination)
             }
             ExpressionKind::Application { function, arguments, .. } if arguments.is_empty() => {
                 let function = self.value(at(*function), environment)?;
@@ -203,10 +203,14 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             ExpressionKind::Application { function, arguments, .. } => {
                 let mut head = *function;
                 let mut spine = vec![arguments];
-                while let ExpressionKind::Application { function, arguments, .. } =
-                    &module.storage[head].kind
-                    && !arguments.is_empty()
-                {
+                loop {
+                    let kind = &module.storage[head].kind;
+                    let ExpressionKind::Application { function, arguments, .. } = kind else {
+                        break;
+                    };
+                    if arguments.is_empty() {
+                        break;
+                    }
                     spine.push(arguments);
                     head = *function;
                 }
@@ -226,8 +230,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 }
 
                 if arguments.is_empty() {
-                    let result =
-                        self.apply(&function, Vec::new(), Mode::Run, Destination::Continue)?;
+                    let continuation = Destination::Continue;
+                    let result = self.apply(&function, Vec::new(), Mode::Run, continuation)?;
                     let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
                     return self.run(&result, destination);
                 }
@@ -240,8 +244,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             ExpressionKind::Effect { effect } => match mode {
                 Mode::Value => {
-                    let thunk =
-                        Static::Thunk { code, environment: Rc::clone(environment), inline: true };
+                    let environment = Rc::clone(environment);
+                    let thunk = Static::Thunk { code, environment, inline: true };
                     Ok(self.finish(Value::from_static(thunk), destination))
                 }
                 Mode::Run => self.effect(code.module, effect, environment, destination),
@@ -313,8 +317,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let shape = self.lowerer.shape(labels);
                 let fields = values.iter().map(|(_, value)| self.materialize(value, Type::Uniform));
                 let fields = fields.collect();
-                let record =
-                    self.builder.emit(Instruction_Value::Record { shape, fields }, Type::Heap);
+                let record = Instruction_Value::Record { shape, fields };
+                let record = self.builder.emit(record, Type::Heap);
                 Value::Dynamic(record, Type::Heap)
             }
             ExpressionKind::Project { record, field } => {
@@ -339,8 +343,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     let value = self.value(at(element), environment)?;
                     values.push(self.materialize(&value, Type::Uniform));
                 }
-                let array =
-                    self.builder.emit(Instruction_Value::Array { elements: values }, Type::Heap);
+                let array = Instruction_Value::Array { elements: values };
+                let array = self.builder.emit(array, Type::Heap);
                 Value::Dynamic(array, Type::Heap)
             }
             ExpressionKind::Index { value, index } => {
@@ -369,8 +373,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 };
                 let value = self.value(at(*value), environment)?;
                 let value = self.materialize(&value, operand);
-                let primitive =
-                    Instruction_Value::Primitive { operator: primitive, arguments: vec![value] };
+                let arguments = vec![value];
+                let primitive = Instruction_Value::Primitive { operator: primitive, arguments };
                 Value::Dynamic(self.builder.emit(primitive, result), result)
             }
             ExpressionKind::Binary { operator: BinaryOperator::BooleanAnd, left, right } => {
@@ -490,8 +494,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             match update {
                 RecordUpdate::Leaf { field, expression } => {
                     labels.push(self.lowerer.label(&field.name));
-                    let value =
-                        self.value(Code { module, expression: *expression }, environment)?;
+                    let code = Code { module, expression: *expression };
+                    let value = self.value(code, environment)?;
                     values.push(self.materialize(&value, Type::Uniform));
                 }
                 RecordUpdate::Branch { field, updates } => {
@@ -551,8 +555,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     };
                 }
                 let closure = self.materialize(function, Type::Heap);
-                let arguments =
-                    arguments.iter().map(|argument| self.materialize(argument, Type::Uniform));
+                let materialize = |argument: &Value| self.materialize(argument, Type::Uniform);
+                let arguments = arguments.iter().map(materialize);
                 let arguments = arguments.collect::<Vec<_>>();
                 return match (mode, destination) {
                     (Mode::Value, Destination::Return) => {
@@ -568,8 +572,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     }
                     (Mode::Run, _) => {
                         let apply = Instruction_Value::Apply { closure, arguments };
-                        let result =
-                            Value::Dynamic(self.builder.emit(apply, Type::Uniform), Type::Uniform);
+                        let variable = self.builder.emit(apply, Type::Uniform);
+                        let result = Value::Dynamic(variable, Type::Uniform);
                         self.run(&result, destination)
                     }
                 };
@@ -717,9 +721,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         destination: Destination,
     ) -> NativeResult<Option<Value>> {
         let mut fuel = EVALUATION_FUEL;
-        if let Some(result) =
-            self.lowerer.evaluate_body(code, &arguments, environment, inline, &mut fuel)
-        {
+        let result = self.lowerer.evaluate_body(code, &arguments, environment, inline, &mut fuel);
+        if let Some(result) = result {
             return match mode {
                 Mode::Value => Ok(self.finish(result, destination)),
                 Mode::Run => self.run(&result, destination),
@@ -730,9 +733,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let parameters = parameters.to_vec();
         let module = self.lowerer.module(code.module);
         for (pattern, argument) in parameters.iter().zip(arguments.iter_mut()) {
-            if let functional::tree::PatternKind::Variable(parameter) =
-                &module.storage[*pattern].kind
-            {
+            let kind = &module.storage[*pattern].kind;
+            if let functional::tree::PatternKind::Variable(parameter) = kind {
                 *argument = self.bind_value(argument.clone(), parameter.representation);
             }
         }
@@ -830,8 +832,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             (Intrinsic::Primitive { operator, operand, result }, [left, right]) => {
                 let left = self.materialize(left, operand);
                 let right = self.materialize(right, operand);
-                let primitive =
-                    Instruction_Value::Primitive { operator, arguments: vec![left, right] };
+                let arguments = vec![left, right];
+                let primitive = Instruction_Value::Primitive { operator, arguments };
                 Value::Dynamic(self.builder.emit(primitive, result), result)
             }
             (Intrinsic::Ordering(operand), [less, equal, greater, left, right]) => {
@@ -882,8 +884,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let parameters = declaration.parameters.clone();
         let result = declaration.result;
         let arguments = arguments.iter().zip(parameters);
-        let arguments =
-            arguments.map(|(argument, parameter)| self.materialize(argument, parameter));
+        let arguments = arguments.map(|(value, parameter)| self.materialize(value, parameter));
         let arguments = arguments.collect();
         let call = Instruction_Value::Foreign { foreign, arguments };
         Value::Dynamic(self.builder.emit(call, result), result)
@@ -1031,8 +1032,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             EffectExpression::ReferenceNew(value) => {
                 let value = self.value(at(*value), environment)?;
                 let value = self.materialize(&value, Type::Uniform);
-                let reference =
-                    self.builder.emit(Instruction_Value::ReferenceNew { value }, Type::Uniform);
+                let reference = Instruction_Value::ReferenceNew { value };
+                let reference = self.builder.emit(reference, Type::Uniform);
                 Ok(self.finish(Value::Dynamic(reference, Type::Uniform), destination))
             }
             EffectExpression::ReferenceRead(reference) => {
@@ -1185,10 +1186,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let index = parameters[0];
         self.jump(header, vec![start]);
         self.builder.switch_to(header);
-        let comparison =
-            Primitive::Compare { operand: Operand::Integer, comparison: Comparison::LessThan };
-        let condition =
-            Instruction_Value::Primitive { operator: comparison, arguments: vec![index, end] };
+        let operand = Operand::Integer;
+        let comparison = Primitive::Compare { operand, comparison: Comparison::LessThan };
+        let arguments = vec![index, end];
+        let condition = Instruction_Value::Primitive { operator: comparison, arguments };
         let condition = self.builder.emit(condition, Type::Boolean);
         let iteration = self.builder.empty_block();
         let exit = self.builder.empty_block();

@@ -107,8 +107,10 @@ fn value_text(program: &Program, value: &Value) -> String {
         Value::Record { shape, fields } => {
             let labels = &program.shapes[shape.index()];
             let fields = labels.iter().zip(fields);
-            let fields =
-                fields.map(|(label, field)| format!("{}: {field}", program.labels[label.index()]));
+            let fields = fields.map(|(label, field)| {
+                let label = &program.labels[label.index()];
+                format!("{label}: {field}")
+            });
             format!("record {{ {} }}", fields.format(", "))
         }
         Value::RecordGet { record, label } => {

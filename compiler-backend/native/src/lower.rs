@@ -390,9 +390,8 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn group_members(&self, group: Code) -> Rc<[(LocalId, ExpressionId)]> {
-        let ExpressionKind::Let { bindings, .. } =
-            &self.module(group.module).storage[group.expression].kind
-        else {
+        let kind = &self.module(group.module).storage[group.expression].kind;
+        let ExpressionKind::Let { bindings, .. } = kind else {
             unreachable!("invariant violated: a recursive group is not a let expression");
         };
         let members = bindings.iter().map(|binding| (binding.parameter.id, binding.expression));
@@ -435,8 +434,8 @@ impl<'m> Lowerer<'m> {
                             .map(|value| self.without_inlining(value));
                         match value {
                             Some(value) => {
-                                self.globals[global.index()].state =
-                                    GlobalState::Static(value.clone());
+                                let state = GlobalState::Static(value.clone());
+                                self.globals[global.index()].state = state;
                                 value
                             }
                             None => {
@@ -534,8 +533,9 @@ impl<'m> Lowerer<'m> {
                 && global.name == name
                 && self.modules[global.module as usize].name == module
         });
-        let global =
-            global.expect("invariant violated: a known foreign import is not in the program");
+        let Some(global) = global else {
+            unreachable!("invariant violated: a known foreign import is not in the program")
+        };
         self.foreign(GlobalIndex(global as u32))
     }
 
@@ -673,8 +673,8 @@ impl<'m> Lowerer<'m> {
             Pending::Worker { function, key, mode } => {
                 let mut lowering = FunctionLowering::new(self, function);
                 let types = dynamic_types(&key);
-                let parameters =
-                    types.iter().map(|&parameter| lowering.builder.parameter(parameter));
+                let builder = &mut lowering.builder;
+                let parameters = types.iter().map(|&parameter| builder.parameter(parameter));
                 let parameters = parameters.collect::<Vec<_>>();
                 let value = lowering.rebuild(&key, &mut parameters.into_iter());
                 lowering.enter(&value, mode)?;
@@ -694,8 +694,8 @@ impl<'m> Lowerer<'m> {
                     captures.push(lowering.builder.convert(capture, capture_type));
                 }
                 let value = lowering.rebuild(&key, &mut captures.into_iter());
-                let arguments =
-                    arguments.into_iter().map(|argument| Value::Dynamic(argument, Type::Uniform));
+                let arguments = arguments.into_iter();
+                let arguments = arguments.map(|argument| Value::Dynamic(argument, Type::Uniform));
                 let arguments = arguments.collect::<Vec<_>>();
                 if arity == 0 && !matches!(key, Key::Function { .. }) {
                     lowering.run(&value, expression::Destination::Return)?;
@@ -1022,8 +1022,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 arguments: self.rebuild_all(arguments, dynamics),
             },
             Key::Record { fields } => {
-                let fields =
-                    fields.iter().map(|(label, key)| (*label, self.rebuild(key, dynamics)));
+                let fields = fields.iter().map(|(label, key)| {
+                    let field = self.rebuild(key, dynamics);
+                    (*label, field)
+                });
                 Static::Record { fields: fields.collect() }
             }
             Key::PureEffect { value } => {

@@ -44,15 +44,15 @@ fn count_function(program: &Program, function: &Function) -> Function {
     let mut fields = FxHashMap::default();
     for block in &function.blocks {
         for instruction in &block.instructions {
-            if let Instruction::Let { target, value: Value::Field { object, index, .. } } =
-                instruction
+            if let Instruction::Let { target, value } = instruction
+                && let Value::Field { object, index, .. } = value
             {
                 fields.insert(*target, (*object, *index));
             }
         }
     }
-    let mut counter =
-        Counter { program, classes, live_in, fields, types: function.variables.clone(), closure };
+    let types = function.variables.clone();
+    let mut counter = Counter { program, classes, live_in, fields, types, closure };
 
     let mut predecessors = vec![Vec::new(); function.blocks.len()];
     for (index, block) in function.blocks.iter().enumerate() {
@@ -87,8 +87,8 @@ fn count_function(program: &Program, function: &Function) -> Function {
             || predecessors[index].iter().any(|predecessor| {
                 matches!(function.block(*predecessor).terminator, Terminator::Jump { .. })
             });
-        let state =
-            if is_join && index != 0 { counter.canonical_state(function, block_id) } else { state };
+        let canonicalize = is_join && index != 0;
+        let state = if canonicalize { counter.canonical_state(function, block_id) } else { state };
         let (instructions, terminator, exit_state) = counter.count_block(function, block_id, state);
         blocks[index].instructions = instructions;
         blocks[index].terminator = terminator;
@@ -349,8 +349,8 @@ impl Counter<'_> {
         });
         let token = reuse.map(|position| {
             let token = self.new_variable(Type::Heap);
-            if let Instruction::Let { value: Value::Construct { token: slot, .. }, .. } =
-                &mut upcoming[position]
+            if let Instruction::Let { value, .. } = &mut upcoming[position]
+                && let Value::Construct { token: slot, .. } = value
             {
                 *slot = Some(token);
             }
@@ -397,8 +397,8 @@ impl Counter<'_> {
         let mut instructions = block.instructions.clone();
         let mut output = Vec::new();
 
-        let entry_dead =
-            state.owned.iter().copied().filter(|variable| !live_at_entry.contains(variable));
+        let owned = state.owned.iter().copied();
+        let entry_dead = owned.filter(|variable| !live_at_entry.contains(variable));
         let mut entry_dead = entry_dead.collect::<Vec<_>>();
         entry_dead.sort();
         for variable in entry_dead {
@@ -449,8 +449,8 @@ impl Counter<'_> {
             Terminator::Jump { target, arguments } => {
                 let mut needed = self.live_in[target.index()].clone();
                 self.consume(&mut state, &terminator_uses, &needed, &mut output);
-                let dead =
-                    state.owned.iter().copied().filter(|variable| !needed.contains(variable));
+                let owned = state.owned.iter().copied();
+                let dead = owned.filter(|variable| !needed.contains(variable));
                 let mut dead = dead.collect::<Vec<_>>();
                 dead.sort();
                 for variable in dead {
