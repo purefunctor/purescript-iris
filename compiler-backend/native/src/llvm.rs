@@ -44,6 +44,21 @@ fn number_word(bits: u64) -> i64 {
     bits.wrapping_add(NUMBER_OFFSET) as i64
 }
 
+fn string_constant(units: &[u16]) -> String {
+    let units_text = if units.is_empty() {
+        "[0 x i16] zeroinitializer".to_string()
+    } else {
+        let units = units.iter().map(|unit| format!("i16 {unit}"));
+        format!("[{} x i16] [{}]", units.len(), units.format(", "))
+    };
+    format!(
+        "{{ i32, i32, i64, [{} x i16] }} {{ i32 0, i32 {}, i64 {}, {units_text} }}",
+        units.len(),
+        meta(KIND_STRING, 0, 0),
+        units.len()
+    )
+}
+
 fn quote(name: &str) -> String {
     let escaped = name.replace('\\', "\\5C").replace('"', "\\22");
     format!("@\"{escaped}\"")
@@ -225,20 +240,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
         }
         for (index, constant) in self.program.constants.iter().enumerate() {
             let body = match constant {
-                Constant::String(units) => {
-                    let units_text = if units.is_empty() {
-                        "[0 x i16] zeroinitializer".to_string()
-                    } else {
-                        let units = units.iter().map(|unit| format!("i16 {unit}"));
-                        format!("[{} x i16] [{}]", units.len(), units.format(", "))
-                    };
-                    format!(
-                        "{{ i32, i32, i64, [{} x i16] }} {{ i32 0, i32 {}, i64 {}, {units_text} }}",
-                        units.len(),
-                        meta(KIND_STRING, 0, 0),
-                        units.len()
-                    )
-                }
+                Constant::String(units) => string_constant(units),
                 Constant::Data { tag, fields } => format!(
                     "{{ i32, i32, [{} x i64] }} {{ i32 0, i32 {}, {} }}",
                     fields.len(),
