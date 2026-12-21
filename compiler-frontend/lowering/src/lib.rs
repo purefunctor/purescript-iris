@@ -158,6 +158,10 @@ fn find_cycles<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> 
 where
     N: Copy + Ord + Hash,
 {
+    if edges.is_empty() {
+        return Vec::new();
+    }
+
     let graph = build_graph(nodes, edges);
 
     let components = tarjan_scc(&graph).into_iter().filter_map(|scc| match scc.as_slice() {

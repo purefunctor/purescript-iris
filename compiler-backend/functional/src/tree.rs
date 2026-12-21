@@ -71,6 +71,10 @@ impl Storage {
         self.expressions.iter()
     }
 
+    pub(crate) fn expression_count(&self) -> usize {
+        self.expressions.len()
+    }
+
     pub fn patterns(&self) -> impl Iterator<Item = (PatternId, &Pattern)> {
         self.patterns.iter()
     }

@@ -170,13 +170,20 @@ fn resolve_import(
     }
 
     // Copy class members AFTER kind adjustments so hidden types are properly filtered
-    for (_, class_file, type_id, import_kind) in resolved.iter_classes() {
-        if matches!(import_kind, ImportKind::Hidden) {
-            continue;
-        }
-        let class = (class_file, type_id);
+    let mut copy_members = |class| {
         if let Some(members) = import_resolved.class.classes.get(&class) {
             class_members.classes.insert(class, Arc::clone(members));
+        }
+    };
+    if matches!(resolved.kind, ImportKind::Explicit) {
+        for &class in &resolved.listed_classes {
+            copy_members(class);
+        }
+    } else {
+        for (_, file, id, kind) in resolved.iter_classes() {
+            if !matches!(kind, ImportKind::Hidden) {
+                copy_members((file, id));
+            }
         }
     }
 

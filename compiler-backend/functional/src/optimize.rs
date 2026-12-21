@@ -36,16 +36,16 @@ pub fn inline_simple_bindings(
     }
 
     let mut recursion = Recursion { globals: recursive_globals, lazy_locals: FxHashSet::default() };
-    let mut visited = FxHashSet::default();
+    let mut visited = ExpressionVisitation::default();
     let mut pending = Vec::new();
     for expression in roots {
-        reset_visitation(&mut visited);
+        visited.reset();
         let effect_position = EffectPosition::Constructed;
         pending.push(Pending::Enter { expression, effect_position });
         while let Some(work) = pending.pop() {
             match work {
                 Pending::Enter { expression, effect_position } => {
-                    if !visited.insert(expression) {
+                    if !visited.insert(storage, expression) {
                         continue;
                     }
                     let kind = &storage[expression].kind;
@@ -106,18 +106,47 @@ pub fn inline_simple_bindings(
     }
 }
 
-fn reset_visitation(visited: &mut FxHashSet<ExpressionId>) {
-    if visited.capacity() / 4 > visited.len().max(16) {
-        *visited = FxHashSet::default();
-    } else {
-        visited.clear();
+#[derive(Default)]
+pub(crate) struct ExpressionVisitation {
+    marks: Vec<u8>,
+    generation: u8,
+}
+
+impl ExpressionVisitation {
+    fn reset(&mut self) {
+        if self.generation == u8::MAX {
+            self.marks.fill(0);
+            self.generation = 0;
+        }
+        self.generation += 1;
+    }
+
+    fn insert(&mut self, storage: &Storage, expression: ExpressionId) -> bool {
+        let index = expression.into_raw().into_u32() as usize;
+        if index >= self.marks.len() {
+            self.marks.resize(storage.expression_count(), 0);
+        }
+        std::mem::replace(&mut self.marks[index], self.generation) != self.generation
+    }
+
+    pub(crate) fn contains(&self, expression: &ExpressionId) -> bool {
+        let index = expression.into_raw().into_u32() as usize;
+        self.marks.get(index) == Some(&self.generation)
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = ExpressionId> {
+        self.marks
+            .iter()
+            .enumerate()
+            .filter(|&(_, &mark)| mark == self.generation)
+            .map(|(index, _)| ExpressionId::from_raw((index as u32).into()))
     }
 }
 
 pub(crate) fn reachable_expressions(
     storage: &Storage,
     roots: impl IntoIterator<Item = ExpressionId>,
-) -> FxHashSet<ExpressionId> {
+) -> ExpressionVisitation {
     let mut reachability = ExpressionReachability::default();
     reachability.visit(storage, roots, |_| {});
     reachability.visited
@@ -125,7 +154,7 @@ pub(crate) fn reachable_expressions(
 
 #[derive(Default)]
 pub(crate) struct ExpressionReachability {
-    visited: FxHashSet<ExpressionId>,
+    visited: ExpressionVisitation,
     pending: Vec<ExpressionId>,
 }
 
@@ -136,10 +165,10 @@ impl ExpressionReachability {
         roots: impl IntoIterator<Item = ExpressionId>,
         mut visit: impl FnMut(&ExpressionKind),
     ) {
-        reset_visitation(&mut self.visited);
+        self.visited.reset();
         self.pending.extend(roots);
         while let Some(expression) = self.pending.pop() {
-            if !self.visited.insert(expression) {
+            if !self.visited.insert(storage, expression) {
                 continue;
             }
             let kind = &storage[expression].kind;
@@ -169,9 +198,10 @@ fn inline_bindings(
 ) {
     let LetScope { bindings, body, effect_position } = scope;
     let mut bindings = bindings.to_vec();
+    let mut pending = Vec::new();
     while let Some(position) = bindings.iter().position(|binding| {
         let scope = LetScope { bindings: &bindings, body, effect_position };
-        should_inline_binding(storage, scope, binding, recursion)
+        should_inline_binding(storage, scope, binding, recursion, &mut pending)
     }) {
         let binding = bindings.remove(position);
 
@@ -462,32 +492,21 @@ fn should_inline_binding(
     scope: LetScope<'_>,
     binding: &Binding,
     recursion: &Recursion<'_>,
+    pending: &mut Vec<ExpressionId>,
 ) -> bool {
     let parameter = binding.parameter.id;
-    let uses = binding_uses(storage, scope.bindings, scope.body, parameter);
-    if uses == 0 {
-        return false;
-    }
+    pending.clear();
+    pending.extend(scope.bindings.iter().map(|binding| binding.expression));
+    pending.push(scope.body);
     if is_trivial_expression(storage, binding.expression, recursion) {
-        return true;
+        return count_local_uses(storage, pending, parameter, 1) != 0;
     }
-    if uses > 1 || !is_simple_expression(storage, binding.expression, recursion) {
+    if count_local_uses(storage, pending, parameter, 2) != 1
+        || !is_simple_expression(storage, binding.expression, recursion)
+    {
         return false;
     }
     is_abstraction(storage, binding.expression) || !binding_is_captured(storage, scope, parameter)
-}
-
-fn binding_uses(
-    storage: &Storage,
-    bindings: &[Binding],
-    body: ExpressionId,
-    parameter: LocalId,
-) -> usize {
-    let binding_uses = bindings
-        .iter()
-        .map(|binding| local_uses(storage, binding.expression, parameter))
-        .sum::<usize>();
-    binding_uses + local_uses(storage, body, parameter)
 }
 
 fn is_abstraction(storage: &Storage, expression: ExpressionId) -> bool {
@@ -653,17 +672,26 @@ pub fn for_each_evaluated_child(
 }
 
 pub fn local_uses(storage: &Storage, expression: ExpressionId, parameter: LocalId) -> usize {
+    count_local_uses(storage, &mut vec![expression], parameter, usize::MAX)
+}
+
+fn count_local_uses(
+    storage: &Storage,
+    pending: &mut Vec<ExpressionId>,
+    parameter: LocalId,
+    limit: usize,
+) -> usize {
     let mut uses = 0;
-    let mut pending = vec![expression];
     while let Some(expression) = pending.pop() {
         let kind = &storage[expression].kind;
         if matches!(kind, ExpressionKind::Local { parameter: local } if local.id == parameter) {
             uses += 1;
+            if uses == limit {
+                break;
+            }
             continue;
         }
-        let children_start = pending.len();
         for_each_expression_child(kind, |child| pending.push(child));
-        pending[children_start..].reverse();
     }
     uses
 }
@@ -1152,6 +1180,21 @@ mod tests {
         reachability.visit(&storage, [root], |kind| reached.push(kind.clone()));
         assert_eq!(reached, [cycle, storage[leaf].kind.clone()]);
         inline_simple_bindings(&mut storage, [root], &FxHashSet::default());
+    }
+
+    #[test]
+    fn reachability_revisits_old_nodes_after_storage_growth_and_generation_wrap() {
+        let (mut storage, other, leaf) = nested_arrays(0);
+        let mut reachability = ExpressionReachability::default();
+        reachability.visit(&storage, [leaf], |_| {});
+        for _ in 1..u8::MAX {
+            reachability.visit(&storage, [other], |_| {});
+        }
+        let kind = ExpressionKind::Array { elements: [leaf, leaf].into() };
+        let root = storage.allocate_expression(Expression { kind, origin: None });
+        let mut reached = Vec::new();
+        reachability.visit(&storage, [root], |kind| reached.push(kind.clone()));
+        assert_eq!(reached, [storage[root].kind.clone(), storage[leaf].kind.clone()]);
     }
 
     #[test]
