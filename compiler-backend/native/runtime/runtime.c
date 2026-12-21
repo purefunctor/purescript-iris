@@ -482,16 +482,30 @@ iris_record *iris_record_unique(iris_record *record) {
   return copy;
 }
 
-void iris_record_set(iris_record *record, uint32_t label, iris_value value) {
+iris_record *iris_record_set(iris_record *record, uint32_t label, iris_value value) {
   const iris_shape *shape = record->shape;
-  for (uint32_t index = 0; index < shape->count; index++) {
-    if (shape->labels[index] == label) {
-      iris_drop(record->values[index]);
-      record->values[index] = value;
-      return;
-    }
+  uint32_t position = 0;
+  while (position < shape->count && shape->labels[position] < label) position++;
+  if (position < shape->count && shape->labels[position] == label) {
+    iris_drop(record->values[position]);
+    record->values[position] = value;
+    return record;
   }
-  iris_fail("invariant violated: a record update names a missing label");
+
+  uint32_t *labels = malloc(sizeof(uint32_t) * (shape->count + 1));
+  if (labels == NULL) iris_fail("out of memory");
+  memcpy(labels, shape->labels, sizeof(uint32_t) * position);
+  labels[position] = label;
+  memcpy(labels + position + 1, shape->labels + position, sizeof(uint32_t) * (shape->count - position));
+  iris_record *extended = iris_record_new(iris_shape_intern(shape->count + 1, labels));
+  free(labels);
+
+  memcpy(extended->values, record->values, sizeof(iris_value) * position);
+  extended->values[position] = value;
+  memcpy(extended->values + position + 1, record->values + position,
+         sizeof(iris_value) * (shape->count - position));
+  iris_free(&record->header);
+  return extended;
 }
 
 extern iris_value iris_main(void);
