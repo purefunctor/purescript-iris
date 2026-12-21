@@ -57,14 +57,14 @@ fn count_function(program: &Program, function: &Function) -> Function {
     let mut predecessors = vec![Vec::new(); function.blocks.len()];
     for (index, block) in function.blocks.iter().enumerate() {
         for successor in block.terminator.successors() {
-            predecessors[successor.0 as usize].push(BlockId(index as u32));
+            predecessors[successor.index()].push(BlockId(index as u32));
         }
     }
 
     let mut entry_states: Vec<Option<State>> = vec![None; function.blocks.len()];
     let mut initial = State::default();
     for &parameter in &function.parameters {
-        if counter.classes[parameter.0 as usize] == Class::Owned {
+        if counter.classes[parameter.index()] == Class::Owned {
             initial.owned.insert(parameter);
         }
     }
@@ -78,7 +78,7 @@ fn count_function(program: &Program, function: &Function) -> Function {
     });
     let mut blocks = blocks.by_ref().collect::<Vec<_>>();
     for block_id in order {
-        let index = block_id.0 as usize;
+        let index = block_id.index();
         let state = match entry_states[index].take() {
             Some(state) => state,
             None => counter.canonical_state(function, block_id),
@@ -94,7 +94,7 @@ fn count_function(program: &Program, function: &Function) -> Function {
         blocks[index].terminator = terminator;
         if let Terminator::Branch { .. } | Terminator::Switch { .. } = &blocks[index].terminator {
             for successor in blocks[index].terminator.successors() {
-                entry_states[successor.0 as usize] = Some(exit_state.clone());
+                entry_states[successor.index()] = Some(exit_state.clone());
             }
         }
     }
@@ -119,8 +119,8 @@ fn reverse_postorder(function: &Function) -> Vec<BlockId> {
         let successors = function.block(*block).terminator.successors();
         if let Some(&successor) = successors.get(*next) {
             *next += 1;
-            if !visited[successor.0 as usize] {
-                visited[successor.0 as usize] = true;
+            if !visited[successor.index()] {
+                visited[successor.index()] = true;
                 stack.push((successor, 0));
             }
         } else {
@@ -171,26 +171,26 @@ fn live_out(
 ) -> FxHashSet<Variable> {
     let mut live = FxHashSet::default();
     for successor in function.block(block).terminator.successors() {
-        live.extend(live_in[successor.0 as usize].iter().copied());
+        live.extend(live_in[successor.index()].iter().copied());
     }
     live
 }
 
 impl Counter<'_> {
     fn counted(&self, variable: Variable) -> bool {
-        !matches!(self.classes[variable.0 as usize], Class::Unboxed | Class::Immortal)
+        !matches!(self.classes[variable.index()], Class::Unboxed | Class::Immortal)
     }
 
     fn canonical_state(&self, function: &Function, block: BlockId) -> State {
-        let live = &self.live_in[block.0 as usize];
+        let live = &self.live_in[block.index()];
         let mut state = State::default();
         for &parameter in &function.block(block).parameters {
-            if self.classes[parameter.0 as usize] == Class::Owned {
+            if self.classes[parameter.index()] == Class::Owned {
                 state.owned.insert(parameter);
             }
         }
         for &variable in live {
-            match self.classes[variable.0 as usize] {
+            match self.classes[variable.index()] {
                 Class::Owned => {
                     state.owned.insert(variable);
                 }
@@ -205,7 +205,7 @@ impl Counter<'_> {
 
     fn has_live_ancestor(&self, variable: Variable, live: &FxHashSet<Variable>) -> bool {
         let mut current = variable;
-        while let Class::Derived { root, .. } = self.classes[current.0 as usize] {
+        while let Class::Derived { root, .. } = self.classes[current.index()] {
             if live.contains(&root) {
                 return true;
             }
@@ -221,7 +221,7 @@ impl Counter<'_> {
         dependents: &FxHashSet<Variable>,
     ) -> bool {
         let mut current = dependent;
-        while let Class::Derived { root, .. } = self.classes[current.0 as usize] {
+        while let Class::Derived { root, .. } = self.classes[current.index()] {
             if root == owner {
                 return false;
             }
@@ -237,7 +237,7 @@ impl Counter<'_> {
         if state.owned.contains(&variable) {
             return None;
         }
-        let Class::Derived { root, .. } = self.classes[variable.0 as usize] else {
+        let Class::Derived { root, .. } = self.classes[variable.index()] else {
             return None;
         };
         let mut current = root;
@@ -252,7 +252,7 @@ impl Counter<'_> {
                 current = heir;
                 continue;
             }
-            match self.classes[current.0 as usize] {
+            match self.classes[current.index()] {
                 Class::Derived { root, .. } => current = root,
                 _ => return Some(current),
             }
@@ -270,7 +270,7 @@ impl Counter<'_> {
             {
                 return true;
             }
-            match self.classes[current.0 as usize] {
+            match self.classes[current.index()] {
                 Class::Derived { root, alias: true } => current = root,
                 _ => return false,
             }
@@ -419,7 +419,7 @@ impl Counter<'_> {
                         state.layouts.insert(root, *fields);
                     }
                 }
-                if self.classes[target.0 as usize] == Class::Owned {
+                if self.classes[target.index()] == Class::Owned {
                     state.owned.insert(*target);
                 }
             }
@@ -447,7 +447,7 @@ impl Counter<'_> {
                 terminator
             }
             Terminator::Jump { target, arguments } => {
-                let mut needed = self.live_in[target.0 as usize].clone();
+                let mut needed = self.live_in[target.index()].clone();
                 self.consume(&mut state, &terminator_uses, &needed, &mut output);
                 let dead =
                     state.owned.iter().copied().filter(|variable| !needed.contains(variable));

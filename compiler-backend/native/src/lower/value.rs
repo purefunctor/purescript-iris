@@ -13,6 +13,13 @@ pub(crate) struct Code {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct GlobalIndex(pub(crate) u32);
 
+impl GlobalIndex {
+    pub(crate) fn index(self) -> usize {
+        let GlobalIndex(index) = self;
+        index as usize
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Intrinsic {
     Identity,

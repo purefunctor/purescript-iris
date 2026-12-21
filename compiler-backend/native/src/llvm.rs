@@ -197,7 +197,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
             Word::Boolean(boolean) => integer_word(u32::from(*boolean)).to_string(),
             Word::Char(character) => integer_word(*character).to_string(),
             Word::Unit => integer_word(0).to_string(),
-            Word::Constant(constant) => format!("ptrtoint (ptr @c{} to i64)", constant.0),
+            Word::Constant(constant) => format!("ptrtoint (ptr @c{} to i64)", constant.index()),
         }
     }
 
@@ -211,7 +211,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
 
     fn constants(&mut self) {
         for (index, shape) in self.program.shapes.iter().enumerate() {
-            let labels = shape.iter().map(|label| format!("i32 {}", label.0));
+            let labels = shape.iter().map(|label| format!("i32 {}", label.index()));
             let _ = writeln!(
                 self.output,
                 "@shape{index} = internal constant {{ i32, [{} x i32] }} {{ i32 {}, [{} x i32] [{}] }}, align 8",
@@ -252,7 +252,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                     "{{ i32, i32, ptr, [{} x i64] }} {{ i32 0, i32 {}, ptr @shape{}, {} }}",
                     fields.len(),
                     meta(KIND_RECORD, fields.len() as u32, 0),
-                    shape.0,
+                    shape.index(),
                     self.words(fields)
                 ),
                 Constant::Array { elements } => format!(
@@ -621,14 +621,17 @@ impl FunctionWriter<'_, '_> {
     }
 
     fn variable(&self, variable: Variable) -> String {
-        format!("%v{}", variable.0)
+        format!("%v{}", variable.index())
     }
 
     fn typed(&self, variable: Variable) -> String {
-        format!("{} %v{}", llvm_type(self.function.variable_type(variable)), variable.0)
+        format!("{} %v{}", llvm_type(self.function.variable_type(variable)), variable.index())
     }
 
-    fn line(&mut self, line: impl AsRef<str>) {
+    fn line<L>(&mut self, line: L)
+    where
+        L: AsRef<str>,
+    {
         self.text.push_str("  ");
         self.text.push_str(line.as_ref());
         self.text.push('\n');
@@ -659,11 +662,11 @@ impl FunctionWriter<'_, '_> {
             if let Some(sources) = incoming.get(&BlockId(index as u32)) {
                 for (position, &parameter) in block.parameters.iter().enumerate() {
                     let sources = sources.iter().map(|(source, arguments)| {
-                        format!("[ %v{}, %b{} ]", arguments[position].0, source.0)
+                        format!("[ %v{}, %b{} ]", arguments[position].index(), source.index())
                     });
                     let line = format!(
                         "%v{} = phi {} {}",
-                        parameter.0,
+                        parameter.index(),
                         llvm_type(function.variable_type(parameter)),
                         sources.format(", ")
                     );
@@ -760,7 +763,10 @@ impl FunctionWriter<'_, '_> {
                 let helper = self.emitter.unpacker(*fields, taken, token.is_some());
                 match token {
                     Some(token) => {
-                        self.line(format!("%v{} = call ptr {helper}(ptr {pointer})", token.0));
+                        self.line(format!(
+                            "%v{} = call ptr {helper}(ptr {pointer})",
+                            token.index()
+                        ));
                     }
                     None => self.line(format!("call void {helper}(ptr {pointer})")),
                 }
@@ -819,9 +825,9 @@ impl FunctionWriter<'_, '_> {
             }
             Value::Unit => self.line(format!("{name} = add i64 {}, 0", integer_word(0))),
             Value::Constant(constant) => {
-                self.line(format!("{name} = getelementptr i8, ptr @c{}, i64 0", constant.0));
+                self.line(format!("{name} = getelementptr i8, ptr @c{}, i64 0", constant.index()));
             }
-            Value::Caf(caf) => self.line(format!("{name} = call i64 @caf{}.force()", caf.0)),
+            Value::Caf(caf) => self.line(format!("{name} = call i64 @caf{}.force()", caf.index())),
             Value::Convert { value } => self.convert(target, *value),
             Value::Primitive { operator, arguments } => {
                 self.primitive(target, *operator, arguments)
@@ -829,7 +835,9 @@ impl FunctionWriter<'_, '_> {
             Value::Construct { tag, fields, token } => {
                 let size = 8 + 8 * fields.len() as u64;
                 let allocation = match token {
-                    Some(token) => format!("call ptr @iris.reuse(ptr %v{}, i64 {size})", token.0),
+                    Some(token) => {
+                        format!("call ptr @iris.reuse(ptr %v{}, i64 {size})", token.index())
+                    }
                     None => format!("call ptr @iris_alloc(i64 {size})"),
                 };
                 self.line(format!("{name} = {allocation}"));
@@ -865,14 +873,14 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{name} = call ptr @iris_alloc(i64 {size})"));
                 self.header(&name, meta(KIND_RECORD, fields.len() as u32, 0));
                 let address = self.address(&name, 8);
-                self.line(format!("store ptr @shape{}, ptr {address}", shape.0));
+                self.line(format!("store ptr @shape{}, ptr {address}", shape.index()));
                 self.store_words(&name, 16, fields);
             }
             Value::RecordGet { record, label } => {
                 let record = self.pointer(*record);
                 self.line(format!(
                     "{name} = call i64 @iris_record_get(ptr {record}, i32 {})",
-                    label.0
+                    label.index()
                 ));
             }
             Value::RecordUpdate { record, labels, values } => {
@@ -882,7 +890,7 @@ impl FunctionWriter<'_, '_> {
                     let value = self.uniform(value);
                     self.line(format!(
                         "call void @iris_record_set(ptr {name}, i32 {}, i64 {value})",
-                        label.0
+                        label.index()
                     ));
                 }
             }
@@ -911,7 +919,7 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{name} = call tailcc {result} {callee_name}({arguments})"));
             }
             Value::Foreign { foreign, arguments } => {
-                let declaration = &self.emitter.program.foreigns[foreign.0 as usize];
+                let declaration = &self.emitter.program.foreigns[foreign.index()];
                 let symbol = quote(&declaration.symbol);
                 let result = foreign_type(declaration.result);
                 let arguments = arguments.iter().zip(&declaration.parameters);
@@ -953,7 +961,7 @@ impl FunctionWriter<'_, '_> {
 
     fn primitive(&mut self, target: Variable, operator: Primitive, arguments: &[Variable]) {
         let name = self.variable(target);
-        let argument = |index: usize| format!("%v{}", arguments[index].0);
+        let argument = |index: usize| format!("%v{}", arguments[index].index());
         let line = match operator {
             Primitive::IntegerAdd => format!("{name} = add i32 {}, {}", argument(0), argument(1)),
             Primitive::IntegerSubtract => {
@@ -1119,20 +1127,21 @@ impl FunctionWriter<'_, '_> {
                 ));
                 self.line(format!("ret i64 {value}"));
             }
-            Terminator::Jump { target, .. } => self.line(format!("br label %b{}", target.0)),
+            Terminator::Jump { target, .. } => self.line(format!("br label %b{}", target.index())),
             Terminator::Branch { condition, then, otherwise } => self.line(format!(
                 "br i1 {}, label %b{}, label %b{}",
                 self.variable(*condition),
-                then.0,
-                otherwise.0
+                then.index(),
+                otherwise.index()
             )),
             Terminator::Switch { value, cases, default } => {
-                let cases =
-                    cases.iter().map(|(tag, block)| format!("i32 {tag}, label %b{}", block.0));
+                let cases = cases
+                    .iter()
+                    .map(|(tag, block)| format!("i32 {tag}, label %b{}", block.index()));
                 self.line(format!(
                     "switch i32 {}, label %b{} [{}]",
                     self.variable(*value),
-                    default.0,
+                    default.index(),
                     cases.format(" ")
                 ));
             }

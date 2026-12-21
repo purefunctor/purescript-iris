@@ -6,11 +6,10 @@ use super::value::{Key, Static, Value};
 use super::{FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
 
 impl<'m> Lowerer<'m> {
-    fn constant(
-        &mut self,
-        key: (Key, Option<u32>),
-        constant: impl FnOnce(&mut Lowerer<'m>) -> Constant,
-    ) -> ConstantId {
+    fn constant<C>(&mut self, key: (Key, Option<u32>), constant: C) -> ConstantId
+    where
+        C: FnOnce(&mut Lowerer<'m>) -> Constant,
+    {
         if let Some(&id) = self.constants.get(&key) {
             return id;
         }

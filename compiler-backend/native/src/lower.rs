@@ -109,10 +109,10 @@ pub(crate) fn lower_program(modules: &[Arc<Module>], entry: FileId) -> NativeRes
     }
 
     let mut labels = lowerer.labels.into_iter().collect::<Vec<_>>();
-    labels.sort_by_key(|&(_, label)| label.0);
+    labels.sort_by_key(|&(_, label)| label.index());
     lowerer.program.labels = labels.into_iter().map(|(name, _)| name).collect();
     let mut shapes = lowerer.shapes.into_iter().collect::<Vec<_>>();
-    shapes.sort_by_key(|&(_, shape)| shape.0);
+    shapes.sort_by_key(|&(_, shape)| shape.index());
     lowerer.program.shapes = shapes.into_iter().map(|(labels, _)| labels).collect();
     Ok(lowerer.program)
 }
@@ -275,7 +275,7 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn global(&self, global: GlobalIndex) -> &GlobalEntry {
-        &self.globals[global.0 as usize]
+        &self.globals[global.index()]
     }
 
     pub(crate) fn global_index(&self, global: &GlobalId) -> NativeResult<GlobalIndex> {
@@ -331,7 +331,7 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn global_value(&mut self, global: GlobalIndex) -> Value {
-        let entry = &self.globals[global.0 as usize];
+        let entry = &self.globals[global.index()];
         match &entry.kind {
             GlobalKind::Unit => Value::from_static(Static::Unit),
             GlobalKind::Intrinsic(intrinsic) => {
@@ -358,7 +358,7 @@ impl<'m> Lowerer<'m> {
                     }
                     GlobalState::Unvisited => {
                         let module = entry.module;
-                        self.globals[global.0 as usize].state = GlobalState::Evaluating;
+                        self.globals[global.index()].state = GlobalState::Evaluating;
                         let code = Code { module, expression };
                         let mut fuel = EVALUATION_FUEL;
                         let value = self
@@ -366,12 +366,12 @@ impl<'m> Lowerer<'m> {
                             .map(|value| self.without_inlining(value));
                         match value {
                             Some(value) => {
-                                self.globals[global.0 as usize].state =
+                                self.globals[global.index()].state =
                                     GlobalState::Static(value.clone());
                                 value
                             }
                             None => {
-                                self.globals[global.0 as usize].state = GlobalState::Unvisited;
+                                self.globals[global.index()].state = GlobalState::Unvisited;
                                 Value::from_static(Static::Caf(global))
                             }
                         }
@@ -382,10 +382,10 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn caf(&mut self, global: GlobalIndex) -> CafId {
-        if let GlobalState::Caf(caf) = self.globals[global.0 as usize].state {
+        if let GlobalState::Caf(caf) = self.globals[global.index()].state {
             return caf;
         }
-        let entry = &self.globals[global.0 as usize];
+        let entry = &self.globals[global.index()];
         let name = format!("{}.{}", self.module(entry.module).name, entry.name);
         let foreign = match &entry.kind {
             GlobalKind::Value(_) => false,
@@ -396,7 +396,7 @@ impl<'m> Lowerer<'m> {
         };
         let function = self.allocate_function(format!("{name}$init"), FunctionKind::Worker);
         let caf = CafId(self.program.cafs.len() as u32);
-        self.program.functions[function.0 as usize].kind = FunctionKind::Caf(caf);
+        self.program.functions[function.index()].kind = FunctionKind::Caf(caf);
         self.program.cafs.push(Caf { name, initializer: function });
         let pending = if foreign {
             Pending::Foreign { function, global }
@@ -404,7 +404,7 @@ impl<'m> Lowerer<'m> {
             Pending::Caf { function, global }
         };
         self.pending.push(pending);
-        self.globals[global.0 as usize].state = GlobalState::Caf(caf);
+        self.globals[global.index()].state = GlobalState::Caf(caf);
         caf
     }
 
@@ -412,8 +412,7 @@ impl<'m> Lowerer<'m> {
         if let Some(&foreign) = self.foreigns.get(&global) {
             return foreign;
         }
-        let GlobalKind::Foreign { signature, symbol } = &self.globals[global.0 as usize].kind
-        else {
+        let GlobalKind::Foreign { signature, symbol } = &self.globals[global.index()].kind else {
             unreachable!("invariant violated: a foreign call names a non-foreign global");
         };
         let parameters = signature.parameters.iter().copied().map(representation_type);
@@ -429,7 +428,7 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn foreign_signature(&self, global: GlobalIndex) -> &ForeignSignature {
-        let GlobalKind::Foreign { signature, .. } = &self.globals[global.0 as usize].kind else {
+        let GlobalKind::Foreign { signature, .. } = &self.globals[global.index()].kind else {
             unreachable!("invariant violated: a foreign signature names a non-foreign global");
         };
         signature
@@ -595,7 +594,7 @@ impl<'m> Lowerer<'m> {
             }
             Pending::Foreign { function, global } => {
                 let foreign = self.foreign(global);
-                let result = self.program.foreigns[foreign.0 as usize].result;
+                let result = self.program.foreigns[foreign.index()].result;
                 let mut lowering = FunctionLowering::new(self, function);
                 let call = crate::ir::Value::Foreign { foreign, arguments: Vec::new() };
                 let value = lowering.builder.emit(call, result);
@@ -671,7 +670,7 @@ pub(crate) enum KeyPolicy {
 
 impl<'l, 'm> FunctionLowering<'l, 'm> {
     fn new(lowerer: &'l mut Lowerer<'m>, function: FunctionId) -> FunctionLowering<'l, 'm> {
-        let placeholder = &mut lowerer.program.functions[function.0 as usize];
+        let placeholder = &mut lowerer.program.functions[function.index()];
         let name = std::mem::take(&mut placeholder.name);
         let kind = placeholder.kind;
         let builder = Builder::new(Function::new(name, kind));
@@ -694,7 +693,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
         }
         function_body.borrowed = vec![false; function_body.parameters.len()];
-        lowerer.program.functions[function.0 as usize] = function_body;
+        lowerer.program.functions[function.index()] = function_body;
     }
 
     pub(crate) fn key(

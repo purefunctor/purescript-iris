@@ -10,6 +10,9 @@ pub enum NativeError {
 
 pub type NativeResult<T> = Result<T, NativeError>;
 
-pub(crate) fn unsupported<T>(message: impl Into<String>) -> NativeResult<T> {
+pub(crate) fn unsupported<T, M>(message: M) -> NativeResult<T>
+where
+    M: Into<String>,
+{
     Err(NativeError::Unsupported(message.into()))
 }
