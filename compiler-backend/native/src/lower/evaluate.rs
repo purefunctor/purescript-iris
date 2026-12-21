@@ -74,6 +74,7 @@ impl Lowerer<'_> {
                 let label = self.label(&field.name);
                 project(&record, label)
             }
+            ExpressionKind::UncurriedApplication { arguments, .. } if arguments.is_empty() => None,
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
                 let function = self.evaluate(at(*function), environment, fuel)?;
