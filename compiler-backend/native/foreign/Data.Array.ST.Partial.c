@@ -1,8 +1,8 @@
 #include "iris.h"
 
-static iris_array *st_buffer(iris_value value) {
-  return (iris_array *)iris_as_object(iris_fields(iris_as_object(value))[0]);
-}
+iris_array **iris_st_array_buffer(iris_value value);
+
+static iris_array *st_buffer(iris_value value) { return *iris_st_array_buffer(value); }
 
 static uint64_t st_length(iris_value value) { return st_buffer(value)->length; }
 
@@ -20,7 +20,7 @@ iris_value Data_Array_ST_Partial__pokeImpl(int32_t index, iris_value value, iris
       copy->elements[position] = iris_dup(buffer->elements[position]);
     }
     iris_drop_object(&buffer->header);
-    iris_fields(iris_as_object(array))[0] = iris_from_object(&copy->header);
+    *iris_st_array_buffer(array) = copy;
     buffer = copy;
   }
   iris_drop(buffer->elements[index]);

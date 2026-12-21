@@ -3,18 +3,25 @@
 #include <stdlib.h>
 #include <string.h>
 
-static iris_array *st_buffer(iris_value value) {
-  return (iris_array *)iris_as_object(iris_fields(iris_as_object(value))[0]);
-}
+typedef struct st_array {
+  iris_foreign foreign;
+  iris_array *buffer;
+} st_array;
+
+iris_array **iris_st_array_buffer(iris_value value) { return &((st_array *)iris_as_object(value))->buffer; }
+
+static iris_array *st_buffer(iris_value value) { return *iris_st_array_buffer(value); }
 
 static uint64_t st_length(iris_value value) { return st_buffer(value)->length; }
 
+static void st_release(iris_foreign *foreign, iris_release_context *context) {
+  iris_release_value(context, iris_from_object(&((st_array *)foreign)->buffer->header));
+}
+
 static iris_value st_wrap(iris_array *buffer) {
-  iris_object *object = iris_alloc(sizeof(iris_object) + sizeof(iris_value));
-  object->count = 1;
-  object->meta = IRIS_META(IRIS_KIND_DATA, 1, 0);
-  iris_fields(object)[0] = iris_from_object(&buffer->header);
-  return iris_from_object(object);
+  st_array *handle = (st_array *)iris_foreign_new(sizeof(st_array), st_release);
+  handle->buffer = buffer;
+  return iris_from_object(&handle->foreign.header);
 }
 
 static iris_array *st_allocate(uint64_t length, uint64_t needed) {
@@ -48,7 +55,7 @@ static iris_array *st_writable(iris_value value, uint64_t needed) {
     st_copy_elements(copy, buffer);
     iris_drop_object(&buffer->header);
   }
-  iris_fields(iris_as_object(value))[0] = iris_from_object(&copy->header);
+  *iris_st_array_buffer(value) = copy;
   return copy;
 }
 

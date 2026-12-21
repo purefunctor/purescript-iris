@@ -1917,4 +1917,4 @@ function Main.lambda$2(v0: Int, v1: &Uniform) -> Uniform
 (Just 3)
 
 -- statistics
-allocations=210 reuses=5 peak_bytes=336 immortal_bytes=624 live_bytes=0 live_objects=0
+allocations=210 reuses=5 peak_bytes=352 immortal_bytes=624 live_bytes=0 live_objects=0

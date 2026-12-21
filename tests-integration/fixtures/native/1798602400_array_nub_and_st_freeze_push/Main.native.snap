@@ -1250,4 +1250,4 @@ function Data.Eq.notEq$2(v0: &Heap) -> Uniform
 [0,9,4,5]
 
 -- statistics
-allocations=3180 reuses=0 peak_bytes=52368 immortal_bytes=312 live_bytes=0 live_objects=0
+allocations=3180 reuses=0 peak_bytes=52384 immortal_bytes=312 live_bytes=0 live_objects=0

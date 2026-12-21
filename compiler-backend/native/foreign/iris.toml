@@ -30,7 +30,7 @@ sources = ["Data.Array.ST.c"]
 unsafeThawImpl = [1]
 
 [foreign."Data.Array.ST.Partial"]
-sources = ["Data.Array.ST.Partial.c"]
+sources = ["Data.Array.ST.Partial.c", "Data.Array.ST.c"]
 
 [foreign."Data.Bounded"]
 sources = ["Data.Bounded.c"]
