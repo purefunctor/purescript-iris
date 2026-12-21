@@ -792,17 +792,21 @@ pub fn native(path: &Path) -> FixtureResult {
     let Some(id) = loaded.engine.module_file(&file) else {
         return Err(missing_module(path, &file).into());
     };
+    check_source_errors(&loaded.engine, &loaded.files, &loaded.fixture_files)?;
     let modules = functional_modules(&loaded.engine, id)?;
-    let lowered = native_configuration(&loaded, &fixture)?.and_then(|configuration| {
-        let program =
-            native::lower(&modules, id, &configuration).map_err(|error| error.to_string());
-        program.map(|program| (configuration, program))
-    });
-    let (configuration, program) = match lowered {
-        Ok(lowered) => lowered,
+    let configuration = match native_configuration(&loaded, &fixture)? {
+        Ok(configuration) => configuration,
         Err(message) => {
-            let message = message.replace(&format!("{}/", fixture.display()), "");
-            return assert_native_snapshot(&fixture, &file, format!("-- error\n{message}\n"));
+            return assert_native_error(&fixture, &file, &message);
+        }
+    };
+    let program = match native::lower(&modules, id, &configuration) {
+        Ok(program) => program,
+        Err(error @ native::NativeError::InvalidConsumes { .. }) => {
+            return assert_native_error(&fixture, &file, &error.to_string());
+        }
+        Err(error) => {
+            return Err(FixtureFailure(error.to_string()).into());
         }
     };
     let llvm = native::emit(&program);
@@ -852,6 +856,11 @@ pub fn native(path: &Path) -> FixtureResult {
         native_output.stderr
     );
     assert_native_snapshot(&fixture, &file, report)
+}
+
+fn assert_native_error(fixture: &Path, file: &str, message: &str) -> FixtureResult {
+    let message = message.replace(&format!("{}/", fixture.display()), "");
+    assert_native_snapshot(fixture, file, format!("-- error\n{message}\n"))
 }
 
 fn assert_native_snapshot(fixture: &Path, file: &str, report: String) -> FixtureResult {
