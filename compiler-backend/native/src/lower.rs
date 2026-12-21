@@ -137,9 +137,18 @@ pub(crate) fn representation_type(representation: Representation) -> Type {
     }
 }
 
+fn curried_function_wrapper(name: &str) -> bool {
+    let arity = name.strip_prefix("mkFn").or_else(|| name.strip_prefix("runFn"));
+    let arity = arity.and_then(|arity| arity.parse::<usize>().ok());
+    arity.is_some_and(|arity| (2..=10).contains(&arity))
+}
+
 fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
     let kind = match (module, name) {
         ("Unsafe.Coerce" | "Data.Symbol" | "Data.Reflectable", "unsafeCoerce") => {
+            GlobalKind::Intrinsic(Intrinsic::Identity)
+        }
+        ("Data.Function.Uncurried", name) if curried_function_wrapper(name) => {
             GlobalKind::Intrinsic(Intrinsic::Identity)
         }
         ("Effect", "pureE") | ("Control.Monad.ST.Internal", "pure_") => {
