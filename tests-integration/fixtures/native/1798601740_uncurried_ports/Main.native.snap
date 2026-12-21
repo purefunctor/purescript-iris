@@ -994,15 +994,10 @@ function Main.lambda$closure$7(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform cl
     drop v0
     return v8
 
-function Data.Function.Uncurried.mkFn2$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
+function closure$19(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v4: Heap = convert v1
-    v5: Uniform = foreign Data_Function_Uncurried__mkFn2(v4, v2, v3)
-    drop v2
-    drop v3
-    drop v4
     drop v0
-    return v5
+    return v1
 
 
 -- stdout
@@ -1021,4 +1016,4 @@ value twice 42
 19
 
 -- statistics
-allocations=177 reuses=0 peak_bytes=1288 immortal_bytes=368 live_bytes=0 live_objects=0
+allocations=165 reuses=0 peak_bytes=1288 immortal_bytes=272 live_bytes=0 live_objects=0
