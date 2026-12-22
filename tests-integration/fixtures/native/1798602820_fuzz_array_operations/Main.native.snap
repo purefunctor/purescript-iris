@@ -814,12 +814,12 @@ function Data.Enum.boundedEnumChar$init() -> Uniform initializer
     v8: Uniform = convert v7
     v9: Heap = constant 23
     v10: Uniform = convert v9
-    v11: Heap = constant 24
-    v12: Uniform = convert v11
-    v13: Uniform = convert v6
+    v11: Uniform = convert v6
+    v12: Heap = constant 24
+    v13: Uniform = convert v12
     v14: Heap = constant 25
     v15: Uniform = convert v14
-    v16: Heap = record { Bounded0: v8, Enum1: v10, fromEnum: v12, cardinality: v13, toEnum: v15 }
+    v16: Heap = record { Bounded0: v8, Enum1: v10, cardinality: v11, toEnum: v13, fromEnum: v15 }
     v17: Uniform = convert v16
     return v17
 
@@ -860,15 +860,6 @@ function Data.Enum.lambda$closure$2(v0: Heap) -> Uniform closure/0
     drop v0
     return v2
 
-function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Char = convert v1
-    drop v1
-    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
 function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
@@ -903,6 +894,15 @@ function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/
     v16: Uniform = convert v15
     drop v0
     return v16
+
+function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Char = convert v1
+    drop v1
+    v3: Int = foreign Data_Enum__toCharCode(v2) unwind [v0]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
 
 function Data.Enum.lambda$closure$3(v0: Heap) -> Uniform closure/0
   b0():
@@ -2306,19 +2306,19 @@ function Data.Array.splitAt(v0: Int, v1: &Heap) -> Uniform
     v10: Heap = foreign Data_Array__sliceImpl(v9, v0, v1)
     v11: Int = array.length v1
     v12: Heap = foreign Data_Array__sliceImpl(v0, v11, v1) unwind [v10]
-    v13: Uniform = convert v12
-    v14: Uniform = convert v10
-    v15: Heap = record { after: v13, before: v14 }
+    v13: Uniform = convert v10
+    v14: Uniform = convert v12
+    v15: Heap = record { before: v13, after: v14 }
     v16: Uniform = convert v15
     return v16
   b2():
     jump b1()
   b3():
     v4: Heap = array []
-    v5: Uniform = convert v1
-    v6: Uniform = convert v4
-    dup v5
-    v7: Heap = record { after: v5, before: v6 }
+    v5: Uniform = convert v4
+    v6: Uniform = convert v1
+    dup v6
+    v7: Heap = record { before: v5, after: v6 }
     v8: Uniform = convert v7
     return v8
 

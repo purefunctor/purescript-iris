@@ -19,6 +19,10 @@ typedef struct iris_shape {
   uint32_t labels[];
 } iris_shape;
 
+static inline uint32_t iris_shape_slot(const iris_shape *shape, uint32_t position) {
+  return shape->labels[shape->count + position];
+}
+
 #define IRIS_INTEGER_TAG 0xFFFE000000000000ull
 #define IRIS_NUMBER_OFFSET 0x0002000000000000ull
 #define IRIS_CANONICAL_NAN 0x7FF8000000000000ull

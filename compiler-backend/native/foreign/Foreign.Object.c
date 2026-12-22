@@ -302,7 +302,8 @@ static iris_value object_open(iris_value value) {
   iris_record *record = (iris_record *)object;
   iris_value opened = object_empty();
   for (uint32_t index = 0; index < record->shape->count; index++) {
-    object_insert(opened, iris_label_name(record->shape->labels[index]), iris_dup(record->values[index]));
+    uint32_t slot = iris_shape_slot(record->shape, index);
+    object_insert(opened, iris_label_name(record->shape->labels[slot]), iris_dup(record->values[slot]));
   }
   return opened;
 }

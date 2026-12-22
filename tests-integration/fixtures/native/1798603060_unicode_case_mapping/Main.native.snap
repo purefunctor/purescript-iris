@@ -484,12 +484,12 @@ function Data.Enum.boundedEnumChar$init() -> Uniform initializer
     v8: Uniform = convert v7
     v9: Heap = constant 35
     v10: Uniform = convert v9
-    v11: Heap = constant 36
-    v12: Uniform = convert v11
-    v13: Heap = constant 37
-    v14: Uniform = convert v13
-    v15: Uniform = convert v6
-    v16: Heap = record { Bounded0: v8, Enum1: v10, toEnum: v12, fromEnum: v14, cardinality: v15 }
+    v11: Uniform = convert v6
+    v12: Heap = constant 36
+    v13: Uniform = convert v12
+    v14: Heap = constant 37
+    v15: Uniform = convert v14
+    v16: Heap = record { Bounded0: v8, Enum1: v10, cardinality: v11, toEnum: v13, fromEnum: v15 }
     v17: Uniform = convert v16
     return v17
 
@@ -691,12 +691,12 @@ function Data.String.CodePoints.boundedEnumCodePoint$init() -> Uniform initializ
     v4: Uniform = convert v3
     v5: Heap = constant 55
     v6: Uniform = convert v5
-    v7: Heap = constant 56
-    v8: Uniform = convert v7
-    v9: Heap = constant 57
-    v10: Uniform = convert v9
-    v11: Uniform = convert v2
-    v12: Heap = record { Bounded0: v4, Enum1: v6, toEnum: v8, fromEnum: v10, cardinality: v11 }
+    v7: Uniform = convert v2
+    v8: Heap = constant 56
+    v9: Uniform = convert v8
+    v10: Heap = constant 57
+    v11: Uniform = convert v10
+    v12: Heap = record { Bounded0: v4, Enum1: v6, cardinality: v7, toEnum: v9, fromEnum: v11 }
     v13: Uniform = convert v12
     return v13
 

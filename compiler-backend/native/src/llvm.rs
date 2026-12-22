@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ir::{
     Block, BlockId, Cleanup, Comparison, Constant, Function, FunctionKind, Instruction, Operand,
-    Primitive, Program, Terminator, Type, Value, Variable, Word,
+    Primitive, Program, ShapeId, Terminator, Type, Value, Variable, Word,
 };
 
 pub(crate) const INTEGER_TAG: u64 = 0xFFFE_0000_0000_0000;
@@ -239,16 +239,28 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
         format!("[{} x i64] [{}]", words.len(), words.format(", "))
     }
 
+    fn record_slots(&self, shape: ShapeId) -> Vec<usize> {
+        let labels = &self.program.shapes[shape.index()];
+        let mut slots = (0..labels.len()).collect::<Vec<_>>();
+        slots.sort_by_key(|&position| labels[position].index());
+        slots
+    }
+
     fn constants(&mut self) {
         for (index, shape) in self.program.shapes.iter().enumerate() {
-            let labels = shape.iter().map(|label| format!("i32 {}", label.index()));
+            let count = shape.len();
+            let slots = self.record_slots(ShapeId(index as u32));
+            let labels = slots.iter().map(|&position| shape[position].index());
+            let order = (0..count).map(|position| slots.iter().position(|&slot| slot == position));
+            let order = order.map(|slot| {
+                slot.expect("invariant violated: a record field has no slot in its shape")
+            });
+            let words = labels.chain(order).map(|word| format!("i32 {word}"));
+            let length = 2 * count;
             let _ = writeln!(
                 self.output,
-                "@shape{index} = internal constant {{ i32, [{} x i32] }} {{ i32 {}, [{} x i32] [{}] }}, align 8",
-                shape.len(),
-                shape.len(),
-                shape.len(),
-                labels.format(", ")
+                "@shape{index} = internal constant {{ i32, [{length} x i32] }} {{ i32 {count}, [{length} x i32] [{}] }}, align 8",
+                words.format(", ")
             );
         }
         for (index, constant) in self.program.constants.iter().enumerate() {
@@ -265,13 +277,17 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                     meta(KIND_CLOSURE, 0, *arity),
                     quote(&self.program.function(*function).name)
                 ),
-                Constant::Record { shape, fields } => format!(
-                    "{{ i32, i32, ptr, [{} x i64] }} {{ i32 0, i32 {}, ptr @shape{}, {} }}",
-                    fields.len(),
-                    meta(KIND_RECORD, fields.len() as u32, 0),
-                    shape.index(),
-                    self.words(fields)
-                ),
+                Constant::Record { shape, fields } => {
+                    let slots = self.record_slots(*shape).into_iter();
+                    let words = slots.map(|position| fields[position]).collect::<Vec<_>>();
+                    format!(
+                        "{{ i32, i32, ptr, [{} x i64] }} {{ i32 0, i32 {}, ptr @shape{}, {} }}",
+                        fields.len(),
+                        meta(KIND_RECORD, fields.len() as u32, 0),
+                        shape.index(),
+                        self.words(&words)
+                    )
+                }
                 Constant::Array { elements } => format!(
                     "{{ i32, i32, i64, [{} x i64] }} {{ i32 0, i32 {}, i64 {}, {} }}",
                     elements.len(),
@@ -1007,7 +1023,9 @@ impl FunctionWriter<'_, '_> {
                 self.header(&name, meta(KIND_RECORD, fields.len() as u32, 0));
                 let address = self.address(&name, 8);
                 self.line(format!("store ptr @shape{}, ptr {address}", shape.index()));
-                self.store_words(&name, 16, fields);
+                let slots = self.emitter.record_slots(*shape).into_iter();
+                let fields = slots.map(|position| fields[position]).collect::<Vec<_>>();
+                self.store_words(&name, 16, &fields);
             }
             Value::RecordGet { record, label } => {
                 let record = self.pointer(*record);

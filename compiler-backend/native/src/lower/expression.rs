@@ -313,7 +313,6 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     let value = self.value(at(field.expression), environment)?;
                     values.push((label, value));
                 }
-                values.sort_by_key(|&(label, _)| label.index());
                 let labels = values.iter().map(|&(label, _)| label).collect();
                 let shape = self.lowerer.shape(labels);
                 let fields = values.iter().map(|(_, value)| self.materialize(value, Type::Uniform));

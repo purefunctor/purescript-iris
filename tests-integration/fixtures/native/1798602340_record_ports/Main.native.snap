@@ -81,8 +81,8 @@ function Main.main() -> Uniform
     drop v53
     v54: Int = 1
     v55: Heap = constant 24
-    v56: Int = 26
-    v57: Heap = constant 25
+    v56: Heap = constant 25
+    v57: Int = 26
     v58: Uniform = call Record.merge(v54, v55, v56, v57)
     v59: Heap = convert v58
     v60: Heap = constant 17
@@ -312,8 +312,8 @@ function Control.Semigroupoid.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform
 function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Int = 5
-    v4: Heap = constant 63
+    v3: Heap = constant 63
+    v4: Int = 5
     drop v0
     tail call Record.Builder.build(v2, v3, v4)
 
@@ -448,7 +448,7 @@ function Data.Show.lambda$2(v0: Int, v1: Int, v2: Int, v3: &Heap, v4: &Heap, v5:
     v13: Uniform = convert v12
     return v13
 
-function Record.merge(v0: Int, v1: &Heap, v2: Int, v3: &Heap) -> Uniform
+function Record.merge(v0: Int, v1: &Heap, v2: &Heap, v3: Int) -> Uniform
   b0():
     v4: Uniform = convert v0
     v5: Uniform = convert v1
@@ -456,8 +456,8 @@ function Record.merge(v0: Int, v1: &Heap, v2: Int, v3: &Heap) -> Uniform
     v6: Heap = record { a: v4, m: v5 }
     v7: Uniform = convert v2
     v8: Uniform = convert v3
-    dup v8
-    v9: Heap = record { z: v7, m: v8 }
+    dup v7
+    v9: Heap = record { m: v7, z: v8 }
     v10: Heap = foreign Record_Unsafe_Union__unsafeUnionFn(v6, v9) unwind [v6, v9]
     drop v6
     drop v9
@@ -1236,12 +1236,12 @@ function Data.Show.lambda$18(v0: Int, v1: &Heap, v2: Number, v3: &Heap, v4: &Hea
     v40: Uniform = convert v39
     return v40
 
-function Record.Builder.build(v0: Heap, v1: Int, v2: &Heap) -> Uniform
+function Record.Builder.build(v0: Heap, v1: &Heap, v2: Int) -> Uniform
   b0():
     v3: Uniform = convert v1
     v4: Uniform = convert v2
-    dup v4
-    v5: Heap = record { x: v3, w: v4 }
+    dup v3
+    v5: Heap = record { w: v3, x: v4 }
     v6: Heap = foreign Record_Builder__copyRecord(v5) unwind [v0, v5]
     drop v5
     v7: Uniform = convert v6

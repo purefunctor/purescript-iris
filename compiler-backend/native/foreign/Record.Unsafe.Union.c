@@ -9,18 +9,12 @@ iris_record *Record_Unsafe_Union__unsafeUnionFn(iris_record *left, iris_record *
   if (labels == NULL) iris_fail("out of memory");
 
   uint32_t total = 0;
-  uint32_t left_index = 0;
-  uint32_t right_index = 0;
-  while (left_index < left_shape->count || right_index < right_shape->count) {
-    if (right_index == right_shape->count ||
-        (left_index < left_shape->count && left_shape->labels[left_index] <= right_shape->labels[right_index])) {
-      if (right_index < right_shape->count && left_shape->labels[left_index] == right_shape->labels[right_index]) {
-        right_index++;
-      }
-      labels[total++] = left_shape->labels[left_index++];
-    } else {
-      labels[total++] = right_shape->labels[right_index++];
-    }
+  for (uint32_t index = 0; index < right_shape->count; index++) {
+    labels[total++] = right_shape->labels[iris_shape_slot(right_shape, index)];
+  }
+  for (uint32_t index = 0; index < left_shape->count; index++) {
+    uint32_t label = left_shape->labels[iris_shape_slot(left_shape, index)];
+    if (iris_record_slot(right, label) == UINT32_MAX) labels[total++] = label;
   }
 
   iris_record *result = iris_record_new(iris_shape_intern(total, labels));
