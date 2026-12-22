@@ -69,7 +69,7 @@ pub(crate) enum Static {
     Foreign { global: GlobalIndex, bound: Vec<Value> },
     Constructor { global: GlobalIndex, bound: Vec<Value> },
     Intrinsic { intrinsic: Intrinsic, bound: Vec<Value> },
-    Record { fields: Vec<(LabelId, Value)> },
+    Record { fields: Vec<(LabelId, Value)>, origin: Option<Origin> },
     Thunk { code: Code, environment: Environment, inline: bool },
     ForeignEffect { global: GlobalIndex, arguments: Vec<Value> },
     PureEffect { value: Value },
@@ -87,13 +87,42 @@ pub(crate) type Members = Rc<[(LocalId, ExpressionId)]>;
 pub(crate) struct Group {
     pub(crate) code: Code,
     pub(crate) members: Members,
+    pub(crate) computed: Rc<[(ExpressionId, Type)]>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct GroupScope {
+    pub(crate) group: Group,
+    pub(crate) parent: Environment,
+    pub(crate) computed: Rc<[Variable]>,
+}
+
+impl GroupScope {
+    pub(crate) fn is_same(&self, other: &GroupScope) -> bool {
+        self.group == other.group
+            && Rc::ptr_eq(&self.parent, &other.parent)
+            && self.computed == other.computed
+    }
+
+    pub(crate) fn computed_value(&self, expression: ExpressionId) -> Option<Value> {
+        let mut computed = self.group.computed.iter().zip(self.computed.iter());
+        computed.find_map(|(&(field, field_type), &variable)| {
+            (field == expression).then_some(Value::Dynamic(variable, field_type))
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct Origin {
+    pub(crate) group: Environment,
+    pub(crate) expression: ExpressionId,
 }
 
 #[derive(Debug)]
 pub(crate) enum EnvironmentNode {
     Empty,
     Bind { local: LocalId, value: Value, parent: Environment },
-    Group { group: Group, parent: Environment },
+    Group(GroupScope),
     Member { local: LocalId, group: Environment, parent: Environment },
 }
 
@@ -123,7 +152,7 @@ pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Bindin
                 }
                 current = parent;
             }
-            EnvironmentNode::Group { group, parent } => {
+            EnvironmentNode::Group(GroupScope { group, parent, .. }) => {
                 let mut members = group.members.iter();
                 if let Some(&(_, expression)) = members.find(|&&(member, _)| member == local) {
                     let code = Code { module: group.code.module, expression };
@@ -141,7 +170,7 @@ pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Bindin
 pub(crate) fn lookup_group(
     environment: &Environment,
     local: LocalId,
-) -> Option<(Group, Environment)> {
+) -> Option<(&Environment, &GroupScope)> {
     let mut current = environment;
     loop {
         match &**current {
@@ -154,12 +183,12 @@ pub(crate) fn lookup_group(
                 }
                 current = parent;
             }
-            EnvironmentNode::Group { group, parent } => {
-                let mut members = group.members.iter();
+            EnvironmentNode::Group(scope) => {
+                let mut members = scope.group.members.iter();
                 if members.any(|&(member, _)| member == local) {
-                    return Some((group.clone(), Rc::clone(parent)));
+                    return Some((current, scope));
                 }
-                current = parent;
+                current = &scope.parent;
             }
             EnvironmentNode::Member { local: member, group, parent } => {
                 current = if *member == local { group } else { parent };
@@ -173,12 +202,12 @@ pub(crate) enum Key {
     Dynamic(Type),
     Unit,
     Function { code: Code, bound: Vec<Key>, environment: Vec<Key>, inline: bool },
-    Group { group: Group, environment: Vec<Key> },
+    Group { group: Group, environment: Vec<Key>, built: Vec<ExpressionId> },
     Sibling { group: u32 },
     Foreign { global: GlobalIndex, bound: Vec<Key> },
     Constructor { global: GlobalIndex, bound: Vec<Key> },
     Intrinsic { intrinsic: Intrinsic, bound: Vec<Key> },
-    Record { fields: Vec<(LabelId, Key)> },
+    Record { fields: Vec<(LabelId, Key)>, origin: Option<(u32, ExpressionId)> },
     Thunk { code: Code, environment: Vec<Key>, inline: bool },
     ForeignEffect { global: GlobalIndex, arguments: Vec<Key> },
     PureEffect { value: Box<Key> },
@@ -197,7 +226,7 @@ pub(crate) enum Key {
 #[derive(Default)]
 pub(crate) struct Captures {
     pub(crate) variables: Vec<Variable>,
-    pub(crate) groups: Vec<(Group, Environment, u32)>,
+    pub(crate) groups: Vec<(GroupScope, u32)>,
 }
 
 pub(crate) struct Slots {
@@ -233,7 +262,7 @@ impl Key {
             | Key::Constructor { bound, .. }
             | Key::Intrinsic { bound, .. }
             | Key::ForeignEffect { arguments: bound, .. } => bound.iter().all(Key::is_closed),
-            Key::Record { fields } => fields.iter().all(|(_, key)| key.is_closed()),
+            Key::Record { fields, .. } => fields.iter().all(|(_, key)| key.is_closed()),
             Key::PureEffect { value } => value.is_closed(),
             Key::BindEffect { action, continuation } => {
                 action.is_closed() && continuation.is_closed()

@@ -3,7 +3,8 @@ use std::rc::Rc;
 use functional::tree::{ExpressionId, ExpressionKind, Literal, LocalId, PatternId, PatternKind};
 
 use super::value::{
-    Binding, Code, Environment, EnvironmentNode, Group, Static, Value, bind, lookup, lookup_group,
+    Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Origin, Static, Value, bind,
+    lookup, lookup_group,
 };
 use super::{EVALUATION_FUEL, GlobalKind, Lowerer};
 
@@ -35,7 +36,12 @@ impl Lowerer<'_> {
             ExpressionKind::Local { parameter } => match lookup(environment, parameter.id)? {
                 Binding::Value(Value::Static(inner)) if matches!(*inner, Static::Cell(_)) => None,
                 Binding::Value(value) => Some(value),
-                Binding::Member { code, environment } => self.member(code, &environment, fuel),
+                Binding::Member { code, environment } => {
+                    if let Some(accesses) = &mut self.member_accesses {
+                        accesses.push(parameter.id);
+                    }
+                    self.member(code, &environment, fuel)
+                }
             },
             ExpressionKind::Global { global } => {
                 let index = self.global_index(&global.id).ok()?;
@@ -72,7 +78,7 @@ impl Lowerer<'_> {
                     }
                     values.push((self.label(&field.field.name), value));
                 }
-                Some(Value::from_static(Static::Record { fields: values }))
+                Some(Value::from_static(Static::Record { fields: values, origin: None }))
             }
             ExpressionKind::Project { record, field } => {
                 let record = self.evaluate(at(*record), environment, fuel)?;
@@ -103,15 +109,17 @@ impl Lowerer<'_> {
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
                 let parent = Rc::clone(environment);
-                let group = Group { code, members: self.group_members(code) };
-                let environment = Rc::new(EnvironmentNode::Group { group, parent });
+                let members = self.group_members(code);
+                let group = Group { code, members, computed: Rc::default() };
+                let scope = GroupScope { group, parent, computed: Rc::default() };
+                let environment = Rc::new(EnvironmentNode::Group(scope));
                 for binding in bindings.iter() {
                     self.member(at(binding.expression), &environment, fuel)?;
                 }
                 self.evaluate(at(*body), &environment, fuel)
             }
             ExpressionKind::TrivialEvidence => {
-                Some(Value::from_static(Static::Record { fields: Vec::new() }))
+                Some(Value::from_static(Static::Record { fields: Vec::new(), origin: None }))
             }
             ExpressionKind::SynthesizedEvidence { evidence } => {
                 Some(self.synthesized_evidence(evidence))
@@ -121,10 +129,53 @@ impl Lowerer<'_> {
     }
 
     pub(crate) fn member_fuel(&self, code: Code) -> u32 {
-        match &self.module(code.module).storage[code.expression].kind {
-            ExpressionKind::Record { fields } => EVALUATION_FUEL * fields.len().max(1) as u32,
-            _ => EVALUATION_FUEL,
+        EVALUATION_FUEL * self.member_leaves(code).len().max(1) as u32
+    }
+
+    pub(crate) fn member_leaves(&self, code: Code) -> Vec<ExpressionId> {
+        let module = self.module(code.module);
+        let mut leaves = Vec::new();
+        let mut pending = vec![code.expression];
+        while let Some(expression) = pending.pop() {
+            match &module.storage[expression].kind {
+                ExpressionKind::Record { fields } => {
+                    pending.extend(fields.iter().rev().map(|field| field.expression));
+                }
+                _ => leaves.push(expression),
+            }
         }
+        leaves
+    }
+
+    pub(crate) fn leaf_accesses(
+        &mut self,
+        leaf: Code,
+        environment: &Environment,
+        mut fuel: u32,
+    ) -> Vec<LocalId> {
+        self.member_accesses = Some(Vec::new());
+        self.member(leaf, environment, &mut fuel);
+        self.member_accesses.take().unwrap_or_default()
+    }
+
+    pub(crate) fn computed_leaves(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        members: &[LocalId],
+    ) -> Vec<ExpressionId> {
+        let mut leaves = self.member_leaves(code);
+        leaves.retain(|&expression| {
+            let leaf = Code { module: code.module, expression };
+            let free = self.free_locals(leaf);
+            if free.iter().any(|local| members.contains(local)) {
+                return false;
+            }
+
+            let mut fuel = EVALUATION_FUEL;
+            self.evaluate(leaf, environment, &mut fuel).is_none()
+        });
+        leaves
     }
 
     pub(crate) fn member(
@@ -133,6 +184,12 @@ impl Lowerer<'_> {
         environment: &Environment,
         fuel: &mut u32,
     ) -> Option<Value> {
+        if let EnvironmentNode::Group(scope) = &**environment
+            && let Some(value) = scope.computed_value(code.expression)
+        {
+            return Some(value);
+        }
+
         let kind = &self.module(code.module).storage[code.expression].kind;
         if let ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } =
             kind
@@ -150,7 +207,9 @@ impl Lowerer<'_> {
                 let value = self.member(field_code, environment, fuel)?;
                 values.push((self.label(&field.field.name), value));
             }
-            return Some(Value::from_static(Static::Record { fields: values }));
+            let group = Rc::clone(environment);
+            let origin = Some(Origin { group, expression: code.expression });
+            return Some(Value::from_static(Static::Record { fields: values, origin }));
         }
 
         let value = self.evaluate(code, environment, fuel)?;
@@ -288,7 +347,7 @@ impl Lowerer<'_> {
         self.without_inlining(value)
     }
 
-    fn is_closed(&mut self, value: &Value, visited: &mut Vec<(Group, Environment)>) -> bool {
+    fn is_closed(&mut self, value: &Value, visited: &mut Vec<GroupScope>) -> bool {
         let Value::Static(inner) = value else {
             return false;
         };
@@ -314,7 +373,7 @@ impl Lowerer<'_> {
             | Static::ForeignEffect { arguments: bound, .. } => {
                 bound.iter().all(|value| self.is_closed(value, visited))
             }
-            Static::Record { fields } => {
+            Static::Record { fields, .. } => {
                 fields.iter().all(|(_, value)| self.is_closed(value, visited))
             }
             Static::PureEffect { value } => self.is_closed(value, visited),
@@ -331,7 +390,7 @@ impl Lowerer<'_> {
         &mut self,
         code: Code,
         environment: &Environment,
-        visited: &mut Vec<(Group, Environment)>,
+        visited: &mut Vec<GroupScope>,
     ) -> bool {
         let free = self.free_locals(code);
         self.locals_are_closed(&free, environment, visited)
@@ -341,20 +400,20 @@ impl Lowerer<'_> {
         &mut self,
         locals: &[LocalId],
         environment: &Environment,
-        visited: &mut Vec<(Group, Environment)>,
+        visited: &mut Vec<GroupScope>,
     ) -> bool {
         locals.iter().all(|&local| {
-            if let Some((group, parent)) = lookup_group(environment, local) {
-                let seen = visited.iter().any(|(visited, environment)| {
-                    *visited == group && Rc::ptr_eq(environment, &parent)
-                });
-                if seen {
+            if let Some((_, scope)) = lookup_group(environment, local) {
+                if !scope.computed.is_empty() {
+                    return false;
+                }
+                if visited.iter().any(|visited| visited.is_same(scope)) {
                     return true;
                 }
 
-                visited.push((group.clone(), Rc::clone(&parent)));
-                let locals = self.group_locals(&group);
-                return self.locals_are_closed(&locals, &parent, visited);
+                visited.push(scope.clone());
+                let locals = self.group_locals(&scope.group);
+                return self.locals_are_closed(&locals, &scope.parent, visited);
             }
             match lookup(environment, local) {
                 Some(Binding::Value(value)) => self.is_closed(&value, visited),
@@ -412,7 +471,7 @@ pub(crate) fn project(record: &Value, label: crate::ir::LabelId) -> Option<Value
     let Value::Static(inner) = record else {
         return None;
     };
-    let Static::Record { fields } = &**inner else {
+    let Static::Record { fields, .. } = &**inner else {
         return None;
     };
     fields.iter().find(|&&(field, _)| field == label).map(|(_, value)| value.clone())

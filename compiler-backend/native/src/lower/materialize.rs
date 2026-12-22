@@ -1,9 +1,11 @@
 use std::rc::Rc;
 
-use crate::ir::{Constant, ConstantId, Type, Value as InstructionValue, Variable, Word};
+use functional::tree::ExpressionId;
 
-use super::value::{Captures, Key, Static, Value};
-use super::{FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
+use crate::ir::{BlockId, Constant, ConstantId, Type, Value as InstructionValue, Variable, Word};
+
+use super::value::{Captures, Environment, Key, Origin, Static, Value};
+use super::{BuiltRecords, FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
 
 impl<'m> Lowerer<'m> {
     fn constant<C>(&mut self, key: (Key, Option<u32>), constant: C) -> ConstantId
@@ -84,18 +86,26 @@ impl FunctionLowering<'_, '_> {
                 self.builder.emit(InstructionValue::Caf(caf), Type::Uniform)
             }
             _ => {
+                if let Static::Record { origin: Some(origin), .. } = inner
+                    && let Some(variable) = self.built_record(origin)
+                {
+                    return variable;
+                }
                 if let Some(Word::Constant(constant)) = self.constant_word(value) {
                     return self.builder.emit(InstructionValue::Constant(constant), Type::Heap);
                 }
-                if let Static::Record { fields } = inner {
+                if let Static::Record { fields, origin } = inner {
                     let labels = fields.iter().map(|&(label, _)| label).collect();
                     let shape = self.lowerer.shape(labels);
                     let fields = fields.iter().map(|(_, field)| field);
                     let fields = fields.map(|field| self.materialize(field, Type::Uniform));
                     let fields = fields.collect();
-                    return self
-                        .builder
-                        .emit(InstructionValue::Record { shape, fields }, Type::Heap);
+                    let record = InstructionValue::Record { shape, fields };
+                    let variable = self.builder.emit(record, Type::Heap);
+                    if let Some(origin) = origin {
+                        self.remember_record(origin, variable);
+                    }
+                    return variable;
                 }
                 let identity = Rc::as_ptr(inner_rc(value));
                 if let Some(&(_, block, variable)) = self.materialized.get(&identity)
@@ -121,6 +131,39 @@ impl FunctionLowering<'_, '_> {
         }
     }
 
+    fn built_record(&self, origin: &Origin) -> Option<Variable> {
+        let Origin { group, expression } = origin;
+        let built = self.built_records.get(&Rc::as_ptr(group))?;
+        let (_, block, variable) =
+            built.records.iter().find(|(built, _, _)| built == expression)?;
+        self.dominates(*block).then_some(*variable)
+    }
+
+    pub(crate) fn built_records(&self, group: &Environment) -> Vec<(ExpressionId, Variable)> {
+        let Some(built) = self.built_records.get(&Rc::as_ptr(group)) else {
+            return Vec::new();
+        };
+        let records = built.records.iter().filter(|(_, block, _)| self.dominates(*block));
+        let records = records.map(|&(expression, _, variable)| (expression, variable));
+        let mut records = records.collect::<Vec<_>>();
+        records.sort();
+        records
+    }
+
+    pub(crate) fn remember_record(&mut self, origin: &Origin, variable: Variable) {
+        let Origin { group, expression } = origin;
+        let block = self.builder.current;
+        let built = self.built_records.entry(Rc::as_ptr(group));
+        let built =
+            built.or_insert_with(|| BuiltRecords { _group: Rc::clone(group), records: Vec::new() });
+        built.records.retain(|(built, _, _)| built != expression);
+        built.records.push((*expression, block, variable));
+    }
+
+    fn dominates(&self, block: BlockId) -> bool {
+        block == self.builder.current || block == BlockId(0)
+    }
+
     pub(crate) fn constant_word(&mut self, value: &Value) -> Option<Word> {
         let Value::Static(inner) = value else {
             return None;
@@ -135,7 +178,7 @@ impl FunctionLowering<'_, '_> {
                 return None;
             }
             Static::String(string) => Word::Constant(self.lowerer.string_constant(string)),
-            Static::Record { fields } => {
+            Static::Record { fields, .. } => {
                 let mut words = Vec::with_capacity(fields.len());
                 for (_, field) in fields {
                     words.push(self.constant_word(field)?);

@@ -3,7 +3,8 @@ use std::rc::Rc;
 use bitvec::prelude::{Lsb0, bitvec};
 use functional::tree::{
     ArrayElement, BinaryOperator, Comparison as FunctionalComparison, EffectExpression, EffectLoop,
-    EffectStatement, ExpressionKind, PrimitiveType, RecordUpdate, Representation, UnaryOperator,
+    EffectStatement, ExpressionId, ExpressionKind, PrimitiveType, RecordUpdate, Representation,
+    UnaryOperator,
 };
 use smol_str::SmolStr;
 
@@ -14,9 +15,10 @@ use crate::ir::{
 };
 
 use super::evaluate::{literal_value, project, saturate_intrinsic};
+use super::initialization::{GroupMember, Initialization};
 use super::value::{
-    Binding, Captures, Code, Environment, EnvironmentNode, Group, Intrinsic, Key, Static, Value,
-    bind, lookup,
+    Binding, Captures, Code, Environment, EnvironmentNode, Group, GroupScope, Intrinsic, Key,
+    Static, Value, bind, lookup,
 };
 use super::{
     EVALUATION_FUEL, FunctionLowering, GlobalKind, KeyPolicy, MAXIMUM_KEY_DEPTH, MAXIMUM_VARIANTS,
@@ -172,7 +174,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     self.lowerer.name_code(at(binding.expression), &binding.parameter.name);
                 }
 
-                let environment = self.recursive_group(code, bindings, environment);
+                let environment = self.recursive_group(code, bindings, environment)?;
                 self.expression(at(*body), &environment, mode, destination)
             }
             ExpressionKind::LetPattern { pattern, value, body } => {
@@ -266,11 +268,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     value => value,
                 },
                 Some(Binding::Member { code, environment }) => {
-                    let mut fuel = self.lowerer.member_fuel(code);
-                    match self.lowerer.member(code, &environment, &mut fuel) {
-                        Some(value) => value,
-                        None => self.value(code, &environment)?,
-                    }
+                    self.member_value(code, &environment)?
                 }
                 None => unreachable!("invariant violated: the local {} is unbound", parameter.name),
             },
@@ -287,7 +285,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 })
             }
             ExpressionKind::TrivialEvidence => {
-                Value::from_static(Static::Record { fields: Vec::new() })
+                Value::from_static(Static::Record { fields: Vec::new(), origin: None })
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let global = module.storage.constructor_global(*constructor);
@@ -462,31 +460,65 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         Ok(value)
     }
 
+    fn member_value(&mut self, code: Code, environment: &Environment) -> NativeResult<Value> {
+        let mut fuel = self.lowerer.member_fuel(code);
+        if let Some(value) = self.lowerer.member(code, environment, &mut fuel) {
+            return Ok(value);
+        }
+
+        let module = self.lowerer.module(code.module);
+        let ExpressionKind::Record { fields } = &module.storage[code.expression].kind else {
+            return self.value(code, environment);
+        };
+        let mut values = Vec::with_capacity(fields.len());
+        for field in fields.iter() {
+            let label = self.lowerer.label(&field.field.name);
+            let field = Code { module: code.module, expression: field.expression };
+            values.push((label, self.member_value(field, environment)?));
+        }
+        Ok(Value::from_static(Static::Record { fields: values, origin: None }))
+    }
+
     fn recursive_group(
         &mut self,
         code: Code,
         bindings: &[functional::tree::Binding],
         environment: &Environment,
-    ) -> Environment {
+    ) -> NativeResult<Environment> {
         let at = |expression| Code { module: code.module, expression };
-        let mut members = bindings.iter().collect::<Vec<_>>();
+        let locals = bindings.iter().map(|binding| binding.parameter.id).collect::<Vec<_>>();
+        let members = bindings.iter().map(|binding| {
+            let code = at(binding.expression);
+            let computed = self.lowerer.computed_leaves(code, environment, &locals);
+            GroupMember { binding, computed }
+        });
+        let mut members = members.collect::<Vec<_>>();
+
         let mut parent = Rc::clone(environment);
-        let mut cells = Vec::new();
-        let group = loop {
-            let locals = members.iter().map(|binding| (binding.parameter.id, binding.expression));
-            let group = Group { code, members: locals.collect() };
-            let group = Rc::new(EnvironmentNode::Group { group, parent: Rc::clone(&parent) });
-            let (evaluated, suspended) = members.into_iter().partition::<Vec<_>, _>(|binding| {
-                let code = at(binding.expression);
-                let mut fuel = self.lowerer.member_fuel(code);
-                self.lowerer.member(code, &group, &mut fuel).is_some()
-            });
+        let mut cells = Vec::<(&functional::tree::Binding, Variable)>::new();
+        let computed = loop {
+            let computed = members.iter().flat_map(|member| member.computed.iter());
+            let computed = computed.map(|&expression| (expression, Type::Uniform));
+            let computed = computed.collect::<Rc<[_]>>();
+            let placeholders = computed.iter().map(|_| Variable(u32::MAX));
+            let scope = GroupScope {
+                computed: placeholders.collect(),
+                group: member_group(code, &members, computed),
+                parent: Rc::clone(&parent),
+            };
+
+            let first_cell = cells.iter().map(|(binding, _)| binding.source_order).min();
+            let initialization = self.lowerer.initialization(scope, &members, first_cell);
+            let Initialization { computed, suspended } = initialization;
             if suspended.is_empty() {
-                break group;
+                break computed;
             }
 
+            let (suspended, evaluated) = members
+                .into_iter()
+                .partition::<Vec<_>, _>(|member| suspended.contains(&member.binding.parameter.id));
             members = evaluated;
-            for binding in suspended {
+            for GroupMember { binding, .. } in suspended {
                 let name = binding.parameter.name.encode_utf16().collect();
                 let name = self.materialize(&Value::from_static(Static::String(name)), Type::Heap);
                 let new = "iris_cell_new";
@@ -497,6 +529,18 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 cells.push((binding, cell));
             }
         };
+
+        let mut types = Vec::with_capacity(computed.len());
+        let mut variables = Vec::with_capacity(computed.len());
+        for expression in computed {
+            let value = self.value(at(expression), environment)?;
+            let field_type = self.natural_type(&value);
+            types.push((expression, field_type));
+            variables.push(self.materialize(&value, field_type));
+        }
+        let group = member_group(code, &members, types.into());
+        let scope = GroupScope { group, parent, computed: variables.into() };
+        let group = Rc::new(EnvironmentNode::Group(scope));
 
         for &(binding, cell) in &cells {
             let code = at(binding.expression);
@@ -517,7 +561,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             let value = self.read_cell(cell, binding.parameter.representation);
             environment = bind(&environment, binding.parameter.id, value);
         }
-        environment
+        Ok(environment)
     }
 
     fn read_cell(&mut self, cell: Variable, representation: Representation) -> Value {
@@ -1313,6 +1357,18 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             self.builder.terminate(Terminator::Jump { target, arguments });
         }
     }
+}
+
+fn member_group(
+    code: Code,
+    members: &[GroupMember<'_>],
+    computed: Rc<[(ExpressionId, Type)]>,
+) -> Group {
+    let members = members.iter().map(|member| {
+        let GroupMember { binding, .. } = member;
+        (binding.parameter.id, binding.expression)
+    });
+    Group { code, members: members.collect(), computed }
 }
 
 fn binary_primitive(operator: BinaryOperator) -> (Primitive, Type, Type) {

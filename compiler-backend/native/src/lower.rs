@@ -2,6 +2,7 @@ mod builder;
 mod evaluate;
 mod expression;
 mod free;
+mod initialization;
 mod materialize;
 mod pattern;
 mod value;
@@ -29,8 +30,9 @@ use crate::ir::{
 
 use self::builder::Builder;
 use self::value::{
-    Binding, Captures, Code, Environment, EnvironmentNode, GlobalIndex, Group, Intrinsic, Key,
-    Members, Slots, Static, Value, bind, empty_environment, lookup, lookup_group,
+    Binding, Captures, Code, Environment, EnvironmentNode, GlobalIndex, Group, GroupScope,
+    Intrinsic, Key, Members, Origin, Slots, Static, Value, bind, empty_environment, lookup,
+    lookup_group,
 };
 
 const MAXIMUM_KEY_DEPTH: u32 = 4;
@@ -80,6 +82,8 @@ pub(crate) struct Lowerer<'m> {
     labels: FxHashMap<SmolStr, LabelId>,
     shapes: FxHashMap<Vec<LabelId>, ShapeId>,
     free: FxHashMap<Code, Rc<[LocalId]>>,
+    group_free: FxHashMap<Group, Rc<[LocalId]>>,
+    member_accesses: Option<Vec<LocalId>>,
     workers: FxHashMap<(Key, Mode), FunctionId>,
     adapters: FxHashMap<(Key, u32), FunctionId>,
     constants: FxHashMap<(Key, Option<u32>), ConstantId>,
@@ -289,6 +293,8 @@ impl<'m> Lowerer<'m> {
             labels: FxHashMap::default(),
             shapes: FxHashMap::default(),
             free: FxHashMap::default(),
+            group_free: FxHashMap::default(),
+            member_accesses: None,
             workers: FxHashMap::default(),
             adapters: FxHashMap::default(),
             constants: FxHashMap::default(),
@@ -353,7 +359,8 @@ impl<'m> Lowerer<'m> {
             bound: vec![Value::from_static(value)],
         };
         let label = self.label(&SmolStr::new_static(field));
-        Value::from_static(Static::Record { fields: vec![(label, Value::from_static(reflect))] })
+        let fields = vec![(label, Value::from_static(reflect))];
+        Value::from_static(Static::Record { fields, origin: None })
     }
 
     pub(crate) fn label(&mut self, name: &SmolStr) -> LabelId {
@@ -375,7 +382,7 @@ impl<'m> Lowerer<'m> {
             ExpressionKind::Let { bindings, .. } => {
                 let mut free = FxHashSet::default();
                 for binding in bindings.iter() {
-                    free.extend(free::free_locals(module, binding.expression));
+                    free.extend(free::free_locals(module, binding.expression, &[]));
                 }
                 for binding in bindings.iter() {
                     free.remove(&binding.parameter.id);
@@ -384,18 +391,37 @@ impl<'m> Lowerer<'m> {
                 free.sort();
                 free
             }
-            _ => free::free_locals(module, code.expression),
+            _ => free::free_locals(module, code.expression, &[]),
         };
         let free: Rc<[LocalId]> = free.into();
         self.free.insert(code, Rc::clone(&free));
         free
     }
 
-    pub(crate) fn group_locals(&mut self, group: &Group) -> Vec<LocalId> {
-        let free = self.free_locals(group.code);
-        let locals = self.group_members(group.code);
-        let locals = locals.iter().filter(|local| !group.members.contains(local));
-        free.iter().copied().chain(locals.map(|&(local, _)| local)).collect()
+    pub(crate) fn group_locals(&mut self, group: &Group) -> Rc<[LocalId]> {
+        if let Some(free) = self.group_free.get(group) {
+            return Rc::clone(free);
+        }
+
+        let module = self.module(group.code.module);
+        let members = self.group_members(group.code);
+        let computed = group.computed.iter().map(|&(expression, _)| expression);
+        let computed = computed.collect::<Vec<_>>();
+        let mut free = FxHashSet::default();
+        for &(_, expression) in members.iter() {
+            free.extend(free::free_locals(module, expression, &computed));
+        }
+        for (local, _) in members.iter() {
+            free.remove(local);
+        }
+        let mut free = free.into_iter().collect::<Vec<_>>();
+        free.sort();
+        let cells = members.iter().filter(|member| !group.members.contains(member));
+        free.extend(cells.map(|&(local, _)| local));
+
+        let free: Rc<[LocalId]> = free.into();
+        self.group_free.insert(group.clone(), Rc::clone(&free));
+        free
     }
 
     pub(crate) fn group_members(&self, group: Code) -> Members {
@@ -852,7 +878,7 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
                 collect_dynamic_types(key, types);
             }
         }
-        Key::Record { fields } => {
+        Key::Record { fields, .. } => {
             for (_, key) in fields {
                 collect_dynamic_types(key, types);
             }
@@ -869,10 +895,16 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
     }
 }
 
+pub(crate) struct BuiltRecords {
+    _group: Environment,
+    records: Vec<(ExpressionId, BlockId, Variable)>,
+}
+
 pub(crate) struct FunctionLowering<'l, 'm> {
     pub(crate) lowerer: &'l mut Lowerer<'m>,
     pub(crate) builder: Builder,
     pub(crate) materialized: FxHashMap<*const Static, (Rc<Static>, BlockId, Variable)>,
+    pub(crate) built_records: FxHashMap<*const EnvironmentNode, BuiltRecords>,
     pub(crate) inlined_thunks: FxHashSet<Code>,
     pub(crate) fuse_entry: bool,
     function: FunctionId,
@@ -894,6 +926,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             lowerer,
             builder,
             materialized: FxHashMap::default(),
+            built_records: FxHashMap::default(),
             inlined_thunks: FxHashSet::default(),
             fuse_entry: false,
             function,
@@ -991,12 +1024,21 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 global: *global,
                 arguments: self.keys(arguments, deeper, captures)?,
             },
-            Static::Record { fields } => {
+            Static::Record { fields, origin } => {
                 let mut keys = Vec::with_capacity(fields.len());
                 for (label, field) in fields {
                     keys.push((*label, self.key(field, deeper, captures)?));
                 }
-                Key::Record { fields: keys }
+                let origin = origin.as_ref().filter(|_| policy != KeyPolicy::Closed);
+                let origin = origin.and_then(|Origin { group, expression }| {
+                    let EnvironmentNode::Group(scope) = &**group else {
+                        return None;
+                    };
+                    let mut groups = captures.groups.iter();
+                    let group = groups.position(|(group, _)| group.is_same(scope))?;
+                    Some((group as u32, *expression))
+                });
+                Key::Record { fields: keys, origin }
             }
             Static::PureEffect { value } => {
                 Key::PureEffect { value: Box::new(self.key(value, deeper, captures)?) }
@@ -1051,19 +1093,37 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
 
         let mut keys = Vec::with_capacity(locals.len());
         for &local in locals {
-            if let Some((group, parent)) = lookup_group(environment, local) {
-                let shared = captures.groups.iter().position(|(shared, environment, known)| {
-                    *shared == group && Rc::ptr_eq(environment, &parent) && *known <= depth
-                });
+            if let Some((node, scope)) = lookup_group(environment, local) {
+                let GroupScope { group, parent, computed } = scope;
+                if policy == KeyPolicy::Closed && !computed.is_empty() {
+                    return None;
+                }
+
+                let mut groups = captures.groups.iter();
+                let shared =
+                    groups.position(|(shared, known)| shared.is_same(scope) && *known <= depth);
                 if let Some(shared) = shared {
                     keys.push(Key::Sibling { group: shared as u32 });
                     continue;
                 }
 
-                let locals = self.lowerer.group_locals(&group);
-                let environment = self.local_keys(&locals, &parent, policy, captures)?;
-                captures.groups.push((group.clone(), parent, depth));
-                keys.push(Key::Group { group, environment });
+                let locals = self.lowerer.group_locals(group);
+                let mut environment = self.local_keys(&locals, parent, policy, captures)?;
+                for (&(_, field_type), &variable) in group.computed.iter().zip(computed.iter()) {
+                    environment.push(Key::Dynamic(field_type));
+                    captures.variables.push(variable);
+                }
+
+                let mut built = Vec::new();
+                if policy != KeyPolicy::Closed {
+                    for (expression, variable) in self.built_records(node) {
+                        built.push(expression);
+                        environment.push(Key::Dynamic(Type::Heap));
+                        captures.variables.push(variable);
+                    }
+                }
+                captures.groups.push((scope.clone(), depth));
+                keys.push(Key::Group { group: group.clone(), environment, built });
                 continue;
             }
             let Some(Binding::Value(value)) = lookup(environment, local) else {
@@ -1128,12 +1188,17 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 global: *global,
                 arguments: self.rebuild_all(arguments, slots),
             },
-            Key::Record { fields } => {
+            Key::Record { fields, origin } => {
                 let fields = fields.iter().map(|(label, key)| {
                     let field = self.rebuild(key, slots);
                     (*label, field)
                 });
-                Static::Record { fields: fields.collect() }
+                let fields = fields.collect();
+                let origin = origin.map(|(group, expression)| {
+                    let group = Rc::clone(&slots.groups[group as usize]);
+                    Origin { group, expression }
+                });
+                Static::Record { fields, origin }
             }
             Key::PureEffect { value } => Static::PureEffect { value: self.rebuild(value, slots) },
             Key::BindEffect { action, continuation } => {
@@ -1164,12 +1229,22 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let mut environment = empty_environment();
         for (&local, key) in locals.iter().zip(keys) {
             let group = match key {
-                Key::Group { group, environment: group_keys } => {
+                Key::Group { group, built, environment: group_keys } => {
                     let locals = self.lowerer.group_locals(group);
                     let parent = self.rebuild_locals(&locals, group_keys, slots);
-                    let group = Rc::new(EnvironmentNode::Group { group: group.clone(), parent });
-                    slots.groups.push(Rc::clone(&group));
-                    Some(group)
+                    let count = group.computed.len();
+                    let computed = slots.variables.by_ref().take(count).collect();
+                    let scope = GroupScope { group: group.clone(), parent, computed };
+                    let node = Rc::new(EnvironmentNode::Group(scope));
+                    for &expression in built {
+                        let variable = slots.variables.next().unwrap_or_else(|| {
+                            unreachable!("invariant violated: a key has more slots than its values")
+                        });
+                        let origin = Origin { group: Rc::clone(&node), expression };
+                        self.remember_record(&origin, variable);
+                    }
+                    slots.groups.push(Rc::clone(&node));
+                    Some(node)
                 }
                 Key::Sibling { group } => Some(Rc::clone(&slots.groups[*group as usize])),
                 _ => None,

@@ -5,11 +5,19 @@ use functional::tree::{
 };
 use rustc_hash::FxHashSet;
 
-pub(crate) fn free_locals(module: &Module, expression: ExpressionId) -> Vec<LocalId> {
+pub(crate) fn free_locals(
+    module: &Module,
+    expression: ExpressionId,
+    excluded: &[ExpressionId],
+) -> Vec<LocalId> {
     let mut used = FxHashSet::default();
     let mut bound = FxHashSet::default();
     let mut pending = vec![expression];
     while let Some(expression) = pending.pop() {
+        if excluded.contains(&expression) {
+            continue;
+        }
+
         let kind = &module.storage[expression].kind;
         match kind {
             ExpressionKind::Local { parameter } => {

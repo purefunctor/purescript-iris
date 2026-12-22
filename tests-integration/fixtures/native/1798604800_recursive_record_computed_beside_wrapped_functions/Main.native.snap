@@ -1,0 +1,194 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 2
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.make(v5)
+    v7: Heap = convert v6
+    v8: Uniform = v7.run
+    v9: Heap = convert v8
+    v10: Int = 0
+    v11: Uniform = convert v10
+    dup v9
+    v12: Uniform = apply v9(v11) unwind [v7]
+    v13: Uniform = call Effect.Console.logShow(v12) unwind [v7]
+    drop v13
+    v14: Uniform = v7.first
+    v15: Heap = convert v14
+    v16: Int = 2
+    v17: Uniform = convert v16
+    dup v15
+    v18: Uniform = apply v15(v17) unwind [v7]
+    v19: Uniform = call Effect.Console.logShow(v18) unwind [v7]
+    drop v19
+    v20: Uniform = v7.second
+    dup v20
+    drop v7
+    v21: Heap = convert v20
+    v22: Int = 9
+    v23: Uniform = convert v22
+    v24: Uniform = apply v21(v23)
+    tail call Effect.Console.logShow(v24)
+
+function Main.make(v0: Int) -> Uniform
+  b0():
+    v1: Int = 2
+    v2: Int = integer.multiply v0, v1
+    v3: Uniform = convert v2
+    v4: Uniform = convert v0
+    v5: Uniform = convert v2
+    v6: Heap = closure Main.lambda$closure/1 [v4, v5]
+    v7: Uniform = convert v6
+    v8: Int = 1
+    v9: Int = 2
+    v10: Uniform = convert v8
+    v11: Uniform = convert v9
+    v12: Uniform = convert v0
+    v13: Heap = closure Main.above$closure/1 [v10, v11, v12]
+    v14: Uniform = convert v13
+    v15: Int = 3
+    v16: Int = 4
+    v17: Uniform = convert v15
+    v18: Uniform = convert v16
+    v19: Uniform = convert v0
+    v20: Heap = closure Main.above$closure$2/1 [v17, v18, v19]
+    v21: Uniform = convert v20
+    v22: Heap = record { limit: v3, run: v7, first: v14, second: v21 }
+    v23: Uniform = convert v22
+    return v23
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Uniform = capture v0.1
+    v5: Int = convert v4
+    v6: Int = convert v1
+    drop v1
+    v7: Boolean = integer.greater_than_or_equal v6, v5
+    branch v7 b1 b2
+  b1():
+    v8: Uniform = convert v6
+    drop v0
+    return v8
+  b2():
+    drop v0
+    tail call Main.next(v6, v3, v5)
+
+function Main.above$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Uniform = capture v0.1
+    v5: Int = convert v4
+    v6: Uniform = capture v0.2
+    v7: Int = convert v6
+    v8: Int = convert v1
+    drop v1
+    v9: Boolean = integer.greater_than v8, v3
+    branch v9 b1 b2
+  b1():
+    drop v0
+    tail call Main.above$2(v8, v5, v7)
+  b2():
+    v10: Uniform = convert v8
+    drop v0
+    return v10
+
+function Main.above$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Uniform = capture v0.1
+    v5: Int = convert v4
+    v6: Uniform = capture v0.2
+    v7: Int = convert v6
+    v8: Int = convert v1
+    drop v1
+    v9: Boolean = integer.greater_than v8, v3
+    branch v9 b1 b2
+  b1():
+    drop v0
+    tail call Main.above(v8, v5, v7)
+  b2():
+    v10: Uniform = convert v8
+    drop v0
+    return v10
+
+function Main.above(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Boolean = integer.greater_than v0, v1
+    branch v3 b1 b2
+  b1():
+    tail call Main.lambda(v0, v2)
+  b2():
+    v4: Uniform = convert v0
+    return v4
+
+function Main.lambda(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.add v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.above$2(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Boolean = integer.greater_than v0, v1
+    branch v3 b1 b2
+  b1():
+    tail call Main.lambda$2(v0, v2)
+  b2():
+    v4: Uniform = convert v0
+    return v4
+
+function Main.lambda$2(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.add v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.next(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Int = 1
+    v4: Int = integer.add v0, v3
+    tail call Main.lambda$3(v4, v1, v2)
+
+function Main.lambda$3(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Boolean = integer.greater_than_or_equal v0, v2
+    branch v3 b1 b2
+  b1():
+    v4: Uniform = convert v0
+    return v4
+  b2():
+    tail call Main.next(v0, v1, v2)
+
+
+-- stdout
+4
+2
+11
+
+-- statistics
+allocations=8 reuses=0 peak_bytes=184 immortal_bytes=0 live_bytes=0 live_objects=0
