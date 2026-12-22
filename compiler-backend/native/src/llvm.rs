@@ -103,6 +103,8 @@ impl Emitter<'_> {
         let _ = write!(
             output,
             r#"
+attributes #0 = {{ "frame-pointer"="all" }}
+
 declare ptr @iris_alloc(i64)
 declare void @iris_free(ptr)
 declare i32 @__gcc_personality_v0(...)
@@ -308,7 +310,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                 self.output,
                 r#"@caf{index} = internal global i64 0, align 8
 
-define internal i64 @caf{index}.force() {{
+define internal i64 @caf{index}.force() #0 {{
 entry:
   %value = load i64, ptr @caf{index}
   %empty = icmp eq i64 %value, 0
@@ -340,7 +342,7 @@ done:
                 self.output,
                 r#"@foreign.name{index} = private unnamed_addr constant [{} x i8] c"{bytes}\00"
 
-define weak {result} {}({}) {{
+define weak {result} {}({}) #0 {{
   call void @iris_missing_foreign(ptr @foreign.name{index})
   unreachable
 }}
@@ -375,7 +377,7 @@ define weak {result} {}({}) {{
             return;
         };
         let name = quote(&self.program.function(entry).name);
-        let _ = writeln!(self.output, "define i64 @iris_main() {{");
+        let _ = writeln!(self.output, "define i64 @iris_main() #0 {{");
         for caf in &self.program.initialization {
             let _ = writeln!(self.output, "  call i64 @caf{}.force()", caf.index());
         }
@@ -428,7 +430,7 @@ define weak {result} {}({}) {{
             let arguments = std::iter::once("ptr %closure".to_string()).chain(arguments);
             let _ = write!(
                 self.output,
-                r#"define i64 @iris_call_{count}({}) {{
+                r#"define i64 @iris_call_{count}({}) #0 {{
   %closure = inttoptr i64 %f to ptr
   %result = call tailcc i64 @iris.apply.{count}({})
   ret i64 %result
@@ -447,7 +449,7 @@ define weak {result} {}({}) {{
             let parameters = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
             let _ = writeln!(
                 output,
-                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}){PERSONALITY} {{"
+                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}) #0{PERSONALITY} {{"
             );
             let _ = writeln!(output, "entry:");
             let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %f, i64 16");
@@ -486,7 +488,7 @@ returned:
         let arguments = (0..count).map(|index| format!(", i64 %a{index}")).join("");
         let _ = writeln!(
             output,
-            "define internal tailcc i64 @iris.apply.{count}(ptr %f{parameters}) {{"
+            "define internal tailcc i64 @iris.apply.{count}(ptr %f{parameters}) #0 {{"
         );
         let _ = writeln!(output, "entry:");
         let _ = writeln!(output, "  %metaaddress = getelementptr i8, ptr %f, i64 4");
@@ -573,7 +575,7 @@ returned:
         let remaining = count - arity;
         let _ = write!(
             self.output,
-            r#"define internal tailcc i64 @iris.over.{count}.{arity}(ptr %f{parameters}) cold noinline{PERSONALITY} {{
+            r#"define internal tailcc i64 @iris.over.{count}.{arity}(ptr %f{parameters}) #0 cold noinline{PERSONALITY} {{
 entry:
   %codeaddress = getelementptr i8, ptr %f, i64 8
   %code = load ptr, ptr %codeaddress
@@ -597,7 +599,7 @@ returned:
         let parameters = (0..remaining).map(|index| format!(", i64 %b{index}")).join("");
         let _ = writeln!(
             output,
-            "define internal tailcc i64 @iris.partial.{total}.{held}(ptr %self{parameters}) {{"
+            "define internal tailcc i64 @iris.partial.{total}.{held}(ptr %self{parameters}) #0 {{"
         );
         let _ = writeln!(output, "entry:");
         for index in 0..=held {
@@ -765,7 +767,7 @@ impl FunctionWriter<'_, '_> {
         let protected = instructions.any(|instruction| protected_call(instruction).is_some());
         let _ = writeln!(
             self.text,
-            "define internal tailcc {} {}({}){} {{",
+            "define internal tailcc {} {}({}) #0{} {{",
             llvm_type(function.result),
             quote(&function.name),
             parameters.join(", "),
