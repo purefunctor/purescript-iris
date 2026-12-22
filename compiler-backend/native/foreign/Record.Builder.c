@@ -23,11 +23,13 @@ iris_record *Record_Builder__unsafeInsert(iris_string *name, iris_value value, i
 }
 
 iris_record *Record_Builder__unsafeModify(iris_string *name, iris_object *function, iris_record *record) {
+  IRIS_OWNED owned = iris_from_object(&record->header);
   uint32_t label = iris_label_intern(name);
   uint32_t slot = iris_record_slot(record, label);
   iris_value current = slot == UINT32_MAX ? IRIS_UNIT : iris_dup(record->values[slot]);
   iris_dup_object(function);
   iris_value value = iris_call_1(iris_from_object(function), current);
+  iris_take(&owned);
   return iris_record_set(iris_record_unique(record), label, value);
 }
 

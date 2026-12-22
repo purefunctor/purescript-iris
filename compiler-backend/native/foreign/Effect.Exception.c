@@ -56,20 +56,17 @@ iris_object *Effect_Exception__stackImpl(iris_value just, iris_value nothing, ir
 
 iris_value Effect_Exception__throwException(iris_value error) { iris_throw(iris_dup(error)); }
 
-iris_value Effect_Exception__catchException(iris_object *handler_function, iris_object *action) {
-  iris_handler handler;
-  handler.previous = iris_current_handler;
-  handler.error = IRIS_UNIT;
-  iris_current_handler = &handler;
-  if (setjmp(handler.buffer) == 0) {
-    iris_dup_object(action);
-    iris_value result = iris_call_0(iris_from_object(action));
-    iris_current_handler = handler.previous;
+static iris_value run_action(void *action) {
+  iris_dup_object(action);
+  return iris_call_0(iris_from_object(action));
+}
+
+iris_value Effect_Exception__catchException(iris_object *handler, iris_object *action) {
+  iris_value result;
+  if (iris_try(run_action, action, &result)) {
     return result;
   }
 
-  iris_current_handler = handler.previous;
-  iris_dup_object(handler_function);
-  iris_value recovery = iris_call_1(iris_from_object(handler_function), handler.error);
-  return iris_call_0(recovery);
+  iris_dup_object(handler);
+  return iris_call_0(iris_call_1(iris_from_object(handler), result));
 }

@@ -13,7 +13,7 @@ function Main.main() -> Uniform
     v3: Int = convert v2
     drop v2
     v4: Heap = foreign Data_Show__showIntImpl(v3)
-    v5: Uniform = foreign Effect_Console__log(v4)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Heap = constant 1
@@ -27,7 +27,7 @@ function Main.main() -> Uniform
     v13: Heap = construct 0 [v12]
     v14: Int = 3000
     dup v13
-    v15: Uniform = call Main.next(v13, v14)
+    v15: Uniform = call Main.next(v13, v14) unwind [v13]
     v16: Int = convert v15
     drop v15
     v17: Int = 10
@@ -36,7 +36,7 @@ function Main.main() -> Uniform
     drop v18
     v20: Int = integer.add v16, v19
     v21: Heap = foreign Data_Show__showIntImpl(v20)
-    v22: Uniform = foreign Effect_Console__log(v21)
+    v22: Uniform = foreign Effect_Console__log(v21) unwind [v21]
     drop v21
     return v22
 

@@ -12,23 +12,23 @@ function Main.main() -> Uniform
     drop v1
     v2: Int = 42
     v3: Heap = foreign Data_Show__showIntImpl(v2)
-    v4: Uniform = foreign Effect_Console__log(v3)
+    v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
     drop v4
     v5: Heap = constant 1
     v6: Heap = foreign Data_Show__showStringImpl(v5)
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
     drop v7
     v8: Boolean = true
     v9: Uniform = call Data.Show.lambda(v8)
     v10: Heap = convert v9
-    v11: Uniform = foreign Effect_Console__log(v10)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
     v12: Uniform = call Data.Ordering.lambda()
     v13: Heap = convert v12
-    v14: Uniform = foreign Effect_Console__log(v13)
+    v14: Uniform = foreign Effect_Console__log(v13) unwind [v13]
     drop v13
     return v14
 

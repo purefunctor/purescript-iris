@@ -15,7 +15,7 @@ function Main.main() -> Uniform
     v5: Int = convert v4
     drop v4
     v6: Heap = foreign Data_Show__showIntImpl(v5)
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
     drop v7
     v8: Int = 10
@@ -27,7 +27,7 @@ function Main.main() -> Uniform
     v14: Int = convert v13
     drop v13
     v15: Heap = foreign Data_Show__showIntImpl(v14)
-    v16: Uniform = foreign Effect_Console__log(v15)
+    v16: Uniform = foreign Effect_Console__log(v15) unwind [v15]
     drop v15
     return v16
 

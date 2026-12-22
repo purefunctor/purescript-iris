@@ -9,57 +9,57 @@ function Main.main() -> Uniform
   b0():
     v0: Heap = constant 0
     v1: Uniform = foreign Effect_Exception__error(v0)
-    v2: Heap = foreign Effect_Exception__name(v1)
+    v2: Heap = foreign Effect_Exception__name(v1) unwind [v1]
     drop v1
     v3: Heap = constant 1
     v4: Heap = constant 0
-    v5: Uniform = foreign Effect_Exception__error(v4)
-    v6: Heap = foreign Effect_Exception__message(v5)
+    v5: Uniform = foreign Effect_Exception__error(v4) unwind [v2]
+    v6: Heap = foreign Effect_Exception__message(v5) unwind [v2, v5]
     drop v5
     v7: Heap = string.append v3, v6
     drop v6
     v8: Heap = string.append v2, v7
     drop v2
     drop v7
-    v9: Uniform = foreign Effect_Console__log(v8)
+    v9: Uniform = foreign Effect_Console__log(v8) unwind [v8]
     drop v8
     drop v9
     v10: Heap = constant 2
     v11: Heap = constant 3
     v12: Uniform = foreign Effect_Exception__errorWithName(v10, v11)
-    v13: Heap = foreign Effect_Exception__name(v12)
+    v13: Heap = foreign Effect_Exception__name(v12) unwind [v12]
     drop v12
     v14: Heap = constant 1
     v15: Heap = constant 2
     v16: Heap = constant 3
-    v17: Uniform = foreign Effect_Exception__errorWithName(v15, v16)
-    v18: Heap = foreign Effect_Exception__message(v17)
+    v17: Uniform = foreign Effect_Exception__errorWithName(v15, v16) unwind [v13]
+    v18: Heap = foreign Effect_Exception__message(v17) unwind [v13, v17]
     drop v17
     v19: Heap = string.append v14, v18
     drop v18
     v20: Heap = string.append v13, v19
     drop v13
     drop v19
-    v21: Uniform = foreign Effect_Console__log(v20)
+    v21: Uniform = foreign Effect_Console__log(v20) unwind [v20]
     drop v20
     drop v21
     v22: Heap = constant 4
     v23: Heap = constant 5
     v24: Uniform = foreign Effect_Exception__errorWithName(v22, v23)
-    v25: Heap = foreign Effect_Exception__name(v24)
+    v25: Heap = foreign Effect_Exception__name(v24) unwind [v24]
     drop v24
     v26: Heap = constant 1
     v27: Heap = constant 4
     v28: Heap = constant 5
-    v29: Uniform = foreign Effect_Exception__errorWithName(v27, v28)
-    v30: Heap = foreign Effect_Exception__message(v29)
+    v29: Uniform = foreign Effect_Exception__errorWithName(v27, v28) unwind [v25]
+    v30: Heap = foreign Effect_Exception__message(v29) unwind [v25, v29]
     drop v29
     v31: Heap = string.append v26, v30
     drop v30
     v32: Heap = string.append v25, v31
     drop v25
     drop v31
-    v33: Uniform = foreign Effect_Console__log(v32)
+    v33: Uniform = foreign Effect_Console__log(v32) unwind [v32]
     drop v32
     return v33
 

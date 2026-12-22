@@ -101,7 +101,7 @@ iris_string *Data_Show__showStringImpl(iris_string *string) {
 }
 
 iris_string *Data_Show__showArrayImpl(iris_object *show, iris_array *array) {
-  iris_text text = {0};
+  IRIS_TEXT text = {0};
   iris_text_push_unit(&text, '[');
   for (uint64_t index = 0; index < array->length; index++) {
     if (index != 0) iris_text_push_unit(&text, ',');

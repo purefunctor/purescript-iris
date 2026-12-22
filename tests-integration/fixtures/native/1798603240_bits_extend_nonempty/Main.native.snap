@@ -33,9 +33,9 @@ function Main.main() -> Uniform
     v23: Uniform = convert v22
     v24: Heap = array [v3, v7, v11, v15, v19, v23]
     v25: Heap = constant 0
-    v26: Heap = foreign Data_Show__showArrayImpl(v25, v24)
+    v26: Heap = foreign Data_Show__showArrayImpl(v25, v24) unwind [v24]
     drop v24
-    v27: Uniform = foreign Effect_Console__log(v26)
+    v27: Uniform = foreign Effect_Console__log(v26) unwind [v26]
     drop v26
     drop v27
     v28: Int = 1
@@ -56,9 +56,9 @@ function Main.main() -> Uniform
     v43: Uniform = convert v42
     v44: Heap = array [v31, v35, v39, v43]
     v45: Heap = constant 0
-    v46: Heap = foreign Data_Show__showArrayImpl(v45, v44)
+    v46: Heap = foreign Data_Show__showArrayImpl(v45, v44) unwind [v44]
     drop v44
-    v47: Uniform = foreign Effect_Console__log(v46)
+    v47: Uniform = foreign Effect_Console__log(v46) unwind [v46]
     drop v46
     drop v47
     v48: Int = -16
@@ -75,9 +75,9 @@ function Main.main() -> Uniform
     v59: Uniform = convert v58
     v60: Heap = array [v51, v55, v59]
     v61: Heap = constant 0
-    v62: Heap = foreign Data_Show__showArrayImpl(v61, v60)
+    v62: Heap = foreign Data_Show__showArrayImpl(v61, v60) unwind [v60]
     drop v60
-    v63: Uniform = foreign Effect_Console__log(v62)
+    v63: Uniform = foreign Effect_Console__log(v62) unwind [v62]
     drop v62
     drop v63
     v64: Int = -16
@@ -94,9 +94,9 @@ function Main.main() -> Uniform
     v75: Uniform = convert v74
     v76: Heap = array [v67, v71, v75]
     v77: Heap = constant 0
-    v78: Heap = foreign Data_Show__showArrayImpl(v77, v76)
+    v78: Heap = foreign Data_Show__showArrayImpl(v77, v76) unwind [v76]
     drop v76
-    v79: Uniform = foreign Effect_Console__log(v78)
+    v79: Uniform = foreign Effect_Console__log(v78) unwind [v78]
     drop v78
     drop v79
     v80: Int = 0
@@ -110,9 +110,9 @@ function Main.main() -> Uniform
     v88: Uniform = convert v87
     v89: Heap = array [v82, v85, v88]
     v90: Heap = constant 0
-    v91: Heap = foreign Data_Show__showArrayImpl(v90, v89)
+    v91: Heap = foreign Data_Show__showArrayImpl(v90, v89) unwind [v89]
     drop v89
-    v92: Uniform = foreign Effect_Console__log(v91)
+    v92: Uniform = foreign Effect_Console__log(v91) unwind [v91]
     drop v91
     drop v92
     v93: Int = 1
@@ -125,12 +125,12 @@ function Main.main() -> Uniform
     v100: Uniform = convert v99
     v101: Heap = array [v94, v96, v98, v100]
     v102: Heap = constant 1
-    v103: Heap = foreign Control_Extend__arrayExtend(v102, v101)
+    v103: Heap = foreign Control_Extend__arrayExtend(v102, v101) unwind [v101]
     drop v101
     v104: Heap = constant 0
-    v105: Heap = foreign Data_Show__showArrayImpl(v104, v103)
+    v105: Heap = foreign Data_Show__showArrayImpl(v104, v103) unwind [v103]
     drop v103
-    v106: Uniform = foreign Effect_Console__log(v105)
+    v106: Uniform = foreign Effect_Console__log(v105) unwind [v105]
     drop v105
     drop v106
     v107: Heap = constant 2
@@ -141,22 +141,22 @@ function Main.main() -> Uniform
     v112: Uniform = convert v111
     v113: Heap = array [v108, v110, v112]
     v114: Heap = constant 5
-    v115: Heap = foreign Control_Extend__arrayExtend(v114, v113)
+    v115: Heap = foreign Control_Extend__arrayExtend(v114, v113) unwind [v113]
     drop v113
     v116: Heap = constant 6
-    v117: Heap = foreign Data_Show__showArrayImpl(v116, v115)
+    v117: Heap = foreign Data_Show__showArrayImpl(v116, v115) unwind [v115]
     drop v115
-    v118: Uniform = foreign Effect_Console__log(v117)
+    v118: Uniform = foreign Effect_Console__log(v117) unwind [v117]
     drop v117
     drop v118
     v119: Heap = array []
     v120: Heap = constant 7
-    v121: Heap = foreign Control_Extend__arrayExtend(v120, v119)
+    v121: Heap = foreign Control_Extend__arrayExtend(v120, v119) unwind [v119]
     drop v119
     v122: Heap = constant 8
-    v123: Heap = foreign Data_Show__showArrayImpl(v122, v121)
+    v123: Heap = foreign Data_Show__showArrayImpl(v122, v121) unwind [v121]
     drop v121
-    v124: Uniform = foreign Effect_Console__log(v123)
+    v124: Uniform = foreign Effect_Console__log(v123) unwind [v123]
     drop v123
     drop v124
     v125: Int = 2
@@ -173,81 +173,81 @@ function Main.main() -> Uniform
     v136: Uniform = convert v135
     v137: Heap = array [v126, v128, v130, v132, v134, v136]
     v138: Int = 1
-    v139: Uniform = call Data.Array.NonEmpty.cons'(v138, v137)
+    v139: Uniform = call Data.Array.NonEmpty.cons'(v138, v137) unwind [v137]
     drop v137
     v140: Heap = convert v139
     v141: Heap = constant 0
-    v142: Heap = foreign Data_Functor__arrayMap(v141, v140)
+    v142: Heap = foreign Data_Functor__arrayMap(v141, v140) unwind [v140]
     v143: Heap = constant 9
-    v144: Uniform = foreign Data_Array_NonEmpty_Internal__foldr1Impl(v143, v142)
+    v144: Uniform = foreign Data_Array_NonEmpty_Internal__foldr1Impl(v143, v142) unwind [v140, v142]
     drop v142
     v145: Heap = convert v144
-    v146: Heap = foreign Data_Show__showStringImpl(v145)
+    v146: Heap = foreign Data_Show__showStringImpl(v145) unwind [v140, v145]
     drop v145
-    v147: Uniform = foreign Effect_Console__log(v146)
+    v147: Uniform = foreign Effect_Console__log(v146) unwind [v140, v146]
     drop v146
     drop v147
     v148: Heap = constant 0
-    v149: Heap = foreign Data_Functor__arrayMap(v148, v140)
+    v149: Heap = foreign Data_Functor__arrayMap(v148, v140) unwind [v140]
     v150: Heap = constant 10
-    v151: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v150, v149)
+    v151: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v150, v149) unwind [v140, v149]
     drop v149
     v152: Heap = convert v151
-    v153: Heap = foreign Data_Show__showStringImpl(v152)
+    v153: Heap = foreign Data_Show__showStringImpl(v152) unwind [v140, v152]
     drop v152
-    v154: Uniform = foreign Effect_Console__log(v153)
+    v154: Uniform = foreign Effect_Console__log(v153) unwind [v140, v153]
     drop v153
     drop v154
     v155: Int = 9
-    v156: Uniform = call Data.Array.NonEmpty.singleton(v155)
+    v156: Uniform = call Data.Array.NonEmpty.singleton(v155) unwind [v140]
     v157: Heap = constant 11
     v158: Heap = convert v156
-    v159: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v157, v158)
+    v159: Uniform = foreign Data_Array_NonEmpty_Internal__foldl1Impl(v157, v158) unwind [v140, v158]
     drop v158
     v160: Int = convert v159
     drop v159
-    v161: Heap = foreign Data_Show__showIntImpl(v160)
-    v162: Uniform = foreign Effect_Console__log(v161)
+    v161: Heap = foreign Data_Show__showIntImpl(v160) unwind [v140]
+    v162: Uniform = foreign Effect_Console__log(v161) unwind [v140, v161]
     drop v161
     drop v162
-    v163: Uniform = call Data.Array.NonEmpty.Internal.lambda()
+    v163: Uniform = call Data.Array.NonEmpty.Internal.lambda() unwind [v140]
     v164: Heap = convert v163
     v165: Uniform = convert v140
     dup v165
-    v166: Uniform = apply v164(v165)
+    v166: Uniform = apply v164(v165) unwind [v140]
     v167: Heap = convert v166
-    v168: Uniform = call Data.Maybe.lambda(v167)
+    v168: Uniform = call Data.Maybe.lambda(v167) unwind [v140, v167]
     drop v167
     v169: Heap = convert v168
-    v170: Uniform = foreign Effect_Console__log(v169)
+    v170: Uniform = foreign Effect_Console__log(v169) unwind [v140, v169]
     drop v169
     drop v170
-    v171: Uniform = call Data.Array.NonEmpty.Internal.lambda$2()
+    v171: Uniform = call Data.Array.NonEmpty.Internal.lambda$2() unwind [v140]
     v172: Heap = convert v171
     v173: Uniform = convert v140
     dup v173
-    v174: Uniform = apply v172(v173)
+    v174: Uniform = apply v172(v173) unwind [v140]
     v175: Heap = convert v174
-    v176: Uniform = call Data.Maybe.lambda(v175)
+    v176: Uniform = call Data.Maybe.lambda(v175) unwind [v140, v175]
     drop v175
     v177: Heap = convert v176
-    v178: Uniform = foreign Effect_Console__log(v177)
+    v178: Uniform = foreign Effect_Console__log(v177) unwind [v140, v177]
     drop v177
     drop v178
     v179: Int = 2
     v180: Uniform = convert v179
     v181: Heap = array [v180]
     v182: Int = 1
-    v183: Uniform = call Data.Array.NonEmpty.cons'(v182, v181)
+    v183: Uniform = call Data.Array.NonEmpty.cons'(v182, v181) unwind [v140, v181]
     drop v181
-    v184: Uniform = call Data.Array.NonEmpty.Internal.lambda$3()
+    v184: Uniform = call Data.Array.NonEmpty.Internal.lambda$3() unwind [v140, v183]
     v185: Heap = convert v184
-    v186: Uniform = apply v185(v183)
+    v186: Uniform = apply v185(v183) unwind [v140]
     v187: Heap = constant 12
     v188: Heap = convert v186
-    v189: Heap = foreign Data_Show__showArrayImpl(v187, v188)
+    v189: Heap = foreign Data_Show__showArrayImpl(v187, v188) unwind [v140, v188]
     drop v188
-    v190: Uniform = foreign Effect_Console__log(v189)
+    v190: Uniform = foreign Effect_Console__log(v189) unwind [v140, v189]
     drop v189
     drop v190
     v191: Int = 1
@@ -264,36 +264,36 @@ function Main.main() -> Uniform
     v202: Uniform = convert v201
     v203: Heap = array [v192, v194, v196, v198, v200, v202]
     v204: Heap = constant 13
-    v205: Heap = foreign Data_Functor__arrayMap(v204, v203)
+    v205: Heap = foreign Data_Functor__arrayMap(v204, v203) unwind [v140, v203]
     drop v203
     v206: Heap = constant 14
-    v207: Heap = foreign Data_Show__showArrayImpl(v206, v205)
+    v207: Heap = foreign Data_Show__showArrayImpl(v206, v205) unwind [v140, v205]
     drop v205
-    v208: Uniform = foreign Effect_Console__log(v207)
+    v208: Uniform = foreign Effect_Console__log(v207) unwind [v140, v207]
     drop v207
     drop v208
     v209: Heap = constant 15
     v210: Int = 0
     v211: Uniform = convert v210
-    v212: Uniform = foreign Data_Foldable__foldlArray(v209, v211, v140)
+    v212: Uniform = foreign Data_Foldable__foldlArray(v209, v211, v140) unwind [v140]
     v213: Int = convert v212
     drop v212
-    v214: Heap = foreign Data_Show__showIntImpl(v213)
+    v214: Heap = foreign Data_Show__showIntImpl(v213) unwind [v140]
     v215: Heap = constant 16
     v216: Heap = constant 15
     v217: Int = 0
     v218: Uniform = convert v217
-    v219: Uniform = foreign Data_Foldable__foldrArray(v216, v218, v140)
+    v219: Uniform = foreign Data_Foldable__foldrArray(v216, v218, v140) unwind [v140, v214]
     drop v140
     v220: Int = convert v219
     drop v219
-    v221: Heap = foreign Data_Show__showIntImpl(v220)
+    v221: Heap = foreign Data_Show__showIntImpl(v220) unwind [v214]
     v222: Heap = string.append v215, v221
     drop v221
     v223: Heap = string.append v214, v222
     drop v214
     drop v222
-    v224: Uniform = foreign Effect_Console__log(v223)
+    v224: Uniform = foreign Effect_Console__log(v223) unwind [v223]
     drop v223
     return v224
 
@@ -301,7 +301,7 @@ function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Heap = foreign Data_Show__showIntImpl(v2)
+    v3: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
     v4: Uniform = convert v3
     drop v0
     return v4
@@ -312,7 +312,7 @@ function Data.Foldable.foldlArray$closure(v0: Heap, v1: Uniform) -> Uniform clos
     v3: Int = 0
     v4: Uniform = convert v3
     v5: Heap = convert v1
-    v6: Uniform = foreign Data_Foldable__foldlArray(v2, v4, v5)
+    v6: Uniform = foreign Data_Foldable__foldlArray(v2, v4, v5) unwind [v0, v5]
     drop v5
     drop v0
     return v6
@@ -326,7 +326,7 @@ function Data.Show.showArrayImpl$closure(v0: Heap, v1: Uniform) -> Uniform closu
   b0():
     v2: Heap = constant 8
     v3: Heap = convert v1
-    v4: Heap = foreign Data_Show__showArrayImpl(v2, v3)
+    v4: Heap = foreign Data_Show__showArrayImpl(v2, v3) unwind [v0, v3]
     drop v3
     v5: Uniform = convert v4
     drop v0
@@ -336,7 +336,7 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
     v3: Heap = constant 0
-    v4: Heap = foreign Data_Show__showArrayImpl(v3, v2)
+    v4: Heap = foreign Data_Show__showArrayImpl(v3, v2) unwind [v0, v2]
     drop v2
     v5: Uniform = convert v4
     drop v0
@@ -345,7 +345,7 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
 function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = foreign Data_Show__showStringImpl(v2)
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
     drop v2
     v4: Uniform = convert v3
     drop v0
@@ -481,7 +481,7 @@ function Data.Array.NonEmpty.Internal.lambda$closure(v0: Heap, v1: Uniform) -> U
     v2: Heap = convert v1
     v3: Heap = constant 20
     v4: Heap = constant 0
-    v5: Heap = foreign Data_Show__showArrayImpl(v4, v2)
+    v5: Heap = foreign Data_Show__showArrayImpl(v4, v2) unwind [v0, v2]
     drop v2
     v6: Heap = constant 18
     v7: Heap = string.append v5, v6
@@ -497,8 +497,8 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Int = convert v1
     drop v1
     v3: Int = 1
-    v4: Uniform = call Data.Array.NonEmpty.range(v3, v2)
-    v5: Uniform = call Data.Array.NonEmpty.Internal.lambda$5()
+    v4: Uniform = call Data.Array.NonEmpty.range(v3, v2) unwind [v0]
+    v5: Uniform = call Data.Array.NonEmpty.Internal.lambda$5() unwind [v0, v4]
     v6: Heap = convert v5
     drop v0
     tail apply v6(v4)
@@ -521,7 +521,7 @@ function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     unpack v2/1 keep [0]
     v7: Heap = constant 17
     v8: Heap = convert v6
-    v9: Uniform = call Data.Array.NonEmpty.Internal.lambda$4(v8)
+    v9: Uniform = call Data.Array.NonEmpty.Internal.lambda$4(v8) unwind [v0, v8]
     drop v8
     v10: Heap = convert v9
     v11: Heap = constant 18
@@ -628,7 +628,7 @@ function Data.Maybe.lambda$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Unif
   b2():
     v8: Uniform = field v4.0
     unpack v4/1 keep [0] reuse v14
-    v9: Uniform = apply v3(v8)
+    v9: Uniform = apply v3(v8) unwind [v0, token v14]
     v10: Heap = construct 1 [v9] reusing v14
     v11: Uniform = convert v10
     drop v0
@@ -656,7 +656,7 @@ function Data.Maybe.lambda$2(v0: Heap, v1: Heap) -> Uniform
   b2():
     v5: Uniform = field v1.0
     unpack v1/1 keep [0] reuse v11
-    v6: Uniform = apply v0(v5)
+    v6: Uniform = apply v0(v5) unwind [token v11]
     v7: Heap = construct 1 [v6] reusing v11
     v8: Uniform = convert v7
     return v8
@@ -665,7 +665,7 @@ function Control.Apply.arrayApply$closure(v0: Heap, v1: Uniform, v2: Uniform) ->
   b0():
     v3: Heap = convert v1
     v4: Heap = convert v2
-    v5: Heap = foreign Control_Apply__arrayApply(v3, v4)
+    v5: Heap = foreign Control_Apply__arrayApply(v3, v4) unwind [v0, v3, v4]
     drop v3
     drop v4
     v6: Uniform = convert v5
@@ -676,7 +676,7 @@ function Data.Functor.arrayMap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Un
   b0():
     v3: Heap = convert v1
     v4: Heap = convert v2
-    v5: Heap = foreign Data_Functor__arrayMap(v3, v4)
+    v5: Heap = foreign Data_Functor__arrayMap(v3, v4) unwind [v0, v3, v4]
     drop v3
     drop v4
     v6: Uniform = convert v5
@@ -747,7 +747,7 @@ function Data.Array.cons(v0: Int, v1: &Heap) -> Uniform
   b0():
     v2: Uniform = convert v0
     v3: Heap = array [v2]
-    v4: Heap = foreign Data_Semigroup__concatArray(v3, v1)
+    v4: Heap = foreign Data_Semigroup__concatArray(v3, v1) unwind [v3]
     drop v3
     v5: Uniform = convert v4
     return v5

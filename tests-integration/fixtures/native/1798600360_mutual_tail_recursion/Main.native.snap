@@ -13,7 +13,7 @@ function Main.main() -> Uniform
     drop v1
     v3: Uniform = call Data.Show.lambda(v2)
     v4: Heap = convert v3
-    v5: Uniform = foreign Effect_Console__log(v4)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Int = 1000001
@@ -22,7 +22,7 @@ function Main.main() -> Uniform
     drop v7
     v9: Uniform = call Data.Show.lambda(v8)
     v10: Heap = convert v9
-    v11: Uniform = foreign Effect_Console__log(v10)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
     v12: Int = 1000000

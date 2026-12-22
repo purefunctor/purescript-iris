@@ -3,8 +3,8 @@ use std::fmt::Write;
 use itertools::Itertools;
 
 use crate::ir::{
-    Comparison, Function, FunctionKind, Instruction, Operand, Primitive, Program, Terminator, Type,
-    Value, Variable,
+    Cleanup, Comparison, Function, FunctionKind, Instruction, Operand, Primitive, Program,
+    Terminator, Type, Value, Variable,
 };
 
 pub fn render_program(program: &Program) -> String {
@@ -72,7 +72,8 @@ fn instruction_text(program: &Program, function: &Function, instruction: &Instru
     match instruction {
         Instruction::Let { target, value } => {
             let target_type = type_name(function.variable_type(*target));
-            format!("{target}: {target_type} = {}", value_text(program, value))
+            let cleanup = value.cleanup().map(cleanup_text).unwrap_or_default();
+            format!("{target}: {target_type} = {}{cleanup}", value_text(program, value))
         }
         Instruction::ReferenceWrite { reference, value } => format!("write {reference} := {value}"),
         Instruction::Dup { variable } => format!("dup {variable}"),
@@ -82,6 +83,16 @@ fn instruction_text(program: &Program, function: &Function, instruction: &Instru
             format!("unpack {object}/{fields} keep [{}]{token}", taken.iter().join(", "))
         }
     }
+}
+
+fn cleanup_text(cleanup: &Cleanup) -> String {
+    if cleanup.is_empty() {
+        return String::new();
+    }
+
+    let tokens = cleanup.tokens.iter().map(|token| format!("token {token}"));
+    let owned = cleanup.owned.iter().map(|variable| variable.to_string());
+    format!(" unwind [{}]", owned.chain(tokens).format(", "))
 }
 
 fn value_text(program: &Program, value: &Value) -> String {
@@ -128,10 +139,10 @@ fn value_text(program: &Program, value: &Value) -> String {
         }
         Value::Array { elements } => format!("array [{}]", variables(elements)),
         Value::ArrayIndex { array, index } => format!("index {array}[{index}]"),
-        Value::Call { function, arguments } => {
+        Value::Call { function, arguments, .. } => {
             format!("call {}({})", program.function(*function).name, variables(arguments))
         }
-        Value::Foreign { foreign, arguments } => {
+        Value::Foreign { foreign, arguments, .. } => {
             let foreign = &program.foreigns[foreign.index()];
             let arguments = arguments.iter().zip(foreign.consumed.iter().by_vals());
             let arguments = arguments.map(|(argument, consumed)| {
@@ -139,7 +150,9 @@ fn value_text(program: &Program, value: &Value) -> String {
             });
             format!("foreign {}({})", foreign.symbol, arguments.format(", "))
         }
-        Value::Apply { closure, arguments } => format!("apply {closure}({})", variables(arguments)),
+        Value::Apply { closure, arguments, .. } => {
+            format!("apply {closure}({})", variables(arguments))
+        }
         Value::ReferenceNew { value } => format!("ref.new {value}"),
         Value::ReferenceRead { reference } => format!("ref.read {reference}"),
     }

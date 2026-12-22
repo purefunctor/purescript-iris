@@ -111,7 +111,7 @@ impl Toolchain {
         step: &str,
     ) -> Result<(), ToolchainError> {
         let mut command = Command::new(&self.compiler);
-        command.args(["-c", "-O2", "-flto", "-I"]).arg(directory);
+        command.args(["-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
         command.args(flags).arg(source).arg("-o").arg(object);
         output(&mut command, step, COMPILER_HINT).map(|_| ())
     }

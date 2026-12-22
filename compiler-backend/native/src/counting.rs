@@ -18,6 +18,7 @@ struct State {
     owned: FxHashSet<Variable>,
     roots: FxHashMap<Variable, Variable>,
     layouts: FxHashMap<Variable, u32>,
+    tokens: FxHashSet<Variable>,
 }
 
 struct Counter<'p> {
@@ -354,6 +355,7 @@ impl Counter<'_> {
             {
                 *slot = Some(token);
             }
+            state.tokens.insert(token);
             token
         });
         if taken.is_empty() && token.is_none() {
@@ -406,10 +408,18 @@ impl Counter<'_> {
         }
 
         for index in 0..instructions.len() {
-            let instruction = instructions[index].clone();
+            let mut instruction = instructions[index].clone();
             let after = &live_after[index];
             let uses = instruction_uses(self.program, &instruction);
             self.consume(&mut state, &uses, after, &mut output);
+            if let Instruction::Let { value, .. } = &mut instruction
+                && let Some(cleanup) = value.cleanup_mut()
+            {
+                cleanup.owned.extend(state.owned.iter().copied());
+                cleanup.owned.sort();
+                cleanup.tokens.extend(state.tokens.iter().copied());
+                cleanup.tokens.sort();
+            }
             if let Instruction::Let { target, value } = &instruction {
                 if let Value::Field { object, fields, .. } = value {
                     state.layouts.insert(*object, *fields);
@@ -418,6 +428,9 @@ impl Counter<'_> {
                     {
                         state.layouts.insert(root, *fields);
                     }
+                }
+                if let Value::Construct { token: Some(token), .. } = value {
+                    state.tokens.remove(token);
                 }
                 if self.classes[target.index()] == Class::Owned {
                     state.owned.insert(*target);

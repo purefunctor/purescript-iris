@@ -11,24 +11,24 @@ function Main.main() -> Uniform
     v1: Uniform = call Main.bump(v0)
     v2: Heap = convert v1
     v3: Int = 0
-    v4: Uniform = call Main.lambda(v3, v2)
+    v4: Uniform = call Main.lambda(v3, v2) unwind [v2]
     drop v2
     v5: Int = convert v4
     drop v4
     v6: Heap = foreign Data_Show__showIntImpl(v5)
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
     drop v7
     v8: Int = 4
     v9: Uniform = call Main.bump(v8)
     v10: Heap = convert v9
     v11: Int = 0
-    v12: Uniform = call Main.lambda(v11, v10)
+    v12: Uniform = call Main.lambda(v11, v10) unwind [v10]
     drop v10
     v13: Int = convert v12
     drop v12
     v14: Heap = foreign Data_Show__showIntImpl(v13)
-    v15: Uniform = foreign Effect_Console__log(v14)
+    v15: Uniform = foreign Effect_Console__log(v14) unwind [v14]
     drop v14
     return v15
 
@@ -60,7 +60,7 @@ function Main.bump(v0: Int) -> Uniform
     v13: Int = convert v12
     v14: Uniform = field v8.1
     v15: Heap = convert v14
-    v16: Uniform = call Main.weigh(v2, v13)
+    v16: Uniform = call Main.weigh(v2, v13) unwind [v2]
     dup v15
     drop v2
     v17: Int = convert v16

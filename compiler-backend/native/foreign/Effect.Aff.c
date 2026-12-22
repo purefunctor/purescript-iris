@@ -136,22 +136,19 @@ static iris_value non_canceler_code(iris_closure *self, iris_value error) {
 
 static iris_value non_canceler(void) { return closure_value((void *)non_canceler_code, 1, 0, NULL); }
 
-static bool try_call(iris_value function, bool has_argument, iris_value argument, iris_value *result) {
-  iris_handler handler;
-  handler.previous = iris_current_handler;
-  handler.error = IRIS_UNIT;
-  iris_current_handler = &handler;
-  if (setjmp(handler.buffer) == 0) {
-    iris_value value = has_argument ? iris_call_1(function, argument) : iris_call_0(function);
-    iris_current_handler = handler.previous;
-    *result = value;
-    return true;
-  }
+typedef struct pending_call {
+  iris_value function;
+  iris_value argument;
+} pending_call;
 
-  iris_current_handler = handler.previous;
-  *result = handler.error;
-  return false;
+static iris_value run_function(void *context) {
+  pending_call *call = context;
+  return iris_call_1(call->function, call->argument);
 }
+
+static iris_value run_thunk(void *context) { return iris_call_0(((pending_call *)context)->function); }
+
+static iris_value run_registration(void *context) { return iris_call_0(run_function(context)); }
 
 static iris_value throw_code(iris_closure *self) { iris_throw(iris_dup(iris_closure_capture(self, 0))); }
 
@@ -162,8 +159,9 @@ static void throw_later(iris_value error) {
 }
 
 static void run_effect(iris_value effect) {
+  pending_call call = {effect, IRIS_UNIT};
   iris_value result;
-  if (try_call(effect, false, IRIS_UNIT, &result)) {
+  if (iris_try(run_thunk, &call, &result)) {
     iris_drop(result);
   } else {
     throw_later(result);
@@ -326,30 +324,12 @@ static iris_value fiber_callback_code(iris_closure *self, iris_value result) {
   return closure_value((void *)fiber_resolve_code, 0, 3, captures);
 }
 
-static bool try_async(iris_value function, iris_value callback, iris_value *result) {
-  iris_handler handler;
-  handler.previous = iris_current_handler;
-  handler.error = IRIS_UNIT;
-  iris_current_handler = &handler;
-  if (setjmp(handler.buffer) == 0) {
-    iris_value action = iris_call_1(function, callback);
-    iris_value canceler = iris_call_0(action);
-    iris_current_handler = handler.previous;
-    *result = canceler;
-    return true;
-  }
-
-  iris_current_handler = handler.previous;
-  *result = handler.error;
-  return false;
-}
-
 static iris_value run_async(fiber *self, iris_value function, uint32_t local_tick) {
   iris_value captures[] = {fiber_value(self), iris_from_int((int32_t)local_tick)};
   iris_value callback = closure_value((void *)fiber_callback_code, 1, 2, captures);
+  pending_call call = {function, iris_dup(callback)};
   iris_value result;
-  iris_dup_object(iris_as_object(callback));
-  if (try_async(function, callback, &result)) {
+  if (iris_try(run_registration, &call, &result)) {
     iris_drop(callback);
     return result;
   }
@@ -421,7 +401,8 @@ static void fiber_continue(fiber *self) {
     self->status = STEP_RESULT;
     iris_value result;
     self->step = NONE;
-    bool succeeded = try_call(take_field(step, 0), false, IRIS_UNIT, &result);
+    pending_call call = {take_field(step, 0), IRIS_UNIT};
+    bool succeeded = iris_try(run_thunk, &call, &result);
     replace(&self->step, succeeded ? make_right(self->util, result) : make_left(self->util, result));
     break;
   }
@@ -448,16 +429,16 @@ static void fiber_continue(fiber *self) {
   case FORK: {
     self->status = STEP_RESULT;
     self->step = NONE;
-    fiber *child = fiber_new(iris_dup(self->util), iris_dup(self->supervisor), iris_dup(node_field(step, 1)));
+    IRIS_OWNED fork = step;
+    fiber *child = fiber_new(iris_dup(self->util), iris_dup(self->supervisor), iris_dup(node_field(fork, 1)));
+    IRIS_OWNED owned_child = iris_from_object(&child->foreign.header);
     if (self->supervisor != NONE) {
       supervisor_register(self->supervisor, child);
     }
-    if (iris_to_bool(node_field(step, 0))) {
+    if (iris_to_bool(node_field(fork, 0))) {
       fiber_start(child);
     }
-    iris_drop(step);
     replace(&self->step, make_right(self->util, fiber_record(child)));
-    iris_drop_object(&child->foreign.header);
     break;
   }
 
@@ -486,8 +467,8 @@ static void fiber_return(fiber *self) {
   }
 
   iris_value attempts = self->attempts;
-  iris_value status = iris_dup(node_field(attempts, 2));
-  iris_value attempt = iris_dup(node_field(attempts, 0));
+  IRIS_OWNED status = iris_dup(node_field(attempts, 2));
+  IRIS_OWNED attempt = iris_dup(node_field(attempts, 0));
   self->attempts = iris_dup(node_field(attempts, 1));
   iris_drop(attempts);
 
@@ -577,22 +558,31 @@ static void fiber_return(fiber *self) {
   default:
     iris_fail("invariant violated: a fiber returned into an unknown attempt");
   }
+}
 
-  iris_drop(attempt);
-  iris_drop(status);
+typedef struct join_list {
+  join_entry *entries;
+  uint32_t next;
+  uint32_t count;
+} join_list;
+
+static void join_list_release(join_list *list) {
+  for (uint32_t index = list->next; index < list->count; index++) {
+    iris_drop(list->entries[index].handler);
+  }
+  free(list->entries);
 }
 
 static void fiber_complete(fiber *self) {
-  join_entry *joins = self->joins;
-  uint32_t join_count = self->join_count;
+  __attribute__((cleanup(join_list_release))) join_list joins = {self->joins, 0, self->join_count};
   self->joins = NULL;
   self->join_count = 0;
   self->join_capacity = 0;
-  for (uint32_t index = 0; index < join_count; index++) {
-    self->rethrow = self->rethrow && joins[index].rethrow;
-    run_effect(iris_call_1(joins[index].handler, iris_dup(self->step)));
+  while (joins.next < joins.count) {
+    join_entry join = joins.entries[joins.next++];
+    self->rethrow = self->rethrow && join.rethrow;
+    run_effect(iris_call_1(join.handler, iris_dup(self->step)));
   }
-  free(joins);
 
   if (self->interrupt != NONE && self->fail != NONE) {
     throw_later(from_left(self->util, self->fail));
@@ -605,7 +595,8 @@ static void fiber_complete(fiber *self) {
 }
 
 static void fiber_run(fiber *self, uint32_t local_tick) {
-  iris_dup_object(&self->foreign.header);
+  IRIS_OWNED running = fiber_value(self);
+  (void)running;
   for (;;) {
     switch (self->status) {
     case STEP_BIND: {
@@ -614,8 +605,9 @@ static void fiber_run(fiber *self, uint32_t local_tick) {
       iris_value argument = self->step;
       self->step = NONE;
       pop_bind(self);
+      pending_call call = {function, argument};
       iris_value result;
-      bool succeeded = try_call(function, true, argument, &result);
+      bool succeeded = iris_try(run_function, &call, &result);
       if (succeeded) {
         replace(&self->step, result);
       } else {
@@ -646,7 +638,6 @@ static void fiber_run(fiber *self, uint32_t local_tick) {
         self->step = NONE;
         iris_value canceler = run_async(self, function, local_tick);
         replace(&self->step, canceler);
-        iris_drop_object(&self->foreign.header);
         return;
       }
       fiber_continue(self);
@@ -658,7 +649,6 @@ static void fiber_run(fiber *self, uint32_t local_tick) {
 
     case COMPLETED:
       fiber_complete(self);
-      iris_drop_object(&self->foreign.header);
       return;
 
     case SUSPENDED:
@@ -666,7 +656,6 @@ static void fiber_run(fiber *self, uint32_t local_tick) {
       break;
 
     case PENDING:
-      iris_drop_object(&self->foreign.header);
       return;
     }
   }
@@ -744,20 +733,20 @@ static iris_value kill_handler_code(iris_closure *self, iris_value result) {
   return iris_call_1(iris_dup(iris_closure_capture(self, 0)), make_right(util, IRIS_UNIT));
 }
 
-static iris_value fiber_kill(fiber *self, iris_value error, iris_value callback) {
+static iris_value fiber_kill(fiber *self, iris_value reason, iris_value callback) {
+  IRIS_OWNED error = reason;
   if (self->status == COMPLETED) {
     iris_drop(iris_call_0(iris_call_1(callback, make_right(self->util, IRIS_UNIT))));
-    iris_drop(error);
     return noop_effect();
   }
 
   iris_value captures[] = {callback, iris_dup(self->util)};
   iris_value handler = closure_value((void *)kill_handler_code, 1, 2, captures);
-  iris_value canceler = fiber_on_complete(self, false, handler);
+  IRIS_OWNED canceler = fiber_on_complete(self, false, handler);
 
   switch (self->status) {
   case SUSPENDED:
-    replace(&self->interrupt, make_left(self->util, error));
+    replace(&self->interrupt, make_left(self->util, iris_take(&error)));
     self->status = COMPLETED;
     replace(&self->step, iris_dup(self->interrupt));
     fiber_run(self, self->run_tick);
@@ -784,7 +773,6 @@ static iris_value fiber_kill(fiber *self, iris_value error, iris_value callback)
       replace(&self->fail, NONE);
       fiber_run(self, ++self->run_tick);
     }
-    iris_drop(error);
     break;
 
   default:
@@ -796,19 +784,18 @@ static iris_value fiber_kill(fiber *self, iris_value error, iris_value callback)
       replace(&self->step, NONE);
       replace(&self->fail, NONE);
     }
-    iris_drop(error);
     break;
   }
 
-  return canceler;
+  return iris_take(&canceler);
 }
 
 static iris_value fiber_join(fiber *self, iris_value callback) {
-  iris_value canceler = fiber_on_complete(self, false, callback);
+  IRIS_OWNED canceler = fiber_on_complete(self, false, callback);
   if (self->status == SUSPENDED) {
     fiber_run(self, self->run_tick);
   }
-  return canceler;
+  return iris_take(&canceler);
 }
 
 static iris_value fiber_run_field_code(iris_closure *self) {
@@ -1021,7 +1008,8 @@ static iris_value kill_set_handler(kill_set *self) {
 }
 
 static void kill_set_run(kill_set *self, iris_value error, uint32_t count, const iris_value fibers[]) {
-  iris_dup_object(&self->foreign.header);
+  IRIS_OWNED running = kill_set_value(self);
+  (void)running;
   self->pending = (int32_t)count;
   if (count == 0) {
     kill_set_complete(self, make_right(self->util, IRIS_UNIT));
@@ -1030,7 +1018,6 @@ static void kill_set_run(kill_set *self, iris_value error, uint32_t count, const
     iris_value canceler = fiber_kill(as_fiber(fibers[index]), iris_dup(error), kill_set_handler(self));
     kill_set_push(self, canceler);
   }
-  iris_drop_object(&self->foreign.header);
 }
 
 typedef struct supervisor_kill {
@@ -1084,11 +1071,11 @@ static iris_value supervisor_kill_handler_code(iris_closure *self, iris_value re
 
 static iris_value supervisor_cancel_code(iris_closure *self) {
   supervisor_kill *kill = (supervisor_kill *)iris_as_object(iris_closure_capture(self, 0));
-  iris_dup_object(&kill->foreign.header);
+  IRIS_OWNED running = iris_dup(iris_closure_capture(self, 0));
+  (void)running;
   for (uint32_t index = 0; index < kill->length; index++) {
     iris_drop(iris_call_0(iris_dup(kill->cancelers[index])));
   }
-  iris_drop_object(&kill->foreign.header);
   return IRIS_UNIT;
 }
 
@@ -1098,49 +1085,56 @@ static iris_value supervisor_canceler_code(iris_closure *self, iris_value error)
   return node(SYNC, 1, closure_value((void *)supervisor_cancel_code, 0, 1, captures), NONE, NONE);
 }
 
-static iris_value supervisor_kill_all(supervisor *self, iris_value error, iris_value callback) {
+typedef struct supervised_list {
+  supervised_fiber *fibers;
+  uint32_t count;
+} supervised_list;
+
+static void supervised_list_release(supervised_list *list) {
+  for (uint32_t index = 0; index < list->count; index++) {
+    iris_drop(list->fibers[index].fiber);
+  }
+  free(list->fibers);
+}
+
+static iris_value supervisor_kill_all(supervisor *self, iris_value reason, iris_value callback) {
+  IRIS_OWNED error = reason;
   if (self->count == 0) {
     iris_drop(iris_call_0(callback));
-    iris_drop(error);
     return non_canceler();
   }
 
-  supervised_fiber *fibers = self->fibers;
-  uint32_t fiber_count = self->fiber_count;
+  __attribute__((cleanup(supervised_list_release))) supervised_list killed = {self->fibers, self->fiber_count};
   self->fibers = NULL;
   self->fiber_count = 0;
   self->fiber_capacity = 0;
   self->next_fiber = 0;
 
   supervisor_kill *kill = (supervisor_kill *)iris_foreign_new(sizeof(supervisor_kill), supervisor_kill_release);
+  IRIS_OWNED owned_kill = iris_from_object(&kill->foreign.header);
   kill->callback = callback;
   kill->count = 0;
-  kill->ids = malloc((fiber_count + 1) * sizeof *kill->ids);
-  kill->cancelers = malloc((fiber_count + 1) * sizeof *kill->cancelers);
+  kill->ids = malloc((killed.count + 1) * sizeof *kill->ids);
+  kill->cancelers = malloc((killed.count + 1) * sizeof *kill->cancelers);
   kill->length = 0;
   if (kill->ids == NULL || kill->cancelers == NULL) {
     iris_fail("out of memory");
   }
 
-  for (uint32_t index = 0; index < fiber_count; index++) {
+  for (uint32_t index = 0; index < killed.count; index++) {
     kill->count++;
     iris_dup_object(&kill->foreign.header);
-    iris_value captures[] = {iris_from_object(&kill->foreign.header), iris_from_int((int32_t)fibers[index].id)};
+    iris_value captures[] = {iris_from_object(&kill->foreign.header), iris_from_int((int32_t)killed.fibers[index].id)};
     iris_value handler = closure_value((void *)supervisor_kill_handler_code, 1, 2, captures);
-    iris_value canceler = fiber_kill(as_fiber(fibers[index].fiber), iris_dup(error), handler);
-    kill->ids[kill->length] = fibers[index].id;
+    iris_value canceler = fiber_kill(as_fiber(killed.fibers[index].fiber), iris_dup(error), handler);
+    kill->ids[kill->length] = killed.fibers[index].id;
     kill->cancelers[kill->length] = canceler;
     kill->length++;
   }
 
   self->count = 0;
-  for (uint32_t index = 0; index < fiber_count; index++) {
-    iris_drop(fibers[index].fiber);
-  }
-  free(fibers);
-  iris_drop(error);
 
-  iris_value captures[] = {iris_from_object(&kill->foreign.header)};
+  iris_value captures[] = {iris_take(&owned_kill)};
   return closure_value((void *)supervisor_canceler_code, 1, 1, captures);
 }
 
@@ -1283,15 +1277,13 @@ static void par_add_kill(par *self, uint32_t id, kill_set *set) {
   self->kills[self->kill_count++] = (par_kill){id, kill_set_value(set)};
 }
 
-static uint32_t par_pending_fibers(par *self, uint32_t start, iris_value **fibers) {
+static void par_pending_fibers(par *self, uint32_t start, iris_buffer *fibers) {
   uint32_t *stack = malloc((self->node_count + 1) * sizeof *stack);
-  *fibers = malloc((self->node_count + 1) * sizeof **fibers);
-  if (stack == NULL || *fibers == NULL) {
+  if (stack == NULL) {
     iris_fail("out of memory");
   }
 
   uint32_t depth = 0;
-  uint32_t count = 0;
   stack[depth++] = start;
   while (depth > 0) {
     par_node *current = &self->nodes[stack[--depth]];
@@ -1300,7 +1292,7 @@ static uint32_t par_pending_fibers(par *self, uint32_t start, iris_value **fiber
       if (!current->resolved) {
         iris_value found = par_find_fiber(self, current->fiber_id);
         if (found != NONE) {
-          (*fibers)[count++] = iris_dup(found);
+          iris_buffer_push(fibers, iris_dup(found));
         }
       }
       break;
@@ -1314,22 +1306,19 @@ static uint32_t par_pending_fibers(par *self, uint32_t start, iris_value **fiber
     }
   }
   free(stack);
-  return count;
 }
 
 static kill_set *par_kill_tree(par *self, iris_value error, uint32_t start, uint32_t completion, iris_value context,
                                bool registered, uint32_t kill_id) {
-  iris_value *fibers;
-  uint32_t count = par_pending_fibers(self, start, &fibers);
   kill_set *set = kill_set_new(iris_dup(self->util), completion, context);
+  IRIS_OWNED owned_set = iris_from_object(&set->foreign.header);
+  IRIS_BUFFER fibers = {0};
+  par_pending_fibers(self, start, &fibers);
   if (registered) {
     par_add_kill(self, kill_id, set);
   }
-  kill_set_run(set, error, count, fibers);
-  for (uint32_t index = 0; index < count; index++) {
-    iris_drop(fibers[index]);
-  }
-  free(fibers);
+  kill_set_run(set, error, (uint32_t)fibers.length, fibers.elements);
+  iris_take(&owned_set);
   return set;
 }
 
@@ -1358,7 +1347,8 @@ static void kill_set_complete(kill_set *self, iris_value result) {
 
   iris_drop(result);
   join_state *state = (join_state *)iris_as_object(self->context);
-  iris_dup_object(&state->foreign.header);
+  IRIS_OWNED running = iris_dup(self->context);
+  (void)running;
   par *owner = as_par(state->par);
   par_remove_kill(owner, state->kill_id);
   if (state->waiting) {
@@ -1366,32 +1356,31 @@ static void kill_set_complete(kill_set *self, iris_value result) {
   } else {
     par_join(owner, iris_dup(state->value), state->next);
   }
-  iris_drop_object(&state->foreign.header);
 }
 
 static bool par_kill_sibling(par *self, uint32_t target, iris_value value, uint32_t next) {
   join_state *state = (join_state *)iris_foreign_new(sizeof(join_state), join_state_release);
+  IRIS_OWNED owned_state = iris_from_object(&state->foreign.header);
   state->par = par_value(self);
   state->kill_id = self->next_kill++;
   state->waiting = true;
   state->value = iris_dup(value);
   state->next = next;
 
-  iris_dup_object(&state->foreign.header);
   kill_set *set = par_kill_tree(self, self->early, target, KILL_RESUME_JOIN,
-                                iris_from_object(&state->foreign.header), true, state->kill_id);
+                                iris_dup(owned_state), true, state->kill_id);
   iris_drop_object(&set->foreign.header);
 
   bool waiting = state->waiting;
   state->waiting = false;
-  iris_drop_object(&state->foreign.header);
   return waiting;
 }
 
 static void par_join(par *self, iris_value result, uint32_t head) {
-  iris_dup_object(&self->foreign.header);
-  iris_value fail = NONE;
-  iris_value step = NONE;
+  IRIS_OWNED running = par_value(self);
+  (void)running;
+  IRIS_OWNED fail = NONE;
+  IRIS_OWNED step = NONE;
   if (is_left(self->util, result)) {
     fail = result;
   } else {
@@ -1478,22 +1467,18 @@ static void par_join(par *self, iris_value result, uint32_t head) {
 
     head = next;
   }
-
-  iris_drop(fail);
-  iris_drop(step);
-  iris_drop_object(&self->foreign.header);
 }
 
 static iris_value par_resolved_code(iris_closure *self) {
   par *owner = as_par(iris_closure_capture(self, 0));
   uint32_t index = (uint32_t)iris_to_int(iris_closure_capture(self, 1));
   iris_value result = iris_closure_capture(self, 2);
-  iris_dup_object(&owner->foreign.header);
+  IRIS_OWNED running = par_value(owner);
+  (void)running;
   par_remove_fiber(owner, owner->nodes[index].fiber_id);
   replace(&owner->nodes[index].result, iris_dup(result));
   owner->nodes[index].resolved = true;
   par_join(owner, iris_dup(result), owner->nodes[index].parent);
-  iris_drop_object(&owner->foreign.header);
   return IRIS_UNIT;
 }
 
@@ -1572,9 +1557,8 @@ static void par_build(par *self, iris_value tree) {
   for (uint32_t id = 0; id < self->next_fiber; id++) {
     iris_value found = par_find_fiber(self, id);
     if (found != NONE) {
-      iris_dup(found);
-      fiber_start(as_fiber(found));
-      iris_drop(found);
+      IRIS_OWNED child = iris_dup(found);
+      fiber_start(as_fiber(child));
     }
   }
 }
@@ -1597,24 +1581,24 @@ static iris_value par_cancel_canceler_code(iris_closure *self, iris_value error)
   return node(ASYNC, 1, closure_value((void *)par_cancel_async_code, 1, 1, captures), NONE, NONE);
 }
 
-static iris_value par_cancel(par *self, iris_value error, iris_value callback) {
+static iris_value par_cancel(par *self, iris_value reason, iris_value canceled) {
+  IRIS_OWNED error = reason;
+  IRIS_OWNED callback = canceled;
   replace(&self->interrupt, make_left(self->util, iris_dup(error)));
-  par_kill *kills = self->kills;
-  uint32_t kill_count = self->kill_count;
+  IRIS_BUFFER sets = {0};
+  for (uint32_t index = 0; index < self->kill_count; index++) {
+    iris_buffer_push(&sets, self->kills[index].set);
+  }
+  free(self->kills);
   self->kills = NULL;
   self->kill_count = 0;
   self->kill_capacity = 0;
   self->kills_cleared = true;
-  for (uint32_t index = 0; index < kill_count; index++) {
-    kill_set_run_cancelers((kill_set *)iris_as_object(kills[index].set));
+  for (uint64_t index = 0; index < sets.length; index++) {
+    kill_set_run_cancelers((kill_set *)iris_as_object(sets.elements[index]));
   }
-  for (uint32_t index = 0; index < kill_count; index++) {
-    iris_drop(kills[index].set);
-  }
-  free(kills);
 
-  kill_set *set = par_kill_tree(self, error, self->root, KILL_CALLBACK, callback, false, 0);
-  iris_drop(error);
+  kill_set *set = par_kill_tree(self, error, self->root, KILL_CALLBACK, iris_take(&callback), false, 0);
   iris_value captures[] = {iris_from_object(&set->foreign.header)};
   return closure_value((void *)par_cancel_canceler_code, 1, 1, captures);
 }
@@ -1665,9 +1649,10 @@ static iris_value run_par(iris_value util, iris_value supervisor, iris_value tre
   self->next_kill = 0;
   self->kills_cleared = false;
 
+  IRIS_OWNED owned = iris_from_object(&self->foreign.header);
   par_build(self, tree);
 
-  iris_value captures[] = {iris_from_object(&self->foreign.header)};
+  iris_value captures[] = {iris_take(&owned)};
   return closure_value((void *)par_canceler_code, 1, 1, captures);
 }
 

@@ -13,7 +13,7 @@ function Main.main() -> Uniform
     v3: Int = convert v2
     drop v2
     v4: Heap = foreign Data_Show__showIntImpl(v3)
-    v5: Uniform = foreign Effect_Console__log(v4)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Int = -2147483648
@@ -22,7 +22,7 @@ function Main.main() -> Uniform
     v9: Int = convert v8
     drop v8
     v10: Heap = foreign Data_Show__showIntImpl(v9)
-    v11: Uniform = foreign Effect_Console__log(v10)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
     v12: Int = 2147483647
@@ -31,7 +31,7 @@ function Main.main() -> Uniform
     v15: Int = convert v14
     drop v14
     v16: Heap = foreign Data_Show__showIntImpl(v15)
-    v17: Uniform = foreign Effect_Console__log(v16)
+    v17: Uniform = foreign Effect_Console__log(v16) unwind [v16]
     drop v16
     drop v17
     v18: Int = 65536
@@ -40,7 +40,7 @@ function Main.main() -> Uniform
     v21: Int = convert v20
     drop v20
     v22: Heap = foreign Data_Show__showIntImpl(v21)
-    v23: Uniform = foreign Effect_Console__log(v22)
+    v23: Uniform = foreign Effect_Console__log(v22) unwind [v22]
     drop v22
     drop v23
     v24: Int = -7
@@ -49,7 +49,7 @@ function Main.main() -> Uniform
     v27: Int = convert v26
     drop v26
     v28: Heap = foreign Data_Show__showIntImpl(v27)
-    v29: Uniform = foreign Effect_Console__log(v28)
+    v29: Uniform = foreign Effect_Console__log(v28) unwind [v28]
     drop v28
     return v29
 

@@ -25,7 +25,7 @@ function Main.main$init() -> Uniform initializer
     v11: Uniform = convert v8
     v12: Heap = construct 1 [v10, v11]
     dup v12
-    v13: Uniform = call Main.append(v12, v12)
+    v13: Uniform = call Main.append(v12, v12) unwind [v12]
     drop v12
     v14: Heap = convert v13
     v15: Uniform = convert v14
@@ -57,7 +57,7 @@ function Main.append(v0: Heap, v1: &Heap) -> Uniform
     v10: Uniform = field v0.1
     unpack v0/2 keep [0, 1] reuse v15
     v11: Heap = convert v10
-    v12: Uniform = call Main.append(v11, v1)
+    v12: Uniform = call Main.append(v11, v1) unwind [v9, token v15]
     v13: Heap = construct 1 [v9, v12] reusing v15
     v14: Uniform = convert v13
     return v14
@@ -66,22 +66,22 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
-    v3: Uniform = call Main.length(v2)
+    v3: Uniform = call Main.length(v2) unwind [v0]
     v4: Int = convert v3
     drop v3
-    v5: Heap = foreign Data_Show__showIntImpl(v4)
-    v6: Uniform = foreign Effect_Console__log(v5)
+    v5: Heap = foreign Data_Show__showIntImpl(v4) unwind [v0]
+    v6: Uniform = foreign Effect_Console__log(v5) unwind [v0, v5]
     drop v5
     drop v6
     dup v2
-    v7: Uniform = call Main.append(v2, v2)
+    v7: Uniform = call Main.append(v2, v2) unwind [v0]
     v8: Heap = convert v7
-    v9: Uniform = call Main.length(v8)
+    v9: Uniform = call Main.length(v8) unwind [v0, v8]
     drop v8
     v10: Int = convert v9
     drop v9
-    v11: Heap = foreign Data_Show__showIntImpl(v10)
-    v12: Uniform = foreign Effect_Console__log(v11)
+    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
+    v12: Uniform = foreign Effect_Console__log(v11) unwind [v0, v11]
     drop v11
     drop v0
     return v12

@@ -73,18 +73,22 @@ static iris_value go(traversal *state, uint64_t bottom, uint64_t top) {
   case 1:
     return map_with(state, (void *)array1, 1, visit(state, bottom));
   case 2: {
-    iris_value partial = map_with(state, (void *)array2, 2, visit(state, bottom));
-    return apply_with(state, partial, visit(state, bottom + 1));
+    IRIS_OWNED partial = map_with(state, (void *)array2, 2, visit(state, bottom));
+    iris_value second = visit(state, bottom + 1);
+    return apply_with(state, iris_take(&partial), second);
   }
   case 3: {
-    iris_value partial = map_with(state, (void *)array3, 3, visit(state, bottom));
-    partial = apply_with(state, partial, visit(state, bottom + 1));
-    return apply_with(state, partial, visit(state, bottom + 2));
+    IRIS_OWNED partial = map_with(state, (void *)array3, 3, visit(state, bottom));
+    iris_value second = visit(state, bottom + 1);
+    partial = apply_with(state, iris_take(&partial), second);
+    iris_value third = visit(state, bottom + 2);
+    return apply_with(state, iris_take(&partial), third);
   }
   default: {
     uint64_t pivot = bottom + (top - bottom) / 4 * 2;
-    iris_value partial = map_with(state, (void *)concat2, 2, go(state, bottom, pivot));
-    return apply_with(state, partial, go(state, pivot, top));
+    IRIS_OWNED partial = map_with(state, (void *)concat2, 2, go(state, bottom, pivot));
+    iris_value rest = go(state, pivot, top);
+    return apply_with(state, iris_take(&partial), rest);
   }
   }
 }

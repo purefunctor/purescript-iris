@@ -154,11 +154,43 @@ pub enum Value {
     RecordUpdate { record: Variable, labels: Vec<LabelId>, values: Vec<Variable> },
     Array { elements: Vec<Variable> },
     ArrayIndex { array: Variable, index: Variable },
-    Call { function: FunctionId, arguments: Vec<Variable> },
-    Foreign { foreign: ForeignId, arguments: Vec<Variable> },
-    Apply { closure: Variable, arguments: Vec<Variable> },
+    Call { function: FunctionId, arguments: Vec<Variable>, cleanup: Cleanup },
+    Foreign { foreign: ForeignId, arguments: Vec<Variable>, cleanup: Cleanup },
+    Apply { closure: Variable, arguments: Vec<Variable>, cleanup: Cleanup },
     ReferenceNew { value: Variable },
     ReferenceRead { reference: Variable },
+}
+
+impl Value {
+    pub fn cleanup(&self) -> Option<&Cleanup> {
+        match self {
+            Value::Call { cleanup, .. }
+            | Value::Foreign { cleanup, .. }
+            | Value::Apply { cleanup, .. } => Some(cleanup),
+            _ => None,
+        }
+    }
+
+    pub fn cleanup_mut(&mut self) -> Option<&mut Cleanup> {
+        match self {
+            Value::Call { cleanup, .. }
+            | Value::Foreign { cleanup, .. }
+            | Value::Apply { cleanup, .. } => Some(cleanup),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Cleanup {
+    pub owned: Vec<Variable>,
+    pub tokens: Vec<Variable>,
+}
+
+impl Cleanup {
+    pub fn is_empty(&self) -> bool {
+        self.owned.is_empty() && self.tokens.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

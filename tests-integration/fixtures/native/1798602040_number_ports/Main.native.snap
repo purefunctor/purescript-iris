@@ -12,43 +12,43 @@ function Main.main() -> Uniform
     v0: Heap = constant 0
     v1: Uniform = call Data.Number.fromString(v0)
     v2: Heap = convert v1
-    v3: Uniform = call Data.Maybe.lambda(v2)
+    v3: Uniform = call Data.Maybe.lambda(v2) unwind [v2]
     drop v2
     v4: Heap = convert v3
     v5: Heap = constant 1
-    v6: Uniform = call Data.Number.fromString(v5)
+    v6: Uniform = call Data.Number.fromString(v5) unwind [v4]
     v7: Heap = convert v6
-    v8: Uniform = call Data.Maybe.lambda(v7)
+    v8: Uniform = call Data.Maybe.lambda(v7) unwind [v4, v7]
     drop v7
     v9: Heap = convert v8
     v10: Heap = constant 2
-    v11: Uniform = call Data.Number.fromString(v10)
+    v11: Uniform = call Data.Number.fromString(v10) unwind [v4, v9]
     v12: Heap = convert v11
-    v13: Uniform = call Data.Maybe.lambda(v12)
+    v13: Uniform = call Data.Maybe.lambda(v12) unwind [v4, v9, v12]
     drop v12
     v14: Heap = convert v13
     v15: Heap = constant 3
-    v16: Uniform = call Data.Number.fromString(v15)
+    v16: Uniform = call Data.Number.fromString(v15) unwind [v4, v9, v14]
     v17: Heap = convert v16
-    v18: Uniform = call Data.Maybe.lambda(v17)
+    v18: Uniform = call Data.Maybe.lambda(v17) unwind [v4, v9, v14, v17]
     drop v17
     v19: Heap = convert v18
     v20: Heap = constant 4
-    v21: Uniform = call Data.Number.fromString(v20)
+    v21: Uniform = call Data.Number.fromString(v20) unwind [v4, v9, v14, v19]
     v22: Heap = convert v21
-    v23: Uniform = call Data.Maybe.lambda(v22)
+    v23: Uniform = call Data.Maybe.lambda(v22) unwind [v4, v9, v14, v19, v22]
     drop v22
     v24: Heap = convert v23
     v25: Heap = constant 5
-    v26: Uniform = call Data.Number.fromString(v25)
+    v26: Uniform = call Data.Number.fromString(v25) unwind [v4, v9, v14, v19, v24]
     v27: Heap = convert v26
-    v28: Uniform = call Data.Maybe.lambda(v27)
+    v28: Uniform = call Data.Maybe.lambda(v27) unwind [v4, v9, v14, v19, v24, v27]
     drop v27
     v29: Heap = convert v28
     v30: Heap = constant 6
-    v31: Uniform = call Data.Number.fromString(v30)
+    v31: Uniform = call Data.Number.fromString(v30) unwind [v4, v9, v14, v19, v24, v29]
     v32: Heap = convert v31
-    v33: Uniform = call Data.Maybe.lambda(v32)
+    v33: Uniform = call Data.Maybe.lambda(v32) unwind [v4, v9, v14, v19, v24, v29, v32]
     drop v32
     v34: Heap = convert v33
     v35: Heap = string.append v29, v34
@@ -69,27 +69,27 @@ function Main.main() -> Uniform
     v40: Heap = string.append v4, v39
     drop v4
     drop v39
-    v41: Uniform = foreign Effect_Console__log(v40)
+    v41: Uniform = foreign Effect_Console__log(v40) unwind [v40]
     drop v40
     drop v41
     v42: Number = 2.7
     v43: Number = foreign Data_Number__floor(v42)
     v44: Heap = foreign Data_Show__showNumberImpl(v43)
     v45: Number = -2.2
-    v46: Number = foreign Data_Number__ceil(v45)
-    v47: Heap = foreign Data_Show__showNumberImpl(v46)
+    v46: Number = foreign Data_Number__ceil(v45) unwind [v44]
+    v47: Heap = foreign Data_Show__showNumberImpl(v46) unwind [v44]
     v48: Number = 2.5
-    v49: Number = foreign Data_Number__round(v48)
-    v50: Heap = foreign Data_Show__showNumberImpl(v49)
+    v49: Number = foreign Data_Number__round(v48) unwind [v44, v47]
+    v50: Heap = foreign Data_Show__showNumberImpl(v49) unwind [v44, v47]
     v51: Number = -2.5
-    v52: Number = foreign Data_Number__round(v51)
-    v53: Heap = foreign Data_Show__showNumberImpl(v52)
+    v52: Number = foreign Data_Number__round(v51) unwind [v44, v47, v50]
+    v53: Heap = foreign Data_Show__showNumberImpl(v52) unwind [v44, v47, v50]
     v54: Number = -0.4
-    v55: Number = foreign Data_Number__round(v54)
-    v56: Heap = foreign Data_Show__showNumberImpl(v55)
+    v55: Number = foreign Data_Number__round(v54) unwind [v44, v47, v50, v53]
+    v56: Heap = foreign Data_Show__showNumberImpl(v55) unwind [v44, v47, v50, v53]
     v57: Number = -3.9
-    v58: Number = foreign Data_Number__trunc(v57)
-    v59: Heap = foreign Data_Show__showNumberImpl(v58)
+    v58: Number = foreign Data_Number__trunc(v57) unwind [v44, v47, v50, v53, v56]
+    v59: Heap = foreign Data_Show__showNumberImpl(v58) unwind [v44, v47, v50, v53, v56]
     v60: Heap = string.append v56, v59
     drop v56
     drop v59
@@ -105,27 +105,27 @@ function Main.main() -> Uniform
     v64: Heap = string.append v44, v63
     drop v44
     drop v63
-    v65: Uniform = foreign Effect_Console__log(v64)
+    v65: Uniform = foreign Effect_Console__log(v64) unwind [v64]
     drop v64
     drop v65
     v66: Number = -4.0
     v67: Number = foreign Data_Number__abs(v66)
     v68: Heap = foreign Data_Show__showNumberImpl(v67)
     v69: Number = 2.0
-    v70: Number = foreign Data_Number__sqrt(v69)
-    v71: Heap = foreign Data_Show__showNumberImpl(v70)
+    v70: Number = foreign Data_Number__sqrt(v69) unwind [v68]
+    v71: Heap = foreign Data_Show__showNumberImpl(v70) unwind [v68]
     v72: Number = 2.0
     v73: Number = 0.5
-    v74: Number = foreign Data_Number__pow(v72, v73)
-    v75: Heap = foreign Data_Show__showNumberImpl(v74)
+    v74: Number = foreign Data_Number__pow(v72, v73) unwind [v68, v71]
+    v75: Heap = foreign Data_Show__showNumberImpl(v74) unwind [v68, v71]
     v76: Number = 5.5
     v77: Number = 2.0
-    v78: Number = foreign Data_Number__remainder(v76, v77)
-    v79: Heap = foreign Data_Show__showNumberImpl(v78)
+    v78: Number = foreign Data_Number__remainder(v76, v77) unwind [v68, v71, v75]
+    v79: Heap = foreign Data_Show__showNumberImpl(v78) unwind [v68, v71, v75]
     v80: Number = -5.5
     v81: Number = 2.0
-    v82: Number = foreign Data_Number__remainder(v80, v81)
-    v83: Heap = foreign Data_Show__showNumberImpl(v82)
+    v82: Number = foreign Data_Number__remainder(v80, v81) unwind [v68, v71, v75, v79]
+    v83: Heap = foreign Data_Show__showNumberImpl(v82) unwind [v68, v71, v75, v79]
     v84: Heap = string.append v79, v83
     drop v79
     drop v83
@@ -138,33 +138,33 @@ function Main.main() -> Uniform
     v87: Heap = string.append v68, v86
     drop v68
     drop v86
-    v88: Uniform = foreign Effect_Console__log(v87)
+    v88: Uniform = foreign Effect_Console__log(v87) unwind [v87]
     drop v87
     drop v88
     v89: Number = -3.0
     v90: Number = foreign Data_Number__sign(v89)
     v91: Heap = foreign Data_Show__showNumberImpl(v90)
     v92: Number = 0.0
-    v93: Number = foreign Data_Number__sign(v92)
-    v94: Heap = foreign Data_Show__showNumberImpl(v93)
+    v93: Number = foreign Data_Number__sign(v92) unwind [v91]
+    v94: Heap = foreign Data_Show__showNumberImpl(v93) unwind [v91]
     v95: Number = 1.0
     v96: Uniform = global Data.Number.nan
     v97: Number = convert v96
-    v98: Number = foreign Data_Number__max(v95, v97)
-    v99: Heap = foreign Data_Show__showNumberImpl(v98)
+    v98: Number = foreign Data_Number__max(v95, v97) unwind [v91, v94]
+    v99: Heap = foreign Data_Show__showNumberImpl(v98) unwind [v91, v94]
     v100: Number = -1.0
     v101: Number = 3.0
-    v102: Number = foreign Data_Number__min(v100, v101)
-    v103: Heap = foreign Data_Show__showNumberImpl(v102)
+    v102: Number = foreign Data_Number__min(v100, v101) unwind [v91, v94, v99]
+    v103: Heap = foreign Data_Show__showNumberImpl(v102) unwind [v91, v94, v99]
     v104: Uniform = global Data.Number.nan
     v105: Number = convert v104
-    v106: Boolean = foreign Data_Number__isNaN(v105)
-    v107: Uniform = call Data.Show.lambda(v106)
+    v106: Boolean = foreign Data_Number__isNaN(v105) unwind [v91, v94, v99, v103]
+    v107: Uniform = call Data.Show.lambda(v106) unwind [v91, v94, v99, v103]
     v108: Heap = convert v107
     v109: Uniform = global Data.Number.infinity
     v110: Number = convert v109
-    v111: Boolean = foreign Data_Number__isFinite(v110)
-    v112: Uniform = call Data.Show.lambda(v111)
+    v111: Boolean = foreign Data_Number__isFinite(v110) unwind [v91, v94, v99, v103, v108]
+    v112: Uniform = call Data.Show.lambda(v111) unwind [v91, v94, v99, v103, v108]
     v113: Heap = convert v112
     v114: Heap = string.append v108, v113
     drop v108
@@ -181,7 +181,7 @@ function Main.main() -> Uniform
     v118: Heap = string.append v91, v117
     drop v91
     drop v117
-    v119: Uniform = foreign Effect_Console__log(v118)
+    v119: Uniform = foreign Effect_Console__log(v118) unwind [v118]
     drop v118
     drop v119
     v120: Number = 1.0
@@ -189,21 +189,21 @@ function Main.main() -> Uniform
     v122: Heap = foreign Data_Show__showNumberImpl(v121)
     v123: Heap = constant 7
     v124: Number = 1.0
-    v125: Number = foreign Data_Number__cos(v124)
-    v126: Heap = foreign Data_Show__showNumberImpl(v125)
+    v125: Number = foreign Data_Number__cos(v124) unwind [v122]
+    v126: Heap = foreign Data_Show__showNumberImpl(v125) unwind [v122]
     v127: Heap = constant 7
     v128: Number = 1.0
     v129: Number = 2.0
-    v130: Number = foreign Data_Number__atan2(v128, v129)
-    v131: Heap = foreign Data_Show__showNumberImpl(v130)
+    v130: Number = foreign Data_Number__atan2(v128, v129) unwind [v122, v126]
+    v131: Heap = foreign Data_Show__showNumberImpl(v130) unwind [v122, v126]
     v132: Heap = constant 7
     v133: Number = 1.0
-    v134: Number = foreign Data_Number__exp(v133)
-    v135: Heap = foreign Data_Show__showNumberImpl(v134)
+    v134: Number = foreign Data_Number__exp(v133) unwind [v122, v126, v131]
+    v135: Heap = foreign Data_Show__showNumberImpl(v134) unwind [v122, v126, v131]
     v136: Heap = constant 7
     v137: Number = 10.0
-    v138: Number = foreign Data_Number__log(v137)
-    v139: Heap = foreign Data_Show__showNumberImpl(v138)
+    v138: Number = foreign Data_Number__log(v137) unwind [v122, v126, v131, v135]
+    v139: Heap = foreign Data_Show__showNumberImpl(v138) unwind [v122, v126, v131, v135]
     v140: Heap = string.append v136, v139
     drop v139
     v141: Heap = string.append v135, v140
@@ -224,7 +224,7 @@ function Main.main() -> Uniform
     v147: Heap = string.append v122, v146
     drop v122
     drop v146
-    v148: Uniform = foreign Effect_Console__log(v147)
+    v148: Uniform = foreign Effect_Console__log(v147) unwind [v147]
     drop v147
     drop v148
     v149: Int = 2
@@ -232,7 +232,7 @@ function Main.main() -> Uniform
     v151: Int = 20
     v152: Uniform = call Data.Number.Format.lambda(v149, v150, v151)
     v153: Heap = convert v152
-    v154: Uniform = call Data.Number.Format.toStringWith(v153)
+    v154: Uniform = call Data.Number.Format.toStringWith(v153) unwind [v153]
     drop v153
     v155: Heap = convert v154
     v156: Number = 3.14159
@@ -243,79 +243,79 @@ function Main.main() -> Uniform
     v161: Int = 0
     v162: Int = 0
     v163: Int = 20
-    v164: Uniform = call Data.Number.Format.lambda(v161, v162, v163)
+    v164: Uniform = call Data.Number.Format.lambda(v161, v162, v163) unwind [v159]
     v165: Heap = convert v164
-    v166: Uniform = call Data.Number.Format.toStringWith(v165)
+    v166: Uniform = call Data.Number.Format.toStringWith(v165) unwind [v159, v165]
     drop v165
     v167: Heap = convert v166
     v168: Number = 0.5
     v169: Uniform = convert v168
-    v170: Uniform = apply v167(v169)
+    v170: Uniform = apply v167(v169) unwind [v159]
     v171: Heap = convert v170
     v172: Heap = constant 7
     v173: Int = 0
     v174: Int = 0
     v175: Int = 20
-    v176: Uniform = call Data.Number.Format.lambda(v173, v174, v175)
+    v176: Uniform = call Data.Number.Format.lambda(v173, v174, v175) unwind [v159, v171]
     v177: Heap = convert v176
-    v178: Uniform = call Data.Number.Format.toStringWith(v177)
+    v178: Uniform = call Data.Number.Format.toStringWith(v177) unwind [v159, v171, v177]
     drop v177
     v179: Heap = convert v178
     v180: Number = 2.5
     v181: Uniform = convert v180
-    v182: Uniform = apply v179(v181)
+    v182: Uniform = apply v179(v181) unwind [v159, v171]
     v183: Heap = convert v182
     v184: Heap = constant 7
     v185: Int = 1
     v186: Int = 0
     v187: Int = 20
-    v188: Uniform = call Data.Number.Format.lambda(v185, v186, v187)
+    v188: Uniform = call Data.Number.Format.lambda(v185, v186, v187) unwind [v159, v171, v183]
     v189: Heap = convert v188
-    v190: Uniform = call Data.Number.Format.toStringWith(v189)
+    v190: Uniform = call Data.Number.Format.toStringWith(v189) unwind [v159, v171, v183, v189]
     drop v189
     v191: Heap = convert v190
     v192: Number = 0.05
     v193: Uniform = convert v192
-    v194: Uniform = apply v191(v193)
+    v194: Uniform = apply v191(v193) unwind [v159, v171, v183]
     v195: Heap = convert v194
     v196: Heap = constant 7
     v197: Int = 3
     v198: Int = 0
     v199: Int = 20
-    v200: Uniform = call Data.Number.Format.lambda(v197, v198, v199)
+    v200: Uniform = call Data.Number.Format.lambda(v197, v198, v199) unwind [v159, v171, v183, v195]
     v201: Heap = convert v200
-    v202: Uniform = call Data.Number.Format.toStringWith(v201)
+    v202: Uniform = call Data.Number.Format.toStringWith(v201) unwind [v159, v171, v183, v195, v201]
     drop v201
     v203: Heap = convert v202
     v204: Number = -0.0004
     v205: Uniform = convert v204
-    v206: Uniform = apply v203(v205)
+    v206: Uniform = apply v203(v205) unwind [v159, v171, v183, v195]
     v207: Heap = convert v206
     v208: Heap = constant 7
     v209: Int = 2
     v210: Int = 0
     v211: Int = 20
-    v212: Uniform = call Data.Number.Format.lambda(v209, v210, v211)
+    v212: Uniform = call Data.Number.Format.lambda(v209, v210, v211) unwind [v159, v171, v183, v195, v207]
     v213: Heap = convert v212
-    v214: Uniform = call Data.Number.Format.toStringWith(v213)
+    v214: Uniform = call Data.Number.Format.toStringWith(v213) unwind [v159, v171, v183, v195, v207, v213]
     drop v213
     v215: Heap = convert v214
     v216: Number = 1.005
     v217: Uniform = convert v216
-    v218: Uniform = apply v215(v217)
+    v218: Uniform = apply v215(v217) unwind [v159, v171, v183, v195, v207]
     v219: Heap = convert v218
     v220: Heap = constant 7
     v221: Int = 1
     v222: Int = 0
     v223: Int = 20
-    v224: Uniform = call Data.Number.Format.lambda(v221, v222, v223)
+    v224: Uniform = call Data.Number.Format.lambda(v221, v222, v223) unwind [v159, v171, v183, v195, v207, v219]
     v225: Heap = convert v224
-    v226: Uniform = call Data.Number.Format.toStringWith(v225)
+    v226: Uniform = call Data.Number.Format.toStringWith(v225) unwind [v159, v171, v183, v195, v207, v219, v225]
     drop v225
     v227: Heap = convert v226
     v228: Number = 0.006
     v229: Uniform = convert v228
-    v230: Uniform = apply v227(v229)
+    v230: Uniform = apply v227(v229) unwind [v159, v171, v183, v195, v207, v219]
     v231: Heap = convert v230
     v232: Heap = string.append v220, v231
     drop v231
@@ -347,7 +347,7 @@ function Main.main() -> Uniform
     v243: Heap = string.append v159, v242
     drop v159
     drop v242
-    v244: Uniform = foreign Effect_Console__log(v243)
+    v244: Uniform = foreign Effect_Console__log(v243) unwind [v243]
     drop v243
     drop v244
     v245: Int = 3
@@ -355,7 +355,7 @@ function Main.main() -> Uniform
     v247: Int = 21
     v248: Uniform = call Data.Number.Format.lambda$2(v245, v246, v247)
     v249: Heap = convert v248
-    v250: Uniform = call Data.Number.Format.toStringWith(v249)
+    v250: Uniform = call Data.Number.Format.toStringWith(v249) unwind [v249]
     drop v249
     v251: Heap = convert v250
     v252: Number = 123456.0
@@ -366,53 +366,53 @@ function Main.main() -> Uniform
     v257: Int = 4
     v258: Int = 1
     v259: Int = 21
-    v260: Uniform = call Data.Number.Format.lambda$2(v257, v258, v259)
+    v260: Uniform = call Data.Number.Format.lambda$2(v257, v258, v259) unwind [v255]
     v261: Heap = convert v260
-    v262: Uniform = call Data.Number.Format.toStringWith(v261)
+    v262: Uniform = call Data.Number.Format.toStringWith(v261) unwind [v255, v261]
     drop v261
     v263: Heap = convert v262
     v264: Number = 1.2345e-5
     v265: Uniform = convert v264
-    v266: Uniform = apply v263(v265)
+    v266: Uniform = apply v263(v265) unwind [v255]
     v267: Heap = convert v266
     v268: Heap = constant 7
     v269: Int = 2
     v270: Int = 1
     v271: Int = 21
-    v272: Uniform = call Data.Number.Format.lambda$2(v269, v270, v271)
+    v272: Uniform = call Data.Number.Format.lambda$2(v269, v270, v271) unwind [v255, v267]
     v273: Heap = convert v272
-    v274: Uniform = call Data.Number.Format.toStringWith(v273)
+    v274: Uniform = call Data.Number.Format.toStringWith(v273) unwind [v255, v267, v273]
     drop v273
     v275: Heap = convert v274
     v276: Number = 9.99
     v277: Uniform = convert v276
-    v278: Uniform = apply v275(v277)
+    v278: Uniform = apply v275(v277) unwind [v255, v267]
     v279: Heap = convert v278
     v280: Heap = constant 7
     v281: Int = 5
     v282: Int = 1
     v283: Int = 21
-    v284: Uniform = call Data.Number.Format.lambda$2(v281, v282, v283)
+    v284: Uniform = call Data.Number.Format.lambda$2(v281, v282, v283) unwind [v255, v267, v279]
     v285: Heap = convert v284
-    v286: Uniform = call Data.Number.Format.toStringWith(v285)
+    v286: Uniform = call Data.Number.Format.toStringWith(v285) unwind [v255, v267, v279, v285]
     drop v285
     v287: Heap = convert v286
     v288: Number = 1.5
     v289: Uniform = convert v288
-    v290: Uniform = apply v287(v289)
+    v290: Uniform = apply v287(v289) unwind [v255, v267, v279]
     v291: Heap = convert v290
     v292: Heap = constant 7
     v293: Int = 1
     v294: Int = 1
     v295: Int = 21
-    v296: Uniform = call Data.Number.Format.lambda$2(v293, v294, v295)
+    v296: Uniform = call Data.Number.Format.lambda$2(v293, v294, v295) unwind [v255, v267, v279, v291]
     v297: Heap = convert v296
-    v298: Uniform = call Data.Number.Format.toStringWith(v297)
+    v298: Uniform = call Data.Number.Format.toStringWith(v297) unwind [v255, v267, v279, v291, v297]
     drop v297
     v299: Heap = convert v298
     v300: Number = 0.0
     v301: Uniform = convert v300
-    v302: Uniform = apply v299(v301)
+    v302: Uniform = apply v299(v301) unwind [v255, v267, v279, v291]
     v303: Heap = convert v302
     v304: Heap = string.append v292, v303
     drop v303
@@ -434,7 +434,7 @@ function Main.main() -> Uniform
     v311: Heap = string.append v255, v310
     drop v255
     drop v310
-    v312: Uniform = foreign Effect_Console__log(v311)
+    v312: Uniform = foreign Effect_Console__log(v311) unwind [v311]
     drop v311
     drop v312
     v313: Int = 2
@@ -442,7 +442,7 @@ function Main.main() -> Uniform
     v315: Int = 20
     v316: Uniform = call Data.Number.Format.lambda$3(v313, v314, v315)
     v317: Heap = convert v316
-    v318: Uniform = call Data.Number.Format.toStringWith(v317)
+    v318: Uniform = call Data.Number.Format.toStringWith(v317) unwind [v317]
     drop v317
     v319: Heap = convert v318
     v320: Number = 12345.678
@@ -453,40 +453,40 @@ function Main.main() -> Uniform
     v325: Int = 0
     v326: Int = 0
     v327: Int = 20
-    v328: Uniform = call Data.Number.Format.lambda$3(v325, v326, v327)
+    v328: Uniform = call Data.Number.Format.lambda$3(v325, v326, v327) unwind [v323]
     v329: Heap = convert v328
-    v330: Uniform = call Data.Number.Format.toStringWith(v329)
+    v330: Uniform = call Data.Number.Format.toStringWith(v329) unwind [v323, v329]
     drop v329
     v331: Heap = convert v330
     v332: Number = 0.00015
     v333: Uniform = convert v332
-    v334: Uniform = apply v331(v333)
+    v334: Uniform = apply v331(v333) unwind [v323]
     v335: Heap = convert v334
     v336: Heap = constant 7
     v337: Int = 3
     v338: Int = 0
     v339: Int = 20
-    v340: Uniform = call Data.Number.Format.lambda$3(v337, v338, v339)
+    v340: Uniform = call Data.Number.Format.lambda$3(v337, v338, v339) unwind [v323, v335]
     v341: Heap = convert v340
-    v342: Uniform = call Data.Number.Format.toStringWith(v341)
+    v342: Uniform = call Data.Number.Format.toStringWith(v341) unwind [v323, v335, v341]
     drop v341
     v343: Heap = convert v342
     v344: Number = -1.0
     v345: Uniform = convert v344
-    v346: Uniform = apply v343(v345)
+    v346: Uniform = apply v343(v345) unwind [v323, v335]
     v347: Heap = convert v346
     v348: Heap = constant 7
     v349: Int = 1
     v350: Int = 0
     v351: Int = 20
-    v352: Uniform = call Data.Number.Format.lambda$3(v349, v350, v351)
+    v352: Uniform = call Data.Number.Format.lambda$3(v349, v350, v351) unwind [v323, v335, v347]
     v353: Heap = convert v352
-    v354: Uniform = call Data.Number.Format.toStringWith(v353)
+    v354: Uniform = call Data.Number.Format.toStringWith(v353) unwind [v323, v335, v347, v353]
     drop v353
     v355: Heap = convert v354
     v356: Number = 9.96
     v357: Uniform = convert v356
-    v358: Uniform = apply v355(v357)
+    v358: Uniform = apply v355(v357) unwind [v323, v335, v347]
     v359: Heap = convert v358
     v360: Heap = string.append v348, v359
     drop v359
@@ -503,29 +503,29 @@ function Main.main() -> Uniform
     v365: Heap = string.append v323, v364
     drop v323
     drop v364
-    v366: Uniform = foreign Effect_Console__log(v365)
+    v366: Uniform = foreign Effect_Console__log(v365) unwind [v365]
     drop v365
     drop v366
     v367: Number = 0.1
     v368: Heap = foreign Data_Number_Format__toString(v367)
     v369: Heap = constant 7
     v370: Number = 1e21
-    v371: Heap = foreign Data_Number_Format__toString(v370)
+    v371: Heap = foreign Data_Number_Format__toString(v370) unwind [v368]
     v372: Heap = constant 7
     v373: Number = -1.5e-7
-    v374: Heap = foreign Data_Number_Format__toString(v373)
+    v374: Heap = foreign Data_Number_Format__toString(v373) unwind [v368, v371]
     v375: Heap = constant 7
     v376: Int = 2
     v377: Int = 0
     v378: Int = 20
-    v379: Uniform = call Data.Number.Format.lambda(v376, v377, v378)
+    v379: Uniform = call Data.Number.Format.lambda(v376, v377, v378) unwind [v368, v371, v374]
     v380: Heap = convert v379
-    v381: Uniform = call Data.Number.Format.toStringWith(v380)
+    v381: Uniform = call Data.Number.Format.toStringWith(v380) unwind [v368, v371, v374, v380]
     drop v380
     v382: Heap = convert v381
     v383: Number = 1e22
     v384: Uniform = convert v383
-    v385: Uniform = apply v382(v384)
+    v385: Uniform = apply v382(v384) unwind [v368, v371, v374]
     v386: Heap = convert v385
     v387: Heap = string.append v375, v386
     drop v386
@@ -542,7 +542,7 @@ function Main.main() -> Uniform
     v392: Heap = string.append v368, v391
     drop v368
     drop v391
-    v393: Uniform = foreign Effect_Console__log(v392)
+    v393: Uniform = foreign Effect_Console__log(v392) unwind [v392]
     drop v392
     drop v393
     v394: Number = 2.9
@@ -551,23 +551,23 @@ function Main.main() -> Uniform
     drop v395
     v397: Heap = foreign Data_Show__showIntImpl(v396)
     v398: Number = -2.5
-    v399: Uniform = call Data.Int.round(v398)
+    v399: Uniform = call Data.Int.round(v398) unwind [v397]
     v400: Int = convert v399
     drop v399
-    v401: Heap = foreign Data_Show__showIntImpl(v400)
+    v401: Heap = foreign Data_Show__showIntImpl(v400) unwind [v397]
     v402: Number = 1.1
-    v403: Uniform = call Data.Int.ceil(v402)
+    v403: Uniform = call Data.Int.ceil(v402) unwind [v397, v401]
     v404: Int = convert v403
     drop v403
-    v405: Heap = foreign Data_Show__showIntImpl(v404)
+    v405: Heap = foreign Data_Show__showIntImpl(v404) unwind [v397, v401]
     v406: Number = 1e20
-    v407: Uniform = call Data.Int.floor(v406)
+    v407: Uniform = call Data.Int.floor(v406) unwind [v397, v401, v405]
     v408: Int = convert v407
     drop v407
-    v409: Heap = foreign Data_Show__showIntImpl(v408)
+    v409: Heap = foreign Data_Show__showIntImpl(v408) unwind [v397, v401, v405]
     v410: Int = 3
-    v411: Number = foreign Data_Int__toNumber(v410)
-    v412: Heap = foreign Data_Show__showNumberImpl(v411)
+    v411: Number = foreign Data_Int__toNumber(v410) unwind [v397, v401, v405, v409]
+    v412: Heap = foreign Data_Show__showNumberImpl(v411) unwind [v397, v401, v405, v409]
     v413: Heap = string.append v409, v412
     drop v409
     drop v412
@@ -580,7 +580,7 @@ function Main.main() -> Uniform
     v416: Heap = string.append v397, v415
     drop v397
     drop v415
-    v417: Uniform = foreign Effect_Console__log(v416)
+    v417: Uniform = foreign Effect_Console__log(v416) unwind [v416]
     drop v416
     drop v417
     v418: Number = 2.0
@@ -590,37 +590,37 @@ function Main.main() -> Uniform
     v422: Heap = constant 7
     v423: Number = 2.0
     v424: Number = -30.0
-    v425: Number = foreign Data_Number__pow(v423, v424)
-    v426: Heap = foreign Data_Show__showNumberImpl(v425)
+    v425: Number = foreign Data_Number__pow(v423, v424) unwind [v421]
+    v426: Heap = foreign Data_Show__showNumberImpl(v425) unwind [v421]
     v427: Heap = constant 7
     v428: Number = 2.0
     v429: Number = 60.0
-    v430: Number = foreign Data_Number__pow(v428, v429)
-    v431: Heap = foreign Data_Show__showNumberImpl(v430)
+    v430: Number = foreign Data_Number__pow(v428, v429) unwind [v421, v426]
+    v431: Heap = foreign Data_Show__showNumberImpl(v430) unwind [v421, v426]
     v432: Heap = constant 7
     v433: Number = 2.0
     v434: Number = -50.0
-    v435: Number = foreign Data_Number__pow(v433, v434)
-    v436: Heap = foreign Data_Show__showNumberImpl(v435)
+    v435: Number = foreign Data_Number__pow(v433, v434) unwind [v421, v426, v431]
+    v436: Heap = foreign Data_Show__showNumberImpl(v435) unwind [v421, v426, v431]
     v437: Heap = constant 7
     v438: Number = 2.0
     v439: Number = -100.0
-    v440: Number = foreign Data_Number__pow(v438, v439)
-    v441: Heap = foreign Data_Show__showNumberImpl(v440)
+    v440: Number = foreign Data_Number__pow(v438, v439) unwind [v421, v426, v431, v436]
+    v441: Heap = foreign Data_Show__showNumberImpl(v440) unwind [v421, v426, v431, v436]
     v442: Heap = constant 7
     v443: Number = 2.0
     v444: Number = 100.0
-    v445: Number = foreign Data_Number__pow(v443, v444)
-    v446: Heap = foreign Data_Show__showNumberImpl(v445)
+    v445: Number = foreign Data_Number__pow(v443, v444) unwind [v421, v426, v431, v436, v441]
+    v446: Heap = foreign Data_Show__showNumberImpl(v445) unwind [v421, v426, v431, v436, v441]
     v447: Heap = constant 7
     v448: Number = 5e-324
-    v449: Heap = foreign Data_Show__showNumberImpl(v448)
+    v449: Heap = foreign Data_Show__showNumberImpl(v448) unwind [v421, v426, v431, v436, v441, v446]
     v450: Heap = constant 7
     v451: Number = 1.7976931348623157e308
-    v452: Heap = foreign Data_Show__showNumberImpl(v451)
+    v452: Heap = foreign Data_Show__showNumberImpl(v451) unwind [v421, v426, v431, v436, v441, v446, v449]
     v453: Heap = constant 7
     v454: Number = 1e23
-    v455: Heap = foreign Data_Show__showNumberImpl(v454)
+    v455: Heap = foreign Data_Show__showNumberImpl(v454) unwind [v421, v426, v431, v436, v441, v446, v449, v452]
     v456: Heap = string.append v453, v455
     drop v455
     v457: Heap = string.append v452, v456
@@ -661,7 +661,7 @@ function Main.main() -> Uniform
     v471: Heap = string.append v421, v470
     drop v421
     drop v470
-    v472: Uniform = foreign Effect_Console__log(v471)
+    v472: Uniform = foreign Effect_Console__log(v471) unwind [v471]
     drop v471
     return v472
 
@@ -1006,7 +1006,7 @@ function Data.Number.Format.toPrecisionNative$closure(v0: Heap, v1: Uniform) -> 
     v3: Int = convert v2
     v4: Number = convert v1
     drop v1
-    v5: Heap = foreign Data_Number_Format__toPrecisionNative(v3, v4)
+    v5: Heap = foreign Data_Number_Format__toPrecisionNative(v3, v4) unwind [v0]
     v6: Uniform = convert v5
     drop v0
     return v6
@@ -1017,7 +1017,7 @@ function Data.Number.Format.toFixedNative$closure(v0: Heap, v1: Uniform) -> Unif
     v3: Int = convert v2
     v4: Number = convert v1
     drop v1
-    v5: Heap = foreign Data_Number_Format__toFixedNative(v3, v4)
+    v5: Heap = foreign Data_Number_Format__toFixedNative(v3, v4) unwind [v0]
     v6: Uniform = convert v5
     drop v0
     return v6
@@ -1028,7 +1028,7 @@ function Data.Number.Format.toExponentialNative$closure(v0: Heap, v1: Uniform) -
     v3: Int = convert v2
     v4: Number = convert v1
     drop v1
-    v5: Heap = foreign Data_Number_Format__toExponentialNative(v3, v4)
+    v5: Heap = foreign Data_Number_Format__toExponentialNative(v3, v4) unwind [v0]
     v6: Uniform = convert v5
     drop v0
     return v6
@@ -1037,7 +1037,7 @@ function Data.Number.isFinite$closure(v0: Heap, v1: Uniform) -> Uniform closure/
   b0():
     v2: Number = convert v1
     drop v1
-    v3: Boolean = foreign Data_Number__isFinite(v2)
+    v3: Boolean = foreign Data_Number__isFinite(v2) unwind [v0]
     v4: Uniform = convert v3
     drop v0
     return v4

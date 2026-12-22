@@ -15,7 +15,7 @@ function Main.main() -> Uniform
     v3: Heap = foreign Data_Show__showIntImpl(v2)
     v4: Heap = string.append v0, v3
     drop v3
-    v5: Uniform = foreign Effect_Console__log(v4)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Heap = array []
@@ -42,7 +42,7 @@ function Main.main() -> Uniform
     v24: Heap = convert v8
     dup v20
     v25: Heap = array [v20]
-    v26: Heap = foreign Data_Semigroup__concatArray(v23, v25)
+    v26: Heap = foreign Data_Semigroup__concatArray(v23, v25) unwind [v8, v15, v23, v25]
     drop v23
     drop v25
     v27: Uniform = convert v26
@@ -55,7 +55,7 @@ function Main.main() -> Uniform
     v30: Heap = convert v8
     v31: Uniform = ref.read v30
     drop v30
-    v32: Uniform = call Main.lambda(v31)
+    v32: Uniform = call Main.lambda(v31) unwind [v31]
     drop v31
     drop v32
     v33: Int = 0
@@ -67,7 +67,7 @@ function Main.main() -> Uniform
     v37: Uniform = ref.read v36
     v38: Int = convert v37
     drop v37
-    v39: Uniform = call Main.lambda$2(v38)
+    v39: Uniform = call Main.lambda$2(v38) unwind [v35]
     v40: Boolean = convert v39
     drop v39
     branch v40 b5 b6
@@ -85,7 +85,7 @@ function Main.main() -> Uniform
   b6():
     v48: Heap = convert v35
     v49: Uniform = ref.read v48
-    v50: Uniform = call Main.lambda$3(v49)
+    v50: Uniform = call Main.lambda$3(v49) unwind [v35, v49]
     drop v49
     drop v50
     jump b7()
@@ -108,7 +108,7 @@ function Main.main() -> Uniform
   b9():
     v61: Heap = convert v35
     v62: Uniform = ref.read v61
-    v63: Uniform = call Main.lambda$4(v62)
+    v63: Uniform = call Main.lambda$4(v62) unwind [v35, v62]
     drop v62
     drop v63
     v64: Heap = convert v35
@@ -136,13 +136,13 @@ function Main.main() -> Uniform
     drop v77
     v79: Heap = foreign Data_Show__showIntImpl(v75)
     v80: Heap = constant 4
-    v81: Heap = foreign Data_Show__showIntImpl(v78)
+    v81: Heap = foreign Data_Show__showIntImpl(v78) unwind [v79]
     v82: Heap = string.append v80, v81
     drop v81
     v83: Heap = string.append v79, v82
     drop v79
     drop v82
-    v84: Uniform = foreign Effect_Console__log(v83)
+    v84: Uniform = foreign Effect_Console__log(v83) unwind [v83]
     drop v83
     drop v84
     v85: Heap = constant 5
@@ -172,7 +172,7 @@ function Main.main() -> Uniform
     v104: Heap = foreign Data_Show__showIntImpl(v103)
     v105: Heap = string.append v101, v104
     drop v104
-    v106: Uniform = foreign Effect_Console__log(v105)
+    v106: Uniform = foreign Effect_Console__log(v105) unwind [v105]
     drop v105
     drop v106
     v107: Int = 3
@@ -181,7 +181,7 @@ function Main.main() -> Uniform
     v110: Int = convert v109
     drop v109
     v111: Heap = foreign Data_Show__showIntImpl(v110)
-    v112: Uniform = foreign Effect_Console__log(v111)
+    v112: Uniform = foreign Effect_Console__log(v111) unwind [v111]
     drop v111
     return v112
 
@@ -219,7 +219,7 @@ function Main.lambda(v0: &Uniform) -> Uniform
     v1: Heap = constant 10
     v2: Heap = convert v0
     v3: Heap = foreign Data_Show__showArrayImpl(v1, v2)
-    v4: Uniform = foreign Effect_Console__log(v3)
+    v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
     return v4
 
@@ -234,7 +234,7 @@ function Main.lambda$3(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     return v3
 
@@ -242,7 +242,7 @@ function Main.lambda$4(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     return v3
 
@@ -259,7 +259,7 @@ function Main.addLogged(v0: Int, v1: Int) -> Uniform
     v2: Heap = constant 7
     v3: Heap = foreign Data_Show__showIntImpl(v0)
     v4: Heap = constant 8
-    v5: Heap = foreign Data_Show__showIntImpl(v1)
+    v5: Heap = foreign Data_Show__showIntImpl(v1) unwind [v3]
     v6: Heap = string.append v4, v5
     drop v5
     v7: Heap = string.append v3, v6
@@ -267,7 +267,7 @@ function Main.addLogged(v0: Int, v1: Int) -> Uniform
     drop v6
     v8: Heap = string.append v2, v7
     drop v7
-    v9: Uniform = foreign Effect_Console__log(v8)
+    v9: Uniform = foreign Effect_Console__log(v8) unwind [v8]
     drop v8
     drop v9
     v10: Int = integer.add v0, v1
@@ -277,7 +277,7 @@ function Main.addLogged(v0: Int, v1: Int) -> Uniform
 function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = foreign Data_Show__showStringImpl(v2)
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
     drop v2
     v4: Uniform = convert v3
     drop v0

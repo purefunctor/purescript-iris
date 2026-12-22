@@ -42,20 +42,20 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v5: Uniform = capture v0.2
     v6: Heap = convert v5
     dup v6
-    v7: Uniform = call Main.applyTwice(v2, v4, v6)
+    v7: Uniform = call Main.applyTwice(v2, v4, v6) unwind [v0]
     v8: Heap = convert v7
-    v9: Uniform = call Main.sumList(v8)
+    v9: Uniform = call Main.sumList(v8) unwind [v0, v8]
     drop v8
     v10: Int = convert v9
     drop v9
-    v11: Heap = foreign Data_Show__showIntImpl(v10)
-    v12: Uniform = foreign Effect_Console__log(v11)
+    v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0]
+    v12: Uniform = foreign Effect_Console__log(v11) unwind [v0, v11]
     drop v11
     drop v12
-    v13: Uniform = call Main.sumList(v6)
+    v13: Uniform = call Main.sumList(v6) unwind [v0]
     v14: Int = convert v13
     drop v13
-    v15: Heap = foreign Data_Show__showIntImpl(v14)
+    v15: Heap = foreign Data_Show__showIntImpl(v14) unwind [v0]
     v16: Heap = constant 2
     v17: Uniform = convert v16
     v18: Uniform = convert v14
@@ -75,12 +75,12 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v31: Uniform = convert v29
     v32: Heap = construct 1 [v30, v31]
     v33: Int = 5
-    v34: Uniform = call Main.applyEach(v32, v33)
+    v34: Uniform = call Main.applyEach(v32, v33) unwind [v0, v32]
     drop v32
     v35: Int = convert v34
     drop v34
-    v36: Heap = foreign Data_Show__showIntImpl(v35)
-    v37: Uniform = foreign Effect_Console__log(v36)
+    v36: Heap = foreign Data_Show__showIntImpl(v35) unwind [v0]
+    v37: Uniform = foreign Effect_Console__log(v36) unwind [v0, v36]
     drop v36
     drop v0
     return v37
@@ -195,8 +195,8 @@ function Main.mapList(v0: &Heap, v1: Int, v2: Heap) -> Uniform
     v13: Heap = convert v12
     v14: Int = convert v11
     drop v11
-    v15: Uniform = call Main.scale(v0, v1, v14)
-    v16: Uniform = call Main.mapList(v0, v1, v13)
+    v15: Uniform = call Main.scale(v0, v1, v14) unwind [v13, token v19]
+    v16: Uniform = call Main.mapList(v0, v1, v13) unwind [v15, token v19]
     v17: Heap = construct 1 [v15, v16] reusing v19
     v18: Uniform = convert v17
     return v18

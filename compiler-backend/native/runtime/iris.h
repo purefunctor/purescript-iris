@@ -110,18 +110,9 @@ void iris_make_immortal(iris_value value);
 void iris_count_reuse(void);
 _Noreturn void iris_fail(const char *message);
 
-#include <setjmp.h>
-
-typedef struct iris_handler {
-  jmp_buf buffer;
-  struct iris_handler *previous;
-  iris_value error;
-} iris_handler;
-
-extern iris_handler *iris_current_handler;
-
 iris_value iris_error_new(iris_string *message, iris_string *name);
 _Noreturn void iris_throw(iris_value error);
+bool iris_try(iris_value (*body)(void *context), void *context, iris_value *result);
 
 static inline void iris_dup_object(iris_object *object) {
   if (object->count != 0) object->count++;
@@ -144,6 +135,20 @@ static inline void iris_drop(iris_value value) {
   if (iris_is_object(value)) iris_drop_object(iris_as_object(value));
 }
 
+static inline void iris_owned_release(iris_value *owned) { iris_drop(*owned); }
+
+#define IRIS_OWNED __attribute__((cleanup(iris_owned_release))) iris_value
+
+static inline iris_value iris_take(iris_value *owned) {
+  iris_value value = *owned;
+  *owned = IRIS_UNIT;
+  return value;
+}
+
+void iris_memory_release(void *memory);
+
+#define IRIS_MEMORY __attribute__((cleanup(iris_memory_release)))
+
 iris_string *iris_string_new(uint64_t length);
 iris_string *iris_string_from_utf8(const char *text, size_t length);
 iris_string *iris_string_from_ascii(const char *text);
@@ -162,10 +167,48 @@ void iris_text_push_unit(iris_text *text, uint16_t unit);
 void iris_text_push_ascii(iris_text *text, const char *ascii);
 void iris_text_push_string(iris_text *text, const iris_string *string);
 iris_string *iris_text_finish(iris_text *text);
+void iris_text_release(iris_text *text);
+
+#define IRIS_TEXT __attribute__((cleanup(iris_text_release))) iris_text
 
 iris_string *iris_number_to_string(double value);
 
 iris_array *iris_array_new(uint64_t length);
+
+typedef struct iris_array_builder {
+  iris_array *array;
+  uint64_t filled;
+} iris_array_builder;
+
+void iris_array_builder_release(iris_array_builder *builder);
+
+#define IRIS_ARRAY_BUILDER __attribute__((cleanup(iris_array_builder_release))) iris_array_builder
+
+static inline iris_array_builder iris_array_builder_new(uint64_t length) {
+  return (iris_array_builder){iris_array_new(length), 0};
+}
+
+static inline void iris_array_builder_push(iris_array_builder *builder, iris_value value) {
+  builder->array->elements[builder->filled++] = value;
+}
+
+static inline iris_array *iris_array_builder_finish(iris_array_builder *builder) {
+  iris_array *array = builder->array;
+  builder->array = NULL;
+  return array;
+}
+
+typedef struct iris_buffer {
+  iris_value *elements;
+  uint64_t length;
+  uint64_t capacity;
+} iris_buffer;
+
+void iris_buffer_push(iris_buffer *buffer, iris_value value);
+iris_array *iris_buffer_finish(iris_buffer *buffer);
+void iris_buffer_release(iris_buffer *buffer);
+
+#define IRIS_BUFFER __attribute__((cleanup(iris_buffer_release))) iris_buffer
 
 uint32_t iris_label(const char *name);
 uint32_t iris_label_find(const iris_string *name);

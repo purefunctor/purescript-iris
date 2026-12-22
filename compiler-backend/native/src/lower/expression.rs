@@ -8,7 +8,7 @@ use smol_str::SmolStr;
 
 use crate::error::{NativeResult, unsupported};
 use crate::ir::{
-    BlockId, Comparison, Instruction, Operand, Primitive, Terminator, Type,
+    BlockId, Cleanup, Comparison, Instruction, Operand, Primitive, Terminator, Type,
     Value as Instruction_Value, Variable,
 };
 
@@ -430,7 +430,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let first = parts.next().expect("invariant violated: a concatenation has no parts");
                 let array = parts.fold(first, |left, right| {
                     let arguments = vec![left, right];
-                    let call = Instruction_Value::Foreign { foreign: concatenate, arguments };
+                    let call = Instruction_Value::Foreign {
+                        foreign: concatenate,
+                        arguments,
+                        cleanup: Cleanup::default(),
+                    };
                     self.builder.emit(call, Type::Heap)
                 });
                 Value::Dynamic(array, Type::Heap)
@@ -531,7 +535,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             return Ok(None);
         }
 
-        let apply = Instruction_Value::Apply { closure, arguments: Vec::new() };
+        let apply = Instruction_Value::Apply {
+            closure,
+            arguments: Vec::new(),
+            cleanup: Cleanup::default(),
+        };
         let result = Value::Dynamic(self.builder.emit(apply, Type::Uniform), Type::Uniform);
         match mode {
             Mode::Value => Ok(self.finish(result, destination)),
@@ -564,14 +572,22 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                         Ok(None)
                     }
                     (Mode::Value, Destination::Continue) => {
-                        let apply = Instruction_Value::Apply { closure, arguments };
+                        let apply = Instruction_Value::Apply {
+                            closure,
+                            arguments,
+                            cleanup: Cleanup::default(),
+                        };
                         Ok(Some(Value::Dynamic(
                             self.builder.emit(apply, Type::Uniform),
                             Type::Uniform,
                         )))
                     }
                     (Mode::Run, _) => {
-                        let apply = Instruction_Value::Apply { closure, arguments };
+                        let apply = Instruction_Value::Apply {
+                            closure,
+                            arguments,
+                            cleanup: Cleanup::default(),
+                        };
                         let variable = self.builder.emit(apply, Type::Uniform);
                         let result = Value::Dynamic(variable, Type::Uniform);
                         self.run(&result, destination)
@@ -821,7 +837,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 None
             }
             Destination::Continue => {
-                let call = Instruction_Value::Call { function, arguments };
+                let call =
+                    Instruction_Value::Call { function, arguments, cleanup: Cleanup::default() };
                 Some(Value::Dynamic(self.builder.emit(call, Type::Uniform), Type::Uniform))
             }
         }
@@ -886,7 +903,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let arguments = arguments.iter().zip(parameters);
         let arguments = arguments.map(|(value, parameter)| self.materialize(value, parameter));
         let arguments = arguments.collect();
-        let call = Instruction_Value::Foreign { foreign, arguments };
+        let call = Instruction_Value::Foreign { foreign, arguments, cleanup: Cleanup::default() };
         Value::Dynamic(self.builder.emit(call, result), result)
     }
 
@@ -939,7 +956,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                         Ok(None)
                     }
                     Destination::Continue => {
-                        let apply = Instruction_Value::Apply { closure, arguments: Vec::new() };
+                        let apply = Instruction_Value::Apply {
+                            closure,
+                            arguments: Vec::new(),
+                            cleanup: Cleanup::default(),
+                        };
                         Ok(Some(Value::Dynamic(
                             self.builder.emit(apply, Type::Uniform),
                             Type::Uniform,

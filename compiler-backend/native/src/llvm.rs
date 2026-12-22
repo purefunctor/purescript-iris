@@ -4,8 +4,8 @@ use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ir::{
-    BlockId, Comparison, Constant, Function, FunctionKind, Instruction, Operand, Primitive,
-    Program, Terminator, Type, Value, Variable, Word,
+    Block, BlockId, Cleanup, Comparison, Constant, Function, FunctionKind, Instruction, Operand,
+    Primitive, Program, Terminator, Type, Value, Variable, Word,
 };
 
 pub(crate) const INTEGER_TAG: u64 = 0xFFFE_0000_0000_0000;
@@ -20,6 +20,8 @@ const KIND_RECORD: u32 = 3;
 const KIND_ARRAY: u32 = 4;
 const KIND_STRING: u32 = 5;
 const KIND_REFERENCE: u32 = 6;
+
+const PERSONALITY: &str = " personality ptr @__gcc_personality_v0";
 
 fn meta(kind: u32, count: u32, tag: u32) -> u32 {
     kind | count << 4 | tag << 16
@@ -103,6 +105,7 @@ impl Emitter<'_> {
             r#"
 declare ptr @iris_alloc(i64)
 declare void @iris_free(ptr)
+declare i32 @__gcc_personality_v0(...)
 declare void @iris_release(ptr)
 declare void @iris_fail(ptr) noreturn
 declare void @iris_missing_foreign(ptr) noreturn
@@ -181,6 +184,16 @@ allocate:
 reuse:
   call void @iris_count_reuse()
   ret ptr %token
+}}
+
+define internal void @iris.free.token(ptr %token) alwaysinline {{
+  %empty = icmp eq ptr %token, null
+  br i1 %empty, label %done, label %free
+free:
+  call void @iris_free(ptr %token)
+  br label %done
+done:
+  ret void
 }}
 
 define internal i64 @iris.box.number(double %value) alwaysinline {{
@@ -418,19 +431,27 @@ define weak {result} {}({}) {{
             let parameters = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
             let _ = writeln!(
                 output,
-                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}) {{"
+                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}){PERSONALITY} {{"
             );
             let _ = writeln!(output, "entry:");
             let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %f, i64 16");
             let _ = writeln!(output, "  %codeword = load i64, ptr %codeaddress");
             let _ = writeln!(output, "  %codebits = and i64 %codeword, {POINTER_MASK}");
             let _ = writeln!(output, "  %code = inttoptr i64 %codebits to ptr");
-            let _ = writeln!(output, "  %result = call i64 %code(ptr %f{parameters})");
-            for index in 0..arity {
-                let _ = writeln!(output, "  call void @iris.drop(i64 %a{index})");
-            }
-            let _ = writeln!(output, "  call void @iris.drop.heap(ptr %f)");
-            let _ = writeln!(output, "  ret i64 %result");
+            let drops = (0..arity).map(|index| format!("  call void @iris.drop(i64 %a{index})\n"));
+            let drops = drops.collect::<String>();
+            let _ = write!(
+                output,
+                r#"  %result = invoke i64 %code(ptr %f{parameters}) to label %returned unwind label %unwound
+unwound:
+  %landing = landingpad {{ ptr, i32 }} cleanup
+{drops}  call void @iris.drop.heap(ptr %f)
+  resume {{ ptr, i32 }} %landing
+returned:
+{drops}  call void @iris.drop.heap(ptr %f)
+  ret i64 %result
+"#
+            );
             let _ = writeln!(output, "}}\n");
         }
         let entries = (0..=FOREIGN_CLOSURE_ARITY)
@@ -470,18 +491,12 @@ define weak {result} {}({}) {{
         let _ = writeln!(output, "  %exactresult = tail call tailcc i64 %code(ptr %f{arguments})");
         let _ = writeln!(output, "  ret i64 %exactresult");
         for arity in 0..count {
-            let taken = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
-            let rest = (arity..count).map(|index| format!(", i64 %a{index}")).join("");
             let _ = writeln!(output, "over{arity}:");
-            let _ = writeln!(output, "  %overresult{arity} = call tailcc i64 %code(ptr %f{taken})");
-            let cast = format!("%overclosure{arity} = inttoptr i64 %overresult{arity} to ptr");
-            let _ = writeln!(output, "  {cast}");
             let _ = writeln!(
                 output,
-                "  %overfinal{arity} = tail call tailcc i64 @iris.apply.{}(ptr %overclosure{arity}{rest})",
-                count - arity
+                "  %overresult{arity} = tail call tailcc i64 @iris.over.{count}.{arity}(ptr %f{arguments})"
             );
-            let _ = writeln!(output, "  ret i64 %overfinal{arity}");
+            let _ = writeln!(output, "  ret i64 %overresult{arity}");
         }
         for arity in under {
             let captures = count + 1;
@@ -528,6 +543,36 @@ define weak {result} {}({}) {{
         let _ = writeln!(output, "  %self = ptrtoint ptr %f to i64");
         let _ = writeln!(output, "  ret i64 %self");
         let _ = writeln!(output, "}}\n");
+        for arity in 0..count {
+            self.over_helper(count, arity);
+        }
+    }
+
+    fn over_helper(&mut self, count: usize, arity: usize) {
+        let parameters = (0..count).map(|index| format!(", i64 %a{index}")).join("");
+        let taken = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
+        let rest = (arity..count).map(|index| format!(", i64 %a{index}")).join("");
+        let drops = (arity..count).map(|index| format!("  call void @iris.drop(i64 %a{index})\n"));
+        let drops = drops.collect::<String>();
+        let remaining = count - arity;
+        let _ = write!(
+            self.output,
+            r#"define internal tailcc i64 @iris.over.{count}.{arity}(ptr %f{parameters}) cold noinline{PERSONALITY} {{
+entry:
+  %codeaddress = getelementptr i8, ptr %f, i64 8
+  %code = load ptr, ptr %codeaddress
+  %result = invoke tailcc i64 %code(ptr %f{taken}) to label %returned unwind label %unwound
+unwound:
+  %landing = landingpad {{ ptr, i32 }} cleanup
+{drops}  resume {{ ptr, i32 }} %landing
+returned:
+  %closure = inttoptr i64 %result to ptr
+  %final = tail call tailcc i64 @iris.apply.{remaining}(ptr %closure{rest})
+  ret i64 %final
+}}
+
+"#
+        );
     }
 
     fn partial_helper(&mut self, total: usize, held: usize) {
@@ -637,6 +682,21 @@ define weak {result} {}({}) {{
     }
 }
 
+fn protected_call(instruction: &Instruction) -> Option<(Variable, &Cleanup)> {
+    let Instruction::Let { target, value } = instruction else {
+        return None;
+    };
+    let cleanup = value.cleanup().filter(|cleanup| !cleanup.is_empty())?;
+    Some((*target, cleanup))
+}
+
+fn exit_label(block_id: BlockId, block: &Block) -> String {
+    match block.instructions.iter().rev().find_map(protected_call) {
+        Some((target, _)) => format!("returned{}", target.index()),
+        None => block_id.to_string(),
+    }
+}
+
 fn foreign_type(variable_type: Type) -> &'static str {
     match variable_type {
         Type::Boolean => "zeroext i1",
@@ -685,12 +745,15 @@ impl FunctionWriter<'_, '_> {
         let function = self.function;
         let parameters = function.parameters.iter().map(|&parameter| self.typed(parameter));
         let parameters = parameters.collect::<Vec<_>>();
+        let mut instructions = function.blocks.iter().flat_map(|block| &block.instructions);
+        let protected = instructions.any(|instruction| protected_call(instruction).is_some());
         let _ = writeln!(
             self.text,
-            "define internal tailcc {} {}({}) {{",
+            "define internal tailcc {} {}({}){} {{",
             llvm_type(function.result),
             quote(&function.name),
-            parameters.join(", ")
+            parameters.join(", "),
+            if protected { PERSONALITY } else { "" }
         );
         let mut incoming: FxHashMap<BlockId, Vec<(BlockId, Vec<Variable>)>> = FxHashMap::default();
         for (index, block) in function.blocks.iter().enumerate() {
@@ -706,7 +769,8 @@ impl FunctionWriter<'_, '_> {
             if let Some(sources) = incoming.get(&BlockId(index as u32)) {
                 for (position, &parameter) in block.parameters.iter().enumerate() {
                     let sources = sources.iter().map(|(source, arguments)| {
-                        format!("[ %v{}, %b{} ]", arguments[position].index(), source.index())
+                        let source = exit_label(*source, function.block(*source));
+                        format!("[ %v{}, %{source} ]", arguments[position].index())
                     });
                     let line = format!(
                         "%v{} = phi {} {}",
@@ -723,6 +787,38 @@ impl FunctionWriter<'_, '_> {
             self.terminator(&block.terminator);
         }
         let _ = writeln!(self.text, "}}\n");
+    }
+
+    fn drop_value(&mut self, variable: Variable) {
+        let name = self.variable(variable);
+        match self.function.variable_type(variable) {
+            Type::Heap => self.line(format!("call void @iris.drop.heap(ptr {name})")),
+            Type::Uniform => self.line(format!("call void @iris.drop(i64 {name})")),
+            _ => {}
+        }
+    }
+
+    fn call(&mut self, target: Variable, callee: &str, cleanup: &Cleanup) {
+        let name = self.variable(target);
+        if cleanup.is_empty() {
+            self.line(format!("{name} = call {callee}"));
+            return;
+        }
+
+        let site = target.index();
+        self.line(format!(
+            "{name} = invoke {callee} to label %returned{site} unwind label %unwound{site}"
+        ));
+        let _ = writeln!(self.text, "unwound{site}:");
+        self.line(format!("%landing{site} = landingpad {{ ptr, i32 }} cleanup"));
+        for &variable in &cleanup.owned {
+            self.drop_value(variable);
+        }
+        for &token in &cleanup.tokens {
+            self.line(format!("call void @iris.free.token(ptr {})", self.variable(token)));
+        }
+        self.line(format!("resume {{ ptr, i32 }} %landing{site}"));
+        let _ = writeln!(self.text, "returned{site}:");
     }
 
     fn address(&mut self, object: &str, offset: u64) -> String {
@@ -794,14 +890,7 @@ impl FunctionWriter<'_, '_> {
                 }
                 _ => {}
             },
-            Instruction::Drop { variable } => match self.function.variable_type(*variable) {
-                Type::Heap => self
-                    .line(format!("call void @iris.drop.heap(ptr {})", self.variable(*variable))),
-                Type::Uniform => {
-                    self.line(format!("call void @iris.drop(i64 {})", self.variable(*variable)))
-                }
-                _ => {}
-            },
+            Instruction::Drop { variable } => self.drop_value(*variable),
             Instruction::Unpack { object, fields, taken, token } => {
                 let pointer = self.pointer(*object);
                 let helper = self.emitter.unpacker(*fields, taken, token.is_some());
@@ -961,14 +1050,15 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{address} = getelementptr i64, ptr {elements}, i64 {wide}"));
                 self.line(format!("{name} = load i64, ptr {address}"));
             }
-            Value::Call { function, arguments } => {
+            Value::Call { function, arguments, cleanup } => {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = llvm_type(callee.result);
                 let arguments = arguments.iter().map(|&argument| self.typed(argument)).join(", ");
-                self.line(format!("{name} = call tailcc {result} {callee_name}({arguments})"));
+                let callee = format!("tailcc {result} {callee_name}({arguments})");
+                self.call(target, &callee, cleanup);
             }
-            Value::Foreign { foreign, arguments } => {
+            Value::Foreign { foreign, arguments, cleanup } => {
                 let declaration = &self.emitter.program.foreigns[foreign.index()];
                 let symbol = quote(&declaration.symbol);
                 let result = foreign_type(declaration.result);
@@ -977,19 +1067,18 @@ impl FunctionWriter<'_, '_> {
                     format!("{} {}", foreign_parameter(parameter), self.variable(argument))
                 });
                 let arguments = arguments.join(", ");
-                self.line(format!("{name} = call {result} {symbol}({arguments})"));
+                self.call(target, &format!("{result} {symbol}({arguments})"), cleanup);
             }
-            Value::Apply { closure, arguments } => {
+            Value::Apply { closure, arguments, cleanup } => {
                 let closure = self.pointer(*closure);
                 let mut words = Vec::with_capacity(arguments.len());
                 for &argument in arguments {
                     words.push(format!(", i64 {}", self.uniform(argument)));
                 }
-                self.line(format!(
-                    "{name} = call tailcc i64 @iris.apply.{}(ptr {closure}{})",
-                    arguments.len(),
-                    words.join("")
-                ));
+                let count = arguments.len();
+                let words = words.join("");
+                let callee = format!("tailcc i64 @iris.apply.{count}(ptr {closure}{words})");
+                self.call(target, &callee, cleanup);
             }
             Value::ReferenceNew { value } => {
                 let value = self.uniform(*value);

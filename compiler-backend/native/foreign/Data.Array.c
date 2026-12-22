@@ -1,6 +1,7 @@
 #include "iris.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static iris_array *copy_array(iris_array *array, uint64_t length) {
   iris_array *result = iris_array_new(length);
@@ -209,21 +210,19 @@ static iris_array *select_elements(iris_array *array, const bool *selected, uint
 }
 
 iris_array *Data_Array__filterImpl(iris_object *predicate, iris_array *array) {
-  bool *selected = malloc(array->length + 1);
+  IRIS_MEMORY bool *selected = malloc(array->length + 1);
   if (selected == NULL) iris_fail("out of memory");
   uint64_t count = 0;
   for (uint64_t index = 0; index < array->length; index++) {
     selected[index] = test(predicate, array->elements[index]);
     count += selected[index];
   }
-  iris_array *result = select_elements(array, selected, count);
-  free(selected);
-  return result;
+  return select_elements(array, selected, count);
 }
 
 iris_record *Data_Array__partitionImpl(iris_object *predicate, iris_array *array) {
-  bool *selected = malloc(array->length + 1);
-  bool *rejected = malloc(array->length + 1);
+  IRIS_MEMORY bool *selected = malloc(array->length + 1);
+  IRIS_MEMORY bool *rejected = malloc(array->length + 1);
   if (selected == NULL || rejected == NULL) iris_fail("out of memory");
   uint64_t count = 0;
   for (uint64_t index = 0; index < array->length; index++) {
@@ -233,8 +232,6 @@ iris_record *Data_Array__partitionImpl(iris_object *predicate, iris_array *array
   }
   iris_array *yes = select_elements(array, selected, count);
   iris_array *no = select_elements(array, rejected, array->length - count);
-  free(selected);
-  free(rejected);
 
   static iris_record_layout layout;
   static const char *const names[] = {"yes", "no"};
@@ -243,19 +240,22 @@ iris_record *Data_Array__partitionImpl(iris_object *predicate, iris_array *array
 }
 
 iris_array *Data_Array__scanlImpl(iris_object *function, iris_value initial, iris_array *array) {
-  iris_array *result = iris_array_new(array->length);
+  IRIS_ARRAY_BUILDER result = iris_array_builder_new(array->length);
   iris_value accumulator = iris_dup(initial);
   for (uint64_t index = 0; index < array->length; index++) {
     iris_dup_object(function);
     accumulator = iris_call_2(iris_from_object(function), accumulator, iris_dup(array->elements[index]));
-    result->elements[index] = iris_dup(accumulator);
+    iris_array_builder_push(&result, iris_dup(accumulator));
   }
   iris_drop(accumulator);
-  return result;
+  return iris_array_builder_finish(&result);
 }
 
 iris_array *Data_Array__scanrImpl(iris_object *function, iris_value initial, iris_array *array) {
   iris_array *result = iris_array_new(array->length);
+  IRIS_OWNED owned = iris_from_object(&result->header);
+  for (uint64_t index = 0; index < result->length; index++) result->elements[index] = IRIS_UNIT;
+
   iris_value accumulator = iris_dup(initial);
   for (uint64_t index = array->length; index > 0; index--) {
     iris_dup_object(function);
@@ -263,6 +263,7 @@ iris_array *Data_Array__scanrImpl(iris_object *function, iris_value initial, iri
     result->elements[index - 1] = iris_dup(accumulator);
   }
   iris_drop(accumulator);
+  iris_take(&owned);
   return result;
 }
 
@@ -303,17 +304,17 @@ iris_array *Data_Array__sortByImpl(iris_object *compare, iris_object *from_order
     return array;
   }
 
-  iris_array *result = iris_array_new(array->length);
-  iris_value *scratch = malloc(sizeof(iris_value) * (array->length + 1));
-  if (scratch == NULL) iris_fail("out of memory");
-  for (uint64_t index = 0; index < array->length; index++) {
-    result->elements[index] = array->elements[index];
-    scratch[index] = array->elements[index];
-  }
+  size_t bytes = sizeof(iris_value) * array->length;
+  IRIS_MEMORY iris_value *sorted = malloc(bytes);
+  IRIS_MEMORY iris_value *scratch = malloc(bytes);
+  if (sorted == NULL || scratch == NULL) iris_fail("out of memory");
+  memcpy(sorted, array->elements, bytes);
+  memcpy(scratch, array->elements, bytes);
   comparison state = {compare, from_ordering};
-  merge_from_to(&state, result->elements, scratch, 0, array->length);
-  free(scratch);
-  for (uint64_t index = 0; index < result->length; index++) iris_dup(result->elements[index]);
+  merge_from_to(&state, sorted, scratch, 0, array->length);
+
+  iris_array *result = iris_array_new(array->length);
+  for (uint64_t index = 0; index < result->length; index++) result->elements[index] = iris_dup(sorted[index]);
   return result;
 }
 
@@ -338,13 +339,14 @@ iris_array *Data_Array__sliceImpl(int32_t start, int32_t end, iris_array *array)
 
 iris_array *Data_Array__zipWithImpl(iris_object *function, iris_array *left, iris_array *right) {
   uint64_t length = left->length < right->length ? left->length : right->length;
-  iris_array *result = iris_array_new(length);
+  IRIS_ARRAY_BUILDER result = iris_array_builder_new(length);
   for (uint64_t index = 0; index < length; index++) {
     iris_dup_object(function);
-    result->elements[index] = iris_call_2(iris_from_object(function), iris_dup(left->elements[index]),
-                                          iris_dup(right->elements[index]));
+    iris_value value = iris_call_2(iris_from_object(function), iris_dup(left->elements[index]),
+                                   iris_dup(right->elements[index]));
+    iris_array_builder_push(&result, value);
   }
-  return result;
+  return iris_array_builder_finish(&result);
 }
 
 bool Data_Array__anyImpl(iris_object *predicate, iris_array *array) {

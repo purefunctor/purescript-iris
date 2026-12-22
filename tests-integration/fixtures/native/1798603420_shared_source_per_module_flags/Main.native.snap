@@ -12,13 +12,13 @@ function Main.main() -> Uniform
     v0: Uniform = global Main.mainName
     v1: Int = convert v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     drop v3
     v4: Uniform = global Other.otherName
     v5: Int = convert v4
     v6: Heap = foreign Data_Show__showIntImpl(v5)
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
     return v7
 

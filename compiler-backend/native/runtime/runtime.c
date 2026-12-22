@@ -1,10 +1,12 @@
 #include "iris.h"
 
 #include <math.h>
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unwind.h>
 
 enum { IRIS_SMALL_WORDS = 32, IRIS_CHUNK_BYTES = 1 << 20 };
 
@@ -290,8 +292,6 @@ _Noreturn void iris_fail(const char *message) {
   exit(70);
 }
 
-iris_handler *iris_current_handler;
-
 iris_value iris_error_new(iris_string *message, iris_string *name) {
   iris_object *error = iris_alloc(sizeof(iris_object) + 2 * sizeof(iris_value));
   error->count = 1;
@@ -303,13 +303,33 @@ iris_value iris_error_new(iris_string *message, iris_string *name) {
   return iris_from_object(error);
 }
 
-_Noreturn void iris_throw(iris_value error) {
-  iris_handler *handler = iris_current_handler;
-  if (handler != NULL) {
-    handler->error = error;
-    longjmp(handler->buffer, 1);
+typedef struct iris_handler {
+  jmp_buf buffer;
+  struct iris_handler *previous;
+  uintptr_t frame;
+  iris_value error;
+} iris_handler;
+
+static iris_handler *iris_current_handler;
+
+__attribute__((noinline)) bool iris_try(iris_value (*body)(void *context), void *context, iris_value *result) {
+  iris_handler handler;
+  handler.previous = iris_current_handler;
+  handler.frame = (uintptr_t)__builtin_frame_address(0);
+  handler.error = IRIS_UNIT;
+  iris_current_handler = &handler;
+  if (setjmp(handler.buffer) == 0) {
+    *result = body(context);
+    iris_current_handler = handler.previous;
+    return true;
   }
 
+  iris_current_handler = handler.previous;
+  *result = handler.error;
+  return false;
+}
+
+_Noreturn static void iris_report_uncaught(iris_value error) {
   fflush(stdout);
   size_t length;
   iris_object *object = iris_as_object(error);
@@ -317,6 +337,32 @@ _Noreturn void iris_throw(iris_value error) {
   char *message = iris_string_to_utf8((iris_string *)iris_as_object(iris_fields(object)[0]), &length);
   fprintf(stderr, "%s: %s\n", name, message);
   exit(1);
+}
+
+static _Unwind_Reason_Code iris_unwind_stop(int version, _Unwind_Action actions, _Unwind_Exception_Class class,
+                                            struct _Unwind_Exception *exception, struct _Unwind_Context *context,
+                                            void *argument) {
+  (void)version;
+  (void)class;
+  (void)exception;
+  iris_handler *handler = argument;
+  if ((actions & _UA_END_OF_STACK) != 0 || _Unwind_GetCFA(context) > handler->frame) {
+    longjmp(handler->buffer, 1);
+  }
+  return _URC_NO_REASON;
+}
+
+_Noreturn void iris_throw(iris_value error) {
+  static struct _Unwind_Exception exception;
+  iris_handler *handler = iris_current_handler;
+  if (handler == NULL) {
+    iris_report_uncaught(error);
+  }
+
+  handler->error = error;
+  memset(&exception, 0, sizeof exception);
+  _Unwind_ForcedUnwind(&exception, iris_unwind_stop, handler);
+  longjmp(handler->buffer, 1);
 }
 
 _Noreturn void iris_missing_foreign(const char *name) {
@@ -438,6 +484,36 @@ iris_array *iris_array_new(uint64_t length) {
   array->length = length;
   return array;
 }
+
+void iris_array_builder_release(iris_array_builder *builder) {
+  iris_array *array = builder->array;
+  if (array == NULL) return;
+  for (uint64_t index = builder->filled; index < array->length; index++) array->elements[index] = IRIS_UNIT;
+  iris_drop_object(&array->header);
+}
+
+void iris_buffer_push(iris_buffer *buffer, iris_value value) {
+  if (buffer->length == buffer->capacity) {
+    buffer->capacity = buffer->capacity == 0 ? 8 : buffer->capacity * 2;
+    buffer->elements = realloc(buffer->elements, sizeof(iris_value) * buffer->capacity);
+    if (buffer->elements == NULL) iris_fail("out of memory");
+  }
+  buffer->elements[buffer->length++] = value;
+}
+
+iris_array *iris_buffer_finish(iris_buffer *buffer) {
+  iris_array *result = iris_array_new(buffer->length);
+  for (uint64_t index = 0; index < buffer->length; index++) result->elements[index] = buffer->elements[index];
+  buffer->length = 0;
+  return result;
+}
+
+void iris_buffer_release(iris_buffer *buffer) {
+  for (uint64_t index = 0; index < buffer->length; index++) iris_drop(buffer->elements[index]);
+  free(buffer->elements);
+}
+
+void iris_memory_release(void *memory) { free(*(void **)memory); }
 
 int32_t iris_int_mul(int32_t x, int32_t y) {
   double product = (double)x * (double)y;
@@ -1103,6 +1179,8 @@ iris_string *iris_text_finish(iris_text *text) {
   *text = (iris_text){0};
   return string;
 }
+
+void iris_text_release(iris_text *text) { free(text->units); }
 
 static bool iris_nudge_last_digit(char *buffer, int delta) {
   char *cursor = strchr(buffer, 'e') - 1;

@@ -17,7 +17,7 @@ function Main.main() -> Uniform
     v4: Int = convert v3
     drop v3
     v5: Heap = foreign Data_Show__showIntImpl(v4)
-    v6: Uniform = foreign Effect_Console__log(v5)
+    v6: Uniform = foreign Effect_Console__log(v5) unwind [v5]
     drop v5
     drop v6
     v7: Uniform = global Main.counter
@@ -62,7 +62,7 @@ function Main.lambda(v0: Uniform) -> Uniform
     v1: Int = convert v0
     drop v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
-    v3: Uniform = foreign Effect_Console__log(v2)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     return v3
 

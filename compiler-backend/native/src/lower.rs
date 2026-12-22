@@ -23,7 +23,7 @@ use smol_str::SmolStr;
 use crate::configuration::ForeignConfiguration;
 use crate::error::{NativeError, NativeResult, unsupported};
 use crate::ir::{
-    BlockId, Caf, CafId, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
+    BlockId, Caf, CafId, Cleanup, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
     FunctionKind, LabelId, Operand, Primitive, Program, ShapeId, Terminator, Type, Variable,
 };
 
@@ -769,7 +769,11 @@ impl<'m> Lowerer<'m> {
                 let foreign = self.foreign(global);
                 let result = self.program.foreigns[foreign.index()].result;
                 let mut lowering = FunctionLowering::new(self, function);
-                let call = crate::ir::Value::Foreign { foreign, arguments: Vec::new() };
+                let call = crate::ir::Value::Foreign {
+                    foreign,
+                    arguments: Vec::new(),
+                    cleanup: Cleanup::default(),
+                };
                 let value = lowering.builder.emit(call, result);
                 lowering.finish(Value::Dynamic(value, result), expression::Destination::Return);
                 lowering.complete();

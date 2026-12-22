@@ -325,25 +325,25 @@ iris_value Foreign_Object__runST(iris_object *action) {
 
 static iris_value object_map(iris_value value, iris_object *function) {
   iris_array *source = object_entries(value);
-  iris_array *entries = iris_array_new(source->length);
+  IRIS_ARRAY_BUILDER entries = iris_array_builder_new(source->length);
   for (uint64_t position = 0; position < source->length / 2; position++) {
-    entries->elements[2 * position] = iris_dup(source->elements[2 * position]);
+    iris_array_builder_push(&entries, iris_dup(source->elements[2 * position]));
     iris_dup_object(function);
-    entries->elements[2 * position + 1] =
-        iris_call_1(iris_from_object(function), iris_dup(source->elements[2 * position + 1]));
+    iris_value item = iris_dup(source->elements[2 * position + 1]);
+    iris_array_builder_push(&entries, iris_call_1(iris_from_object(function), item));
   }
-  return object_build(entries, object_integers(value));
+  return object_build(iris_array_builder_finish(&entries), object_integers(value));
 }
 
 static iris_value object_map_with_key(iris_value value, iris_object *function) {
   iris_array *source = object_entries(value);
-  iris_array *entries = iris_array_new(source->length);
+  IRIS_ARRAY_BUILDER entries = iris_array_builder_new(source->length);
   for (uint64_t position = 0; position < source->length / 2; position++) {
-    entries->elements[2 * position] = iris_dup(source->elements[2 * position]);
-    entries->elements[2 * position + 1] =
-        apply_key_value(function, entry_key(source, position), entry_value(source, position));
+    iris_array_builder_push(&entries, iris_dup(source->elements[2 * position]));
+    iris_value item = apply_key_value(function, entry_key(source, position), entry_value(source, position));
+    iris_array_builder_push(&entries, item);
   }
-  return object_build(entries, object_integers(value));
+  return object_build(iris_array_builder_finish(&entries), object_integers(value));
 }
 
 static iris_value fold_step(iris_closure *self, iris_value accumulator) {
@@ -358,13 +358,13 @@ static iris_value object_fold_monadic(iris_object *bind, iris_object *function, 
   iris_array *entries = object_entries(value);
   iris_value accumulator = iris_dup(initial);
   for (uint64_t position = 0; position < entries->length / 2; position++) {
+    iris_dup_object(bind);
+    iris_value partial = iris_call_1(iris_from_object(bind), accumulator);
     iris_closure *step = iris_closure_new(1, (void *)fold_step, 3);
     iris_dup_object(function);
     iris_closure_set_capture(step, 0, iris_from_object(function));
     iris_closure_set_capture(step, 1, iris_dup(entries->elements[2 * position]));
     iris_closure_set_capture(step, 2, iris_dup(entries->elements[2 * position + 1]));
-    iris_dup_object(bind);
-    iris_value partial = iris_call_1(iris_from_object(bind), accumulator);
     accumulator = iris_call_1(partial, iris_from_object(&step->header));
   }
   return accumulator;
@@ -375,7 +375,7 @@ static iris_object fold_stop = {0};
 static iris_value object_fold_short_circuit(iris_value value, iris_value initial, iris_object *function,
                                          iris_object *from_maybe) {
   iris_array *entries = object_entries(value);
-  iris_value accumulator = iris_dup(initial);
+  IRIS_OWNED accumulator = iris_dup(initial);
   for (uint64_t position = 0; position < entries->length / 2; position++) {
     iris_dup_object(function);
     iris_value partial = iris_call_1(iris_from_object(function), iris_dup(accumulator));
@@ -385,13 +385,13 @@ static iris_value object_fold_short_circuit(iris_value value, iris_value initial
     iris_value choose = iris_call_1(iris_from_object(from_maybe), iris_from_object(&fold_stop));
     iris_value result = iris_call_1(choose, maybe);
     if (result == iris_from_object(&fold_stop)) {
-      return accumulator;
+      return iris_take(&accumulator);
     }
 
     iris_drop(accumulator);
     accumulator = result;
   }
-  return accumulator;
+  return iris_take(&accumulator);
 }
 
 static bool object_all(iris_object *function, iris_value value) {
@@ -432,11 +432,12 @@ static iris_object *object_lookup_action(iris_value nothing, iris_object *just, 
 static iris_array *object_to_array_with_key(iris_object *function, iris_value value) {
   iris_array *entries = object_entries(value);
   uint64_t size = entries->length / 2;
-  iris_array *result = iris_array_new(size);
+  IRIS_ARRAY_BUILDER result = iris_array_builder_new(size);
   for (uint64_t position = 0; position < size; position++) {
-    result->elements[position] = apply_key_value(function, entry_key(entries, position), entry_value(entries, position));
+    iris_value item = apply_key_value(function, entry_key(entries, position), entry_value(entries, position));
+    iris_array_builder_push(&result, item);
   }
-  return result;
+  return iris_array_builder_finish(&result);
 }
 
 static iris_array *object_keys(iris_value value) {
@@ -472,85 +473,61 @@ static iris_value object_unsafe_index(iris_value value, iris_string *key) {
 iris_value Foreign_Object_ST_Unsafe__unsafeFreeze(iris_value value) { return iris_dup(value); }
 
 iris_value Foreign_Object___copyST(iris_value input) {
-  iris_value opened = object_open(input);
-  iris_value result = object_thaw(opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_thaw(opened);
 }
 
 iris_value Foreign_Object___fmapObject(iris_value input, iris_object *function) {
-  iris_value opened = object_open(input);
-  iris_value result = object_map(opened, function);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_map(opened, function);
 }
 
 iris_value Foreign_Object___mapWithKey(iris_value input, iris_object *function) {
-  iris_value opened = object_open(input);
-  iris_value result = object_map_with_key(opened, function);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_map_with_key(opened, function);
 }
 
 iris_value Foreign_Object___foldM(iris_object *bind, iris_object *function, iris_value initial, iris_value input) {
-  iris_value opened = object_open(input);
-  iris_value result = object_fold_monadic(bind, function, initial, opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_fold_monadic(bind, function, initial, opened);
 }
 
 iris_value Foreign_Object___foldSCObject(iris_value input, iris_value initial, iris_object *function, iris_object *from_maybe) {
-  iris_value opened = object_open(input);
-  iris_value result = object_fold_short_circuit(opened, initial, function, from_maybe);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_fold_short_circuit(opened, initial, function, from_maybe);
 }
 
 bool Foreign_Object__all(iris_object *function, iris_value input) {
-  iris_value opened = object_open(input);
-  bool result = object_all(function, opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_all(function, opened);
 }
 
 int32_t Foreign_Object__size(iris_value input) {
-  iris_value opened = object_open(input);
-  int32_t result = object_count(opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_count(opened);
 }
 
 iris_value Foreign_Object___lookup(iris_value nothing, iris_object *just, iris_string *key, iris_value input) {
-  iris_value opened = object_open(input);
-  iris_value result = object_lookup(nothing, just, key, opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_lookup(nothing, just, key, opened);
 }
 
 iris_object *Foreign_Object___lookupST(iris_value nothing, iris_object *just, iris_string *key, iris_value input) {
-  iris_value opened = object_open(input);
-  iris_object *result = object_lookup_action(nothing, just, key, opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_lookup_action(nothing, just, key, opened);
 }
 
 iris_array *Foreign_Object__toArrayWithKey(iris_object *function, iris_value input) {
-  iris_value opened = object_open(input);
-  iris_array *result = object_to_array_with_key(function, opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_to_array_with_key(function, opened);
 }
 
 iris_array *Foreign_Object__keys(iris_value input) {
-  iris_value opened = object_open(input);
-  iris_array *result = object_keys(opened);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_keys(opened);
 }
 
 iris_value Foreign_Object_Unsafe__unsafeIndex(iris_value input, iris_string *key) {
-  iris_value opened = object_open(input);
-  iris_value result = object_unsafe_index(opened, key);
-  iris_drop(opened);
-  return result;
+  IRIS_OWNED opened = object_open(input);
+  return object_unsafe_index(opened, key);
 }

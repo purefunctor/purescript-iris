@@ -35,7 +35,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v2: Heap = convert v1
     v3: Heap = constant 4
     dup v2
-    v4: Uniform = call Main.split(v3, v2)
+    v4: Uniform = call Main.split(v3, v2) unwind [v0]
     v5: Heap = convert v4
     v6: Int = tag v5
     v7: Int = 0
@@ -52,17 +52,17 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     unpack v5/2 keep [1]
     v12: Heap = convert v11
     v13: Heap = constant 5
-    v14: Uniform = call Main.length(v12)
+    v14: Uniform = call Main.length(v12) unwind [v0, v10, v12]
     drop v12
     v15: Int = convert v14
     drop v14
-    v16: Heap = foreign Data_Show__showIntImpl(v15)
+    v16: Heap = foreign Data_Show__showIntImpl(v15) unwind [v0, v10]
     v17: Heap = string.append v13, v16
     drop v16
     v18: Heap = string.append v10, v17
     drop v10
     drop v17
-    v19: Uniform = foreign Effect_Console__log(v18)
+    v19: Uniform = foreign Effect_Console__log(v18) unwind [v0, v18]
     drop v18
     jump b3(v19)
   b3(v20: Uniform):
@@ -73,7 +73,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v24: Uniform = convert v23
     v25: Heap = construct 1 [v22, v24]
     v26: Heap = constant 4
-    v27: Uniform = call Main.split(v26, v25)
+    v27: Uniform = call Main.split(v26, v25) unwind [v0]
     v28: Heap = convert v27
     v29: Int = tag v28
     v30: Int = 0
@@ -90,17 +90,17 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     unpack v28/2 keep [1]
     v35: Heap = convert v34
     v36: Heap = constant 5
-    v37: Uniform = call Main.length(v35)
+    v37: Uniform = call Main.length(v35) unwind [v0, v33, v35]
     drop v35
     v38: Int = convert v37
     drop v37
-    v39: Heap = foreign Data_Show__showIntImpl(v38)
+    v39: Heap = foreign Data_Show__showIntImpl(v38) unwind [v0, v33]
     v40: Heap = string.append v36, v39
     drop v39
     v41: Heap = string.append v33, v40
     drop v33
     drop v40
-    v42: Uniform = foreign Effect_Console__log(v41)
+    v42: Uniform = foreign Effect_Console__log(v41) unwind [v0, v41]
     drop v41
     drop v0
     return v42
