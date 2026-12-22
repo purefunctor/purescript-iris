@@ -318,9 +318,8 @@ static iris_value object_thaw(iris_value value) { return object_copy(value); }
 
 iris_value Foreign_Object__empty(void) { return object_empty(); }
 
-iris_value Foreign_Object__runST(iris_object *action) {
-  iris_dup_object(action);
-  return iris_call_0(iris_from_object(action));
+iris_value Foreign_Object__runST(iris_value action) {
+  return iris_call_0(iris_dup(action));
 }
 
 static iris_value object_map(iris_value value, iris_object *function) {
@@ -492,9 +491,9 @@ iris_value Foreign_Object___foldM(iris_object *bind, iris_object *function, iris
   return object_fold_monadic(bind, function, initial, opened);
 }
 
-iris_value Foreign_Object___foldSCObject(iris_value input, iris_value initial, iris_object *function, iris_object *from_maybe) {
+iris_value Foreign_Object___foldSCObject(iris_value input, iris_value initial, iris_object *function, iris_value from_maybe) {
   IRIS_OWNED opened = object_open(input);
-  return object_fold_short_circuit(opened, initial, function, from_maybe);
+  return object_fold_short_circuit(opened, initial, function, iris_as_object(from_maybe));
 }
 
 bool Foreign_Object__all(iris_object *function, iris_value input) {

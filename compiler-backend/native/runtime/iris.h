@@ -7,6 +7,8 @@
 
 typedef uint64_t iris_value;
 
+#define IRIS_CONSUMED
+
 typedef struct iris_object {
   uint32_t count;
   uint32_t meta;

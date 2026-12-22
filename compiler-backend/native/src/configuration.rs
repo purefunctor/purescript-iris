@@ -1,9 +1,12 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use functional::tree::Module;
 use serde::Deserialize;
 use smol_str::SmolStr;
 use thiserror::Error;
+
+use crate::header::foreign_header;
 
 const BUNDLED_MANIFEST: &str = include_str!("../foreign/iris.toml");
 
@@ -111,10 +114,11 @@ impl ForeignEntry {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct ForeignUnit<'c> {
     pub module: &'c str,
     pub build: &'c ForeignBuild,
+    pub header: String,
 }
 
 #[derive(Debug, Clone)]
@@ -273,8 +277,9 @@ impl ForeignConfiguration {
         self.entries.get(module)
     }
 
-    pub fn unit<'c>(&'c self, module: &'c str) -> Option<ForeignUnit<'c>> {
-        let entry = self.entries.get(module)?;
-        Some(ForeignUnit { module, build: &entry.build })
+    pub fn unit<'c>(&'c self, module: &'c Module) -> Option<ForeignUnit<'c>> {
+        let entry = self.entries.get(&module.name)?;
+        let header = foreign_header(module, entry);
+        Some(ForeignUnit { module: &module.name, build: &entry.build, header })
     }
 }

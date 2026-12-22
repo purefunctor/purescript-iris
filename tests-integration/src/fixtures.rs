@@ -817,7 +817,7 @@ pub fn native(path: &Path) -> FixtureResult {
     let platform = native::Platform::host()
         .expect("invariant violated: native fixtures run only on Linux and macOS");
     let toolchain = native::Toolchain { compiler, platform };
-    let units = native::foreign_units(&program, &configuration);
+    let units = native::foreign_units(&program, &modules, &configuration);
     toolchain
         .build_executable(&llvm, &units, &workspace.path().join("build"), &executable)
         .map_err(|error| FixtureFailure(error.to_string()))?;

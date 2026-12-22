@@ -49,7 +49,7 @@ static void iris_push_decimal(iris_text *text, uint32_t value) {
   iris_text_push_ascii(text, digits);
 }
 
-iris_string *Data_Show__showCharImpl(int32_t character) {
+iris_string *Data_Show__showCharImpl(uint32_t character) {
   uint16_t unit = (uint16_t)character;
   iris_text text = {0};
   iris_text_push_unit(&text, '\'');

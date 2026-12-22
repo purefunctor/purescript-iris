@@ -7,6 +7,7 @@ use std::{fs, io};
 use thiserror::Error;
 
 use crate::configuration::{ForeignSource, ForeignUnit, Platform};
+use crate::header::foreign_header_name;
 
 const RUNTIME_HEADER: &str = include_str!("../runtime/iris.h");
 const RUNTIME_SOURCE: &str = include_str!("../runtime/runtime.c");
@@ -53,12 +54,18 @@ impl Toolchain {
         let mut inputs = vec![directory.join("program.ll")];
         let runtime = objects.join("runtime.o");
         let step = "compiling the Iris runtime";
-        self.compile(directory, &directory.join("runtime.c"), &[], &runtime, step)?;
+        self.compile(directory, &directory.join("runtime.c"), &[], &[], &runtime, step)?;
         inputs.push(runtime);
+
+        let headers = directory.join("iris");
+        create_directory(&headers)?;
+        for unit in units {
+            write(&directory.join(foreign_header_name(unit.module)), &unit.header)?;
+        }
 
         let mut link = Vec::new();
         let mut compiled = HashSet::new();
-        for (index, &ForeignUnit { module, build }) in units.iter().enumerate() {
+        for (index, &ForeignUnit { module, build, .. }) in units.iter().enumerate() {
             let mut flags = build.compile.clone();
             if !build.pkg_config.is_empty() {
                 flags.extend(pkg_config(module, "--cflags", &build.pkg_config)?);
@@ -83,7 +90,10 @@ impl Toolchain {
                 }
 
                 let object = objects.join(format!("{index}-{position}.o"));
-                self.compile(directory, &path, &flags, &object, &step)?;
+                let headers = units.iter().filter(|unit| unit.build.sources.contains(source));
+                let headers = headers.map(|unit| directory.join(foreign_header_name(unit.module)));
+                let headers = headers.collect::<Vec<_>>();
+                self.compile(directory, &path, &headers, &flags, &object, &step)?;
                 inputs.push(object);
             }
 
@@ -106,12 +116,18 @@ impl Toolchain {
         &self,
         directory: &Path,
         source: &Path,
+        headers: &[PathBuf],
         flags: &[String],
         object: &Path,
         step: &str,
     ) -> Result<(), ToolchainError> {
         let mut command = Command::new(&self.compiler);
         command.args(["-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
+        if matches!(source.extension().and_then(OsStr::to_str), Some("c" | "m")) {
+            for header in headers {
+                command.arg("-include").arg(header);
+            }
+        }
         command.args(flags).arg(source).arg("-o").arg(object);
         output(&mut command, step, COMPILER_HINT).map(|_| ())
     }

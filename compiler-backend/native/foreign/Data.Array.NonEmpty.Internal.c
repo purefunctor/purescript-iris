@@ -29,14 +29,11 @@ static iris_value traverse1(iris_closure *self, iris_value array) {
   return iris_traverse_nonempty(apply, map, function, (iris_array *)iris_as_object(array));
 }
 
-iris_closure *Data_Array_NonEmpty_Internal__traverse1Impl(iris_object *apply, iris_object *map,
-                                                          iris_object *function) {
+iris_object *Data_Array_NonEmpty_Internal__traverse1Impl(iris_value apply, iris_value map, iris_object *function) {
   iris_closure *traversal = iris_closure_new(1, (void *)traverse1, 3);
-  iris_dup_object(apply);
-  iris_dup_object(map);
   iris_dup_object(function);
-  iris_closure_set_capture(traversal, 0, iris_from_object(apply));
-  iris_closure_set_capture(traversal, 1, iris_from_object(map));
+  iris_closure_set_capture(traversal, 0, iris_dup(apply));
+  iris_closure_set_capture(traversal, 1, iris_dup(map));
   iris_closure_set_capture(traversal, 2, iris_from_object(function));
-  return traversal;
+  return &traversal->header;
 }

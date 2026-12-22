@@ -93,9 +93,9 @@ static iris_value go(traversal *state, uint64_t bottom, uint64_t top) {
   }
 }
 
-iris_value Data_Traversable__traverseArrayImpl(iris_object *apply, iris_object *map, iris_object *pure,
+iris_value Data_Traversable__traverseArrayImpl(iris_value apply, iris_value map, iris_value pure,
                                                iris_object *function, iris_array *array) {
-  traversal state = {apply, map, pure, function, array};
+  traversal state = {iris_as_object(apply), iris_as_object(map), iris_as_object(pure), function, array};
   return go(&state, 0, array->length);
 }
 

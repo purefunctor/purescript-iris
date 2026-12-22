@@ -63,7 +63,7 @@ pub(crate) fn build_executable(
     let directory = output.join("native").join(format!("{entry}.build"));
     let compiler = env::var_os("IRIS_CLANG").unwrap_or_else(|| "clang".into());
     let toolchain = Toolchain { compiler, platform };
-    let units = native::foreign_units(&program, &configuration);
+    let units = native::foreign_units(&program, &modules, &configuration);
     toolchain.build_executable(&llvm, &units, &directory, &executable)?;
     Ok(executable)
 }

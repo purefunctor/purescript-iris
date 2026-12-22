@@ -101,12 +101,12 @@ static iris_date_time date_split(double time) {
   };
 }
 
-iris_value Data_Date__canonicalDateImpl(iris_object *constructor, int32_t year, int32_t month, int32_t day) {
+iris_object *Data_Date__canonicalDateImpl(iris_object *constructor, int32_t year, int32_t month, int32_t day) {
   iris_date_time date = date_split(date_utc(year, month - 1, day, 0, 0, 0, 0));
   iris_dup_object(constructor);
   iris_value result = iris_call_1(iris_from_object(constructor), iris_from_int(date.year));
   result = iris_call_1(result, iris_from_int(date.month));
-  return iris_call_1(result, iris_from_int(date.day));
+  return iris_as_object(iris_call_1(result, iris_from_int(date.day)));
 }
 
 int32_t Data_Date__calcWeekday(int32_t year, int32_t month, int32_t day) {
@@ -149,16 +149,12 @@ double Data_DateTime__calcDiff(iris_record *first, iris_record *second) {
   return record_utc(first) - record_utc(second);
 }
 
-iris_object *Data_DateTime__adjustImpl(iris_object *just, iris_object *nothing, double offset, iris_record *record) {
+iris_object *Data_DateTime__adjustImpl(iris_value just, iris_value nothing, double offset, iris_record *record) {
   double time = time_clip(record_utc(record) + offset);
-  if (isnan(time)) {
-    iris_dup_object(nothing);
-    return nothing;
-  }
+  if (isnan(time)) return iris_as_object(iris_dup(nothing));
 
   iris_record *adjusted = date_time_record(date_split(time));
-  iris_dup_object(just);
-  return iris_as_object(iris_call_1(iris_from_object(just), iris_from_object(&adjusted->header)));
+  return iris_as_object(iris_call_1(iris_dup(just), iris_from_object(&adjusted->header)));
 }
 
 double Data_DateTime_Instant__fromDateTimeImpl(int32_t year, int32_t month, int32_t day, int32_t hour, int32_t minute,
@@ -166,7 +162,7 @@ double Data_DateTime_Instant__fromDateTimeImpl(int32_t year, int32_t month, int3
   return date_utc(year, month - 1, day, hour, minute, second, millisecond);
 }
 
-iris_value Data_DateTime_Instant__toDateTimeImpl(iris_object *constructor, double instant) {
+iris_object *Data_DateTime_Instant__toDateTimeImpl(iris_object *constructor, double instant) {
   iris_date_time date = date_split(instant);
   int32_t fields[] = {date.year, date.month, date.day, date.hour, date.minute, date.second, date.millisecond};
   iris_dup_object(constructor);
@@ -174,5 +170,5 @@ iris_value Data_DateTime_Instant__toDateTimeImpl(iris_object *constructor, doubl
   for (uint32_t index = 0; index < 7; index++) {
     result = iris_call_1(result, iris_from_int(fields[index]));
   }
-  return result;
+  return iris_as_object(result);
 }

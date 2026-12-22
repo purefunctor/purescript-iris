@@ -122,6 +122,20 @@ greet = [1]
 }
 
 #[test]
+fn rejects_foreign_code_that_disagrees_with_its_declared_type() {
+    let foreign = GREETING_C.replace("int32_t count", "int64_t count").replace("%d", "%ld");
+    let workspace = native_workspace(GREETING, &foreign, MANIFEST);
+
+    let output = workspace.command(&["build", "--backend", "native", "--quiet"]);
+
+    let report = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(report.contains("compiling the foreign code of `Main` failed"), "{report}");
+    assert!(report.contains("conflicting types for 'Main__greet'"), "{report}");
+    assert!(report.contains("iris/Main.h"), "{report}");
+}
+
+#[test]
 fn tests_with_a_native_executable() {
     let workspace = native_workspace(GREETING, GREETING_C, MANIFEST);
     workspace.write(

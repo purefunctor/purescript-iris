@@ -2,6 +2,7 @@ mod borrow;
 mod configuration;
 mod counting;
 mod error;
+mod header;
 pub mod ir;
 mod llvm;
 mod lower;
@@ -40,10 +41,14 @@ pub fn emit(program: &ir::Program) -> String {
 }
 
 pub fn foreign_units<'c>(
-    program: &'c ir::Program,
+    program: &ir::Program,
+    modules: &'c [Arc<Module>],
     configuration: &'c ForeignConfiguration,
 ) -> Vec<ForeignUnit<'c>> {
-    let modules = program.foreigns.iter().map(|foreign| foreign.module.as_str());
-    let modules = modules.collect::<std::collections::BTreeSet<_>>();
-    modules.into_iter().filter_map(|module| configuration.unit(module)).collect()
+    let used = program.foreigns.iter().map(|foreign| foreign.module.as_str());
+    let used = used.collect::<std::collections::BTreeSet<_>>();
+    let modules = modules.iter().filter(|module| used.contains(module.name.as_str()));
+    let mut units = modules.filter_map(|module| configuration.unit(module)).collect::<Vec<_>>();
+    units.sort_by_key(|unit| unit.module);
+    units
 }

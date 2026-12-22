@@ -1765,9 +1765,9 @@ static iris_value make_fiber_code(iris_closure *self) {
   return record;
 }
 
-iris_object *Effect_Aff___makeFiber(iris_object *util, iris_value aff) {
-  iris_dup_object(util);
-  iris_value captures[] = {iris_from_object(util), iris_dup(aff)};
+iris_object *Effect_Aff___makeFiber(iris_record *util, iris_value aff) {
+  iris_dup_object(&util->header);
+  iris_value captures[] = {iris_from_object(&util->header), iris_dup(aff)};
   return &closure((void *)make_fiber_code, 0, 2, captures)->header;
 }
 
@@ -1790,9 +1790,9 @@ static iris_value make_supervised_fiber_code(iris_closure *self) {
   return iris_from_object(&iris_record_build(&layout, 2, names, values)->header);
 }
 
-iris_object *Effect_Aff___makeSupervisedFiber(iris_object *util, iris_value aff) {
-  iris_dup_object(util);
-  iris_value captures[] = {iris_from_object(util), iris_dup(aff)};
+iris_object *Effect_Aff___makeSupervisedFiber(iris_record *util, iris_value aff) {
+  iris_dup_object(&util->header);
+  iris_value captures[] = {iris_from_object(&util->header), iris_dup(aff)};
   return &closure((void *)make_supervised_fiber_code, 0, 2, captures)->header;
 }
 
@@ -1809,10 +1809,10 @@ iris_object *Effect_Aff___killAll(iris_value error, iris_value supervisor_handle
 
 iris_value Effect_Aff___sequential(iris_value par) { return node(SEQUENTIAL, 1, iris_dup(par), NONE, NONE); }
 
-iris_value Effect_Aff__generalBracket(iris_value acquire, iris_object *conditions, iris_object *continuation) {
-  iris_dup_object(conditions);
+iris_value Effect_Aff__generalBracket(iris_value acquire, iris_record *conditions, iris_object *continuation) {
+  iris_dup_object(&conditions->header);
   iris_dup_object(continuation);
-  return node(BRACKET, 3, iris_dup(acquire), iris_from_object(conditions), iris_from_object(continuation));
+  return node(BRACKET, 3, iris_dup(acquire), iris_from_object(&conditions->header), iris_from_object(continuation));
 }
 
 iris_value Effect_Aff__makeAff(iris_object *function) {

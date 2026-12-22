@@ -22,14 +22,12 @@ static iris_array *unique_array(iris_array *array) {
   return copy;
 }
 
-static iris_object *call_just(iris_object *just, iris_value value) {
-  iris_dup_object(just);
-  return iris_as_object(iris_call_1(iris_from_object(just), value));
+static iris_object *call_just(iris_value just, iris_value value) {
+  return iris_as_object(iris_call_1(iris_dup(just), value));
 }
 
-static iris_object *nothing_value(iris_object *nothing) {
-  iris_dup_object(nothing);
-  return nothing;
+static iris_object *nothing_value(iris_value nothing) {
+  return iris_as_object(iris_dup(nothing));
 }
 
 static bool test(iris_object *predicate, iris_value value) {
@@ -68,10 +66,9 @@ static iris_value cons(iris_closure *self, iris_value head, iris_value tail) {
   return iris_from_object(cell);
 }
 
-iris_array *Data_Array__fromFoldableImpl(iris_object *foldr, iris_value foldable) {
+iris_array *Data_Array__fromFoldableImpl(iris_value foldr, iris_value foldable) {
   iris_closure *function = iris_closure_new(2, (void *)cons, 0);
-  iris_dup_object(foldr);
-  iris_value list = iris_call_3(iris_from_object(foldr), iris_from_object(&function->header), IRIS_UNIT,
+  iris_value list = iris_call_3(iris_dup(foldr), iris_from_object(&function->header), IRIS_UNIT,
                                 iris_dup(foldable));
 
   uint64_t length = 0;
@@ -103,25 +100,24 @@ iris_value Data_Array__unconsImpl(iris_object *empty, iris_object *next, iris_ar
   return iris_call_2(iris_from_object(next), iris_dup(array->elements[0]), iris_from_object(&rest->header));
 }
 
-iris_object *Data_Array__indexImpl(iris_object *just, iris_object *nothing, iris_array *array, int32_t index) {
+iris_object *Data_Array__indexImpl(iris_value just, iris_value nothing, iris_array *array, int32_t index) {
   if (index < 0 || (uint64_t)index >= array->length) return nothing_value(nothing);
   return call_just(just, iris_dup(array->elements[index]));
 }
 
-iris_object *Data_Array__findMapImpl(iris_object *nothing, iris_object *is_just, iris_object *function,
+iris_object *Data_Array__findMapImpl(iris_value nothing, iris_value is_just, iris_object *function,
                                      iris_array *array) {
   for (uint64_t index = 0; index < array->length; index++) {
     iris_dup_object(function);
     iris_value result = iris_call_1(iris_from_object(function), iris_dup(array->elements[index]));
-    iris_dup_object(is_just);
     iris_dup(result);
-    if (iris_to_bool(iris_call_1(iris_from_object(is_just), result))) return iris_as_object(result);
+    if (iris_to_bool(iris_call_1(iris_dup(is_just), result))) return iris_as_object(result);
     iris_drop(result);
   }
   return nothing_value(nothing);
 }
 
-iris_object *Data_Array__findIndexImpl(iris_object *just, iris_object *nothing, iris_object *predicate,
+iris_object *Data_Array__findIndexImpl(iris_value just, iris_value nothing, iris_object *predicate,
                                        iris_array *array) {
   for (uint64_t index = 0; index < array->length; index++) {
     if (test(predicate, array->elements[index])) return call_just(just, iris_from_int((int32_t)index));
@@ -129,7 +125,7 @@ iris_object *Data_Array__findIndexImpl(iris_object *just, iris_object *nothing, 
   return nothing_value(nothing);
 }
 
-iris_object *Data_Array__findLastIndexImpl(iris_object *just, iris_object *nothing, iris_object *predicate,
+iris_object *Data_Array__findLastIndexImpl(iris_value just, iris_value nothing, iris_object *predicate,
                                            iris_array *array) {
   for (uint64_t index = array->length; index > 0; index--) {
     if (test(predicate, array->elements[index - 1])) return call_just(just, iris_from_int((int32_t)(index - 1)));
@@ -137,7 +133,7 @@ iris_object *Data_Array__findLastIndexImpl(iris_object *just, iris_object *nothi
   return nothing_value(nothing);
 }
 
-iris_object *Data_Array___insertAt(iris_object *just, iris_object *nothing, int32_t position, iris_value value,
+iris_object *Data_Array___insertAt(iris_value just, iris_value nothing, int32_t position, iris_value value,
                                    iris_array *array) {
   if (position < 0 || (uint64_t)position > array->length) return nothing_value(nothing);
   iris_array *result = iris_array_new(array->length + 1);
@@ -151,7 +147,7 @@ iris_object *Data_Array___insertAt(iris_object *just, iris_object *nothing, int3
   return call_just(just, iris_from_object(&result->header));
 }
 
-iris_object *Data_Array___deleteAt(iris_object *just, iris_object *nothing, int32_t position, iris_array *array) {
+iris_object *Data_Array___deleteAt(iris_value just, iris_value nothing, int32_t position, iris_array *array) {
   if (position < 0 || (uint64_t)position >= array->length) return nothing_value(nothing);
   iris_array *result = iris_array_new(array->length - 1);
   uint64_t target = 0;
@@ -161,7 +157,7 @@ iris_object *Data_Array___deleteAt(iris_object *just, iris_object *nothing, int3
   return call_just(just, iris_from_object(&result->header));
 }
 
-iris_object *Data_Array___updateAt(iris_object *just, iris_object *nothing, int32_t position, iris_value value,
+iris_object *Data_Array___updateAt(iris_value just, iris_value nothing, int32_t position, iris_value value,
                                    iris_array *array) {
   if (position < 0 || (uint64_t)position >= array->length) {
     iris_drop_object(&array->header);

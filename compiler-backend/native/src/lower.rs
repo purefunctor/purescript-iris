@@ -13,8 +13,8 @@ use bitvec::bitvec;
 use bitvec::vec::BitVec;
 use files::FileId;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, GlobalId, LocalId, Module,
-    ReflectableEvidence, ReflectableOrdering, Representation, SynthesizedEvidence,
+    DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, ForeignType, GlobalId,
+    LocalId, Module, ReflectableEvidence, ReflectableOrdering, Representation, SynthesizedEvidence,
     UnboxedPrimitive,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -145,7 +145,7 @@ fn curried_function_wrapper(name: &str) -> bool {
     arity.is_some_and(|arity| (2..=10).contains(&arity))
 }
 
-fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
+pub(crate) fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
     let kind = match (module, name) {
         ("Unsafe.Coerce" | "Data.Symbol" | "Data.Reflectable", "unsafeCoerce") => {
             GlobalKind::Intrinsic(Intrinsic::Identity)
@@ -550,7 +550,7 @@ impl<'m> Lowerer<'m> {
                              positions count the arguments from 1"
                         )));
                     };
-                    if let Representation::Unboxed(primitive) = signature.parameters[index] {
+                    if let ForeignType::Unboxed(primitive) = signature.parameters[index] {
                         return Err(invalid(format!(
                             "lists argument {visible}, which is an unboxed {primitive:?} and has no \
                              reference count to consume"
@@ -586,13 +586,14 @@ impl<'m> Lowerer<'m> {
         let GlobalKind::Foreign { signature, symbol, consumed } = &entry.kind else {
             unreachable!("invariant violated: a foreign call names a non-foreign global");
         };
-        let parameters = signature.parameters.iter().copied().map(representation_type);
+        let parameters = signature.parameters.iter().map(|parameter| parameter.representation());
+        let parameters = parameters.map(representation_type);
         let foreign = Foreign {
             module: SmolStr::clone(&self.modules[entry.module as usize].name),
             symbol: symbol.clone(),
             parameters: parameters.collect(),
             consumed: consumed.clone(),
-            result: representation_type(signature.result),
+            result: representation_type(signature.result.representation()),
         };
         let id = ForeignId(self.program.foreigns.len() as u32);
         self.program.foreigns.push(foreign);
