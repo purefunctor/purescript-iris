@@ -1,4 +1,6 @@
 use std::fmt::Write;
+use std::iter;
+use std::ops::Range;
 
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -20,6 +22,9 @@ const KIND_RECORD: u32 = 3;
 const KIND_ARRAY: u32 = 4;
 const KIND_STRING: u32 = 5;
 const KIND_REFERENCE: u32 = 6;
+
+const WORD_REGISTERS: usize = 6;
+const NUMBER_REGISTERS: usize = 8;
 
 const PERSONALITY: &str = " personality ptr @__gcc_personality_v0";
 
@@ -103,8 +108,6 @@ impl Emitter<'_> {
         let _ = write!(
             output,
             r#"
-attributes #0 = {{ "frame-pointer"="all" }}
-
 declare ptr @iris_alloc(i64)
 declare void @iris_free(ptr)
 declare i32 @__gcc_personality_v0(...)
@@ -310,7 +313,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                 self.output,
                 r#"@caf{index} = internal global i64 0, align 8
 
-define internal i64 @caf{index}.force() #0 {{
+define internal i64 @caf{index}.force() {{
 entry:
   %value = load i64, ptr @caf{index}
   %empty = icmp eq i64 %value, 0
@@ -342,7 +345,7 @@ done:
                 self.output,
                 r#"@foreign.name{index} = private unnamed_addr constant [{} x i8] c"{bytes}\00"
 
-define weak {result} {}({}) #0 {{
+define weak {result} {}({}) {{
   call void @iris_missing_foreign(ptr @foreign.name{index})
   unreachable
 }}
@@ -377,7 +380,7 @@ define weak {result} {}({}) #0 {{
             return;
         };
         let name = quote(&self.program.function(entry).name);
-        let _ = writeln!(self.output, "define i64 @iris_main() #0 {{");
+        let _ = writeln!(self.output, "define i64 @iris_main() {{");
         for caf in &self.program.initialization {
             let _ = writeln!(self.output, "  call i64 @caf{}.force()", caf.index());
         }
@@ -412,6 +415,12 @@ define weak {result} {}({}) #0 {{
             }
         }
         let maximum_arity = maximum_arity.max(maximum_apply).max(FOREIGN_CLOSURE_ARITY);
+        let parameters = self.program.functions.iter().map(|function| function.parameters.len());
+        let slots = parameters.max().unwrap_or(0).max(maximum_arity + 1);
+        let _ = writeln!(
+            self.output,
+            "@iris.spilled = internal global [{slots} x i64] zeroinitializer, align 8\n"
+        );
         for count in 0..=maximum_apply {
             self.apply_helper(count, maximum_arity);
         }
@@ -425,12 +434,12 @@ define weak {result} {}({}) #0 {{
         }
         for count in 0..=3 {
             let parameters = (0..count).map(|index| format!("i64 %a{index}"));
-            let parameters = std::iter::once("i64 %f".to_string()).chain(parameters);
+            let parameters = iter::once("i64 %f".to_string()).chain(parameters);
             let arguments = (0..count).map(|index| format!("i64 %a{index}"));
-            let arguments = std::iter::once("ptr %closure".to_string()).chain(arguments);
+            let arguments = iter::once("ptr %closure".to_string()).chain(arguments);
             let _ = write!(
                 self.output,
-                r#"define i64 @iris_call_{count}({}) #0 {{
+                r#"define i64 @iris_call_{count}({}) {{
   %closure = inttoptr i64 %f to ptr
   %result = call tailcc i64 @iris.apply.{count}({})
   ret i64 %result
@@ -447,11 +456,14 @@ define weak {result} {}({}) #0 {{
         let output = &mut self.output;
         for arity in 0..=FOREIGN_CLOSURE_ARITY {
             let parameters = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
+            let (registers, spilled) = split_arguments(closure_arguments("%f", "%a", 0..arity));
             let _ = writeln!(
                 output,
-                "define internal tailcc i64 @iris.foreign.closure.{arity}(ptr %f{parameters}) #0{PERSONALITY} {{"
+                "define internal tailcc i64 @iris.foreign.closure.{arity}({}){PERSONALITY} {{",
+                registers.join(", ")
             );
             let _ = writeln!(output, "entry:");
+            output.push_str(&spill_loads(&spilled));
             let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %f, i64 16");
             let _ = writeln!(output, "  %codeword = load i64, ptr %codeaddress");
             let _ = writeln!(output, "  %codebits = and i64 %codeword, {POINTER_MASK}");
@@ -484,13 +496,12 @@ returned:
 
     fn apply_helper(&mut self, count: usize, maximum_arity: usize) {
         let output = &mut self.output;
-        let parameters = (0..count).map(|index| format!(", i64 %a{index}")).join("");
-        let arguments = (0..count).map(|index| format!(", i64 %a{index}")).join("");
-        let _ = writeln!(
-            output,
-            "define internal tailcc i64 @iris.apply.{count}(ptr %f{parameters}) #0 {{"
-        );
+        let (registers, spilled) = split_arguments(closure_arguments("%f", "%a", 0..count));
+        let arguments = registers.join(", ");
+        let stores = spill_stores(&spilled);
+        let _ = writeln!(output, "define internal tailcc i64 @iris.apply.{count}({arguments}) {{");
         let _ = writeln!(output, "entry:");
+        output.push_str(&spill_loads(&spilled));
         let _ = writeln!(output, "  %metaaddress = getelementptr i8, ptr %f, i64 4");
         let _ = writeln!(output, "  %meta = load i32, ptr %metaaddress");
         let _ = writeln!(output, "  %arity = lshr i32 %meta, 16");
@@ -506,13 +517,15 @@ returned:
         }
         let _ = writeln!(output, "  switch i32 %arity, label %invalid [{}]", cases.join(" "));
         let _ = writeln!(output, "exact:");
-        let _ = writeln!(output, "  %exactresult = tail call tailcc i64 %code(ptr %f{arguments})");
+        output.push_str(&stores);
+        let _ = writeln!(output, "  %exactresult = tail call tailcc i64 %code({arguments})");
         let _ = writeln!(output, "  ret i64 %exactresult");
         for arity in 0..count {
             let _ = writeln!(output, "over{arity}:");
+            output.push_str(&stores);
             let _ = writeln!(
                 output,
-                "  %overresult{arity} = tail call tailcc i64 @iris.over.{count}.{arity}(ptr %f{arguments})"
+                "  %overresult{arity} = tail call tailcc i64 @iris.over.{count}.{arity}({arguments})"
             );
             let _ = writeln!(output, "  ret i64 %overresult{arity}");
         }
@@ -567,25 +580,31 @@ returned:
     }
 
     fn over_helper(&mut self, count: usize, arity: usize) {
-        let parameters = (0..count).map(|index| format!(", i64 %a{index}")).join("");
-        let taken = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
-        let rest = (arity..count).map(|index| format!(", i64 %a{index}")).join("");
+        let (parameters, spilled) = split_arguments(closure_arguments("%f", "%a", 0..count));
+        let parameters = parameters.join(", ");
+        let loads = spill_loads(&spilled);
+        let (taken, spilled) = split_arguments(closure_arguments("%f", "%a", 0..arity));
+        let taken = taken.join(", ");
+        let taken_stores = spill_stores(&spilled);
+        let (rest, spilled) = split_arguments(closure_arguments("%closure", "%a", arity..count));
+        let rest = rest.join(", ");
+        let rest_stores = spill_stores(&spilled);
         let drops = (arity..count).map(|index| format!("  call void @iris.drop(i64 %a{index})\n"));
         let drops = drops.collect::<String>();
         let remaining = count - arity;
         let _ = write!(
             self.output,
-            r#"define internal tailcc i64 @iris.over.{count}.{arity}(ptr %f{parameters}) #0 cold noinline{PERSONALITY} {{
+            r#"define internal tailcc i64 @iris.over.{count}.{arity}({parameters}) cold noinline{PERSONALITY} {{
 entry:
-  %codeaddress = getelementptr i8, ptr %f, i64 8
+{loads}  %codeaddress = getelementptr i8, ptr %f, i64 8
   %code = load ptr, ptr %codeaddress
-  %result = invoke tailcc i64 %code(ptr %f{taken}) to label %returned unwind label %unwound
+{taken_stores}  %result = invoke tailcc i64 %code({taken}) to label %returned unwind label %unwound
 unwound:
   %landing = landingpad {{ ptr, i32 }} cleanup
 {drops}  resume {{ ptr, i32 }} %landing
 returned:
   %closure = inttoptr i64 %result to ptr
-  %final = tail call tailcc i64 @iris.apply.{remaining}(ptr %closure{rest})
+{rest_stores}  %final = tail call tailcc i64 @iris.apply.{remaining}({rest})
   ret i64 %final
 }}
 
@@ -596,12 +615,14 @@ returned:
     fn partial_helper(&mut self, total: usize, held: usize) {
         let remaining = total - held;
         let output = &mut self.output;
-        let parameters = (0..remaining).map(|index| format!(", i64 %b{index}")).join("");
+        let (registers, spilled) = split_arguments(closure_arguments("%self", "%b", 0..remaining));
         let _ = writeln!(
             output,
-            "define internal tailcc i64 @iris.partial.{total}.{held}(ptr %self{parameters}) #0 {{"
+            "define internal tailcc i64 @iris.partial.{total}.{held}({}) {{",
+            registers.join(", ")
         );
         let _ = writeln!(output, "entry:");
+        output.push_str(&spill_loads(&spilled));
         for index in 0..=held {
             let _ = writeln!(
                 output,
@@ -626,12 +647,12 @@ returned:
         let _ = writeln!(output, "  %function = inttoptr i64 %capture0 to ptr");
         let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %function, i64 8");
         let _ = writeln!(output, "  %code = load ptr, ptr %codeaddress");
-        let held_arguments = (1..=held).map(|index| format!(", i64 %capture{index}")).join("");
-        let rest = (0..remaining).map(|index| format!(", i64 %b{index}")).join("");
-        let _ = writeln!(
-            output,
-            "  %result = tail call tailcc i64 %code(ptr %function{held_arguments}{rest})"
-        );
+        let mut arguments = closure_arguments("%function", "%capture", 1..held + 1);
+        arguments.extend((0..remaining).map(|index| format!("i64 %b{index}")));
+        let (registers, spilled) = split_arguments(arguments);
+        output.push_str(&spill_stores(&spilled));
+        let _ =
+            writeln!(output, "  %result = tail call tailcc i64 %code({})", registers.join(", "));
         let _ = writeln!(output, "  ret i64 %result");
         let _ = writeln!(output, "}}\n");
     }
@@ -700,6 +721,47 @@ returned:
     }
 }
 
+fn closure_arguments(closure: &str, prefix: &str, indices: Range<usize>) -> Vec<String> {
+    let arguments = indices.map(|index| format!("i64 {prefix}{index}"));
+    iter::once(format!("ptr {closure}")).chain(arguments).collect()
+}
+
+fn split_arguments(arguments: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let mut words = 0;
+    let mut numbers = 0;
+    arguments.into_iter().partition(|argument| {
+        let (used, limit) = if argument.starts_with("double ") {
+            (&mut numbers, NUMBER_REGISTERS)
+        } else {
+            (&mut words, WORD_REGISTERS)
+        };
+        *used += 1;
+        *used <= limit
+    })
+}
+
+fn spill_address(index: usize) -> String {
+    format!("ptr getelementptr (i8, ptr @iris.spilled, i64 {})", 8 * index)
+}
+
+fn spill_stores(spilled: &[String]) -> String {
+    let stores = spilled.iter().enumerate();
+    let mut stores =
+        stores.map(|(index, argument)| format!("  store {argument}, {}\n", spill_address(index)));
+    stores.join("")
+}
+
+fn spill_loads(spilled: &[String]) -> String {
+    let loads = spilled.iter().enumerate();
+    let mut loads = loads.map(|(index, parameter)| {
+        let Some((parameter_type, name)) = parameter.split_once(' ') else {
+            unreachable!("invariant violated: a parameter has no type")
+        };
+        format!("  {name} = load {parameter_type}, {}\n", spill_address(index))
+    });
+    loads.join("")
+}
+
 fn protected_call(instruction: &Instruction) -> Option<(Variable, &Cleanup)> {
     let Instruction::Let { target, value } = instruction else {
         return None;
@@ -762,12 +824,12 @@ impl FunctionWriter<'_, '_> {
     fn write(&mut self) {
         let function = self.function;
         let parameters = function.parameters.iter().map(|&parameter| self.typed(parameter));
-        let parameters = parameters.collect::<Vec<_>>();
+        let (parameters, spilled) = split_arguments(parameters.collect());
         let mut instructions = function.blocks.iter().flat_map(|block| &block.instructions);
         let protected = instructions.any(|instruction| protected_call(instruction).is_some());
         let _ = writeln!(
             self.text,
-            "define internal tailcc {} {}({}) #0{} {{",
+            "define internal tailcc {} {}({}){} {{",
             llvm_type(function.result),
             quote(&function.name),
             parameters.join(", "),
@@ -784,6 +846,9 @@ impl FunctionWriter<'_, '_> {
         }
         for (index, block) in function.blocks.iter().enumerate() {
             let _ = writeln!(self.text, "b{index}:");
+            if index == 0 {
+                self.text.push_str(&spill_loads(&spilled));
+            }
             if let Some(sources) = incoming.get(&BlockId(index as u32)) {
                 for (position, &parameter) in block.parameters.iter().enumerate() {
                     let sources = sources.iter().map(|(source, arguments)| {
@@ -837,6 +902,12 @@ impl FunctionWriter<'_, '_> {
         }
         self.line(format!("resume {{ ptr, i32 }} %landing{site}"));
         let _ = writeln!(self.text, "returned{site}:");
+    }
+
+    fn spill(&mut self, arguments: Vec<String>) -> String {
+        let (registers, spilled) = split_arguments(arguments);
+        self.text.push_str(&spill_stores(&spilled));
+        registers.join(", ")
     }
 
     fn address(&mut self, object: &str, offset: u64) -> String {
@@ -1074,7 +1145,8 @@ impl FunctionWriter<'_, '_> {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = llvm_type(callee.result);
-                let arguments = arguments.iter().map(|&argument| self.typed(argument)).join(", ");
+                let arguments = arguments.iter().map(|&argument| self.typed(argument));
+                let arguments = self.spill(arguments.collect());
                 let callee = format!("tailcc {result} {callee_name}({arguments})");
                 self.call(target, &callee, cleanup);
             }
@@ -1091,13 +1163,13 @@ impl FunctionWriter<'_, '_> {
             }
             Value::Apply { closure, arguments, cleanup } => {
                 let closure = self.pointer(*closure);
-                let mut words = Vec::with_capacity(arguments.len());
+                let mut words = vec![format!("ptr {closure}")];
                 for &argument in arguments {
-                    words.push(format!(", i64 {}", self.uniform(argument)));
+                    words.push(format!("i64 {}", self.uniform(argument)));
                 }
                 let count = arguments.len();
-                let words = words.join("");
-                let callee = format!("tailcc i64 @iris.apply.{count}(ptr {closure}{words})");
+                let words = self.spill(words);
+                let callee = format!("tailcc i64 @iris.apply.{count}({words})");
                 self.call(target, &callee, cleanup);
             }
             Value::ReferenceNew { value } => {
@@ -1265,7 +1337,8 @@ impl FunctionWriter<'_, '_> {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = llvm_type(callee.result);
-                let arguments = arguments.iter().map(|&argument| self.typed(argument)).join(", ");
+                let arguments = arguments.iter().map(|&argument| self.typed(argument));
+                let arguments = self.spill(arguments.collect());
                 let value = self.temporary();
                 self.line(format!(
                     "{value} = tail call tailcc {result} {callee_name}({arguments})"
@@ -1274,16 +1347,14 @@ impl FunctionWriter<'_, '_> {
             }
             Terminator::TailApply { closure, arguments } => {
                 let closure = self.pointer(*closure);
-                let mut words = Vec::with_capacity(arguments.len());
+                let mut words = vec![format!("ptr {closure}")];
                 for &argument in arguments {
-                    words.push(format!(", i64 {}", self.uniform(argument)));
+                    words.push(format!("i64 {}", self.uniform(argument)));
                 }
+                let count = arguments.len();
+                let words = self.spill(words);
                 let value = self.temporary();
-                self.line(format!(
-                    "{value} = tail call tailcc i64 @iris.apply.{}(ptr {closure}{})",
-                    arguments.len(),
-                    words.join("")
-                ));
+                self.line(format!("{value} = tail call tailcc i64 @iris.apply.{count}({words})"));
                 self.line(format!("ret i64 {value}"));
             }
             Terminator::Jump { target, .. } => self.line(format!("br label %b{}", target.index())),

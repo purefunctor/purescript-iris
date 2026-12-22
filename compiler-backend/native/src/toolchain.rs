@@ -122,8 +122,7 @@ impl Toolchain {
         step: &str,
     ) -> Result<(), ToolchainError> {
         let mut command = Command::new(&self.compiler);
-        command.args(["-c", "-O2", "-flto", "-fexceptions", "-fno-omit-frame-pointer", "-I"]);
-        command.arg(directory);
+        command.args(["-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
         if matches!(source.extension().and_then(OsStr::to_str), Some("c" | "m")) {
             for header in headers {
                 command.arg("-include").arg(header);
