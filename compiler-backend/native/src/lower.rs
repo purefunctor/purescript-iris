@@ -1044,11 +1044,16 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         policy: KeyPolicy,
         captures: &mut Captures,
     ) -> Option<Vec<Key>> {
+        let depth = match policy {
+            KeyPolicy::Worker { depth } => depth,
+            KeyPolicy::Closed => 0,
+        };
+
         let mut keys = Vec::with_capacity(locals.len());
         for &local in locals {
             if let Some((group, parent)) = lookup_group(environment, local) {
-                let shared = captures.groups.iter().position(|(shared, environment)| {
-                    *shared == group && Rc::ptr_eq(environment, &parent)
+                let shared = captures.groups.iter().position(|(shared, environment, known)| {
+                    *shared == group && Rc::ptr_eq(environment, &parent) && *known <= depth
                 });
                 if let Some(shared) = shared {
                     keys.push(Key::Sibling { group: shared as u32 });
@@ -1057,7 +1062,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
 
                 let locals = self.lowerer.group_locals(&group);
                 let environment = self.local_keys(&locals, &parent, policy, captures)?;
-                captures.groups.push((group.clone(), parent));
+                captures.groups.push((group.clone(), parent, depth));
                 keys.push(Key::Group { group, environment });
                 continue;
             }

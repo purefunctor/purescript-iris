@@ -197,7 +197,7 @@ pub(crate) enum Key {
 #[derive(Default)]
 pub(crate) struct Captures {
     pub(crate) variables: Vec<Variable>,
-    pub(crate) groups: Vec<(Group, Environment)>,
+    pub(crate) groups: Vec<(Group, Environment, u32)>,
 }
 
 pub(crate) struct Slots {
