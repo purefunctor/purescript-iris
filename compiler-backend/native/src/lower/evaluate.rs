@@ -1,8 +1,10 @@
 use std::rc::Rc;
 
-use functional::tree::{ExpressionId, ExpressionKind, Literal, PatternId, PatternKind};
+use functional::tree::{ExpressionId, ExpressionKind, Literal, LocalId, PatternId, PatternKind};
 
-use super::value::{Code, Environment, EnvironmentNode, Static, Value, bind, lookup, lookup_group};
+use super::value::{
+    Binding, Code, Environment, EnvironmentNode, Group, Static, Value, bind, lookup, lookup_group,
+};
 use super::{GlobalKind, Lowerer};
 
 impl Lowerer<'_> {
@@ -30,7 +32,11 @@ impl Lowerer<'_> {
         let at = |expression| Code { module: code.module, expression };
         match &module.storage[code.expression].kind {
             ExpressionKind::Literal { literal } => literal_value(literal),
-            ExpressionKind::Local { parameter } => lookup(environment, parameter.id),
+            ExpressionKind::Local { parameter } => match lookup(environment, parameter.id)? {
+                Binding::Value(Value::Static(inner)) if matches!(*inner, Static::Cell(_)) => None,
+                Binding::Value(value) => Some(value),
+                Binding::Member { code, environment } => self.member(code, &environment, fuel),
+            },
             ExpressionKind::Global { global } => {
                 let index = self.global_index(&global.id).ok()?;
                 Some(self.global_value(index))
@@ -97,22 +103,12 @@ impl Lowerer<'_> {
                 self.evaluate(at(*body), &environment, fuel)
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
-                let functions = bindings.iter().all(|binding| {
-                    matches!(
-                        module.storage[binding.expression].kind,
-                        ExpressionKind::Abstraction { .. }
-                            | ExpressionKind::UncurriedAbstraction { .. }
-                    )
-                });
-                if !functions {
-                    return None;
+                let parent = Rc::clone(environment);
+                let group = Group { code, members: self.group_members(code) };
+                let environment = Rc::new(EnvironmentNode::Group { group, parent });
+                for binding in bindings.iter() {
+                    self.member(at(binding.expression), &environment, fuel)?;
                 }
-                let members = self.group_members(code);
-                let environment = Rc::new(EnvironmentNode::Group {
-                    group: code,
-                    members,
-                    parent: Rc::clone(environment),
-                });
                 self.evaluate(at(*body), &environment, fuel)
             }
             ExpressionKind::TrivialEvidence => {
@@ -123,6 +119,26 @@ impl Lowerer<'_> {
             }
             _ => None,
         }
+    }
+
+    pub(crate) fn member(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        fuel: &mut u32,
+    ) -> Option<Value> {
+        let kind = &self.module(code.module).storage[code.expression].kind;
+        if let ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } =
+            kind
+        {
+            let environment = Rc::clone(environment);
+            let bound = Vec::new();
+            let function = Static::Function { code, bound, environment, inline: false };
+            return Some(Value::from_static(function));
+        }
+
+        let value = self.evaluate(code, environment, fuel)?;
+        Some(self.without_inlining_value(value))
     }
 
     fn call_static(&mut self, function: &Value, fuel: &mut u32) -> Option<Value> {
@@ -272,9 +288,10 @@ impl Lowerer<'_> {
                 bound.iter().all(|value| self.is_closed(value))
                     && self.environment_is_closed(*code, environment)
             }
-            Static::Thunk { code, environment, .. } => {
+            Static::Thunk { code, environment, .. } | Static::Suspension { code, environment } => {
                 self.environment_is_closed(*code, environment)
             }
+            Static::Cell(_) => false,
             Static::Foreign { bound, .. }
             | Static::Constructor { bound, .. }
             | Static::Intrinsic { bound, .. }
@@ -294,14 +311,19 @@ impl Lowerer<'_> {
 
     fn environment_is_closed(&mut self, code: Code, environment: &Environment) -> bool {
         let free = self.free_locals(code);
-        free.iter().all(|&local| {
+        self.locals_are_closed(&free, environment)
+    }
+
+    fn locals_are_closed(&mut self, locals: &[LocalId], environment: &Environment) -> bool {
+        locals.iter().all(|&local| {
             if let Some((group, _, parent)) = lookup_group(environment, local) {
-                let group_free = self.free_locals(group);
-                return group_free.iter().all(|&group_local| {
-                    lookup(&parent, group_local).is_some_and(|value| self.is_closed(&value))
-                });
+                let locals = self.group_locals(&group);
+                return self.locals_are_closed(&locals, &parent);
             }
-            lookup(environment, local).is_some_and(|value| self.is_closed(&value))
+            match lookup(environment, local) {
+                Some(Binding::Value(value)) => self.is_closed(&value),
+                _ => false,
+            }
         })
     }
 }

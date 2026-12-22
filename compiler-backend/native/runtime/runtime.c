@@ -365,6 +365,58 @@ _Noreturn void iris_throw(iris_value error) {
   longjmp(handler->buffer, 1);
 }
 
+typedef struct iris_cell {
+  iris_foreign foreign;
+  enum { IRIS_CELL_SUSPENDED, IRIS_CELL_INITIALIZING, IRIS_CELL_READY } state;
+  iris_string *name;
+  iris_value value;
+} iris_cell;
+
+static void iris_cell_release(iris_foreign *foreign, iris_release_context *context) {
+  iris_cell *cell = (iris_cell *)foreign;
+  iris_release_value(context, iris_from_object(&cell->name->header));
+  iris_release_value(context, cell->value);
+}
+
+iris_object *iris_cell_new(iris_string *name) {
+  iris_cell *cell = (iris_cell *)iris_foreign_new(sizeof(iris_cell), iris_cell_release);
+  cell->state = IRIS_CELL_INITIALIZING;
+  iris_dup_object(&name->header);
+  cell->name = name;
+  cell->value = IRIS_UNIT;
+  return &cell->foreign.header;
+}
+
+iris_value iris_cell_define(iris_object *object, iris_object *initialize) {
+  iris_cell *cell = (iris_cell *)object;
+  cell->value = iris_from_object(initialize);
+  cell->state = IRIS_CELL_SUSPENDED;
+  return IRIS_UNIT;
+}
+
+iris_value iris_cell_read(iris_object *object) {
+  iris_cell *cell = (iris_cell *)object;
+  if (cell->state == IRIS_CELL_INITIALIZING) {
+    iris_string *suffix = iris_string_from_ascii(" was needed before it finished initializing");
+    iris_string *message = iris_string_append(cell->name, suffix);
+    iris_string *name = iris_string_from_ascii("ReferenceError");
+    iris_value error = iris_error_new(message, name);
+    iris_drop_object(&suffix->header);
+    iris_drop_object(&message->header);
+    iris_drop_object(&name->header);
+    iris_throw(error);
+  }
+
+  if (cell->state == IRIS_CELL_SUSPENDED) {
+    iris_value initialize = cell->value;
+    cell->state = IRIS_CELL_INITIALIZING;
+    cell->value = IRIS_UNIT;
+    cell->value = iris_call_0(initialize);
+    cell->state = IRIS_CELL_READY;
+  }
+  return iris_dup(cell->value);
+}
+
 _Noreturn void iris_missing_foreign(const char *name) {
   fflush(stdout);
   fprintf(stderr, "iris: the foreign function %s has no native implementation\n", name);

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bitvec::prelude::{Lsb0, bitvec};
 use functional::tree::{
     ArrayElement, BinaryOperator, Comparison as FunctionalComparison, EffectExpression, EffectLoop,
     EffectStatement, ExpressionKind, PrimitiveType, RecordUpdate, Representation, UnaryOperator,
@@ -8,13 +9,13 @@ use smol_str::SmolStr;
 
 use crate::error::{NativeResult, unsupported};
 use crate::ir::{
-    BlockId, Cleanup, Comparison, Instruction, Operand, Primitive, Terminator, Type,
+    BlockId, Cleanup, Comparison, ForeignId, Instruction, Operand, Primitive, Terminator, Type,
     Value as Instruction_Value, Variable,
 };
 
 use super::evaluate::{literal_value, project, saturate_intrinsic};
 use super::value::{
-    Code, Environment, EnvironmentNode, Intrinsic, Key, Static, Value, bind, lookup,
+    Binding, Code, Environment, EnvironmentNode, Group, Intrinsic, Key, Static, Value, bind, lookup,
 };
 use super::{
     EVALUATION_FUEL, FunctionLowering, GlobalKind, KeyPolicy, MAXIMUM_KEY_DEPTH, MAXIMUM_VARIANTS,
@@ -167,22 +168,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
                 for binding in bindings.iter() {
-                    let functions = matches!(
-                        module.storage[binding.expression].kind,
-                        ExpressionKind::Abstraction { .. }
-                            | ExpressionKind::UncurriedAbstraction { .. }
-                    );
-                    if !functions {
-                        return unsupported("recursive let bindings that are not functions");
-                    }
                     self.lowerer.name_code(at(binding.expression), &binding.parameter.name);
                 }
-                let members = self.lowerer.group_members(code);
-                let environment = Rc::new(EnvironmentNode::Group {
-                    group: code,
-                    members,
-                    parent: Rc::clone(environment),
-                });
+
+                let environment = self.recursive_group(code, bindings, environment);
                 self.expression(at(*body), &environment, mode, destination)
             }
             ExpressionKind::LetPattern { pattern, value, body } => {
@@ -269,7 +258,19 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 None => return unsupported(format!("the literal {literal:?}")),
             },
             ExpressionKind::Local { parameter } => match lookup(environment, parameter.id) {
-                Some(value) => value,
+                Some(Binding::Value(value)) => match value {
+                    Value::Static(inner) if let Static::Cell(cell) = *inner => {
+                        self.read_cell(cell, parameter.representation)
+                    }
+                    value => value,
+                },
+                Some(Binding::Member { code, environment }) => {
+                    let mut fuel = EVALUATION_FUEL;
+                    match self.lowerer.member(code, &environment, &mut fuel) {
+                        Some(value) => value,
+                        None => self.value(code, &environment)?,
+                    }
+                }
                 None => unreachable!("invariant violated: the local {} is unbound", parameter.name),
             },
             ExpressionKind::Global { global } | ExpressionKind::Constructor { global } => {
@@ -459,6 +460,80 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
         };
         Ok(value)
+    }
+
+    fn recursive_group(
+        &mut self,
+        code: Code,
+        bindings: &[functional::tree::Binding],
+        environment: &Environment,
+    ) -> Environment {
+        let at = |expression| Code { module: code.module, expression };
+        let mut members = bindings.iter().collect::<Vec<_>>();
+        let mut parent = Rc::clone(environment);
+        let mut cells = Vec::new();
+        let group = loop {
+            let locals = members.iter().map(|binding| (binding.parameter.id, binding.expression));
+            let group = Group { code, members: locals.collect() };
+            let group = Rc::new(EnvironmentNode::Group { group, parent: Rc::clone(&parent) });
+            let (evaluated, suspended) = members.into_iter().partition::<Vec<_>, _>(|binding| {
+                let mut fuel = EVALUATION_FUEL;
+                self.lowerer.member(at(binding.expression), &group, &mut fuel).is_some()
+            });
+            if suspended.is_empty() {
+                break group;
+            }
+
+            members = evaluated;
+            for binding in suspended {
+                let name = binding.parameter.name.encode_utf16().collect();
+                let name = self.materialize(&Value::from_static(Static::String(name)), Type::Heap);
+                let new = "iris_cell_new";
+                let new = self.lowerer.runtime_foreign(new, &[Type::Heap], bitvec![0], Type::Heap);
+                let cell = self.call_runtime(new, vec![name], Type::Heap);
+                parent =
+                    bind(&parent, binding.parameter.id, Value::from_static(Static::Cell(cell)));
+                cells.push((binding, cell));
+            }
+        };
+
+        for &(binding, cell) in &cells {
+            let code = at(binding.expression);
+            let suspension = Static::Suspension { code, environment: Rc::clone(&group) };
+            let suspension = self.materialize(&Value::from_static(suspension), Type::Heap);
+            let define = self.lowerer.runtime_foreign(
+                "iris_cell_define",
+                &[Type::Heap, Type::Heap],
+                bitvec![0, 1],
+                Type::Uniform,
+            );
+            self.call_runtime(define, vec![cell, suspension], Type::Uniform);
+        }
+
+        let mut environment = group;
+        for (binding, cell) in cells {
+            let value = self.read_cell(cell, binding.parameter.representation);
+            environment = bind(&environment, binding.parameter.id, value);
+        }
+        environment
+    }
+
+    fn read_cell(&mut self, cell: Variable, representation: Representation) -> Value {
+        let parameters = [Type::Heap];
+        let read = "iris_cell_read";
+        let read = self.lowerer.runtime_foreign(read, &parameters, bitvec![0], Type::Uniform);
+        let value = self.call_runtime(read, vec![cell], Type::Uniform);
+        self.bind_value(Value::Dynamic(value, Type::Uniform), representation)
+    }
+
+    fn call_runtime(
+        &mut self,
+        foreign: ForeignId,
+        arguments: Vec<Variable>,
+        result: Type,
+    ) -> Variable {
+        let call = Instruction_Value::Foreign { foreign, arguments, cleanup: Cleanup::default() };
+        self.builder.emit(call, result)
     }
 
     fn short_circuit(
@@ -1005,6 +1080,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let result = self.run(action, Destination::Continue)?;
                 let result = result.unwrap_or_else(|| Value::from_static(Static::Unit));
                 self.apply(function, vec![result], Mode::Value, destination)
+            }
+            Static::Suspension { code, environment } => {
+                self.expression(*code, environment, Mode::Value, destination)
             }
             Static::Function { code, bound, .. } => {
                 let (parameters, _) = self.lowerer.abstraction(*code);

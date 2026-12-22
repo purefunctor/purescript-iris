@@ -76,15 +76,30 @@ pub(crate) enum Static {
     BindEffect { action: Value, continuation: Value },
     MapEffect { function: Value, action: Value },
     Caf(GlobalIndex),
+    Cell(Variable),
+    Suspension { code: Code, environment: Environment },
 }
 
 pub(crate) type Environment = Rc<EnvironmentNode>;
+pub(crate) type Members = Rc<[(LocalId, ExpressionId)]>;
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct Group {
+    pub(crate) code: Code,
+    pub(crate) members: Members,
+}
 
 #[derive(Debug)]
 pub(crate) enum EnvironmentNode {
     Empty,
     Bind { local: LocalId, value: Value, parent: Environment },
-    Group { group: Code, members: Rc<[(LocalId, ExpressionId)]>, parent: Environment },
+    Group { group: Group, parent: Environment },
+    Member { local: LocalId, group: Environment, parent: Environment },
+}
+
+pub(crate) enum Binding {
+    Value(Value),
+    Member { code: Code, environment: Environment },
 }
 
 pub(crate) fn empty_environment() -> Environment {
@@ -95,7 +110,7 @@ pub(crate) fn bind(environment: &Environment, local: LocalId, value: Value) -> E
     Rc::new(EnvironmentNode::Bind { local, value, parent: Rc::clone(environment) })
 }
 
-pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Value> {
+pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Binding> {
     let mut current = environment;
     loop {
         match &**current {
@@ -104,23 +119,20 @@ pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Value>
             }
             EnvironmentNode::Bind { local: bound, value, parent } => {
                 if *bound == local {
-                    return Some(value.clone());
+                    return Some(Binding::Value(value.clone()));
                 }
                 current = parent;
             }
-            EnvironmentNode::Group { group, members, parent } => {
-                if let Some(&(_, expression)) = members.iter().find(|&&(member, _)| member == local)
-                {
-                    let code = Code { module: group.module, expression };
-                    let function = Static::Function {
-                        code,
-                        bound: Vec::new(),
-                        environment: Rc::clone(current),
-                        inline: false,
-                    };
-                    return Some(Value::from_static(function));
+            EnvironmentNode::Group { group, parent } => {
+                let mut members = group.members.iter();
+                if let Some(&(_, expression)) = members.find(|&&(member, _)| member == local) {
+                    let code = Code { module: group.code.module, expression };
+                    return Some(Binding::Member { code, environment: Rc::clone(current) });
                 }
                 current = parent;
+            }
+            EnvironmentNode::Member { local: member, group, parent } => {
+                current = if *member == local { group } else { parent };
             }
         }
     }
@@ -129,7 +141,7 @@ pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Value>
 pub(crate) fn lookup_group(
     environment: &Environment,
     local: LocalId,
-) -> Option<(Code, u32, Environment)> {
+) -> Option<(Group, u32, Environment)> {
     let mut current = environment;
     loop {
         match &**current {
@@ -142,11 +154,15 @@ pub(crate) fn lookup_group(
                 }
                 current = parent;
             }
-            EnvironmentNode::Group { group, members, parent } => {
-                if let Some(position) = members.iter().position(|&(member, _)| member == local) {
-                    return Some((*group, position as u32, Rc::clone(parent)));
+            EnvironmentNode::Group { group, parent } => {
+                let mut members = group.members.iter();
+                if let Some(position) = members.position(|&(member, _)| member == local) {
+                    return Some((group.clone(), position as u32, Rc::clone(parent)));
                 }
                 current = parent;
+            }
+            EnvironmentNode::Member { local: member, group, parent } => {
+                current = if *member == local { group } else { parent };
             }
         }
     }
@@ -157,7 +173,7 @@ pub(crate) enum Key {
     Dynamic(Type),
     Unit,
     Function { code: Code, bound: Vec<Key>, environment: Vec<Key>, inline: bool },
-    Group { group: Code, member: u32, environment: Vec<Key> },
+    Group { group: Group, member: u32, environment: Vec<Key> },
     Foreign { global: GlobalIndex, bound: Vec<Key> },
     Constructor { global: GlobalIndex, bound: Vec<Key> },
     Intrinsic { intrinsic: Intrinsic, bound: Vec<Key> },
@@ -168,6 +184,8 @@ pub(crate) enum Key {
     BindEffect { action: Box<Key>, continuation: Box<Key> },
     MapEffect { function: Box<Key>, action: Box<Key> },
     Caf(GlobalIndex),
+    Cell,
+    Suspension { code: Code, environment: Vec<Key> },
     Integer(i32),
     Number(u64),
     Boolean(bool),
@@ -178,7 +196,7 @@ pub(crate) enum Key {
 impl Key {
     pub(crate) fn is_closed(&self) -> bool {
         match self {
-            Key::Dynamic(_) => false,
+            Key::Dynamic(_) | Key::Cell => false,
             Key::Unit
             | Key::Caf(_)
             | Key::Integer(_)
@@ -189,9 +207,9 @@ impl Key {
             Key::Function { bound, environment, .. } => {
                 bound.iter().chain(environment).all(Key::is_closed)
             }
-            Key::Group { environment, .. } | Key::Thunk { environment, .. } => {
-                environment.iter().all(Key::is_closed)
-            }
+            Key::Group { environment, .. }
+            | Key::Thunk { environment, .. }
+            | Key::Suspension { environment, .. } => environment.iter().all(Key::is_closed),
             Key::Foreign { bound, .. }
             | Key::Constructor { bound, .. }
             | Key::Intrinsic { bound, .. }

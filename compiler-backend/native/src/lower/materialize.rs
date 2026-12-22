@@ -37,6 +37,7 @@ impl<'m> Lowerer<'m> {
             }
             Static::Intrinsic { intrinsic, bound } => intrinsic.arity() - bound.len(),
             Static::Thunk { .. }
+            | Static::Suspension { .. }
             | Static::ForeignEffect { .. }
             | Static::PureEffect { .. }
             | Static::BindEffect { .. }
