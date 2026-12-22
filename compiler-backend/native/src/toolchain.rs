@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
-use std::path::{Path, PathBuf};
+use std::path::{self, Path, PathBuf};
 use std::process::Command;
-use std::{fs, io};
+use std::{fs, io, iter};
 
 use thiserror::Error;
 
@@ -54,7 +54,7 @@ impl Toolchain {
         let mut inputs = vec![directory.join("program.ll")];
         let runtime = objects.join("runtime.o");
         let step = "compiling the Iris runtime";
-        self.compile(directory, &directory.join("runtime.c"), &[], &[], &runtime, step)?;
+        self.compile(directory, &directory.join("runtime.c"), &[], &runtime, step)?;
         inputs.push(runtime);
 
         let headers = directory.join("iris");
@@ -92,8 +92,9 @@ impl Toolchain {
                 let object = objects.join(format!("{index}-{position}.o"));
                 let headers = units.iter().filter(|unit| unit.build.sources.contains(source));
                 let headers = headers.map(|unit| directory.join(foreign_header_name(unit.module)));
-                let headers = headers.collect::<Vec<_>>();
-                self.compile(directory, &path, &headers, &flags, &object, &step)?;
+                let path =
+                    checked_source(&path, headers, &objects.join(format!("{index}-{position}")))?;
+                self.compile(directory, &path, &flags, &object, &step)?;
                 inputs.push(object);
             }
 
@@ -116,7 +117,6 @@ impl Toolchain {
         &self,
         directory: &Path,
         source: &Path,
-        headers: &[PathBuf],
         flags: &[String],
         object: &Path,
         step: &str,
@@ -124,14 +124,30 @@ impl Toolchain {
         let mut command = Command::new(&self.compiler);
         command.args(["-c", "-O2", "-flto", "-fexceptions", "-fno-omit-frame-pointer", "-I"]);
         command.arg(directory);
-        if matches!(source.extension().and_then(OsStr::to_str), Some("c" | "m")) {
-            for header in headers {
-                command.arg("-include").arg(header);
-            }
-        }
         command.args(flags).arg(source).arg("-o").arg(object);
         output(&mut command, step, COMPILER_HINT).map(|_| ())
     }
+}
+
+fn checked_source(
+    source: &Path,
+    headers: impl Iterator<Item = PathBuf>,
+    checked: &Path,
+) -> Result<PathBuf, ToolchainError> {
+    let extension = match source.extension().and_then(OsStr::to_str) {
+        Some(extension @ ("c" | "m")) => extension,
+        _ => return Ok(source.to_path_buf()),
+    };
+
+    let mut contents = String::new();
+    for path in iter::once(source.to_path_buf()).chain(headers) {
+        let path = path::absolute(&path).map_err(|error| ToolchainError::Io { path, error })?;
+        contents.push_str(&format!("#include \"{}\"\n", path.display()));
+    }
+
+    let checked = checked.with_extension(extension);
+    write(&checked, &contents)?;
+    Ok(checked)
 }
 
 fn pkg_config(
@@ -160,7 +176,7 @@ fn output(command: &mut Command, step: &str, hint: &str) -> Result<String, Toolc
 
     if !output.status.success() {
         let arguments = command.get_args().map(OsStr::to_string_lossy);
-        let command = std::iter::once(command.get_program().to_string_lossy()).chain(arguments);
+        let command = iter::once(command.get_program().to_string_lossy()).chain(arguments);
         let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
         text.push_str(&String::from_utf8_lossy(&output.stderr));
         return Err(ToolchainError::Failed {
