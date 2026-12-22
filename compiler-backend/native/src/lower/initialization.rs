@@ -99,13 +99,16 @@ impl Visitor<'_, '_, '_> {
             let leaf = Code { module: self.module, expression };
             for accessed in self.lowerer.leaf_accesses(leaf, &self.group, leaf_fuel) {
                 let mut members = self.members.iter();
-                let member = members.find(|member| member.binding.parameter.id == accessed);
+                let member = members.find(|member| {
+                    let expression = member.binding.expression;
+                    accessed == Code { module: self.module, expression }
+                });
                 let Some(member) = member else {
                     continue;
                 };
 
                 self.visit(member);
-                if !self.finished.contains(&accessed) {
+                if !self.finished.contains(&member.binding.parameter.id) {
                     return false;
                 }
             }

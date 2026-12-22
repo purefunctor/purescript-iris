@@ -83,7 +83,7 @@ pub(crate) struct Lowerer<'m> {
     shapes: FxHashMap<Vec<LabelId>, ShapeId>,
     free: FxHashMap<Code, Rc<[LocalId]>>,
     group_free: FxHashMap<Group, Rc<[LocalId]>>,
-    member_accesses: Option<Vec<LocalId>>,
+    member_accesses: Option<Vec<Code>>,
     workers: FxHashMap<(Key, Mode), FunctionId>,
     adapters: FxHashMap<(Key, u32), FunctionId>,
     constants: FxHashMap<(Key, Option<u32>), ConstantId>,
@@ -912,7 +912,7 @@ pub(crate) struct FunctionLowering<'l, 'm> {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KeyPolicy {
-    Worker { depth: u32 },
+    Worker { depth: u32, records: bool },
     Closed,
 }
 
@@ -952,7 +952,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         captures: &mut Captures,
     ) -> Option<Key> {
         let deeper = match policy {
-            KeyPolicy::Worker { depth } => KeyPolicy::Worker { depth: depth + 1 },
+            KeyPolicy::Worker { depth, records } => KeyPolicy::Worker { depth: depth + 1, records },
             KeyPolicy::Closed => KeyPolicy::Closed,
         };
         let inner = match value {
@@ -972,7 +972,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             captures.variables.push(cell);
             return Some(Key::Cell);
         }
-        if let KeyPolicy::Worker { depth } = policy {
+        if let KeyPolicy::Worker { depth, .. } = policy {
             let literal = matches!(
                 &**inner,
                 Static::Integer(_)
@@ -1087,7 +1087,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let depth = match policy {
-            KeyPolicy::Worker { depth } => depth,
+            KeyPolicy::Worker { depth, .. } => depth,
             KeyPolicy::Closed => 0,
         };
 
@@ -1099,9 +1099,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     return None;
                 }
 
-                let mut groups = captures.groups.iter();
-                let shared =
-                    groups.position(|(shared, known)| shared.is_same(scope) && *known <= depth);
+                let shared = captures
+                    .groups
+                    .iter()
+                    .position(|(shared, known)| shared.is_same(scope) && *known <= depth);
                 if let Some(shared) = shared {
                     keys.push(Key::Sibling { group: shared as u32 });
                     continue;
@@ -1115,7 +1116,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 }
 
                 let mut built = Vec::new();
-                if policy != KeyPolicy::Closed {
+                if let KeyPolicy::Worker { records: true, .. } = policy {
                     for (expression, variable) in self.built_records(node) {
                         built.push(expression);
                         environment.push(Key::Dynamic(Type::Heap));

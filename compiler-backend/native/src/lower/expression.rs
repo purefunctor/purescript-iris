@@ -892,14 +892,15 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         }
 
         let mut captures = Captures::default();
-        let key = self.top_key(&function, KeyPolicy::Worker { depth: 1 }, &mut captures);
+        let policy = KeyPolicy::Worker { depth: 1, records: true };
+        let key = self.top_key(&function, policy, &mut captures);
         let generic = !self.lowerer.workers.contains_key(&(key.clone(), mode))
             && self.lowerer.variants(code) >= MAXIMUM_VARIANTS;
         let key = if generic {
             captures = Captures::default();
             self.top_key(
                 &function,
-                KeyPolicy::Worker { depth: MAXIMUM_KEY_DEPTH + 1 },
+                KeyPolicy::Worker { depth: MAXIMUM_KEY_DEPTH + 1, records: false },
                 &mut captures,
             )
         } else {
@@ -1108,7 +1109,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             Static::Thunk { .. } => {
                 let mut captures = Captures::default();
-                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut captures);
+                let policy = KeyPolicy::Worker { depth: 1, records: true };
+                let key = self.top_key(value, policy, &mut captures);
                 let worker = self.lowerer.worker(key, Mode::Run);
                 Ok(self.call(worker, captures.variables, destination))
             }

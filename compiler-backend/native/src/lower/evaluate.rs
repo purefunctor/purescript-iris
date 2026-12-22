@@ -38,7 +38,7 @@ impl Lowerer<'_> {
                 Binding::Value(value) => Some(value),
                 Binding::Member { code, environment } => {
                     if let Some(accesses) = &mut self.member_accesses {
-                        accesses.push(parameter.id);
+                        accesses.push(code);
                     }
                     self.member(code, &environment, fuel)
                 }
@@ -152,10 +152,11 @@ impl Lowerer<'_> {
         leaf: Code,
         environment: &Environment,
         mut fuel: u32,
-    ) -> Vec<LocalId> {
+    ) -> Vec<Code> {
         self.member_accesses = Some(Vec::new());
         self.member(leaf, environment, &mut fuel);
-        self.member_accesses.take().unwrap_or_default()
+        let accesses = self.member_accesses.take();
+        accesses.expect("invariant violated: a field evaluation discarded its member accesses")
     }
 
     pub(crate) fn computed_leaves(

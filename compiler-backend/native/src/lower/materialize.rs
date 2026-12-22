@@ -117,7 +117,8 @@ impl FunctionLowering<'_, '_> {
                     unreachable!("invariant violated: materializing a value with no runtime form")
                 });
                 let mut captured = Captures::default();
-                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut captured);
+                let policy = KeyPolicy::Worker { depth: 1, records: false };
+                let key = self.top_key(value, policy, &mut captured);
                 let function = self.lowerer.adapter(key, arity);
                 let captures = captured.variables.into_iter();
                 let captures = captures.map(|dynamic| self.builder.convert(dynamic, Type::Uniform));
@@ -134,8 +135,8 @@ impl FunctionLowering<'_, '_> {
     fn built_record(&self, origin: &Origin) -> Option<Variable> {
         let Origin { group, expression } = origin;
         let built = self.built_records.get(&Rc::as_ptr(group))?;
-        let (_, block, variable) =
-            built.records.iter().find(|(built, _, _)| built == expression)?;
+        let mut records = built.records.iter();
+        let (_, block, variable) = records.find(|(built, _, _)| built == expression)?;
         self.dominates(*block).then_some(*variable)
     }
 
@@ -153,9 +154,10 @@ impl FunctionLowering<'_, '_> {
     pub(crate) fn remember_record(&mut self, origin: &Origin, variable: Variable) {
         let Origin { group, expression } = origin;
         let block = self.builder.current;
-        let built = self.built_records.entry(Rc::as_ptr(group));
-        let built =
-            built.or_insert_with(|| BuiltRecords { _group: Rc::clone(group), records: Vec::new() });
+        let built = self.built_records.entry(Rc::as_ptr(group)).or_insert_with(|| {
+            let records = Vec::new();
+            BuiltRecords { _group: Rc::clone(group), records }
+        });
         built.records.retain(|(built, _, _)| built != expression);
         built.records.push((*expression, block, variable));
     }
