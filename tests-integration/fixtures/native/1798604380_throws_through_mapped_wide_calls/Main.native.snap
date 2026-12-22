@@ -1,0 +1,316 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 3
+    v1: Int = 1
+    v2: Uniform = call Main.report(v0, v1)
+    drop v2
+    v3: Int = 10
+    v4: Int = 2
+    v5: Uniform = call Main.report(v3, v4)
+    drop v5
+    v6: Int = 60
+    v7: Int = 3
+    v8: Uniform = call Main.report(v6, v7)
+    drop v8
+    v9: Int = 25
+    v10: Int = 4
+    tail call Main.report(v9, v10)
+
+function Main.report(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = 0
+    v3: Heap = foreign Data_Array__rangeImpl(v2, v1)
+    v4: Heap = constant 0
+    v5: Heap = foreign Data_Functor__arrayMap(v4, v3) unwind [v3]
+    drop v3
+    v6: Heap = constant 1
+    v7: Uniform = convert v0
+    v8: Uniform = convert v1
+    v9: Uniform = convert v5
+    dup v9
+    v10: Heap = closure Effect.Exception.lambda$closure$2/0 [v7, v8, v9]
+    v11: Uniform = foreign Effect_Exception__catchException(v6, v10) unwind [v5, v10]
+    drop v10
+    v12: Heap = convert v11
+    v13: Uniform = call Data.Either.either(v12) unwind [v5, v12]
+    drop v12
+    v14: Heap = convert v13
+    v15: Heap = constant 2
+    v16: Heap = foreign Data_Show__showArrayImpl(v15, v5) unwind [v5, v14]
+    drop v5
+    v17: Heap = string.append v14, v16
+    drop v14
+    drop v16
+    v18: Uniform = foreign Effect_Console__log(v17) unwind [v17]
+    drop v17
+    return v18
+
+function Data.Show.showIntImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Int = convert v1
+    drop v1
+    v3: Heap = foreign Data_Show__showIntImpl(v2) unwind [v0]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Effect.Exception.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    v4: Heap = closure closure/0 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Effect.Exception.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Int = convert v1
+    v3: Uniform = capture v0.1
+    v4: Int = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = convert v2
+    v8: Uniform = ref.new v7
+    v9: Heap = convert v8
+    v10: Uniform = ref.read v9
+    drop v9
+    v11: Int = convert v10
+    drop v10
+    v12: Int = 0
+    v13: Heap = foreign Data_Array__rangeImpl(v12, v11) unwind [v0]
+    v14: Uniform = convert v4
+    v15: Heap = closure Main.narrow$closure/1 [v14]
+    v16: Heap = foreign Data_Functor__arrayMap(v15, v13) unwind [v0, v13, v15]
+    drop v13
+    drop v15
+    v17: Uniform = convert v4
+    v18: Heap = closure Main.other$closure/1 [v17]
+    v19: Heap = foreign Data_Functor__arrayMap(v18, v16) unwind [v0, v16, v18]
+    drop v18
+    v20: Heap = constant 0
+    v21: Heap = foreign Data_Show__showArrayImpl(v20, v16) unwind [v0, v16, v19]
+    v22: Uniform = foreign Effect_Console__log(v21) unwind [v0, v16, v19, v21]
+    drop v21
+    drop v22
+    v23: Heap = constant 0
+    v24: Heap = foreign Data_Show__showArrayImpl(v23, v19) unwind [v0, v16, v19]
+    v25: Uniform = foreign Effect_Console__log(v24) unwind [v0, v16, v19, v24]
+    drop v24
+    drop v25
+    v26: Uniform = convert v4
+    v27: Heap = closure Main.lambda$closure/1 [v26]
+    v28: Heap = foreign Data_Array__zipWithImpl(v27, v16, v19) unwind [v0, v16, v19, v27]
+    drop v16
+    drop v19
+    drop v27
+    v29: Heap = constant 0
+    v30: Heap = foreign Data_Show__showArrayImpl(v29, v28) unwind [v0, v28]
+    drop v28
+    v31: Heap = constant 2
+    v32: Heap = foreign Data_Show__showArrayImpl(v31, v6) unwind [v0, v30]
+    v33: Heap = string.append v30, v32
+    drop v30
+    drop v32
+    v34: Uniform = convert v33
+    v35: Heap = construct 1 [v34]
+    v36: Uniform = convert v35
+    drop v0
+    return v36
+
+function Data.Either.either(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v7: Int = tag v0
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v4: Uniform = field v0.0
+    v5: Heap = foreign Effect_Exception__message(v4)
+    v6: Uniform = convert v5
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Uniform = field v0.0
+    dup v10
+    return v10
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.narrow$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = 2
+    v6: Int = integer.multiply v4, v5
+    v7: Int = 2
+    v8: Int = 3
+    v9: Int = 4
+    v10: Int = 5
+    v11: Int = 6
+    v12: Int = 7
+    v13: Int = 8
+    drop v0
+    tail call Main.wide(v7, v4, v6, v3, v8, v9, v10, v11, v12, v13)
+
+function Main.other$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = 1
+    v6: Int = 4
+    v7: Int = 5
+    v8: Int = 6
+    v9: Int = 7
+    v10: Int = 8
+    drop v0
+    tail call Main.wide(v5, v4, v3, v4, v3, v6, v7, v8, v9, v10)
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Uniform = call Main.lambda(v4, v3) unwind [v0]
+    v6: Heap = closure Main.narrow$closure$2/1 [v5]
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+
+function Main.lambda(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.add v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.narrow$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = 2
+    v6: Int = integer.multiply v4, v5
+    v7: Int = 2
+    v8: Int = 3
+    v9: Int = 4
+    v10: Int = 5
+    v11: Int = 6
+    v12: Int = 7
+    v13: Int = 8
+    drop v0
+    tail call Main.wide(v7, v4, v6, v3, v8, v9, v10, v11, v12, v13)
+
+function Main.wide(v0: Int, v1: Int, v2: Int, v3: Int, v4: Int, v5: Int, v6: Int, v7: Int, v8: Int, v9: Int) -> Uniform
+  b0():
+    v10: Int = 0
+    v11: Boolean = integer.equal v0, v10
+    branch v11 b3 b2
+  b1():
+    fail "guard failure"
+  b2():
+    v28: Boolean = true
+    branch v28 b7 b6
+  b3():
+    v12: Int = 40
+    v13: Boolean = integer.greater_than v1, v12
+    branch v13 b4 b5
+  b4():
+    v14: Heap = constant 3
+    v15: Int = integer.add v1, v2
+    v16: Int = integer.add v15, v3
+    v17: Int = integer.add v16, v4
+    v18: Int = integer.add v17, v5
+    v19: Int = integer.add v18, v6
+    v20: Int = integer.add v19, v7
+    v21: Int = integer.add v20, v8
+    v22: Int = integer.add v21, v9
+    v23: Heap = foreign Data_Show__showIntImpl(v22)
+    v24: Heap = string.append v14, v23
+    drop v23
+    v25: Uniform = call Effect.Exception.throw(v24) unwind [v24]
+    drop v24
+    v26: Heap = convert v25
+    tail apply v26()
+  b5():
+    v27: Uniform = convert v1
+    return v27
+  b6():
+    jump b1()
+  b7():
+    v29: Int = 1
+    v30: Int = integer.subtract v0, v29
+    v31: Uniform = call Main.wide(v30, v2, v3, v4, v5, v6, v7, v8, v9, v1)
+    v32: Int = convert v31
+    drop v31
+    v33: Int = 1
+    v34: Int = integer.subtract v0, v33
+    v35: Uniform = call Main.wide(v34, v1, v3, v2, v5, v4, v7, v6, v9, v8)
+    v36: Int = convert v35
+    drop v35
+    v37: Int = integer.add v32, v36
+    v38: Uniform = convert v37
+    return v38
+
+function Effect.Exception.throw(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Effect_Exception__error(v0)
+    v2: Heap = closure Effect.Exception.throwException$closure/0 [v1]
+    v3: Uniform = convert v2
+    return v3
+
+function Effect.Exception.throwException$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v0]
+    drop v0
+    return v2
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = convert v2
+    dup v3
+    drop v0
+    return v3
+
+
+-- stdout
+[2,5,8,11]
+[3,6,9,12]
+[15,30,45,60]["0","1"]["0","1"]
+[4,7,10,13,16,19,22,25,28,31,34]
+[6,9,12,15,18,21,24,27,30,33,36]
+wide 117["0","1","2"]
+wide 99["0","1","2","3"]
+wide 100["0","1","2","3","4"]
+
+-- statistics
+allocations=147 reuses=0 peak_bytes=1328 immortal_bytes=0 live_bytes=0 live_objects=0
