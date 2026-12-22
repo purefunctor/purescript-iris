@@ -67,7 +67,7 @@ impl Lowerer<'_> {
                 let mut values = Vec::with_capacity(fields.len());
                 for field in fields.iter() {
                     let value = self.evaluate(at(field.expression), environment, fuel)?;
-                    if !self.is_closed(&value) {
+                    if !self.is_closed(&value, &mut Vec::new()) {
                         return None;
                     }
                     values.push((self.label(&field.field.name), value));
@@ -281,7 +281,7 @@ impl Lowerer<'_> {
         self.without_inlining(value)
     }
 
-    pub(crate) fn is_closed(&mut self, value: &Value) -> bool {
+    fn is_closed(&mut self, value: &Value, visited: &mut Vec<(Group, Environment)>) -> bool {
         let Value::Static(inner) = value else {
             return false;
         };
@@ -294,43 +294,63 @@ impl Lowerer<'_> {
             | Static::Unit
             | Static::Caf(_) => true,
             Static::Function { bound, environment, code, .. } => {
-                bound.iter().all(|value| self.is_closed(value))
-                    && self.environment_is_closed(*code, environment)
+                bound.iter().all(|value| self.is_closed(value, visited))
+                    && self.environment_is_closed(*code, environment, visited)
             }
             Static::Thunk { code, environment, .. } | Static::Suspension { code, environment } => {
-                self.environment_is_closed(*code, environment)
+                self.environment_is_closed(*code, environment, visited)
             }
             Static::Cell(_) => false,
             Static::Foreign { bound, .. }
             | Static::Constructor { bound, .. }
             | Static::Intrinsic { bound, .. }
             | Static::ForeignEffect { arguments: bound, .. } => {
-                bound.iter().all(|value| self.is_closed(value))
+                bound.iter().all(|value| self.is_closed(value, visited))
             }
-            Static::Record { fields } => fields.iter().all(|(_, value)| self.is_closed(value)),
-            Static::PureEffect { value } => self.is_closed(value),
+            Static::Record { fields } => {
+                fields.iter().all(|(_, value)| self.is_closed(value, visited))
+            }
+            Static::PureEffect { value } => self.is_closed(value, visited),
             Static::BindEffect { action, continuation } => {
-                self.is_closed(action) && self.is_closed(continuation)
+                self.is_closed(action, visited) && self.is_closed(continuation, visited)
             }
             Static::MapEffect { function, action } => {
-                self.is_closed(function) && self.is_closed(action)
+                self.is_closed(function, visited) && self.is_closed(action, visited)
             }
         }
     }
 
-    fn environment_is_closed(&mut self, code: Code, environment: &Environment) -> bool {
+    fn environment_is_closed(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        visited: &mut Vec<(Group, Environment)>,
+    ) -> bool {
         let free = self.free_locals(code);
-        self.locals_are_closed(&free, environment)
+        self.locals_are_closed(&free, environment, visited)
     }
 
-    fn locals_are_closed(&mut self, locals: &[LocalId], environment: &Environment) -> bool {
+    fn locals_are_closed(
+        &mut self,
+        locals: &[LocalId],
+        environment: &Environment,
+        visited: &mut Vec<(Group, Environment)>,
+    ) -> bool {
         locals.iter().all(|&local| {
             if let Some((group, parent)) = lookup_group(environment, local) {
+                let seen = visited.iter().any(|(visited, environment)| {
+                    *visited == group && Rc::ptr_eq(environment, &parent)
+                });
+                if seen {
+                    return true;
+                }
+
+                visited.push((group.clone(), Rc::clone(&parent)));
                 let locals = self.group_locals(&group);
-                return self.locals_are_closed(&locals, &parent);
+                return self.locals_are_closed(&locals, &parent, visited);
             }
             match lookup(environment, local) {
-                Some(Binding::Value(value)) => self.is_closed(&value),
+                Some(Binding::Value(value)) => self.is_closed(&value, visited),
                 _ => false,
             }
         })
