@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use crate::ir::{Constant, ConstantId, Type, Value as InstructionValue, Variable, Word};
 
-use super::value::{Key, Static, Value};
+use super::value::{Captures, Key, Static, Value};
 use super::{FunctionLowering, GlobalKind, KeyPolicy, Lowerer};
 
 impl<'m> Lowerer<'m> {
@@ -106,10 +106,10 @@ impl FunctionLowering<'_, '_> {
                 let arity = self.lowerer.remaining_arity(inner).unwrap_or_else(|| {
                     unreachable!("invariant violated: materializing a value with no runtime form")
                 });
-                let mut dynamics = Vec::new();
-                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut dynamics);
+                let mut captured = Captures::default();
+                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut captured);
                 let function = self.lowerer.adapter(key, arity);
-                let captures = dynamics.iter().copied();
+                let captures = captured.variables.into_iter();
                 let captures = captures.map(|dynamic| self.builder.convert(dynamic, Type::Uniform));
                 let captures = captures.collect();
                 let closure = InstructionValue::Closure { function, arity, captures };
@@ -140,7 +140,7 @@ impl FunctionLowering<'_, '_> {
                 for (_, field) in fields {
                     words.push(self.constant_word(field)?);
                 }
-                let key = self.key(value, KeyPolicy::Closed, &mut Vec::new())?;
+                let key = self.key(value, KeyPolicy::Closed, &mut Captures::default())?;
                 let labels = fields.iter().map(|&(label, _)| label).collect();
                 let shape = self.lowerer.shape(labels);
                 Word::Constant(
@@ -171,7 +171,7 @@ impl FunctionLowering<'_, '_> {
             return None;
         };
         let arity = self.lowerer.remaining_arity(inner)?;
-        let key = self.key(value, KeyPolicy::Closed, &mut Vec::new())?;
+        let key = self.key(value, KeyPolicy::Closed, &mut Captures::default())?;
         if !key.is_closed() {
             return None;
         }

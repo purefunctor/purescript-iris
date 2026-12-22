@@ -15,7 +15,8 @@ use crate::ir::{
 
 use super::evaluate::{literal_value, project, saturate_intrinsic};
 use super::value::{
-    Binding, Code, Environment, EnvironmentNode, Group, Intrinsic, Key, Static, Value, bind, lookup,
+    Binding, Captures, Code, Environment, EnvironmentNode, Group, Intrinsic, Key, Static, Value,
+    bind, lookup,
 };
 use super::{
     EVALUATION_FUEL, FunctionLowering, GlobalKind, KeyPolicy, MAXIMUM_KEY_DEPTH, MAXIMUM_VARIANTS,
@@ -845,29 +846,29 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             return Ok(None);
         }
 
-        let mut dynamics = Vec::new();
-        let key = self.top_key(&function, KeyPolicy::Worker { depth: 1 }, &mut dynamics);
+        let mut captures = Captures::default();
+        let key = self.top_key(&function, KeyPolicy::Worker { depth: 1 }, &mut captures);
         let generic = !self.lowerer.workers.contains_key(&(key.clone(), mode))
             && self.lowerer.variants(code) >= MAXIMUM_VARIANTS;
         let key = if generic {
-            dynamics.clear();
+            captures = Captures::default();
             self.top_key(
                 &function,
                 KeyPolicy::Worker { depth: MAXIMUM_KEY_DEPTH + 1 },
-                &mut dynamics,
+                &mut captures,
             )
         } else {
             key
         };
         let worker = self.lowerer.worker(key, mode);
-        Ok(self.call(worker, dynamics, destination))
+        Ok(self.call(worker, captures.variables, destination))
     }
 
     pub(crate) fn top_key(
         &mut self,
         value: &Value,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Key {
         let Value::Static(inner) = value else {
             unreachable!("invariant violated: a worker key for a dynamic value");
@@ -876,9 +877,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             Static::Function { code, bound, environment, inline } => {
                 let mut keys = Vec::with_capacity(bound.len());
                 for value in bound {
-                    keys.push(self.key(value, policy, dynamics));
+                    keys.push(self.key(value, policy, captures));
                 }
-                let environment = self.environment_key(*code, environment, policy, dynamics);
+                let environment = self.environment_key(*code, environment, policy, captures);
                 let keys = keys.into_iter().collect::<Option<Vec<_>>>();
                 keys.zip(environment).map(|(bound, environment)| Key::Function {
                     code: *code,
@@ -888,14 +889,14 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 })
             }
             Static::Thunk { code, environment, inline } => {
-                let environment = self.environment_key(*code, environment, policy, dynamics);
+                let environment = self.environment_key(*code, environment, policy, captures);
                 environment.map(|environment| Key::Thunk {
                     code: *code,
                     environment,
                     inline: *inline,
                 })
             }
-            _ => self.key(value, policy, dynamics),
+            _ => self.key(value, policy, captures),
         };
         key.unwrap_or_else(|| unreachable!("invariant violated: a worker key has no static shape"))
     }
@@ -1061,10 +1062,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 Ok(None)
             }
             Static::Thunk { .. } => {
-                let mut dynamics = Vec::new();
-                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut dynamics);
+                let mut captures = Captures::default();
+                let key = self.top_key(value, KeyPolicy::Worker { depth: 1 }, &mut captures);
                 let worker = self.lowerer.worker(key, Mode::Run);
-                Ok(self.call(worker, dynamics, destination))
+                Ok(self.call(worker, captures.variables, destination))
             }
             Static::ForeignEffect { global, arguments } => {
                 let result = self.call_foreign(*global, arguments);

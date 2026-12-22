@@ -174,6 +174,7 @@ pub(crate) enum Key {
     Unit,
     Function { code: Code, bound: Vec<Key>, environment: Vec<Key>, inline: bool },
     Group { group: Group, member: u32, environment: Vec<Key> },
+    Sibling { group: u32 },
     Foreign { global: GlobalIndex, bound: Vec<Key> },
     Constructor { global: GlobalIndex, bound: Vec<Key> },
     Intrinsic { intrinsic: Intrinsic, bound: Vec<Key> },
@@ -193,11 +194,29 @@ pub(crate) enum Key {
     String(Rc<[u16]>),
 }
 
+#[derive(Default)]
+pub(crate) struct Captures {
+    pub(crate) variables: Vec<Variable>,
+    pub(crate) groups: Vec<(Group, Environment)>,
+}
+
+pub(crate) struct Slots {
+    pub(crate) variables: std::vec::IntoIter<Variable>,
+    pub(crate) groups: Vec<Environment>,
+}
+
+impl Slots {
+    pub(crate) fn new(variables: Vec<Variable>) -> Slots {
+        Slots { variables: variables.into_iter(), groups: Vec::new() }
+    }
+}
+
 impl Key {
     pub(crate) fn is_closed(&self) -> bool {
         match self {
             Key::Dynamic(_) | Key::Cell => false,
             Key::Unit
+            | Key::Sibling { .. }
             | Key::Caf(_)
             | Key::Integer(_)
             | Key::Number(_)

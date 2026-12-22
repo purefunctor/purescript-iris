@@ -29,8 +29,8 @@ use crate::ir::{
 
 use self::builder::Builder;
 use self::value::{
-    Binding, Code, Environment, EnvironmentNode, GlobalIndex, Group, Intrinsic, Key, Members,
-    Static, Value, bind, empty_environment, lookup, lookup_group,
+    Binding, Captures, Code, Environment, EnvironmentNode, GlobalIndex, Group, Intrinsic, Key,
+    Members, Slots, Static, Value, bind, empty_environment, lookup, lookup_group,
 };
 
 const MAXIMUM_KEY_DEPTH: u32 = 4;
@@ -746,7 +746,7 @@ impl<'m> Lowerer<'m> {
                 let builder = &mut lowering.builder;
                 let parameters = types.iter().map(|&parameter| builder.parameter(parameter));
                 let parameters = parameters.collect::<Vec<_>>();
-                let value = lowering.rebuild(&key, &mut parameters.into_iter());
+                let value = lowering.rebuild(&key, &mut Slots::new(parameters));
                 lowering.enter(&value, mode)?;
                 lowering.complete();
             }
@@ -763,7 +763,7 @@ impl<'m> Lowerer<'m> {
                     let capture = lowering.builder.emit(capture, Type::Uniform);
                     captures.push(lowering.builder.convert(capture, capture_type));
                 }
-                let value = lowering.rebuild(&key, &mut captures.into_iter());
+                let value = lowering.rebuild(&key, &mut Slots::new(captures));
                 let arguments = arguments.into_iter();
                 let arguments = arguments.map(|argument| Value::Dynamic(argument, Type::Uniform));
                 let arguments = arguments.collect::<Vec<_>>();
@@ -825,6 +825,7 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
         Key::Dynamic(dynamic) => types.push(*dynamic),
         Key::Cell => types.push(Type::Heap),
         Key::Unit
+        | Key::Sibling { .. }
         | Key::Caf(_)
         | Key::Integer(_)
         | Key::Number(_)
@@ -915,7 +916,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         &mut self,
         value: &Value,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Key> {
         let deeper = match policy {
             KeyPolicy::Worker { depth } => KeyPolicy::Worker { depth: depth + 1 },
@@ -926,7 +927,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 if policy == KeyPolicy::Closed {
                     return None;
                 }
-                dynamics.push(*variable);
+                captures.variables.push(*variable);
                 return Some(Key::Dynamic(*variable_type));
             }
             Value::Static(inner) => inner,
@@ -935,7 +936,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             if policy == KeyPolicy::Closed {
                 return None;
             }
-            dynamics.push(cell);
+            captures.variables.push(cell);
             return Some(Key::Cell);
         }
         if let KeyPolicy::Worker { depth } = policy {
@@ -951,7 +952,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             if literal || depth > MAXIMUM_KEY_DEPTH {
                 let variable_type = self.natural_type(value);
                 let variable = self.materialize(value, variable_type);
-                dynamics.push(variable);
+                captures.variables.push(variable);
                 return Some(Key::Dynamic(variable_type));
             }
         }
@@ -965,48 +966,48 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             Static::Caf(global) => Key::Caf(*global),
             Static::Cell(_) => unreachable!("invariant violated: a cell reached its static key"),
             Static::Suspension { code, environment } => {
-                let environment = self.environment_key(*code, environment, deeper, dynamics)?;
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
                 Key::Suspension { code: *code, environment }
             }
             Static::Function { code, bound, environment, inline } => {
-                let bound = self.keys(bound, deeper, dynamics)?;
-                let environment = self.environment_key(*code, environment, deeper, dynamics)?;
+                let bound = self.keys(bound, deeper, captures)?;
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
                 Key::Function { code: *code, bound, environment, inline: *inline }
             }
             Static::Thunk { code, environment, inline } => {
-                let environment = self.environment_key(*code, environment, deeper, dynamics)?;
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
                 Key::Thunk { code: *code, environment, inline: *inline }
             }
             Static::Foreign { global, bound } => {
-                Key::Foreign { global: *global, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Foreign { global: *global, bound: self.keys(bound, deeper, captures)? }
             }
             Static::Constructor { global, bound } => {
-                Key::Constructor { global: *global, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Constructor { global: *global, bound: self.keys(bound, deeper, captures)? }
             }
             Static::Intrinsic { intrinsic, bound } => {
-                Key::Intrinsic { intrinsic: *intrinsic, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Intrinsic { intrinsic: *intrinsic, bound: self.keys(bound, deeper, captures)? }
             }
             Static::ForeignEffect { global, arguments } => Key::ForeignEffect {
                 global: *global,
-                arguments: self.keys(arguments, deeper, dynamics)?,
+                arguments: self.keys(arguments, deeper, captures)?,
             },
             Static::Record { fields } => {
                 let mut keys = Vec::with_capacity(fields.len());
                 for (label, field) in fields {
-                    keys.push((*label, self.key(field, deeper, dynamics)?));
+                    keys.push((*label, self.key(field, deeper, captures)?));
                 }
                 Key::Record { fields: keys }
             }
             Static::PureEffect { value } => {
-                Key::PureEffect { value: Box::new(self.key(value, deeper, dynamics)?) }
+                Key::PureEffect { value: Box::new(self.key(value, deeper, captures)?) }
             }
             Static::BindEffect { action, continuation } => Key::BindEffect {
-                action: Box::new(self.key(action, deeper, dynamics)?),
-                continuation: Box::new(self.key(continuation, deeper, dynamics)?),
+                action: Box::new(self.key(action, deeper, captures)?),
+                continuation: Box::new(self.key(continuation, deeper, captures)?),
             },
             Static::MapEffect { function, action } => Key::MapEffect {
-                function: Box::new(self.key(function, deeper, dynamics)?),
-                action: Box::new(self.key(action, deeper, dynamics)?),
+                function: Box::new(self.key(function, deeper, captures)?),
+                action: Box::new(self.key(action, deeper, captures)?),
             },
         };
         Some(key)
@@ -1016,11 +1017,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         &mut self,
         values: &[Value],
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let mut keys = Vec::with_capacity(values.len());
         for value in values {
-            keys.push(self.key(value, policy, dynamics)?);
+            keys.push(self.key(value, policy, captures)?);
         }
         Some(keys)
     }
@@ -1030,10 +1031,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         code: Code,
         environment: &Environment,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let free = self.lowerer.free_locals(code);
-        self.local_keys(&free, environment, policy, dynamics)
+        self.local_keys(&free, environment, policy, captures)
     }
 
     fn local_keys(
@@ -1041,40 +1042,41 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         locals: &[LocalId],
         environment: &Environment,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let mut keys = Vec::with_capacity(locals.len());
         for &local in locals {
             if let Some((group, member, parent)) = lookup_group(environment, local) {
+                let shared = captures.groups.iter().position(|(shared, environment)| {
+                    *shared == group && Rc::ptr_eq(environment, &parent)
+                });
+                if let Some(shared) = shared {
+                    keys.push(Key::Sibling { group: shared as u32 });
+                    continue;
+                }
+
                 let locals = self.lowerer.group_locals(&group);
-                let environment = self.local_keys(&locals, &parent, policy, dynamics)?;
+                let environment = self.local_keys(&locals, &parent, policy, captures)?;
+                captures.groups.push((group.clone(), parent));
                 keys.push(Key::Group { group, member, environment });
                 continue;
             }
             let Some(Binding::Value(value)) = lookup(environment, local) else {
                 unreachable!("invariant violated: a function captures an unbound local")
             };
-            keys.push(self.key(&value, policy, dynamics)?);
+            keys.push(self.key(&value, policy, captures)?);
         }
         Some(keys)
     }
 
-    fn rebuild_all(
-        &mut self,
-        keys: &[Key],
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Vec<Value> {
-        keys.iter().map(|key| self.rebuild(key, dynamics)).collect()
+    fn rebuild_all(&mut self, keys: &[Key], slots: &mut Slots) -> Vec<Value> {
+        keys.iter().map(|key| self.rebuild(key, slots)).collect()
     }
 
-    pub(crate) fn rebuild(
-        &mut self,
-        key: &Key,
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Value {
+    pub(crate) fn rebuild(&mut self, key: &Key, slots: &mut Slots) -> Value {
         let value = match key {
             Key::Dynamic(variable_type) => {
-                let variable = dynamics.next().unwrap_or_else(|| {
+                let variable = slots.variables.next().unwrap_or_else(|| {
                     unreachable!("invariant violated: a key has more slots than its values")
                 });
                 return Value::Dynamic(variable, *variable_type);
@@ -1082,13 +1084,13 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             Key::Unit => Static::Unit,
             Key::Caf(global) => Static::Caf(*global),
             Key::Cell => {
-                let cell = dynamics.next().unwrap_or_else(|| {
+                let cell = slots.variables.next().unwrap_or_else(|| {
                     unreachable!("invariant violated: a key has more slots than its values")
                 });
                 Static::Cell(cell)
             }
             Key::Suspension { code, environment } => {
-                let environment = self.rebuild_environment(*code, environment, dynamics);
+                let environment = self.rebuild_environment(*code, environment, slots);
                 Static::Suspension { code: *code, environment }
             }
             Key::Integer(value) => Static::Integer(*value),
@@ -1097,82 +1099,83 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             Key::Char(value) => Static::Char(*value),
             Key::String(value) => Static::String(Rc::clone(value)),
             Key::Function { code, bound, environment, inline } => {
-                let bound = self.rebuild_all(bound, dynamics);
-                let environment = self.rebuild_environment(*code, environment, dynamics);
+                let bound = self.rebuild_all(bound, slots);
+                let environment = self.rebuild_environment(*code, environment, slots);
                 Static::Function { code: *code, bound, environment, inline: *inline }
             }
             Key::Thunk { code, environment, inline } => {
-                let environment = self.rebuild_environment(*code, environment, dynamics);
+                let environment = self.rebuild_environment(*code, environment, slots);
                 Static::Thunk { code: *code, environment, inline: *inline }
             }
-            Key::Group { .. } => {
+            Key::Group { .. } | Key::Sibling { .. } => {
                 unreachable!("invariant violated: a recursive group key outside an environment")
             }
             Key::Foreign { global, bound } => {
-                Static::Foreign { global: *global, bound: self.rebuild_all(bound, dynamics) }
+                Static::Foreign { global: *global, bound: self.rebuild_all(bound, slots) }
             }
             Key::Constructor { global, bound } => {
-                Static::Constructor { global: *global, bound: self.rebuild_all(bound, dynamics) }
+                Static::Constructor { global: *global, bound: self.rebuild_all(bound, slots) }
             }
-            Key::Intrinsic { intrinsic, bound } => Static::Intrinsic {
-                intrinsic: *intrinsic,
-                bound: self.rebuild_all(bound, dynamics),
-            },
+            Key::Intrinsic { intrinsic, bound } => {
+                Static::Intrinsic { intrinsic: *intrinsic, bound: self.rebuild_all(bound, slots) }
+            }
             Key::ForeignEffect { global, arguments } => Static::ForeignEffect {
                 global: *global,
-                arguments: self.rebuild_all(arguments, dynamics),
+                arguments: self.rebuild_all(arguments, slots),
             },
             Key::Record { fields } => {
                 let fields = fields.iter().map(|(label, key)| {
-                    let field = self.rebuild(key, dynamics);
+                    let field = self.rebuild(key, slots);
                     (*label, field)
                 });
                 Static::Record { fields: fields.collect() }
             }
-            Key::PureEffect { value } => {
-                Static::PureEffect { value: self.rebuild(value, dynamics) }
-            }
+            Key::PureEffect { value } => Static::PureEffect { value: self.rebuild(value, slots) },
             Key::BindEffect { action, continuation } => {
-                let action = self.rebuild(action, dynamics);
-                let continuation = self.rebuild(continuation, dynamics);
+                let action = self.rebuild(action, slots);
+                let continuation = self.rebuild(continuation, slots);
                 Static::BindEffect { action, continuation }
             }
             Key::MapEffect { function, action } => {
-                let function = self.rebuild(function, dynamics);
-                let action = self.rebuild(action, dynamics);
+                let function = self.rebuild(function, slots);
+                let action = self.rebuild(action, slots);
                 Static::MapEffect { function, action }
             }
         };
         Value::from_static(value)
     }
 
-    fn rebuild_environment(
-        &mut self,
-        code: Code,
-        keys: &[Key],
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Environment {
+    fn rebuild_environment(&mut self, code: Code, keys: &[Key], slots: &mut Slots) -> Environment {
         let free = self.lowerer.free_locals(code);
-        self.rebuild_locals(&free, keys, dynamics)
+        self.rebuild_locals(&free, keys, slots)
     }
 
     fn rebuild_locals(
         &mut self,
         locals: &[LocalId],
         keys: &[Key],
-        dynamics: &mut dyn Iterator<Item = Variable>,
+        slots: &mut Slots,
     ) -> Environment {
         let mut environment = empty_environment();
         for (&local, key) in locals.iter().zip(keys) {
-            if let Key::Group { group, environment: group_keys, .. } = key {
-                let locals = self.lowerer.group_locals(group);
-                let parent = self.rebuild_locals(&locals, group_keys, dynamics);
-                let group = Rc::new(EnvironmentNode::Group { group: group.clone(), parent });
+            let group = match key {
+                Key::Group { group, environment: group_keys, .. } => {
+                    let locals = self.lowerer.group_locals(group);
+                    let parent = self.rebuild_locals(&locals, group_keys, slots);
+                    let group = Rc::new(EnvironmentNode::Group { group: group.clone(), parent });
+                    slots.groups.push(Rc::clone(&group));
+                    Some(group)
+                }
+                Key::Sibling { group } => Some(Rc::clone(&slots.groups[*group as usize])),
+                _ => None,
+            };
+            if let Some(group) = group {
                 environment =
                     Rc::new(EnvironmentNode::Member { local, group, parent: environment });
                 continue;
             }
-            let value = self.rebuild(key, dynamics);
+
+            let value = self.rebuild(key, slots);
             environment = bind(&environment, local, value);
         }
         environment
