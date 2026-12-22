@@ -81,36 +81,31 @@ impl Visitor<'_, '_, '_> {
         }
 
         let code = Code { module: self.module, expression: binding.expression };
-        let leaf_fuel = self.lowerer.member_fuel(code);
-        let mut fuel = leaf_fuel;
-        if self.lowerer.member(code, &self.group, &mut fuel).is_none() {
+        let Some(reads) = self.lowerer.member_reads(code, &self.group) else {
             return false;
-        }
+        };
         if !self.has_computed {
             return true;
         }
 
-        for expression in self.lowerer.member_leaves(code) {
-            if computed.contains(&expression) {
-                self.initialization.computed.push(expression);
+        for read in reads {
+            if read.module != self.module {
+                continue;
+            }
+            if computed.contains(&read.expression) {
+                self.initialization.computed.push(read.expression);
                 continue;
             }
 
-            let leaf = Code { module: self.module, expression };
-            for accessed in self.lowerer.leaf_accesses(leaf, &self.group, leaf_fuel) {
-                let mut members = self.members.iter();
-                let member = members.find(|member| {
-                    let expression = member.binding.expression;
-                    accessed == Code { module: self.module, expression }
-                });
-                let Some(member) = member else {
-                    continue;
-                };
+            let mut members = self.members.iter();
+            let member = members.find(|member| member.binding.expression == read.expression);
+            let Some(member) = member else {
+                continue;
+            };
 
-                self.visit(member);
-                if !self.finished.contains(&member.binding.parameter.id) {
-                    return false;
-                }
+            self.visit(member);
+            if !self.finished.contains(&member.binding.parameter.id) {
+                return false;
             }
         }
         true

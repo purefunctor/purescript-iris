@@ -255,9 +255,14 @@ impl Key {
             Key::Function { bound, environment, .. } => {
                 bound.iter().chain(environment).all(Key::is_closed)
             }
-            Key::Group { environment, .. }
-            | Key::Thunk { environment, .. }
-            | Key::Suspension { environment, .. } => environment.iter().all(Key::is_closed),
+            Key::Group { group, environment, built } => {
+                group.computed.is_empty()
+                    && built.is_empty()
+                    && environment.iter().all(Key::is_closed)
+            }
+            Key::Thunk { environment, .. } | Key::Suspension { environment, .. } => {
+                environment.iter().all(Key::is_closed)
+            }
             Key::Foreign { bound, .. }
             | Key::Constructor { bound, .. }
             | Key::Intrinsic { bound, .. }

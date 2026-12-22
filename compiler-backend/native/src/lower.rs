@@ -83,7 +83,7 @@ pub(crate) struct Lowerer<'m> {
     shapes: FxHashMap<Vec<LabelId>, ShapeId>,
     free: FxHashMap<Code, Rc<[LocalId]>>,
     group_free: FxHashMap<Group, Rc<[LocalId]>>,
-    member_accesses: Option<Vec<Code>>,
+    group_reads: Option<Vec<Code>>,
     workers: FxHashMap<(Key, Mode), FunctionId>,
     adapters: FxHashMap<(Key, u32), FunctionId>,
     constants: FxHashMap<(Key, Option<u32>), ConstantId>,
@@ -294,7 +294,7 @@ impl<'m> Lowerer<'m> {
             shapes: FxHashMap::default(),
             free: FxHashMap::default(),
             group_free: FxHashMap::default(),
-            member_accesses: None,
+            group_reads: None,
             workers: FxHashMap::default(),
             adapters: FxHashMap::default(),
             constants: FxHashMap::default(),
@@ -863,9 +863,14 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
                 collect_dynamic_types(key, types);
             }
         }
-        Key::Group { environment, .. }
-        | Key::Thunk { environment, .. }
-        | Key::Suspension { environment, .. } => {
+        Key::Group { group, environment, built } => {
+            for key in environment {
+                collect_dynamic_types(key, types);
+            }
+            types.extend(group.computed.iter().map(|&(_, computed)| computed));
+            types.extend(built.iter().map(|_| Type::Heap));
+        }
+        Key::Thunk { environment, .. } | Key::Suspension { environment, .. } => {
             for key in environment {
                 collect_dynamic_types(key, types);
             }
@@ -1109,17 +1114,13 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 }
 
                 let locals = self.lowerer.group_locals(group);
-                let mut environment = self.local_keys(&locals, parent, policy, captures)?;
-                for (&(_, field_type), &variable) in group.computed.iter().zip(computed.iter()) {
-                    environment.push(Key::Dynamic(field_type));
-                    captures.variables.push(variable);
-                }
+                let environment = self.local_keys(&locals, parent, policy, captures)?;
+                captures.variables.extend(computed.iter().copied());
 
                 let mut built = Vec::new();
                 if let KeyPolicy::Worker { records: true, .. } = policy {
                     for (expression, variable) in self.built_records(node) {
                         built.push(expression);
-                        environment.push(Key::Dynamic(Type::Heap));
                         captures.variables.push(variable);
                     }
                 }

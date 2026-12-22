@@ -37,9 +37,7 @@ impl Lowerer<'_> {
                 Binding::Value(Value::Static(inner)) if matches!(*inner, Static::Cell(_)) => None,
                 Binding::Value(value) => Some(value),
                 Binding::Member { code, environment } => {
-                    if let Some(accesses) = &mut self.member_accesses {
-                        accesses.push(code);
-                    }
+                    self.record_read(code);
                     self.member(code, &environment, fuel)
                 }
             },
@@ -132,7 +130,7 @@ impl Lowerer<'_> {
         EVALUATION_FUEL * self.member_leaves(code).len().max(1) as u32
     }
 
-    pub(crate) fn member_leaves(&self, code: Code) -> Vec<ExpressionId> {
+    fn member_leaves(&self, code: Code) -> Vec<ExpressionId> {
         let module = self.module(code.module);
         let mut leaves = Vec::new();
         let mut pending = vec![code.expression];
@@ -147,16 +145,18 @@ impl Lowerer<'_> {
         leaves
     }
 
-    pub(crate) fn leaf_accesses(
-        &mut self,
-        leaf: Code,
-        environment: &Environment,
-        mut fuel: u32,
-    ) -> Vec<Code> {
-        self.member_accesses = Some(Vec::new());
-        self.member(leaf, environment, &mut fuel);
-        let accesses = self.member_accesses.take();
-        accesses.expect("invariant violated: a field evaluation discarded its member accesses")
+    fn record_read(&mut self, code: Code) {
+        if let Some(reads) = &mut self.group_reads {
+            reads.push(code);
+        }
+    }
+
+    pub(crate) fn member_reads(&mut self, code: Code, group: &Environment) -> Option<Vec<Code>> {
+        let mut fuel = self.member_fuel(code);
+        self.group_reads = Some(Vec::new());
+        let value = self.member(code, group, &mut fuel);
+        let reads = self.group_reads.take();
+        value.and(reads)
     }
 
     pub(crate) fn computed_leaves(
@@ -188,6 +188,7 @@ impl Lowerer<'_> {
         if let EnvironmentNode::Group(scope) = &**environment
             && let Some(value) = scope.computed_value(code.expression)
         {
+            self.record_read(code);
             return Some(value);
         }
 
