@@ -159,23 +159,9 @@ function Main.lambda$3(v0: Int, v1: Boolean, v2: Boolean) -> Uniform
     v5: Uniform = convert v2
     return v5
   b2():
-    v6: Uniform = convert v1
-    v7: Uniform = convert v1
-    v8: Heap = closure Main.lambda$closure/1 [v6, v7]
-    v9: Uniform = convert v8
-    v10: Uniform = convert v1
-    v11: Uniform = convert v1
-    v12: Heap = closure Main.lambda$closure$2/1 [v10, v11]
-    v13: Uniform = convert v12
-    v14: Heap = record { even: v9, odd: v13 }
-    v15: Uniform = v14.odd
-    dup v15
-    drop v14
-    v16: Int = 1
-    v17: Int = integer.subtract v0, v16
-    v18: Heap = convert v15
-    v19: Uniform = convert v17
-    tail apply v18(v19)
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    tail call Main.lambda$4(v7, v1, v1)
 
 function Effect.Console.logShow$3(v0: Uniform) -> Uniform
   b0():
@@ -197,94 +183,9 @@ function Main.lambda$4(v0: Int, v1: Boolean, v2: Boolean) -> Uniform
     v6: Uniform = convert v5
     return v6
   b2():
-    v7: Uniform = convert v1
-    v8: Uniform = convert v1
-    v9: Heap = closure Main.lambda$closure/1 [v7, v8]
-    v10: Uniform = convert v9
-    v11: Uniform = convert v1
-    v12: Uniform = convert v1
-    v13: Heap = closure Main.lambda$closure$2/1 [v11, v12]
-    v14: Uniform = convert v13
-    v15: Heap = record { even: v10, odd: v14 }
-    v16: Uniform = v15.even
-    dup v16
-    drop v15
-    v17: Int = 1
-    v18: Int = integer.subtract v0, v17
-    v19: Heap = convert v16
-    v20: Uniform = convert v18
-    tail apply v19(v20)
-
-function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = capture v0.0
-    v3: Boolean = convert v2
-    v4: Uniform = capture v0.1
-    v5: Boolean = convert v4
-    v6: Int = convert v1
-    drop v1
-    v7: Int = 0
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b1 b2
-  b1():
-    v9: Uniform = convert v5
-    drop v0
-    return v9
-  b2():
-    v10: Uniform = convert v3
-    v11: Uniform = convert v3
-    v12: Heap = closure Main.lambda$closure/1 [v10, v11]
-    v13: Uniform = convert v12
-    v14: Uniform = convert v3
-    v15: Uniform = convert v3
-    v16: Heap = closure Main.lambda$closure$2/1 [v14, v15]
-    v17: Uniform = convert v16
-    v18: Heap = record { even: v13, odd: v17 }
-    v19: Uniform = v18.odd
-    dup v19
-    drop v18
-    v20: Int = 1
-    v21: Int = integer.subtract v6, v20
-    v22: Heap = convert v19
-    v23: Uniform = convert v21
-    drop v0
-    tail apply v22(v23)
-
-function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = capture v0.0
-    v3: Boolean = convert v2
-    v4: Uniform = capture v0.1
-    v5: Boolean = convert v4
-    v6: Int = convert v1
-    drop v1
-    v7: Int = 0
-    v8: Boolean = integer.equal v6, v7
-    branch v8 b1 b2
-  b1():
-    v9: Boolean = boolean.not v5
-    v10: Uniform = convert v9
-    drop v0
-    return v10
-  b2():
-    v11: Uniform = convert v3
-    v12: Uniform = convert v3
-    v13: Heap = closure Main.lambda$closure/1 [v11, v12]
-    v14: Uniform = convert v13
-    v15: Uniform = convert v3
-    v16: Uniform = convert v3
-    v17: Heap = closure Main.lambda$closure$2/1 [v15, v16]
-    v18: Uniform = convert v17
-    v19: Heap = record { even: v14, odd: v18 }
-    v20: Uniform = v19.even
-    dup v20
-    drop v19
-    v21: Int = 1
-    v22: Int = integer.subtract v6, v21
-    v23: Heap = convert v20
-    v24: Uniform = convert v22
-    drop v0
-    tail apply v23(v24)
+    v7: Int = 1
+    v8: Int = integer.subtract v0, v7
+    tail call Main.lambda$3(v8, v1, v1)
 
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
@@ -306,7 +207,7 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Main.lambda$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Int = convert v1
     drop v1
@@ -318,7 +219,7 @@ function Main.lambda$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform cl
     drop v0
     tail apply v6(v7, v8)
 
-function Main.lambda$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function Main.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Int = convert v1
     drop v1
@@ -991,9 +892,9 @@ function Main.orElse$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform cl
     drop v0
     tail call Main.succeed(v3, v4, v12)
 
-function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v2: Heap = closure Main.lambda$closure$6/2 [v1]
+    v2: Heap = closure Main.lambda$closure$4/2 [v1]
     v3: Uniform = convert v2
     drop v0
     return v3
@@ -1363,7 +1264,7 @@ function Main.andThen$closure$5(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform c
     drop v21
     jump b3()
 
-function Main.lambda$closure$6(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function Main.lambda$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Uniform = capture v0.0
     v4: Int = convert v1
@@ -1385,7 +1286,7 @@ function Control.Lazy.lambda$4() -> Uniform
     v1: Uniform = convert v0
     return v1
 
-function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
@@ -1420,4 +1321,4 @@ false
 false
 
 -- statistics
-allocations=255 reuses=5 peak_bytes=400 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=189 reuses=5 peak_bytes=400 immortal_bytes=0 live_bytes=0 live_objects=0

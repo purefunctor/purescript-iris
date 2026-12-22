@@ -136,6 +136,16 @@ impl Lowerer<'_> {
             return Some(Value::from_static(function));
         }
 
+        if let ExpressionKind::Record { fields } = kind {
+            let mut values = Vec::with_capacity(fields.len());
+            for field in fields.iter() {
+                let field_code = Code { module: code.module, expression: field.expression };
+                let value = self.member(field_code, environment, fuel)?;
+                values.push((self.label(&field.field.name), value));
+            }
+            return Some(Value::from_static(Static::Record { fields: values }));
+        }
+
         let value = self.evaluate(code, environment, fuel)?;
         Some(self.without_inlining_value(value))
     }

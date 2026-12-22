@@ -107,14 +107,14 @@ function Main.countdown(v0: Int) -> Uniform
     v12: Heap = closure Main.first$closure/0 [v8, v9, v10, v11]
     v13: Uniform = foreign iris_cell_define(v4, owned v12) unwind [v2, v4]
     drop v13
-    v14: Uniform = foreign iris_cell_read(v2) unwind [v2, v4]
-    drop v2
-    v15: Heap = convert v14
-    drop v14
-    v16: Uniform = foreign iris_cell_read(v4) unwind [v4]
+    v14: Uniform = foreign iris_cell_read(v4) unwind [v2, v4]
     drop v4
+    v15: Heap = convert v14
+    v16: Uniform = foreign iris_cell_read(v2) unwind [v2, v15]
+    drop v2
     v17: Heap = convert v16
-    v18: Uniform = convert v17
+    drop v16
+    v18: Uniform = convert v15
     return v18
 
 function Control.Lazy.fix() -> Uniform

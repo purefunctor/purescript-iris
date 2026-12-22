@@ -509,6 +509,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             self.call_runtime(define, vec![cell, suspension], Type::Uniform);
         }
 
+        cells.sort_by_key(|(binding, _)| binding.source_order);
         let mut environment = group;
         for (binding, cell) in cells {
             let value = self.read_cell(cell, binding.parameter.representation);
