@@ -266,7 +266,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     value => value,
                 },
                 Some(Binding::Member { code, environment }) => {
-                    let mut fuel = EVALUATION_FUEL;
+                    let mut fuel = self.lowerer.member_fuel(code);
                     match self.lowerer.member(code, &environment, &mut fuel) {
                         Some(value) => value,
                         None => self.value(code, &environment)?,
@@ -477,8 +477,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             let group = Group { code, members: locals.collect() };
             let group = Rc::new(EnvironmentNode::Group { group, parent: Rc::clone(&parent) });
             let (evaluated, suspended) = members.into_iter().partition::<Vec<_>, _>(|binding| {
-                let mut fuel = EVALUATION_FUEL;
-                self.lowerer.member(at(binding.expression), &group, &mut fuel).is_some()
+                let code = at(binding.expression);
+                let mut fuel = self.lowerer.member_fuel(code);
+                self.lowerer.member(code, &group, &mut fuel).is_some()
             });
             if suspended.is_empty() {
                 break group;

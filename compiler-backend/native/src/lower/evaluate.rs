@@ -5,7 +5,7 @@ use functional::tree::{ExpressionId, ExpressionKind, Literal, LocalId, PatternId
 use super::value::{
     Binding, Code, Environment, EnvironmentNode, Group, Static, Value, bind, lookup, lookup_group,
 };
-use super::{GlobalKind, Lowerer};
+use super::{EVALUATION_FUEL, GlobalKind, Lowerer};
 
 impl Lowerer<'_> {
     pub(crate) fn abstraction(&self, code: Code) -> (&[PatternId], ExpressionId) {
@@ -117,6 +117,13 @@ impl Lowerer<'_> {
                 Some(self.synthesized_evidence(evidence))
             }
             _ => None,
+        }
+    }
+
+    pub(crate) fn member_fuel(&self, code: Code) -> u32 {
+        match &self.module(code.module).storage[code.expression].kind {
+            ExpressionKind::Record { fields } => EVALUATION_FUEL * fields.len().max(1) as u32,
+            _ => EVALUATION_FUEL,
         }
     }
 
