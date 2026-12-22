@@ -17,7 +17,15 @@ pub(crate) fn foreign_header(module: &Module, entry: &ForeignEntry) -> String {
 
 #pragma once
 
-#include "iris.h"
+#define IRIS_CONSUMED
+
+typedef __INT32_TYPE__ int32_t;
+typedef __UINT32_TYPE__ uint32_t;
+typedef __UINT64_TYPE__ iris_value;
+typedef struct iris_string iris_string;
+typedef struct iris_array iris_array;
+typedef struct iris_record iris_record;
+typedef struct iris_object iris_object;
 "#,
         module.name
     );
@@ -58,7 +66,7 @@ fn c_type(foreign_type: ForeignType) -> &'static str {
         ForeignType::Unboxed(UnboxedPrimitive::Int) => "int32_t ",
         ForeignType::Unboxed(UnboxedPrimitive::Char) => "uint32_t ",
         ForeignType::Unboxed(UnboxedPrimitive::Number) => "double ",
-        ForeignType::Unboxed(UnboxedPrimitive::Boolean) => "bool ",
+        ForeignType::Unboxed(UnboxedPrimitive::Boolean) => "_Bool ",
         ForeignType::String => "iris_string *",
         ForeignType::Array => "iris_array *",
         ForeignType::Record => "iris_record *",
