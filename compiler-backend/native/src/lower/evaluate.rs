@@ -325,7 +325,7 @@ impl Lowerer<'_> {
 
     fn locals_are_closed(&mut self, locals: &[LocalId], environment: &Environment) -> bool {
         locals.iter().all(|&local| {
-            if let Some((group, _, parent)) = lookup_group(environment, local) {
+            if let Some((group, parent)) = lookup_group(environment, local) {
                 let locals = self.group_locals(&group);
                 return self.locals_are_closed(&locals, &parent);
             }

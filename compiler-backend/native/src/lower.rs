@@ -1046,7 +1046,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
     ) -> Option<Vec<Key>> {
         let mut keys = Vec::with_capacity(locals.len());
         for &local in locals {
-            if let Some((group, member, parent)) = lookup_group(environment, local) {
+            if let Some((group, parent)) = lookup_group(environment, local) {
                 let shared = captures.groups.iter().position(|(shared, environment)| {
                     *shared == group && Rc::ptr_eq(environment, &parent)
                 });
@@ -1058,7 +1058,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 let locals = self.lowerer.group_locals(&group);
                 let environment = self.local_keys(&locals, &parent, policy, captures)?;
                 captures.groups.push((group.clone(), parent));
-                keys.push(Key::Group { group, member, environment });
+                keys.push(Key::Group { group, environment });
                 continue;
             }
             let Some(Binding::Value(value)) = lookup(environment, local) else {
@@ -1159,7 +1159,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         let mut environment = empty_environment();
         for (&local, key) in locals.iter().zip(keys) {
             let group = match key {
-                Key::Group { group, environment: group_keys, .. } => {
+                Key::Group { group, environment: group_keys } => {
                     let locals = self.lowerer.group_locals(group);
                     let parent = self.rebuild_locals(&locals, group_keys, slots);
                     let group = Rc::new(EnvironmentNode::Group { group: group.clone(), parent });

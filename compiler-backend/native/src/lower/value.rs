@@ -141,7 +141,7 @@ pub(crate) fn lookup(environment: &Environment, local: LocalId) -> Option<Bindin
 pub(crate) fn lookup_group(
     environment: &Environment,
     local: LocalId,
-) -> Option<(Group, u32, Environment)> {
+) -> Option<(Group, Environment)> {
     let mut current = environment;
     loop {
         match &**current {
@@ -156,8 +156,8 @@ pub(crate) fn lookup_group(
             }
             EnvironmentNode::Group { group, parent } => {
                 let mut members = group.members.iter();
-                if let Some(position) = members.position(|&(member, _)| member == local) {
-                    return Some((group.clone(), position as u32, Rc::clone(parent)));
+                if members.any(|&(member, _)| member == local) {
+                    return Some((group.clone(), Rc::clone(parent)));
                 }
                 current = parent;
             }
@@ -173,7 +173,7 @@ pub(crate) enum Key {
     Dynamic(Type),
     Unit,
     Function { code: Code, bound: Vec<Key>, environment: Vec<Key>, inline: bool },
-    Group { group: Group, member: u32, environment: Vec<Key> },
+    Group { group: Group, environment: Vec<Key> },
     Sibling { group: u32 },
     Foreign { global: GlobalIndex, bound: Vec<Key> },
     Constructor { global: GlobalIndex, bound: Vec<Key> },
