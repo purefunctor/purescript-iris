@@ -136,6 +136,18 @@ fn rejects_foreign_code_that_disagrees_with_its_declared_type() {
 }
 
 #[test]
+fn rejects_foreign_code_with_internal_linkage() {
+    let foreign = GREETING_C.replace("iris_value Main__greet", "static iris_value Main__greet");
+    let workspace = native_workspace(GREETING, &foreign, MANIFEST);
+
+    let output = workspace.command(&["build", "--backend", "native", "--quiet"]);
+
+    let report = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(report.contains("static declaration of 'Main__greet'"), "{report}");
+}
+
+#[test]
 fn tests_with_a_native_executable() {
     let workspace = native_workspace(GREETING, GREETING_C, MANIFEST);
     workspace.write(
