@@ -5,14 +5,14 @@ Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 Apply ::
   forall k (@f :: k -> Prim.Type) (@a :: k).
-    Main.Apply @k Prim.Int Prim.Int ->
-    Main.Apply @k (Main.Proxy @Prim.Type) "a" ->
+    Main.Apply @Prim.Type Prim.Int Prim.Int ->
+    Main.Apply @Prim.Symbol (Main.Proxy @Prim.Symbol) "a" ->
     Main.Apply @k (f :: k -> Prim.Type) (a :: k)
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
-? :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
+? :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 
 Roles
 Proxy = [Phantom]

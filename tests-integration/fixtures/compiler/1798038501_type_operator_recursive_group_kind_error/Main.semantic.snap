@@ -8,4 +8,5 @@ data Proxy @a
 data Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 data Apply @f @a
   | Apply ::
-    Main.Apply @k Prim.Int Prim.Int -> Main.Apply @k (Main.Proxy @Prim.Type) "a" -> Main.Apply f a
+    Main.Apply @Prim.Type Prim.Int Prim.Int ->
+      Main.Apply @Prim.Symbol (Main.Proxy @Prim.Symbol) "a" -> Main.Apply f a

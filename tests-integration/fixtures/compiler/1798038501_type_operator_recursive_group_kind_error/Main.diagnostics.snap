@@ -9,12 +9,3 @@ Error! · [CannotUnify] · Main.purs:7:25
   │   data Apply f a = Apply (Int ? Int) (Proxy ? "a")
   │                           ╰──
   •
-
-Error! · [CannotUnify] · Main.purs:7:45
-  •
-  │
-  • Could not match 'Symbol' with 'Type'
-  │
-  │   data Apply f a = Apply (Int ? Int) (Proxy ? "a")
-  │                                               ╰──
-  •

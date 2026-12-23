@@ -7,20 +7,23 @@ Box :: forall @a. a -> Main.Box a
 Apply ::
   forall k (@f :: k -> Prim.Type) (@a :: k).
     (f :: k -> Prim.Type) (a :: k) -> Main.Uses -> Main.Apply @k (f :: k -> Prim.Type) (a :: k)
-Uses :: Main.Alias Main.Box Prim.Int -> Main.Alias (Main.Proxy @Prim.Type) "a" -> Main.Uses
+Uses ::
+  Main.Alias @Prim.Type Main.Box Prim.Int ->
+  Main.Alias @Prim.Symbol (Main.Proxy @Prim.Symbol) "a" ->
+  Main.Uses
 alias :: Main.Uses -> Main.Apply @Prim.Symbol (Main.Proxy @Prim.Symbol) "a"
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Box :: Prim.Type -> Prim.Type
-<&> :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
-<#> :: (k -> Prim.Type) -> k -> Prim.Type
+<&> :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+<#> :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 Alias :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
 Uses :: Prim.Type
 
 Synonyms
-type Alias f a = Main.Apply (f :: k -> Prim.Type) (a :: k)
+type Alias f a = Main.Apply @k (f :: k -> Prim.Type) (a :: k)
 
 Roles
 Proxy = [Phantom]

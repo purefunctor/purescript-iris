@@ -1,22 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:17:43
-  •
-  │
-  • Could not match 'Symbol' with 'Type'
-  │
-  │   data Uses = Uses (Box <&> Int) (Proxy <&> "a")
-  │                                             ╰──
-  •
 
-Error! · [CannotUnify] · Main.purs:20:20
-  •
-  │
-  • Could not match 'Alias' with 'Apply @Symbol'
-  │
-  │   alias (Uses _ a) = a
-  │                      ╰
-  │
-  • While matching 'Alias (Proxy @Type) "a"' with 'Apply @Symbol (Proxy @Symbol) "a"'
-  •

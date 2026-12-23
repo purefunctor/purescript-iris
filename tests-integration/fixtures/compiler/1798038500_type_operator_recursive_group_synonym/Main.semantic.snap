@@ -15,7 +15,9 @@ data Apply @f @a
 
 data Uses :: Prim.Type
 data Uses
-  | Uses :: Main.Alias Main.Box Prim.Int -> Main.Alias (Main.Proxy @Prim.Type) "a" -> Main.Uses
+  | Uses ::
+    Main.Alias @Prim.Type Main.Box Prim.Int ->
+      Main.Alias @Prim.Symbol (Main.Proxy @Prim.Symbol) "a" -> Main.Uses
 
 alias :: Main.Uses -> Main.Apply @Prim.Symbol (Main.Proxy @Prim.Symbol) "a"
 alias = \(Uses _ a) -> a

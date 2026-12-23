@@ -269,7 +269,7 @@ where
         }
 
         if scc.is_recursive() {
-            prepare_binding_group(state, context, &items);
+            prepare_binding_group(state, context, &items)?;
         }
 
         let mut scc_state = TypeSccState::default();
@@ -289,7 +289,11 @@ where
     Ok(())
 }
 
-fn prepare_binding_group<Q>(state: &mut CheckState, context: &CheckContext<Q>, items: &[TypeItemId])
+fn prepare_binding_group<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    items: &[TypeItemId],
+) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
@@ -300,6 +304,19 @@ where
         let kind = state.fresh_unification(context.queries, context.prim.t);
         state.checked.type_item_kinds.insert(item_id, kind);
     }
+
+    for &item_id in items {
+        let Some(TypeItemKind::Operator { resolution: Some((file_id, type_id)), .. }) =
+            context.lowered.tree.get_type_item_kind(item_id)
+        else {
+            continue;
+        };
+
+        let operator_kind = toolkit::lookup_file_type_operator(state, context, *file_id, *type_id)?;
+        state.checked.type_item_kinds.insert(item_id, operator_kind);
+    }
+
+    Ok(())
 }
 
 fn finalise_type_binding_group<Q>(
