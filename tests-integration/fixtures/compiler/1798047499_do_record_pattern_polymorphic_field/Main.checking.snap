@@ -23,7 +23,7 @@ applyFlipped :: forall a b. a -> (a -> b) -> b
 validPun :: Main.Effect @Prim.Type Prim.Int
 validField :: Main.Effect @Prim.Type Prim.Int
 validNamed :: Main.Effect @Prim.Type Prim.Int
-validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
 escapingPun :: Main.Effect @Prim.Type Prim.Int
 escapingField :: Main.Effect @Prim.Type Prim.Int
 escapingPolymorphicField :: Main.Effect @Prim.Type Prim.Int

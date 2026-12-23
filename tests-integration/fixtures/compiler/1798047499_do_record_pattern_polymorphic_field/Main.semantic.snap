@@ -49,7 +49,7 @@ validField = bind effect \{ f: g } -> pure (applyFlipped (Box g) useIdentity)
 validNamed :: Main.Effect @Prim.Type Prim.Int
 validNamed = bind effect \record@{ f } -> pure (applyFlipped (Box f) useIdentity)
 
-validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
 validInstantiations = bind effect \{ f } -> pure (Tuple (f 1) (f "text"))
 
 escapingPun :: Main.Effect @Prim.Type Prim.Int

@@ -609,6 +609,8 @@ where
         return Ok(invalid_do_application(state, context, lambda_type));
     };
 
+    preserve_polymorphic_fields(state, context, binder_type, argument)?;
+
     let introduced_scope = state.next_skolem_scope();
     state.with_introduced_skolems(
         |state| unification::subtype(state, context, lambda_type, argument),
@@ -620,6 +622,45 @@ where
     }
 
     Ok(CheckedDoApplication { function, implicit, result, lambda_type })
+}
+
+fn preserve_polymorphic_fields<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder_type: TypeId,
+    argument: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let Some(binder_row) = binder::extract_expected_row(state, context, binder_type)? else {
+        return Ok(());
+    };
+
+    let argument = normalise::expand(state, context, argument)?;
+    let Some((parameter_type, _)) = toolkit::function_parts(state, context, argument)? else {
+        return Ok(());
+    };
+    let Some(parameter_row) = binder::extract_expected_row(state, context, parameter_type)? else {
+        return Ok(());
+    };
+
+    for binder_field in binder_row.fields.iter() {
+        let parameter_field =
+            parameter_row.fields.iter().find(|field| field.label == binder_field.label);
+        let Some(parameter_field) = parameter_field else { continue };
+
+        let binder_field_type = normalise::expand(state, context, binder_field.id)?;
+        let parameter_field_type = normalise::expand(state, context, parameter_field.id)?;
+
+        if let Type::Unification(_) = context.lookup_type(binder_field_type)
+            && let Type::Forall(_, _) = context.lookup_type(parameter_field_type)
+        {
+            unification::unify(state, context, binder_field_type, parameter_field.id)?;
+        }
+    }
+
+    Ok(())
 }
 
 fn infer_do_discard_core<Q>(

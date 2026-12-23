@@ -623,7 +623,7 @@ where
     Ok((record_type, checked_fields.into()))
 }
 
-fn extract_expected_row<'q, Q>(
+pub fn extract_expected_row<'q, Q>(
     state: &mut CheckState,
     context: &CheckContext<'q, Q>,
     expected_type: TypeId,
