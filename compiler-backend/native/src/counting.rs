@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::ir::{
     BlockId, Function, FunctionKind, Instruction, Program, Terminator, Type, Value, Variable,
 };
-use crate::ownership::{Class, Use, classes, instruction_uses, terminator_uses};
+use crate::ownership::{Class, Use, classes, field_sources, instruction_uses, terminator_uses};
 
 pub(crate) fn insert_counting(program: &mut Program) {
     for index in 0..program.functions.len() {
@@ -42,16 +42,7 @@ fn count_function(program: &Program, function: &Function) -> Function {
             live.insert(closure);
         }
     }
-    let mut fields = FxHashMap::default();
-    for block in &function.blocks {
-        for instruction in &block.instructions {
-            if let Instruction::Let { target, value } = instruction
-                && let Value::Field { object, index, .. } = value
-            {
-                fields.insert(*target, (*object, *index));
-            }
-        }
-    }
+    let fields = field_sources(function);
     let types = function.variables.clone();
     let mut counter = Counter { program, classes, live_in, fields, types, closure };
 

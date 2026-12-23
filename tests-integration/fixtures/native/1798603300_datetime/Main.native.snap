@@ -393,8 +393,7 @@ function Data.Date.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v9: Uniform = field v3.1
     v10: Heap = convert v9
     v11: Uniform = field v3.2
-    dup v10
-    unpack v3/3 keep [2]
+    unpack v3/3 keep [1, 2]
     v12: Int = convert v11
     drop v11
     v13: Heap = constant 22
@@ -443,8 +442,7 @@ function Data.Date.weekday$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v9: Uniform = field v3.1
     v10: Heap = convert v9
     v11: Uniform = field v3.2
-    dup v10
-    unpack v3/3 keep [2]
+    unpack v3/3 keep [1, 2]
     v12: Int = convert v11
     drop v11
     v13: Uniform = call Data.Date.Component.lambda$4(v10) unwind [v0, v10]
@@ -3232,8 +3230,7 @@ function Data.Date.diff(v0: Uniform, v1: Heap) -> Uniform
     v9: Uniform = field v3.1
     v10: Heap = convert v9
     v11: Uniform = field v3.2
-    dup v10
-    unpack v3/3 keep [2]
+    unpack v3/3 keep [1, 2]
     v12: Int = convert v11
     drop v11
     v13: Int = tag v1
@@ -3246,8 +3243,7 @@ function Data.Date.diff(v0: Uniform, v1: Heap) -> Uniform
     v18: Uniform = field v1.1
     v19: Heap = convert v18
     v20: Uniform = field v1.2
-    dup v19
-    unpack v1/3 keep [2]
+    unpack v1/3 keep [1, 2]
     v21: Int = convert v20
     drop v20
     v22: Uniform = call Data.Date.Component.lambda$4(v10) unwind [v10, v19]
@@ -3284,8 +3280,7 @@ function Data.Date.diff$2(v0: Heap, v1: Uniform, v2: &Uniform) -> Uniform
     v8: Uniform = field v0.1
     v9: Heap = convert v8
     v10: Uniform = field v0.2
-    dup v9
-    unpack v0/3 keep [2]
+    unpack v0/3 keep [1, 2]
     v11: Int = convert v10
     drop v10
     v12: Heap = convert v1
@@ -3300,8 +3295,7 @@ function Data.Date.diff$2(v0: Heap, v1: Uniform, v2: &Uniform) -> Uniform
     v19: Uniform = field v13.1
     v20: Heap = convert v19
     v21: Uniform = field v13.2
-    dup v20
-    unpack v13/3 keep [2]
+    unpack v13/3 keep [1, 2]
     v22: Int = convert v21
     drop v21
     v23: Uniform = call Data.Date.Component.lambda$4(v9) unwind [v9, v20]
