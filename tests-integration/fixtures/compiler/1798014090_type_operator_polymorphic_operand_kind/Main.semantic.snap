@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Member :: Prim.Type -> Prim.Constraint
+interface Member a where
+  member :: a -> Prim.Int
+
+prefixToOperator :: Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Main.Solve @Prim.Function Main.Arrow Main.Proxy
+prefixToOperator = \value -> value
+
+operatorToOperator :: Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Main.Solve @Prim.Function Main.Arrow Main.Proxy
+operatorToOperator = \value -> value
+
+variable :: forall p. Main.Solve @Prim.Function Main.Arrow p -> Main.Solve @Prim.Function Main.Arrow p
+variable = \value -> value
+
+dictionary memberSolveFunctionArrowProxy ::
+  Main.Member (Main.Solve @Prim.Function Main.Arrow Main.Proxy)
+  where
+  member :: Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Prim.Int
+  member = \_ -> 0
+
+viaInstance :: Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Prim.Int
+viaInstance = \value -> member {memberSolveFunctionArrowProxy} value

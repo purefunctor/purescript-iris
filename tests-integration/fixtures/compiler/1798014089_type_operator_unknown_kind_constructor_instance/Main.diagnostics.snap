@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:10:13
+  •
+  │
+  • Cannot apply type 'W @?3' to 'a'
+  │
+  │   instance C (a % b) b
+  │               ╰────
+  │
+  • 'W @?3' has kind '?3 Type (?3 Type Type)' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:10:13
+  •
+  │
+  • Cannot apply type '?[cannot apply operator type]' to 'b'
+  │
+  │   instance C (a % b) b
+  │               ╰────
+  │
+  • '?[cannot apply operator type]' has kind '?[cannot apply operator type]' and does not take type
+  │ arguments
+  •

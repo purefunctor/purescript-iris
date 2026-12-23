@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:15:19
+  •
+  │
+  • Could not match 'Pair' with 'Function'
+  │
+  │   instance Consume (PairProxy % b) b
+  │                     ╰────────
+  │
+  • While matching 'Proxy @(Type -> Type -> Type) Pair' with 'Proxy @(Type -> Type -> Type)
+  │ Function'
+  •

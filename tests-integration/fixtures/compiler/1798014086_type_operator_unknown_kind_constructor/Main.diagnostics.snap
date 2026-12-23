@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:7:7
+  •
+  │
+  • Cannot apply type 'W @?1' to 'Int'
+  │
+  │   x :: (Int % Int) -> Int
+  │         ╰────────
+  │
+  • 'W @?1' has kind '?1 Type (?1 Type Type)' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:7:7
+  •
+  │
+  • Cannot apply type '?[cannot apply operator type]' to 'Int'
+  │
+  │   x :: (Int % Int) -> Int
+  │         ╰────────
+  │
+  • '?[cannot apply operator type]' has kind '?[cannot apply operator type]' and does not take type
+  │ arguments
+  •

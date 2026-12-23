@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:12:31
+  •
+  │
+  • Could not match 'Type' with 'j'
+  │
+  │   type Operator = Polymorphic ^ Int
+  │                                 ╰──
+  •

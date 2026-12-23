@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:20:13
+  •
+  │
+  • No type class instance found for 'Second Missing'
+  │
+  │   instances = first Missing <+> Missing
+  │               ╰────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:13
+  •
+  │
+  • No type class instance found for 'First Missing'
+  │
+  │   instances = first Missing <+> Missing
+  │               ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:22:20
+  •
+  │
+  • Could not match 'Int' with '?12 -> ?13'
+  │
+  │   tooManyArguments = "left" <-> "right"
+  │                      ╰─────────────────
+  •

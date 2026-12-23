@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Loose :: forall k (k1 :: k). Prim.Type -> Prim.Type -> Main.Proxy @k (k1 :: k)
+Late :: forall k. Prim.Type -> (forall (k1 :: k). Prim.Type -> Main.Proxy @k (k1 :: k))
+Take :: Main.Proxy @Prim.Symbol "a" -> Prim.Type
+Both :: Main.Proxy @Prim.Symbol "a" -> Main.Proxy @Prim.Int 1 -> Prim.Type
+LooseSynonym :: forall k (k1 :: k). Prim.Type -> Prim.Type -> Main.Proxy @k (k1 :: k)
+?? :: forall k (k1 :: k). Prim.Type -> Prim.Type -> Main.Proxy @k (k1 :: k)
+?! :: forall k (k1 :: k). Prim.Type -> Prim.Type -> Main.Proxy @k (k1 :: k)
+!! :: forall k. Prim.Type -> (forall (k1 :: k). Prim.Type -> Main.Proxy @k (k1 :: k))
+&&& :: Main.Proxy @Prim.Symbol "a" -> Main.Proxy @Prim.Int 1 -> Prim.Type
+Prefix :: Prim.Type
+Operator :: Prim.Type
+LatePrefix :: Prim.Type
+LateOperator :: Prim.Type
+NestedPrefix :: Prim.Type
+NestedOperator :: Prim.Type
+
+Synonyms
+type LooseSynonym a b = Main.Loose @k @(k1 :: k) a b
+type Prefix = Main.Take (Main.Loose @Prim.Symbol @"a" Prim.Int Prim.Int)
+type Operator = Main.Take (Main.Loose @?18 @?19 Prim.Int Prim.Int)
+type LatePrefix = Main.Take (Main.Late @Prim.Symbol Prim.Int @"a" Prim.Int)
+type LateOperator = Main.Take (Main.Late @?26 Prim.Int @?27 Prim.Int)
+type NestedPrefix = Main.Both
+  (Main.Loose @Prim.Symbol @"a" Prim.Int Prim.Int)
+  (Main.LooseSynonym @Prim.Int @1 Prim.Int Prim.Int)
+type NestedOperator = Main.Both (Main.Loose @?36 @?37 Prim.Int Prim.Int) (Main.LooseSynonym @?40 @?41 Prim.Int Prim.Int)
+
+Roles
+Proxy = [Phantom]
+Loose = [Nominal, Nominal]
+Late = [Nominal, Nominal]
+Take = [Nominal]
+Both = [Nominal, Nominal]

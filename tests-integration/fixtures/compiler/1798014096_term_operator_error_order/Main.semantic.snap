@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface First :: Prim.Type -> Prim.Constraint
+interface First a where
+  first :: a -> Prim.Int
+
+interface Second :: Prim.Type -> Prim.Constraint
+interface Second a where
+  second :: a -> Prim.Int
+
+data Missing :: Prim.Type
+data Missing
+  | Missing :: Main.Missing
+
+both :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
+both = \_ -> \{secondDict} -> \b -> second {secondDict} b
+
+unary :: Prim.Int -> Prim.Int
+unary = \a -> a
+
+instances :: Prim.Int
+instances = both (first {error} Missing) {error} Missing
+
+tooManyArguments :: forall t0. t0
+tooManyArguments = <error>

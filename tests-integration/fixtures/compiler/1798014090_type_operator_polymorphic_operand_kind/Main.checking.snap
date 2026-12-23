@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+prefixToOperator ::
+  Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Main.Solve @Prim.Function Main.Arrow Main.Proxy
+operatorToOperator ::
+  Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Main.Solve @Prim.Function Main.Arrow Main.Proxy
+variable ::
+  forall (p :: forall k. k -> Prim.Type).
+    Main.Solve @Prim.Function Main.Arrow (p :: forall k. k -> Prim.Type) ->
+    Main.Solve @Prim.Function Main.Arrow (p :: forall k. k -> Prim.Type)
+member :: forall @a. Main.Member a => a -> Prim.Int
+viaInstance :: Main.Solve @Prim.Function Main.Arrow Main.Proxy -> Prim.Int
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Arrow :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function
+Solve ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type -> Prim.Type) ->
+    (f :: Prim.Type -> Prim.Type -> Prim.Type) (forall k. k -> Prim.Type) Prim.Type
+% ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type -> Prim.Type) ->
+    (f :: Prim.Type -> Prim.Type -> Prim.Type) (forall k. k -> Prim.Type) Prim.Type
+Member :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Member a
+  member :: forall @a. Main.Member a => a -> Prim.Int
+
+Instances
+instance Main.Member (Main.Solve @Prim.Function Main.Arrow Main.Proxy)
+
+Roles
+Proxy = [Phantom]
+Arrow = []
+Solve = [Nominal]

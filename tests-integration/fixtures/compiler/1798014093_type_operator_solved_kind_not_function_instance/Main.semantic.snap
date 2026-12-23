@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Consume :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Consume a b where
+
+dictionary consumeSolveFunctionPairProxy ::
+  forall b.
+  Main.Consume (Main.Solve @Prim.Function Main.PairProxy b) b
