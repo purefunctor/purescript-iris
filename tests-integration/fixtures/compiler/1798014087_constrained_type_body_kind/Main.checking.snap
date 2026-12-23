@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Nothing :: forall @a. Main.Maybe a
+Just :: forall @a. a -> Main.Maybe a
+constrainedConstructor :: Main.Show @Prim.Type Prim.Int => Main.Maybe
+constrainedSymbol :: Main.Show @Prim.Type Prim.Int => "text"
+Holder :: (Main.Show @Prim.Type Prim.Int => Main.Maybe) -> Main.Holder
+constrainedVariable :: forall t0 (a :: t0). Main.Show @Prim.Type Prim.Int => (a :: t0)
+constrainedType :: Main.Show @Prim.Type Prim.Int => Main.Maybe Prim.Int
+
+Types
+Maybe :: Prim.Type -> Prim.Type
+Show :: forall t0. t0 -> Prim.Constraint
+Holder :: Prim.Type
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Show @t0 (a :: t0)
+
+Roles
+Maybe = [Representational]
+Holder = []
