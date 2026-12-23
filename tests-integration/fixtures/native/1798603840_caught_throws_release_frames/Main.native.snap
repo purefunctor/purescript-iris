@@ -3318,4 +3318,4 @@ nested handlers threw rethrown bottom
 after everything returned 1830
 
 -- statistics
-allocations=1990 reuses=1 peak_bytes=8016 immortal_bytes=528 live_bytes=0 live_objects=0
+allocations=1990 reuses=31 peak_bytes=8016 immortal_bytes=528 live_bytes=0 live_objects=0

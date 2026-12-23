@@ -8,10 +8,10 @@ use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ir::{
-    Block, BlockId, Cleanup, Comparison, Constant, Function, FunctionKind, Instruction, Operand,
-    Primitive, Program, ShapeId, Terminator, Type, Value, Variable, Word,
+    Block, BlockId, Cleanup, Comparison, Constant, ConstantId, Function, FunctionId, FunctionKind,
+    Instruction, Operand, Primitive, Program, ShapeId, Terminator, Type, Value, Variable, Word,
 };
-use crate::ownership::field_sources;
+use crate::ownership::{Class, classes, field_sources};
 
 pub(crate) const INTEGER_TAG: u64 = 0xFFFE_0000_0000_0000;
 pub(crate) const NUMBER_OFFSET: u64 = 0x0002_0000_0000_0000;
@@ -89,8 +89,8 @@ pub(crate) fn emit_program(program: &Program) -> String {
     emitter.foreigns();
 
     let products = products::analyze(program);
-    for (function, products) in program.functions.iter().zip(&products) {
-        emitter.function(function, products);
+    for (id, products) in (0..).map(FunctionId).zip(&products) {
+        emitter.function(id, products);
     }
 
     emitter.apply_helpers();
@@ -646,7 +646,9 @@ returned:
         let _ = writeln!(output, "}}\n");
     }
 
-    fn function(&mut self, function: &Function, products: &products::Products) {
+    fn function(&mut self, id: FunctionId, products: &products::Products) {
+        let function = self.program.function(id);
+        let construction = ConstructionLoop::recognize(self.program, id);
         let mut tokens = FxHashMap::default();
         for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
             if let Instruction::Unpack { object, token: Some(token), .. } = instruction {
@@ -658,6 +660,7 @@ returned:
             emitter: self,
             function,
             products,
+            construction,
             tokens,
             fields,
             text: String::new(),
@@ -802,10 +805,111 @@ fn foreign_parameter(variable_type: Type) -> &'static str {
     }
 }
 
+#[derive(Clone, Copy)]
+struct ConstructionLoop {
+    input: Variable,
+    next: Variable,
+    recursive: Variable,
+    cell: Variable,
+    result: Variable,
+    empty: ConstantId,
+}
+
+impl ConstructionLoop {
+    fn recognize(program: &Program, id: FunctionId) -> Option<ConstructionLoop> {
+        let function = program.function(id);
+        if function.kind != FunctionKind::Worker || function.result != Type::Uniform {
+            return None;
+        }
+        let counted = function
+            .parameters
+            .iter()
+            .enumerate()
+            .filter(|&(_, &parameter)| function.variable_type(parameter).is_counted());
+        let (position, &input) = counted.exactly_one().ok()?;
+        if function.borrowed[position] || function.variable_type(input) != Type::Heap {
+            return None;
+        }
+        let mut empty = None;
+        let mut step = None;
+        for block in &function.blocks {
+            let result = match block.terminator {
+                Terminator::Return { value } => value,
+                Terminator::Branch { .. } | Terminator::Jump { .. } | Terminator::Fail { .. } => {
+                    continue;
+                }
+                _ => return None,
+            };
+            let [
+                prefix @ ..,
+                Instruction::Let { target: cell, value },
+                Instruction::Let { target, value: Value::Convert { value: object } },
+            ] = block.instructions.as_slice()
+            else {
+                return None;
+            };
+            if *target != result || cell != object {
+                return None;
+            }
+            match value {
+                Value::Constant(constant) if empty.is_none() => {
+                    let constant_data = &program.constants[constant.index()];
+                    if !matches!(constant_data, Constant::Data { fields, .. } if fields.is_empty())
+                    {
+                        return None;
+                    }
+                    empty = Some(*constant);
+                }
+                Value::Construct { fields, token: Some(token), .. } if step.is_none() => {
+                    let [head, tail] = fields.as_slice() else { return None };
+                    let Instruction::Let {
+                        target,
+                        value: Value::Call { function: callee, arguments, cleanup },
+                    } = prefix.last()?
+                    else {
+                        return None;
+                    };
+                    if *callee != id || target != tail || head == tail || cleanup.tokens != [*token]
+                    {
+                        return None;
+                    }
+                    if cleanup.owned != [*head]
+                        && !(cleanup.owned.is_empty()
+                            && classes(function)[head.index()] == Class::Unboxed)
+                    {
+                        return None;
+                    }
+                    for (&parameter, &argument) in function.parameters.iter().zip(arguments) {
+                        if parameter != input && parameter != argument {
+                            return None;
+                        }
+                    }
+                    step = Some((arguments[position], *tail, *cell, result));
+                }
+                _ => return None,
+            }
+        }
+        let (next, recursive, cell, result) = step?;
+        let empty = empty?;
+        for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
+            let Instruction::Let { target, value } = instruction else { continue };
+            if matches!(value, Value::Caf(_)) || value.cleanup().is_some_and(Cleanup::is_empty) {
+                return None;
+            }
+            if matches!(value, Value::Call { function, .. } if *function == id && *target != recursive)
+            {
+                return None;
+            }
+        }
+        Some(ConstructionLoop { input, next, recursive, cell, result, empty })
+    }
+}
+
 struct FunctionWriter<'e, 'p> {
     emitter: &'e mut Emitter<'p>,
     function: &'e Function,
     products: &'e products::Products,
+    construction: Option<ConstructionLoop>,
     tokens: FxHashMap<Variable, Variable>,
     fields: FxHashMap<Variable, (Variable, u32)>,
     text: String,
@@ -837,7 +941,13 @@ impl FunctionWriter<'_, '_> {
 
     fn write(&mut self) {
         let function = self.function;
-        let parameters = function.parameters.iter().map(|&parameter| self.typed(parameter));
+        let parameters = function.parameters.iter().map(|&parameter| {
+            if self.construction.is_some_and(|construction| construction.input == parameter) {
+                "ptr %input".to_string()
+            } else {
+                self.typed(parameter)
+            }
+        });
         let (parameters, spilled) = split_arguments(parameters.collect());
         let mut instructions = function.blocks.iter().flat_map(|block| &block.instructions);
         let protected = instructions.any(|instruction| protected_call(instruction).is_some());
@@ -849,6 +959,21 @@ impl FunctionWriter<'_, '_> {
             parameters.join(", "),
             if protected { PERSONALITY } else { "" }
         );
+        if let Some(construction) = self.construction {
+            let _ = writeln!(self.text, "entry:");
+            self.text.push_str(&spill_loads(&spilled));
+            self.line("%root = alloca i64");
+            self.line(format!("%empty = ptrtoint ptr @c{} to i64", construction.empty.index()));
+            self.line("store i64 %empty, ptr %root");
+            self.line("br label %loop");
+            let _ = writeln!(self.text, "loop:");
+            self.line(format!(
+                "%{} = phi ptr [ %input, %entry ], [ %{}, %append ]",
+                construction.input, construction.next
+            ));
+            self.line("%slot = phi ptr [ %root, %entry ], [ %tail, %append ]");
+            self.line("br label %b0");
+        }
         let mut incoming: FxHashMap<BlockId, Vec<(BlockId, Vec<Variable>)>> = FxHashMap::default();
         for (index, block) in function.blocks.iter().enumerate() {
             if let Terminator::Jump { target, arguments } = &block.terminator {
@@ -860,7 +985,7 @@ impl FunctionWriter<'_, '_> {
         }
         for (index, block) in function.blocks.iter().enumerate() {
             let _ = writeln!(self.text, "b{index}:");
-            if index == 0 {
+            if index == 0 && self.construction.is_none() {
                 self.text.push_str(&spill_loads(&spilled));
             }
             if let Some(sources) = incoming.get(&BlockId(index as u32)) {
@@ -952,6 +1077,10 @@ impl FunctionWriter<'_, '_> {
         }
         for &token in &cleanup.tokens {
             self.line(format!("call void @iris.free.token(ptr {})", self.variable(token)));
+        }
+        if self.construction.is_some() {
+            self.line(format!("%prefix{site} = load i64, ptr %root"));
+            self.line(format!("call void @iris.drop(i64 %prefix{site})"));
         }
         self.line(format!("resume {{ ptr, i32 }} %landing{site}"));
         let _ = writeln!(self.text, "returned{site}:");
@@ -1251,6 +1380,10 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{name} = load i64, ptr {address}"));
             }
             Value::Call { function, arguments, cleanup } => {
+                if self.construction.is_some_and(|construction| construction.recursive == target) {
+                    self.line(format!("{name} = add i64 %empty, 0"));
+                    return;
+                }
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = if self.products.objects.contains_key(&target) {
@@ -1436,10 +1569,23 @@ impl FunctionWriter<'_, '_> {
 
     fn terminator(&mut self, terminator: &Terminator) {
         match terminator {
-            Terminator::Return { value } => {
-                let value = self.typed(*value);
-                self.line(format!("ret {value}"));
-            }
+            Terminator::Return { value } => match self.construction {
+                Some(construction) if construction.result == *value => {
+                    self.line("br label %append");
+                    let _ = writeln!(self.text, "append:");
+                    self.line(format!("store i64 %{value}, ptr %slot"));
+                    self.line(format!(
+                        "%tail = getelementptr i8, ptr %{}, i64 16",
+                        construction.cell
+                    ));
+                    self.line("br label %loop");
+                }
+                Some(_) => {
+                    self.line("%result = load i64, ptr %root");
+                    self.line("ret i64 %result");
+                }
+                None => self.line(format!("ret {}", self.typed(*value))),
+            },
             Terminator::TailCall { function, arguments } => {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);

@@ -292,4 +292,4 @@ true
 true
 
 -- statistics
-allocations=28528 reuses=1500 peak_bytes=180080 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=30027 reuses=5999 peak_bytes=180112 immortal_bytes=0 live_bytes=0 live_objects=0
