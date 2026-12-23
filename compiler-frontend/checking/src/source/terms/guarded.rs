@@ -163,7 +163,8 @@ where
         if let Some(expression) = expression {
             let expression = terms::infer_expression(state, context, expression)?;
             let expression =
-                super::application::instantiate_expression(state, context, expression)?;
+                binder::instantiate_scrutinee(state, context, expression, [binder_id])?;
+
             let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
             Ok(tree::PatternGuard::Pattern {
                 source: guard.source,

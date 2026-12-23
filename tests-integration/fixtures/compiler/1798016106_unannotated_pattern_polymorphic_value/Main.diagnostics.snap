@@ -1,29 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:11:45
-  •
-  │
-  • Could not match 'String' with 'Int'
-  │
-  │     function -> show (function 1) <> function "text"
-  │                                               ╰─────
-  •
 
-Error! · [CannotUnify] · Main.purs:11:36
-  •
-  │
-  • Could not match 'Int' with 'String'
-  │
-  │     function -> show (function 1) <> function "text"
-  │                                      ╰──────────────
-  •
-
-Error! · [CannotUnify] · Main.purs:15:47
-  •
-  │
-  • Could not match 'Boolean' with 'Int'
-  │
-  │     | function <- show = function 1 <> function true
-  │                                                 ╰───
-  •

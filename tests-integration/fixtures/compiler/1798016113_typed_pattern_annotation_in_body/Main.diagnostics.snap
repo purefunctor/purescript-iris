@@ -31,7 +31,7 @@ Error! · [EscapedSkolem] · Main.purs:28:1
   │   equationSibling :: (forall a. Pair (Maybe a) (Array a)) -> String
   │   ╰────────────────────────────────────────────────────────────────
   │
-  • Appears in type 'Pair (Maybe a2) (Array a2)'
+  • Appears in type 'Array a2'
   •
 
 Error! · [EscapedSkolem] · Main.purs:33:1
@@ -42,7 +42,7 @@ Error! · [EscapedSkolem] · Main.purs:33:1
   │   lambdaSibling :: (forall a. Pair (Maybe a) (Array a)) -> String
   │   ╰──────────────────────────────────────────────────────────────
   │
-  • Appears in type 'Pair (Maybe a3) (Array a3)'
+  • Appears in type 'Array a3'
   •
 
 Error! · [EscapedSkolem] · Main.purs:38:1

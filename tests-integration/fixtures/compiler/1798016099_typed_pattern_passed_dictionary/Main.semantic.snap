@@ -14,13 +14,13 @@ letPattern =
 
 casePattern :: Prim.String
 casePattern =
-  case show {error} of
+  case show of
     (function :: forall a. Data.Show.Show a => a -> Prim.String) -> append {semigroupString}
       (function {showInt} 1)
       (function {showBoolean} true)
 
 guardPattern :: Prim.String
 guardPattern =
-  | (function :: forall a. Data.Show.Show a => a -> Prim.String) <- show {error} -> append {semigroupString}
+  | (function :: forall a. Data.Show.Show a => a -> Prim.String) <- show -> append {semigroupString}
     (function {showInt} 1)
     (function {showBoolean} true)

@@ -10,4 +10,6 @@ casePattern =
     function -> append {semigroupString} (show {showInt} (function 1)) (function "text")
 
 guardPattern :: Prim.String
-guardPattern = | function <- show {showInt} -> append {semigroupString} (function 1) (function true)
+guardPattern =
+  | function <- show -> append {semigroupString} (function {showInt} 1)
+    (function {showBoolean} true)

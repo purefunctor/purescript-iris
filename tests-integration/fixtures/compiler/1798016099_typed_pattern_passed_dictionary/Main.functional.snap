@@ -1,4 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export equation = \function%0:Uniform ->
+  string.append (function%0:Uniform showInt 1) (function%0:Uniform showBoolean true)
+
+@export letPattern = let
+  function%1:Uniform = show
+in string.append (function%1:Uniform showInt 1) (function%1:Uniform showBoolean true)
+
+@export casePattern = case show of
+  function%2:Uniform ->
+    string.append (function%2:Uniform showInt 1) (function%2:Uniform showBoolean true)
+
+@export guardPattern = | function%3:Uniform <- show ->
+  string.append (function%3:Uniform showInt 1) (function%3:Uniform showBoolean true)

@@ -97,9 +97,9 @@ where
     let signature = ValueEquationSignature { signature, arguments, result };
 
     let mut arguments = ValueEquationPatterns::clone(&signature.arguments);
-    instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
 
     let equations = state.with_source_type_renaming(&renaming, |state| {
+        instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
         check_equations(state, context, origin, &signature, &arguments, equations)
     })?;
 
@@ -233,7 +233,7 @@ where
     Q: ExternalQueries,
 {
     let expected_arity = signature.arguments.len();
-    let mut elaborated_equations = Vec::new();
+    let mut elaborated_equations: Vec<ElaboratedEquation> = Vec::new();
 
     for equation in equations {
         let equation_arity = equation.binders.len();
@@ -271,6 +271,12 @@ where
             binders: elaborated_binders.into(),
             guarded,
         });
+    }
+
+    for position in 0..expected_arity {
+        let binders = elaborated_equations.iter();
+        let binders = binders.filter_map(|equation| equation.binders.get(position).copied());
+        binder::share_column_skolems(state, binders);
     }
 
     Ok(elaborated_equations)

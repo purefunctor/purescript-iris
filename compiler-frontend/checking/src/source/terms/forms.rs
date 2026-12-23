@@ -176,12 +176,13 @@ where
             argument
         };
 
-        let pattern = if binder::requires_instantiation(context, binder_id) {
+        let pattern = if binder::requires_instantiation(state, context, binder_id)? {
             toolkit::instantiate_unifications(state, context, argument)?
         } else {
             argument
         };
         let checked_binder = binder::check_binder(state, context, binder_id, pattern)?;
+        binder::share_column_skolems(state, [checked_binder.binder]);
 
         arguments.push(argument);
         checked_binders.push(checked_binder.binder);
@@ -219,23 +220,6 @@ where
     } else {
         Ok(super::allocate_expression(state, function_type, kind))
     }
-}
-
-pub fn instantiate_trunk_types<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    trunk_types: &mut [TypeId],
-    branches: &[lowering::CaseBranch],
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    binder::instantiate_pattern_column_types(
-        state,
-        context,
-        trunk_types,
-        branches.iter().flat_map(|branch| branch.binders.iter().copied().enumerate()),
-    )
 }
 
 pub fn infer_case_of<Q>(
@@ -280,14 +264,15 @@ where
 
     let mut scrutinees = Vec::new();
     let mut trunk_types = Vec::new();
-    for &scrutinee_id in trunk.iter() {
+    for (position, &scrutinee_id) in trunk.iter().enumerate() {
         let scrutinee = super::infer_expression(state, context, scrutinee_id)?;
-        let scrutinee = application::instantiate_expression(state, context, scrutinee)?;
+
+        let binders = branches.iter().filter_map(|branch| branch.binders.get(position).copied());
+        let scrutinee = binder::instantiate_scrutinee(state, context, scrutinee, binders)?;
+
         trunk_types.push(scrutinee.type_id);
         scrutinees.push(scrutinee.expression);
     }
-
-    instantiate_trunk_types(state, context, &mut trunk_types, branches)?;
 
     let matched_scope = state.next_skolem_scope();
     let mut alternatives = Vec::new();
