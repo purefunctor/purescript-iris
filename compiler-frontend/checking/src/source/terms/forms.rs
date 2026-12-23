@@ -275,7 +275,7 @@ where
     }
 
     let matched_scope = state.next_skolem_scope();
-    let mut alternatives = Vec::new();
+    let mut alternatives: Vec<tree::CaseAlternative> = Vec::new();
     for branch in branches.iter() {
         let mut binders = Vec::new();
         for (&binder_id, &trunk_type) in branch.binders.iter().zip(&trunk_types) {
@@ -313,6 +313,12 @@ where
 
         for &binder in alternatives.iter().flat_map(|alternative| alternative.binders.iter()) {
             state.own_matched_binder(binder);
+        }
+
+        for position in 0..trunk.len() {
+            let binders = alternatives.iter();
+            let binders = binders.filter_map(|branch| branch.binders.get(position).copied());
+            binder::share_column_skolems(state, binders);
         }
     }
 

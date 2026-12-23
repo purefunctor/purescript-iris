@@ -61,7 +61,6 @@ enum Task<'c> {
     Equation(&'c Equation, ErrorCrumb),
     Guarded(&'c GuardedExpression, ErrorCrumb),
     Where(&'c WhereExpression, ErrorCrumb),
-    Bindings(&'c LetBindings, ErrorCrumb),
     Alternative(&'c CaseAlternative, ErrorCrumb),
     Updates(&'c [RecordExpressionUpdate], ErrorCrumb),
     Binder(BinderId, ErrorCrumb),
@@ -308,6 +307,8 @@ fn check_equation<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
+    enter_binders(checker, &equation.binders);
+
     checker.tasks.push(Task::Guarded(&equation.guarded_expression, crumb));
     let binders = equation.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
@@ -343,7 +344,7 @@ fn check_where<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
-    checker.tasks.push(Task::Bindings(&where_expression.bindings, crumb));
+    check_bindings(checker, &where_expression.bindings, crumb);
     checker.tasks.push(Task::Expression(where_expression.expression, crumb));
 }
 
@@ -359,6 +360,7 @@ fn check_bindings<'c, Q>(
             LetBindingChunk::Pattern { binder, where_expression, .. } => {
                 checker.tasks.push(Task::Binder(*binder, crumb));
                 checker.tasks.push(Task::Where(where_expression, crumb));
+                enter_owner(checker, SkolemOwner::Binder(*binder));
             }
             LetBindingChunk::PatternError { where_expression, .. } => {
                 if let Some(where_expression) = where_expression {
@@ -381,6 +383,7 @@ fn check_alternative<'c, Q>(
     Q: ExternalQueries,
 {
     enter_variable_skolems(checker, &alternative.binders);
+    enter_binders(checker, &alternative.binders);
 
     checker.tasks.push(Task::Guarded(&alternative.guarded_expression, crumb));
     let binders = alternative.binders.iter().map(|&binder| Task::Binder(binder, crumb));
@@ -533,6 +536,7 @@ fn check_expression<Q>(
                 inspect_pattern_parts(checker, parts, crumb);
                 enter_variable_skolems(checker, binders);
             }
+            enter_binders(checker, binders);
 
             checker.tasks.push(Task::Expression(*expression, crumb));
             let binders = binders.iter().map(|&binder| Task::Binder(binder, crumb));
@@ -551,7 +555,7 @@ fn check_expression<Q>(
             checker.tasks.extend(alternatives);
         }
         ExpressionKind::Let { bindings, expression } => {
-            checker.tasks.push(Task::Bindings(bindings, crumb));
+            check_bindings(checker, bindings, crumb);
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
     }
@@ -726,6 +730,15 @@ fn inspect_pattern_parts<Q>(
         for &scope in &scopes {
             exit_scope(checker, scope);
         }
+    }
+}
+
+fn enter_binders<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
+where
+    Q: ExternalQueries,
+{
+    for &binder in binders {
+        enter_owner(checker, SkolemOwner::Binder(binder));
     }
 }
 
@@ -986,7 +999,6 @@ where
             Task::Where(where_expression, crumb) => {
                 check_where(checker, where_expression, crumb);
             }
-            Task::Bindings(bindings, crumb) => check_bindings(checker, bindings, crumb),
             Task::Alternative(alternative, crumb) => {
                 check_alternative(checker, alternative, crumb);
             }

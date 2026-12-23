@@ -129,6 +129,7 @@ where
 
     state.own_matched_expression(expression.expression);
     state.own_matched_binder(binder.binder);
+    binder::share_column_skolems(state, [binder.binder]);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;
