@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:8:1
+  •
+  │
+  • Could not match 'Pair @Type Type' with 'Pair a @Type'
+  │
+  │   derive instance Functor f => Functor (Pair a f)
+  │   ╰──────────────────────────────────────────────
+  │
+  • While matching 'Pair @Type Type (f :: Type -> Type) b' with 'Pair a @Type (f :: Type -> Type) b'
+  •

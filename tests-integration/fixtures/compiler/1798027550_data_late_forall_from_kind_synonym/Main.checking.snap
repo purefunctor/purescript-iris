@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Result :: forall k @a (@b :: k). a -> Main.Result @k a (b :: k)
+Whole :: forall k @a (@b :: k). a -> Main.Whole @k a (b :: k)
+result :: Main.Result Prim.Int @Prim.Symbol "label"
+whole :: Main.Whole Prim.Int @Prim.Symbol "label"
+
+Types
+Late :: Prim.Type
+LateAfter :: Prim.Type -> Prim.Type
+Result :: Prim.Type -> Main.Late
+Whole :: Main.LateAfter Prim.Type
+
+Synonyms
+type Late = forall k. k -> Prim.Type
+type LateAfter a = a -> (forall k. k -> Prim.Type)
+
+Roles
+Result = [Representational, Phantom]
+Whole = [Representational, Phantom]

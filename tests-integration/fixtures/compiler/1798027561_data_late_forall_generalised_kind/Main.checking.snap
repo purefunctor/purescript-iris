@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+Next ::
+  forall t0 (a :: t0) @t (@x :: Main.Proxy @t0 (a :: t0)).
+    t ->
+    Main.Stream @t0 t @(a :: t0) (x :: Main.Proxy @t0 (a :: t0)) ->
+    Main.Stream @t0 @(a :: t0) t (x :: Main.Proxy @t0 (a :: t0))
+Stop ::
+  forall t0 (a :: t0) @t (@x :: Main.Proxy @t0 (a :: t0)).
+    Main.Stream @t0 @(a :: t0) t (x :: Main.Proxy @t0 (a :: t0))
+next ::
+  forall t0 (a :: t0) t (x :: Main.Proxy @t0 (a :: t0)).
+    Main.Stream @t0 @(a :: t0) t (x :: Main.Proxy @t0 (a :: t0)) ->
+    Main.Stream @t0 t @(a :: t0) (x :: Main.Proxy @t0 (a :: t0))
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Stream :: forall t0. Prim.Type -> (forall (a :: t0). Main.Proxy @t0 (a :: t0) -> Prim.Type)
+
+Roles
+Proxy = [Phantom]
+Stream = [Representational, Phantom]

@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:10
+  •
+  │
+  • Could not match 'Tagged @?2 Int' with 'Tagged Int @Symbol'
+  │
+  │   symbol = Tagged 0
+  │            ╰───────
+  │
+  • While matching 'Tagged @?2 Int ?4' with 'Tagged Int @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:10:15
+  •
+  │
+  • Could not match 'Tagged @?6 Int' with 'Tagged Int @(Type -> Type)'
+  │
+  │   constructor = Tagged 0
+  │                 ╰───────
+  │
+  • While matching 'Tagged @?6 Int ?8' with 'Tagged Int @(Type -> Type) Array'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:13
+  •
+  │
+  • Could not match 'Tagged @?22 a' with 'Tagged a @k'
+  │
+  │   checkedRead (Tagged value) = value
+  │               ╰─────────────
+  │
+  • While matching 'Tagged @?22 a ?24' with 'Tagged a @k (b :: k)'
+  •

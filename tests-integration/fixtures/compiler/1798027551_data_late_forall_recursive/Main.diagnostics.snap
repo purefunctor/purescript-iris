@@ -1,0 +1,79 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:15
+  •
+  │
+  • Could not match 'List @?11 ?12' with 'List Int @?8'
+  │
+  │   list = Cons 0 Nil (Cons 1 Nil Nil)
+  │                 ╰──
+  │
+  • While matching 'List @?11 ?12 ?13' with 'List Int @?8 ?10'
+  •
+
+Error! · [CannotUnify] · Main.purs:7:27
+  •
+  │
+  • Could not match 'List @?17 ?18' with 'List Int @?14'
+  │
+  │   list = Cons 0 Nil (Cons 1 Nil Nil)
+  │                             ╰──
+  │
+  • While matching 'List @?17 ?18 ?19' with 'List Int @?14 ?16'
+  •
+
+Error! · [CannotUnify] · Main.purs:7:31
+  •
+  │
+  • Could not match 'List @?20 ?21' with 'List Int @Symbol'
+  │
+  │   list = Cons 0 Nil (Cons 1 Nil Nil)
+  │                                 ╰──
+  │
+  • While matching 'List @?20 ?21 ?22' with 'List Int @Symbol "other"'
+  •
+
+Error! · [CannotUnify] · Main.purs:7:20
+  •
+  │
+  • Could not match 'List @?14 Int' with 'List Int @Symbol'
+  │
+  │   list = Cons 0 Nil (Cons 1 Nil Nil)
+  │                      ╰─────────────
+  │
+  • While matching 'List @?14 Int ?16' with 'List Int @Symbol "other"'
+  •
+
+Error! · [CannotUnify] · Main.purs:7:8
+  •
+  │
+  • Could not match 'List @?8 Int' with 'List Int @Int'
+  │
+  │   list = Cons 0 Nil (Cons 1 Nil Nil)
+  │          ╰──────────────────────────
+  │
+  • While matching 'List @?8 Int ?10' with 'List Int @Int 1'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:21
+  •
+  │
+  • Could not match 'Even @?29 Int' with 'Even Int @?24'
+  │
+  │   even = Even 0 (Odd (Even 1 One))
+  │                       ╰─────────
+  │
+  • While matching 'Even @?29 Int ?31' with 'Even Int @?24 ?26'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:8
+  •
+  │
+  • Could not match 'Even @?24 Int' with 'Even Int @Symbol'
+  │
+  │   even = Even 0 (Odd (Even 1 One))
+  │          ╰────────────────────────
+  │
+  • While matching 'Even @?24 Int ?26' with 'Even Int @Symbol "label"'
+  •

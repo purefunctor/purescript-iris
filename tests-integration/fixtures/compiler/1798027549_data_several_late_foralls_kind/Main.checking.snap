@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Several ::
+  forall i j k (@a :: i) (@b :: j) @c (@d :: k).
+    c ->
+    Main.Proxy @i (a :: i) ->
+    Main.Proxy @j (b :: j) ->
+    Main.Proxy @k (d :: k) ->
+    Main.Several @i @j @k (a :: i) (b :: j) c (d :: k)
+several :: Main.Several @Prim.Symbol "a" @Prim.Int 1 Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+fields ::
+  Main.Several @Prim.Symbol "a" @Prim.Int 1 Prim.Int @(Prim.Type -> Prim.Type) Prim.Array ->
+  { a :: Main.Proxy @Prim.Symbol "a"
+  , b :: Main.Proxy @Prim.Int 1
+  , c :: Prim.Int
+  , d :: Main.Proxy @(Prim.Type -> Prim.Type) Prim.Array
+  }
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Several :: forall i. i -> (forall j. j -> Prim.Type -> (forall k. k -> Prim.Type))
+
+Roles
+Proxy = [Phantom]
+Several = [Phantom, Phantom, Representational, Phantom]

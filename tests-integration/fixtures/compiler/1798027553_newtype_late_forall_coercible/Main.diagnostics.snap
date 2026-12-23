@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:9:8
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int Symbol'
+  │
+  │   wrap = coerce
+  │          ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:12:10
+  •
+  │
+  • No type class instance found for 'Coercible @Type Symbol Int'
+  │
+  │   unwrap = coerce
+  │            ╰─────
+  •

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tagged :: forall k @a (@b :: k). a -> Main.Tagged @k a (b :: k)
+wrap :: Prim.Int -> Main.Tagged Prim.Int @Prim.Symbol "label"
+unwrap :: Main.Tagged Prim.Int @Prim.Symbol "label" -> Prim.Int
+
+Types
+Tagged :: Prim.Type -> (forall k. k -> Prim.Type)
+
+Roles
+Tagged = [Representational, Phantom]

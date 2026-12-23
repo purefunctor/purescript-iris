@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+complete :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
+complete = \(Tagged true _) -> 0
+complete = \(Tagged false Proxy) -> 1
+complete = \Untagged -> 2
+
+missingField :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
+missingField = \(Tagged true _) -> 0
+missingField = \Untagged -> 1
+
+missingConstructor :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
+missingConstructor = \Untagged -> 0

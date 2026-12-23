@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:8
+  •
+  │
+  • Could not match 'Tagged @Symbol Int' with 'Tagged Int @Symbol'
+  │
+  │   both = Tagged @Int @"label" 0
+  │          ╰─────────────────────
+  │
+  • While matching 'Tagged @Symbol Int "label"' with 'Tagged Int @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:12:10
+  •
+  │
+  • Could not match 'Tagged @(Type -> Type) Int' with 'Tagged Int @(Type -> Type)'
+  │
+  │   second = Tagged @_ @Array 0
+  │            ╰─────────────────
+  │
+  • While matching 'Tagged @(Type -> Type) Int Array' with 'Tagged Int @(Type -> Type) Array'
+  •

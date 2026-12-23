@@ -1,0 +1,71 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:22:16
+  •
+  │
+  • Could not match 'Tagged @?14 (Tagged @?17 Int ?19)' with 'Tagged (Tagged Int @Symbol "label")
+  │ @(Type -> Type)'
+  │
+  │   nested = read (Tagged (Tagged 0) :: Tagged (Tagged Int "label") Array)
+  │                  ╰────────────────
+  │
+  • While matching 'Tagged @?14 (Tagged @?17 Int ?19) ?16' with 'Tagged (Tagged Int @Symbol "label")
+  │ @(Type -> Type) Array'
+  •
+
+Error! · [CannotUnify] · Main.purs:24:20
+  •
+  │
+  • Could not match 'Tagged @?26 Int' with 'Tagged Int @Symbol'
+  │
+  │   partial = readAny (Tagged 0 :: Tagged Int "label")
+  │                      ╰───────
+  │
+  • While matching 'Tagged @?26 Int ?28' with 'Tagged Int @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:10:8
+  •
+  │
+  • Could not match 'Tagged @?29 Int' with 'Tagged Int @Symbol'
+  │
+  │     read (Tagged value) = value
+  │          ╰─────────────
+  │
+  • While matching 'Tagged @?29 Int ?31' with 'Tagged Int @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:8
+  •
+  │
+  • Could not match 'Tagged @?32 ?35' with 'Tagged a @(Type -> Type)'
+  │
+  │     read (Tagged value) = read value
+  │          ╰─────────────
+  │
+  • While matching 'Tagged @?32 ?35 ?34' with 'Tagged a @(Type -> Type) Array'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:13:25
+  •
+  │
+  • No type class instance found for 'Read ?35'
+  │
+  │     read (Tagged value) = read value
+  │                           ╰─────────
+  │
+  • Constraints in scope:
+  │   Read a
+  •
+
+Error! · [CannotUnify] · Main.purs:20:11
+  •
+  │
+  • Could not match 'Tagged @?36 Int' with 'Tagged Int @k'
+  │
+  │     readAny (Tagged value) = value
+  │             ╰─────────────
+  │
+  • While matching 'Tagged @?36 Int ?38' with 'Tagged Int @k (a1 :: k)'
+  •

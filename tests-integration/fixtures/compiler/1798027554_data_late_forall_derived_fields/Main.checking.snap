@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tagged :: forall k @a (@b :: k). a -> Main.Tagged @k a (b :: k)
+
+Types
+Tagged :: Prim.Type -> (forall k. k -> Prim.Type)
+
+Derived
+derive forall a k (b :: k). Data.Eq.Eq a => Data.Eq.Eq (Main.Tagged a @k (b :: k))
+derive forall a k (b :: k).
+  Data.Generic.Rep.Generic
+    (Main.Tagged a @k (b :: k))
+    (Data.Generic.Rep.Constructor "Tagged" (Data.Generic.Rep.Argument k))
+
+Roles
+Tagged = [Representational, Phantom]

@@ -1,0 +1,92 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:6:10
+  •
+  │
+  • Could not match 'Tagged @?1 Boolean' with 'Tagged Boolean @Symbol'
+  │
+  │   complete (Tagged true _) = 0
+  │            ╰──────────────
+  │
+  • While matching 'Tagged @?1 Boolean ?3' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:7:10
+  •
+  │
+  • Could not match 'Tagged @?4 Boolean' with 'Tagged Boolean @Symbol'
+  │
+  │   complete (Tagged false Proxy) = 1
+  │            ╰───────────────────
+  │
+  • While matching 'Tagged @?4 Boolean ?6' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:8:10
+  •
+  │
+  • Could not match 'Tagged @?9 ?10' with 'Tagged Boolean @Symbol'
+  │
+  │   complete Untagged = 2
+  │            ╰───────
+  │
+  • While matching 'Tagged @?9 ?10 ?11' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:11:14
+  •
+  │
+  • Could not match 'Tagged @?13 Boolean' with 'Tagged Boolean @Symbol'
+  │
+  │   missingField (Tagged true _) = 0
+  │                ╰──────────────
+  │
+  • While matching 'Tagged @?13 Boolean ?15' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:12:14
+  •
+  │
+  • Could not match 'Tagged @?16 ?17' with 'Tagged Boolean @Symbol'
+  │
+  │   missingField Untagged = 1
+  │                ╰───────
+  │
+  • While matching 'Tagged @?16 ?17 ?18' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Warning! · [MissingPatterns] · Main.purs:10:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   missingField :: Tagged Boolean "label" -> Int
+  │   ╰────────────────────────────────────────────
+  │
+  • Missing pattern:
+  │   Tagged false _
+  •
+
+Error! · [CannotUnify] · Main.purs:15:20
+  •
+  │
+  • Could not match 'Tagged @?20 ?21' with 'Tagged Boolean @Symbol'
+  │
+  │   missingConstructor Untagged = 0
+  │                      ╰───────
+  │
+  • While matching 'Tagged @?20 ?21 ?22' with 'Tagged Boolean @Symbol "label"'
+  •
+
+Warning! · [MissingPatterns] · Main.purs:14:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   missingConstructor :: Tagged Boolean "label" -> Int
+  │   ╰──────────────────────────────────────────────────
+  │
+  • Missing pattern:
+  │   Tagged _ _
+  •

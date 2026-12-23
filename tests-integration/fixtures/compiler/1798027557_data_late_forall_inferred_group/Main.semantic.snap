@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Rose :: Prim.Type -> (forall k. k -> Prim.Type)
+data Rose @a @b
+  | Rose :: a -> Main.Forest a -> Main.Rose a b
+
+data Forest :: Prim.Type -> Prim.Type
+data Forest @a
+  | Forest :: Main.Trees a -> Main.Forest a
+
+rose :: Main.Rose Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+rose = Rose 0 (Forest [Rose 1 (Forest [])])
+
+forest :: forall a k b. Main.Rose a @k b -> Main.Trees a
+forest = \(Rose _ (Forest trees)) -> trees

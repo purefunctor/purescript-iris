@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tagged :: Prim.Type -> (forall k. k -> Prim.Type)
+data Tagged @a @b
+  | Tagged :: a -> Main.Tagged a b
+
+first :: forall k b. Prim.Int -> Main.Tagged @k Prim.Int b
+first = Tagged
+
+both :: Main.Tagged Prim.Int @Prim.Symbol "label"
+both = Tagged 0
+
+second :: Main.Tagged Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+second = Tagged 0

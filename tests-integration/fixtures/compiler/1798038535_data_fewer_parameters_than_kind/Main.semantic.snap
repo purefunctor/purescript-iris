@@ -25,3 +25,4 @@ data FewerKindSynonym @a
 
 data FewerLate :: Prim.Type -> (forall k. k -> Prim.Type)
 data FewerLate @a
+  | FewerLate :: a -> Main.FewerLate a

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:10
+  •
+  │
+  • Could not match 'Result @?6 Int' with 'Result Int @Symbol'
+  │
+  │   result = Result 0
+  │            ╰───────
+  │
+  • While matching 'Result @?6 Int ?8' with 'Result Int @Symbol "label"'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:9
+  •
+  │
+  • Could not match 'Whole @?10 Int' with 'Whole Int @Symbol'
+  │
+  │   whole = Whole 0
+  │           ╰──────
+  │
+  • While matching 'Whole @?10 Int ?12' with 'Whole Int @Symbol "label"'
+  •
