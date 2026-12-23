@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:15
+  •
+  │
+  • No type class instance found for 'Warn (message :: Doc)'
+  │
+  │   twice = Pair (warned @message) (warned @message)
+  │                 ╰──────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:24
+  •
+  │
+  • No type class instance found for 'Warn (message1 :: Doc)'
+  │
+  │   twiceWithGiven = Pair (warned @message) (warned @message)
+  │                          ╰──────────────
+  │
+  • Constraints in scope:
+  │   Warn (given :: Doc)
+  •

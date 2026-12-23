@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousConstraint] · Main.purs:13:1
+  •
+  │
+  • Ambiguous type class constraint 'Warn (Beside (Text "careful with ") (Quote @?7 ?8))'
+  │
+  │   inferred = warned Proxy
+  │   ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:12
+  •
+  │
+  • No type class instance found for 'Warn (Beside (Text "careful with ") (Quote @?11 ?12))'
+  │
+  │   declared = warned Proxy
+  │              ╰───────────
+  •
+
+Error! · [AmbiguousConstraint] · Main.purs:18:1
+  •
+  │
+  • Ambiguous type class constraint 'Warn (Beside (Text "careful with ") (Quote @?20 ?21))'
+  │
+  │   twice = (\proxy -> Pair (warned proxy) (warned proxy)) Proxy
+  │   ╰───────────────────────────────────────────────────────────
+  •
+
+Error! · [AmbiguousConstraint] · Main.purs:18:1
+  •
+  │
+  • Ambiguous type class constraint 'Warn (Beside (Text "careful with ") (Quote @?20 ?21))'
+  │
+  │   twice = (\proxy -> Pair (warned proxy) (warned proxy)) Proxy
+  │   ╰───────────────────────────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:24:13
+  •
+  │
+  • No type class instance found for 'Warn (Beside (Text "careful with ") (Quote @?24 ?25))'
+  │
+  │     count _ = warned Proxy
+  │               ╰───────────
+  •

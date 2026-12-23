@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:15:1
+  •
+  │
+  • No type class instance found for 'Warn (Beside (Text "free ") (Quote @?6 ?7))'
+  │
+  │   derive newtype instance Free Wrapped
+  │   ╰───────────────────────────────────
+  •

@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:11:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   mutualFirst x y = warnedPair x (mutualSecond x y)
+  │   ╰────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall a b. Warn (Beside (Quote @Type a) (Beside (Text " and ") (Quote @Type
+  │ b))) => a -> b -> Int'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:16:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   single x = case warnedPair x x of
+  │   ╰────────────────────────────────
+  │
+  • Inferred type: 'forall b1. Warn (Beside (Quote @Type b1) (Beside (Text " and ") (Quote @Type
+  │ b1))) => b1 -> Int'
+  │
+  • Hint: Add an explicit type signature.
+
+Warning! · [CustomWarning] · Main.purs:20:21
+  •
+  │
+  • Int and String
+  │
+  │   determined x = case warnedPair x "text" of
+  │                       ╰──────────────────
+  •
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:27:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   messageVariable proxy = case message proxy of
+  │   ╰────────────────────────────────────────────
+  │
+  • Inferred type: 'forall (message :: Doc). Warn (message :: Doc) => Proxy @Doc (message :: Doc)
+  │ -> Int'
+  │
+  • Hint: Add an explicit type signature.

@@ -1,0 +1,53 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+warnedPair :: forall a b.
+  Prim.TypeError.Warn
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type a)
+      (Prim.TypeError.Beside (Prim.TypeError.Text " and ") (Prim.TypeError.Quote @Prim.Type b))) =>
+  a -> b -> Prim.Int
+warnedPair = \{warnDict} -> \_ -> \_ -> 0
+
+mutualFirst :: forall a b.
+  Prim.TypeError.Warn
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type a)
+      (Prim.TypeError.Beside (Prim.TypeError.Text " and ") (Prim.TypeError.Quote @Prim.Type b))) =>
+  a -> b -> Prim.Int
+mutualFirst = \{warnDict} -> \x -> \y -> warnedPair {warnDict} x (mutualSecond x y)
+
+mutualSecond :: forall a b. a -> b -> b
+mutualSecond = \x -> \y ->
+  case mutualFirst x y of
+    _ -> y
+
+single :: forall b.
+  Prim.TypeError.Warn
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type b)
+      (Prim.TypeError.Beside (Prim.TypeError.Text " and ") (Prim.TypeError.Quote @Prim.Type b))) =>
+  b -> Prim.Int
+single = \{warnDict} -> \x ->
+  case warnedPair {warnDict} x x of
+    0 -> 0
+    _ -> single x
+
+determined :: Prim.Int -> Prim.Int
+determined = \x ->
+  case warnedPair {trivial} x "text" of
+    0 -> 0
+    _ -> determined 0
+
+message :: forall message. Prim.TypeError.Warn message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+message = \{warnDict} -> \_ -> 0
+
+messageVariable :: forall message. Prim.TypeError.Warn message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+messageVariable = \{warnDict} -> \proxy ->
+  case message {warnDict} proxy of
+    0 -> 0
+    _ -> messageVariable proxy

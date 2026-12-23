@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:33:26
+  •
+  │
+  • tell String
+  │
+  │   known = (\proxy -> Pair (tell proxy) (tell proxy)) (later 1)
+  │                            ╰─────────
+  •

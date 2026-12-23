@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousConstraint] · Main.purs:11:1
+  •
+  │
+  • Ambiguous type class constraint 'Warn ?4'
+  │
+  │   unknownMessage = message Proxy
+  │   ╰─────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:22
+  •
+  │
+  • No type class instance found for 'Warn (message :: Doc)'
+  │
+  │   rigidMessage proxy = message proxy
+  │                        ╰────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:35
+  •
+  │
+  • No type class instance found for 'Warn (message1 :: Doc)'
+  │
+  │   inferredRigidMessage = (\proxy -> message proxy) :: forall (message :: Doc). Proxy message -> Int
+  │                                     ╰────────────
+  •
+
+Error! · [AmbiguousConstraint] · Main.purs:21:1
+  •
+  │
+  • Ambiguous type class constraint 'Warn (Beside (Text "symbol ") (Text ?17))'
+  │
+  │   unknownSymbol = symbol Proxy
+  │   ╰───────────────────────────
+  •

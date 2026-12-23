@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+message :: forall message. Prim.TypeError.Warn message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+message = \{warnDict} -> \_ -> 0
+
+unknownMessage :: Prim.Int
+unknownMessage = message {error} Proxy
+
+rigidMessage :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+rigidMessage = \proxy -> message {error} proxy
+
+inferredRigidMessage :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+inferredRigidMessage = \proxy -> message {error} proxy
+
+symbol :: forall symbol.
+  Prim.TypeError.Warn
+    (Prim.TypeError.Beside (Prim.TypeError.Text "symbol ") (Prim.TypeError.Text symbol)) =>
+  Main.Proxy @Prim.Symbol symbol -> Prim.Int
+symbol = \{warnDict} -> \_ -> 0
+
+unknownSymbol :: Prim.Int
+unknownSymbol = symbol {error} Proxy

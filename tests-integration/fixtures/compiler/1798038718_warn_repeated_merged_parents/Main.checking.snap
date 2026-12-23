@@ -1,0 +1,73 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+Box :: Main.Box
+Four :: Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int -> Main.Four
+tell :: forall @a. Main.Tell a => Main.Proxy a -> Prim.Int
+mid :: forall @a @b. Main.Mid a b => Main.Proxy a -> Main.Proxy b -> Prim.Int
+outerMid :: forall @a @b. Main.OuterMid a b => a -> b -> Prim.Int
+other :: forall @a @b. Main.Other a b => Main.Proxy a -> Main.Proxy b -> Prim.Int
+outerOther :: forall @a @b. Main.OuterOther a b => a -> b -> Prim.Int
+fun :: forall @a @b. Main.Fun a b => a -> Main.Proxy b
+delay :: forall @n @a @b. Main.Delay n a b => Main.Proxy n -> a -> Main.Proxy b
+soon :: Main.Proxy (Main.S @Prim.Type (Main.S @Prim.Type Main.Z))
+late ::
+  Main.Proxy
+    (Main.S @Prim.Type
+      (Main.S @Prim.Type
+        (Main.S @Prim.Type
+          (Main.S @Prim.Type
+            (Main.S @Prim.Type
+              (Main.S @Prim.Type
+                (Main.S @Prim.Type
+                  (Main.S @Prim.Type (Main.S @Prim.Type (Main.S @Prim.Type Main.Z))))))))))
+twoParents :: Main.Four
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Box :: Prim.Type
+Four :: Prim.Type
+Z :: Prim.Type
+S :: forall t0. t0 -> Prim.Type
+Tell :: Prim.Type -> Prim.Constraint
+Mid :: Prim.Type -> Prim.Type -> Prim.Constraint
+OuterMid :: Prim.Type -> Prim.Type -> Prim.Constraint
+Other :: Prim.Type -> Prim.Type -> Prim.Constraint
+OuterOther :: Prim.Type -> Prim.Type -> Prim.Constraint
+Fun :: Prim.Type -> Prim.Type -> Prim.Constraint
+Delay :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Tell a
+  tell :: forall @a. Main.Tell a => Main.Proxy a -> Prim.Int
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Mid a b
+  mid :: forall @a @b. Main.Mid a b => Main.Proxy a -> Main.Proxy b -> Prim.Int
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.OuterMid a b
+  outerMid :: forall @a @b. Main.OuterMid a b => a -> b -> Prim.Int
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Other a b
+  other :: forall @a @b. Main.Other a b => Main.Proxy a -> Main.Proxy b -> Prim.Int
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.OuterOther a b
+  outerOther :: forall @a @b. Main.OuterOther a b => a -> b -> Prim.Int
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Fun a b
+  fun :: forall @a @b. Main.Fun a b => a -> Main.Proxy b
+class forall (n :: Prim.Type) (a :: Prim.Type) (b :: Prim.Type). Main.Delay n a b
+  delay :: forall @n @a @b. Main.Delay n a b => Main.Proxy n -> a -> Main.Proxy b
+
+Instances
+instance Prim.TypeError.Warn (Prim.TypeError.Text "tell box") => Main.Tell Main.Box
+instance forall b. Main.Tell b => Main.Mid Main.Box b
+instance forall a b. Main.Mid a b => Main.OuterMid (Main.Proxy a) (Main.Proxy b)
+instance forall b. Main.Tell b => Main.Other Main.Box b
+instance forall a b. Main.Other a b => Main.OuterOther (Main.Proxy a) (Main.Proxy b)
+instance Main.Fun Prim.Int Main.Box
+instance forall a b. Main.Fun a b => Main.Delay Main.Z a b
+instance forall n a b. Main.Delay n a b => Main.Delay (Main.S @Prim.Type n) a b
+
+Roles
+Proxy = [Phantom]
+Box = []
+Four = []
+Z = []
+S = [Phantom]
