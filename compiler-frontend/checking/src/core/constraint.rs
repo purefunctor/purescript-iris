@@ -28,7 +28,7 @@ use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
-use crate::core::substitute::SubstituteName;
+use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
@@ -713,6 +713,21 @@ struct ClasslessConstraint {
     wanted: WantedConstraint,
 }
 
+fn substitute_wanted<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    substitution: &NameToType,
+    wanted: WantedConstraint,
+) -> QueryResult<WantedConstraint>
+where
+    Q: ExternalQueries,
+{
+    let WantedConstraint { constraint, evidence, crumbs } = wanted;
+    let constraint = SubstituteName::transitive(state, context, substitution, constraint)?;
+
+    Ok(WantedConstraint { constraint, evidence, crumbs })
+}
+
 fn solve_classless<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -724,9 +739,9 @@ where
 {
     'classless: for ClasslessConstraint { scope, given, wanted } in classless {
         let WantedConstraint { constraint, evidence, crumbs } = wanted;
-        let given_classless = given_classless.get(&scope).map_or(&[][..], Vec::as_slice);
+        let given_in_scope = given_classless.get(&scope).map_or(&[][..], Vec::as_slice);
 
-        for &(provided, provided_evidence) in given_classless.iter().rev() {
+        for &(provided, provided_evidence) in given_in_scope.iter().rev() {
             if matching::types_equal(state, context, constraint, provided)?.is_match() {
                 state.checked.evidence.solve(evidence, provided_evidence);
                 continue 'classless;
@@ -740,8 +755,8 @@ where
         }
 
         let given = given.iter().map(|&given| state.canonicals.type_id(context, given));
-        let given_classless = given_classless.iter().map(|&(given, _)| given);
-        let given = given.chain(given_classless).collect();
+        let given_types = given_in_scope.iter().map(|&(given, _)| given);
+        let given = given.chain(given_types).collect();
 
         let constraint = zonk::zonk(state, context, constraint)?;
         let kind = ConstraintErrorKind::NoInstanceFound { given, constraint }.into();
@@ -862,9 +877,8 @@ where
                 } else {
                     let scope = evidence_in_scope.scope();
                     let given = Rc::clone(&given);
-                    let constraint =
-                        SubstituteName::transitive(state, context, &substitution, constraint)?;
                     let wanted = WantedConstraint { constraint, evidence: wanted_evidence, crumbs };
+                    let wanted = substitute_wanted(state, context, &substitution, wanted)?;
                     classless.push(ClasslessConstraint { scope, given, wanted });
                 }
             }
