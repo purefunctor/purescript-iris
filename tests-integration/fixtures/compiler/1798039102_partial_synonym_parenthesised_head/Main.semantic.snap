@@ -1,0 +1,61 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: forall k0 k1. k0 -> k1 -> Prim.Type
+data Pair @a @b
+  | Pair :: Main.Pair a b
+
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Consume :: Prim.Type -> Prim.Constraint
+interface Consume a where
+  consume :: a -> Prim.Int
+
+newtype Field :: Prim.Type
+newtype Field
+  | Field :: ?[cannot apply function type] -> Main.Field
+
+data Kinded :: ?[cannot apply function type] -> Prim.Type
+data Kinded @a
+  | Kinded :: Main.Kinded a
+
+prefix :: ?[cannot apply function type]
+prefix = 1
+
+nested :: ?[cannot apply function type]
+nested = 1
+
+operator :: ?[cannot apply function type]
+operator = 1
+
+section :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+section = 1
+
+oversaturated :: Main.Three @(Prim.Type -> Prim.Type -> Prim.Type) @Prim.Type @Prim.Type
+  (Main.Pair @Prim.Type @Prim.Type)
+  Prim.String
+  Prim.Boolean
+  Prim.Int
+  Prim.String
+oversaturated = Pair
+
+field :: Main.Field
+field = Field 1
+
+dictionary consume1 :: Main.Consume ?[cannot apply function type] where
+  consume :: ?[cannot apply function type] -> Prim.Int
+  consume = \value -> value
+
+consumed :: Prim.Int
+consumed = consume {error} 1
+
+kinded :: Main.Kinded Prim.Int
+kinded = Kinded
+
+later :: ?[cannot apply function type]
+later = 1
+
+mismatched :: ?[cannot apply function type]
+mismatched = "text"

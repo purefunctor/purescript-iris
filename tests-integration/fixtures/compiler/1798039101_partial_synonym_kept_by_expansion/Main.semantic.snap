@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: forall k0 k1. k0 -> k1 -> Prim.Type
+data Pair @a @b
+  | Pair :: Main.Pair a b
+
+signature :: forall t0.
+  Main.Id @(t0 -> Prim.Type) (Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int) -> Prim.Int
+signature = \_ -> 1

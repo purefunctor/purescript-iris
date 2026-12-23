@@ -1,0 +1,221 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:30:25
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   newtype Field = Field ((Three Int String) Boolean)
+  │                           ╰───────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:30:24
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Boolean'
+  │
+  │   newtype Field = Field ((Three Int String) Boolean)
+  │                          ╰─────────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:41:20
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   data Kinded (a :: (Three Type Type) Type) = Kinded
+  │                      ╰──────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:41:19
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Type'
+  │
+  │   data Kinded (a :: (Three Type Type) Type) = Kinded
+  │                     ╰─────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:51:15
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Short = (Three Int) String
+  │                 ╰────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:51:14
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'String'
+  │
+  │   type Short = (Three Int) String
+  │                ╰─────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:53:26
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Argument = (Proxy) (Three Int String)
+  │                            ╰───────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:35:24
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   instance Consume ((Int +++ a) a) where
+  │                          ╰──
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:35:19
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to '(a :: ?20)'
+  │
+  │   instance Consume ((Int +++ a) a) where
+  │                     ╰────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:15:12
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   prefix :: (Three Int String) Boolean
+  │              ╰───────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:15:11
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Boolean'
+  │
+  │   prefix :: (Three Int String) Boolean
+  │             ╰─────────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:18:13
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   nested :: ((Three Int) String) Boolean
+  │               ╰────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:18:12
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'String'
+  │
+  │   nested :: ((Three Int) String) Boolean
+  │              ╰─────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:18:11
+  •
+  │
+  • Cannot apply type '?[cannot apply function type]' to 'Boolean'
+  │
+  │   nested :: ((Three Int) String) Boolean
+  │             ╰───────────────────────────
+  │
+  • '?[cannot apply function type]' has kind '?[cannot apply function type]' and does not take type
+  │ arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:21:18
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   operator :: (Int +++ String) Boolean
+  │                    ╰──
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:21:13
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Boolean'
+  │
+  │   operator :: (Int +++ String) Boolean
+  │               ╰───────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [NoInstanceFound] · Main.purs:39:12
+  •
+  │
+  • No type class instance found for 'Consume Int'
+  │
+  │   consumed = consume 1
+  │              ╰────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:46:11
+  •
+  │
+  • Type synonym 'Later' is partially applied
+  │
+  │   later :: (Later Int) String
+  │             ╰────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:46:10
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'String'
+  │
+  │   later :: (Later Int) String
+  │            ╰─────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:55:16
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   mismatched :: (Three Int String) Boolean
+  │                  ╰───────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:55:15
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Boolean'
+  │
+  │   mismatched :: (Three Int String) Boolean
+  │                 ╰─────────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •

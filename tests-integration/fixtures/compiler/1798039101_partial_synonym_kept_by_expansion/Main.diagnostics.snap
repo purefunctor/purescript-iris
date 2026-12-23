@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Main.purs:20:18
+  •
+  │
+  • Ambiguous type or kind in 'Both @(?[unsolved] -> Type) @(?[unsolved] -> Type)
+  │   (Three @Type @Type @?[unsolved] Int Int)
+  │   (Three @Type @Type @?[unsolved] Int String)'
+  │
+  │   type KeptTwice = Both (Three Int Int) (Three Int String)
+  │                    ╰──────────────────────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [CannotUnify] · Main.purs:26:14
+  •
+  │
+  • Could not match 't0 -> Type' with 'Type'
+  │
+  │   signature :: Id (Three Int Int) -> Int
+  │                ╰─────────────────
+  •

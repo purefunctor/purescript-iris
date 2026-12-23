@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Main.purs:17:16
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> ?[unsolved] -> ?[unsolved] -> ?[unsolved])
+  │   (Three @?[unsolved] @?[unsolved] @?[unsolved])'
+  │
+  │   type InProxy = Proxy (+++)
+  │                  ╰──────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:19:15
+  •
+  │
+  • Ambiguous type or kind in 'Pair @(?[unsolved] -> ?[unsolved] -> Type) @Type (Three @Type @?
+  │ [unsolved] @?[unsolved] Int) String'
+  │
+  │   type InPair = Pair ((+++) Int) String
+  │                 ╰──────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:21:19
+  •
+  │
+  • Ambiguous type or kind in 'Pair @(?[unsolved] -> ?[unsolved] -> Type) @Type (Three @Type @?
+  │ [unsolved] @?[unsolved] Int) String'
+  │
+  │   type InOperator = (+++) Int \/ String
+  │                     ╰──────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [CannotUnify] · Main.purs:23:14
+  •
+  │
+  • Could not match 't0 -> Type' with 'Type'
+  │
+  │   signature :: (+++) Int Int
+  │                ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:24:13
+  •
+  │
+  • Could not match 'Int' with 'Three @Type @Type @t0 Int Int'
+  │
+  │   signature = 1
+  │               ╰
+  •

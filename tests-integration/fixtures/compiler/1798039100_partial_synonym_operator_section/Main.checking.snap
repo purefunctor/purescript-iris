@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall t0 t1 (@a :: t0) (@b :: t1). Main.Pair @t0 @t1 (a :: t0) (b :: t1)
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+signature :: forall t0. Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int
+full :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+applied ::
+  Main.Apply @Prim.Type @Prim.Type
+    (Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String)
+    Prim.Boolean
+
+Types
+Three :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
++++ :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+Apply :: forall t0 t1. (t0 -> t1) -> t0 -> t1
+Pair :: forall t0 t1. t0 -> t1 -> Prim.Type
+\/ :: forall t0 t1. t0 -> t1 -> Prim.Type
+Proxy :: forall t0. t0 -> Prim.Type
+Bare :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+Short :: forall t0. t0 -> Prim.Type
+InProxy :: Prim.Type
+InPair :: Prim.Type
+InOperator :: Prim.Type
+Data :: Prim.Type
+
+Synonyms
+type Three a b c = (a :: t0)
+type Apply f x = (f :: t0 -> t1) (x :: t0)
+type Bare = Main.Three @t0 @t1 @t2
+type Short = Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int
+type InProxy = Main.Proxy @(?[unsolved] -> ?[unsolved] -> ?[unsolved] -> ?[unsolved])
+  (Main.Three @?[unsolved] @?[unsolved] @?[unsolved])
+type InPair = Main.Pair @(?[unsolved] -> ?[unsolved] -> Prim.Type) @Prim.Type
+  (Main.Three @Prim.Type @?[unsolved] @?[unsolved] Prim.Int)
+  Prim.String
+type InOperator = Main.Pair @(?[unsolved] -> ?[unsolved] -> Prim.Type) @Prim.Type
+  (Main.Three @Prim.Type @?[unsolved] @?[unsolved] Prim.Int)
+  Prim.String
+type Data = Main.Pair @Prim.Type @Prim.Type Prim.Int Prim.String
+
+Roles
+Pair = [Phantom, Phantom]
+Proxy = [Phantom]
