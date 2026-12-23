@@ -329,6 +329,9 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
     // and keep only the non-empty constraint sets.
     stuck.retain(|_, constraints| !constraints.is_empty());
 
+    awake
+        .sort_unstable_by(|_, left, _, right| state.derivations.compare(left.wanted, right.wanted));
+
     let awake = awake.into_iter().map(ConstraintInScope::from_parts);
     work.extend_constraints(awake);
 }

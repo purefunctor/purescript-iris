@@ -40,3 +40,8 @@ join left _ = left
 before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
 
 after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+
+helper2 :: forall w v u t. Trigger t u v w => t -> u -> v -> w -> Int
+helper2 = trigger
+
+use2 u v w = join (join (first u) (join (second v) (third w))) (helper2 Tag u v w)
