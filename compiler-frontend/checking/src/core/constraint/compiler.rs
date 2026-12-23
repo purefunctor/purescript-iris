@@ -18,7 +18,9 @@ use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
 use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
 use crate::error::ErrorKind;
-use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
+use crate::evidence::{
+    EvidenceVarId, ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence,
+};
 use crate::state::CheckState;
 use building_types::QueryResult;
 
@@ -235,6 +237,7 @@ pub fn match_compiler_instance<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     wanted: CanonicalConstraintId,
+    wanted_evidence: Option<EvidenceVarId>,
     given: impl IntoIterator<Item = CanonicalConstraintId>,
 ) -> QueryResult<Option<CompilerMatch>>
 where
@@ -383,7 +386,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_coerce::match_coercible(state, context, wanted, &arguments)?
+            prim_coerce::match_coercible(state, context, wanted_evidence, &arguments)?
         } else {
             None
         }

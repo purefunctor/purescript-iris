@@ -13,6 +13,7 @@ use crate::core::substitute::SubstituteName;
 use crate::core::unification::{CanUnify, can_unify, unify};
 use crate::core::{Role, Type, TypeId, normalise, toolkit};
 use crate::error::ConstraintErrorKind;
+use crate::evidence::EvidenceVarId;
 use crate::source::types;
 use crate::state::CheckState;
 
@@ -25,7 +26,7 @@ enum NewtypeCoercionResult {
 pub fn match_coercible<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    wanted: canonical::CanonicalConstraintId,
+    wanted_evidence: Option<EvidenceVarId>,
     arguments: &[TypeId],
 ) -> QueryResult<Option<MatchInstance>>
 where
@@ -75,9 +76,11 @@ where
         return Ok(Some(result));
     }
 
-    if let NewtypeCoercionResult::ConstructorNotInScope { file_id, item_id } = newtype_result {
+    if let Some(wanted_evidence) = wanted_evidence
+        && let NewtypeCoercionResult::ConstructorNotInScope { file_id, item_id } = newtype_result
+    {
         let error = ConstraintErrorKind::CoercibleConstructorNotInScope { file_id, item_id };
-        state.canonical_errors.entry(wanted).or_default().push(error.into());
+        state.constraint_errors.insert(wanted_evidence, error.into());
     }
 
     Ok(Some(MatchInstance::Apart))

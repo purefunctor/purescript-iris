@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+given :: Prim.Coerce.Coercible @Prim.Type Hidden.Age Prim.Int => Prim.Int
+wanted :: Prim.Int
+
+Types

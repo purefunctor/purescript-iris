@@ -320,7 +320,15 @@ where
         }
 
         let given = constraint.key.given.iter().copied();
-        match compiler::match_compiler_instance(state, context, constraint.key.wanted, given)? {
+        let compiler_match = compiler::match_compiler_instance(
+            state,
+            context,
+            constraint.key.wanted,
+            Some(constraint.evidence.wanted),
+            given,
+        )?;
+
+        match compiler_match {
             Some(compiler::CompilerMatch::Match { unifications, constraints, resolution }) => {
                 let solve_with_evidence = |state: &mut CheckState, evidence: Evidence| {
                     let evidence = state.checked.evidence.allocate(evidence);

@@ -138,8 +138,8 @@ where
         if residuals.is_empty() { ConstraintReport::Solved } else { ConstraintReport::Unsolved };
     for residual in residuals {
         state.checked.evidence.mark_error(residual.evidence.wanted);
-        let attached = state.canonical_errors.remove(&residual.key.wanted);
-        for kind in attached.into_iter().flatten() {
+        let attached = state.constraint_errors.remove(&residual.evidence.wanted);
+        if let Some(kind) = attached {
             let crumbs = Arc::clone(&residual.evidence.crumbs);
             state.checked.errors.push(CheckingError { kind, crumbs });
         }
