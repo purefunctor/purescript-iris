@@ -40,6 +40,7 @@ pub enum LoweringError {
     },
     RecursiveSynonym(RecursiveGroup),
     RecursiveKinds(RecursiveGroup),
+    RecursiveSuperclasses(RecursiveGroup),
 }
 
 impl LoweringError {

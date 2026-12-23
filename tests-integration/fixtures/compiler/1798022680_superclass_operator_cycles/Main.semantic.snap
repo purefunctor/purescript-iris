@@ -3,11 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 interface Operand :: Prim.Type -> Prim.Constraint
 interface Operand a where
-  superclass applyArrayDict :: Library.ApplyArray Main.Operand a
 
 interface Lifted :: Prim.Type -> Prim.Constraint
 interface Lifted a where
-  superclass applyClassDict :: Library.ApplyClass Library.Lift Main.Lifted a
 
 interface Base :: Prim.Type -> Prim.Constraint
 interface Base a where

@@ -1,4 +1,39 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [RecursiveSuperclasses] · Main.purs:4:1
+  •
+  │
+  • Cycle in type class declarations
+  │
+  │   class Same a <= Same a
+  │   ╰─────────────────────
+  •
 
+Error! · [RecursiveSuperclasses] · Main.purs:7:1
+  •
+  │
+  • Cycle in type class declarations
+  │
+  │   class Growing (Array a) <= Growing a
+  │   ╰───────────────────────────────────
+  •
+
+Error! · [RecursiveSuperclasses] · Main.purs:11:1
+  •
+  │
+  • Cycle in type class declarations
+  │
+  │   class First a <= Third a
+  │   ╰───────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   class Third a <= Second a
+  │   ╰────────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   class Second a <= First a
+  │   ╰────────────────────────
+  •

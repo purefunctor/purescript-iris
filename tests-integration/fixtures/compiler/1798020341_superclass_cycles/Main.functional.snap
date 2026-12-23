@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export parent = \dictionary%0:Heap -> dictionary%0:Heap.parent
+Module Main rejected; see Main.diagnostics.snap

@@ -14,11 +14,11 @@ Parent :: Prim.Type -> Prim.Constraint
 Child :: Prim.Type -> Prim.Constraint
 
 Classes
-class forall (a :: Prim.Type). Main.Same a <= Main.Same a
-class forall (a :: Prim.Type). Main.Growing (Prim.Array a) <= Main.Growing a
-class forall (t0 :: Prim.Type) (a :: t0). Main.Second (a :: t0) <= Main.First @t0 (a :: t0)
-class forall (t0 :: Prim.Type) (a :: t0). Main.Third (a :: t0) <= Main.Second @t0 (a :: t0)
-class forall (t0 :: Prim.Type) (a :: t0). Main.First (a :: t0) <= Main.Third @t0 (a :: t0)
+class forall (a :: Prim.Type). Main.Same a
+class forall (a :: Prim.Type). Main.Growing a
+class forall (t0 :: Prim.Type) (a :: t0). Main.First @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (a :: t0). Main.Second @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (a :: t0). Main.Third @t0 (a :: t0)
 class forall (a :: Prim.Type). Main.Parent a
   parent :: forall @a. Main.Parent a => (forall b. Main.Child b => a -> b -> Prim.Int)
 class forall (a :: Prim.Type). Main.Parent a <= Main.Child a

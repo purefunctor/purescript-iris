@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Growing :: Prim.Type -> Prim.Constraint
+interface Growing a where
+  superclass measureDict :: Library.Measure a
+
+useMeasure :: forall a. Main.Growing a => a -> Prim.Int
+useMeasure = \{growingDict} -> \value -> measure {growingDict.measureDict} value

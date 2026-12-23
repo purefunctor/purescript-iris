@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Operand :: Prim.Type -> Prim.Constraint
+interface Operand a where
+
+interface Lifted :: Prim.Type -> Prim.Constraint
+interface Lifted a where
+
+needOperand :: forall a. Main.Operand a => a -> Prim.Int
+needOperand = \{operandDict} -> \_ -> 0
+
+useOperand :: forall a. Main.Operand a => a -> Prim.Int
+useOperand = \{operandDict} -> \value -> needOperand {operandDict} value
+
+needLifted :: forall a. Main.Lifted a => a -> Prim.Int
+needLifted = \{liftedDict} -> \_ -> 0
+
+useLifted :: forall a. Main.Lifted a => a -> Prim.Int
+useLifted = \{liftedDict} -> \value -> needLifted {liftedDict} value

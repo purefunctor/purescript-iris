@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+importedGrowing :: forall a. Library.Growing a => a -> Prim.Int
+importedGrowing = \{growingDict} -> \value -> growing {growingDict} value
+
+importedMeasure :: forall a. Library.Second a => a -> Prim.Int
+importedMeasure = \{secondDict} -> \value -> measure {secondDict.measureDict} value

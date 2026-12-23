@@ -3,23 +3,18 @@ source: tests-integration/src/fixtures.rs
 ---
 interface Same :: Prim.Type -> Prim.Constraint
 interface Same a where
-  superclass sameDict :: Main.Same a
 
 interface Growing :: Prim.Type -> Prim.Constraint
 interface Growing a where
-  superclass growingDict :: Main.Growing (Prim.Array a)
 
 interface First :: forall k0. k0 -> Prim.Constraint
 interface First a where
-  superclass secondDict :: Main.Second a
 
 interface Second :: forall k0. k0 -> Prim.Constraint
 interface Second a where
-  superclass thirdDict :: Main.Third a
 
 interface Third :: forall k0. k0 -> Prim.Constraint
 interface Third a where
-  superclass firstDict :: Main.First a
 
 interface Parent :: Prim.Type -> Prim.Constraint
 interface Parent a where

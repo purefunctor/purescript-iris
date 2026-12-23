@@ -1,4 +1,19 @@
 ---
 source: tests-integration/tests/lowering_unit.rs
 ---
-[]
+[
+    RecursiveSuperclasses(
+        RecursiveGroup {
+            group: [
+                Idx::<IndexedTypeItem>(0),
+            ],
+        },
+    ),
+    RecursiveSuperclasses(
+        RecursiveGroup {
+            group: [
+                Idx::<IndexedTypeItem>(1),
+            ],
+        },
+    ),
+]

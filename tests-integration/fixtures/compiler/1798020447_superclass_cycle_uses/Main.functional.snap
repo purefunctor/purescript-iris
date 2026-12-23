@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export importedGrowing = \growingADict%0:Heap ->
+  \value%1:Uniform -> growing growingADict%0:Heap value%1:Uniform
+
+@export importedMeasure = \secondADict%2:Heap ->
+  \value%3:Uniform -> measure (secondADict%2:Heap."Measure0"()) value%3:Uniform
