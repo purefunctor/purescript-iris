@@ -140,7 +140,7 @@ impl ReplaceUnsolved {
             unbound,
             replaced: Vec::new(),
             has_unsolved: false,
-            has_unknown_kind: false,
+            has_unknown_kind: state.invalid_kind_annotation,
         };
         let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
 
@@ -334,6 +334,8 @@ where
     Q: ExternalQueries,
 {
     for scc in &context.grouped.type_scc {
+        state.invalid_kind_annotation = false;
+
         let (items, skipped) = partition_type_items(context, scc);
         populate_skipped_items(state, context, &skipped);
 
