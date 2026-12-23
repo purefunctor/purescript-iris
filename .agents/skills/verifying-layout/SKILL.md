@@ -27,7 +27,7 @@ token relative to the positions on the stack.
 
 | Property                 | Kind            | Statement                                                                                                                 | Harm when broken                                                                                  |
 | ------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `NeverPanics`            | Action property | `Layout::insert` does not panic.                                                                                          | `lexing::layout` crashes the LSP or the compiler on some source file.                             |
+| `NeverPanics`            | Action property | `Insert::invoke` does not panic.                                                                                          | `lexing::layout` crashes the LSP or the compiler on some source file.                             |
 | `RootIsBottom`           | Invariant       | `Delimiter::Root` stays at the bottom of the stack, exactly once.                                                         | `pop_stack_if` reaches `unreachable!()`, and `is_top_declaration` stops matching.                 |
 | `EndsCloseOpenBlocks`    | Action property | No `LAYOUT_END` is emitted unless a `LAYOUT_START` is open.                                                               | The parser closes a block that it never opened.                                                   |
 | `SeparatorsInsideBlocks` | Action property | No `LAYOUT_SEPARATOR` is emitted unless a `LAYOUT_START` is open.                                                         | The parser sees a separator outside every block.                                                  |
@@ -80,9 +80,9 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/lexing
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 15d143a3f3380eb6557c8bc158acf650bedd5a98 -- \
+git diff 0e0619ff4ff42203e797e0f03c8c16cbb1b001e7 -- \
   compiler-frontend/lexing/src/layout.rs compiler-frontend/lexing/src/lib.rs
-git diff 15d143a3f3380eb6557c8bc158acf650bedd5a98 -- compiler-frontend/syntax/src/lib.rs \
+git diff 0e0619ff4ff42203e797e0f03c8c16cbb1b001e7 -- compiler-frontend/syntax/src/lib.rs \
   | rg -B3 -A3 '^[+-]\s+[A-Z_]+,?$'
 ```
 
@@ -93,7 +93,7 @@ the matching change. A new token kind in `SyntaxKind` that the lexer can emit be
 
 ## Coverage record
 
-Sync commit: `15d143a3f3380eb6557c8bc158acf650bedd5a98`. At this commit, the model describes the
+Sync commit: `0e0619ff4ff42203e797e0f03c8c16cbb1b001e7`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
@@ -103,6 +103,7 @@ code at the new commit.
 | Each arm of `Insert::invoke`                                                         | `Insert`, and `InsertData`, `InsertWhere`, `InsertIn`, and so on for the larger arms. |
 | `LOWER`, `OPERATOR`                                                                  | `Lower`, `Operator`                                                                   |
 | `Delimiter::is_indented`                                                             | `Indented`                                                                            |
+| `Insert::next_position`                                                              | `NextPosition`, read by `InsertStart` and `InsertOf`.                                 |
 | `is_top_declaration`, `insert_default`, `insert_start`, `insert_sep`                 | `IsTopDeclaration`, `InsertDefault`, `InsertStart`, `InsertSep`                       |
 | `insert_keyword_property`                                                            | `InsertKeywordProperty`, with the callback as a `LAMBDA`.                             |
 | `insert_token`, `insert_separator`, `insert_end`, `push_stack`, `pop_stack`          | `InsertToken`, `InsertSeparator`, `InsertEnd`, `PushStack`, `PopStack`                |

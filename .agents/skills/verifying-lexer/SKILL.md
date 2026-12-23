@@ -80,7 +80,7 @@ lengths, and `Alphabets` in `Lexer.tla` sets the characters.
 Compare the covered files with the sync commit:
 
 ```bash
-git diff ce7fe01053e7f2d75f2403cecaee469ac370f987 -- \
+git diff 1f2cc42850b16b223466d6bcfff502235ef23663 -- \
   compiler-frontend/lexing/src/lexer.rs compiler-frontend/lexing/src/categories.rs \
   compiler-frontend/lexing/src/lexed.rs compiler-frontend/lexing/src/lib.rs
 ```
@@ -91,7 +91,7 @@ until `Lexer.tla` has the matching change.
 
 ## Coverage record
 
-Sync commit: `ce7fe01053e7f2d75f2403cecaee469ac370f987`. At this commit, the model describes the
+Sync commit: `1f2cc42850b16b223466d6bcfff502235ef23663`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
