@@ -1,24 +1,90 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:54:1
+Error! · [EscapedSkolem] · Main.purs:62:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │   validRecordPun = ado
-  │   ╰───────────────────
+  │   escapingConstructor = ado
+  │   ╰────────────────────────
   │
-  • Appears in type '{ box :: Box (a -> a), size :: Int }'
+  • Appears in type 'Cell @Type a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:66:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingAnnotation = ado
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Cell @Type a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:70:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   escapingOperator = ado
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Cell @Type a2'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:74:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   escapingNamed = ado
+  │   ╰──────────────────
+  │
+  • Appears in type 'Cell @Type a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:78:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   escapingRecordField = ado
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Cell @Type a4'
   •
 
 Error! · [EscapedSkolem] · Main.purs:82:1
   •
   │
-  • Rigid type variable 'a1' escaped its scope
+  • Rigid type variable 'a5' escaped its scope
   │
   │   escapingRecordPun = ado
   │   ╰──────────────────────
   │
-  • Appears in type '{ box :: Box (a1 -> a1), cell :: Cell @Type a1 }'
+  • Appears in type 'Cell @Type a5'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:86:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   escapingMissingField = ado
+  │   ╰─────────────────────────
+  │
+  • Appears in type 'Cell @Type a6'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:90:1
+  •
+  │
+  • Rigid type variable 'a7' escaped its scope
+  │
+  │   escapingStatements = ado
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Cell @Type a7'
   •
