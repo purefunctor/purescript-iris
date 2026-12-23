@@ -1,68 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:9:1
+Error! · [EscapedSkolem] · Main.purs:24:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │   array = [\_ -> 0, useIdentity]
-  │   ╰─────────────────────────────
-  │
-  • Appears in type 'Array ((a -> a) -> Int)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:11:1
-  •
-  │
-  • Rigid type variable 'a1' escaped its scope
-  │
-  │   conditional :: Int
-  │   ╰─────────────────
-  │
-  • Appears in type '(a1 -> a1) -> Int'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:14:1
-  •
-  │
-  • Rigid type variable 'a2' escaped its scope
-  │
-  │   branches size = case size of
-  │   ╰───────────────────────────
-  │
-  • Appears in type 'Int -> (a2 -> a2) -> Int'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:18:1
-  •
-  │
-  • Rigid type variable 'a3' escaped its scope
-  │
-  │   equations 0 = \_ -> 0
-  │   ╰────────────────────
-  │
-  • Appears in type 'Int -> (a3 -> a3) -> Int'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:21:1
-  •
-  │
-  • Rigid type variable 'a4' escaped its scope
-  │
-  │   annotated :: Int
-  │   ╰───────────────
-  │
-  • Appears in type '(a4 -> a4) -> Int'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:24:1
-  •
-  │
-  • Rigid type variable 'a5' escaped its scope
-  │
   │   escaping = \f -> useIdentity f
   │   ╰─────────────────────────────
   │
-  • Appears in type '(a5 -> a5) -> Int'
+  • Appears in type '(a -> a) -> Int'
   •

@@ -4,10 +4,10 @@ source: tests-integration/src/fixtures.rs
 Terms
 useIdentity :: (forall a. a -> a) -> Prim.Int
 identity :: forall a. a -> a
-array :: Prim.Array ((a -> a) -> Prim.Int)
+array :: Prim.Array ((forall a. a -> a) -> Prim.Int)
 conditional :: Prim.Int
-branches :: Prim.Int -> (a -> a) -> Prim.Int
-equations :: Prim.Int -> (a -> a) -> Prim.Int
+branches :: Prim.Int -> (forall a. a -> a) -> Prim.Int
+equations :: Prim.Int -> (forall a. a -> a) -> Prim.Int
 annotated :: Prim.Int
 escaping :: (a -> a) -> Prim.Int
 

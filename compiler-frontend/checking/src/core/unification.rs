@@ -316,6 +316,10 @@ where
             }
         }
 
+        (Type::Unification(_), Type::Forall(_, _)) => {
+            unify_expanded(state, context, t1, t2, t1_expanded, t2_expanded)
+        }
+
         // Forall-R
         //
         //   A <: forall b. B
