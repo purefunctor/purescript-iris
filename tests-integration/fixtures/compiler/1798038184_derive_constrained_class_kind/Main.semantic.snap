@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Wrapper :: Prim.Type
+newtype Wrapper
+  | Wrapper :: Prim.Int -> Main.Wrapper

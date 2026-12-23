@@ -78,12 +78,3 @@ Error! · [ExpectedNewtype] · Main.purs:11:1
   │   derive newtype instance Eq Box Int
   │   ╰─────────────────────────────────
   •
-
-Error! · [NoInstanceFound] · Main.purs:9:1
-  •
-  │
-  • No type class instance found for 'Eq Opaque'
-  │
-  │   derive instance Eq Box Int
-  │   ╰─────────────────────────
-  •

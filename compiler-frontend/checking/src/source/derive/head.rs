@@ -257,10 +257,19 @@ where
         constraint::instances::checked_instance(state, context, resolution, signature, matchable)?;
     state.checked.derived_instances.insert(derive_id, checked);
 
-    Ok(strategy.map(|strategy| DeriveHeadResult {
+    let Some(strategy) = strategy else {
+        return Ok(None);
+    };
+
+    let Some(instance) = toolkit::instance_info(state, context, signature, resolution)? else {
+        return Ok(None);
+    };
+
+    Ok(Some(DeriveHeadResult {
         derive_id,
         item_id,
         signature,
+        instance,
         constraints: checked_constraints,
         class_file,
         class_id,

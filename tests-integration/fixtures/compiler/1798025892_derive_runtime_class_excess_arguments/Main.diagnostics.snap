@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DeriveInvalidArity] · Main.purs:7:1
+  •
+  │
+  • Deriving 'Generic' requires 2 type arguments, but found 3
+  │
+  │   derive instance Generic Unit _ Int
+  │   ╰─────────────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:7:1
+  •
+  │
+  • Cannot apply type 'Generic Unit (Constructor "Unit" NoArguments)' to 'Int'
+  │
+  │   derive instance Generic Unit _ Int
+  │   ╰─────────────────────────────────
+  │
+  • 'Generic Unit (Constructor "Unit" NoArguments)' has kind 'Constraint' and does not take type
+  │ arguments
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:10:1
+  •
+  │
+  • Deriving 'Newtype' requires 2 type arguments, but found 3
+  │
+  │   derive instance Newtype Wrapper _ Int
+  │   ╰────────────────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:10:1
+  •
+  │
+  • Cannot apply type 'Newtype Wrapper Int' to 'Int'
+  │
+  │   derive instance Newtype Wrapper _ Int
+  │   ╰────────────────────────────────────
+  │
+  • 'Newtype Wrapper Int' has kind 'Constraint' and does not take type arguments
+  •

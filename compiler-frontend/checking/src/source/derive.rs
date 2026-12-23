@@ -22,6 +22,7 @@ use indexing::{DeriveItemId, TypeItemId};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::TypeId;
+use crate::core::toolkit::InstanceInfo;
 use crate::source::derive::variance::VarianceConfig;
 use crate::state::CheckState;
 
@@ -97,6 +98,7 @@ pub struct DeriveHeadResult {
     derive_id: indexing::DeriveId,
     item_id: DeriveItemId,
     signature: TypeId,
+    instance: InstanceInfo,
     constraints: Vec<TypeId>,
     class_file: FileId,
     class_id: TypeItemId,

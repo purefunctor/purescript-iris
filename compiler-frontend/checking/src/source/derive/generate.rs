@@ -34,7 +34,8 @@ where
     Q: ExternalQueries,
 {
     if let DeriveStrategy::NewtypeDeriveConstraint { delegate_constraint } = result.strategy {
-        return generate_delegate_instance(state, context, result, delegate_constraint);
+        let declaration = generate_delegate_instance(state, context, result, delegate_constraint)?;
+        return Ok(Some(declaration));
     }
 
     let dispatch = derive_dispatch(context, result.class_file, result.class_id);
@@ -66,25 +67,15 @@ fn generate_delegate_instance<Q>(
     context: &CheckContext<Q>,
     result: &DeriveHeadResult,
     delegate_constraint: TypeId,
-) -> QueryResult<Option<tree::TermDeclaration>>
+) -> QueryResult<tree::TermDeclaration>
 where
     Q: ExternalQueries,
 {
-    let Some(instance) = toolkit::instance_info(
-        state,
-        context,
-        result.signature,
-        (result.class_file, result.class_id),
-    )?
-    else {
-        return Ok(None);
-    };
-
-    let freshened = freshen_instance_rigids(state, context, &instance)?;
+    let freshened = freshen_instance_rigids(state, context, &result.instance)?;
     state.with_source_type_renaming(&freshened.renaming, |state| {
         let mut evidences = Vec::with_capacity(freshened.constraints.len());
         for (&constraint, &signature_constraint) in
-            std::iter::zip(&freshened.constraints, &instance.constraints)
+            std::iter::zip(&freshened.constraints, &result.instance.constraints)
         {
             let evidence = Evidence::Given(state.push_given(constraint));
             evidences.push(tree::InstanceEvidence { constraint: signature_constraint, evidence });
@@ -108,7 +99,7 @@ where
             type_id: result.signature,
             kind: tree::TermDeclarationKind::Instance(instance),
         };
-        Ok(Some(declaration))
+        Ok(declaration)
     })
 }
 
@@ -122,25 +113,11 @@ fn generate_known_instance<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(instance) = toolkit::instance_info(
-        state,
-        context,
-        result.signature,
-        (result.class_file, result.class_id),
-    )?
-    else {
-        if matches!(result.strategy, DeriveStrategy::NewtypeClass | DeriveStrategy::Generic { .. })
-        {
-            unreachable!("invariant violated: runtime derive has no instance signature");
-        }
-        return Ok(None);
-    };
-
-    let freshened = freshen_instance_rigids(state, context, &instance)?;
+    let freshened = freshen_instance_rigids(state, context, &result.instance)?;
     state.with_source_type_renaming(&freshened.renaming, |state| {
         let mut evidences = Vec::with_capacity(freshened.constraints.len());
         for (&constraint, &signature_constraint) in
-            std::iter::zip(&freshened.constraints, &instance.constraints)
+            std::iter::zip(&freshened.constraints, &result.instance.constraints)
         {
             let evidence = Evidence::Given(state.push_given(constraint));
             evidences.push(tree::InstanceEvidence { constraint: signature_constraint, evidence });

@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [TypeSignatureVariableMismatch] · Data/Newtype.purs:5:1
+  •
+  │
+  • Expected 2 type parameters to match the kind signature, but found 3
+  │
+  │   class Newtype :: Type -> Type -> Nub () () => Type -> Constraint
+  │   ╰───────────────────────────────────────────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:6:1
+  •
+  │
+  • Cannot apply type 'Newtype @?0 Wrapper Int' to 'Int'
+  │
+  │   derive instance Newtype Wrapper _ Int
+  │   ╰────────────────────────────────────
+  │
+  • 'Newtype @?0 Wrapper Int' has kind 'Nub @?0 () () => Type -> Constraint' and does not take type
+  │ arguments
+  •
