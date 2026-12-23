@@ -239,44 +239,23 @@ where
     left_only.extend(left_fields[left_index..].iter().cloned());
     right_only.extend(right_fields[right_index..].iter().cloned());
 
-    match (left_row.tail, right_row.tail) {
-        (Some(left_tail), Some(right_tail)) if left_only.is_empty() && right_only.is_empty() => {
-            collect_structural_improvements(
-                state,
-                context,
-                left_tail,
-                right_tail,
-                seen,
-                improvements,
-            )?;
-        }
+    let is_unsolved = |tail: TypeId| matches!(context.lookup_type(tail), Type::Unification(_));
 
-        (Some(left_tail), right_tail) if right_only.is_empty() => {
-            let right_remainder = context.intern_row(left_only, right_tail);
-            collect_structural_improvements(
-                state,
-                context,
-                left_tail,
-                right_remainder,
-                seen,
-                improvements,
-            )?;
-        }
-
-        (left_tail, Some(right_tail)) if left_only.is_empty() => {
-            let left_remainder = context.intern_row(right_only, left_tail);
-            collect_structural_improvements(
-                state,
-                context,
-                left_remainder,
-                right_tail,
-                seen,
-                improvements,
-            )?;
-        }
-
-        _ => {}
+    if left_row.tail.is_some_and(is_unsolved) || right_row.tail.is_some_and(is_unsolved) {
+        return Ok(());
     }
 
-    Ok(())
+    let (left, right) = match (left_row.tail, right_row.tail) {
+        (Some(left_tail), right_tail) if left_only.is_empty() => {
+            (left_tail, context.intern_row(right_only, right_tail))
+        }
+        (left_tail, Some(right_tail)) if right_only.is_empty() => {
+            (context.intern_row(left_only, left_tail), right_tail)
+        }
+        _ => {
+            return Ok(());
+        }
+    };
+
+    collect_structural_improvements(state, context, left, right, seen, improvements)
 }

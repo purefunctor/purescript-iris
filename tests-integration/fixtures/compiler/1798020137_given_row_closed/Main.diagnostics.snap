@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:16:28
+  •
+  │
+  • No type class instance found for 'C ( y :: String )'
+  │
+  │   consMissingExtraFields p = need p
+  │                              ╰─────
+  │
+  • Constraints in scope:
+  │   Cons @Type "x" Int ( y :: String ) ( x :: Int, y :: String )
+  │   C ()
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:29
+  •
+  │
+  • No type class instance found for 'C ( y :: String )'
+  │
+  │   unionMissingExtraFields p = need p
+  │                               ╰─────
+  │
+  • Constraints in scope:
+  │   Union @Type ( x :: Int ) ( y :: String ) ( x :: Int, y :: String )
+  │   C ()
+  •

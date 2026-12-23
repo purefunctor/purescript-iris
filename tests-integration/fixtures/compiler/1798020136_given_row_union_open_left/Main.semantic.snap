@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data P :: Prim.Row Prim.Type -> Prim.Type
+data P @r
+  | P :: Main.P r
+
+needCons :: forall r t. Prim.Row.Cons @Prim.Type "z" Prim.Int r t => Main.P r -> Main.P t -> Prim.Int
+needCons = \{consDict} -> \_ -> \_ -> 0
+
+unionHasExtraFields :: forall l r t.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int | l ) r ( x :: Prim.Int, y :: Prim.String | t ) =>
+  Main.P ( y :: Prim.String ) -> Main.P t -> Prim.Int
+unionHasExtraFields = \{unionDict} -> \p -> \q -> needCons {trivial} p q
+
+leftHasExtraFields :: forall l r t.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int, y :: Prim.String | l ) r ( x :: Prim.Int | t ) =>
+  Main.P ( y :: Prim.String ) -> Main.P t -> Prim.Int
+leftHasExtraFields = \{unionDict} -> \p -> \q -> needCons {trivial} p q
+
+chainedUnion :: forall l r s u.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int, y :: Prim.String | l ) r u =>
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int ) s u =>
+  Main.P ( y :: Prim.String ) -> Main.P s -> Prim.Int
+chainedUnion = \{unionDict} -> \{unionDict1} -> \p -> \q -> needCons {trivial} p q
+
+chainedCons :: forall l r s t.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int, y :: Prim.Int | l ) r t =>
+  Prim.Row.Cons @Prim.Type "x" Prim.Int s t =>
+  Main.P s -> Prim.Int
+chainedCons = \{unionDict} -> \{consDict} -> \q -> needCons {trivial} P q

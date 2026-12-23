@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+P :: forall (@r :: Prim.Row Prim.Type). Main.P (r :: Prim.Row Prim.Type)
+need ::
+  forall (r :: Prim.Row Prim.Type).
+    Main.C (r :: Prim.Row Prim.Type) => Main.P (r :: Prim.Row Prim.Type) -> Prim.Int
+consHasExtraFields ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Cons @Prim.Type
+      "x"
+      Prim.Int
+      (r :: Prim.Row Prim.Type)
+      ( x :: Prim.Int, y :: Prim.String ) =>
+    Main.C ( y :: Prim.String ) =>
+    Main.P (r :: Prim.Row Prim.Type) -> Prim.Int
+consMissingExtraFields ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Cons @Prim.Type
+      "x"
+      Prim.Int
+      (r :: Prim.Row Prim.Type)
+      ( x :: Prim.Int, y :: Prim.String ) =>
+    Main.C () =>
+    Main.P (r :: Prim.Row Prim.Type) -> Prim.Int
+unionHasExtraFields ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( x :: Prim.Int )
+      (r :: Prim.Row Prim.Type)
+      ( x :: Prim.Int, y :: Prim.String ) =>
+    Main.C ( y :: Prim.String ) =>
+    Main.P (r :: Prim.Row Prim.Type) -> Prim.Int
+unionMissingExtraFields ::
+  forall (r :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( x :: Prim.Int )
+      (r :: Prim.Row Prim.Type)
+      ( x :: Prim.Int, y :: Prim.String ) =>
+    Main.C () =>
+    Main.P (r :: Prim.Row Prim.Type) -> Prim.Int
+
+Types
+P :: Prim.Row Prim.Type -> Prim.Type
+C :: Prim.Row Prim.Type -> Prim.Constraint
+
+Classes
+class forall (r :: Prim.Row Prim.Type). Main.C (r :: Prim.Row Prim.Type)
+
+Roles
+P = [Phantom]

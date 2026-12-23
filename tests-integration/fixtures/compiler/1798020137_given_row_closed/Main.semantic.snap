@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data P :: Prim.Row Prim.Type -> Prim.Type
+data P @r
+  | P :: Main.P r
+
+interface C :: Prim.Row Prim.Type -> Prim.Constraint
+interface C r where
+
+need :: forall r. Main.C r => Main.P r -> Prim.Int
+need = \{cDict} -> \_ -> 0
+
+consHasExtraFields :: forall r.
+  Prim.Row.Cons @Prim.Type "x" Prim.Int r ( x :: Prim.Int, y :: Prim.String ) =>
+  Main.C ( y :: Prim.String ) =>
+  Main.P r -> Prim.Int
+consHasExtraFields = \{consDict} -> \{cDict} -> \p -> need {cDict} p
+
+consMissingExtraFields :: forall r.
+  Prim.Row.Cons @Prim.Type "x" Prim.Int r ( x :: Prim.Int, y :: Prim.String ) =>
+  Main.C () =>
+  Main.P r -> Prim.Int
+consMissingExtraFields = \{consDict} -> \{cDict} -> \p -> need {error} p
+
+unionHasExtraFields :: forall r.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String ) =>
+  Main.C ( y :: Prim.String ) =>
+  Main.P r -> Prim.Int
+unionHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
+
+unionMissingExtraFields :: forall r.
+  Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String ) =>
+  Main.C () =>
+  Main.P r -> Prim.Int
+unionMissingExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
