@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:13:27
+  •
+  │
+  • No type class instance found for 'Coercible @Type (forall a. a -> a) (forall b. b -> b)'
+  │
+  │   coerceAppliedFunction x = coerce x
+  │                             ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:20
+  •
+  │
+  • No type class instance found for 'Coercible @Type (forall (a1 :: k). Proxy @k (a1 :: k)) (forall
+  │ (b1 :: k1). Proxy @k1 (b1 :: k1))'
+  │
+  │   coerceOpenKind x = coerce x
+  │                      ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:28:26
+  •
+  │
+  • No type class instance found for 'Coercible @Type
+  │   (forall (a2 :: Type -> Type). Proxy @(Type -> Type) (a2 :: Type -> Type))
+  │   (forall b2. Proxy @Type b2)'
+  │
+  │   coerceDifferentKinds x = coerce x
+  │                            ╰───────
+  •

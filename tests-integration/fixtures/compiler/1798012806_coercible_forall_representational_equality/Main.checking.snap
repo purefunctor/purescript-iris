@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Wrap :: forall @a. a -> Main.Wrap a
+coerceAppliedFunction :: Main.Wrap (forall a. a -> a) -> Main.Wrap (forall b. b -> b)
+coerceOpenKind ::
+  forall k k1.
+    Main.Wrap (forall (a :: k). Main.Proxy @k (a :: k)) ->
+    Main.Wrap (forall (b :: k1). Main.Proxy @k1 (b :: k1))
+Left :: Main.Identity -> Main.Left
+Right :: Main.Identity -> Main.Right
+coerceBetweenNewtypes :: Main.Left -> Main.Right
+coerceDifferentKinds ::
+  Main.Wrap
+    (forall (a :: Prim.Type -> Prim.Type).
+      Main.Proxy @(Prim.Type -> Prim.Type) (a :: Prim.Type -> Prim.Type)) ->
+  Main.Wrap (forall b. Main.Proxy @Prim.Type b)
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Wrap :: Prim.Type -> Prim.Type
+Identity :: Prim.Type
+Left :: Prim.Type
+Right :: Prim.Type
+
+Synonyms
+type Identity = forall a. a -> a
+
+Roles
+Proxy = [Phantom]
+Wrap = [Representational]
+Left = []
+Right = []

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:12
+  •
+  │
+  • No type class instance found for 'RowToList @Type
+  │   ( identity :: forall a. a -> a )
+  │   (Cons @Type "identity" (forall b. b -> b) (Nil @Type))'
+  │
+  │   same row = rowToList row
+  │              ╰────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:17
+  •
+  │
+  • No type class instance found for 'RowToList @Type
+  │   ( constant :: forall a1 b1. a1 -> b1 -> a1 )
+  │   (Cons @Type "constant" (forall c d. c -> d -> d) (Nil @Type))'
+  │
+  │   different row = rowToList row
+  │                   ╰────────────
+  •

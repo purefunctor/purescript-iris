@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Wrap :: Prim.Type -> Prim.Type
+data Wrap @a
+  | Wrap :: a -> Main.Wrap a
+
+newtype Left :: Prim.Type
+newtype Left
+  | Left :: Main.Identity -> Main.Left
+
+newtype Right :: Prim.Type
+newtype Right
+  | Right :: Main.Identity -> Main.Right
+
+coerceAppliedFunction :: Main.Wrap (forall a. a -> a) -> Main.Wrap (forall b. b -> b)
+coerceAppliedFunction = \x -> coerce {trivial} x
+
+coerceOpenKind :: forall k k1. Main.Wrap (forall a. Main.Proxy @k a) -> Main.Wrap (forall b. Main.Proxy @k1 b)
+coerceOpenKind = \x -> coerce {trivial} x
+
+coerceBetweenNewtypes :: Main.Left -> Main.Right
+coerceBetweenNewtypes = \x -> coerce {trivial} x
+
+coerceDifferentKinds :: Main.Wrap (forall a. Main.Proxy @(Prim.Type -> Prim.Type) a) ->
+Main.Wrap (forall b. Main.Proxy @Prim.Type b)
+coerceDifferentKinds = \x -> coerce {trivial} x
