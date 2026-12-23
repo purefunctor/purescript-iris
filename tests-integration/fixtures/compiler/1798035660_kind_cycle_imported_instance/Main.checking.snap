@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T :: Main.T
+
+Types
+T :: Prim.Type
+
+Instances
+instance ?[cannot apply function type]
+
+Roles
+T = []

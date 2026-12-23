@@ -1,0 +1,66 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveKinds] · Main.purs:21:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   data Right a = Right
+  │   ╰───────────────────
+  │
+  • Also part of this cycle
+  │
+  │   newtype Left a = Left Int
+  │   ╰────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:5:16
+  •
+  │
+  • Cannot apply type 'Parameter' to 'Int'
+  │
+  │   class Class :: Parameter Int -> Constraint
+  │                  ╰────────────
+  │
+  • 'Parameter' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:23:29
+  •
+  │
+  • Cannot apply type 'Left' to '(a :: ?4)'
+  │
+  │   derive newtype instance Eq (Left a)
+  │                               ╰─────
+  │
+  • 'Left' has kind '?[invalid recursive type]' and does not take type arguments
+  •
+
+Error! · [CannotDeriveForType] · Main.purs:23:1
+  •
+  │
+  • Cannot derive an instance for type '?[cannot apply function type]'
+  │
+  │   derive newtype instance Eq (Left a)
+  │   ╰──────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:13:1
+  •
+  │
+  • No type class instance found for 'Class Int'
+  │
+  │   derive newtype instance Class Wrapper
+  │   ╰────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:1
+  •
+  │
+  • No type class instance found for 'Eq (forall (x :: Parameter Int). Class (x :: Parameter Int)
+  │ => Int)'
+  │
+  │   derive instance Eq (Parameter a)
+  │   ╰───────────────────────────────
+  •

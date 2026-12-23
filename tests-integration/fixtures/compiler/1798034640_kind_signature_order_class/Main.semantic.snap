@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data First :: Prim.Type -> Prim.Type
+data First @a
+  | First :: (forall (x :: Main.First Prim.Int). Main.Class x => Main.Second x) -> Main.First a
+
+interface Class :: ?[cannot apply function type] -> Prim.Constraint
+interface Class a where
+
+data Second :: ?[cannot apply function type] -> Prim.Type
+data Second @a
+  | Second :: Main.Second a

@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Constraint.purs:8:5
+  •
+  │
+  • No type class instance found for 'C Int'
+  │
+  │   f = g 1
+  │       ╰──
+  •
+
+Error! · [InvalidTypeApplication] · Library.purs:3:12
+  •
+  │
+  • Cannot apply type 'K' to 'Int'
+  │
+  │   class C :: K Int -> Constraint
+  │              ╰────
+  │
+  • 'K' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InstanceHeadMismatch] · Main.purs:7:1
+  •
+  │
+  • Class 'C' expects 1 type argument, but this instance provides 2
+  │
+  │   instance C T T
+  │   ╰─────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:7:1
+  •
+  │
+  • Cannot apply type 'C T' to 'T'
+  │
+  │   instance C T T
+  │   ╰─────────────
+  │
+  • 'C T' has kind 'Constraint' and does not take type arguments
+  •

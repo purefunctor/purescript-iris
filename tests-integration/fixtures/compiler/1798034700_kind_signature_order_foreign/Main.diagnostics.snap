@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:6:31
+  •
+  │
+  • Cannot apply type 'First' to 'Int'
+  │
+  │   foreign import data Second :: First Int -> Type
+  │                                 ╰────────
+  │
+  • 'First' has kind '?[invalid type item]' and does not take type arguments
+  •

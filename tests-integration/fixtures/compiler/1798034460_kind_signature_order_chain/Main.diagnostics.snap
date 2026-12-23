@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:15:12
+  •
+  │
+  • Cannot apply type 'T0' to 'Int'
+  │
+  │   data T1 :: T0 Int -> Type
+  │              ╰─────
+  │
+  • 'T0' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:9:26
+  •
+  │
+  • Cannot apply type 'T0' to 'Int'
+  │
+  │   data T2 :: forall (a1 :: T0 Int). T1 a1 -> Type
+  │                            ╰─────
+  │
+  • 'T0' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:12:26
+  •
+  │
+  • Cannot apply type 'T0' to 'Int'
+  │
+  │   data T3 :: forall (a1 :: T0 Int) (a2 :: T1 a1). T2 a2 -> Type
+  │                            ╰─────
+  │
+  • 'T0' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:6:26
+  •
+  │
+  • Cannot apply type 'T0' to 'Int'
+  │
+  │   data T4 :: forall (a1 :: T0 Int) (a2 :: T1 a1) (a3 :: T2 a2). T3 a3 -> Type
+  │                            ╰─────
+  │
+  • 'T0' has kind '?[invalid type item]' and does not take type arguments
+  •

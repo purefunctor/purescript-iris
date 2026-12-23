@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Left :: Main.Right
+Right :: Main.Right
+
+Synonyms
+type Left = Main.Right
+type Right = Main.Left

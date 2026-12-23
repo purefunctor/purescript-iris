@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Tree :: forall k0 (f :: k0 -> Prim.Type) (a :: k0). f a -> Prim.Type
+data Tree @x
+  | Leaf :: Main.Proxy @(f a) x -> Main.Tree x
+  | Node :: Main.Forest @k0 @f @a x -> Main.Tree x
+
+data Forest :: forall k0 (f :: k0 -> Prim.Type) (a :: k0). f a -> Prim.Type
+data Forest @x
+  | Nil :: Main.Forest x
+  | Cons :: Main.Tree @k0 @f @a x -> Main.Forest @k0 @f @a x -> Main.Forest x

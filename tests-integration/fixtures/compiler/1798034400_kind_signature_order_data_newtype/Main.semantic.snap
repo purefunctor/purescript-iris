@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data First :: Prim.Type -> Prim.Type
+data First @a
+  | First :: (forall (x :: Main.First Prim.Int). Main.Second x) -> Main.First a
+
+data Second :: ?[cannot apply function type] -> Prim.Type
+data Second @a
+  | Second :: Main.Second a
+
+newtype Outer :: Prim.Type -> Prim.Type
+newtype Outer @a
+  | Outer :: (forall (x :: Main.Outer Prim.Int). Main.Inner x) -> Main.Outer a
+
+newtype Inner :: ?[cannot apply function type] -> Prim.Type
+newtype Inner @a
+  | Inner :: Prim.Int -> Main.Inner a

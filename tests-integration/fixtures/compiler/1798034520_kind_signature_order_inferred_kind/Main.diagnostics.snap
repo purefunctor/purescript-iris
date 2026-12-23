@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:6:14
+  •
+  │
+  • Cannot apply type 'Inferred' to 'Int'
+  │
+  │   data Uses :: Inferred Int -> Inferred Array -> Type
+  │                ╰───────────
+  │
+  • 'Inferred' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:6:30
+  •
+  │
+  • Cannot apply type 'Inferred' to 'Array'
+  │
+  │   data Uses :: Inferred Int -> Inferred Array -> Type
+  │                                ╰─────────────
+  │
+  • 'Inferred' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [CannotUnify] · Main.purs:15:63
+  •
+  │
+  • Could not match 'Type -> Type' with 'Type'
+  │
+  │   data Last a = Last (forall (x :: Inferred Int) (y :: Inferred Array). Uses x y)
+  │                                                                 ╰────
+  •

@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+First ::
+  forall @a.
+    (forall (x :: Main.First Prim.Int). Main.Second (x :: Main.First Prim.Int)) -> Main.First a
+
+Types
+First :: Prim.Type -> Prim.Type
+Second :: ?[cannot apply function type] -> Prim.Type
+
+Roles
+First = [Phantom]
+Second = [Nominal]

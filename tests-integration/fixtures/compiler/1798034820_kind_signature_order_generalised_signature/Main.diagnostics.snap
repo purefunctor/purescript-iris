@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:9:41
+  •
+  │
+  • Cannot apply type 'First' to '(x :: Proxy @k (k1 :: k))'
+  │
+  │   data Second :: forall k (x :: Proxy k). First x -> Type
+  │                                           ╰──────
+  │
+  • 'First' has kind '?[invalid type item]' and does not take type arguments
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:22
+  •
+  │
+  • Ambiguous type or kind in 'forall (x1 :: Proxy @Type Int) (y :: First @Int (x1 :: Proxy @Type
+  │ Int)).
+  │   Second @?[unsolved] @?[unsolved] @?[unsolved] (y :: First @Int (x1 :: Proxy @Type Int))'
+  │
+  │   data First a = First (forall (x :: Proxy Int) (y :: First x). Second y)
+  │                        ╰─────────────────────────────────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •

@@ -1,0 +1,81 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T0 ::
+  forall @a.
+    (forall (a1 :: Main.T0 Prim.Int) (a2 :: Main.T1 (a1 :: Main.T0 Prim.Int))
+      (a3 :: Main.T2 @(a1 :: Main.T0 Prim.Int) (a2 :: Main.T1 (a1 :: Main.T0 Prim.Int)))
+      (a4 :: Main.T3 @(a1 :: Main.T0 Prim.Int) @(a2 :: Main.T1 (a1 :: Main.T0 Prim.Int))
+        (a3 :: Main.T2 @(a1 :: Main.T0 Prim.Int) (a2 :: Main.T1 (a1 :: Main.T0 Prim.Int)))).
+      Main.T4
+        @(a1 :: Main.T0 Prim.Int)
+        @(a2 :: Main.T1 (a1 :: Main.T0 Prim.Int))
+        @(a3 :: Main.T2 @(a1 :: Main.T0 Prim.Int) (a2 :: Main.T1 (a1 :: Main.T0 Prim.Int)))
+        (a4 :: Main.T3 @(a1 :: Main.T0 Prim.Int) @(a2 :: Main.T1 (a1 :: Main.T0 Prim.Int))
+          (a3 :: Main.T2 @(a1 :: Main.T0 Prim.Int) (a2 :: Main.T1 (a1 :: Main.T0 Prim.Int))))) ->
+    Main.T0 a
+T4 ::
+  forall (a1 :: ?[cannot apply function type]) (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+    (a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+      (a2 :: Main.T1 (a1 :: ?[cannot apply function type])))
+    (@a :: Main.T3
+      @(a1 :: ?[cannot apply function type])
+      @(a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+      (a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+        (a2 :: Main.T1 (a1 :: ?[cannot apply function type])))).
+    Main.T4
+      @(a1 :: ?[cannot apply function type])
+      @(a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+      @(a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+        (a2 :: Main.T1 (a1 :: ?[cannot apply function type])))
+      (a :: Main.T3
+        @(a1 :: ?[cannot apply function type])
+        @(a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+        (a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+          (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))))
+T2 ::
+  forall (a1 :: ?[cannot apply function type])
+    (@a :: Main.T1 (a1 :: ?[cannot apply function type])).
+    Main.T2 @(a1 :: ?[cannot apply function type])
+      (a :: Main.T1 (a1 :: ?[cannot apply function type]))
+T3 ::
+  forall (a1 :: ?[cannot apply function type]) (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+    (@a :: Main.T2 @(a1 :: ?[cannot apply function type])
+      (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))).
+    Main.T3
+      @(a1 :: ?[cannot apply function type])
+      @(a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+      (a :: Main.T2 @(a1 :: ?[cannot apply function type])
+        (a2 :: Main.T1 (a1 :: ?[cannot apply function type])))
+T1 :: forall (@a :: ?[cannot apply function type]). Main.T1 (a :: ?[cannot apply function type])
+
+Types
+T0 :: Prim.Type -> Prim.Type
+T4 ::
+  forall (a1 :: ?[cannot apply function type]) (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+    (a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+      (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))).
+    Main.T3
+      @(a1 :: ?[cannot apply function type])
+      @(a2 :: Main.T1 (a1 :: ?[cannot apply function type]))
+      (a3 :: Main.T2 @(a1 :: ?[cannot apply function type])
+        (a2 :: Main.T1 (a1 :: ?[cannot apply function type]))) ->
+    Prim.Type
+T2 ::
+  forall (a1 :: ?[cannot apply function type]).
+    Main.T1 (a1 :: ?[cannot apply function type]) -> Prim.Type
+T3 ::
+  forall (a1 :: ?[cannot apply function type])
+    (a2 :: Main.T1 (a1 :: ?[cannot apply function type])).
+    Main.T2 @(a1 :: ?[cannot apply function type])
+      (a2 :: Main.T1 (a1 :: ?[cannot apply function type])) ->
+    Prim.Type
+T1 :: ?[cannot apply function type] -> Prim.Type
+
+Roles
+T0 = [Phantom]
+T4 = [Phantom]
+T2 = [Phantom]
+T3 = [Phantom]
+T1 = [Phantom]

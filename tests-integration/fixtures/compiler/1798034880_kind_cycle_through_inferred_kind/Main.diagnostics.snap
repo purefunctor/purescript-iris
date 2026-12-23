@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:3:16
+  •
+  │
+  • Cannot apply type 'Inferred' to 'Int'
+  │
+  │   data Signed :: Inferred Int -> Type
+  │                  ╰───────────
+  │
+  • 'Inferred' has kind '?[invalid type item]' and does not take type arguments
+  •

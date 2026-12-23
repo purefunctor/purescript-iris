@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Signed ::
+  forall (@a :: ?[cannot apply function type]). Main.Signed (a :: ?[cannot apply function type])
+Inferred ::
+  forall @a.
+    (forall (x :: Main.Inferred Prim.Int). Main.Signed (x :: Main.Inferred Prim.Int)) ->
+    Main.Inferred a
+
+Types
+Signed :: ?[cannot apply function type] -> Prim.Type
+Inferred :: Prim.Type -> Prim.Type
+
+Roles
+Signed = [Phantom]
+Inferred = [Phantom]

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+First ::
+  forall k (@a :: Main.Proxy @Prim.Type k).
+    (forall (x :: Main.Proxy @Prim.Type Prim.Int)
+      (y :: Main.First @Prim.Int (x :: Main.Proxy @Prim.Type Prim.Int)).
+      Main.Second @?[unsolved] @?[unsolved] @?[unsolved]
+        (y :: Main.First @Prim.Int (x :: Main.Proxy @Prim.Type Prim.Int))) ->
+    Main.First @k (a :: Main.Proxy @Prim.Type k)
+Second ::
+  forall k (k1 :: k) (x :: Main.Proxy @k (k1 :: k)) (@a :: ?[cannot apply function type]).
+    Main.Second @k @(k1 :: k) @(x :: Main.Proxy @k (k1 :: k)) (a :: ?[cannot apply function type])
+
+Types
+Proxy :: forall k. k -> Prim.Type
+First :: forall k. Main.Proxy @Prim.Type k -> Prim.Type
+Second ::
+  forall k (k1 :: k) (x :: Main.Proxy @k (k1 :: k)). ?[cannot apply function type] -> Prim.Type
+
+Roles
+Proxy = [Phantom]
+First = [Phantom]
+Second = [Phantom]

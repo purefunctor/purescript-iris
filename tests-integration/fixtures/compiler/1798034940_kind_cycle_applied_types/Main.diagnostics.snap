@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveKinds] · Main.purs:7:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   data Right a = Right
+  │   ╰───────────────────
+  │
+  • Also part of this cycle
+  │
+  │   data Left a = Left
+  │   ╰─────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:9:19
+  •
+  │
+  • Cannot apply type 'Left' to 'Int'
+  │
+  │   data Uses = Uses (Left Int) (Right Int)
+  │                     ╰───────
+  │
+  • 'Left' has kind '?[invalid recursive type]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:9:30
+  •
+  │
+  • Cannot apply type 'Right' to 'Int'
+  │
+  │   data Uses = Uses (Left Int) (Right Int)
+  │                                ╰────────
+  │
+  • 'Right' has kind '?[invalid recursive type]' and does not take type arguments
+  •

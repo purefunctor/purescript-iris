@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data First :: Prim.Type -> Prim.Type
+data First @a
+  | First :: (forall (x :: Main.First Prim.Int). Main.Second x) -> Main.First a

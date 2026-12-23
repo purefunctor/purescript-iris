@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+First ::
+  forall @a.
+    (forall (x :: Main.Pair Prim.Int (Main.First Prim.Int)).
+      Main.Second (x :: Main.Pair Prim.Int (Main.First Prim.Int))) ->
+    Main.First a
+Second ::
+  forall (@a :: ?[cannot apply operator type]). Main.Second (a :: ?[cannot apply operator type])
+Pair :: forall @a @b. Main.First a -> Main.First b -> Main.Pair a b
+
+Types
+First :: Prim.Type -> Prim.Type
+Second :: ?[cannot apply operator type] -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+* :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+First = [Phantom]
+Second = [Phantom]
+Pair = [Phantom, Phantom]
