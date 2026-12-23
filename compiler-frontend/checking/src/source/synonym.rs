@@ -284,6 +284,21 @@ impl TypeFold for UnsaturatedSynonyms {
     }
 }
 
+pub fn is_deferring_head<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut id: TypeId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    while let Some((function, _)) = context.lookup_type(id).application() {
+        id = normalise::normalise(state, context, function);
+    }
+
+    matches!(context.lookup_type(id), Type::Synonym(_, _))
+}
+
 pub enum OperatorSaturation {
     Saturated,
     Deferred,

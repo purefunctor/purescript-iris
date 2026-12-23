@@ -3,6 +3,7 @@
 pub mod application;
 pub mod services;
 
+use std::mem;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -111,17 +112,7 @@ where
                 return Ok(unknown("missing application function"));
             };
 
-            if let Some(synonym) = synonym::parse_synonym(state, context, *function)? {
-                return synonym::infer_synonym_application(state, context, synonym, arguments);
-            }
-
-            let (mut t, mut k) = infer_kind(state, context, *function)?;
-
-            for argument in arguments.iter() {
-                (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
-            }
-
-            Ok((t, k))
+            infer_application_chain(state, context, *function, arguments)
         }
 
         lowering::TypeKind::Arrow { argument, result } => {
@@ -369,6 +360,37 @@ where
             }
         }
     }
+}
+
+#[inline(never)]
+fn infer_application_chain<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    function: lowering::TypeId,
+    arguments: &[lowering::TypeId],
+) -> QueryResult<(TypeId, TypeId)>
+where
+    Q: ExternalQueries,
+{
+    if let Some(synonym) = synonym::parse_synonym(state, context, function)? {
+        return synonym::infer_synonym_application(state, context, synonym, arguments);
+    }
+
+    let deferred_start = state.deferred_synonyms.len();
+    let defer_expansion = mem::replace(&mut state.defer_expansion, true);
+
+    let (mut t, mut k) = infer_kind(state, context, function)?;
+    let deferring_head = synonym::is_deferring_head(state, context, t);
+
+    state.defer_expansion = defer_expansion || deferring_head;
+
+    for argument in arguments {
+        (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
+    }
+
+    state.defer_expansion = defer_expansion;
+
+    synonym::check_saturation(state, context, deferred_start, (t, k))
 }
 
 pub fn infer_unvisited_types<Q, I>(

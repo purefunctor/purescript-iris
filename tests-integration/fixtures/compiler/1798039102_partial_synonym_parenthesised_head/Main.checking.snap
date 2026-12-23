@@ -5,10 +5,10 @@ Terms
 Pair :: forall t0 t1 (@a :: t0) (@b :: t1). Main.Pair @t0 @t1 (a :: t0) (b :: t1)
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 consume :: forall @a. Main.Consume a => a -> Prim.Int
-prefix :: ?[cannot apply function type]
-nested :: ?[cannot apply function type]
-operator :: ?[cannot apply function type]
-section :: ?[cannot apply function type]
+prefix :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+nested :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+operator :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+section :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
 oversaturated ::
   Main.Three @(Prim.Type -> Prim.Type -> Prim.Type) @Prim.Type @Prim.Type
     (Main.Pair @Prim.Type @Prim.Type)
@@ -16,14 +16,15 @@ oversaturated ::
     Prim.Boolean
     Prim.Int
     Prim.String
-Field :: ?[cannot apply function type] -> Main.Field
+Field :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean -> Main.Field
 field :: Main.Field
 consumed :: Prim.Int
 Kinded ::
-  forall (@a :: ?[cannot apply function type]). Main.Kinded (a :: ?[cannot apply function type])
+  forall (@a :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Type Prim.Type Prim.Type).
+    Main.Kinded (a :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Type Prim.Type Prim.Type)
 kinded :: Main.Kinded Prim.Int
-later :: ?[cannot apply function type]
-mismatched :: ?[cannot apply function type]
+later :: Main.Later @Prim.Type @Prim.Type Prim.Int Prim.String
+mismatched :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
 
 Types
 Three :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
@@ -33,16 +34,16 @@ Pair :: forall t0 t1. t0 -> t1 -> Prim.Type
 Proxy :: forall t0. t0 -> Prim.Type
 Consume :: Prim.Type -> Prim.Constraint
 Field :: Prim.Type
-Kinded :: ?[cannot apply function type] -> Prim.Type
+Kinded :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Type Prim.Type Prim.Type -> Prim.Type
 Later :: forall t0 t1. t0 -> t1 -> t0
-Short :: ?[cannot apply function type]
+Short :: ?[partial synonym application]
 Argument :: Prim.Type
 
 Synonyms
 type Three a b c = (a :: t0)
 type Apply f x = (f :: t0 -> t1) (x :: t0)
 type Later a b = (a :: t0)
-type Short = ?[cannot apply function type]
+type Short = ?[partial synonym application]
 type Argument = Main.Proxy @?[partial synonym application] ?[partial synonym application]
 
 Classes
@@ -50,7 +51,7 @@ class forall (a :: Prim.Type). Main.Consume a
   consume :: forall @a. Main.Consume a => a -> Prim.Int
 
 Instances
-instance Main.Consume ?[cannot apply function type]
+instance forall t0 (a :: t0). Main.Consume (Main.Three @Prim.Type @t0 @t0 Prim.Int (a :: t0) (a :: t0))
 
 Roles
 Pair = [Phantom, Phantom]
