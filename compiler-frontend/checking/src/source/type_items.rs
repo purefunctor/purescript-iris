@@ -9,6 +9,7 @@ use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
     TermItemKind, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
 };
+use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
@@ -58,58 +59,47 @@ struct TypeSccState {
     foreign: Vec<(TypeItemId, Arc<[lowering::Role]>)>,
 }
 
+#[derive(Default)]
 struct ApplyKinds {
-    reference: (FileId, TypeItemId),
-    replacement: TypeId,
+    references: FxHashMap<TypeItemId, TypeId>,
 }
 
 impl ApplyKinds {
     fn on<Q>(
+        &mut self,
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        item_id: TypeItemId,
-        replacement: TypeId,
-        argument: TypeId,
+        id: TypeId,
     ) -> QueryResult<TypeId>
     where
         Q: ExternalQueries,
     {
-        let mut folder = ApplyKinds { reference: (context.id, item_id), replacement };
-        fold::fold_type(state, context, argument, &mut folder)
-    }
-
-    fn has_constructor<Q>(&self, context: &CheckContext<Q>, mut function: TypeId) -> bool
-    where
-        Q: ExternalQueries,
-    {
-        while let Type::KindApplication(inner, _) = *context.lookup_type(function) {
-            function = inner;
-        }
-        matches!(*context.lookup_type(function), Type::Constructor(file_id, item_id) if self.reference == (file_id, item_id))
+        let id = zonk::zonk(state, context, id)?;
+        fold::fold_type(state, context, id, self)
     }
 }
 
 impl fold::TypeFold for ApplyKinds {
-    fn transform<Q: ExternalQueries>(
+    fn transform<Q>(
         &mut self,
         _state: &mut CheckState,
         context: &CheckContext<Q>,
-        id: TypeId,
+        _id: TypeId,
         t: &Type,
-    ) -> QueryResult<fold::FoldAction> {
-        if let Type::KindApplication(function, _) = t
-            && self.has_constructor(context, *function)
-        {
-            return Ok(fold::FoldAction::Replace(id));
+    ) -> QueryResult<fold::FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        let (Type::Constructor(file_id, item_id) | Type::Synonym(file_id, item_id)) = t else {
+            return Ok(fold::FoldAction::Continue);
+        };
+
+        if *file_id != context.id {
+            return Ok(fold::FoldAction::Continue);
         }
 
-        if let Type::Constructor(file_id, item_id) = t
-            && self.reference == (*file_id, *item_id)
-        {
-            Ok(fold::FoldAction::Replace(self.replacement))
-        } else {
-            Ok(fold::FoldAction::Continue)
-        }
+        let reference = self.references.get(item_id).copied();
+        Ok(reference.map_or(fold::FoldAction::Continue, fold::FoldAction::Replace))
     }
 }
 
@@ -281,7 +271,8 @@ where
         }
 
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
-        finalise_type_binding_group(state, context, &items)?;
+        let apply_kinds = finalise_type_binding_group(state, context, scc, &items)?;
+        apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
         finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
         finalise_classes(state, context, &mut scc_state)?;
@@ -319,8 +310,9 @@ where
 fn finalise_type_binding_group<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
-) -> QueryResult<()>
+) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
 {
@@ -350,9 +342,73 @@ where
         pending.push((item_id, kind, unsolved));
     }
 
+    let mut apply_kinds = ApplyKinds::default();
+
     for (item_id, kind, unsolved) in pending {
-        let kind = generalise::generalise_unsolved(state, context, kind, &unsolved)?;
+        let generalise::GeneralisedType { type_id: kind, parameters } =
+            generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?;
+
         state.checked.type_item_kinds.insert(item_id, kind);
+
+        if scc.is_recursive() && !parameters.is_empty() {
+            let reference = toolkit::intern_type_reference(context, context.id, item_id)?;
+            let reference = parameters.iter().fold(reference, |reference, parameter| {
+                context.intern_kind_application(reference, parameter.rigid)
+            });
+
+            let reference = zonk::zonk(state, context, reference)?;
+            apply_kinds.references.insert(item_id, reference);
+        }
+    }
+
+    Ok(apply_kinds)
+}
+
+fn apply_group_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    items: &[TypeItemId],
+    scc: &mut TypeSccState,
+    mut apply_kinds: ApplyKinds,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    if apply_kinds.references.is_empty() {
+        return Ok(());
+    }
+
+    for item_id in items {
+        let Some(kind) = state.checked.type_item_kinds.get(item_id).copied() else {
+            continue;
+        };
+
+        let kind = apply_kinds.on(state, context, kind)?;
+        state.checked.type_item_kinds.insert(*item_id, kind);
+    }
+
+    for (_, PendingDataType { constructors, .. }) in &mut scc.data {
+        for (_, arguments) in constructors {
+            for PendingType { type_id, .. } in arguments {
+                *type_id = apply_kinds.on(state, context, *type_id)?;
+            }
+        }
+    }
+
+    for (_, PendingSynonymType { synonym, .. }) in &mut scc.synonym {
+        if let Some(PendingType { type_id, .. }) = synonym {
+            *type_id = apply_kinds.on(state, context, *type_id)?;
+        }
+    }
+
+    for (_, PendingClassType { superclasses, members, .. }) in &mut scc.class {
+        for CheckedSuperclass { constraint, .. } in superclasses {
+            *constraint = apply_kinds.on(state, context, *constraint)?;
+        }
+
+        for (_, PendingType { type_id, .. }) in members {
+            *type_id = apply_kinds.on(state, context, *type_id)?;
+        }
     }
 
     Ok(())
@@ -870,7 +926,6 @@ where
             let mut arguments = Vec::with_capacity(checked_arguments.len());
             for argument in checked_arguments {
                 let argument = ReplaceUnsolved::on(state, context, item_id, argument)?;
-                let argument = ApplyKinds::on(state, context, item_id, type_reference, argument)?;
                 arguments.push(argument);
             }
 

@@ -19,8 +19,8 @@ data SourceFirst1 @a @b
 
 data Phantom1 :: forall k0. k0 -> Prim.Type
 data Phantom1 @a
-  | Phantom1 :: Main.Phantom2 a -> Main.Phantom1 a
+  | Phantom1 :: Main.Phantom2 @k0 a -> Main.Phantom1 a
 
 data Phantom2 :: forall k0. k0 -> Prim.Type
 data Phantom2 @a
-  | Phantom2 :: Main.Phantom1 a -> Main.Phantom2 a
+  | Phantom2 :: Main.Phantom1 @k0 a -> Main.Phantom2 a

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor D/1
+
+@export constructor Stop/0
+
+@export next = \value%0:Heap ->
+  case value%0:Heap of
+    D fields%1:Heap ->
+      fields%1:Heap.next
+    Stop ->
+      Stop
+
+@export proxy = \fields%2:Heap -> fields%2:Heap.proxy

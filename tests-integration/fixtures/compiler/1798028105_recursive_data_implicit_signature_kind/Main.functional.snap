@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor A/1
+
+@export constructor Stop/0
+
+@export unwrap = \value%0:Heap ->
+  case value%0:Heap of
+    A inner%1:Heap ->
+      inner%1:Heap
+    Stop ->
+      Stop

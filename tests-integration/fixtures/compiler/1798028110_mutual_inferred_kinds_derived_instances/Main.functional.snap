@@ -1,0 +1,54 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor A/1
+
+@export constructor Stop/1
+
+@export instance newtypeBA = { "Coercible0": \() -> <trivial evidence> }
+
+@export instance eqA = \eqADict%0:Heap ->
+  {
+    eq:
+      \left%1:Heap right%2:Heap ->
+        case left%1:Heap, right%2:Heap of
+          A left0%3:Heap, A right0%4:Heap ->
+            if eq (eqB eqADict%0:Heap) left0%3:Heap right0%4:Heap then true else false
+          Stop left0%5:Uniform, Stop right0%6:Uniform ->
+            if eq eqADict%0:Heap left0%5:Uniform right0%6:Uniform then true else false
+          _, _ ->
+            false
+  }
+
+@export instance eqB = \eqADict%7:Heap ->
+  {
+    eq:
+      \left%8:Heap right%9:Heap ->
+        case left%8:Heap, right%9:Heap of
+          left0%10:Heap, right0%11:Heap ->
+            if eq (eqA eqADict%7:Heap) left0%10:Heap right0%11:Heap then true else false
+  }
+
+@export instance functorA = {
+  map:
+    \function%12:Heap value%13:Heap ->
+      case value%13:Heap of
+        A field0%14:Heap ->
+          A (map functorB (\element%15:Uniform -> function%12:Heap element%15:Uniform)
+            field0%14:Heap)
+        Stop field0%16:Uniform ->
+          Stop (function%12:Heap field0%16:Uniform)
+}
+
+@export instance functorB = {
+  map:
+    \function%17:Heap value%18:Heap ->
+      case value%18:Heap of
+        field0%19:Heap ->
+          map functorA (\element%20:Uniform -> function%17:Heap element%20:Uniform) field0%19:Heap
+}
+
+@export increment = map functorA
+  (\section94%21:Unboxed(Int) -> integer.add section94%21:Unboxed(Int) 1)
+
+@export same = \a%22:Heap b%23:Heap -> eq (eqA eqInt) a%22:Heap (unwrap newtypeBA b%23:Heap)

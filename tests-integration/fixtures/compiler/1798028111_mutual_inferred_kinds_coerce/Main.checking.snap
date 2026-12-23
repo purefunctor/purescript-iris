@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+A :: forall t0 (@x :: t0) @a. Main.B @t0 (x :: t0) a -> Main.A @t0 (x :: t0) a
+Stop :: forall t0 (@x :: t0) @a. a -> Main.A @t0 (x :: t0) a
+B :: forall t0 (@x :: t0) @a. Main.A @t0 (x :: t0) a -> Main.B @t0 (x :: t0) a
+Age :: Prim.Int -> Main.Age
+unwrap :: forall t0 (x :: t0) a. Main.B @t0 (x :: t0) a -> Main.A @t0 (x :: t0) a
+age ::
+  Main.B @(Prim.Type -> Prim.Type) Prim.Array Prim.Int ->
+  Main.A @(Prim.Type -> Prim.Type) Prim.Array Main.Age
+invalid ::
+  Main.B @(Prim.Type -> Prim.Type) Prim.Array Prim.Int ->
+  Main.A @(Prim.Type -> Prim.Type) Prim.Array Prim.String
+
+Types
+A :: forall t0. t0 -> Prim.Type -> Prim.Type
+B :: forall t0. t0 -> Prim.Type -> Prim.Type
+Age :: Prim.Type
+
+Roles
+A = [Phantom, Representational]
+B = [Phantom, Representational]
+Age = []

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:11:11
+  •
+  │
+  • Iris stopped solving the type class constraint 'Coercible @Type (A @Type @Type String Int) (A
+  │ @Type @Type String Age)' because it may never finish
+  │
+  │   convert = coerce
+  │             ╰─────
+  •

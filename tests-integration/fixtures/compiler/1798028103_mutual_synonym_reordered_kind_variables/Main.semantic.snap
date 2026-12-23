@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data D :: forall k0 k1. k0 -> (k0 -> k1) -> Prim.Type
+data D @a @f
+  | D :: Main.S @k0 @k1 f a -> Main.D a f
+  | Stop :: Main.D a f
+
+next :: Main.D @Prim.Symbol @Prim.Int "x" Main.F -> Main.D @Prim.Symbol @Prim.Int "x" Main.F
+next = \value ->
+  case value of
+    (D fields) -> fields.next
+    Stop -> Stop
+
+proxy :: Main.S @Prim.Symbol @Prim.Int Main.F "x" -> Main.Proxy @Prim.Int (Main.F "x")
+proxy = \fields -> fields.proxy

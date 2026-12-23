@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 data User :: forall k0. k0 -> Prim.Type
 data User @a
-  | User :: Main.Declared a -> Main.User a
+  | User :: Main.Declared @k0 a -> Main.User a
 
 data Declared :: forall k0. k0 -> Prim.Type
 data Declared @a
-  | Declared :: Main.User a -> Main.Declared a
+  | Declared :: Main.User @k0 a -> Main.Declared a

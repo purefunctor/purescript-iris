@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Super :: forall k0 k1. k0 -> (k0 -> k1) -> Prim.Constraint
+interface Super a f where
+  super :: Main.Proxy @t0 (f a) -> Main.D @t1 @t0 f a
+
+interface Sub :: forall k0 k1. (k0 -> k1) -> k0 -> Prim.Constraint
+interface Sub f a where
+  superclass superDict :: Main.Super @t0 @t1 a f
+  sub :: Main.Proxy @t0 (f a) -> Prim.Int
+
+data D :: forall k0 k1. (k0 -> k1) -> k0 -> Prim.Type
+data D @f @a
+  | D :: (Main.Sub @k0 @k1 f a => Main.Proxy @k1 (f a)) -> Main.D f a
+  | Stop :: Main.D f a
+
+dictionary superTypeTypeIntArray :: Main.Super @Prim.Type @Prim.Type Prim.Int Prim.Array where
+  super :: Main.Proxy @Prim.Type (Prim.Array Prim.Int) -> Main.D @Prim.Type @Prim.Type Prim.Array Prim.Int
+  super = \_ -> Stop
+
+dictionary subTypeTypeArrayInt :: Main.Sub @Prim.Type @Prim.Type Prim.Array Prim.Int where
+  superclass superDict = superTypeTypeIntArray
+  sub :: Main.Proxy @Prim.Type (Prim.Array Prim.Int) -> Prim.Int
+  sub = \_ -> 1
+
+useSuper :: forall t0 t1 f a. Main.Sub @t0 @t1 f a => Main.Proxy @t1 (f a) -> Main.D @t0 @t1 f a
+useSuper = \{subDict} -> \proxy -> super {subDict.superDict} proxy
+
+useInstance :: Main.D @Prim.Type @Prim.Type Prim.Array Prim.Int
+useInstance = useSuper {subTypeTypeArrayInt} Proxy

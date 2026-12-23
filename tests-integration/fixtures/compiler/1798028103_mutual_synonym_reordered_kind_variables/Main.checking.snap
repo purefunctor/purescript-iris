@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+D ::
+  forall t0 t1 (@a :: t0) (@f :: t0 -> t1).
+    Main.S @t0 @t1 (f :: t0 -> t1) (a :: t0) -> Main.D @t0 @t1 (a :: t0) (f :: t0 -> t1)
+Stop :: forall t0 t1 (@a :: t0) (@f :: t0 -> t1). Main.D @t0 @t1 (a :: t0) (f :: t0 -> t1)
+next :: Main.D @Prim.Symbol @Prim.Int "x" Main.F -> Main.D @Prim.Symbol @Prim.Int "x" Main.F
+proxy :: Main.S @Prim.Symbol @Prim.Int Main.F "x" -> Main.Proxy @Prim.Int (Main.F "x")
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+S :: forall t0 t1. (t0 -> t1) -> t0 -> Prim.Type
+D :: forall t0 t1. t0 -> (t0 -> t1) -> Prim.Type
+F :: Prim.Symbol -> Prim.Int
+
+Synonyms
+type S f a = { next :: Main.D @t0 @t1 (a :: t0) (f :: t0 -> t1)
+, proxy :: Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0))
+}
+
+Roles
+Proxy = [Phantom]
+D = [Phantom, Phantom]
+F = [Nominal]
