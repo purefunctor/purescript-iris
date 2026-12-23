@@ -311,23 +311,22 @@ impl Counter<'_> {
             return;
         }
 
+        let layout = state.layouts.get(&variable).copied();
         let mut taken = Vec::new();
         for dependent in dependents {
-            let field = self.fields.get(&dependent).copied();
-            let direct = field.filter(|&(object, _)| self.is_alias_of(state, object, variable));
-            match direct {
-                Some((_, index)) if !taken.iter().any(|&(taken_index, _)| taken_index == index) => {
-                    taken.push((index, dependent));
-                }
-                _ => output.push(Instruction::Dup { variable: dependent }),
+            if let Some(&(object, index)) = self.fields.get(&dependent)
+                && layout.is_some_and(|fields| index < fields)
+                && self.is_alias_of(state, object, variable)
+                && !taken.contains(&index)
+            {
+                taken.push(index);
+            } else {
+                output.push(Instruction::Dup { variable: dependent });
             }
             state.owned.insert(dependent);
         }
 
-        let Some(&layout) = state.layouts.get(&variable) else {
-            for &(_, field) in &taken {
-                output.push(Instruction::Dup { variable: field });
-            }
+        let Some(layout) = layout else {
             output.push(Instruction::Drop { variable });
             return;
         };
@@ -353,7 +352,6 @@ impl Counter<'_> {
             output.push(Instruction::Drop { variable });
             return;
         }
-        let mut taken = taken.into_iter().map(|(index, _)| index).collect::<Vec<_>>();
         taken.sort();
         output.push(Instruction::Unpack { object: variable, fields: layout, taken, token });
     }
