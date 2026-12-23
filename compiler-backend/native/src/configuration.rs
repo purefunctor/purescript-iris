@@ -61,6 +61,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Record.Unsafe.c", include_str!("../foreign/Record.Unsafe.c")),
     ("Record.Unsafe.Union.c", include_str!("../foreign/Record.Unsafe.Union.c")),
     ("Test.Assert.c", include_str!("../foreign/Test.Assert.c")),
+    ("Test.QuickCheck.Gen.c", include_str!("../foreign/Test.QuickCheck.Gen.c")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

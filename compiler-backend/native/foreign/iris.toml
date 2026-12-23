@@ -172,3 +172,6 @@ sources = ["Record.Unsafe.Union.c"]
 
 [foreign."Test.Assert"]
 sources = ["Test.Assert.c"]
+
+[foreign."Test.QuickCheck.Gen"]
+sources = ["Test.QuickCheck.Gen.c"]

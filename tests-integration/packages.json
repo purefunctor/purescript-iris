@@ -13,6 +13,7 @@
     "prelude",
     "profunctor",
     "profunctor-lenses",
+    "quickcheck",
     "random",
     "safe-coerce",
     "strings",
