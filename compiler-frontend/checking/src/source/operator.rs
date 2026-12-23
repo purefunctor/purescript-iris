@@ -232,8 +232,7 @@ where
                 let result = match mode {
                     OperatorKindMode::Infer => E::build(state, context, branch)?,
                     OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_result(state, context, branch, expected)?
+                        E::check_result(state, context, branch, expected_type)?
                     }
                 };
                 results.push(result);
@@ -352,6 +351,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         unification::subtype(state, context, branch.right.result_type, expected)?;
         Self::build(state, context, branch)
     }
@@ -462,6 +462,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         let (elaborated, inferred) = Self::build(state, context, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
