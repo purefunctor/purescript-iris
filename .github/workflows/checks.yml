@@ -261,6 +261,14 @@ jobs:
           rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
           echo "rustc=$(rustc -V | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
+      - name: Cache build artifacts
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-bin: "false"
+          prefix-key: "v1-performance"
+          workspaces: candidate -> ../performance-target/candidate
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Install Valgrind
         run: sudo apt-get update && sudo apt-get install --yes valgrind
 
@@ -292,6 +300,9 @@ jobs:
           measurement=tests-compatibility/src/performance/measurement.rs
           if [[ -f "base/$measurement" ]]; then
             cp "candidate/$measurement" "base/$measurement"
+          fi
+          if [[ -d performance-target/candidate ]]; then
+            cp -a performance-target/candidate performance-target/base
           fi
           cargo build --release --manifest-path base/Cargo.toml \
             --target-dir performance-target/base -p tests-compatibility
