@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor P/0
+
+@export needCons = \consIntRTDict%2:Heap -> \$p%0:Heap@(_) $p%1:Heap@(_) -> 0
+
+@export unknownOutput = \unionRowRRowDict%4:Heap ->
+  \q%3:Heap -> needCons <trivial evidence> P q%3:Heap
+
+@export unknownOutputInField = \unionRowRRowDict%6:Heap consPRowRowRowDict%7:Heap ->
+  \q%5:Heap -> needCons <trivial evidence> P q%5:Heap
+
+@export unknownOutputWithLabel = \unionRowRRowDict%9:Heap ->
+  \q%8:Heap -> needCons <trivial evidence> P q%8:Heap
