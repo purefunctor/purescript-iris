@@ -399,6 +399,9 @@ fn check_alternative<'c, Q>(
     enter_binders(checker, &alternative.binders);
 
     checker.tasks.push(Task::Guarded(&alternative.guarded_expression, crumb));
+
+    checker.matched_binders += 1;
+    checker.tasks.push(Task::ExitMatched);
     let binders = alternative.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
 }
@@ -561,7 +564,10 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*else_, crumb));
         }
         ExpressionKind::Case { scrutinees, alternatives } => {
-            let scrutinees = scrutinees.iter().map(|&scrutinee| Task::Expression(scrutinee, crumb));
+            let scrutinees = scrutinees.iter().copied().filter(|&scrutinee| {
+                !matches!(checked.tree[scrutinee].kind, ExpressionKind::Variable { .. })
+            });
+            let scrutinees = scrutinees.map(|scrutinee| Task::Expression(scrutinee, crumb));
             checker.tasks.extend(scrutinees);
             let alternatives =
                 alternatives.iter().map(|alternative| Task::Alternative(alternative, crumb));
