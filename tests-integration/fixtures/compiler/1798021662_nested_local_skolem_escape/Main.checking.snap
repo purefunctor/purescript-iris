@@ -10,6 +10,8 @@ useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 run :: forall a. (forall b. Main.Box b -> a) -> a
 discard :: forall a. a -> Prim.Int
 escapingNested :: forall t0. t0 -> Prim.Int
+escapingSibling :: forall t0. t0 -> Prim.Int
+escapingNullary :: Main.Cell @Prim.Type a -> Prim.Int
 escapingNestedRun :: Prim.Int
 validOuterSkolem :: Prim.Int
 validNestedRun :: Prim.Int

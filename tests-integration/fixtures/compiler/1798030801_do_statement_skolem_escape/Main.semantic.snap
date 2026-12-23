@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+bind :: forall t0 a b. Main.Effect @Prim.Type a -> (a -> Main.Effect @t0 b) -> Main.Effect @t0 b
+bind = \_ -> \_ -> Effect
+
+pure :: forall a. a -> Main.Effect @Prim.Type a
+pure = \_ -> Effect
+
+newCell :: forall t0 a. Main.Effect @Prim.Type (Main.Cell @t0 a)
+newCell = Effect
+
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+make :: forall a. a -> Main.Box (a -> a)
+make = \_ -> Box \x -> x
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+identities :: Main.Box (forall a. a -> a)
+identities = Box \x -> x
+
+escapingBinder :: Main.Effect @Prim.Type Prim.Int
+escapingBinder =
+  bind newCell \cell ->
+    bind (pure (swapper cell)) \(box :: Main.Box (forall a. a -> a)) -> pure (useIdentity box)
+
+escapingInnerBinder :: Main.Effect @Prim.Type Prim.Int
+escapingInnerBinder =
+  bind (bind newCell \cell -> pure (swapper cell)) \(box :: Main.Box (forall a. a -> a)) ->
+    pure (useIdentity box)
+
+escapingMatchedDo :: a -> Main.Effect @Prim.Type Prim.Int
+escapingMatchedDo = \value ->
+  case bind (pure (make value)) \box ->
+    bind (pure box) \(matched :: Main.Box (forall a. a -> a)) -> pure (useIdentity matched) of
+    effect -> effect
+
+escapingResult :: Main.Cell @Prim.Type b -> Prim.Int
+escapingResult = \cell ->
+  case bind cell \_ -> bind cell \_ -> identities of
+    _ -> 0
+  where
+  bind :: forall a.
+  Main.Cell @Prim.Type a ->
+  (Main.Cell @Prim.Type a -> Main.Box (forall b. b -> b)) ->
+  Main.Box (a -> a)
+  bind = \_ -> \_ -> Box \x -> x
+
+validBinder :: Main.Effect @Prim.Type (Main.Box (Prim.Int -> Prim.Int))
+validBinder = bind (pure (make 1)) \(box :: Main.Box (Prim.Int -> Prim.Int)) -> pure box

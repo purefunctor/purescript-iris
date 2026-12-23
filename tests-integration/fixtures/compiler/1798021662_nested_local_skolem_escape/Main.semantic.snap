@@ -34,6 +34,29 @@ escapingNested = \_ -> outer Cell
     inner :: Prim.Int -> Prim.Int
     inner = \_ -> useIdentity (swapper cell)
 
+escapingSibling :: forall t0. t0 -> Prim.Int
+escapingSibling = \_ -> second 1
+  where
+  first :: Main.Cell @Prim.Type a -> Prim.Int
+  first = \cell -> inner 1
+    where
+    inner :: Prim.Int -> Prim.Int
+    inner = \_ -> useIdentity (swapper cell)
+  second :: Prim.Int -> Prim.Int
+  second = \_ -> first Cell
+
+escapingNullary :: Main.Cell @Prim.Type a -> Prim.Int
+escapingNullary = \cell -> first 1
+  where
+  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second = \size ->
+    let
+      _ = \_ -> first size
+    in
+      swapper cell
+  first :: Prim.Int -> Prim.Int
+  first = \size -> useIdentity (second size)
+
 escapingNestedRun :: Prim.Int
 escapingNestedRun = outer 1
   where

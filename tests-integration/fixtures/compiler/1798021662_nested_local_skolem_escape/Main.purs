@@ -24,6 +24,19 @@ escapingNested _ = outer Cell
     where
     inner _ = useIdentity (swapper cell)
 
+escapingSibling _ = second 1
+  where
+  first cell = inner 1
+    where
+    inner _ = useIdentity (swapper cell)
+
+  second _ = first Cell
+
+escapingNullary cell = first 1
+  where
+  second = \size -> let _ = \_ -> first size in swapper cell
+  first size = useIdentity (second size)
+
 escapingNestedRun :: Int
 escapingNestedRun = outer 1
   where

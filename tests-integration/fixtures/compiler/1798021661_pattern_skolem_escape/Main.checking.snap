@@ -8,11 +8,15 @@ Just :: forall @a. a -> Main.Maybe a
 Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
 Linked :: forall @a. Main.Cell @Prim.Type a -> Main.Box (a -> a) -> Main.Linked a
 link :: forall a. Main.Cell @Prim.Type a -> Main.Linked a
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 escapingEquation :: Main.Linked a -> Prim.String
 escapingEquations :: Main.Box (a -> a) -> a -> a
-escapingCase :: Prim.String
-escapingLet :: Prim.String
-escapingGuard :: Prim.Int -> Prim.String
+escapingCase :: Main.Cell @Prim.Type a -> Prim.String
+escapingLet :: Main.Cell @Prim.Type a -> Prim.String
+escapingGuard :: Main.Cell @Prim.Type a -> Prim.String
+escapingUnannotatedCase :: Main.Cell @Prim.Type a -> Prim.Int
+escapingUnannotatedLet :: Main.Cell @Prim.Type a -> Prim.Int
 validConstructor :: Main.Box (forall a. Main.Maybe a) -> Prim.Int
 validRecord :: Main.Box { value :: forall a. Main.Maybe a } -> Prim.Int
 validEquation :: Main.Box (forall a. a -> a) -> Prim.Int

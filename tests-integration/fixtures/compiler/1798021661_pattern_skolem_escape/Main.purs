@@ -11,26 +11,38 @@ data Linked a = Linked (Cell a) (Box (a -> a))
 link :: forall a. Cell a -> Linked a
 link cell = Linked cell (Box (\x -> x))
 
+swapper :: forall a. Cell a -> Box (a -> a)
+swapper _ = Box (\x -> x)
+
+useIdentity :: Box (forall a. a -> a) -> Int
+useIdentity _ = 0
+
 escapingEquation (Linked _ (Box f :: Box (forall a. a -> a))) = let _ = f 1 in f "text"
 
 escapingEquations (Box f) y = f y
 escapingEquations (_ :: Box (forall a. a -> a)) y = y
 
-escapingCase :: String
-escapingCase = case link Cell of
+escapingCase cell = case link cell of
   Linked _ (Box f :: Box (forall a. a -> a)) -> f "text"
 
-escapingLet :: String
-escapingLet =
+escapingLet cell =
   let
-    (Linked _ (Box f :: Box (forall a. a -> a))) = link Cell
+    (Linked _ (Box f :: Box (forall a. a -> a))) = link cell
   in
     f "text"
 
-escapingGuard :: Int -> String
-escapingGuard _
-  | Linked _ (Box f :: Box (forall a. a -> a)) <- link Cell = f "text"
+escapingGuard cell
+  | Linked _ (Box f :: Box (forall a. a -> a)) <- link cell = f "text"
   | true = "other"
+
+escapingUnannotatedCase cell = case swapper cell of
+  box -> useIdentity box
+
+escapingUnannotatedLet cell =
+  let
+    (Box f) = swapper cell
+  in
+    useIdentity (Box f)
 
 validConstructor :: Box (forall a. Maybe a) -> Int
 validConstructor (Box (Just _)) = 1

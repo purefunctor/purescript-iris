@@ -1,0 +1,101 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:23:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   annotatedLet :: Int
+  │   ╰──────────────────
+  │
+  • Appears in type 'Box (a -> a)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:26:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   annotatedCase :: Int
+  │   ╰───────────────────
+  │
+  • Appears in type 'Box (a1 -> a1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:30:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   annotatedBranches :: Int
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Box (a2 -> a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:35:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   unannotatedLet :: Int
+  │   ╰────────────────────
+  │
+  • Appears in type 'Box (a3 -> a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:38:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   unannotatedCase :: Int
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Box (a4 -> a4)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:42:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   unannotatedConstructor :: Int
+  │   ╰────────────────────────────
+  │
+  • Appears in type 'Box (a5 -> a5)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:46:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   unannotatedNested :: Int
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Box (a6 -> a6)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:51:1
+  •
+  │
+  • Rigid type variable 'a7' escaped its scope
+  │
+  │   namedField :: Box (forall a. Maybe a) -> Int
+  │   ╰───────────────────────────────────────────
+  │
+  • Appears in type 'Array (Maybe a7)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:55:1
+  •
+  │
+  • Rigid type variable 'a8' escaped its scope
+  │
+  │   namedOperand :: Pair (forall a. Maybe a) Int -> Int
+  │   ╰──────────────────────────────────────────────────
+  │
+  • Appears in type 'Array (Maybe a8)'
+  •

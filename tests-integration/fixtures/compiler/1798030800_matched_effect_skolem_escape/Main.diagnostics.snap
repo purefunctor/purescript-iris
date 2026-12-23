@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:27:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingLambda = case bind newCell (\cell -> pure (swapper cell)) of
+  │   ╰───────────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a -> a))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:30:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingLocal = case bind newCell handler of
+  │   ╰───────────────────────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a1 -> a1))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:35:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   escapingPartialApplication = case bind newCell swapEffect of
+  │   ╰───────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a2 -> a2))'
+  •

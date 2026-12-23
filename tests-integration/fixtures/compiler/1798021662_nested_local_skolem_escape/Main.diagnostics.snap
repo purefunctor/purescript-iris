@@ -12,7 +12,18 @@ Error! · [EscapedSkolem] · Main.purs:21:1
   • Appears in type 'Cell @Type a -> Int'
   •
 
-Error! · [EscapedSkolem] · Main.purs:32:5
+Error! · [EscapedSkolem] · Main.purs:29:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     first cell = inner 1
+  │     ╰───────────────────
+  │
+  • Appears in type 'Cell @Type a1 -> Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:45:5
   •
   │
   • Rigid type variable 'b' escaped its scope

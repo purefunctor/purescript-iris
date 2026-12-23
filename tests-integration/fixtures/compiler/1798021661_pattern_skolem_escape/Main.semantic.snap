@@ -21,6 +21,12 @@ data Linked @a
 link :: forall a. Main.Cell @Prim.Type a -> Main.Linked a
 link = \cell -> Linked cell (Box \x -> x)
 
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
 escapingEquation :: Main.Linked a -> Prim.String
 escapingEquation = \(Linked _ ((Box f) :: Main.Box (forall a. a -> a))) ->
   let
@@ -32,22 +38,34 @@ escapingEquations :: Main.Box (a -> a) -> a -> a
 escapingEquations = \(Box f) -> \y -> f y
 escapingEquations = \(_ :: Main.Box (forall a. a -> a)) -> \y -> y
 
-escapingCase :: Prim.String
-escapingCase =
-  case link Cell of
+escapingCase :: Main.Cell @Prim.Type a -> Prim.String
+escapingCase = \cell ->
+  case link cell of
     (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) -> f "text"
 
-escapingLet :: Prim.String
-escapingLet =
+escapingLet :: Main.Cell @Prim.Type a -> Prim.String
+escapingLet = \cell ->
   let
-    (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) = link Cell
+    (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) = link cell
   in
     f "text"
 
-escapingGuard :: Prim.Int -> Prim.String
-escapingGuard = \_ ->
-  | (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) <- link Cell -> f "text"
+escapingGuard :: Main.Cell @Prim.Type a -> Prim.String
+escapingGuard = \cell ->
+  | (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) <- link cell -> f "text"
   | true -> "other"
+
+escapingUnannotatedCase :: Main.Cell @Prim.Type a -> Prim.Int
+escapingUnannotatedCase = \cell ->
+  case swapper cell of
+    box -> useIdentity box
+
+escapingUnannotatedLet :: Main.Cell @Prim.Type a -> Prim.Int
+escapingUnannotatedLet = \cell ->
+  let
+    (Box f) = swapper cell
+  in
+    useIdentity (Box f)
 
 validConstructor :: Main.Box (forall a. Main.Maybe a) -> Prim.Int
 validConstructor = \(Box (Just _)) -> 1
