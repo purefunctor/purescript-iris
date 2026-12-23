@@ -31,6 +31,7 @@ use crate::core::constraint::{
 };
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
+use crate::error::{ConstraintErrorKind, ErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
 
@@ -429,7 +430,13 @@ where
         if reachable.is_empty() {
             for (constraint, _) in unreachable {
                 state.checked.evidence.mark_error(constraint.evidence.wanted);
-                errors.ambiguous.push(constraint.key.wanted);
+
+                let kind = constraint.unsatisfied_error(state, context)?;
+                if let ErrorKind::Constraint(ConstraintErrorKind::CustomFailure { .. }) = kind {
+                    errors.unsatisfied.push(constraint);
+                } else {
+                    errors.ambiguous.push(constraint.key.wanted);
+                }
             }
             break;
         }

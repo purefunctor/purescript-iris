@@ -703,7 +703,12 @@ impl ConstraintInScope {
             && let Some(compiler::CompilerMatch::Match {
                 resolution: compiler::CompilerResolution::Failure(kind),
                 ..
-            }) = compiler::prim_type_error::match_fail(state, context, &arguments)?
+            }) = compiler::prim_type_error::match_fail(
+                state,
+                context,
+                &arguments,
+                compiler::prim_type_error::Undetermined::Render,
+            )?
         {
             return Ok(kind);
         }
