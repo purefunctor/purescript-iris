@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:17:15
+  •
+  │
+  • Unknown value 'missing'
+  │
+  │   unknownLeft = missing <+> first Missing
+  │                 ╰──────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:27
+  •
+  │
+  • No type class instance found for 'First Missing'
+  │
+  │   unknownLeft = missing <+> first Missing
+  │                             ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:19:19
+  •
+  │
+  • Could not match 'String' with '?11 -> ?12'
+  │
+  │   leftNotFunction = "left" <+> first Missing
+  │                     ╰───────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:30
+  •
+  │
+  • No type class instance found for 'First Missing'
+  │
+  │   leftNotFunction = "left" <+> first Missing
+  │                                ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:22:20
+  •
+  │
+  • Could not match 'Int' with '?14 -> ?15'
+  │
+  │   tooManyArguments = 1 <-> first Missing
+  │                      ╰──────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:26
+  •
+  │
+  • No type class instance found for 'First Missing'
+  │
+  │   tooManyArguments = 1 <-> first Missing
+  │                            ╰────────────
+  •

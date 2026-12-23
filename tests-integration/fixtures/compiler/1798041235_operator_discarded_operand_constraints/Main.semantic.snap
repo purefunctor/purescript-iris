@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Combine :: Prim.Type -> Prim.Constraint
+interface Combine a where
+  empty :: a
+  combine :: a -> a -> a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+dictionary combineInt :: Main.Combine Prim.Int where
+  empty :: Prim.Int
+  empty = 0
+  combine :: Prim.Int -> Prim.Int -> Prim.Int
+  combine = \a -> \_ -> a
+
+unary :: Prim.Int -> Prim.Int
+unary = \a -> a
+
+expression :: forall t0. t0
+expression = <error>
+
+pattern :: ?[invalid operator kind] -> ?[invalid operator kind]
+pattern = \<error> -> right
+
+use :: Prim.Int
+use = combine {combineInt} 1 (pattern (Box 1))

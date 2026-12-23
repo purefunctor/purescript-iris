@@ -4,19 +4,28 @@ source: tests-integration/src/fixtures.rs
 Error! · [NoInstanceFound] · Main.purs:20:13
   •
   │
+  • No type class instance found for 'First Missing'
+  │
+  │   instances = first Missing <+> Missing
+  │               ╰────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:13
+  •
+  │
   • No type class instance found for 'Second Missing'
   │
   │   instances = first Missing <+> Missing
   │               ╰────────────────────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:20:13
+Error! · [CannotUnify] · Main.purs:22:20
   •
   │
-  • No type class instance found for 'First Missing'
+  • Could not match 'String' with 'Int'
   │
-  │   instances = first Missing <+> Missing
-  │               ╰────────────
+  │   tooManyArguments = "left" <-> "right"
+  │                      ╰─────
   •
 
 Error! · [CannotUnify] · Main.purs:22:20

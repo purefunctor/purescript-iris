@@ -128,7 +128,6 @@ where
             operator_id: E::OperatorId,
             operator: ((FileId, Item), TypeId),
             left: UnanchoredApplication<Implicit>,
-            right: Option<UnanchoredApplication<Implicit>>,
             right_tree: &'a OperatorTree<E>,
             mode: OperatorKindMode,
             defer_expansion: bool,
@@ -138,6 +137,10 @@ where
             operator: ((FileId, Item), TypeId),
             left: UnanchoredApplication<Implicit>,
             right: UnanchoredApplication<Implicit>,
+            mode: OperatorKindMode,
+            defer_expansion: bool,
+        },
+        Discard {
             mode: OperatorKindMode,
             defer_expansion: bool,
         },
@@ -167,25 +170,13 @@ where
                 results.push((value, expected));
                 continue;
             }
-            Step::VisitRight {
-                operator_id,
-                operator,
-                left,
-                right,
-                right_tree,
-                mode,
-                defer_expansion,
-            } => {
-                let right = if let Some(right) = right {
-                    Some(right)
-                } else {
-                    E::check_application(state, context, left.result)?
-                };
+            Step::VisitRight { operator_id, operator, left, right_tree, mode, defer_expansion } => {
+                let Some(right) = E::check_application(state, context, left.result)? else {
+                    let expected_type = context.unknown("invalid operator kind");
+                    let right_mode = OperatorKindMode::Check { expected_type };
 
-                let Some(right) = right else {
-                    state.defer_expansion = defer_expansion;
-                    results.pop().expect("invariant violated: missing left operator argument");
-                    results.push(unknown(mode, "invalid operator kind"));
+                    pending.push(Step::Discard { mode, defer_expansion });
+                    pending.push(Step::Visit(right_tree, right_mode));
                     continue;
                 };
 
@@ -207,6 +198,15 @@ where
                     defer_expansion,
                 });
                 pending.push(Step::Visit(right_tree, right_mode));
+                continue;
+            }
+            Step::Discard { mode, defer_expansion } => {
+                state.defer_expansion = defer_expansion;
+
+                results.pop().expect("invariant violated: missing right operator argument");
+                results.pop().expect("invariant violated: missing left operator argument");
+
+                results.push(unknown(mode, "invalid operator kind"));
                 continue;
             }
             Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
@@ -272,22 +272,11 @@ where
                     results.push(unknown(mode, "invalid operator kind"));
                     continue;
                 };
-                let right = if E::LEFT_DETERMINES_RIGHT {
-                    None
-                } else {
-                    let Some(right) = E::check_application(state, context, left.result)? else {
-                        results.push(unknown(mode, "invalid operator kind"));
-                        continue;
-                    };
-                    Some(right)
-                };
-
                 let left_mode = OperatorKindMode::Check { expected_type: left.argument };
                 pending.push(Step::VisitRight {
                     operator_id: *operator_id,
                     operator: (operator, operator_type),
                     left,
-                    right,
                     right_tree: &children[1],
                     mode,
                     defer_expansion: state.defer_expansion,
@@ -304,8 +293,6 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     type ItemId: Copy;
     type Implicit;
     type Elaborated: Copy;
-
-    const LEFT_DETERMINES_RIGHT: bool = false;
 
     fn unknown_elaborated(context: &CheckContext<Q>) -> Self::Elaborated;
 
@@ -569,8 +556,6 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     type ItemId = indexing::TypeItemId;
     type Implicit = KindApplication;
     type Elaborated = TypeId;
-
-    const LEFT_DETERMINES_RIGHT: bool = true;
 
     fn unknown_elaborated(context: &CheckContext<Q>) -> Self::Elaborated {
         context.unknown("invalid operator chain")

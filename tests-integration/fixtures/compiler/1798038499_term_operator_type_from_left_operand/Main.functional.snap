@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export unbox = \$box%1:Heap@(Box a%0:Uniform) -> a%0:Uniform
+
+@export describe = \dictionary%2:Heap -> dictionary%2:Heap.describe
+
+@export instance describeInt = { describe: \$int%3:Unboxed(Int)@(_) -> "int" }
+
+@export polymorphic = \box%4:Heap -> unbox box%4:Heap "argument"
+
+@export constrained = \box%5:Heap -> unbox box%5:Heap describeInt 1
+
+@export chained = \box%6:Heap -> unbox (unbox box%6:Heap "first") true
+
+@export section = \box%8:Heap -> \section145%7:Heap -> unbox box%8:Heap section145%7:Heap

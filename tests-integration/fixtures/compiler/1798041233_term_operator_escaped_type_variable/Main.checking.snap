@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+rank :: (forall a. a -> a) -> Prim.Int
+keep :: forall a. a -> a
+? :: forall a. a -> a
+prefix :: (a -> a) -> Prim.Int
+operator :: (a -> a) -> Prim.Int
+
+Types

@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Missing :: Prim.Type
+data Missing
+  | Missing :: Main.Missing
+
+interface First :: Prim.Type -> Prim.Constraint
+interface First a where
+  first :: a -> Prim.Int
+
+same :: forall a. a -> a
+same = \a -> a
+
+unary :: Prim.Int -> Prim.Int
+unary = \a -> a
+
+unknownLeft :: forall t0. t0
+unknownLeft = <error>
+
+leftNotFunction :: forall t0. t0
+leftNotFunction = <error>
+
+tooManyArguments :: Prim.Int
+tooManyArguments = <error>
