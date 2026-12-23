@@ -1,0 +1,406 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 700
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = convert v5
+    v7: Int = 1
+    v8: Int = integer.add v5, v7
+    v9: Uniform = convert v8
+    v10: Heap = array [v6, v9]
+    v11: Uniform = convert v10
+    v12: Uniform = ref.new v11
+    v13: Uniform = convert v5
+    v14: Heap = construct 1 [v13]
+    v15: Int = 3
+    dup v12
+    v16: Uniform = call Main.counter(v12, v14, v15) unwind [v12, v14]
+    drop v14
+    v17: Heap = convert v16
+    v18: Int = 0
+    dup v12
+    v19: Uniform = call Main.loop(v12, v17, v5, v18) unwind [v12, v17]
+    v20: Uniform = call Effect.Console.logShow(v19) unwind [v12, v17, v19]
+    drop v19
+    drop v20
+    v21: Heap = convert v12
+    v22: Uniform = ref.read v21
+    v23: Heap = convert v12
+    v24: Heap = convert v22
+    v25: Int = 1
+    v26: Uniform = call Data.Array.cons(v25, v24) unwind [v17, v23, v24]
+    drop v24
+    write v23 := v26
+    drop v23
+    v27: Uniform = v17.step
+    v28: Heap = convert v27
+    v29: Int = 0
+    v30: Uniform = convert v29
+    dup v28
+    v31: Uniform = apply v28(v30) unwind [v17]
+    v32: Uniform = call Effect.Console.logShow(v31) unwind [v17, v31]
+    drop v31
+    drop v32
+    v33: Uniform = v17.label
+    dup v33
+    drop v17
+    v34: Heap = convert v33
+    v35: Uniform = foreign Effect_Console__log(v34) unwind [v34]
+    drop v34
+    return v35
+
+function Main.counter(v0: Uniform, v1: &Heap, v2: Int) -> Uniform
+  b0():
+    v3: Heap = constant 0
+    v4: Heap = foreign iris_cell_new(v3) unwind [v0]
+    v5: Uniform = convert v4
+    v6: Uniform = convert v1
+    v7: Uniform = convert v2
+    dup v5
+    dup v6
+    v8: Heap = closure Main.self$closure$2/0 [v5, v6, v0, v7]
+    v9: Uniform = foreign iris_cell_define(v4, owned v8) unwind [v4]
+    drop v9
+    v10: Uniform = foreign iris_cell_read(v4) unwind [v4]
+    drop v4
+    v11: Heap = convert v10
+    v12: Uniform = convert v11
+    return v12
+
+function Main.loop(v0: Uniform, v1: &Heap, v2: Int, v3: Int) -> Uniform
+  b0():
+    v4: Int = 0
+    v5: Boolean = integer.equal v2, v4
+    branch v5 b1 b2
+  b1():
+    drop v0
+    v6: Uniform = convert v3
+    return v6
+  b2():
+    v7: Int = 1
+    v8: Int = integer.subtract v2, v7
+    v9: Int = 7
+    v10: Int = integer.modulo v2, v9
+    dup v0
+    v11: Uniform = call Main.counter$2(v0, v10) unwind [v0]
+    v12: Heap = convert v11
+    v13: Uniform = v12.step
+    dup v13
+    drop v12
+    v14: Heap = convert v13
+    v15: Int = 0
+    v16: Uniform = convert v15
+    v17: Uniform = apply v14(v16) unwind [v0]
+    v18: Int = convert v17
+    drop v17
+    v19: Int = integer.add v3, v18
+    v20: Uniform = v1.step
+    v21: Heap = convert v20
+    v22: Int = 0
+    v23: Uniform = convert v22
+    dup v21
+    v24: Uniform = apply v21(v23) unwind [v0]
+    v25: Int = convert v24
+    drop v24
+    v26: Int = integer.add v19, v25
+    v27: Int = 100003
+    v28: Int = integer.modulo v26, v27
+    tail call Main.loop(v0, v1, v8, v28)
+
+function Effect.Console.logShow(v0: &Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Data.Array.cons(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    v3: Heap = array [v2]
+    v4: Heap = foreign Data_Semigroup__concatArray(v3, v1) unwind [v3]
+    drop v3
+    v5: Uniform = convert v4
+    return v5
+
+function Main.counter$2(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Heap = constant 0
+    v3: Heap = foreign iris_cell_new(v2) unwind [v0]
+    v4: Uniform = convert v3
+    v5: Uniform = convert v1
+    dup v4
+    v6: Heap = closure Main.self$closure/0 [v4, v0, v5]
+    v7: Uniform = foreign iris_cell_define(v3, owned v6) unwind [v3]
+    drop v7
+    v8: Uniform = foreign iris_cell_read(v3) unwind [v3]
+    drop v3
+    v9: Heap = convert v8
+    v10: Uniform = convert v9
+    return v10
+
+function Main.self$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Uniform = capture v0.2
+    v5: Int = convert v4
+    v6: Uniform = convert v5
+    v7: Heap = array [v6]
+    v8: Uniform = convert v2
+    dup v8
+    v9: Heap = closure Main.lambda$closure/1 [v8]
+    v10: Heap = foreign Data_Functor__arrayMap(v9, v7) unwind [v0, v7, v9]
+    drop v7
+    drop v9
+    v11: Uniform = call Data.Array.head(v10) unwind [v0, v10]
+    drop v10
+    v12: Heap = convert v11
+    v13: Int = 0
+    v14: Uniform = call Data.Maybe.maybe(v13, v12) unwind [v0, v12]
+    drop v12
+    v15: Uniform = convert v2
+    dup v15
+    dup v3
+    v16: Heap = closure Main.lambda$closure$2/1 [v15, v3]
+    v17: Uniform = convert v16
+    v18: Heap = constant 1
+    v19: Uniform = convert v18
+    v20: Heap = record { step: v17, limit: v14, label: v19 }
+    v21: Uniform = convert v20
+    drop v0
+    return v21
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = 0
+    v6: Boolean = integer.less_than v4, v5
+    branch v6 b1 b2
+  b1():
+    v7: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    v8: Heap = convert v7
+    v9: Uniform = v8.limit
+    dup v9
+    drop v8
+    drop v0
+    return v9
+  b2():
+    v10: Uniform = convert v4
+    drop v0
+    return v10
+
+function Data.Array.head(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 3
+    v2: Uniform = convert v1
+    v3: Heap = constant 2
+    v4: Uniform = convert v3
+    v5: Int = 0
+    v6: Heap = foreign Data_Array__indexImpl(v2, v4, v0, v5)
+    v7: Uniform = convert v6
+    return v7
+
+function Data.Maybe.maybe(v0: Int, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = convert v0
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    dup v9
+    return v9
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Int = convert v1
+    drop v1
+    v6: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    v7: Heap = convert v6
+    v8: Uniform = v7.limit
+    dup v8
+    drop v7
+    v9: Int = convert v8
+    drop v8
+    v10: Boolean = integer.greater_than_or_equal v5, v9
+    branch v10 b1 b2
+  b1():
+    v11: Int = 0
+    v12: Uniform = call Data.Maybe.maybe$2(v11) unwind [v0]
+    v13: Int = convert v12
+    drop v12
+    v14: Int = integer.add v5, v13
+    v15: Heap = convert v4
+    v16: Uniform = ref.read v15
+    v17: Heap = convert v16
+    v18: Int = array.length v17
+    drop v17
+    v19: Int = integer.add v14, v18
+    v20: Uniform = convert v19
+    drop v0
+    return v20
+  b2():
+    v21: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    v22: Heap = convert v21
+    v23: Uniform = v22.step
+    dup v23
+    drop v22
+    v24: Int = 1
+    v25: Int = integer.add v5, v24
+    v26: Heap = convert v23
+    v27: Uniform = convert v25
+    drop v0
+    tail apply v26(v27)
+
+function Data.Maybe.maybe$2(v0: Int) -> Uniform
+  b0():
+    v1: Heap = constant 2
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Heap = constant 2
+    v7: Int = tag v6
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v5: Uniform = convert v0
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Uniform = field v6.0
+    dup v10
+    return v10
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Main.self$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Uniform = capture v0.3
+    v7: Int = convert v6
+    v8: Uniform = convert v7
+    v9: Heap = array [v8]
+    v10: Uniform = convert v2
+    dup v10
+    v11: Heap = closure Main.lambda$closure/1 [v10]
+    v12: Heap = foreign Data_Functor__arrayMap(v11, v9) unwind [v0, v9, v11]
+    drop v9
+    drop v11
+    v13: Uniform = call Data.Array.head(v12) unwind [v0, v12]
+    drop v12
+    v14: Heap = convert v13
+    v15: Int = 0
+    v16: Uniform = call Data.Maybe.maybe(v15, v14) unwind [v0, v14]
+    drop v14
+    v17: Uniform = convert v2
+    v18: Uniform = convert v4
+    dup v17
+    dup v18
+    dup v5
+    v19: Heap = closure Main.lambda$closure$3/1 [v17, v18, v5]
+    v20: Uniform = convert v19
+    v21: Heap = constant 1
+    v22: Uniform = convert v21
+    v23: Heap = record { step: v20, limit: v16, label: v22 }
+    v24: Uniform = convert v23
+    drop v0
+    return v24
+
+function Main.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.2
+    v7: Int = convert v1
+    drop v1
+    v8: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    v9: Heap = convert v8
+    v10: Uniform = v9.limit
+    dup v10
+    drop v9
+    v11: Int = convert v10
+    drop v10
+    v12: Boolean = integer.greater_than_or_equal v7, v11
+    branch v12 b1 b2
+  b1():
+    v13: Int = 0
+    v14: Uniform = call Data.Maybe.maybe(v13, v5) unwind [v0]
+    v15: Int = convert v14
+    drop v14
+    v16: Int = integer.add v7, v15
+    v17: Heap = convert v6
+    v18: Uniform = ref.read v17
+    v19: Heap = convert v18
+    v20: Int = array.length v19
+    drop v19
+    v21: Int = integer.add v16, v20
+    v22: Uniform = convert v21
+    drop v0
+    return v22
+  b2():
+    v23: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    v24: Heap = convert v23
+    v25: Uniform = v24.step
+    dup v25
+    drop v24
+    v26: Int = 1
+    v27: Int = integer.add v7, v26
+    v28: Heap = convert v25
+    v29: Uniform = convert v27
+    drop v0
+    tail apply v28(v29)
+
+
+-- stdout
+96988
+706
+constant
+
+-- statistics
+allocations=5616 reuses=0 peak_bytes=33008 immortal_bytes=0 live_bytes=0 live_objects=0
