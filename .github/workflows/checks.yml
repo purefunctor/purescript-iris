@@ -17,7 +17,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/tests.yml
     with:
-      platform: ubuntu-latest
+      platform: boat
 
   compatibility:
     name: Package compatibility
