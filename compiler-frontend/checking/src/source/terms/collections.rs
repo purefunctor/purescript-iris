@@ -177,7 +177,11 @@ where
         let checked = match mode {
             ArrayMode::Infer => {
                 let inferred = super::infer_expression(state, context, *expression)?;
-                super::application::subtype_expression(state, context, inferred, element)?
+                if super::unify_polymorphic_pattern_variable(state, context, inferred, element)? {
+                    inferred
+                } else {
+                    super::application::subtype_expression(state, context, inferred, element)?
+                }
             }
             ArrayMode::Check => super::check_expression(state, context, *expression, element)?,
         };

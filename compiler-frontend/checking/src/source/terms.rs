@@ -221,6 +221,27 @@ where
     }
 }
 
+fn unify_polymorphic_pattern_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: ElaboratedExpression,
+    expected: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if !is_polymorphic_pattern_variable(state, context, inferred)? {
+        return Ok(false);
+    }
+
+    let expected_type = normalise::expand(state, context, expected)?;
+    if let Type::Unification(_) = context.lookup_type(expected_type) {
+        unification::unify(state, context, inferred.type_id, expected)
+    } else {
+        Ok(false)
+    }
+}
+
 fn check_elaborated_expression_quiet<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -230,14 +251,8 @@ fn check_elaborated_expression_quiet<Q>(
 where
     Q: ExternalQueries,
 {
-    if is_polymorphic_pattern_variable(state, context, inferred)? {
-        let expected_type = normalise::expand(state, context, expected)?;
-
-        if let Type::Unification(_) = context.lookup_type(expected_type) {
-            unification::unify(state, context, inferred.type_id, expected)?;
-
-            return Ok(inferred);
-        }
+    if unify_polymorphic_pattern_variable(state, context, inferred, expected)? {
+        return Ok(inferred);
     }
 
     let inferred = application::instantiate_expression(state, context, inferred)?;
