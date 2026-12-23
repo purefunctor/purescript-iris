@@ -1323,7 +1323,12 @@ where
         //
         //   t1_tail ~ t2_tail
         //
-        // with additional fields
+        // with additional fields, and one unsolved variable as both tails
+        //
+        //   mismatch, since no finite row solves
+        //   ( ...extras_left | ?t ) ~ ( ...extras_right | ?t )
+        //
+        // with additional fields otherwise
         //
         //   t1_tail ~ ( ...extras_right | ?tail )
         //   t2_tail ~ (  ...extras_left | ?tail )
