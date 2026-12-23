@@ -146,7 +146,9 @@ where
     }
 
     if is_recursive_synonym(context, file_id, type_id)? {
-        state.insert_error(TypeErrorKind::RecursiveSynonymExpansion { file_id, type_id });
+        state.with_error_crumb(ErrorCrumb::TypeOperator(operator_id), |state| {
+            state.insert_error(TypeErrorKind::RecursiveSynonymExpansion { file_id, type_id });
+        });
     }
 
     Ok(true)
