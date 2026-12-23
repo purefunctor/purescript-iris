@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Data :: Prim.Type -> Prim.Type
+data Data @a @b
+  | Data :: Main.Proxy @?[unsolved] b -> Main.Data a b
+
+data Annotated :: Prim.Type -> Prim.Type
+data Annotated @a @b
+  | Annotated ::
+    Main.Proxy @(Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved])) b ->
+      Main.Annotated a b
+
+data Applied :: Prim.Type -> Prim.Type
+data Applied @a @f
+  | Applied :: f Prim.Int -> Main.Applied a f
+
+interface Class :: Prim.Type -> Prim.Constraint
+interface Class a b where
+  member :: Main.Proxy @?[unsolved] b -> a

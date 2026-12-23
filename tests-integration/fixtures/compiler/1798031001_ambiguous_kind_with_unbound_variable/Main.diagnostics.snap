@@ -1,0 +1,117 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:5:22
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   type Synonym = Proxy missing
+  │                        ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:7:27
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   data Field = Field (Proxy missing)
+  │                             ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:9:38
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   data Parameter (a :: forall z. Proxy missing) = Parameter
+  │                                        ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:13:20
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   class Super (Proxy missing) <= Class a where
+  │                      ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:14:19
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │     member :: Proxy missing -> a
+  │                     ╰──────
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:16
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @?[unsolved] missing'
+  │
+  │   type Synonym = Proxy missing
+  │                  ╰────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:20
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @?[unsolved] missing'
+  │
+  │   data Field = Field (Proxy missing)
+  │                      ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:9:22
+  •
+  │
+  • Ambiguous type or kind in '(a :: forall (z :: t0). Proxy @t1 missing) @?[unsolved]'
+  │
+  │   data Parameter (a :: forall z. Proxy missing) = Parameter
+  │                        ╰──────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:13:7
+  •
+  │
+  • Ambiguous type or kind in 'Super @Type (Proxy @?[unsolved] missing)'
+  │
+  │   class Super (Proxy missing) <= Class a where
+  │         ╰────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:14:13
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @?[unsolved] missing -> a1'
+  │
+  │     member :: Proxy missing -> a
+  │               ╰─────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
