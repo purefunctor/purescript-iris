@@ -133,6 +133,10 @@ impl Unifications {
         unique
     }
 
+    pub fn next_index(&self) -> u32 {
+        self.unique
+    }
+
     pub fn set_origin(&mut self, index: u32, origin: ForallBinderId) {
         self.entries[index as usize].set_origin(origin);
     }

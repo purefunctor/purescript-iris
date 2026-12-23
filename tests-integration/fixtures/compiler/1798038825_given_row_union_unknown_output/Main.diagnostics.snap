@@ -1,4 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:10:1
+  •
+  │
+  • Could not match '(t :: Row Type)' with '( x :: Int, z :: Int )'
+  │
+  │   unknownOutput :: forall l r t. Union (x :: Int | l) r t => P t -> Int
+  │   ╰────────────────────────────────────────────────────────────────────
+  •
 
+Error! · [CannotUnify] · Main.purs:13:1
+  •
+  │
+  • Could not match '(s :: Row Type)' with '( x :: Int, z :: Int )'
+  │
+  │   unknownOutputInField :: forall l r s t. Union (x :: Int | l) r t => Cons "w" (P s) () (w :: P t) => P s -> Int
+  │   ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:16:1
+  •
+  │
+  • Could not match '(t1 :: Row Type)' with '( z :: Int | ?40 )'
+  │
+  │   unknownOutputWithLabel :: forall l r t. Union (x :: Int, z :: Int | l) r t => P t -> Int
+  │   ╰───────────────────────────────────────────────────────────────────────────────────────
+  •
