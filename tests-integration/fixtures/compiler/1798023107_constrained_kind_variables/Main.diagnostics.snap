@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Mismatch.purs:7:42
+  •
+  │
+  • Could not match 'C @Type Int => Type' with 'Type'
+  │
+  │   mismatch :: forall (t :: C Int => Type). t -> t
+  │                                            ╰
+  •
+
+Error! · [CannotUnify] · Mismatch.purs:7:47
+  •
+  │
+  • Could not match 'C @Type Int => Type' with 'Type'
+  │
+  │   mismatch :: forall (t :: C Int => Type). t -> t
+  │                                                 ╰
+  •
