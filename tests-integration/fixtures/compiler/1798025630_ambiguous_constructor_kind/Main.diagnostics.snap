@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:24
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved])'
+  │
+  │   data Ambiguous = First (Proxy Proxy) | Second (forall z. Int) (Proxy ())
+  │                          ╰────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:47
+  •
+  │
+  • Ambiguous type or kind in 'forall (z :: ?[unsolved]). Int'
+  │
+  │   data Ambiguous = First (Proxy Proxy) | Second (forall z. Int) (Proxy ())
+  │                                                 ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:63
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(Row ?[unsolved]) ()'
+  │
+  │   data Ambiguous = First (Proxy Proxy) | Second (forall z. Int) (Proxy ())
+  │                                                                 ╰─────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:27
+  •
+  │
+  • Ambiguous type or kind in '{ field :: Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved]) }'
+  │
+  │   newtype Wrapped = Wrapped { field :: Proxy Proxy }
+  │                             ╰───────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Unit/0
+
+@export synonym = \$proxy%0:Heap@(_) -> 0
+
+@export instance memberUnit = { member: \$proxy%1:Heap@(_) -> Unit }
+
+@export constructor = Constructor Proxy
+
+@export result = member memberUnit Proxy

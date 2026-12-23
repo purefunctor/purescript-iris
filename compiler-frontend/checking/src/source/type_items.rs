@@ -4,7 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
-use itertools::Itertools;
+use itertools::{Itertools, izip};
 use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
     TermItemKind, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
@@ -12,34 +12,42 @@ use lowering::{
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
-use crate::core::constraint::bundles;
+use crate::core::constraint::{bundles, compiler};
+use crate::core::substitute::SubstituteName;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
-    CheckedClass, CheckedClassMember, CheckedDataDeclaration, CheckedSuperclass, CheckedSynonym,
-    ForallBinder, Role, Type, TypeId, fd, fold, generalise, signature, toolkit, unification, zonk,
+    ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
+    CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
+    generalise, signature, toolkit, unification, zonk,
 };
-use crate::error::ErrorCrumb;
+use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind};
 use crate::evidence::SuperclassId;
 use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
+pub(super) struct PendingType {
+    source_id: lowering::TypeId,
+    pub(super) type_id: TypeId,
+}
+
 struct PendingDataType {
     parameters: Vec<ForallBinder>,
-    constructors: Vec<(TermItemId, Vec<TypeId>)>,
+    annotations: Vec<Option<lowering::TypeId>>,
+    constructors: Vec<(TermItemId, Vec<PendingType>)>,
     declared_roles: Arc<[lowering::Role]>,
 }
 
 struct PendingSynonymType {
     parameters: Vec<ForallBinder>,
-    synonym: TypeId,
+    synonym: Option<PendingType>,
 }
 
 struct PendingClassType {
     parameters: Vec<ForallBinder>,
     superclasses: Vec<CheckedSuperclass>,
     functional_dependencies: Arc<[fd::Fd]>,
-    members: Vec<(TermItemId, TypeId)>,
+    members: Vec<(TermItemId, PendingType)>,
 }
 
 #[derive(Default)]
@@ -102,6 +110,137 @@ impl fold::TypeFold for ApplyKinds {
         } else {
             Ok(fold::FoldAction::Continue)
         }
+    }
+}
+
+struct ReplaceUnsolved {
+    unknown: TypeId,
+    has_unsolved: bool,
+    has_unknown_kind: bool,
+}
+
+impl ReplaceUnsolved {
+    fn on<Q>(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        item_id: TypeItemId,
+        PendingType { source_id, type_id }: PendingType,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let type_id = zonk::zonk(state, context, type_id)?;
+        let flags = context.lookup_type_flags(type_id);
+
+        if !flags.has_unification() {
+            return Ok(type_id);
+        }
+
+        let declaration_crumb = ErrorCrumb::TypeDeclaration(item_id);
+        let has_free = toolkit::contains_free(state, context, type_id)?;
+        let unknown = context.unknown("unsolved");
+        let mut folder = ReplaceUnsolved { unknown, has_unsolved: false, has_unknown_kind: false };
+        let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
+
+        if !folder.has_unsolved {
+            return Ok(type_id);
+        }
+
+        let source_crumb = ErrorCrumb::CheckingKind(source_id);
+        let mut errors = state.checked.errors.iter();
+        let has_other_error = errors.any(|error| {
+            let is_mismatch = matches!(
+                error.kind,
+                ErrorKind::Type(TypeErrorKind::TypeSignatureVariableMismatch { .. })
+            );
+
+            error.crumbs.contains(&source_crumb)
+                || (is_mismatch && error.crumbs.contains(&declaration_crumb))
+        });
+
+        let has_unknown = flags.has_unknown() || folder.has_unknown_kind;
+
+        if has_free || has_unknown || has_other_error {
+            state.with_error_crumb(declaration_crumb, |state| {
+                state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
+            });
+        } else {
+            report_ambiguous(state, item_id, PendingType { source_id, type_id }, None);
+        }
+
+        Ok(type_id)
+    }
+
+    fn replace_in_kind<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        kind: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        if !context.lookup_type_flags(kind).has_unification() {
+            return Ok(kind);
+        }
+
+        let kind = compiler::recursively_normalise(state, context, kind)?;
+        fold::fold_type(state, context, kind, self)
+    }
+}
+
+fn report_ambiguous(
+    state: &mut CheckState,
+    item_id: TypeItemId,
+    PendingType { source_id, type_id }: PendingType,
+    parameter_of: Option<TypeItemId>,
+) {
+    state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+        state.with_error_crumb(ErrorCrumb::CheckingKind(source_id), |state| {
+            state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id, parameter_of });
+        });
+    });
+}
+
+impl fold::TypeFold for ReplaceUnsolved {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<fold::FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        let replacement = match *t {
+            Type::Unification(unification_id) => {
+                let kind = state.unifications.get(unification_id).kind;
+                let kind = zonk::zonk(state, context, kind)?;
+
+                self.has_unsolved = true;
+                self.has_unknown_kind |= context.lookup_type_flags(kind).has_unknown();
+                self.unknown
+            }
+            Type::Forall(binder_id, inner) => {
+                let ForallBinder { visible, name, kind } = context.lookup_forall_binder(binder_id);
+                let kind = self.replace_in_kind(state, context, kind)?;
+                let binder_id = context.intern_forall_binder(ForallBinder { visible, name, kind });
+                let inner = fold::fold_type(state, context, inner, self)?;
+                context.intern_forall(binder_id, inner)
+            }
+            Type::Rigid(name, depth, kind) => {
+                let kind = self.replace_in_kind(state, context, kind)?;
+                context.intern_rigid(name, depth, kind)
+            }
+            _ => return Ok(fold::FoldAction::Continue),
+        };
+
+        Ok(fold::FoldAction::Replace(replacement))
     }
 }
 
@@ -180,6 +319,19 @@ where
 
         let kind = zonk::zonk(state, context, kind)?;
         let unsolved = generalise::unsolved_unifications(state, context, kind)?;
+
+        let (kind, unsolved) = if unsolved.is_empty() {
+            (kind, unsolved)
+        } else {
+            let normalised = compiler::recursively_normalise(state, context, kind)?;
+            let remaining = generalise::unsolved_unifications(state, context, normalised)?;
+
+            if remaining.len() < unsolved.len() {
+                (normalised, remaining)
+            } else {
+                (kind, unsolved)
+            }
+        };
 
         pending.push((item_id, kind, unsolved));
     }
@@ -345,18 +497,21 @@ fn check_data_equation<Q>(
 where
     Q: ExternalQueries,
 {
-    let parameters = if let Some(signature_id) = signature
+    let (parameters, annotations) = if let Some(signature_id) = signature
         && let Some(signature_kind) = state.checked.lookup_type_item_kind(item_id)
     {
-        check_data_equation_check(state, context, (signature_id, signature_kind), variables)?
+        let signature = (signature_id, signature_kind);
+        (check_data_equation_check(state, context, signature, variables)?, Vec::new())
     } else {
-        check_data_equation_infer(state, context, item_id, variables)?
+        let annotations = variables.iter().map(|variable| variable.kind).collect_vec();
+        (check_data_equation_infer(state, context, item_id, variables)?, annotations)
     };
 
     let constructors = check_data_constructors(state, context, item_id)?;
     let declared_roles = Arc::clone(declared_roles);
 
-    scc.data.push((item_id, PendingDataType { parameters, constructors, declared_roles }));
+    let pending = PendingDataType { parameters, annotations, constructors, declared_roles };
+    scc.data.push((item_id, pending));
 
     Ok(())
 }
@@ -475,7 +630,7 @@ fn check_data_constructors<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item_id: TypeItemId,
-) -> QueryResult<Vec<(TermItemId, Vec<TypeId>)>>
+) -> QueryResult<Vec<(TermItemId, Vec<PendingType>)>>
 where
     Q: ExternalQueries,
 {
@@ -489,11 +644,10 @@ where
         };
 
         let mut checked_arguments = Vec::new();
-        for &argument in arguments.iter() {
-            state.with_error_crumb(ErrorCrumb::ConstructorArgument(argument), |state| {
-                let (checked_argument, _) =
-                    types::check_kind(state, context, argument, context.prim.t)?;
-                checked_arguments.push(checked_argument);
+        for &source_id in arguments.iter() {
+            state.with_error_crumb(ErrorCrumb::ConstructorArgument(source_id), |state| {
+                let (type_id, _) = types::check_kind(state, context, source_id, context.prim.t)?;
+                checked_arguments.push(PendingType { source_id, type_id });
                 Ok(())
             })?;
         }
@@ -501,6 +655,113 @@ where
     }
 
     Ok(constructors)
+}
+
+fn check_parameter_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item_id: TypeItemId,
+    kind_binders: &[ForallBinder],
+    parameters: &[ForallBinder],
+    parameter_kinds: &[TypeId],
+    annotations: &[Option<lowering::TypeId>],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let mut determining = Vec::new();
+    for &kind in parameter_kinds {
+        collect_determining_kinds(state, context, kind, &mut determining)?;
+    }
+
+    let unknown = context.unknown("unsolved");
+
+    for (parameter, &kind, annotation) in izip!(parameters, parameter_kinds, annotations) {
+        let Some(source_id) = *annotation else {
+            continue;
+        };
+
+        if toolkit::contains_unknown(state, context, kind)?
+            || toolkit::contains_free(state, context, kind)?
+        {
+            continue;
+        }
+
+        let quantified = toolkit::inspect_quantified(state, context, kind)?;
+
+        let mut applied = context.intern_rigid(parameter.name, state.depth, kind);
+        let mut undetermined = false;
+
+        for ForallBinder { name, kind, .. } in quantified.binders {
+            let argument = if contains_name(state, context, &determining, name)? {
+                context.intern_rigid(name, state.depth, kind)
+            } else {
+                undetermined = true;
+                unknown
+            };
+            applied = context.intern_kind_application(applied, argument);
+        }
+
+        if undetermined {
+            let parameter = PendingType { source_id, type_id: applied };
+            report_ambiguous(state, item_id, parameter, Some(item_id));
+            continue;
+        }
+
+        let mut replaced = kind;
+        for &ForallBinder { name, .. } in kind_binders {
+            if !contains_name(state, context, &determining, name)? {
+                replaced = SubstituteName::one(state, context, name, unknown, replaced)?;
+            }
+        }
+
+        if replaced != kind {
+            let parameter = PendingType { source_id, type_id: replaced };
+            report_ambiguous(state, item_id, parameter, Some(item_id));
+        }
+    }
+
+    Ok(())
+}
+
+fn collect_determining_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kind: TypeId,
+    determining: &mut Vec<TypeId>,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let inspected = toolkit::inspect_quantified(state, context, kind)?;
+    let parts = toolkit::function_parts(state, context, inspected.quantified)?;
+
+    if let Some((argument, result)) = parts {
+        collect_determining_kinds(state, context, argument, determining)?;
+        collect_determining_kinds(state, context, result, determining)?;
+    } else {
+        determining.push(compiler::recursively_normalise(state, context, inspected.quantified)?);
+    }
+
+    Ok(())
+}
+
+fn contains_name<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kinds: &[TypeId],
+    name: Name,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    for &kind in kinds {
+        if toolkit::contains_rigid(state, context, kind, name)? {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
 }
 
 fn finalise_data_declarations<Q>(
@@ -511,7 +772,9 @@ fn finalise_data_declarations<Q>(
 where
     Q: ExternalQueries,
 {
-    for (item_id, PendingDataType { parameters, constructors, .. }) in mem::take(&mut scc.data) {
+    for (item_id, PendingDataType { parameters, annotations, constructors, .. }) in
+        mem::take(&mut scc.data)
+    {
         // constructor_kind should have already been generalised by the
         // finalise_binding_group function. The kind signature is used
         // as the source of truth for constructing kind applications.
@@ -534,6 +797,18 @@ where
             Some(context.lookup_forall_binder(binder))
         });
         let kind_binders = kind_binders.collect::<Vec<_>>();
+
+        if !constructors.is_empty() && annotations.iter().any(Option::is_some) {
+            check_parameter_kinds(
+                state,
+                context,
+                item_id,
+                &kind_binders,
+                &parameters,
+                &parameter_kinds,
+                &annotations,
+            )?;
+        }
 
         // parameter_kinds is the post-generalisation kind for each parameter;
         // we want to replace pre-generalisation kinds carried by parameters
@@ -580,7 +855,7 @@ where
 
             let mut arguments = Vec::with_capacity(checked_arguments.len());
             for argument in checked_arguments {
-                let argument = zonk::zonk(state, context, argument)?;
+                let argument = ReplaceUnsolved::on(state, context, item_id, argument)?;
                 let argument = ApplyKinds::on(state, context, item_id, type_reference, argument)?;
                 arguments.push(argument);
             }
@@ -646,7 +921,7 @@ where
     Q: ExternalQueries,
 {
     for (item_id, pending) in &scc.data {
-        let PendingDataType { parameters, constructors, declared_roles } = pending;
+        let PendingDataType { parameters, constructors, declared_roles, .. } = pending;
         let inferred_roles =
             super::roles::infer_data_roles(state, context, parameters, constructors)?;
         let resolved_roles = super::roles::check_declared_roles(
@@ -700,14 +975,14 @@ where
         check_synonym_equation_infer(state, context, item_id, bindings)?
     };
 
-    let synonym = if let Some(synonym) = synonym {
+    let synonym = if let Some(source_id) = synonym {
         let allow_bundle = mem::replace(&mut state.allow_bundle_synonym, true);
-        let checked = types::check_kind(state, context, synonym, result);
+        let checked = types::check_kind(state, context, source_id, result);
         state.allow_bundle_synonym = allow_bundle;
-        let (synonym, _) = checked?;
-        synonym
+        let (type_id, _) = checked?;
+        Some(PendingType { source_id, type_id })
     } else {
-        context.unknown("invalid synonym type")
+        None
     };
 
     scc.synonym.push((item_id, PendingSynonymType { parameters, synonym }));
@@ -772,10 +1047,31 @@ where
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
+
         let quantified = toolkit::inspect_quantified(state, context, kind)?;
         let kind_binders = Arc::from(quantified.binders);
 
-        let expansion = zonk::zonk(state, context, synonym)?;
+        let signature = signature::decompose_signature(
+            state,
+            context,
+            kind,
+            signature::DecomposeSignatureMode::Full,
+        )?;
+        let parameter_kinds = signature.arguments().collect_vec();
+
+        let parameters = parameters.into_iter().enumerate().map(|(index, parameter)| {
+            let kind = parameter_kinds.get(index).copied();
+            let kind = kind.unwrap_or_else(|| context.unknown("invalid kind"));
+            ForallBinder { kind, ..parameter }
+        });
+        let parameters = parameters.collect_vec();
+
+        let expansion = if let Some(synonym) = synonym {
+            ReplaceUnsolved::on(state, context, item_id, synonym)?
+        } else {
+            context.unknown("invalid synonym type")
+        };
+
         let behaviour = crate::source::synonym::classify(
             state,
             context,
@@ -941,7 +1237,7 @@ fn check_class_members<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item_id: TypeItemId,
-) -> QueryResult<Vec<(TermItemId, TypeId)>>
+) -> QueryResult<Vec<(TermItemId, PendingType)>>
 where
     Q: ExternalQueries,
 {
@@ -954,13 +1250,45 @@ where
             continue;
         };
 
-        let Some(signature_id) = signature else { continue };
+        let Some(source_id) = *signature else { continue };
 
-        let (member_type, _) = types::check_kind(state, context, *signature_id, context.prim.t)?;
-        members.push((member_id, member_type));
+        let (type_id, _) = types::check_kind(state, context, source_id, context.prim.t)?;
+        members.push((member_id, PendingType { source_id, type_id }));
     }
 
     Ok(members)
+}
+
+fn default_unused_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let (_, arguments) = toolkit::extract_all_applications(state, context, constraint)?;
+    let mut in_kinds = Vec::new();
+    let mut in_types = Vec::new();
+
+    for argument in arguments {
+        match argument {
+            ApplicationArgument::Kind(kind) => {
+                in_kinds.extend(generalise::unsolved_unifications(state, context, kind)?);
+            }
+            ApplicationArgument::Type(type_id) => {
+                in_types.extend(generalise::unsolved_unifications(state, context, type_id)?);
+            }
+        }
+    }
+
+    for unification_id in in_kinds {
+        if !in_types.contains(&unification_id) {
+            state.unifications.solve(unification_id, context.prim.t);
+        }
+    }
+
+    Ok(())
 }
 
 fn finalise_classes<Q>(
@@ -1043,9 +1371,11 @@ where
 
         let superclasses = superclasses
             .into_iter()
-            .map(|superclass| {
-                let constraint = zonk::zonk(state, context, superclass.constraint)?;
-                Ok(CheckedSuperclass { constraint, ..superclass })
+            .map(|CheckedSuperclass { source_id, constraint }| {
+                default_unused_kinds(state, context, constraint)?;
+                let superclass = PendingType { source_id, type_id: constraint };
+                let constraint = ReplaceUnsolved::on(state, context, item_id, superclass)?;
+                Ok(CheckedSuperclass { source_id, constraint })
             })
             .collect::<QueryResult<Vec<_>>>()?;
 
@@ -1062,7 +1392,7 @@ where
         let mut checked_members = Vec::with_capacity(members.len());
         let mut semantic_members = Vec::with_capacity(members.len());
         for (member_id, member_type) in members {
-            let field_type = zonk::zonk(state, context, member_type)?;
+            let field_type = ReplaceUnsolved::on(state, context, item_id, member_type)?;
             let mut selector_type = context.intern_constrained(class_head, field_type);
 
             for type_parameter in type_parameters.iter().rev() {

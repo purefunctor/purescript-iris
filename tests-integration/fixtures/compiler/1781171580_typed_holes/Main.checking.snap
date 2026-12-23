@@ -11,7 +11,7 @@ TypeHole :: forall t0. t0 -> Prim.Type
 InstanceTypeHole :: Prim.Type -> Prim.Constraint
 
 Synonyms
-type TypeHole a = ?3
+type TypeHole a = ?[unsolved]
 
 Classes
 class forall (implicit :: Prim.Type). Main.InstanceTypeHole implicit

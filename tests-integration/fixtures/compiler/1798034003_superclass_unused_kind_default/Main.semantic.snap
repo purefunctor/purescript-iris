@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Super :: forall k0 (k :: k0). Prim.Type -> Prim.Constraint
+interface Super a where
+
+interface SymbolSuper :: forall (k :: Prim.Symbol). Prim.Type -> Prim.Constraint
+interface SymbolSuper a where
+
+interface Sub :: Prim.Type -> Prim.Constraint
+interface Sub a where
+  superclass superDict :: Main.Super @Prim.Type @Prim.Type a
+  superclass symbolSuperDict :: Main.SymbolSuper @Prim.Type a

@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+first :: forall @a. Main.Members a => (forall (z :: ?[unsolved]). a -> Prim.Int)
+second ::
+  forall @a. Main.Members a => Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) -> a
+unrelated :: forall @a. Main.Members a => ?[cannot apply function type] -> a
+mismatch :: Prim.Int
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+First :: Prim.Type
+Second :: Prim.Type
+Super :: forall t0. t0 -> Prim.Constraint
+Members :: Prim.Type -> Prim.Constraint
+
+Synonyms
+type First = Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved])
+type Second = forall (z :: ?[unsolved]). Main.First -> Main.Proxy @?[unsolved] (z :: ?[unsolved])
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Super @t0 (a :: t0)
+class forall (a :: Prim.Type). Main.Super @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) <= Main.Members a
+  first :: forall @a. Main.Members a => (forall (z :: ?[unsolved]). a -> Prim.Int)
+  second ::
+  forall @a. Main.Members a => Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) -> a
+  unrelated :: forall @a. Main.Members a => ?[cannot apply function type] -> a
+
+Roles
+Proxy = [Phantom]

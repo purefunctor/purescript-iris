@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Unit :: Main.Unit
+x :: Prim.Int
+
+Types
+Unit :: Prim.Type
+
+Instances
+instance Library.Measure Main.Unit
+
+Roles
+Unit = []

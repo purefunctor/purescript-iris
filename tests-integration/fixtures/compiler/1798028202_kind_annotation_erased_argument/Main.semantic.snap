@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Unit :: Prim.Type
+data Unit
+  | Unit :: Main.Unit
+
+synonym :: Library.Synonym
+synonym = \_ -> 0
+
+dictionary memberUnit :: Library.Member Main.Unit where
+  member :: forall b. Library.Proxy @Prim.Type b -> Main.Unit
+  member = \_ -> Unit
+
+constructor :: Library.Constructor
+constructor = Constructor Proxy
+
+result :: Main.Unit
+result = member {memberUnit} Proxy

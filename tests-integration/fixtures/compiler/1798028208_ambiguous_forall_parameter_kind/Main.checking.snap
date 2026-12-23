@@ -1,0 +1,63 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+Ambiguous ::
+  forall t0 (@a :: forall (z :: t0). Prim.Type).
+    Main.Ambiguous @t0 (a :: forall (z :: t0). Prim.Type)
+AmbiguousAnnotated ::
+  forall (@a :: forall z. Prim.Type). Main.AmbiguousAnnotated (a :: forall z. Prim.Type)
+AmbiguousNested ::
+  forall t0 (@a :: (forall (z :: t0). Prim.Type) -> Prim.Type).
+    Main.AmbiguousNested @t0 (a :: (forall (z :: t0). Prim.Type) -> Prim.Type)
+AmbiguousErased ::
+  forall (@a :: forall z.
+    Main.Proxy @Prim.Type (Main.Const @Prim.Type @Prim.Type Prim.Type z) -> Prim.Type).
+    Main.AmbiguousErased
+      (a :: forall z.
+        Main.Proxy @Prim.Type (Main.Const @Prim.Type @Prim.Type Prim.Type z) -> Prim.Type)
+Determined ::
+  forall t0 (@a :: forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type).
+    Main.Determined @t0 (a :: forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type)
+DeterminedByResult ::
+  forall t0 (@a :: forall (k :: t0). Prim.Type -> Main.Proxy @t0 (k :: t0)).
+    Main.DeterminedByResult @t0 (a :: forall (k :: t0). Prim.Type -> Main.Proxy @t0 (k :: t0))
+DeterminedSecond ::
+  forall t0 @a (@b :: forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type).
+    a -> Main.DeterminedSecond @t0 a (b :: forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type)
+WithSignature ::
+  forall t0 (@a :: forall (z :: t0). Prim.Type).
+    Main.WithSignature @t0 (a :: forall (z :: t0). Prim.Type)
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Const :: forall t0 t1. t0 -> t1 -> t0
+Ambiguous :: forall t0. (forall (z :: t0). Prim.Type) -> Prim.Type
+AmbiguousAnnotated :: (forall z. Prim.Type) -> Prim.Type
+AmbiguousNested :: forall t0. ((forall (z :: t0). Prim.Type) -> Prim.Type) -> Prim.Type
+AmbiguousErased ::
+  (forall z. Main.Proxy @Prim.Type (Main.Const @Prim.Type @Prim.Type Prim.Type z) -> Prim.Type) ->
+  Prim.Type
+Determined :: forall t0. (forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type) -> Prim.Type
+DeterminedByResult ::
+  forall t0. (forall (k :: t0). Prim.Type -> Main.Proxy @t0 (k :: t0)) -> Prim.Type
+DeterminedSecond ::
+  forall t0. Prim.Type -> (forall (z :: t0). Main.Proxy @t0 (z :: t0) -> Prim.Type) -> Prim.Type
+WithoutConstructors :: forall t0. (forall (z :: t0). Prim.Type) -> Prim.Type
+WithSignature :: forall t0. (forall (z :: t0). Prim.Type) -> Prim.Type
+
+Synonyms
+type Const a b = (a :: t0)
+
+Roles
+Proxy = [Phantom]
+Ambiguous = [Phantom]
+AmbiguousAnnotated = [Phantom]
+AmbiguousNested = [Phantom]
+AmbiguousErased = [Phantom]
+Determined = [Phantom]
+DeterminedByResult = [Phantom]
+DeterminedSecond = [Representational, Phantom]
+WithoutConstructors = [Phantom]
+WithSignature = [Phantom]

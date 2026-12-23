@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+D :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Library.Q a <= Main.D a

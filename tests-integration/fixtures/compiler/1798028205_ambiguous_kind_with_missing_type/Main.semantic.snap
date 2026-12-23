@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Parameter :: forall k0. (forall (z :: k0). ?[cannot apply function type] -> Prim.Type) -> Prim.Type
+data Parameter @a
+  | Parameter :: Main.Parameter a

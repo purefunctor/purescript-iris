@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Unit :: Main.Unit
+synonym :: Library.Synonym
+constructor :: Library.Constructor
+result :: Main.Unit
+
+Types
+Unit :: Prim.Type
+
+Instances
+instance Library.Member Main.Unit
+
+Roles
+Unit = []

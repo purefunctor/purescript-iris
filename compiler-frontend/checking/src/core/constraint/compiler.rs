@@ -123,7 +123,7 @@ impl TypeFold for RecursivelyNormalise {
     }
 }
 
-fn recursively_normalise<Q>(
+pub(crate) fn recursively_normalise<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Library.purs:4:12
+  •
+  │
+  • Could not match 'Type' with 'Constraint'
+  │
+  │   type Q a = (forall b. a)
+  │              ╰────────────
+  •

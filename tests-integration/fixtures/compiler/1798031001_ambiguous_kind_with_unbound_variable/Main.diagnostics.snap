@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:5:22
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   type Synonym = Proxy missing
+  │                        ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:7:27
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   data Field = Field (Proxy missing)
+  │                             ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:9:38
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   data Parameter (a :: forall z. Proxy missing) = Parameter
+  │                                        ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:13:20
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │   class Super (Proxy missing) <= Class a where
+  │                      ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:14:19
+  •
+  │
+  • Unknown type variable 'missing'
+  │
+  │     member :: Proxy missing -> a
+  │                     ╰──────
+  •

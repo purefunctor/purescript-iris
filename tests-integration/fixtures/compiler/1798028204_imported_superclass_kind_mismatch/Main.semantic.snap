@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface D :: Prim.Type -> Prim.Constraint
+interface D a where
+  superclass qDict :: Library.Q a

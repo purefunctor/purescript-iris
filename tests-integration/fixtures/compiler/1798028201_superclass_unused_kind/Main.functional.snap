@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export viaSuperclass = \subADict%0:Heap ->
+  \value%1:Uniform -> super (subADict%0:Heap."Super0"()) value%1:Uniform
+
+@export result = viaSuperclass (subBox superInt) (Box 42)
+
+@export viaSymbolSuperclass = \symbolSubADict%2:Heap ->
+  \value%3:Uniform -> symbolSuper (symbolSubADict%2:Heap."SymbolSuper0"()) value%3:Uniform
+
+@export symbolResult = viaSymbolSuperclass symbolSubInt 43

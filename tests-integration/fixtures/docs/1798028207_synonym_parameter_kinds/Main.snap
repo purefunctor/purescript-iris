@@ -1,0 +1,221 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+{
+  "manifest": {
+    "dependencies": {},
+    "description": null,
+    "license": null,
+    "location": null,
+    "modules": [
+      "Main"
+    ],
+    "name": "docs-fixture",
+    "version": "0.0.0"
+  },
+  "modules": [
+    {
+      "documentation": null,
+      "name": "Main",
+      "terms": [],
+      "types": [
+        {
+          "documentation": null,
+          "form": {
+            "equation": {
+              "binders": [
+                {
+                  "kind": {
+                    "argument": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t0",
+                      "tag": "rigid"
+                    },
+                    "result": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t1",
+                      "tag": "rigid"
+                    },
+                    "tag": "function"
+                  },
+                  "name": "f",
+                  "visible": false
+                },
+                {
+                  "kind": {
+                    "kind": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Type",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "name": "t0",
+                    "tag": "rigid"
+                  },
+                  "name": "a",
+                  "visible": false
+                }
+              ],
+              "expansion": {
+                "argument": {
+                  "kind": {
+                    "kind": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Type",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "name": "t0",
+                    "tag": "rigid"
+                  },
+                  "name": "a",
+                  "tag": "rigid"
+                },
+                "function": {
+                  "kind": {
+                    "argument": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t0",
+                      "tag": "rigid"
+                    },
+                    "result": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t1",
+                      "tag": "rigid"
+                    },
+                    "tag": "function"
+                  },
+                  "name": "f",
+                  "tag": "rigid"
+                },
+                "tag": "application"
+              }
+            },
+            "instances": [],
+            "signature": {
+              "binder": {
+                "kind": {
+                  "reference": {
+                    "module": "Prim",
+                    "name": "Type",
+                    "package": null
+                  },
+                  "tag": "constructor"
+                },
+                "name": "t0",
+                "visible": false
+              },
+              "body": {
+                "binder": {
+                  "kind": {
+                    "reference": {
+                      "module": "Prim",
+                      "name": "Type",
+                      "package": null
+                    },
+                    "tag": "constructor"
+                  },
+                  "name": "t1",
+                  "visible": false
+                },
+                "body": {
+                  "argument": {
+                    "argument": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t0",
+                      "tag": "rigid"
+                    },
+                    "result": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t1",
+                      "tag": "rigid"
+                    },
+                    "tag": "function"
+                  },
+                  "result": {
+                    "argument": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t0",
+                      "tag": "rigid"
+                    },
+                    "result": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t1",
+                      "tag": "rigid"
+                    },
+                    "tag": "function"
+                  },
+                  "tag": "function"
+                },
+                "tag": "forall"
+              },
+              "tag": "forall"
+            },
+            "tag": "synonym"
+          },
+          "name": "Apply"
+        }
+      ]
+    }
+  ]
+}
