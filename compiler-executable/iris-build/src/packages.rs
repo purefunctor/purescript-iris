@@ -114,12 +114,11 @@ pub fn discover_packages(workspace: &Workspace) -> Result<DiscoveredPackages, Pa
     } else {
         queue.extend(workspace.packages.keys().map(|name| (SmolStr::new(name), true)));
     }
-    while let Some((name, include_test_dependencies)) = queue.pop_front() {
+    while let Some((name, include_tests)) = queue.pop_front() {
         if discovered.contains_key(&name) {
             continue;
         }
-        let resolved =
-            resolve_package(workspace, resolution.as_ref(), &name, include_test_dependencies)?;
+        let resolved = resolve_package(workspace, resolution.as_ref(), &name, include_tests)?;
         queue.extend(resolved.dependencies.iter().cloned().map(|name| (name, false)));
         discovered.insert(SmolStr::clone(&name), resolved);
     }
@@ -184,15 +183,13 @@ fn resolve_package(
     workspace: &Workspace,
     resolution: Option<&Resolution>,
     name: &SmolStr,
-    include_test_dependencies: bool,
+    include_tests: bool,
 ) -> Result<ResolvedPackage, PackagesError> {
     if let Some(package) = workspace.packages.get(name.as_str()) {
         let mut source_directories = vec![package.root.join(iris_spago::SRC_DIRECTORY)];
         let mut dependencies = package.manifest.core_dependency_names().cloned().collect_vec();
-        if package.has_tests {
+        if package.has_tests && include_tests {
             source_directories.push(package.root.join(iris_spago::TEST_DIRECTORY));
-        }
-        if package.has_tests && include_test_dependencies {
             dependencies.extend(package.manifest.test_dependency_names().cloned());
         }
         return Ok(ResolvedPackage {
