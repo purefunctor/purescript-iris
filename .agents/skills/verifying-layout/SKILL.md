@@ -80,9 +80,9 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/lexing
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 45a17711e3ee10e3a2d4c082cee08d7a3934ee83 -- \
+git diff 15d143a3f3380eb6557c8bc158acf650bedd5a98 -- \
   compiler-frontend/lexing/src/layout.rs compiler-frontend/lexing/src/lib.rs
-git diff 45a17711e3ee10e3a2d4c082cee08d7a3934ee83 -- compiler-frontend/syntax/src/lib.rs \
+git diff 15d143a3f3380eb6557c8bc158acf650bedd5a98 -- compiler-frontend/syntax/src/lib.rs \
   | rg -B3 -A3 '^[+-]\s+[A-Z_]+,?$'
 ```
 
@@ -93,7 +93,7 @@ the matching change. A new token kind in `SyntaxKind` that the lexer can emit be
 
 ## Coverage record
 
-Sync commit: `45a17711e3ee10e3a2d4c082cee08d7a3934ee83`. At this commit, the model describes the
+Sync commit: `15d143a3f3380eb6557c8bc158acf650bedd5a98`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
@@ -108,12 +108,13 @@ code at the new commit.
 | `insert_token`, `insert_separator`, `insert_end`, `push_stack`, `pop_stack`          | `InsertToken`, `InsertSeparator`, `InsertEnd`, `PushStack`, `PopStack`                |
 | `pop_stack_if` and its `unreachable!()`                                              | `PopStackIf`, which records a `fault` on an empty stack.                              |
 | `collapse`, `Collapse::preview`, `Collapse::commit`                                  | `Collapse` and `CollapseFrom`, `Preview` and `PreviewTopIs`, `Commit`                 |
+| `collapse_and_commit`                                                                | `CollapseAndCommit` pops each matching delimiter and emits its end without a preview. |
 | `indented_p`, `offside_p`, `offside_end_p`, `where_p`, `in_p`, `arrow_p`, `equals_p` | `Holds`, one case per predicate name.                                                 |
 | `sep_p`, `indent_sep_p`                                                              | `SepP`, `IndentSepP`                                                                  |
 | `Layout::finish`                                                                     | `Finish`, checked on every reachable stack by `FinishClosesEveryBlock`.               |
 | `Layout::new`, `Layout::take_token`, `lexing::layout`                                | `Init`, and `Next` choosing the arm and the position of the next token.               |
 
-At the sync commit, a throwaway Rust harness ran `Layout::insert` over the same abstraction, and its
+At commit `45a17711e`, a throwaway Rust harness ran `Layout::insert` over the same abstraction, and its
 results were compared with TLC's state dump. Each transition counts the arm, the positions, the
 emitted tokens, and the successor state. Both sides produced the same 130,440 distinct transitions
 at stack depth 3 and the same 145,232 reachable states at depth 4. A mutated model differed in
@@ -165,6 +166,7 @@ property that must catch it.
 | Mutant                             | Code change it stands for                                                           | Caught by                |
 | ---------------------------------- | ----------------------------------------------------------------------------------- | ------------------------ |
 | `in_skip_end`                      | `IN` pops an indented block without `insert_end`.                                   | `OpenBlocksMatchStack`   |
+| `collapse_skips_end`               | `collapse_and_commit` pops indented blocks without emitting their ends.              | `OpenBlocksMatchStack`   |
 | `start_without_token`              | `insert_start` pushes the delimiter without emitting `LAYOUT_START`.                | `OpenBlocksMatchStack`   |
 | `paren_pops_unconditionally`       | `)` uses `pop_stack` instead of `pop_stack_if(Paren)`.                              | `RootIsBottom`           |
 | `else_drops_token`                 | The top-level `else` case skips `insert_token`.                                     | `SourceTokensPreserved`  |
