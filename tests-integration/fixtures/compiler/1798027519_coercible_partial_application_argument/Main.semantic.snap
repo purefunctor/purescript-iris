@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+data Apply :: (Prim.Type -> Prim.Type) -> Prim.Type
+data Apply @f
+  | Apply :: f Prim.Int -> Main.Apply f
+
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+accepted :: Main.Apply (Main.Pair Prim.Int) -> Main.Apply (Main.Pair Main.Age)
+accepted = coerce {trivial}

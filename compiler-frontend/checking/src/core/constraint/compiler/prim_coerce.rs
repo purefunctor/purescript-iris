@@ -195,9 +195,6 @@ where
         return Ok(Some(MatchInstance::Apart));
     };
 
-    debug_assert_eq!(roles.len(), left_arguments.len(), "critical failure: mismatched lengths");
-    debug_assert_eq!(roles.len(), right_arguments.len(), "critical failure: mismatched lengths");
-
     let mut unifications = Vec::new();
     let mut constraints = Vec::new();
 
