@@ -362,6 +362,10 @@ where
         let mismatched = mismatched_kind_variables(state, context, &scc_state)?;
         scc_state.reported_kind_variables.extend(mismatched);
 
+        if has_invalid_type(state, context, &items, &scc_state)? {
+            scc_state.reported_kind_variables.extend(&scc_state.kind_variables);
+        }
+
         finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
         finalise_classes(state, context, &mut scc_state)?;
@@ -543,6 +547,57 @@ where
     }
 
     Ok(walker.mentioned)
+}
+
+fn has_invalid_type<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    items: &[TypeItemId],
+    scc: &TypeSccState,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if scc.kind_variables.is_empty() {
+        return Ok(false);
+    }
+
+    let kinds = items.iter().filter_map(|item_id| state.checked.lookup_type_item_kind(*item_id));
+    let kinds = kinds.collect_vec();
+
+    let data = scc.data.iter().map(|(_, PendingDataType { parameters, .. })| parameters);
+    let synonym = scc.synonym.iter().map(|(_, PendingSynonymType { parameters, .. })| parameters);
+    let class = scc.class.iter().map(|(_, PendingClassType { parameters, .. })| parameters);
+
+    let parameters = data.chain(synonym).chain(class).flatten();
+    let parameters = parameters.map(|ForallBinder { kind, .. }| *kind);
+
+    let constructors = scc.data.iter().flat_map(|(_, PendingDataType { constructors, .. })| {
+        constructors.iter().flat_map(|(_, arguments)| arguments)
+    });
+
+    let synonyms = scc.synonym.iter().filter_map(|(_, pending)| pending.synonym.as_ref());
+
+    let members = scc.class.iter().flat_map(|(_, PendingClassType { members, .. })| {
+        members.iter().map(|(_, PendingType { type_id, .. })| *type_id)
+    });
+
+    let superclasses = scc.class.iter().flat_map(|(_, PendingClassType { superclasses, .. })| {
+        superclasses.iter().map(|CheckedSuperclass { constraint, .. }| *constraint)
+    });
+
+    let types = constructors.chain(synonyms).map(|PendingType { type_id, .. }| *type_id);
+    let types = types.chain(members).chain(superclasses).chain(parameters).chain(kinds);
+
+    for type_id in types {
+        if toolkit::contains_unknown(state, context, type_id)?
+            || toolkit::contains_free(state, context, type_id)?
+        {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
 }
 
 fn partition_type_items<Q>(
