@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:11:50
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   data WithMissing a = WithMissing Misspelt (Apply Missing a)
+  │                                                    ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:26:44
+  •
+  │
+  • Unknown type variable 'f'
+  │
+  │   data WithFree a = WithFree Unscoped (Apply f a)
+  │                                              ╰
+  •
+
+Error! · [NotInScope] · Main.purs:28:23
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   type Hidden a = Apply Missing a
+  │                         ╰──────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:13:41
+  •
+  │
+  • Type synonym 'Pair' is partially applied
+  │
+  │   data Partial = Partial (Proxy Phantom) (Pair Phantom)
+  │                                           ╰───────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:19:14
+  •
+  │
+  • Type synonym 'Pair' is partially applied
+  │
+  │   class Super (Pair WithClass) <= Class a where
+  │                ╰─────────────
+  •

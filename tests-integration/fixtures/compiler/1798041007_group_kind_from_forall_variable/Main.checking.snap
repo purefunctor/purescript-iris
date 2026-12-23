@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Polymorphic ::
+  forall (@f :: forall k. k -> Prim.Type). Main.Polymorphic (f :: forall k. k -> Prim.Type)
+First :: forall k (@a :: k). Main.Second -> Main.First @k (a :: k)
+Second :: Main.Polymorphic Main.First -> Main.Second
+
+Types
+Polymorphic :: (forall k. k -> Prim.Type) -> Prim.Type
+First :: forall k. k -> Prim.Type
+Second :: Prim.Type
+
+Roles
+Polymorphic = [Phantom]
+First = [Phantom]
+Second = []

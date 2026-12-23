@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:16
+  •
+  │
+  • Ambiguous type or kind in 'Fix @?[unsolved] (Proxy @?[unsolved])'
+  │
+  │   type Applied = Fix Proxy
+  │                  ╰────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •

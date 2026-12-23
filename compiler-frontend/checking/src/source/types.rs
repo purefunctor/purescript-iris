@@ -252,6 +252,11 @@ where
             } else {
                 context.unknown("missing kinded type")
             };
+
+            if toolkit::contains_unknown(state, context, k)? {
+                state.invalid_kind_annotation = true;
+            }
+
             Ok((t, k))
         }
 

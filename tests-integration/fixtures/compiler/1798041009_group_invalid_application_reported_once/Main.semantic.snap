@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Data :: Prim.Type
+data Data
+  | Data :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.Data
+
+data Phantom :: forall k0. k0 -> Prim.Type
+data Phantom @a
+  | Phantom :: Main.Data -> ?[cannot apply function type] -> Main.Phantom a

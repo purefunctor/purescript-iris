@@ -308,6 +308,7 @@ pub struct CheckState {
     pub type_nesting: usize,
     pub allow_bundle_synonym: bool,
     pub depth: Depth,
+    pub(crate) invalid_kind_annotation: bool,
 
     pub crumbs: Vec<ErrorCrumb>,
 
@@ -342,6 +343,7 @@ impl CheckState {
             type_nesting: Default::default(),
             allow_bundle_synonym: Default::default(),
             depth: Depth(0),
+            invalid_kind_annotation: Default::default(),
             crumbs: Default::default(),
             absorbed_unknown: None,
         }
