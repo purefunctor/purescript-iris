@@ -1,3 +1,7 @@
 allowBuilds:
   cpu-features: false
   ssh2: false
+
+overrides:
+  spago>glob: 15.0.9
+  spago>tar: 8.1.12
