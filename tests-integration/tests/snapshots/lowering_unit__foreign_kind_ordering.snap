@@ -1,0 +1,18 @@
+---
+source: tests-integration/tests/lowering_unit.rs
+---
+[
+    Signature(
+        Idx::<IndexedTypeItem>(0),
+    ),
+    Declarations(
+        Base(
+            Idx::<IndexedTypeItem>(1),
+        ),
+    ),
+    Declarations(
+        Recursive(
+            Idx::<IndexedTypeItem>(0),
+        ),
+    ),
+]

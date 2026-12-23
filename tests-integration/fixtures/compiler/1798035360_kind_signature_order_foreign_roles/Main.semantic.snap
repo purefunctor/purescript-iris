@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype N :: Prim.Type
+newtype N
+  | N :: Prim.Int -> Main.N
+
+data A :: Prim.Type -> Prim.Type
+data A @a
+  | A :: Main.B a -> (forall (x :: Main.Syn Prim.Int). Main.F x) -> Main.A a
+
+data B :: Prim.Type -> Prim.Type
+data B @a
+  | B :: a -> Main.Syn a -> Main.B a
+
+check :: forall a b. Prim.Coerce.Coercible @Prim.Type a b => a -> b -> Prim.Int
+check = \{coercibleDict} -> \_ -> \_ -> 0
+
+test :: Main.A Prim.Int -> Main.A Main.N -> Prim.Int
+test = \x -> \y -> check {trivial} x y

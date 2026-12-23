@@ -1,26 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [RecursiveKinds] · Main.purs:4:1
-  •
-  │
-  • Cycle in kind declarations
-  │
-  │   data First a = First (forall (x :: First Int). Second x)
-  │   ╰───────────────────────────────────────────────────────
-  │
-  • Also part of this cycle
-  │
-  │   type Function = Argument -> Result
-  │   ╰─────────────────────────────────
-  │
-  • Also part of this cycle
-  │
-  │   data Second a = Second
-  │   ╰─────────────────────
-  │
-  • Also part of this cycle
-  │
-  │   type Argument = First Int
-  │   ╰────────────────────────
-  •
+

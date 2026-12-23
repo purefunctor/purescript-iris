@@ -80,13 +80,19 @@ enum TypeVertex {
 
 type VertexGraph = DiGraphMap<TypeVertex, (), FxBuildHasher>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KindCycles {
+    Relax,
+    Report,
+}
+
 struct TypeOrder {
     type_groups: Vec<TypeGroup>,
     kind_cycles: Vec<Arc<[TypeItemId]>>,
 }
 
 impl TypeOrder {
-    fn extend(&mut self, lowered: &LoweredModule, graph: &VertexGraph) {
+    fn extend(&mut self, lowered: &LoweredModule, graph: &VertexGraph, on_cycle: KindCycles) {
         for scc in compute_graph_scc(graph) {
             let vertices = match scc {
                 Scc::Base(TypeVertex::Signature(item)) => {
@@ -105,6 +111,12 @@ impl TypeOrder {
                 TypeVertex::Signature(_) => true,
                 TypeVertex::Definition(item) => is_foreign(lowered, item),
             });
+
+            if is_kind_cycle && on_cycle == KindCycles::Relax {
+                let relaxed = relax_kind_cycle(lowered, graph, &vertices);
+                self.extend(lowered, &relaxed, KindCycles::Report);
+                continue;
+            }
 
             let items = vertices.into_iter().map(|vertex| match vertex {
                 TypeVertex::Signature(item) | TypeVertex::Definition(item) => item,
@@ -251,7 +263,7 @@ fn group_types(lowered: &LoweredModule, type_scc: Vec<Scc<TypeItemId>>) -> TypeO
     for scc in type_scc {
         if has_mutual_signature(lowered, &scc) {
             let graph = signature_graph(lowered, scc.as_slice());
-            order.extend(lowered, &graph);
+            order.extend(lowered, &graph, KindCycles::Relax);
         } else {
             order.type_groups.push(TypeGroup::Declarations(scc));
         }
@@ -315,12 +327,83 @@ fn signature_graph(lowered: &LoweredModule, items: &[TypeItemId]) -> VertexGraph
     graph
 }
 
+fn relax_kind_cycle(
+    lowered: &LoweredModule,
+    graph: &VertexGraph,
+    vertices: &[TypeVertex],
+) -> VertexGraph {
+    let members = vertices.iter().copied().collect::<FxHashSet<_>>();
+    let kind_only = kind_only_vertices(lowered, graph, vertices, &members);
+    let mut relaxed = VertexGraph::default();
+
+    for &vertex in vertices {
+        relaxed.add_node(vertex);
+
+        let needs_only_kinds = kind_only.contains(&vertex);
+        let mut dependencies = graph.neighbors(vertex).collect::<Vec<_>>();
+
+        while let Some(dependency) = dependencies.pop() {
+            let dependency = match dependency {
+                TypeVertex::Definition(item) if needs_only_kinds => kind_vertex(lowered, item),
+                TypeVertex::Definition(_) | TypeVertex::Signature(_) => dependency,
+            };
+
+            if !members.contains(&dependency) || relaxed.contains_edge(vertex, dependency) {
+                continue;
+            }
+
+            relaxed.add_edge(vertex, dependency, ());
+
+            if kind_only.contains(&dependency) && !needs_only_kinds {
+                dependencies.extend(graph.neighbors(dependency));
+            }
+        }
+    }
+
+    relaxed
+}
+
+fn kind_only_vertices(
+    lowered: &LoweredModule,
+    graph: &VertexGraph,
+    vertices: &[TypeVertex],
+    members: &FxHashSet<TypeVertex>,
+) -> FxHashSet<TypeVertex> {
+    let sources = vertices.iter().copied().filter(|&vertex| match vertex {
+        TypeVertex::Signature(_) => true,
+        TypeVertex::Definition(item) => {
+            is_foreign(lowered, item) || operator_target(lowered, item).is_some()
+        }
+    });
+
+    let mut pending = sources.collect::<Vec<_>>();
+    let mut kind_only = pending.iter().copied().collect::<FxHashSet<_>>();
+
+    while let Some(vertex) = pending.pop() {
+        for dependency in graph.neighbors(vertex) {
+            if let TypeVertex::Definition(item) = dependency
+                && is_synonym(lowered, item)
+                && members.contains(&dependency)
+                && kind_only.insert(dependency)
+            {
+                pending.push(dependency);
+            }
+        }
+    }
+
+    kind_only
+}
+
 fn has_signature(lowered: &LoweredModule, item: TypeItemId) -> bool {
     lowered.tree.get_type_item_kind(item).is_some_and(|kind| kind.signature().is_some())
 }
 
 fn is_foreign(lowered: &LoweredModule, item: TypeItemId) -> bool {
     matches!(lowered.tree.get_type_item_kind(item), Some(TypeItemKind::Foreign { .. }))
+}
+
+fn is_synonym(lowered: &LoweredModule, item: TypeItemId) -> bool {
+    matches!(lowered.tree.get_type_item_kind(item), Some(TypeItemKind::Synonym { .. }))
 }
 
 fn operator_target(lowered: &LoweredModule, item: TypeItemId) -> Option<TypeItemId> {
@@ -335,10 +418,7 @@ fn has_separate_signature(lowered: &LoweredModule, item: TypeItemId) -> bool {
 }
 
 fn kind_vertex(lowered: &LoweredModule, item: TypeItemId) -> TypeVertex {
-    let is_synonym =
-        matches!(lowered.tree.get_type_item_kind(item), Some(TypeItemKind::Synonym { .. }));
-
-    if has_separate_signature(lowered, item) && !is_synonym {
+    if has_separate_signature(lowered, item) && !is_synonym(lowered, item) {
         TypeVertex::Signature(item)
     } else {
         TypeVertex::Definition(item)
