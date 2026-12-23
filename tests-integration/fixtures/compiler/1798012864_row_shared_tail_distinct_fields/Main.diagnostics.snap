@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:15:27
+  •
+  │
+  • Could not match '( a :: Int | (r :: Row Type) )' with '( b :: Int | (r :: Row Type) )'
+  │
+  │   testRecords x = records x x
+  │                             ╰
+  │
+  • While matching '{ a :: Int | (r :: Row Type) }' with '{ b :: Int | (r :: Row Type) }'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:25
+  •
+  │
+  • Could not match '( a :: Int | (r1 :: Row Type) )' with '( b :: Int | (r1 :: Row Type) )'
+  │
+  │   testArrays x = arrays x x
+  │                           ╰
+  │
+  • While matching 'Array { a :: Int | (r1 :: Row Type) }' with 'Array { b :: Int | (r1 :: Row
+  │ Type) }'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:25
+  •
+  │
+  • Could not match '( a :: Int, p :: Proxy @(Row Type) (s :: Row Type) | (s :: Row Type) )' with
+  │ '( b :: Int, p :: Proxy @(Row Type) (s :: Row Type) | (s :: Row Type) )'
+  │
+  │   testJoined x = joined x x
+  │                           ╰
+  │
+  • While matching '{ a :: Int, p :: Proxy @(Row Type) (s :: Row Type) | (s :: Row Type) }' with
+  │ '{ b :: Int, p :: Proxy @(Row Type) (s :: Row Type) | (s :: Row Type) }'
+  •
