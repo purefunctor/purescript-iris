@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Opaque :: Main.Opaque
+Box :: Main.Opaque -> Main.Box
+
+Types
+Opaque :: Prim.Type
+Box :: Prim.Type
+
+Derived
+derive ?[cannot apply function type]
+derive ?[cannot apply function type]
+derive ?[cannot apply function type]
+
+Roles
+Opaque = []
+Box = []
