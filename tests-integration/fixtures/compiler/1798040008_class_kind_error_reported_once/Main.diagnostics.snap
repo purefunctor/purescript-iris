@@ -10,15 +10,6 @@ Error! · [NotInScope] · Main.purs:5:32
   │                                  ╰
   •
 
-Error! · [CannotUnify] · Main.purs:5:24
-  •
-  │
-  • Could not match 'k' with 'Constraint'
-  │
-  │   class ResultUnbound :: Type -> k
-  │                          ╰────────
-  •
-
 Error! · [CannotUnify] · Main.purs:8:32
   •
   │
@@ -26,15 +17,6 @@ Error! · [CannotUnify] · Main.purs:8:32
   │
   │   class ResultPartial :: Type -> Unary
   │                                  ╰────
-  •
-
-Error! · [CannotUnify] · Main.purs:8:24
-  •
-  │
-  • Could not match 'Unary @t0' with 'Constraint'
-  │
-  │   class ResultPartial :: Type -> Unary
-  │                          ╰────────────
   •
 
 Error! · [CannotUnify] · Main.purs:11:28
@@ -46,15 +28,6 @@ Error! · [CannotUnify] · Main.purs:11:28
   │                              ╰──────────
   •
 
-Error! · [CannotUnify] · Main.purs:11:20
-  •
-  │
-  • Could not match '( x :: Type )' with 'Constraint'
-  │
-  │   class ResultRow :: Type -> (x :: Type)
-  │                      ╰──────────────────
-  •
-
 Error! · [CannotUnify] · Main.purs:14:27
   •
   │
@@ -62,13 +35,4 @@ Error! · [CannotUnify] · Main.purs:14:27
   │
   │   class ParameterPartial :: Unary -> Type
   │                             ╰────
-  •
-
-Error! · [CannotUnify] · Main.purs:14:27
-  •
-  │
-  • Could not match 'Type' with 'Constraint'
-  │
-  │   class ParameterPartial :: Unary -> Type
-  │                             ╰────────────
   •

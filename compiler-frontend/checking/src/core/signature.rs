@@ -189,9 +189,18 @@ where
     if let SignatureDeclaration::Class = declaration
         && !mismatched
     {
-        state.with_error_crumb(ErrorCrumb::CheckingKind(signature_id), |state| {
-            check_class_result(state, context, result)
-        })?;
+        let signature_crumb = ErrorCrumb::CheckingKind(signature_id);
+        let has_free = toolkit::contains_free(state, context, signature_type)?;
+
+        let mut errors = state.checked.errors.iter();
+        let has_signature_error = errors
+            .any(|error| error.severity().is_error() && error.crumbs.contains(&signature_crumb));
+
+        if !has_free && !has_signature_error {
+            state.with_error_crumb(signature_crumb, |state| {
+                check_class_result(state, context, result)
+            })?;
+        }
     }
 
     Ok(DecomposedSignature { abstractions, result })
