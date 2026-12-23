@@ -91,8 +91,12 @@ fn render_label(kind: StringKind, value: &lowering::StringLiteral) -> SmolStr {
 /// Renders a `Doc` type into a string for custom type error messages.
 ///
 /// Returns `Ok(Some(text))` on success, `Ok(None)` if the doc structure is
-/// unrecognised, and `Err(id)` if stuck on an unsolved unification variable
-/// with the given ID.
+/// unrecognised, [`RenderStuck::Blocked`] if stuck on an unsolved unification
+/// variable, and [`RenderStuck::Query`] if a query fails.
+///
+/// `undetermined` only affects types inside `Quote`. An unsolved variable in
+/// one blocks under [`Undetermined::Wait`], and is printed as it is under
+/// [`Undetermined::Render`]. Anywhere else in the doc, it always blocks.
 fn render_doc<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

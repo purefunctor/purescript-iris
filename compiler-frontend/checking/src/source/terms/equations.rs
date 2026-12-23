@@ -108,9 +108,10 @@ where
 
 /// Infers a group of [`lowering::Equation`].
 ///
-/// The `group_type` is a placeholder unification variable for the
-/// equation group. Each inferred equation type must be [`subtype`]
-/// of `group_type`.
+/// The `group_type` starts as a unification variable for the equation
+/// group. In a recursive binding group, another declaration that uses
+/// this one may have solved it already. Each inferred equation type
+/// must be a [`subtype`] of `group_type`.
 ///
 /// [`subtype`]: unification::subtype
 pub fn infer_value_equations<Q>(
