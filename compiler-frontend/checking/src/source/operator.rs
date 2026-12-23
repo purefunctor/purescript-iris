@@ -183,6 +183,10 @@ where
                 defer_expansion,
                 deferred_start,
             } => {
+                let (operator_item, _) = operator;
+                state.defer_expansion =
+                    E::should_defer_expansion(state, context, operator_item, left.result)?;
+
                 let Some(right) = E::check_application(state, context, left.result)? else {
                     let expected_type = context.unknown("invalid operator kind");
                     let right_mode = OperatorKindMode::Check { expected_type };
@@ -290,6 +294,9 @@ where
                     continue;
                 };
                 let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
+                let left_defers =
+                    E::should_defer_expansion(state, context, operator, operator_type)?;
+
                 let Some(left) = E::check_application(state, context, operator_type)? else {
                     results.push(unknown(mode, "invalid operator kind"));
                     continue;
@@ -304,7 +311,7 @@ where
                     defer_expansion: state.defer_expansion,
                     deferred_start: state.deferred_synonyms.len(),
                 });
-                state.defer_expansion |= E::should_defer_expansion(state, context, operator)?;
+                state.defer_expansion = left_defers;
                 pending.push(Step::Visit(&children[0], left_mode));
             }
         }
@@ -384,9 +391,10 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     }
 
     fn should_defer_expansion(
-        _state: &CheckState,
+        _state: &mut CheckState,
         _context: &CheckContext<Q>,
         _operator: (FileId, Self::ItemId),
+        _function_type: TypeId,
     ) -> QueryResult<bool> {
         Ok(false)
     }
@@ -674,15 +682,23 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     }
 
     fn should_defer_expansion(
-        state: &CheckState,
+        state: &mut CheckState,
         context: &CheckContext<Q>,
         (file_id, item_id): (FileId, Self::ItemId),
+        function_type: TypeId,
     ) -> QueryResult<bool> {
         let Some((target_file_id, target_item_id)) =
             toolkit::resolve_type_operator_target(context, file_id, item_id)?
         else {
             return Ok(false);
         };
+
+        if synonym::is_unsolved_kind(state, context, function_type)?
+            || synonym::has_unsolved_kind(state, context, target_file_id, target_item_id)
+        {
+            return Ok(true);
+        }
+
         Ok(toolkit::lookup_file_synonym(state, context, target_file_id, target_item_id)?.is_some())
     }
 

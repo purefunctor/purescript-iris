@@ -1,60 +1,46 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousTypeOrKind] · Main.purs:12:15
+Error! · [PartialSynonymApplication] · Main.purs:12:32
   •
   │
-  • Ambiguous type or kind in 'Const Int (Pair @(?[unsolved] -> Type) @Type (Three @Type @Type @?
-  │ [unsolved] Int Int) String)'
+  • Type synonym 'Three' is partially applied
   │
   │   type InData = Const Int (Pair (Three Int Int) String)
-  │                 ╰──────────────────────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
+  │                                  ╰────────────
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:14:19
+Error! · [PartialSynonymApplication] · Main.purs:14:34
   •
   │
-  • Ambiguous type or kind in 'Const Int (Pair @(?[unsolved] -> Type) @Type (Three @Type @Type @?
-  │ [unsolved] Int Int) String)'
+  • Type synonym 'Three' is partially applied
   │
   │   type InOperator = Const Int (Int +++ Int \/ String)
-  │                     ╰────────────────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
+  │                                    ╰──
   •
 
-Error! · [CannotUnify] · Main.purs:16:27
+Error! · [PartialSynonymApplication] · Main.purs:16:38
   •
   │
-  • Could not match '?22 -> Type' with 'Type'
+  • Type synonym 'Three' is partially applied
   │
   │   type InRecord = Const Int { field :: Three Int Int }
-  │                             ╰─────────────────────────
-  │
-  • While matching 'Row (?22 -> Type)' with 'Row Type'
+  │                                        ╰────────────
   •
 
-Error! · [CannotUnify] · Main.purs:18:37
+Error! · [PartialSynonymApplication] · Main.purs:18:37
   •
   │
-  • Could not match '?26 -> Type' with 'Type'
+  • Type synonym 'Three' is partially applied
   │
   │   type InFunction = Const Int (Int -> Three Int Int)
   │                                       ╰────────────
   •
 
-Error! · [CannotUnify] · Main.purs:20:38
+Error! · [PartialSynonymApplication] · Main.purs:20:38
   •
   │
-  • Could not match '?31 -> ?30' with 'Type'
+  • Type synonym 'Three' is partially applied
   │
   │   type InForall = Const Int (forall a. Three a a)
   │                                        ╰────────

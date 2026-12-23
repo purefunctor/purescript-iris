@@ -296,7 +296,54 @@ where
         id = normalise::normalise(state, context, function);
     }
 
-    matches!(context.lookup_type(id), Type::Synonym(_, _))
+    match *context.lookup_type(id) {
+        Type::Synonym(_, _) => true,
+        Type::Constructor(file_id, type_id) => has_unsolved_kind(state, context, file_id, type_id),
+        _ => false,
+    }
+}
+
+pub fn has_unsolved_kind<Q>(
+    state: &CheckState,
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    type_id: TypeItemId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    if file_id != context.id {
+        return false;
+    }
+
+    let kind = state.checked.lookup_type_item_kind(type_id);
+
+    kind.is_some_and(|kind| context.lookup_type_flags(kind).has_unification())
+}
+
+#[inline(never)]
+pub fn is_unsolved_kind<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kind: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut binders = SmallVec::<[Name; 4]>::new();
+    let mut kind = normalise::expand(state, context, kind)?;
+
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(kind) {
+        let binder = context.lookup_forall_binder(binder_id);
+        binders.push(binder.name);
+        kind = normalise::expand(state, context, inner)?;
+    }
+
+    Ok(match *context.lookup_type(kind) {
+        Type::Unification(_) => true,
+        Type::Rigid(name, _, _) => binders.contains(&name),
+        _ => false,
+    })
 }
 
 pub enum OperatorSaturation {

@@ -22,6 +22,11 @@ data OperatorGroup f a = OperatorGroup OperatorUser
 
 infixl 5 type OperatorGroup as %%
 
+class GroupClass f where
+  groupClass :: f Int -> ClassUser
+
+data ClassUser = ClassUser (Const Int (GroupClass (Three Int Int) => Int))
+
 kept :: forall f. Id (f (Three Int Int)) -> Int
 kept _ = 1
 

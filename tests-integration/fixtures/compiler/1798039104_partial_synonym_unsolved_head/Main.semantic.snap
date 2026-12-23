@@ -19,11 +19,21 @@ data OperatorGroup :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
 data OperatorGroup @f @a
   | OperatorGroup :: Main.OperatorUser -> Main.OperatorGroup f a
 
+interface GroupClass :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface GroupClass f where
+  groupClass :: f Prim.Int -> Main.ClassUser
+
+data ClassUser :: Prim.Type
+data ClassUser
+  | ClassUser ::
+    Main.Const @Prim.Type Prim.Int (Main.GroupClass (Main.Three Prim.Int Prim.Int) => Prim.Int) ->
+      Main.ClassUser
+
 variable :: forall k f. Main.Const @k Prim.Int (f (Main.Three Prim.Int Prim.Int))
 variable = 1
 
 kept :: forall k f. ?[partial synonym application] -> Prim.Int
 kept = \_ -> 1
 
-annotated :: forall f. Main.Const @Prim.Type Prim.Int (f (Main.Three Prim.Int Prim.Int))
+annotated :: forall f. Main.Const @Prim.Type Prim.Int (f ?[partial synonym application])
 annotated = 1
