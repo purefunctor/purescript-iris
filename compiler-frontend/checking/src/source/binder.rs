@@ -229,7 +229,12 @@ where
             };
 
             if let BinderMode::Check { expected_type, elaborating } = mode {
-                subtype_for_mode(state, context, type_id, expected_type, elaborating)?;
+                let expanded_type = normalise::expand(state, context, expected_type)?;
+                if let Type::Unification(_) = context.lookup_type(expanded_type) {
+                    unification::unify(state, context, type_id, expected_type)?;
+                } else {
+                    subtype_for_mode(state, context, type_id, expected_type, elaborating)?;
+                }
             }
 
             let binder_kind =

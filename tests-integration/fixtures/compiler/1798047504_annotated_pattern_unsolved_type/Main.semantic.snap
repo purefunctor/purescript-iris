@@ -41,8 +41,8 @@ validDo = bind effect \(Box (f :: forall a. a -> a)) -> pure (Tuple (f 1) (f "te
 validLocal :: Main.Box (forall a. a -> a) -> Main.Tuple Prim.Int Prim.String
 validLocal = \box -> apply box
   where
-  apply :: Main.Box (a -> a) -> Main.Tuple Prim.Int Prim.String
-  apply = \(Box (f :: forall a1. a1 -> a1)) -> Tuple (f 1) (f "text")
+  apply :: Main.Box (forall a. a -> a) -> Main.Tuple Prim.Int Prim.String
+  apply = \(Box (f :: forall a. a -> a)) -> Tuple (f 1) (f "text")
 
 escapingAdo :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
 escapingAdo = map (\(Tuple _ (f :: forall a. a -> a)) -> Tuple (f 1) (f "text")) newPair

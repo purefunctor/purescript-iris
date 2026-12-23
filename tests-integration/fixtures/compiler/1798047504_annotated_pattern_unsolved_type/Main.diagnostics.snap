@@ -1,13 +1,25 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:34:1
+Error! · [EscapedSkolem] · Main.purs:39:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │   validLocal :: Box (forall a. a -> a) -> Tuple Int String
-  │   ╰───────────────────────────────────────────────────────
+  │   escapingAdo = ado
+  │   ╰────────────────
   │
-  • Appears in type 'Box (a -> a) -> Tuple Int String'
+  • Appears in type 'Cell @Type a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:43:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingDo = do
+  │   ╰──────────────
+  │
+  • Appears in type '(Tuple (Cell @Type a1) (a1 -> a1) -> Effect @Type (Tuple Int String)) ->
+  │ Effect @Type (Tuple Int String)'
   •
