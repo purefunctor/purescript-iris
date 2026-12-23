@@ -241,6 +241,28 @@ where
     }
 }
 
+pub fn own_instantiated_binder<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    value_type: TypeId,
+    pattern_type: TypeId,
+    binder: tree::BinderId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    if value_type == pattern_type {
+        return Ok(());
+    }
+
+    let value_type = normalise::expand(state, context, value_type)?;
+    if let Type::Forall(_, _) = context.lookup_type(value_type) {
+        state.own_matched_binder(binder);
+    }
+
+    Ok(())
+}
+
 pub fn share_column_skolems<I>(state: &mut CheckState, binders: I)
 where
     I: IntoIterator<Item = tree::BinderId>,

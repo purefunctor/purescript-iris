@@ -162,10 +162,15 @@ where
     if let Some(binder_id) = guard.binder {
         if let Some(expression) = expression {
             let expression = terms::infer_expression(state, context, expression)?;
+            let value_type = expression.type_id;
             let expression =
                 binder::instantiate_scrutinee(state, context, expression, [binder_id])?;
 
-            let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
+            let pattern_type = expression.type_id;
+            let binder = binder::check_binder(state, context, binder_id, pattern_type)?;
+            let checked = binder.binder;
+            binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
+
             Ok(tree::PatternGuard::Pattern {
                 source: guard.source,
                 binder: binder.binder,

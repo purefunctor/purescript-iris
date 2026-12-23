@@ -1,4 +1,50 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Pair/2
+
+@export none = []
+
+@export equation = \$pair%3:Heap@(Pair items%2:Heap count%1:Unboxed(Int)) ->
+  let
+    empty%0:Uniform = items%2:Heap
+  in string.append (showArrayIntDictShow
+    [...empty%0:Uniform, count%1:Unboxed(Int)]) (showArrayStringDictShow
+    [...empty%0:Uniform, "text"])
+
+@export named = \whole%7:Heap@(Pair items%4:Heap _) ->
+  case items%4:Heap of
+    empty%5:Uniform ->
+      string.append (showArrayIntDictShow
+        [...empty%5:Uniform,
+          (\$pair%9:Heap@(Pair _ value%8:Unboxed(Int)) -> value%8:Unboxed(Int)) whole%7:Heap
+        ]) (showArrayStringDictShow [...empty%5:Uniform, "text"])
+
+@export record = \$record%12:Heap@({ items: items%10:Heap }) ->
+  case items%10:Heap of
+    empty%11:Uniform ->
+      string.append (showArrayIntDictShow [...empty%11:Uniform, 1]) (showArrayStringDictShow
+        [...empty%11:Uniform, "text"])
+
+@export lambda = \items%13:Heap ->
+  case items%13:Heap of
+    empty%14:Uniform ->
+      string.append (showArrayIntDictShow [...empty%14:Uniform, 1]) (showArrayStringDictShow
+        [...empty%14:Uniform, "text"])
+
+@export guard = | items%15:Heap <- none ->
+  case items%15:Heap of
+    empty%16:Uniform ->
+      string.append (showArrayIntDictShow [...empty%16:Uniform, 1]) (showArrayStringDictShow
+        [...empty%16:Uniform, "text"])
+| true -> "other"
+
+@export results = [equation (Pair [] 1), named (Pair [] 1), record { items: [] }, lambda [], guard]
+
+showArrayIntDict = showArray showInt
+
+showArrayStringDict = showArray showString
+
+showArrayIntDictShow = show showArrayIntDict
+
+showArrayStringDictShow = show showArrayStringDict

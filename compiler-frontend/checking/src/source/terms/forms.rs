@@ -182,10 +182,12 @@ where
             argument
         };
         let checked_binder = binder::check_binder(state, context, binder_id, pattern)?;
-        binder::share_column_skolems(state, [checked_binder.binder]);
+        let checked = checked_binder.binder;
+        binder::own_instantiated_binder(state, context, argument, pattern, checked)?;
+        binder::share_column_skolems(state, [checked]);
 
         arguments.push(argument);
-        checked_binders.push(checked_binder.binder);
+        checked_binders.push(checked);
     }
 
     let (current_binders, remaining_binders) = binders.split_at(arguments.len());

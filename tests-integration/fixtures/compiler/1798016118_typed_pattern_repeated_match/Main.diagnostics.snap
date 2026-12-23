@@ -20,7 +20,7 @@ Error! · [EscapedSkolem] · Main.purs:17:1
   │   equation :: (forall a. Pair (Array a) Int) -> String
   │   ╰───────────────────────────────────────────────────
   │
-  • Appears in type 'Pair (Array a1) Int'
+  • Appears in type 'Array a1'
   •
 
 Error! · [EscapedSkolem] · Main.purs:23:1

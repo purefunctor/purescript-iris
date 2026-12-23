@@ -251,12 +251,20 @@ where
 
         let mut elaborated_binders = Vec::new();
         for (position, &binder_id) in equation.binders.iter().enumerate() {
-            let binder = if let Some(&argument_type) = arguments.get(position) {
+            let checked_binder = if let Some(&argument_type) = arguments.get(position) {
                 binder::check_argument_binder(state, context, binder_id, argument_type)?
             } else {
                 binder::infer_binder(state, context, binder_id)?
             };
-            elaborated_binders.push(binder.binder);
+
+            let checked = checked_binder.binder;
+            if let Some(&value_type) = signature.arguments.get(position)
+                && let Some(&pattern_type) = arguments.get(position)
+            {
+                binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
+            }
+
+            elaborated_binders.push(checked);
         }
 
         let expected_type = expected_guarded_type(context, signature, equation_arity);
