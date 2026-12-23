@@ -146,7 +146,7 @@ where
     let expected = expected as u32;
 
     let mismatched = match declaration {
-        SignatureDeclaration::Data => actual > expected,
+        SignatureDeclaration::Data => actual != expected,
         SignatureDeclaration::Synonym => actual > expected,
         SignatureDeclaration::Class => actual != expected,
     };

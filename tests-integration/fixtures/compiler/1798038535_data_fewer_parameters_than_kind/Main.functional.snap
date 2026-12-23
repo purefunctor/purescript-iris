@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Exact/1
-
-@export constructor Late/1
-
-@export constructor Fewer/1
+Module Main rejected; see Main.diagnostics.snap
