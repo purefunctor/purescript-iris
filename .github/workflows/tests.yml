@@ -8,6 +8,11 @@ on:
         description: Runner to test on
         required: true
         type: string
+      filter:
+        description: Nextest filterset selecting the tests to run; empty runs every test
+        default: ''
+        required: false
+        type: string
   workflow_dispatch:
     inputs:
       platform:
@@ -17,6 +22,11 @@ on:
         options:
           - macos-latest
           - windows-latest
+      filter:
+        description: Nextest filterset selecting the tests to run; empty runs every test
+        default: ''
+        required: false
+        type: string
 
 permissions:
   attestations: read
@@ -93,6 +103,7 @@ jobs:
         run: cargo run -p tests-support --locked -- prepare tests-integration/packages.json target/integration-packages
 
       - name: Run tests
+        if: inputs.filter == ''
         run: >-
           cargo nextest run --workspace --exclude tests-compatibility
           -E 'not package(tests-e2e)' --locked
@@ -110,8 +121,17 @@ jobs:
         run: just e2e-prepare
 
       - name: Run end-to-end tests
+        if: inputs.filter == ''
         env:
           # `iris self update` verifies release attestations with the GitHub CLI, which requires
           # signing in, and reads canaries through the rate-limited API.
           GH_TOKEN: ${{ github.token }}
         run: just e2e --locked
+
+      - name: Run selected tests
+        if: inputs.filter != ''
+        shell: bash
+        env:
+          FILTER: ${{ inputs.filter }}
+          GH_TOKEN: ${{ github.token }}
+        run: cargo nextest run --workspace --exclude tests-compatibility -E "$FILTER" --locked
