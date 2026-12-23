@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export parent = \dictionary%0:Heap -> dictionary%0:Heap.parent
+
+@export instance parent1 = {  }
+
+@export child = \dictionary%1:Heap -> dictionary%1:Heap.child
+
+@export instance child1 = {  }
+
+@export useParent = \childDict%2:Heap -> parent (childDict%2:Heap."Parent0"()) 1
+
+@export main = useParent child1
