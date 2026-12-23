@@ -249,6 +249,16 @@ impl SyntaxNode {
         }
     }
 
+    pub(crate) fn child<N: crate::ast::AstNode>(&self) -> Option<N> {
+        self.owner.children(self.id).find_map(|id| {
+            if self.owner.at(id).category == ElementCategory::Node {
+                N::cast(SyntaxNode { owner: Arc::clone(&self.owner), id })
+            } else {
+                None
+            }
+        })
+    }
+
     pub(crate) fn token(&self, kind: SyntaxKind) -> Option<SyntaxToken> {
         let id = self.owner.children(self.id).find(|&id| {
             let child = self.owner.at(id);
