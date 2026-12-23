@@ -21,7 +21,7 @@ use javascript::{
     ModuleDiagnostic as JavaScriptModuleDiagnostic, ModuleError as JavaScriptModuleError,
     UnsupportedState as JavaScriptUnsupportedState,
 };
-use lowering::{Associativity, LoweringError, RecursiveGroup, TypeKind};
+use lowering::{Associativity, LoweringError, RecursiveGroup};
 use parsing::ParseError;
 use resolving::{ExportSource, ResolvingError};
 use smol_str::SmolStr;
@@ -1262,35 +1262,6 @@ where
     Ok(indexed.items[item_id].name.clone())
 }
 
-fn partial_synonym_name<Q>(
-    context: &DiagnosticsContext<'_, Q>,
-    mut id: lowering::TypeId,
-) -> QueryResult<Option<SmolStr>>
-where
-    Q: ExternalQueries,
-{
-    loop {
-        match context.lowered.tree.get_type_kind(id) {
-            Some(TypeKind::ApplicationChain { function: Some(function), .. }) => id = *function,
-            Some(TypeKind::Parenthesized { parenthesized: Some(inner) }) => id = *inner,
-            Some(TypeKind::Kinded { type_: Some(inner), .. }) => id = *inner,
-            Some(
-                TypeKind::Constructor { resolution: Some((file_id, type_id)) }
-                | TypeKind::Operator { resolution: Some((file_id, type_id)) },
-            ) => return type_item_name(context, *file_id, *type_id),
-            _ => {
-                let name = context
-                    .stabilized
-                    .syntax_ptr(id)
-                    .and_then(|pointer| context.span_from_syntax_ptr(&pointer))
-                    .map(|span| SmolStr::new(context.text_of(span).trim()))
-                    .filter(|text| !text.is_empty());
-                return Ok(name);
-            }
-        }
-    }
-}
-
 fn role_name(role: Role) -> &'static str {
     match role {
         Role::Nominal => "nominal",
@@ -1794,8 +1765,8 @@ where
                 checking_diagnostic(context, error, span, "NoVisibleTypeVariable", message)?;
             Ok(diagnostic.with_context("This type has no remaining visible 'forall' binder"))
         }
-        TypeErrorKind::PartialSynonymApplication { id } => {
-            let message = match partial_synonym_name(context, *id)? {
+        TypeErrorKind::PartialSynonymApplication { file_id, type_id } => {
+            let message = match type_item_name(context, *file_id, *type_id)? {
                 Some(name) => format!("Type synonym '{name}' is partially applied"),
                 None => "Type synonym is partially applied".to_owned(),
             };

@@ -1,20 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [PartialSynonymApplication] · Main.purs:9:12
+Error! · [PartialSynonymApplication] · Main.purs:9:16
   •
   │
-  • Type synonym 'Int +++ Int' is partially applied
+  • Type synonym 'Three' is partially applied
   │
   │   type Bad = Int +++ Int
-  │              ╰──────────
+  │                  ╰──
   •
 
-Error! · [PartialSynonymApplication] · Main.purs:11:10
+Error! · [PartialSynonymApplication] · Main.purs:11:14
   •
   │
-  • Type synonym 'Int ++++ Boolean' is partially applied
+  • Type synonym 'Four' is partially applied
   │
   │   type T = Int ++++ Boolean
-  │            ╰───────────────
+  │                ╰───
   •

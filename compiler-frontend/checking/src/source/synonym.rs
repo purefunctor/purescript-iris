@@ -14,7 +14,7 @@ use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::{
     CheckedSynonym, ForallBinder, Name, SynonymBehaviour, Type, TypeId, normalise, toolkit,
 };
-use crate::error::TypeErrorKind;
+use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::source::types::application;
 use crate::state::CheckState;
 
@@ -58,7 +58,6 @@ pub fn infer_synonym_constructor<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     synonym: ParsedSynonym,
-    id: lowering::TypeId,
 ) -> QueryResult<application::FnTypeKind>
 where
     Q: ExternalQueries,
@@ -71,7 +70,7 @@ where
             return Ok((synonym_type, kind));
         }
 
-        state.insert_error(TypeErrorKind::PartialSynonymApplication { id });
+        state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
         let unknown = context.unknown("partial synonym application");
         return Ok((unknown, unknown));
     }
@@ -88,7 +87,6 @@ where
 pub fn infer_synonym_application<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    id: lowering::TypeId,
     synonym: ParsedSynonym,
     arguments: &[lowering::TypeId],
 ) -> QueryResult<application::FnTypeKind>
@@ -108,7 +106,7 @@ where
             );
         }
 
-        state.insert_error(TypeErrorKind::PartialSynonymApplication { id });
+        state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
         let unknown = context.unknown("partial synonym application");
         return Ok((unknown, unknown));
     }
@@ -123,7 +121,7 @@ where
 pub fn check_synonym_operator<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    id: lowering::TypeId,
+    operator_id: lowering::TypeOperatorId,
     (file_id, type_id): (FileId, TypeItemId),
 ) -> QueryResult<bool>
 where
@@ -140,7 +138,10 @@ where
             return Ok(true);
         }
 
-        state.insert_error(TypeErrorKind::PartialSynonymApplication { id });
+        state.with_error_crumb(ErrorCrumb::TypeOperator(operator_id), |state| {
+            state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
+        });
+
         return Ok(false);
     }
 

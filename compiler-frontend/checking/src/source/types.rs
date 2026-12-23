@@ -112,7 +112,7 @@ where
             };
 
             if let Some(synonym) = synonym::parse_synonym(state, context, *function)? {
-                return synonym::infer_synonym_application(state, context, id, synonym, arguments);
+                return synonym::infer_synonym_application(state, context, synonym, arguments);
             }
 
             let (mut t, mut k) = infer_kind(state, context, *function)?;
@@ -174,7 +174,7 @@ where
             };
 
             if let Some(synonym) = synonym::parse_synonym(state, context, id)? {
-                return synonym::infer_synonym_constructor(state, context, synonym, id);
+                return synonym::infer_synonym_constructor(state, context, synonym);
             }
 
             let t = toolkit::intern_type_reference(context, file_id, type_id)?;
