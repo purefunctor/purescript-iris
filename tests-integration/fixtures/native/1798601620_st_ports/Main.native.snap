@@ -96,9 +96,9 @@ function Main.collatz(v0: Int) -> Uniform
     v7: Uniform = ref.read v6
     v8: Int = convert v7
     drop v7
-    v9: Uniform = call Main.lambda(v8) unwind [v2, v5]
+    v37: Boolean = call Main.lambda(v8) unwind [v2, v5]
+    v9: Uniform = convert v37
     v10: Boolean = convert v9
-    drop v9
     branch v10 b2 b3
   b2():
     v11: Heap = convert v2
@@ -340,12 +340,11 @@ function Main.lambda$closure$4(v0: Heap) -> Uniform closure/0
     drop v0
     return v13
 
-function Main.lambda(v0: Int) -> Uniform
+function Main.lambda(v0: Int) -> Boolean
   b0():
     v1: Int = 1
     v2: Boolean = integer.not_equal v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 
 -- stdout

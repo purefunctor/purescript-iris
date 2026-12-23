@@ -1369,10 +1369,10 @@ function Data.Array.lambda$4(v0: &Uniform, v1: &Uniform) -> Uniform
     v19: Heap = constant 26
     jump b7(v19)
   b7(v16: Heap):
-    v20: Uniform = call Data.Eq.notEq(v16) unwind [v16]
+    v28: Boolean = call Data.Eq.notEq(v16) unwind [v16]
     drop v16
+    v20: Uniform = convert v28
     v21: Boolean = convert v20
-    drop v20
     branch v21 b8 b9
   b8():
     v22: Heap = constant 33
@@ -1462,15 +1462,14 @@ function Data.Array.lambda$5(v0: &Uniform) -> Uniform
     v1: Uniform = call Data.Array.lambda$6(v0)
     tail call Data.Tuple.snd(v1)
 
-function Data.Eq.notEq(v0: &Heap) -> Uniform
+function Data.Eq.notEq(v0: &Heap) -> Boolean
   b0():
-    v1: Uniform = call Data.Ordering.lambda(v0)
+    v6: Boolean = call Data.Ordering.lambda(v0)
+    v1: Uniform = convert v6
     v2: Boolean = convert v1
-    drop v1
     v3: Boolean = false
     v4: Boolean = boolean.equal v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Data.Array.ST.pushImpl$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -1487,7 +1486,7 @@ function Data.Function.const(v0: Uniform) -> Uniform
     v1: Uniform = unit
     return v1
 
-function Data.Ordering.lambda(v0: &Heap) -> Uniform
+function Data.Ordering.lambda(v0: &Heap) -> Boolean
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -1506,8 +1505,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v7 b3 b12
   b3():
     v8: Boolean = true
-    v9: Uniform = convert v8
-    return v9
+    return v8
   b4():
     v19: Int = tag v0
     v20: Int = 2
@@ -1521,12 +1519,10 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v16 b6 b14
   b6():
     v17: Boolean = true
-    v18: Uniform = convert v17
-    return v18
+    return v17
   b7():
     v28: Boolean = false
-    v29: Uniform = convert v28
-    return v29
+    return v28
   b8():
     v22: Heap = constant 25
     v23: Int = tag v22
@@ -1535,8 +1531,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v25 b9 b15
   b9():
     v26: Boolean = true
-    v27: Uniform = convert v26
-    return v27
+    return v26
   b10():
     jump b1()
   b11():

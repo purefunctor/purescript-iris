@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 2
+    v1: Int = 0
+    v24: Number = call Main.readSample(v0, v1)
+    v2: Uniform = convert v24
+    v3: Number = convert v2
+    v4: Heap = foreign Main__inspect(v3)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
+    drop v4
+    drop v5
+    v6: Int = 2
+    v7: Int = 1
+    v25: Number = call Main.readSample(v6, v7)
+    v8: Uniform = convert v25
+    v9: Number = convert v8
+    v10: Heap = foreign Main__inspect(v9)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
+    drop v10
+    drop v11
+    v12: Int = 2
+    v13: Int = 2
+    v26: Number = call Main.readSample(v12, v13)
+    v14: Uniform = convert v26
+    v15: Number = convert v14
+    v16: Heap = foreign Main__inspect(v15)
+    v17: Uniform = foreign Effect_Console__log(v16) unwind [v16]
+    drop v16
+    drop v17
+    v18: Int = 2
+    v19: Int = 3
+    v27: Number = call Main.readSample(v18, v19)
+    v20: Uniform = convert v27
+    v21: Number = convert v20
+    v22: Heap = foreign Main__inspect(v21)
+    v23: Uniform = foreign Effect_Console__log(v22) unwind [v22]
+    drop v22
+    return v23
+
+function Main.readSample(v0: Int, v1: Int) -> Number
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v0, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    tail call Main.readSample(v7, v1)
+  b2():
+    v4: Number = foreign Main__sample(v1)
+    return v4
+
+
+-- stdout
+NaN
+NaN
+-0
++0
+
+-- statistics
+allocations=4 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0

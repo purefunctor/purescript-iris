@@ -245,10 +245,10 @@ function Main.stream$closure(v0: Heap) -> Uniform closure/0
     v4: Int = convert v3
     v5: Uniform = foreign iris_cell_read(v2) unwind [v0]
     v6: Heap = convert v5
-    v7: Uniform = call Main.lambda$2(v6) unwind [v0, v6]
+    v16: Int = call Main.lambda$2(v6) unwind [v0, v6]
     drop v6
+    v7: Uniform = convert v16
     v8: Int = convert v7
-    drop v7
     v9: Int = integer.add v4, v8
     v10: Uniform = convert v2
     dup v10
@@ -261,7 +261,7 @@ function Main.stream$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v15
 
-function Main.lambda$2(v0: &Heap) -> Uniform
+function Main.lambda$2(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -274,15 +274,13 @@ function Main.lambda$2(v0: &Heap) -> Uniform
     branch v8 b4 b3
   b2():
     v4: Int = 0
-    v5: Uniform = convert v4
-    return v5
+    return v4
   b3():
     fail "pattern match failure"
   b4():
     v9: Uniform = field v0.0
     v10: Int = convert v9
-    v11: Uniform = convert v10
-    return v11
+    return v10
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -458,16 +456,17 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = convert v2
     v4: Uniform = foreign iris_cell_read(v3) unwind [v0]
     v5: Heap = convert v4
-    v6: Uniform = call Main.lambda$4(v5) unwind [v0, v5]
+    v11: Int = call Main.lambda$4(v5) unwind [v0, v5]
     drop v5
+    v6: Uniform = convert v11
     v7: Heap = constant 8
-    v8: Uniform = foreign Data_Lazy__defer(v7) unwind [v0, v6]
+    v8: Uniform = foreign Data_Lazy__defer(v7) unwind [v0]
     v9: Heap = construct 1 [v6, v8]
     v10: Uniform = convert v9
     drop v0
     return v10
 
-function Main.lambda$4(v0: &Heap) -> Uniform
+function Main.lambda$4(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -480,15 +479,13 @@ function Main.lambda$4(v0: &Heap) -> Uniform
     branch v8 b4 b3
   b2():
     v4: Int = 0
-    v5: Uniform = convert v4
-    return v5
+    return v4
   b3():
     fail "pattern match failure"
   b4():
     v9: Uniform = field v0.0
     v10: Int = convert v9
-    v11: Uniform = convert v10
-    return v11
+    return v10
 
 function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

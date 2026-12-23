@@ -44,21 +44,21 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v8: Uniform = call Main.pick(v1) unwind [v3]
     v9: Number = convert v8
     drop v8
-    v10: Uniform = call Main.next(v1) unwind [v3]
+    v57: Int = call Main.next(v1) unwind [v3]
+    v10: Uniform = convert v57
     v11: Int = convert v10
-    drop v10
-    v12: Uniform = call Main.next(v11) unwind [v3]
+    v58: Int = call Main.next(v11) unwind [v3]
+    v12: Uniform = convert v58
     v13: Int = convert v12
-    drop v12
-    v14: Uniform = call Main.next(v13) unwind [v3]
+    v59: Int = call Main.next(v13) unwind [v3]
+    v14: Uniform = convert v59
     v15: Int = convert v14
-    drop v14
-    v16: Uniform = call Main.next(v15) unwind [v3]
+    v60: Int = call Main.next(v15) unwind [v3]
+    v16: Uniform = convert v60
     v17: Int = convert v16
-    drop v16
-    v18: Uniform = call Main.next(v17) unwind [v3]
+    v61: Int = call Main.next(v17) unwind [v3]
+    v18: Uniform = convert v61
     v19: Int = convert v18
-    drop v18
     v20: Uniform = call Main.describe(v19, v9) unwind [v3]
     v21: Heap = convert v20
     v22: Uniform = call Main.hashString(v2, v21) unwind [v3, v21]
@@ -92,30 +92,30 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v38: Heap = convert v36
     v39: Int = 1
     v40: Int = integer.add v0, v39
-    v41: Uniform = call Main.next(v1) unwind [v38]
+    v62: Int = call Main.next(v1) unwind [v38]
+    v41: Uniform = convert v62
     v42: Int = convert v41
-    drop v41
-    v43: Uniform = call Main.next(v42) unwind [v38]
+    v63: Int = call Main.next(v42) unwind [v38]
+    v43: Uniform = convert v63
     v44: Int = convert v43
-    drop v43
-    v45: Uniform = call Main.next(v44) unwind [v38]
+    v64: Int = call Main.next(v44) unwind [v38]
+    v45: Uniform = convert v64
     v46: Int = convert v45
-    drop v45
-    v47: Uniform = call Main.next(v46) unwind [v38]
+    v65: Int = call Main.next(v46) unwind [v38]
+    v47: Uniform = convert v65
     v48: Int = convert v47
-    drop v47
-    v49: Uniform = call Main.next(v48) unwind [v38]
+    v66: Int = call Main.next(v48) unwind [v38]
+    v49: Uniform = convert v66
     v50: Int = convert v49
-    drop v49
-    v51: Uniform = call Main.next(v50) unwind [v38]
+    v67: Int = call Main.next(v50) unwind [v38]
+    v51: Uniform = convert v67
     v52: Int = convert v51
-    drop v51
-    v53: Uniform = call Main.next(v52) unwind [v38]
+    v68: Int = call Main.next(v52) unwind [v38]
+    v53: Uniform = convert v68
     v54: Int = convert v53
-    drop v53
-    v55: Uniform = call Main.next(v54) unwind [v38]
+    v69: Int = call Main.next(v54) unwind [v38]
+    v55: Uniform = convert v69
     v56: Int = convert v55
-    drop v55
     tail call Main.loop(v40, v56, v23, v38)
 
 function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
@@ -353,26 +353,26 @@ function closure$8(v0: Heap) -> Uniform closure/0
 function Main.pick(v0: Int) -> Uniform
   b0():
     v1: Int = 3
-    v2: Uniform = call Main.below(v1, v0)
+    v94: Int = call Main.below(v1, v0)
+    v2: Uniform = convert v94
     v3: Int = convert v2
     v4: Int = 0
     v5: Boolean = integer.equal v3, v4
     branch v5 b2 b1
   b1():
     v21: Int = convert v2
-    drop v2
     v22: Int = 1
     v23: Boolean = integer.equal v21, v22
     branch v23 b4 b3
   b2():
-    drop v2
     v6: Uniform = global Main.interesting
     v7: Heap = convert v6
     v8: Int = array.length v7
-    v9: Uniform = call Main.next(v0)
+    v95: Int = call Main.next(v0)
+    v9: Uniform = convert v95
     v10: Int = convert v9
-    drop v9
-    v11: Uniform = call Main.below(v8, v10)
+    v96: Int = call Main.below(v8, v10)
+    v11: Uniform = convert v96
     v12: Heap = constant 43
     v13: Uniform = convert v12
     v14: Heap = constant 25
@@ -380,68 +380,67 @@ function Main.pick(v0: Int) -> Uniform
     v16: Uniform = global Main.interesting
     v17: Heap = convert v16
     v18: Int = convert v11
-    drop v11
     v19: Heap = foreign Data_Array__indexImpl(v13, v15, v17, v18)
     v20: Number = 0.0
     tail call Data.Maybe.maybe(v20, v19)
   b3():
-    v44: Uniform = call Main.next(v0)
+    v97: Int = call Main.next(v0)
+    v44: Uniform = convert v97
     v45: Int = convert v44
-    drop v44
     v46: Int = 1048576
-    v47: Uniform = call Main.below(v46, v45)
+    v98: Int = call Main.below(v46, v45)
+    v47: Uniform = convert v98
     v48: Int = convert v47
-    drop v47
     v49: Number = foreign Data_Int__toNumber(v48)
-    v50: Uniform = call Main.next(v0)
+    v99: Int = call Main.next(v0)
+    v50: Uniform = convert v99
     v51: Int = convert v50
-    drop v50
-    v52: Uniform = call Main.next(v51)
+    v100: Int = call Main.next(v51)
+    v52: Uniform = convert v100
     v53: Int = convert v52
-    drop v52
     v54: Int = 1073741824
-    v55: Uniform = call Main.below(v54, v53)
+    v101: Int = call Main.below(v54, v53)
+    v55: Uniform = convert v101
     v56: Int = convert v55
-    drop v55
     v57: Number = foreign Data_Int__toNumber(v56)
-    v58: Uniform = call Main.next(v0)
+    v102: Int = call Main.next(v0)
+    v58: Uniform = convert v102
     v59: Int = convert v58
-    drop v58
-    v60: Uniform = call Main.next(v59)
+    v103: Int = call Main.next(v59)
+    v60: Uniform = convert v103
     v61: Int = convert v60
-    drop v60
-    v62: Uniform = call Main.next(v61)
+    v104: Int = call Main.next(v61)
+    v62: Uniform = convert v104
     v63: Int = convert v62
-    drop v62
     v64: Int = 2
-    v65: Uniform = call Main.below(v64, v63)
+    v105: Int = call Main.below(v64, v63)
+    v65: Uniform = convert v105
     v66: Int = convert v65
-    drop v65
     v67: Int = 0
     v68: Boolean = integer.equal v66, v67
     branch v68 b5 b6
   b4():
-    v24: Uniform = call Main.next(v0)
+    v106: Int = call Main.next(v0)
+    v24: Uniform = convert v106
     v25: Int = convert v24
-    drop v24
     v26: Int = 2000000
-    v27: Uniform = call Main.below(v26, v25)
+    v107: Int = call Main.below(v26, v25)
+    v27: Uniform = convert v107
     v28: Int = convert v27
-    drop v27
     v29: Int = 1000000
     v30: Int = integer.subtract v28, v29
     v31: Number = foreign Data_Int__toNumber(v30)
     v32: Int = 1
-    v33: Uniform = call Main.next(v0)
+    v108: Int = call Main.next(v0)
+    v33: Uniform = convert v108
     v34: Int = convert v33
-    drop v33
-    v35: Uniform = call Main.next(v34)
+    v109: Int = call Main.next(v34)
+    v35: Uniform = convert v109
     v36: Int = convert v35
-    drop v35
     v37: Int = 1000
-    v38: Uniform = call Main.below(v37, v36)
+    v110: Int = call Main.below(v37, v36)
+    v38: Uniform = convert v110
     v39: Int = convert v38
-    drop v38
     v40: Int = integer.add v32, v39
     v41: Number = foreign Data_Int__toNumber(v40)
     v42: Number = number.divide v31, v41
@@ -454,22 +453,22 @@ function Main.pick(v0: Int) -> Uniform
     v71: Number = -1.0
     jump b7(v71)
   b7(v69: Number):
-    v72: Uniform = call Main.next(v0)
+    v111: Int = call Main.next(v0)
+    v72: Uniform = convert v111
     v73: Int = convert v72
-    drop v72
-    v74: Uniform = call Main.next(v73)
+    v112: Int = call Main.next(v73)
+    v74: Uniform = convert v112
     v75: Int = convert v74
-    drop v74
-    v76: Uniform = call Main.next(v75)
+    v113: Int = call Main.next(v75)
+    v76: Uniform = convert v113
     v77: Int = convert v76
-    drop v76
-    v78: Uniform = call Main.next(v77)
+    v114: Int = call Main.next(v77)
+    v78: Uniform = convert v114
     v79: Int = convert v78
-    drop v78
     v80: Int = 400
-    v81: Uniform = call Main.below(v80, v79)
+    v115: Int = call Main.below(v80, v79)
+    v81: Uniform = convert v115
     v82: Int = convert v81
-    drop v81
     v83: Int = 252
     v84: Int = integer.subtract v82, v83
     v85: Number = 4503599627370496.0
@@ -477,21 +476,20 @@ function Main.pick(v0: Int) -> Uniform
     v87: Number = number.multiply v49, v86
     v88: Number = number.add v85, v87
     v89: Number = number.add v88, v57
-    v90: Uniform = call Main.scale(v84, v89)
+    v116: Number = call Main.scale(v84, v89)
+    v90: Uniform = convert v116
     v91: Number = convert v90
-    drop v90
     v92: Number = number.multiply v69, v91
     v93: Uniform = convert v92
     return v93
 
-function Main.next(v0: Int) -> Uniform
+function Main.next(v0: Int) -> Int
   b0():
     v1: Int = 1103515245
     v2: Int = integer.multiply v0, v1
     v3: Int = 12345
     v4: Int = integer.add v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Main.describe(v0: Int, v1: Number) -> Uniform
   b0():
@@ -503,14 +501,15 @@ function Main.describe(v0: Int, v1: Number) -> Uniform
     v6: Uniform = convert v1
     v7: Heap = construct 1 [v6]
     v8: Heap = convert v5
-    v9: Uniform = call Data.Maybe.lambda(v8, v7) unwind [v3, v7, v8]
+    v83: Boolean = call Data.Maybe.lambda(v8, v7) unwind [v3, v7, v8]
     drop v7
     drop v8
+    v9: Uniform = convert v83
     v10: Boolean = convert v9
-    drop v9
     v11: Uniform = call Data.Show.lambda(v10) unwind [v3]
     v12: Int = 21
-    v13: Uniform = call Main.below(v12, v0) unwind [v3, v11]
+    v84: Int = call Main.below(v12, v0) unwind [v3, v11]
+    v13: Uniform = convert v84
     v14: Int = 0
     v15: Int = 20
     v16: Uniform = call Data.Number.Format.lambda(v13, v14, v15) unwind [v3, v11]
@@ -521,13 +520,13 @@ function Main.describe(v0: Int, v1: Number) -> Uniform
     v20: Uniform = convert v1
     v21: Uniform = apply v19(v20) unwind [v3, v11]
     v22: Int = 1
-    v23: Uniform = call Main.next(v0) unwind [v3, v11, v21]
+    v85: Int = call Main.next(v0) unwind [v3, v11, v21]
+    v23: Uniform = convert v85
     v24: Int = convert v23
-    drop v23
     v25: Int = 21
-    v26: Uniform = call Main.below(v25, v24) unwind [v3, v11, v21]
+    v86: Int = call Main.below(v25, v24) unwind [v3, v11, v21]
+    v26: Uniform = convert v86
     v27: Int = convert v26
-    drop v26
     v28: Int = integer.add v22, v27
     v29: Int = 1
     v30: Int = 21
@@ -538,14 +537,15 @@ function Main.describe(v0: Int, v1: Number) -> Uniform
     v34: Heap = convert v33
     v35: Uniform = convert v1
     v36: Uniform = apply v34(v35) unwind [v3, v11, v21]
-    v37: Uniform = call Main.next(v0) unwind [v3, v11, v21, v36]
+    v87: Int = call Main.next(v0) unwind [v3, v11, v21, v36]
+    v37: Uniform = convert v87
     v38: Int = convert v37
-    drop v37
-    v39: Uniform = call Main.next(v38) unwind [v3, v11, v21, v36]
+    v88: Int = call Main.next(v38) unwind [v3, v11, v21, v36]
+    v39: Uniform = convert v88
     v40: Int = convert v39
-    drop v39
     v41: Int = 21
-    v42: Uniform = call Main.below(v41, v40) unwind [v3, v11, v21, v36]
+    v89: Int = call Main.below(v41, v40) unwind [v3, v11, v21, v36]
+    v42: Uniform = convert v89
     v43: Int = 0
     v44: Int = 20
     v45: Uniform = call Data.Number.Format.lambda$3(v42, v43, v44) unwind [v3, v11, v21, v36]
@@ -896,7 +896,7 @@ function Data.Number.fromString(v0: &Heap) -> Uniform
     v7: Uniform = convert v6
     return v7
 
-function Data.Maybe.lambda(v0: &Heap, v1: &Heap) -> Uniform
+function Data.Maybe.lambda(v0: &Heap, v1: &Heap) -> Boolean
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -914,12 +914,10 @@ function Data.Maybe.lambda(v0: &Heap, v1: &Heap) -> Uniform
     branch v7 b3 b11
   b3():
     v8: Boolean = true
-    v9: Uniform = convert v8
-    return v9
+    return v8
   b4():
     v25: Boolean = false
-    v26: Uniform = convert v25
-    return v26
+    return v25
   b5():
     v13: Uniform = field v0.0
     v14: Int = tag v1
@@ -934,12 +932,10 @@ function Data.Maybe.lambda(v0: &Heap, v1: &Heap) -> Uniform
     branch v20 b7 b8
   b7():
     v21: Boolean = true
-    v22: Uniform = convert v21
-    return v22
+    return v21
   b8():
     v23: Boolean = false
-    v24: Uniform = convert v23
-    return v24
+    return v23
   b9():
     jump b1()
   b10():
@@ -969,13 +965,12 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Main.below(v0: Int, v1: Int) -> Uniform
+function Main.below(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = 65536
     v3: Int = integer.divide v1, v2
     v4: Int = integer.modulo v3, v0
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Data.Number.Format.lambda(v0: Uniform, v1: Int, v2: Int) -> Uniform
   b0():
@@ -1203,10 +1198,11 @@ function Data.Ord.min(v0: Int, v1: Uniform) -> Uniform
 
 function Data.Ord.clamp$2(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
-    v3: Uniform = call Data.Ord.max$2(v0, v2)
+    v4: Int = call Data.Ord.max$2(v0, v2)
+    v3: Uniform = convert v4
     tail call Data.Ord.min(v1, v3)
 
-function Data.Ord.max$2(v0: Int, v1: Int) -> Uniform
+function Data.Ord.max$2(v0: Int, v1: Int) -> Int
   b0():
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
@@ -1234,8 +1230,7 @@ function Data.Ord.max$2(v0: Int, v1: Int) -> Uniform
     branch v14 b9 b8
   b7():
     drop v4
-    v11: Uniform = convert v1
-    return v11
+    return v1
   b8():
     v16: Int = tag v4
     drop v4
@@ -1244,13 +1239,11 @@ function Data.Ord.max$2(v0: Int, v1: Int) -> Uniform
     branch v18 b11 b10
   b9():
     drop v4
-    v15: Uniform = convert v0
-    return v15
+    return v0
   b10():
     fail "pattern match failure"
   b11():
-    v19: Uniform = convert v0
-    return v19
+    return v0
 
 function Data.Number.Format.toPrecisionNative$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1368,7 +1361,7 @@ function Data.Maybe.maybe(v0: Number, v1: Heap) -> Uniform
     unpack v1/1 keep [0]
     return v9
 
-function Main.scale(v0: Int, v1: Number) -> Uniform
+function Main.scale(v0: Int, v1: Number) -> Number
   b0():
     v2: Int = 0
     v3: Boolean = integer.greater_than v0, v2
@@ -1397,8 +1390,7 @@ function Main.scale(v0: Int, v1: Number) -> Uniform
   b6():
     jump b1()
   b7():
-    v15: Uniform = convert v1
-    return v15
+    return v1
 
 
 -- stdout

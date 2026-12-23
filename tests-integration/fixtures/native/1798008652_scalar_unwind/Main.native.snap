@@ -1,0 +1,133 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Heap = constant 0
+    v1: Heap = constant 1
+    v2: Uniform = foreign Effect_Exception__catchException(v0, v1)
+    drop v2
+    v3: Heap = constant 0
+    v4: Heap = constant 2
+    v5: Uniform = foreign Effect_Exception__catchException(v3, v4)
+    return v5
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = foreign Effect_Exception__message(v1) unwind [v0, v1]
+    drop v1
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Main.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Int = 0
+    v2: Uniform = convert v1
+    v3: Uniform = ref.new v2
+    v4: Heap = convert v3
+    v5: Uniform = ref.read v4
+    drop v4
+    v6: Int = convert v5
+    drop v5
+    v7: Heap = constant 3
+    v8: Heap = foreign Data_Show__showIntImpl(v6) unwind [v0]
+    v9: Heap = string.append v7, v8
+    drop v8
+    v15: Char = call Main.letter(v6) unwind [v0, v9]
+    v10: Uniform = convert v15
+    v11: Char = convert v10
+    v12: Heap = foreign Data_Show__showCharImpl(v11) unwind [v0, v9]
+    v13: Heap = string.append v9, v12
+    drop v9
+    drop v12
+    v14: Uniform = foreign Effect_Console__log(v13) unwind [v0, v13]
+    drop v13
+    drop v0
+    return v14
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Int = 2
+    v2: Uniform = convert v1
+    v3: Uniform = ref.new v2
+    v4: Heap = convert v3
+    v5: Uniform = ref.read v4
+    drop v4
+    v6: Int = convert v5
+    drop v5
+    v7: Heap = constant 3
+    v8: Heap = foreign Data_Show__showIntImpl(v6) unwind [v0]
+    v9: Heap = string.append v7, v8
+    drop v8
+    v15: Char = call Main.letter(v6) unwind [v0, v9]
+    v10: Uniform = convert v15
+    v11: Char = convert v10
+    v12: Heap = foreign Data_Show__showCharImpl(v11) unwind [v0, v9]
+    v13: Heap = string.append v9, v12
+    drop v9
+    drop v12
+    v14: Uniform = foreign Effect_Console__log(v13) unwind [v0, v13]
+    drop v13
+    drop v0
+    return v14
+
+function Main.letter(v0: Int) -> Char
+  b0():
+    v9: Int = call Main.checked(v0)
+    v1: Uniform = convert v9
+    v2: Int = convert v1
+    v3: Int = 0
+    v4: Boolean = integer.greater_than v2, v3
+    branch v4 b1 b2
+  b1():
+    v5: Char = char 946
+    return v5
+  b2():
+    v7: Char = char 97
+    return v7
+
+function Main.checked(v0: Int) -> Int
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v9: Int = 1
+    v10: Int = integer.add v0, v9
+    return v10
+  b2():
+    v3: Int = 1
+    v4: Heap = constant 4
+    v5: Uniform = call Partial.Unsafe.unsafeCrashWith(v4)
+    v6: Int = convert v5
+    drop v5
+    v7: Int = integer.add v3, v6
+    return v7
+
+function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Partial___crashWith(v0)
+    return v1
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+
+-- stdout
+zero
+value 2'β'
+
+-- statistics
+allocations=11 reuses=0 peak_bytes=96 immortal_bytes=0 live_bytes=0 live_objects=0

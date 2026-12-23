@@ -408,24 +408,24 @@ function Main.main() -> Uniform
     drop v295
     drop v296
     v297: Int = 4
-    v298: Uniform = call Data.Int.even(v297)
+    v317: Boolean = call Data.Int.even(v297)
+    v298: Uniform = convert v317
     v299: Boolean = convert v298
-    drop v298
     v300: Uniform = call Data.Show.lambda(v299)
     v301: Heap = convert v300
     v302: Int = 4
-    v303: Uniform = call Data.Int.odd(v302) unwind [v301]
+    v318: Boolean = call Data.Int.odd(v302) unwind [v301]
+    v303: Uniform = convert v318
     v304: Boolean = convert v303
-    drop v303
     v305: Uniform = call Data.Show.lambda(v304) unwind [v301]
     v306: Heap = convert v305
     v307: Int = 3
     v308: Uniform = call Data.Int.parity(v307) unwind [v301, v306]
     v309: Heap = convert v308
-    v310: Uniform = call Data.Int.lambda(v309) unwind [v301, v306, v309]
+    v319: Boolean = call Data.Int.lambda(v309) unwind [v301, v306, v309]
     drop v309
+    v310: Uniform = convert v319
     v311: Boolean = convert v310
-    drop v310
     v312: Uniform = call Data.Show.lambda(v311) unwind [v301, v306]
     v313: Heap = convert v312
     v314: Heap = string.append v306, v313
@@ -562,9 +562,9 @@ function Data.Enum.lambda(v0: Char, v1: Char, v2: Boolean, v3: Boolean) -> Unifo
   b1():
     fail "pattern match failure"
   b2():
-    v6: Uniform = call Data.Ord.lessThan$2(v0, v1)
+    v39: Boolean = call Data.Ord.lessThan$2(v0, v1)
+    v6: Uniform = convert v39
     v7: Boolean = convert v6
-    drop v6
     branch v7 b5 b4
   b3():
     v5: Int = 1
@@ -629,9 +629,9 @@ function Data.Enum.lambda$2(v0: Int, v1: Int, v2: Boolean, v3: Boolean) -> Unifo
   b1():
     fail "pattern match failure"
   b2():
-    v6: Uniform = call Data.Ord.lessThan(v0, v1)
+    v39: Boolean = call Data.Ord.lessThan(v0, v1)
+    v6: Uniform = convert v39
     v7: Boolean = convert v6
-    drop v6
     branch v7 b5 b4
   b3():
     v5: Int = 1
@@ -900,14 +900,13 @@ function Data.Unfoldable.replicate$2(v0: Int, v1: Int, v2: Boolean, v3: Boolean)
     v18: Uniform = convert v17
     return v18
 
-function Data.Int.even(v0: Int) -> Uniform
+function Data.Int.even(v0: Int) -> Boolean
   b0():
     v1: Int = 1
     v2: Int = integer.and v0, v1
     v3: Int = 0
     v4: Boolean = integer.equal v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
@@ -929,20 +928,19 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Data.Int.odd(v0: Int) -> Uniform
+function Data.Int.odd(v0: Int) -> Boolean
   b0():
     v1: Int = 1
     v2: Int = integer.and v0, v1
     v3: Int = 0
     v4: Boolean = integer.not_equal v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Data.Int.parity(v0: Int) -> Uniform
   b0():
-    v1: Uniform = call Data.Int.even(v0)
+    v7: Boolean = call Data.Int.even(v0)
+    v1: Uniform = convert v7
     v2: Boolean = convert v1
-    drop v1
     branch v2 b1 b2
   b1():
     v3: Heap = constant 24
@@ -953,7 +951,7 @@ function Data.Int.parity(v0: Int) -> Uniform
     v6: Uniform = convert v5
     return v6
 
-function Data.Int.lambda(v0: &Heap) -> Uniform
+function Data.Int.lambda(v0: &Heap) -> Boolean
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -972,12 +970,10 @@ function Data.Int.lambda(v0: &Heap) -> Uniform
     branch v7 b3 b9
   b3():
     v8: Boolean = true
-    v9: Uniform = convert v8
-    return v9
+    return v8
   b4():
     v19: Boolean = false
-    v20: Uniform = convert v19
-    return v20
+    return v19
   b5():
     v13: Heap = constant 23
     v14: Int = tag v13
@@ -986,8 +982,7 @@ function Data.Int.lambda(v0: &Heap) -> Uniform
     branch v16 b6 b10
   b6():
     v17: Boolean = true
-    v18: Uniform = convert v17
-    return v18
+    return v17
   b7():
     jump b1()
   b8():
@@ -1135,7 +1130,7 @@ function Data.Unfoldable1.replicate1(v0: Int, v1: Int, v2: Boolean, v3: Boolean)
     v20: Uniform = convert v19
     return v20
 
-function Data.Ord.lessThan(v0: Int, v1: Int) -> Uniform
+function Data.Ord.lessThan(v0: Int, v1: Int) -> Boolean
   b0():
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
@@ -1159,12 +1154,10 @@ function Data.Ord.lessThan(v0: Int, v1: Int) -> Uniform
     branch v10 b7 b6
   b6():
     v13: Boolean = false
-    v14: Uniform = convert v13
-    return v14
+    return v13
   b7():
     v11: Boolean = true
-    v12: Uniform = convert v11
-    return v12
+    return v11
 
 function Data.Enum.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1245,13 +1238,13 @@ function Data.Maybe.lambda$3(v0: &Heap, v1: Heap, v2: Heap, v3: Heap, v4: Int) -
 
 function Data.Enum.lambda$4(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: Int) -> Uniform
   b0():
-    v5: Uniform = call Data.Ord.greaterThanOrEq(v0, v4, v1, v2, v3) unwind [v0]
+    v8: Boolean = call Data.Ord.greaterThanOrEq(v0, v4, v1, v2, v3) unwind [v0]
+    v5: Uniform = convert v8
     v6: Boolean = convert v5
-    drop v5
     v7: Uniform = call Control.Alternative.guard(v6) unwind [v0]
     tail call Data.Functor.voidLeft(v7, v0)
 
-function Data.Ord.greaterThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4: Heap) -> Uniform
+function Data.Ord.greaterThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4: Heap) -> Boolean
   b0():
     v5: Int = convert v0
     v6: Boolean = integer.less_than v5, v1
@@ -1278,12 +1271,10 @@ function Data.Ord.greaterThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4:
     branch v11 b7 b6
   b6():
     v14: Boolean = true
-    v15: Uniform = convert v14
-    return v15
+    return v14
   b7():
     v12: Boolean = false
-    v13: Uniform = convert v12
-    return v13
+    return v12
 
 function Control.Alternative.guard(v0: Boolean) -> Uniform
   b0():
@@ -1387,13 +1378,13 @@ function Data.Maybe.lambda$5(v0: &Heap, v1: Heap, v2: Heap, v3: Heap, v4: Int) -
 
 function Data.Enum.lambda$6(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: Int) -> Uniform
   b0():
-    v5: Uniform = call Data.Ord.lessThanOrEq(v0, v4, v1, v2, v3) unwind [v0]
+    v8: Boolean = call Data.Ord.lessThanOrEq(v0, v4, v1, v2, v3) unwind [v0]
+    v5: Uniform = convert v8
     v6: Boolean = convert v5
-    drop v5
     v7: Uniform = call Control.Alternative.guard(v6) unwind [v0]
     tail call Data.Functor.voidLeft(v7, v0)
 
-function Data.Ord.lessThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4: Heap) -> Uniform
+function Data.Ord.lessThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4: Heap) -> Boolean
   b0():
     v5: Int = convert v0
     v6: Boolean = integer.less_than v5, v1
@@ -1420,12 +1411,10 @@ function Data.Ord.lessThanOrEq(v0: &Uniform, v1: Int, v2: Heap, v3: Heap, v4: He
     branch v11 b7 b6
   b6():
     v14: Boolean = true
-    v15: Uniform = convert v14
-    return v15
+    return v14
   b7():
     v12: Boolean = false
-    v13: Uniform = convert v12
-    return v13
+    return v12
 
 function Data.Bounded.topInt$init() -> Uniform initializer
   b0():
@@ -1492,7 +1481,7 @@ function Data.Unfoldable1.replicate1$2(v0: Int, v1: Char, v2: Boolean, v3: Boole
     v20: Uniform = convert v19
     return v20
 
-function Data.Ord.lessThan$2(v0: Char, v1: Char) -> Uniform
+function Data.Ord.lessThan$2(v0: Char, v1: Char) -> Boolean
   b0():
     v2: Boolean = char.less_than v0, v1
     branch v2 b1 b2
@@ -1516,12 +1505,10 @@ function Data.Ord.lessThan$2(v0: Char, v1: Char) -> Uniform
     branch v10 b7 b6
   b6():
     v13: Boolean = false
-    v14: Uniform = convert v13
-    return v14
+    return v13
   b7():
     v11: Boolean = true
-    v12: Uniform = convert v11
-    return v12
+    return v11
 
 function Data.Enum.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1590,13 +1577,13 @@ function Data.Maybe.lambda$6(v0: &Heap, v1: Heap, v2: Heap, v3: Heap, v4: Char) 
 
 function Data.Enum.lambda$7(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: Char) -> Uniform
   b0():
-    v5: Uniform = call Data.Ord.greaterThanOrEq$2(v0, v4, v1, v2, v3) unwind [v0]
+    v8: Boolean = call Data.Ord.greaterThanOrEq$2(v0, v4, v1, v2, v3) unwind [v0]
+    v5: Uniform = convert v8
     v6: Boolean = convert v5
-    drop v5
     v7: Uniform = call Control.Alternative.guard(v6) unwind [v0]
     tail call Data.Functor.voidLeft(v7, v0)
 
-function Data.Ord.greaterThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, v4: Heap) -> Uniform
+function Data.Ord.greaterThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, v4: Heap) -> Boolean
   b0():
     v5: Char = convert v0
     v6: Boolean = char.less_than v5, v1
@@ -1623,12 +1610,10 @@ function Data.Ord.greaterThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, 
     branch v11 b7 b6
   b6():
     v14: Boolean = true
-    v15: Uniform = convert v14
-    return v15
+    return v14
   b7():
     v12: Boolean = false
-    v13: Uniform = convert v12
-    return v13
+    return v12
 
 function Data.Enum.charToEnum(v0: Int) -> Uniform
   b0():
@@ -1708,13 +1693,13 @@ function Data.Maybe.lambda$7(v0: &Heap, v1: Heap, v2: Heap, v3: Heap, v4: Char) 
 
 function Data.Enum.lambda$8(v0: Uniform, v1: Heap, v2: Heap, v3: Heap, v4: Char) -> Uniform
   b0():
-    v5: Uniform = call Data.Ord.lessThanOrEq$2(v0, v4, v1, v2, v3) unwind [v0]
+    v8: Boolean = call Data.Ord.lessThanOrEq$2(v0, v4, v1, v2, v3) unwind [v0]
+    v5: Uniform = convert v8
     v6: Boolean = convert v5
-    drop v5
     v7: Uniform = call Control.Alternative.guard(v6) unwind [v0]
     tail call Data.Functor.voidLeft(v7, v0)
 
-function Data.Ord.lessThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, v4: Heap) -> Uniform
+function Data.Ord.lessThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, v4: Heap) -> Boolean
   b0():
     v5: Char = convert v0
     v6: Boolean = char.less_than v5, v1
@@ -1741,12 +1726,10 @@ function Data.Ord.lessThanOrEq$2(v0: &Uniform, v1: Char, v2: Heap, v3: Heap, v4:
     branch v11 b7 b6
   b6():
     v14: Boolean = true
-    v15: Uniform = convert v14
-    return v15
+    return v14
   b7():
     v12: Boolean = false
-    v13: Uniform = convert v12
-    return v13
+    return v12
 
 function Data.Unfoldable1.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

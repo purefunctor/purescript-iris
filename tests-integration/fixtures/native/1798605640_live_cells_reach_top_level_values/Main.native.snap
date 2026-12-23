@@ -18,7 +18,8 @@ function Main.main() -> Uniform
     v5: Int = convert v4
     drop v4
     v6: Int = 0
-    v7: Uniform = call Main.loop(v5, v6)
+    v16: Int = call Main.loop(v5, v6)
+    v7: Uniform = convert v16
     v8: Uniform = call Effect.Console.logShow(v7)
     drop v8
     v9: Uniform = global Main.kept
@@ -31,14 +32,13 @@ function Main.main() -> Uniform
     v15: Uniform = apply v12(v14)
     tail call Effect.Console.logShow(v15)
 
-function Main.loop(v0: Int, v1: Int) -> Uniform
+function Main.loop(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = 0
     v3: Boolean = integer.equal v0, v2
     branch v3 b1 b2
   b1():
-    v4: Uniform = convert v1
-    return v4
+    return v1
   b2():
     v5: Int = 1
     v6: Int = integer.subtract v0, v5

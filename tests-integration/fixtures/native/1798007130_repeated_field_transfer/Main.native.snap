@@ -19,10 +19,10 @@ function Main.main() -> Uniform
     v9: Uniform = convert v8
     v10: Heap = construct 0 [v6, v7, v9]
     v11: Uniform = call Main.repeatFirst(v10)
-    v12: Uniform = call Main.total(v11) unwind [v11]
+    v52: Int = call Main.total(v11) unwind [v11]
     drop v11
+    v12: Uniform = convert v52
     v13: Int = convert v12
-    drop v12
     v14: Heap = foreign Data_Show__showIntImpl(v13)
     v15: Uniform = foreign Effect_Console__log(v14) unwind [v14]
     drop v14
@@ -70,20 +70,20 @@ function Main.main() -> Uniform
     v41: Uniform = field v31.0
     unpack v31/1 keep [0]
     v42: Heap = convert v41
-    v43: Uniform = call Main.total$2(v42) unwind [v26, v42]
+    v53: Int = call Main.total$2(v42) unwind [v26, v42]
     drop v42
+    v43: Uniform = convert v53
     v44: Int = convert v43
-    drop v43
     v45: Heap = foreign Data_Show__showIntImpl(v44) unwind [v26]
     v46: Uniform = foreign Effect_Console__log(v45) unwind [v26, v45]
     drop v45
     jump b5(v46)
   b5(v47: Uniform):
     drop v47
-    v48: Uniform = call Main.total$2(v26) unwind [v26]
+    v54: Int = call Main.total$2(v26) unwind [v26]
     drop v26
+    v48: Uniform = convert v54
     v49: Int = convert v48
-    drop v48
     v50: Heap = foreign Data_Show__showIntImpl(v49)
     v51: Uniform = foreign Effect_Console__log(v50) unwind [v50]
     drop v50
@@ -123,7 +123,7 @@ function Main.repeatFirst(v0: Heap) -> Uniform
     v17: Uniform = convert v16
     return v17
 
-function Main.total(v0: &Uniform) -> Uniform
+function Main.total(v0: &Uniform) -> Int
   b0():
     v1: Heap = convert v0
     v2: Heap = convert v0
@@ -156,8 +156,7 @@ function Main.total(v0: &Uniform) -> Uniform
     v21: Int = convert v20
     v22: Int = integer.add v12, v19
     v23: Int = integer.add v22, v21
-    v24: Uniform = convert v23
-    return v24
+    return v23
   b5():
     jump b1()
   b6():
@@ -185,7 +184,7 @@ function Effect.Exception.lambda$closure$2(v0: Heap) -> Uniform closure/0
     drop v0
     return v5
 
-function Main.total$2(v0: &Heap) -> Uniform
+function Main.total$2(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -216,8 +215,7 @@ function Main.total$2(v0: &Heap) -> Uniform
     v19: Int = convert v18
     v20: Int = integer.add v10, v17
     v21: Int = integer.add v20, v19
-    v22: Uniform = convert v21
-    return v22
+    return v21
   b5():
     jump b1()
   b6():

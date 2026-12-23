@@ -902,10 +902,11 @@ function Data.Maybe.maybe(v0: Int, v1: Heap) -> Uniform
 
 function Data.Ord.clamp(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
-    v3: Uniform = call Data.Ord.max(v0, v2)
+    v4: Int = call Data.Ord.max(v0, v2)
+    v3: Uniform = convert v4
     tail call Data.Ord.min(v1, v3)
 
-function Data.Ord.max(v0: Int, v1: Int) -> Uniform
+function Data.Ord.max(v0: Int, v1: Int) -> Int
   b0():
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
@@ -933,8 +934,7 @@ function Data.Ord.max(v0: Int, v1: Int) -> Uniform
     branch v14 b9 b8
   b7():
     drop v4
-    v11: Uniform = convert v1
-    return v11
+    return v1
   b8():
     v16: Int = tag v4
     drop v4
@@ -943,13 +943,11 @@ function Data.Ord.max(v0: Int, v1: Int) -> Uniform
     branch v18 b11 b10
   b9():
     drop v4
-    v15: Uniform = convert v0
-    return v15
+    return v0
   b10():
     fail "pattern match failure"
   b11():
-    v19: Uniform = convert v0
-    return v19
+    return v0
 
 function Data.Ord.min(v0: Int, v1: Uniform) -> Uniform
   b0():

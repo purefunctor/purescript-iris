@@ -8,9 +8,9 @@ function iris.entry() -> Uniform entry
 function Main.main() -> Uniform
   b0():
     v0: Int = 25
-    v1: Uniform = call Main.fibonacci(v0)
+    v23: Int = call Main.fibonacci(v0)
+    v1: Uniform = convert v23
     v2: Int = convert v1
-    drop v1
     v3: Heap = foreign Data_Show__showIntImpl(v2)
     v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
@@ -49,38 +49,37 @@ function Main.main() -> Uniform
     drop v21
     return v22
 
-function Main.fibonacci(v0: Int) -> Uniform
+function Main.fibonacci(v0: Int) -> Int
   b0():
     v1: Int = 1
     v2: Int = 1
     v3: Int = integer.add v1, v2
-    v4: Uniform = call Data.Ord.lessThan(v0, v3)
+    v19: Boolean = call Data.Ord.lessThan(v0, v3)
+    v4: Uniform = convert v19
     v5: Boolean = convert v4
-    drop v4
     branch v5 b1 b2
   b1():
-    v6: Uniform = convert v0
-    return v6
+    return v0
   b2():
     v7: Int = 1
     v8: Int = integer.subtract v0, v7
-    v9: Uniform = call Main.fibonacci(v8)
+    v20: Int = call Main.fibonacci(v8)
+    v9: Uniform = convert v20
     v10: Int = 1
     v11: Int = 1
     v12: Int = integer.add v10, v11
     v13: Int = integer.subtract v0, v12
-    v14: Uniform = call Main.fibonacci(v13) unwind [v9]
+    v21: Int = call Main.fibonacci(v13)
+    v14: Uniform = convert v21
     v15: Int = convert v9
-    drop v9
     v16: Int = convert v14
-    drop v14
     v17: Int = integer.add v15, v16
-    v18: Uniform = convert v17
-    return v18
+    return v17
 
 function Main.largest(v0: Int, v1: Int, v2: Int) -> Uniform
   b0():
-    v3: Uniform = call Data.Ord.max(v1, v2)
+    v4: Int = call Data.Ord.max(v1, v2)
+    v3: Uniform = convert v4
     tail call Data.Ord.max$2(v0, v3)
 
 function Data.Ordering.lambda(v0: &Heap) -> Uniform
@@ -114,7 +113,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v15: Uniform = convert v14
     return v15
 
-function Data.Ord.max(v0: Int, v1: Int) -> Uniform
+function Data.Ord.max(v0: Int, v1: Int) -> Int
   b0():
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
@@ -142,8 +141,7 @@ function Data.Ord.max(v0: Int, v1: Int) -> Uniform
     branch v14 b9 b8
   b7():
     drop v4
-    v11: Uniform = convert v1
-    return v11
+    return v1
   b8():
     v16: Int = tag v4
     drop v4
@@ -152,13 +150,11 @@ function Data.Ord.max(v0: Int, v1: Int) -> Uniform
     branch v18 b11 b10
   b9():
     drop v4
-    v15: Uniform = convert v0
-    return v15
+    return v0
   b10():
     fail "pattern match failure"
   b11():
-    v19: Uniform = convert v0
-    return v19
+    return v0
 
 function Data.Ord.max$2(v0: Int, v1: Uniform) -> Uniform
   b0():
@@ -207,7 +203,7 @@ function Data.Ord.max$2(v0: Int, v1: Uniform) -> Uniform
     v19: Uniform = convert v0
     return v19
 
-function Data.Ord.lessThan(v0: Int, v1: Int) -> Uniform
+function Data.Ord.lessThan(v0: Int, v1: Int) -> Boolean
   b0():
     v2: Boolean = integer.less_than v0, v1
     branch v2 b1 b2
@@ -231,12 +227,10 @@ function Data.Ord.lessThan(v0: Int, v1: Int) -> Uniform
     branch v10 b7 b6
   b6():
     v13: Boolean = false
-    v14: Uniform = convert v13
-    return v14
+    return v13
   b7():
     v11: Boolean = true
-    v12: Uniform = convert v11
-    return v12
+    return v11
 
 
 -- stdout

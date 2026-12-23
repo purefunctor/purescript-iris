@@ -1,0 +1,90 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 41
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Int = 4
+    v4: Uniform = call Main.choose(v3, v2) unwind [v2]
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = foreign Data_Show__showIntImpl(v5) unwind [v2]
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v2, v6]
+    drop v6
+    drop v7
+    v8: Int = 5
+    v9: Uniform = call Main.choose(v8, v2) unwind [v2]
+    drop v2
+    v10: Int = convert v9
+    drop v9
+    v11: Heap = foreign Data_Show__showIntImpl(v10)
+    v12: Uniform = foreign Effect_Console__log(v11) unwind [v11]
+    drop v11
+    drop v12
+    v13: Int = 5
+    v14: Boolean = true
+    v15: Uniform = call Main.mixed(v13, v14)
+    v16: Int = convert v15
+    drop v15
+    v17: Heap = foreign Data_Show__showIntImpl(v16)
+    v18: Uniform = foreign Effect_Console__log(v17) unwind [v17]
+    drop v17
+    return v18
+
+function Main.choose(v0: Int, v1: &Uniform) -> Uniform
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v0, v2
+    branch v3 b2 b1
+  b1():
+    v6: Int = 1
+    v7: Boolean = integer.equal v0, v6
+    branch v7 b4 b3
+  b2():
+    v4: Heap = convert v1
+    v5: Uniform = ref.read v4
+    return v5
+  b3():
+    v10: Int = 2
+    v11: Int = integer.subtract v0, v10
+    tail call Main.choose(v11, v1)
+  b4():
+    v8: Int = 23
+    v9: Uniform = convert v8
+    return v9
+
+function Main.mixed(v0: Int, v1: Boolean) -> Uniform
+  b0():
+    v2: Int = 0
+    v3: Boolean = integer.equal v0, v2
+    branch v3 b2 b1
+  b1():
+    v5: Int = 1
+    v6: Boolean = integer.equal v0, v5
+    branch v6 b4 b3
+  b2():
+    v4: Uniform = convert v1
+    return v4
+  b3():
+    v9: Int = 2
+    v10: Int = integer.subtract v0, v9
+    tail call Main.mixed(v10, v1)
+  b4():
+    v7: Int = 65
+    v8: Uniform = convert v7
+    return v8
+
+
+-- stdout
+41
+23
+65
+
+-- statistics
+allocations=4 reuses=0 peak_bytes=40 immortal_bytes=0 live_bytes=0 live_objects=0

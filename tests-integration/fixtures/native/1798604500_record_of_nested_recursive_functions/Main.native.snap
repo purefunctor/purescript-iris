@@ -66,15 +66,15 @@ function Main.step31$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v11: Int = 1
     v12: Int = 1
     v13: Int = integer.subtract v2, v12
-    v14: Uniform = call Main.step28(v13) unwind [v0]
+    v28: Int = call Main.step28(v13) unwind [v0]
+    v14: Uniform = convert v28
     v15: Int = convert v14
-    drop v14
     v16: Int = integer.add v11, v15
     v17: Int = 1
     v18: Int = integer.subtract v2, v17
-    v19: Uniform = call Main.step29(v18) unwind [v0]
+    v29: Int = call Main.step29(v18) unwind [v0]
+    v19: Uniform = convert v29
     v20: Int = convert v19
-    drop v19
     v21: Int = integer.add v16, v20
     v22: Int = 1
     v23: Int = integer.subtract v2, v22
@@ -111,21 +111,21 @@ function Main.step30$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v11: Int = 1
     v12: Int = 1
     v13: Int = integer.subtract v2, v12
-    v14: Uniform = call Main.step27(v13) unwind [v0]
+    v28: Int = call Main.step27(v13) unwind [v0]
+    v14: Uniform = convert v28
     v15: Int = convert v14
-    drop v14
     v16: Int = integer.add v11, v15
     v17: Int = 1
     v18: Int = integer.subtract v2, v17
-    v19: Uniform = call Main.step28(v18) unwind [v0]
+    v29: Int = call Main.step28(v18) unwind [v0]
+    v19: Uniform = convert v29
     v20: Int = convert v19
-    drop v19
     v21: Int = integer.add v16, v20
     v22: Int = 1
     v23: Int = integer.subtract v2, v22
-    v24: Uniform = call Main.step29(v23) unwind [v0]
+    v30: Int = call Main.step29(v23) unwind [v0]
+    v24: Uniform = convert v30
     v25: Int = convert v24
-    drop v24
     v26: Int = integer.add v21, v25
     v27: Uniform = convert v26
     drop v0
@@ -152,34 +152,33 @@ function Main.step30(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step27(v11)
+    v26: Int = call Main.step27(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step28(v16)
+    v27: Int = call Main.step28(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step29(v21)
+    v28: Int = call Main.step29(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
     v25: Uniform = convert v24
     return v25
 
-function Main.step27(v0: Int) -> Uniform
+function Main.step27(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -192,34 +191,32 @@ function Main.step27(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step24(v11)
+    v26: Int = call Main.step24(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step25(v16)
+    v27: Int = call Main.step25(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step26(v21)
+    v28: Int = call Main.step26(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step28(v0: Int) -> Uniform
+function Main.step28(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -232,34 +229,32 @@ function Main.step28(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step25(v11)
+    v26: Int = call Main.step25(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step26(v16)
+    v27: Int = call Main.step26(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step27(v21)
+    v28: Int = call Main.step27(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step29(v0: Int) -> Uniform
+function Main.step29(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -272,34 +267,32 @@ function Main.step29(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step26(v11)
+    v26: Int = call Main.step26(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step27(v16)
+    v27: Int = call Main.step27(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step28(v21)
+    v28: Int = call Main.step28(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step26(v0: Int) -> Uniform
+function Main.step26(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -312,34 +305,32 @@ function Main.step26(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step23(v11)
+    v26: Int = call Main.step23(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step24(v16)
+    v27: Int = call Main.step24(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step25(v21)
+    v28: Int = call Main.step25(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step23(v0: Int) -> Uniform
+function Main.step23(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -352,34 +343,32 @@ function Main.step23(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step20(v11)
+    v26: Int = call Main.step20(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step21(v16)
+    v27: Int = call Main.step21(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step22(v21)
+    v28: Int = call Main.step22(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step24(v0: Int) -> Uniform
+function Main.step24(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -392,34 +381,32 @@ function Main.step24(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step21(v11)
+    v26: Int = call Main.step21(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step22(v16)
+    v27: Int = call Main.step22(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step23(v21)
+    v28: Int = call Main.step23(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step25(v0: Int) -> Uniform
+function Main.step25(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -432,34 +419,32 @@ function Main.step25(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step22(v11)
+    v26: Int = call Main.step22(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step23(v16)
+    v27: Int = call Main.step23(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step24(v21)
+    v28: Int = call Main.step24(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step22(v0: Int) -> Uniform
+function Main.step22(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -472,34 +457,32 @@ function Main.step22(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step19(v11)
+    v26: Int = call Main.step19(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step20(v16)
+    v27: Int = call Main.step20(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step21(v21)
+    v28: Int = call Main.step21(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step19(v0: Int) -> Uniform
+function Main.step19(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -512,34 +495,32 @@ function Main.step19(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step16(v11)
+    v26: Int = call Main.step16(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step17(v16)
+    v27: Int = call Main.step17(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step18(v21)
+    v28: Int = call Main.step18(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step20(v0: Int) -> Uniform
+function Main.step20(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -552,34 +533,32 @@ function Main.step20(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step17(v11)
+    v26: Int = call Main.step17(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step18(v16)
+    v27: Int = call Main.step18(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step19(v21)
+    v28: Int = call Main.step19(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step21(v0: Int) -> Uniform
+function Main.step21(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -592,34 +571,32 @@ function Main.step21(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step18(v11)
+    v26: Int = call Main.step18(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step19(v16)
+    v27: Int = call Main.step19(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step20(v21)
+    v28: Int = call Main.step20(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step18(v0: Int) -> Uniform
+function Main.step18(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -632,34 +609,32 @@ function Main.step18(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step15(v11)
+    v26: Int = call Main.step15(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step16(v16)
+    v27: Int = call Main.step16(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step17(v21)
+    v28: Int = call Main.step17(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step15(v0: Int) -> Uniform
+function Main.step15(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -672,34 +647,32 @@ function Main.step15(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step12(v11)
+    v26: Int = call Main.step12(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step13(v16)
+    v27: Int = call Main.step13(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step14(v21)
+    v28: Int = call Main.step14(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step16(v0: Int) -> Uniform
+function Main.step16(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -712,34 +685,32 @@ function Main.step16(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step13(v11)
+    v26: Int = call Main.step13(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step14(v16)
+    v27: Int = call Main.step14(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step15(v21)
+    v28: Int = call Main.step15(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step17(v0: Int) -> Uniform
+function Main.step17(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -752,34 +723,32 @@ function Main.step17(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step14(v11)
+    v26: Int = call Main.step14(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step15(v16)
+    v27: Int = call Main.step15(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step16(v21)
+    v28: Int = call Main.step16(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step14(v0: Int) -> Uniform
+function Main.step14(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -792,34 +761,32 @@ function Main.step14(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step11(v11)
+    v26: Int = call Main.step11(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step12(v16)
+    v27: Int = call Main.step12(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step13(v21)
+    v28: Int = call Main.step13(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step11(v0: Int) -> Uniform
+function Main.step11(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -832,34 +799,32 @@ function Main.step11(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step8(v11)
+    v26: Int = call Main.step8(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step9(v16)
+    v27: Int = call Main.step9(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step10(v21)
+    v28: Int = call Main.step10(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step12(v0: Int) -> Uniform
+function Main.step12(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -872,34 +837,32 @@ function Main.step12(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step9(v11)
+    v26: Int = call Main.step9(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step10(v16)
+    v27: Int = call Main.step10(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step11(v21)
+    v28: Int = call Main.step11(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step13(v0: Int) -> Uniform
+function Main.step13(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -912,34 +875,32 @@ function Main.step13(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step10(v11)
+    v26: Int = call Main.step10(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step11(v16)
+    v27: Int = call Main.step11(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step12(v21)
+    v28: Int = call Main.step12(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step10(v0: Int) -> Uniform
+function Main.step10(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -952,34 +913,32 @@ function Main.step10(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step7(v11)
+    v26: Int = call Main.step7(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step8(v16)
+    v27: Int = call Main.step8(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step9(v21)
+    v28: Int = call Main.step9(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step7(v0: Int) -> Uniform
+function Main.step7(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -992,34 +951,32 @@ function Main.step7(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step4(v11)
+    v26: Int = call Main.step4(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step5(v16)
+    v27: Int = call Main.step5(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step6(v21)
+    v28: Int = call Main.step6(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step8(v0: Int) -> Uniform
+function Main.step8(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1032,34 +989,32 @@ function Main.step8(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step5(v11)
+    v26: Int = call Main.step5(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step6(v16)
+    v27: Int = call Main.step6(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step7(v21)
+    v28: Int = call Main.step7(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step9(v0: Int) -> Uniform
+function Main.step9(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1072,34 +1027,32 @@ function Main.step9(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step6(v11)
+    v26: Int = call Main.step6(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step7(v16)
+    v27: Int = call Main.step7(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step8(v21)
+    v28: Int = call Main.step8(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step6(v0: Int) -> Uniform
+function Main.step6(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1112,34 +1065,32 @@ function Main.step6(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step3(v11)
+    v26: Int = call Main.step3(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step4(v16)
+    v27: Int = call Main.step4(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step5(v21)
+    v28: Int = call Main.step5(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step3(v0: Int) -> Uniform
+function Main.step3(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1152,34 +1103,32 @@ function Main.step3(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step0(v11)
+    v26: Int = call Main.step0(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step1(v16)
+    v27: Int = call Main.step1(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step2(v21)
+    v28: Int = call Main.step2(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step4(v0: Int) -> Uniform
+function Main.step4(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1192,34 +1141,32 @@ function Main.step4(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step1(v11)
+    v26: Int = call Main.step1(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step2(v16)
+    v27: Int = call Main.step2(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step3(v21)
+    v28: Int = call Main.step3(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step5(v0: Int) -> Uniform
+function Main.step5(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1232,34 +1179,32 @@ function Main.step5(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step2(v11)
+    v26: Int = call Main.step2(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step3(v16)
+    v27: Int = call Main.step3(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20
-    v22: Uniform = call Main.step4(v21)
+    v28: Int = call Main.step4(v21)
+    v22: Uniform = convert v28
     v23: Int = convert v22
-    drop v22
     v24: Int = integer.add v19, v23
-    v25: Uniform = convert v24
-    return v25
+    return v24
 
-function Main.step2(v0: Int) -> Uniform
+function Main.step2(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1272,28 +1217,26 @@ function Main.step2(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step0(v11)
+    v21: Int = call Main.step0(v11)
+    v12: Uniform = convert v21
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step1(v16)
+    v22: Int = call Main.step1(v16)
+    v17: Uniform = convert v22
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
-    v20: Uniform = convert v19
-    return v20
+    return v19
 
-function Main.step0(v0: Int) -> Uniform
+function Main.step0(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1304,18 +1247,16 @@ function Main.step0(v0: Int) -> Uniform
     tail call Main.step0(v8)
   b4():
     v9: Int = 1
-    v10: Uniform = convert v9
-    return v10
+    return v9
 
-function Main.step1(v0: Int) -> Uniform
+function Main.step1(v0: Int) -> Int
   b0():
     v1: Int = 0
     v2: Boolean = integer.less_than_or_equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Int = 1
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Int = 100
     v6: Boolean = integer.greater_than v0, v5
@@ -1328,12 +1269,11 @@ function Main.step1(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step0(v11)
+    v16: Int = call Main.step0(v11)
+    v12: Uniform = convert v16
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
-    v15: Uniform = convert v14
-    return v15
+    return v14
 
 function Main.step31(v0: Int) -> Uniform
   b0():
@@ -1356,15 +1296,15 @@ function Main.step31(v0: Int) -> Uniform
     v9: Int = 1
     v10: Int = 1
     v11: Int = integer.subtract v0, v10
-    v12: Uniform = call Main.step28(v11)
+    v26: Int = call Main.step28(v11)
+    v12: Uniform = convert v26
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v9, v13
     v15: Int = 1
     v16: Int = integer.subtract v0, v15
-    v17: Uniform = call Main.step29(v16)
+    v27: Int = call Main.step29(v16)
+    v17: Uniform = convert v27
     v18: Int = convert v17
-    drop v17
     v19: Int = integer.add v14, v18
     v20: Int = 1
     v21: Int = integer.subtract v0, v20

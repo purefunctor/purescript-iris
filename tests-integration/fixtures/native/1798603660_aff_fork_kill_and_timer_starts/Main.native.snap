@@ -515,9 +515,9 @@ function Main.lambda$closure$17(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Heap = constant 26
     v4: Int = 0
     v5: Int = 100000000
-    v6: Uniform = call Main.spin(v4, v5) unwind [v0, v2]
+    v14: Int = call Main.spin(v4, v5) unwind [v0, v2]
+    v6: Uniform = convert v14
     v7: Int = convert v6
-    drop v6
     v8: Heap = foreign Data_Show__showIntImpl(v7) unwind [v0, v2]
     v9: Heap = string.append v3, v8
     drop v8
@@ -531,7 +531,7 @@ function Main.lambda$closure$17(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v13
 
-function Main.spin(v0: Int, v1: Int) -> Uniform
+function Main.spin(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = 0
     v3: Boolean = integer.equal v1, v2
@@ -542,8 +542,7 @@ function Main.spin(v0: Int, v1: Int) -> Uniform
     v5: Boolean = true
     branch v5 b5 b4
   b3():
-    v4: Uniform = convert v0
-    return v4
+    return v0
   b4():
     jump b1()
   b5():

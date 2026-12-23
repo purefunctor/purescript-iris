@@ -190,9 +190,9 @@ function Main.main() -> Uniform
     v139: Heap = constant 43
     v140: Heap = constant 44
     v141: Heap = constant 46
-    v142: Uniform = call Record.equal(v133, v134, v135, v136, v137, v138, v139, v140, v141)
+    v147: Boolean = call Record.equal(v133, v134, v135, v136, v137, v138, v139, v140, v141)
+    v142: Uniform = convert v147
     v143: Boolean = convert v142
-    drop v142
     v144: Uniform = call Data.Show.lambda$7(v143)
     v145: Heap = convert v144
     v146: Uniform = foreign Effect_Console__log(v145) unwind [v145]
@@ -644,7 +644,8 @@ function Record.modify(v0: Int, v1: &Heap) -> Uniform
     v2: Uniform = call Record.get(v0, v1)
     v3: Int = convert v2
     drop v2
-    v4: Uniform = call Main.lambda(v3)
+    v5: Int = call Main.lambda(v3)
+    v4: Uniform = convert v5
     tail call Record.set(v4, v0, v1)
 
 function Record.get(v0: Int, v1: &Heap) -> Uniform
@@ -679,7 +680,7 @@ function Record.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) 
     drop v0
     return v8
 
-function Record.equal(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap, v8: &Heap) -> Uniform
+function Record.equal(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap, v8: &Heap) -> Boolean
   b0():
     tail call Record.lambda(v0, v1, v2, v3, v4, v5, v6, v7, v8)
 
@@ -703,7 +704,7 @@ function Data.Show.lambda$7(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Record.lambda(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap, v8: &Heap) -> Uniform
+function Record.lambda(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap, v8: &Heap) -> Boolean
   b0():
     v9: Uniform = call Record.get$2(v0, v1, v4)
     v10: Uniform = call Record.get$2(v2, v3, v4) unwind [v9]
@@ -714,16 +715,15 @@ function Record.lambda(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &H
     v13: Boolean = integer.equal v11, v12
     branch v13 b1 b2
   b1():
-    v14: Uniform = call Record.lambda$2(v0, v1, v2, v3, v5, v6, v7, v8)
+    v19: Boolean = call Record.lambda$2(v0, v1, v2, v3, v5, v6, v7, v8)
+    v14: Uniform = convert v19
     v15: Boolean = convert v14
-    drop v14
     jump b3(v15)
   b2():
     v17: Boolean = false
     jump b3(v17)
   b3(v16: Boolean):
-    v18: Uniform = convert v16
-    return v18
+    return v16
 
 function Record.get$2(v0: Int, v1: &Heap, v2: &Heap) -> Uniform
   b0():
@@ -735,7 +735,7 @@ function Record.get$2(v0: Int, v1: &Heap, v2: &Heap) -> Uniform
     drop v5
     return v6
 
-function Record.lambda$2(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+function Record.lambda$2(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap) -> Boolean
   b0():
     v8: Uniform = call Record.equalFields(v7)
     v9: Heap = convert v8
@@ -771,8 +771,7 @@ function Record.lambda$2(v0: Int, v1: &Heap, v2: Int, v3: &Heap, v4: &Heap, v5: 
     v31: Boolean = false
     jump b3(v31)
   b3(v30: Boolean):
-    v32: Uniform = convert v30
-    return v32
+    return v30
 
 function Record.equalFields(v0: &Heap) -> Uniform
   b0():
@@ -809,19 +808,17 @@ function Data.Symbol.reflectSymbol(v0: &Heap) -> Uniform
     dup v1
     return v1
 
-function Main.lambda(v0: Int) -> Uniform
+function Main.lambda(v0: Int) -> Int
   b0():
     v1: Int = 1
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Record.set(v0: Uniform, v1: Int, v2: &Heap) -> Uniform
+function Record.set(v0: &Uniform, v1: Int, v2: &Heap) -> Uniform
   b0():
     v3: Uniform = convert v1
     v4: Heap = record { n: v3 }
-    v5: Heap = foreign Record_Unsafe__unsafeSet(v2, v0, v4) unwind [v0, v4]
-    drop v0
+    v5: Heap = foreign Record_Unsafe__unsafeSet(v2, v0, v4) unwind [v4]
     drop v4
     v6: Uniform = convert v5
     return v6

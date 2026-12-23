@@ -9,79 +9,79 @@ function Main.main() -> Uniform
   b0():
     v0: Boolean = true
     v1: Int = 50
-    v2: Uniform = call Main.measure(v0, v1)
+    v54: Int = call Main.measure(v0, v1)
+    v2: Uniform = convert v54
     v3: Int = convert v2
-    drop v2
     v4: Heap = foreign Data_Show__showIntImpl(v3)
     v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Boolean = false
     v7: Int = 60
-    v8: Uniform = call Main.measure(v6, v7)
+    v55: Int = call Main.measure(v6, v7)
+    v8: Uniform = convert v55
     v9: Int = convert v8
-    drop v8
     v10: Heap = foreign Data_Show__showIntImpl(v9)
     v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
     v12: Boolean = true
     v13: Int = 2
-    v14: Uniform = call Main.measure(v12, v13)
+    v56: Int = call Main.measure(v12, v13)
+    v14: Uniform = convert v56
     v15: Int = convert v14
-    drop v14
     v16: Int = 1
     v17: Int = integer.subtract v15, v16
     v18: Int = 2
-    v19: Uniform = call Main.divide(v17, v18)
+    v57: Int = call Main.divide(v17, v18)
+    v19: Uniform = convert v57
     v20: Int = convert v19
-    drop v19
     v21: Int = integer.negate v17
     v22: Int = 2
-    v23: Uniform = call Main.divide(v21, v22)
+    v58: Int = call Main.divide(v21, v22)
+    v23: Uniform = convert v58
     v24: Int = convert v23
-    drop v23
     v25: Int = integer.add v20, v24
     v26: Int = -2
-    v27: Uniform = call Main.divide(v17, v26)
+    v59: Int = call Main.divide(v17, v26)
+    v27: Uniform = convert v59
     v28: Int = convert v27
-    drop v27
     v29: Int = integer.add v25, v28
     v30: Int = 0
-    v31: Uniform = call Main.divide(v17, v30)
+    v60: Int = call Main.divide(v17, v30)
+    v31: Uniform = convert v60
     v32: Int = convert v31
-    drop v31
     v33: Int = integer.add v29, v32
     v34: Heap = foreign Data_Show__showIntImpl(v33)
     v35: Uniform = foreign Effect_Console__log(v34) unwind [v34]
     drop v34
     drop v35
     v36: Int = 2
-    v37: Uniform = call Main.modulo(v17, v36)
+    v61: Int = call Main.modulo(v17, v36)
+    v37: Uniform = convert v61
     v38: Int = convert v37
-    drop v37
     v39: Int = integer.negate v17
     v40: Int = 2
-    v41: Uniform = call Main.modulo(v39, v40)
+    v62: Int = call Main.modulo(v39, v40)
+    v41: Uniform = convert v62
     v42: Int = convert v41
-    drop v41
     v43: Int = integer.add v38, v42
     v44: Int = -2
-    v45: Uniform = call Main.modulo(v17, v44)
+    v63: Int = call Main.modulo(v17, v44)
+    v45: Uniform = convert v63
     v46: Int = convert v45
-    drop v45
     v47: Int = integer.add v43, v46
     v48: Int = 0
-    v49: Uniform = call Main.modulo(v17, v48)
+    v64: Int = call Main.modulo(v17, v48)
+    v49: Uniform = convert v64
     v50: Int = convert v49
-    drop v49
     v51: Int = integer.add v47, v50
     v52: Heap = foreign Data_Show__showIntImpl(v51)
     v53: Uniform = foreign Effect_Console__log(v52) unwind [v52]
     drop v52
     return v53
 
-function Main.measure(v0: Boolean, v1: Int) -> Uniform
+function Main.measure(v0: Boolean, v1: Int) -> Int
   b0():
     v2: Uniform = call Main.outer(v1)
     v3: Heap = convert v2
@@ -105,10 +105,10 @@ function Main.measure(v0: Boolean, v1: Int) -> Uniform
   b4():
     v12: Uniform = field v8.0
     v13: Heap = convert v12
-    v14: Uniform = call Main.outerWeight(v3) unwind [v3]
+    v28: Int = call Main.outerWeight(v3) unwind [v3]
     unpack v3/1 keep [0]
+    v14: Uniform = convert v28
     v15: Int = convert v14
-    drop v14
     branch v0 b5 b6
   b5():
     v17: Int = 1
@@ -119,29 +119,26 @@ function Main.measure(v0: Boolean, v1: Int) -> Uniform
   b7(v16: Int):
     v19: Int = integer.add v16, v15
     v20: Int = 0
-    v21: Uniform = call Main.total(v13, v20) unwind [v8]
+    v29: Int = call Main.total(v13, v20) unwind [v8]
+    v21: Uniform = convert v29
     v22: Int = convert v21
-    drop v21
     v23: Int = integer.add v19, v22
-    v24: Uniform = call Main.midWeight(v8) unwind [v8]
+    v30: Int = call Main.midWeight(v8) unwind [v8]
     drop v8
+    v24: Uniform = convert v30
     v25: Int = convert v24
-    drop v24
     v26: Int = integer.add v23, v25
-    v27: Uniform = convert v26
-    return v27
+    return v26
 
-function Main.divide(v0: Int, v1: Int) -> Uniform
+function Main.divide(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = integer.divide v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.modulo(v0: Int, v1: Int) -> Uniform
+function Main.modulo(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = integer.modulo v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Main.outer(v0: Int) -> Uniform
   b0():
@@ -152,7 +149,7 @@ function Main.outer(v0: Int) -> Uniform
     v5: Uniform = convert v4
     return v5
 
-function Main.outerWeight(v0: &Heap) -> Uniform
+function Main.outerWeight(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -177,7 +174,7 @@ function Main.outerWeight(v0: &Heap) -> Uniform
   b5():
     jump b1()
 
-function Main.total(v0: &Heap, v1: Int) -> Uniform
+function Main.total(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -189,8 +186,7 @@ function Main.total(v0: &Heap, v1: Int) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v5: Uniform = convert v1
-    return v5
+    return v1
   b3():
     fail "pattern match failure"
   b4():
@@ -201,7 +197,7 @@ function Main.total(v0: &Heap, v1: Int) -> Uniform
     v13: Int = integer.add v1, v10
     tail call Main.total(v12, v13)
 
-function Main.midWeight(v0: &Heap) -> Uniform
+function Main.midWeight(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0

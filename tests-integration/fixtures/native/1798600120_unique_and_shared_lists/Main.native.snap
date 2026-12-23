@@ -61,13 +61,14 @@ function Main.mapList(v0: Heap) -> Uniform
   b4():
     v9: Uniform = field v0.0
     v10: Uniform = field v0.1
-    unpack v0/2 keep [0, 1] reuse v17
+    unpack v0/2 keep [0, 1] reuse v18
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$4(v12) unwind [v11, token v17]
-    v14: Uniform = call Main.mapList(v11) unwind [v13, token v17]
-    v15: Heap = construct 1 [v13, v14] reusing v17
+    v17: Int = call Main.lambda$4(v12) unwind [v11, token v18]
+    v13: Uniform = convert v17
+    v14: Uniform = call Main.mapList(v11) unwind [token v18]
+    v15: Heap = construct 1 [v13, v14] reusing v18
     v16: Uniform = convert v15
     return v16
 
@@ -76,9 +77,9 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
     v3: Int = 0
-    v4: Uniform = call Main.lambda(v3, v2) unwind [v0]
+    v29: Int = call Main.lambda(v3, v2) unwind [v0]
+    v4: Uniform = convert v29
     v5: Int = convert v4
-    drop v4
     v6: Heap = foreign Data_Show__showIntImpl(v5) unwind [v0]
     v7: Uniform = foreign Effect_Console__log(v6) unwind [v0, v6]
     drop v6
@@ -94,21 +95,21 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v14: Uniform = call Main.mapList$3(v11) unwind [v0, v11, v13]
     v15: Heap = convert v14
     v16: Int = 0
-    v17: Uniform = call Main.lambda(v16, v13) unwind [v0, v11, v13, v15]
+    v30: Int = call Main.lambda(v16, v13) unwind [v0, v11, v13, v15]
     drop v13
+    v17: Uniform = convert v30
     v18: Int = convert v17
-    drop v17
     v19: Int = 0
-    v20: Uniform = call Main.lambda(v19, v15) unwind [v0, v11, v15]
+    v31: Int = call Main.lambda(v19, v15) unwind [v0, v11, v15]
     drop v15
+    v20: Uniform = convert v31
     v21: Int = convert v20
-    drop v20
     v22: Int = integer.add v18, v21
     v23: Int = 0
-    v24: Uniform = call Main.lambda(v23, v11) unwind [v0, v11]
+    v32: Int = call Main.lambda(v23, v11) unwind [v0, v11]
     drop v11
+    v24: Uniform = convert v32
     v25: Int = convert v24
-    drop v24
     v26: Int = integer.add v22, v25
     v27: Heap = foreign Data_Show__showIntImpl(v26) unwind [v0]
     v28: Uniform = foreign Effect_Console__log(v27) unwind [v0, v27]
@@ -116,7 +117,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v28
 
-function Main.lambda(v0: Int, v1: &Heap) -> Uniform
+function Main.lambda(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Int = tag v1
     v3: Int = 0
@@ -128,8 +129,7 @@ function Main.lambda(v0: Int, v1: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v5: Uniform = convert v0
-    return v5
+    return v0
   b3():
     fail "pattern match failure"
   b4():
@@ -162,13 +162,14 @@ function Main.mapList$2(v0: Heap) -> Uniform
   b4():
     v9: Uniform = field v0.0
     v10: Uniform = field v0.1
-    unpack v0/2 keep [0, 1] reuse v17
+    unpack v0/2 keep [0, 1] reuse v18
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$3(v12) unwind [v11, token v17]
-    v14: Uniform = call Main.mapList$2(v11) unwind [v13, token v17]
-    v15: Heap = construct 1 [v13, v14] reusing v17
+    v17: Int = call Main.lambda$3(v12) unwind [v11, token v18]
+    v13: Uniform = convert v17
+    v14: Uniform = call Main.mapList$2(v11) unwind [token v18]
+    v15: Heap = construct 1 [v13, v14] reusing v18
     v16: Uniform = convert v15
     return v16
 
@@ -194,36 +195,34 @@ function Main.mapList$3(v0: Heap) -> Uniform
   b4():
     v9: Uniform = field v0.0
     v10: Uniform = field v0.1
-    unpack v0/2 keep [0, 1] reuse v17
+    unpack v0/2 keep [0, 1] reuse v18
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$2(v12) unwind [v11, token v17]
-    v14: Uniform = call Main.mapList$3(v11) unwind [v13, token v17]
-    v15: Heap = construct 1 [v13, v14] reusing v17
+    v17: Int = call Main.lambda$2(v12) unwind [v11, token v18]
+    v13: Uniform = convert v17
+    v14: Uniform = call Main.mapList$3(v11) unwind [token v18]
+    v15: Heap = construct 1 [v13, v14] reusing v18
     v16: Uniform = convert v15
     return v16
 
-function Main.lambda$2(v0: Int) -> Uniform
+function Main.lambda$2(v0: Int) -> Int
   b0():
     v1: Int = 3
     v2: Int = integer.multiply v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.lambda$3(v0: Int) -> Uniform
+function Main.lambda$3(v0: Int) -> Int
   b0():
     v1: Int = 2
     v2: Int = integer.multiply v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.lambda$4(v0: Int) -> Uniform
+function Main.lambda$4(v0: Int) -> Int
   b0():
     v1: Int = 2
     v2: Int = integer.multiply v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 
 -- stdout

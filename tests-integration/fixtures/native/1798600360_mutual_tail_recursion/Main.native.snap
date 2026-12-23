@@ -8,18 +8,18 @@ function iris.entry() -> Uniform entry
 function Main.main() -> Uniform
   b0():
     v0: Int = 1000000
-    v1: Uniform = call Main.isEven(v0)
+    v13: Boolean = call Main.isEven(v0)
+    v1: Uniform = convert v13
     v2: Boolean = convert v1
-    drop v1
     v3: Uniform = call Data.Show.lambda(v2)
     v4: Heap = convert v3
     v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Int = 1000001
-    v7: Uniform = call Main.isOdd(v6)
+    v14: Boolean = call Main.isOdd(v6)
+    v7: Uniform = convert v14
     v8: Boolean = convert v7
-    drop v7
     v9: Uniform = call Data.Show.lambda(v8)
     v10: Heap = convert v9
     v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
@@ -28,7 +28,7 @@ function Main.main() -> Uniform
     v12: Int = 1000000
     tail call Main.countdown(v12)
 
-function Main.isEven(v0: Int) -> Uniform
+function Main.isEven(v0: Int) -> Boolean
   b0():
     v1: Int = 0
     v2: Boolean = integer.equal v0, v1
@@ -39,8 +39,7 @@ function Main.isEven(v0: Int) -> Uniform
     tail call Main.isOdd(v6)
   b2():
     v3: Boolean = true
-    v4: Uniform = convert v3
-    return v4
+    return v3
 
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
@@ -62,7 +61,7 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Main.isOdd(v0: Int) -> Uniform
+function Main.isOdd(v0: Int) -> Boolean
   b0():
     v1: Int = 0
     v2: Boolean = integer.equal v0, v1
@@ -73,8 +72,7 @@ function Main.isOdd(v0: Int) -> Uniform
     tail call Main.isEven(v6)
   b2():
     v3: Boolean = false
-    v4: Uniform = convert v3
-    return v4
+    return v3
 
 function Main.countdown(v0: Int) -> Uniform
   b0():

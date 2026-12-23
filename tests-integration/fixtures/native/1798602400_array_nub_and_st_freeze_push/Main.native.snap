@@ -796,10 +796,10 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     drop v10
     dup v7
     v12: Uniform = call Data.Ord.comparing(v11, v7)
-    v13: Uniform = call Data.Eq.notEq(v12) unwind [v12]
+    v21: Boolean = call Data.Eq.notEq(v12) unwind [v12]
     drop v12
+    v13: Uniform = convert v21
     v14: Boolean = convert v13
-    drop v13
     branch v14 b3 b4
   b3():
     v15: Heap = constant 10
@@ -884,14 +884,14 @@ function Data.Array.lambda$2(v0: &Uniform) -> Uniform
 
 function Data.Ord.comparing(v0: Uniform, v1: Uniform) -> Uniform
   b0():
-    v2: Uniform = call Data.Ring.negate(v0) unwind [v0, v1]
+    v13: Int = call Data.Ring.negate(v0) unwind [v0, v1]
     drop v0
-    v3: Uniform = call Data.Ring.negate(v1) unwind [v1, v2]
+    v2: Uniform = convert v13
+    v14: Int = call Data.Ring.negate(v1) unwind [v1]
     drop v1
+    v3: Uniform = convert v14
     v4: Int = convert v2
-    drop v2
     v5: Int = convert v3
-    drop v3
     v6: Boolean = integer.less_than v4, v5
     branch v6 b1 b2
   b1():
@@ -910,18 +910,17 @@ function Data.Ord.comparing(v0: Uniform, v1: Uniform) -> Uniform
     v12: Uniform = convert v8
     return v12
 
-function Data.Eq.notEq(v0: &Uniform) -> Uniform
+function Data.Eq.notEq(v0: &Uniform) -> Boolean
   b0():
     v1: Heap = convert v0
-    v2: Uniform = call Data.Ordering.lambda(v1)
+    v7: Boolean = call Data.Ordering.lambda(v1)
+    v2: Uniform = convert v7
     v3: Boolean = convert v2
-    drop v2
     v4: Boolean = false
     v5: Boolean = boolean.equal v3, v4
-    v6: Uniform = convert v5
-    return v6
+    return v5
 
-function Data.Ordering.lambda(v0: &Heap) -> Uniform
+function Data.Ordering.lambda(v0: &Heap) -> Boolean
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -940,8 +939,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v7 b3 b12
   b3():
     v8: Boolean = true
-    v9: Uniform = convert v8
-    return v9
+    return v8
   b4():
     v19: Int = tag v0
     v20: Int = 2
@@ -955,12 +953,10 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v16 b6 b14
   b6():
     v17: Boolean = true
-    v18: Uniform = convert v17
-    return v18
+    return v17
   b7():
     v28: Boolean = false
-    v29: Uniform = convert v28
-    return v29
+    return v28
   b8():
     v22: Heap = constant 31
     v23: Int = tag v22
@@ -969,8 +965,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     branch v25 b9 b15
   b9():
     v26: Boolean = true
-    v27: Uniform = convert v26
-    return v27
+    return v26
   b10():
     jump b1()
   b11():
@@ -984,13 +979,12 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
   b15():
     jump b7()
 
-function Data.Ring.negate(v0: &Uniform) -> Uniform
+function Data.Ring.negate(v0: &Uniform) -> Int
   b0():
     v1: Int = 0
     v2: Int = convert v0
     v3: Int = integer.subtract v1, v2
-    v4: Uniform = convert v3
-    return v4
+    return v3
 
 function Data.Array.lambda$3(v0: &Uniform) -> Uniform
   b0():
@@ -1086,10 +1080,10 @@ function Data.Array.lambda$4(v0: &Uniform, v1: &Uniform) -> Uniform
     drop v10
     dup v7
     v12: Uniform = call Data.Ord.comparing$2(v11, v7)
-    v13: Uniform = call Data.Eq.notEq(v12) unwind [v12]
+    v21: Boolean = call Data.Eq.notEq(v12) unwind [v12]
     drop v12
+    v13: Uniform = convert v21
     v14: Boolean = convert v13
-    drop v13
     branch v14 b3 b4
   b3():
     v15: Heap = constant 10
@@ -1110,14 +1104,14 @@ function Data.Ord.comparing$2(v0: Uniform, v1: Uniform) -> Uniform
   b0():
     v2: Int = convert v0
     drop v0
-    v3: Uniform = call Main.lambda(v2) unwind [v1]
+    v15: Int = call Main.lambda(v2) unwind [v1]
+    v3: Uniform = convert v15
     v4: Int = convert v1
     drop v1
-    v5: Uniform = call Main.lambda(v4) unwind [v3]
+    v16: Int = call Main.lambda(v4)
+    v5: Uniform = convert v16
     v6: Int = convert v3
-    drop v3
     v7: Int = convert v5
-    drop v5
     v8: Boolean = integer.less_than v6, v7
     branch v8 b1 b2
   b1():
@@ -1136,12 +1130,11 @@ function Data.Ord.comparing$2(v0: Uniform, v1: Uniform) -> Uniform
     v14: Uniform = convert v10
     return v14
 
-function Main.lambda(v0: Int) -> Uniform
+function Main.lambda(v0: Int) -> Int
   b0():
     v1: Int = 3
     v2: Int = integer.modulo v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Data.Array.lambda$closure$4(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
@@ -1209,10 +1202,10 @@ function Data.Array.lambda$5(v0: &Uniform, v1: &Uniform) -> Uniform
     v19: Heap = constant 32
     jump b7(v19)
   b7(v16: Heap):
-    v20: Uniform = call Data.Eq.notEq$2(v16) unwind [v16]
+    v28: Boolean = call Data.Eq.notEq$2(v16) unwind [v16]
     drop v16
+    v20: Uniform = convert v28
     v21: Boolean = convert v20
-    drop v20
     branch v21 b8 b9
   b8():
     v22: Heap = constant 10
@@ -1229,15 +1222,14 @@ function Data.Array.lambda$5(v0: &Uniform, v1: &Uniform) -> Uniform
     v27: Uniform = unit
     return v27
 
-function Data.Eq.notEq$2(v0: &Heap) -> Uniform
+function Data.Eq.notEq$2(v0: &Heap) -> Boolean
   b0():
-    v1: Uniform = call Data.Ordering.lambda(v0)
+    v6: Boolean = call Data.Ordering.lambda(v0)
+    v1: Uniform = convert v6
     v2: Boolean = convert v1
-    drop v1
     v3: Boolean = false
     v4: Boolean = boolean.equal v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 
 -- stdout

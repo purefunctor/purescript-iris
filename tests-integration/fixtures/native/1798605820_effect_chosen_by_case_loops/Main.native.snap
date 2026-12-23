@@ -34,14 +34,17 @@ function Main.main() -> Uniform
     drop v18
     v19: Heap = convert v16
     v20: Uniform = ref.read v19
-    v21: Uniform = call Effect.Console.logShow(v20) unwind [v16]
+    v21: Uniform = call Effect.Console.logShow(v20) unwind [v16, v20]
+    drop v20
     drop v21
-    v22: Uniform = call Main.lambda$3(v13, v16, v13, v16) unwind [v16]
+    v26: Int = call Main.lambda$3(v13, v16, v13, v16) unwind [v16]
+    v22: Uniform = convert v26
     v23: Uniform = call Effect.Console.logShow(v22) unwind [v16]
     drop v23
     v24: Boolean = boolean.not v13
-    v25: Uniform = call Main.lambda$3(v24, v16, v24, v16) unwind [v16]
+    v27: Int = call Main.lambda$3(v24, v16, v24, v16) unwind [v16]
     drop v16
+    v25: Uniform = convert v27
     tail call Effect.Console.logShow(v25)
 
 function Main.lambda(v0: &Heap, v1: &Uniform, v2: &Heap, v3: &Uniform) -> Uniform
@@ -128,16 +131,15 @@ function Main.lambda$2(v0: &Uniform, v1: &Uniform) -> Uniform
     v23: Uniform = unit
     return v23
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Effect.Console.logShow(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
-    drop v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     return v3
 
-function Main.lambda$3(v0: Boolean, v1: &Uniform, v2: Boolean, v3: &Uniform) -> Uniform
+function Main.lambda$3(v0: Boolean, v1: &Uniform, v2: Boolean, v3: &Uniform) -> Int
   b0():
     branch v2 b1 b2
   b1():
@@ -156,13 +158,11 @@ function Main.lambda$3(v0: Boolean, v1: &Uniform, v2: Boolean, v3: &Uniform) -> 
     branch v13 b3 b4
   b2():
     v15: Int = 100
-    v16: Uniform = convert v15
-    return v16
+    return v15
   b3():
     tail call Main.lambda$3(v0, v1, v0, v1)
   b4():
-    v14: Uniform = convert v11
-    return v14
+    return v11
 
 
 -- stdout

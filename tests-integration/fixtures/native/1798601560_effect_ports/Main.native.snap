@@ -67,9 +67,9 @@ function Main.main() -> Uniform
     v37: Uniform = ref.read v36
     v38: Int = convert v37
     drop v37
-    v39: Uniform = call Main.lambda$2(v38) unwind [v35]
+    v113: Boolean = call Main.lambda$2(v38) unwind [v35]
+    v39: Uniform = convert v113
     v40: Boolean = convert v39
-    drop v39
     branch v40 b5 b6
   b5():
     v41: Heap = convert v35
@@ -177,9 +177,9 @@ function Main.main() -> Uniform
     drop v106
     v107: Int = 3
     v108: Int = 4
-    v109: Uniform = call Main.addLogged(v107, v108)
+    v114: Int = call Main.addLogged(v107, v108)
+    v109: Uniform = convert v114
     v110: Int = convert v109
-    drop v109
     v111: Heap = foreign Data_Show__showIntImpl(v110)
     v112: Uniform = foreign Effect_Console__log(v111) unwind [v111]
     drop v111
@@ -223,12 +223,11 @@ function Main.lambda(v0: &Uniform) -> Uniform
     drop v3
     return v4
 
-function Main.lambda$2(v0: Int) -> Uniform
+function Main.lambda$2(v0: Int) -> Boolean
   b0():
     v1: Int = 3
     v2: Boolean = integer.less_than v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Main.lambda$3(v0: &Uniform) -> Uniform
   b0():
@@ -254,7 +253,7 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     drop v0
     return v3
 
-function Main.addLogged(v0: Int, v1: Int) -> Uniform
+function Main.addLogged(v0: Int, v1: Int) -> Int
   b0():
     v2: Heap = constant 7
     v3: Heap = foreign Data_Show__showIntImpl(v0)
@@ -271,8 +270,7 @@ function Main.addLogged(v0: Int, v1: Int) -> Uniform
     drop v8
     drop v9
     v10: Int = integer.add v0, v1
-    v11: Uniform = convert v10
-    return v11
+    return v10
 
 function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

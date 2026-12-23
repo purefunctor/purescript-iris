@@ -117,9 +117,9 @@ function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
 
 function Main.go(v0: Int, v1: Int) -> Uniform
   b0():
-    v2: Uniform = call Main.lambda(v0)
+    v7: Boolean = call Main.lambda(v0)
+    v2: Uniform = convert v7
     v3: Boolean = convert v2
-    drop v2
     branch v3 b1 b2
   b1():
     v4: Uniform = convert v0
@@ -129,12 +129,11 @@ function Main.go(v0: Int, v1: Int) -> Uniform
     v6: Int = integer.add v0, v5
     tail call Main.go(v6, v1)
 
-function Main.lambda(v0: Int) -> Uniform
+function Main.lambda(v0: Int) -> Boolean
   b0():
     v1: Int = 100
     v2: Boolean = integer.greater_than v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 
 -- stdout
