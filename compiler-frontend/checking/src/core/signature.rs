@@ -7,7 +7,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::RigidRenaming;
 use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
-use crate::error::TypeErrorKind;
+use crate::error::{ErrorCrumb, TypeErrorKind, UnificationErrorKind};
 use crate::state::CheckState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,9 +72,10 @@ pub enum DecomposeSignatureMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExpectedParameters {
-    All,
-    BeforeLateForall,
+pub enum SignatureDeclaration {
+    Data,
+    Synonym,
+    Class,
 }
 
 pub fn decompose_signature<Q>(
@@ -127,7 +128,7 @@ pub fn expect_type_signature<Q>(
     context: &CheckContext<Q>,
     (signature_id, signature_type): (lowering::TypeId, TypeId),
     bindings: &[TypeVariableBinding],
-    expected_parameters: ExpectedParameters,
+    declaration: SignatureDeclaration,
 ) -> QueryResult<DecomposedSignature>
 where
     Q: ExternalQueries,
@@ -136,13 +137,21 @@ where
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
 
     let actual = bindings.len() as u32;
-    let expected = match expected_parameters {
-        ExpectedParameters::All => signature.arguments().count(),
-        ExpectedParameters::BeforeLateForall => signature.arguments_before_late_forall().count(),
+    let expected = match declaration {
+        SignatureDeclaration::Data => signature.arguments().count(),
+        SignatureDeclaration::Synonym | SignatureDeclaration::Class => {
+            signature.arguments_before_late_forall().count()
+        }
     };
     let expected = expected as u32;
 
-    if actual > expected {
+    let mismatched = match declaration {
+        SignatureDeclaration::Data => actual != expected,
+        SignatureDeclaration::Synonym => actual > expected,
+        SignatureDeclaration::Class => actual != expected,
+    };
+
+    if mismatched {
         state.insert_error(TypeErrorKind::TypeSignatureVariableMismatch {
             id: signature_id,
             expected,
@@ -176,7 +185,46 @@ where
         abstractions.push(abstraction);
     }
     abstractions.reverse();
+
+    if let SignatureDeclaration::Class = declaration
+        && !mismatched
+    {
+        let signature_crumb = ErrorCrumb::CheckingKind(signature_id);
+        let has_free = toolkit::contains_free(state, context, signature_type)?;
+
+        let mut errors = state.checked.errors.iter();
+        let has_signature_error = errors
+            .any(|error| error.severity().is_error() && error.crumbs.contains(&signature_crumb));
+
+        if !has_free && !has_signature_error {
+            state.with_error_crumb(signature_crumb, |state| {
+                check_class_result(state, context, result)
+            })?;
+        }
+    }
+
     Ok(DecomposedSignature { abstractions, result })
+}
+
+fn check_class_result<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    result: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let expected = context.prim.constraint;
+    let result = normalise::expand(state, context, result)?;
+
+    if let Type::Forall(_, _) = context.lookup_type(result) {
+        let outer = (result, expected);
+        state.insert_error(UnificationErrorKind::CannotUnify { t1: result, t2: expected, outer });
+    } else {
+        unification::unify(state, context, result, expected)?;
+    }
+
+    Ok(())
 }
 
 pub fn expect_term_signature<Q>(

@@ -1,15 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:9:1
-  •
-  │
-  • Could not match 'Type' with 'Constraint'
-  │
-  │   instance T ( a :: Int )
-  │   ╰──────────────────────
-  •
-
 Error! · [InstanceHeadLabeledRow] · Main.purs:9:1
   •
   │
@@ -20,15 +11,6 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:9:1
   │
   • This parameter is not determined by a functional dependency, so only a row variable like '( |
   │ r )' is allowed
-  •
-
-Error! · [CannotUnify] · Main.purs:10:1
-  •
-  │
-  • Could not match 'Type' with 'Constraint'
-  │
-  │   instance T { a :: Int }
-  │   ╰──────────────────────
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:10:1
@@ -43,15 +25,6 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:10:1
   │ r )' is allowed
   •
 
-Error! · [CannotUnify] · Main.purs:11:1
-  •
-  │
-  • Could not match 'Type' with 'Constraint'
-  │
-  │   instance T (Proxy ( a :: Int ))
-  │   ╰──────────────────────────────
-  •
-
 Error! · [InstanceHeadLabeledRow] · Main.purs:11:1
   •
   │
@@ -62,15 +35,6 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:11:1
   │
   • This parameter is not determined by a functional dependency, so only a row variable like '( |
   │ r )' is allowed
-  •
-
-Error! · [CannotUnify] · Main.purs:12:1
-  •
-  │
-  • Could not match 'Type' with 'Constraint'
-  │
-  │   instance T (Proxy { a :: Int })
-  │   ╰──────────────────────────────
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:12:1

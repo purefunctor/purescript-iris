@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+parent :: forall t0 (k :: t0). Main.Parent @t0 @(k :: t0) => Prim.Int -> Prim.Int
+child ::
+  forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1) => Prim.Int -> Prim.Int
+useParent :: forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1) => Prim.Int
+main :: Prim.Int
+
+Types
+Parent :: forall t0 (k :: t0). Prim.Constraint
+Child :: forall t0 t1 (j :: t0) (k :: t1). Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (k :: t0). Main.Parent @t0 @(k :: t0)
+  parent :: forall t0 (k :: t0). Main.Parent @t0 @(k :: t0) => Prim.Int -> Prim.Int
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (j :: t0) (k :: t1). Main.Parent @Prim.Type @Prim.Type <= Main.Child @t0 @t1 @(j :: t0) @(k :: t1)
+  child ::
+  forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1) => Prim.Int -> Prim.Int
+
+Instances
+instance forall t0 (k :: t0). Main.Parent @t0 @(k :: t0)
+instance forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1)

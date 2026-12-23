@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Unary :: forall t0 (@a :: t0). Main.Unary @t0 (a :: t0)
+
+Types
+Unary :: forall t0. t0 -> Prim.Type
+ResultUnbound :: Prim.Type -> k
+ResultPartial :: forall t0. Prim.Type -> Main.Unary @t0
+ResultRow :: Prim.Type -> ( x :: Prim.Type )
+ParameterPartial :: forall t0. Main.Unary @t0 -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.ResultUnbound a
+class forall (t0 :: Prim.Type) (a :: Prim.Type). Main.ResultPartial @t0 a
+class forall (a :: Prim.Type). Main.ResultRow a
+class forall (t0 :: Prim.Type) (a :: Main.Unary @t0). Main.ParameterPartial @t0 (a :: Main.Unary @t0)
+
+Roles
+Unary = [Phantom]

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Parent :: forall k0 (k :: k0). Prim.Constraint
+interface Parent where
+  parent :: Prim.Int -> Prim.Int
+
+interface Child :: forall k0 k1 (j :: k0) (k :: k1). Prim.Constraint
+interface Child where
+  superclass parentDict :: Main.Parent @Prim.Type @Prim.Type
+  child :: Prim.Int -> Prim.Int
+
+dictionary parent1 :: forall t0 k. Main.Parent @t0 @k where
+  parent :: Prim.Int -> Prim.Int
+  parent = \a -> a
+
+dictionary child1 :: forall t0 t1 j k. Main.Child @t0 @t1 @j @k where
+  superclass parentDict = parent1
+  child :: Prim.Int -> Prim.Int
+  child = \a -> parent {parent1} a
+
+useParent :: forall t0 t1 j k. Main.Child @t0 @t1 @j @k => Prim.Int
+useParent = \{childDict} -> parent {childDict.parentDict} 1
+
+main :: Prim.Int
+main = useParent {child1}

@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [TypeSignatureVariableMismatch] · Main.purs:8:1
+  •
+  │
+  • Expected 1 type parameter to match the kind signature, but found 0
+  │
+  │   class None :: Type -> Constraint
+  │   ╰───────────────────────────────
+  •
+
+Error! · [TypeSignatureVariableMismatch] · Main.purs:11:1
+  •
+  │
+  • Expected 2 type parameters to match the kind signature, but found 1
+  │
+  │   class Fewer :: Type -> Type -> Constraint
+  │   ╰────────────────────────────────────────
+  •
+
+Error! · [TypeSignatureVariableMismatch] · Main.purs:18:1
+  •
+  │
+  • Expected 2 type parameters to match the kind signature, but found 1
+  │
+  │   class FewerKindSynonym :: BinaryKind
+  │   ╰───────────────────────────────────
+  •
+
+Error! · [TypeSignatureVariableMismatch] · Main.purs:21:1
+  •
+  │
+  • Expected 2 type parameters to match the kind signature, but found 1
+  │
+  │   class FewerLeading :: forall k. k -> k -> Constraint
+  │   ╰───────────────────────────────────────────────────
+  •
+
+Error! · [TypeSignatureVariableMismatch] · Main.purs:24:1
+  •
+  │
+  • Expected 1 type parameter to match the kind signature, but found 0
+  │
+  │   class FewerBeforeLate :: Type -> forall k. k -> Constraint
+  │   ╰─────────────────────────────────────────────────────────
+  •
+
+Warning! · [MissingInstanceMembers] · Main.purs:15:1
+  •
+  │
+  • Instance is missing a class member
+  │
+  │   instance Fewer Int Int where
+  │   ╰───────────────────────────
+  │
+  • Missing member:
+  │   fewer
+  •

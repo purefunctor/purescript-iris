@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Unary :: forall k0. k0 -> Prim.Type
+data Unary @a
+  | Unary :: Main.Unary a
+
+interface ResultUnbound :: Prim.Type -> k
+interface ResultUnbound a where
+
+interface ResultPartial :: forall k0. Prim.Type -> Main.Unary @k0
+interface ResultPartial a where
+
+interface ResultRow :: Prim.Type -> ( x :: Prim.Type )
+interface ResultRow a where
+
+interface ParameterPartial :: forall k0. Main.Unary @k0 -> Prim.Type
+interface ParameterPartial a where

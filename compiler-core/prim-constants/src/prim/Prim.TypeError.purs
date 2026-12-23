@@ -10,7 +10,7 @@ class Fail :: Doc -> Constraint
 class Fail message
 
 data Text :: Symbol -> Doc
-data Text
+data Text symbol
 
 data Quote :: forall (k :: Type). k -> Doc
 data Quote t

@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:5:32
+  •
+  │
+  • Unknown type variable 'k'
+  │
+  │   class ResultUnbound :: Type -> k
+  │                                  ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:8:32
+  •
+  │
+  • Could not match 't0 -> Type' with 'Type'
+  │
+  │   class ResultPartial :: Type -> Unary
+  │                                  ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:11:28
+  •
+  │
+  • Could not match 'Row Type' with 'Type'
+  │
+  │   class ResultRow :: Type -> (x :: Type)
+  │                              ╰──────────
+  •
+
+Error! · [CannotUnify] · Main.purs:14:27
+  •
+  │
+  • Could not match 't1 -> Type' with 'Type'
+  │
+  │   class ParameterPartial :: Unary -> Type
+  │                             ╰────
+  •

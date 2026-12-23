@@ -530,7 +530,7 @@ where
         context,
         signature,
         bindings,
-        signature::ExpectedParameters::All,
+        signature::SignatureDeclaration::Data,
     )?;
 
     let arguments = signature.arguments().collect_vec();
@@ -1004,7 +1004,7 @@ where
         context,
         (signature_id, signature_kind),
         bindings,
-        signature::ExpectedParameters::BeforeLateForall,
+        signature::SignatureDeclaration::Synonym,
     )?;
 
     let arguments = signature.arguments().collect_vec();
@@ -1204,7 +1204,7 @@ where
         context,
         signature,
         bindings,
-        signature::ExpectedParameters::BeforeLateForall,
+        signature::SignatureDeclaration::Class,
     )?;
 
     let arguments = signature.arguments().collect_vec();
