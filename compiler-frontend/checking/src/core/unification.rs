@@ -762,12 +762,14 @@ where
 
     // The kinds are reported on their own, since the solution is kept.
     let unification_kind = state.unifications.get(id).kind;
-    let solution_kind = types::elaborate_kind(state, context, solution)?;
+    let expanded_solution = normalise::expand(state, context, solution)?;
+    let solution_kind = types::elaborate_expanded_kind(state, context, expanded_solution)?;
     unify(state, context, unification_kind, solution_kind)?;
 
     if let Some(origin) = state.unifications.get(id).origin()
+        && let Type::Unification(_) = context.lookup_type(expanded_solution)
         && let Type::Unification(target_id) =
-            *context.lookup_type(normalise::expand(state, context, solution)?)
+            *context.lookup_type(normalise::expand(state, context, expanded_solution)?)
     {
         let named = if let Some(existing) = state.unifications.get(target_id).origin() {
             let name = context.lookup_forall_binder(existing).name;

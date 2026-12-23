@@ -597,10 +597,21 @@ pub fn elaborate_kind<Q>(
 where
     Q: ExternalQueries,
 {
-    let unknown = || context.unknown("invalid kind");
-    let id = normalise::expand(state, context, id)?;
+    let expanded = normalise::expand(state, context, id)?;
+    elaborate_expanded_kind(state, context, expanded)
+}
 
-    let kind = match *context.lookup_type(id) {
+pub fn elaborate_expanded_kind<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expanded: TypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    let unknown = || context.unknown("invalid kind");
+
+    let kind = match *context.lookup_type(expanded) {
         Type::Application(function, _) => {
             let function_kind = elaborate_kind(state, context, function)?;
             let function_kind = normalise::expand(state, context, function_kind)?;
