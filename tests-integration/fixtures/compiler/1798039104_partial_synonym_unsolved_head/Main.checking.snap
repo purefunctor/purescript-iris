@@ -14,11 +14,7 @@ OperatorUser ::
 OperatorGroup ::
   forall (@f :: Prim.Type -> Prim.Type) @a.
     Main.OperatorUser -> Main.OperatorGroup (f :: Prim.Type -> Prim.Type) a
-kept ::
-  forall (f :: (Prim.Type -> Prim.Type) -> Prim.Type).
-    Main.Id @Prim.Type
-      ((f :: (Prim.Type -> Prim.Type) -> Prim.Type) (Main.Three Prim.Int Prim.Int)) ->
-    Prim.Int
+kept :: forall k (f :: (Prim.Type -> Prim.Type) -> k). ?[partial synonym application] -> Prim.Int
 annotated ::
   forall (f :: (Prim.Type -> Prim.Type) -> Prim.Type).
     Main.Const @Prim.Type

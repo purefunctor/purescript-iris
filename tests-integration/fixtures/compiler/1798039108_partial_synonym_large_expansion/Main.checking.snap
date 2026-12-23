@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. Main.Box a
+identity ::
+  Main.Box
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type
+                        (Main.Twice @Prim.Type
+                          (Main.Twice @Prim.Type (Main.Identity @Prim.Type))))))))))))
+      Prim.Int) ->
+  Prim.Int
+handler ::
+  Main.Box
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type
+                        (Main.Twice @Prim.Type (Main.Twice @Prim.Type Main.Handler)))))))))))
+      Prim.Int) ->
+  Prim.Int
+wrapped ::
+  Main.Box
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type
+                        (Main.Twice @Prim.Type (Main.Twice @Prim.Type Main.Wrapped)))))))))))
+      Prim.Int) ->
+  Prim.Int
+
+Types
+Identity :: forall k. k -> k
+Handler :: Prim.Type -> Prim.Type
+Wrapped :: Prim.Type -> Prim.Type
+Twice :: forall k. (k -> k) -> k -> k
+Box :: Prim.Type -> Prim.Type
+
+Synonyms
+type Identity a = (a :: k)
+type Handler a = a -> Prim.Int
+type Wrapped a = { value :: a }
+type Twice f a = (f :: k -> k) ((f :: k -> k) (a :: k))
+
+Roles
+Box = [Phantom]

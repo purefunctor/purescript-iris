@@ -3,9 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Pair :: forall t0 t1 (@a :: t0) (@b :: t1). Main.Pair @t0 @t1 (a :: t0) (b :: t1)
-signature ::
-  forall t0.
-    Main.Id @(t0 -> Prim.Type) (Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int) -> Prim.Int
+signature :: ?[partial synonym application] -> Prim.Int
 
 Types
 Three :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
@@ -15,11 +13,11 @@ Id :: forall t0. t0 -> t0
 Apply :: forall t0 t1. (t0 -> t1) -> t0 -> t1
 Both :: forall t0 t1. t0 -> t1 -> Prim.Type
 Pair :: forall t0 t1. t0 -> t1 -> Prim.Type
-Kept :: forall t0. t0 -> Prim.Type
-KeptOperator :: forall t0. t0 -> Prim.Type
-KeptTwice :: Prim.Type
-KeptArgument :: forall t0 t1 t2. t0 -> t1 -> t2 -> Prim.Type
-StillShort :: forall t0. t0 -> Prim.Type
+Kept :: ?[partial synonym application]
+KeptOperator :: ?[partial synonym application]
+KeptTwice :: ?[partial synonym application]
+KeptArgument :: ?[partial synonym application]
+StillShort :: ?[partial synonym application]
 
 Synonyms
 type Three a b c = (a :: t0)
@@ -27,18 +25,11 @@ type Four a b c d = (a :: t0)
 type Id a = (a :: t0)
 type Apply f x = (f :: t0 -> t1) (x :: t0)
 type Both a b = Main.Pair @t0 @t1 (a :: t0) (b :: t1)
-type Kept = Main.Id @(t0 -> Prim.Type) (Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int)
-type KeptOperator = Main.Id @(t0 -> Prim.Type) (Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int)
-type KeptTwice = Main.Both @(?[unsolved] -> Prim.Type) @(?[unsolved] -> Prim.Type)
-  (Main.Three @Prim.Type @Prim.Type @?[unsolved] Prim.Int Prim.Int)
-  (Main.Three @Prim.Type @Prim.Type @?[unsolved] Prim.Int Prim.String)
-type KeptArgument = Main.Id @(t0 -> t1 -> t2 -> Prim.Type)
-  (Main.Three @(t1 -> t2 -> Prim.Type) @Prim.Type @t0
-    (Main.Three @Prim.Type @t1 @t2 Prim.Int)
-    Prim.Int)
-type StillShort = Main.Apply @Prim.Type @(t0 -> Prim.Type)
-  (Main.Four @Prim.Type @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int)
-  Prim.String
+type Kept = ?[partial synonym application]
+type KeptOperator = ?[partial synonym application]
+type KeptTwice = ?[partial synonym application]
+type KeptArgument = ?[partial synonym application]
+type StillShort = ?[partial synonym application]
 
 Roles
 Pair = [Phantom, Phantom]

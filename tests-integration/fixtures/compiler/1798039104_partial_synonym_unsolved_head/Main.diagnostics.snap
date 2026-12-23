@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [PartialSynonymApplication] · Main.purs:25:26
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   kept :: forall f. Id (f (Three Int Int)) -> Int
+  │                            ╰────────────
+  •

@@ -1,27 +1,65 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousTypeOrKind] · Main.purs:20:18
+Error! · [PartialSynonymApplication] · Main.purs:16:17
   •
   │
-  • Ambiguous type or kind in 'Both @(?[unsolved] -> Type) @(?[unsolved] -> Type)
-  │   (Three @Type @Type @?[unsolved] Int Int)
-  │   (Three @Type @Type @?[unsolved] Int String)'
+  • Type synonym 'Three' is partially applied
   │
-  │   type KeptTwice = Both (Three Int Int) (Three Int String)
-  │                    ╰──────────────────────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
+  │   type Kept = Id (Three Int Int)
+  │                   ╰────────────
   •
 
-Error! · [CannotUnify] · Main.purs:26:14
+Error! · [PartialSynonymApplication] · Main.purs:18:29
   •
   │
-  • Could not match 't0 -> Type' with 'Type'
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptOperator = Id (Int +++ Int)
+  │                               ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:24
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptTwice = Both (Three Int Int) (Three Int String)
+  │                          ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:40
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptTwice = Both (Three Int Int) (Three Int String)
+  │                                          ╰───────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:22:25
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptArgument = Id (Three (Three Int) Int)
+  │                           ╰────────────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:24:26
+  •
+  │
+  • Type synonym 'Four' is partially applied
+  │
+  │   type StillShort = Apply (Four Int Int) String
+  │                            ╰───────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:26:18
+  •
+  │
+  • Type synonym 'Three' is partially applied
   │
   │   signature :: Id (Three Int Int) -> Int
-  │                ╰─────────────────
+  │                    ╰────────────
   •

@@ -380,7 +380,9 @@ where
     Q: ExternalQueries,
     I: IntoIterator<Item = lowering::TypeId>,
 {
-    state.with_defer_expansion(|state| {
+    let deferred_start = state.deferred_synonyms.len();
+
+    state.with_defer_expansion(true, |state| {
         for source_type in source_types {
             if state.checked.node_types.types.get(source_type).is_none() {
                 infer_kind(state, context, source_type)?;
@@ -388,7 +390,11 @@ where
         }
 
         Ok(())
-    })
+    })?;
+
+    state.deferred_synonyms.truncate(deferred_start);
+
+    Ok(())
 }
 
 fn type_hole_bindings<Q>(

@@ -1,16 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export variable = 1
-
-@export constructor User/1
-
-@export constructor Group/1
-
-@export constructor OperatorUser/1
-
-@export constructor OperatorGroup/1
-
-@export kept = \$id%0:Uniform@(_) -> 1
-
-@export annotated = 1
+Module Main rejected; see Main.diagnostics.snap
