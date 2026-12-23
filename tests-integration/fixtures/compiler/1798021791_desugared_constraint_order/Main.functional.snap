@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export one = \dictionary%0:Heap -> dictionary%0:Heap.one
+
+@export tell = \dictionary%1:Heap -> dictionary%1:Heap.tell
+
+@export mark = \dictionary%2:Heap -> dictionary%2:Heap.mark
+
+@export constructor Three/3
+
+@export bindFirst = \bindMDict%3:Heap applicativeMDict%4:Heap tellMDict%6:Heap ->
+  bind bindMDict%3:Heap (pure applicativeMDict%4:Heap 1)
+    (\x%5:Unboxed(Int) -> tell tellMDict%6:Heap x%5:Unboxed(Int))
+
+@export discardFirst = \bindFDict%7:Heap tellFDict%8:Heap oneFDict%10:Heap ->
+  discard discardUnit bindFDict%7:Heap (tell tellFDict%8:Heap 1)
+    (\$unit%9:Uniform@(_) -> one oneFDict%10:Heap)
+
+@export discardAny = \bindFDict%11:Heap discardADict%12:Heap ->
+  \first%13:Uniform second%15:Uniform ->
+    discard discardADict%12:Heap bindFDict%11:Heap first%13:Uniform
+      (\$a%14:Uniform@(_) -> second%15:Uniform)
+
+@export applyFirst = \applyFDict%16:Heap oneFDict%19:Heap tellFDict%20:Heap ->
+  apply applyFDict%16:Heap
+    (map (applyFDict%16:Heap."Functor0"())
+      (\x%17:Unboxed(Int) $unit%18:Uniform@(_) -> x%17:Unboxed(Int))
+      (one oneFDict%19:Heap))
+    (tell tellFDict%20:Heap 1)
+
+@export pureFirst = \applicativeFDict%21:Heap markADict%23:Heap ->
+  \a%24:Uniform ->
+    let
+      x%22:Unboxed(Int) = mark markADict%23:Heap a%24:Uniform
+    in pure applicativeFDict%21:Heap x%22:Unboxed(Int)
+
+@export mapFirst = \functorFDict%25:Heap markADict%28:Heap oneFDict%30:Heap ->
+  \a%29:Uniform ->
+    map functorFDict%25:Heap
+      (\y%26:Unboxed(Int) ->
+        let
+          x%27:Unboxed(Int) = mark markADict%28:Heap a%29:Uniform
+        in y%26:Unboxed(Int))
+      (one oneFDict%30:Heap)
+
+@export outermostApplyFirst = \applyFDict%31:Heap markBDict%34:Heap markCDict%32:Heap ->
+  \first%38:Uniform second%39:Uniform third%40:Uniform ->
+    let
+      apply%33:Uniform = \markADict%42:Heap applyFDict%41:Heap -> apply applyFDict%41:Heap
+    in apply%33:Uniform markCDict%32:Heap applyFDict%31:Heap
+      (apply%33:Uniform markBDict%34:Heap applyFDict%31:Heap
+        (map (applyFDict%31:Heap."Functor0"())
+          (\x%35:Uniform y%36:Uniform z%37:Uniform -> Three x%35:Uniform y%36:Uniform z%37:Uniform)
+          first%38:Uniform)
+        second%39:Uniform)
+      third%40:Uniform

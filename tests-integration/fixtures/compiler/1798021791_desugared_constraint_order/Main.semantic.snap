@@ -1,0 +1,66 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface One :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface One m where
+  one :: m Prim.Int
+
+interface Tell :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Tell m where
+  tell :: Prim.Int -> m Data.Unit.Unit
+
+interface Mark :: Prim.Type -> Prim.Constraint
+interface Mark a where
+  mark :: a -> Prim.Int
+
+data Three :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+data Three @a @b @c
+  | Three :: a -> b -> c -> Main.Three a b c
+
+bindFirst :: forall m.
+  Control.Bind.Bind m => Control.Applicative.Applicative m => Main.Tell m => m Data.Unit.Unit
+bindFirst = \{bindDict} -> \{applicativeDict} -> \{tellDict} ->
+  bind {bindDict} (pure {applicativeDict} 1) \x -> tell {tellDict} x
+
+discardFirst :: forall f. Control.Bind.Bind f => Main.Tell f => Main.One f => f Prim.Int
+discardFirst = \{bindDict} -> \{tellDict} -> \{oneDict} ->
+  discard {discardUnit} {bindDict} (tell {tellDict} 1) \_ -> one {oneDict}
+
+discardAny :: forall f a b. Control.Bind.Bind f => Control.Bind.Discard a => f a -> f b -> f b
+discardAny = \{bindDict} -> \{discardDict} -> \first -> \second ->
+  discard {discardDict} {bindDict} first \_ -> second
+
+applyFirst :: forall f. Control.Apply.Apply f => Main.One f => Main.Tell f => f Prim.Int
+applyFirst = \{applyDict} -> \{oneDict} -> \{tellDict} ->
+  apply {applyDict} (map {applyDict.functorDict} (\x _ -> x) (one {oneDict})) (tell {tellDict} 1)
+
+pureFirst :: forall f a. Control.Applicative.Applicative f => Main.Mark a => a -> f Prim.Int
+pureFirst = \{applicativeDict} -> \{markDict} -> \a ->
+  let
+    x :: Prim.Int
+    x = mark {markDict} a
+  in
+    pure {applicativeDict} x
+
+mapFirst :: forall f a. Data.Functor.Functor f => Main.Mark a => Main.One f => a -> f Prim.Int
+mapFirst = \{functorDict} -> \{markDict} -> \{oneDict} -> \a ->
+  map {functorDict}
+    (\y ->
+      let
+        x :: Prim.Int
+        x = mark {markDict} a
+      in
+        y)
+    (one {oneDict})
+
+outermostApplyFirst :: forall f b c a.
+  Control.Apply.Apply f => Main.Mark b => Main.Mark c => f a -> f b -> f c -> f (Main.Three a b c)
+outermostApplyFirst = \{applyDict} -> \{markDict} -> \{markDict1} -> \first -> \second -> \third ->
+  apply {markDict1} {applyDict}
+    (apply {markDict} {applyDict} (map {applyDict.functorDict} (\x y z -> Three x y z) first)
+      second)
+    third
+  where
+  apply :: forall (f1 :: Prim.Type -> Prim.Type) a1 b1.
+  Main.Mark a1 => Control.Apply.Apply f1 => f1 (a1 -> b1) -> f1 a1 -> f1 b1
+  apply = \{markDict2} -> \{applyDict1} -> apply {applyDict1}

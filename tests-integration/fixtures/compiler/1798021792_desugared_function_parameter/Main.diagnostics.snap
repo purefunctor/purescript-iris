@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:3
+  •
+  │
+  • Could not match 'Int' with '?8 -> ?9'
+  │
+  │     x <- box bind
+  │     ╰────────────
+  •
