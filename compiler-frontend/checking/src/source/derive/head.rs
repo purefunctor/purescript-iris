@@ -236,7 +236,10 @@ where
 
     constraint::instances::validate_rows(state, context, class_file, class_id, &checked_arguments)?;
 
-    let strategy = if newtype {
+    let is_clause = matches!(kind, lowering::DeriveItemKind::Clause { .. });
+    let strategy = if !class_arity_matches && !is_clause {
+        None
+    } else if newtype {
         newtype::check_derive_newtype(state, context, class_file, class_id, &checked_arguments)?
     } else {
         let item = CheckKnownClassDerive {

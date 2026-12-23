@@ -41,15 +41,6 @@ Error! · [InvalidTypeApplication] · Main.purs:10:1
   • 'Show Box' has kind 'Constraint' and does not take type arguments
   •
 
-Error! · [CannotDeriveClass] · Main.purs:10:1
-  •
-  │
-  • Cannot derive instances for class 'Show'
-  │
-  │   derive instance Show Box Int
-  │   ╰───────────────────────────
-  •
-
 Error! · [DeriveInvalidArity] · Main.purs:11:1
   •
   │
@@ -68,13 +59,4 @@ Error! · [InvalidTypeApplication] · Main.purs:11:1
   │   ╰─────────────────────────────────
   │
   • 'Eq Box' has kind 'Constraint' and does not take type arguments
-  •
-
-Error! · [ExpectedNewtype] · Main.purs:11:1
-  •
-  │
-  • Expected a newtype, but found 'Box'
-  │
-  │   derive newtype instance Eq Box Int
-  │   ╰─────────────────────────────────
   •

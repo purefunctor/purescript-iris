@@ -13,13 +13,12 @@ Error! · [DeriveInvalidArity] · Main.purs:7:1
 Error! · [InvalidTypeApplication] · Main.purs:7:1
   •
   │
-  • Cannot apply type 'Generic Unit (Constructor "Unit" NoArguments)' to 'Int'
+  • Cannot apply type 'Generic Unit ?1' to 'Int'
   │
   │   derive instance Generic Unit _ Int
   │   ╰─────────────────────────────────
   │
-  • 'Generic Unit (Constructor "Unit" NoArguments)' has kind 'Constraint' and does not take type
-  │ arguments
+  • 'Generic Unit ?1' has kind 'Constraint' and does not take type arguments
   •
 
 Error! · [DeriveInvalidArity] · Main.purs:10:1
@@ -34,10 +33,10 @@ Error! · [DeriveInvalidArity] · Main.purs:10:1
 Error! · [InvalidTypeApplication] · Main.purs:10:1
   •
   │
-  • Cannot apply type 'Newtype Wrapper Int' to 'Int'
+  • Cannot apply type 'Newtype Wrapper ?3' to 'Int'
   │
   │   derive instance Newtype Wrapper _ Int
   │   ╰────────────────────────────────────
   │
-  • 'Newtype Wrapper Int' has kind 'Constraint' and does not take type arguments
+  • 'Newtype Wrapper ?3' has kind 'Constraint' and does not take type arguments
   •

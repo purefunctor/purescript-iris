@@ -19,15 +19,6 @@ Error! · [CannotUnify] · Main.purs:7:1
   │   ╰───────────────────
   •
 
-Error! · [CannotDeriveClass] · Main.purs:7:1
-  •
-  │
-  • Cannot derive instances for class 'Show'
-  │
-  │   derive instance Show
-  │   ╰───────────────────
-  •
-
 Error! · [DeriveInvalidArity] · Main.purs:8:1
   •
   │
@@ -41,15 +32,6 @@ Error! · [CannotUnify] · Main.purs:8:1
   •
   │
   • Could not match 'Type -> Constraint' with 'Constraint'
-  │
-  │   derive newtype instance Newtype Wrapper
-  │   ╰──────────────────────────────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:8:1
-  •
-  │
-  • No type class instance found for 'Newtype Int'
   │
   │   derive newtype instance Newtype Wrapper
   │   ╰──────────────────────────────────────
