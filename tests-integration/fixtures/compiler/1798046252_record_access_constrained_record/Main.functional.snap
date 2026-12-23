@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export config = \dictionary%0:Heap -> dictionary%0:Heap.config
+
+@export instance config1 = { config: { size: 1, nested: { depth: 2 } } }
+
+@export render = \dictionary%1:Heap -> dictionary%1:Heap.render
+
+@export instance renderInt = { render: \$int%2:Unboxed(Int)@(_) -> "int" }
+
+@export instance renderBoolean = { render: \$boolean%3:Unboxed(Boolean)@(_) -> "boolean" }
+
+@export renderer = \renderADict%4:Heap -> { run: render renderADict%4:Heap }
+
+@export size = config.size
+
+@export depth = config.nested.depth
+
+@export solved = renderer.run 1
+
+@export given = \renderADict%6:Heap -> \value%5:Uniform -> renderer.run value%5:Uniform
+
+@export inferred = \renderADict%8:Heap -> \value%7:Uniform -> renderer.run value%7:Uniform
