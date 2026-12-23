@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:17:15
+  •
+  │
+  • Unknown value 'missing'
+  │
+  │   unknownLeft = missing <+> first Missing
+  │                 ╰──────
+  •
+
+Error! · [CannotUnify] · Main.purs:19:19
+  •
+  │
+  • Could not match 'String' with '?10 -> ?11'
+  │
+  │   leftNotFunction = "left" <+> first Missing
+  │                     ╰───────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:22:20
+  •
+  │
+  • Could not match 'Int' with '?12 -> ?13'
+  │
+  │   tooManyArguments = 1 <-> first Missing
+  │                      ╰──────────────────
+  •

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:19:14
+  •
+  │
+  • Could not match 'Int' with '?4 -> ?5'
+  │
+  │   expression = 1 <-> combine empty empty
+  │                ╰────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:21:9
+  •
+  │
+  • Could not match 'Box Int' with '?9 -> ?10'
+  │
+  │   pattern (1 :+: right) = right
+  │           ╰────────────
+  •
