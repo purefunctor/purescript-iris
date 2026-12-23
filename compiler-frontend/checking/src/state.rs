@@ -50,9 +50,26 @@ pub enum UnificationState {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct PackedDepth([u8; 3]);
+
+impl PackedDepth {
+    fn pack(Depth(depth): Depth) -> PackedDepth {
+        let [overflow, packed @ ..] = depth.to_be_bytes();
+        assert!(overflow == 0, "invariant violated: unification depth exceeds 24 bits");
+
+        PackedDepth(packed)
+    }
+
+    fn unpack(self) -> Depth {
+        let PackedDepth([high, middle, low]) = self;
+        Depth(u32::from_be_bytes([0, high, middle, low]))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum UnificationSlot {
-    Unsolved { depth: u16, origin: Option<ForallBinderId> },
-    Solved { depth: u16, solution: TypeId },
+    Unsolved { depth: PackedDepth, origin: Option<ForallBinderId> },
+    Solved { depth: PackedDepth, solution: TypeId },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,14 +80,14 @@ pub struct UnificationEntry {
 
 impl UnificationEntry {
     fn new(depth: Depth, kind: TypeId, origin: Option<ForallBinderId>) -> UnificationEntry {
-        let depth = u16::try_from(depth.0).expect("unification depth overflow");
+        let depth = PackedDepth::pack(depth);
         UnificationEntry { kind, slot: UnificationSlot::Unsolved { depth, origin } }
     }
 
     pub fn depth(&self) -> Depth {
         match self.slot {
             UnificationSlot::Unsolved { depth, .. } | UnificationSlot::Solved { depth, .. } => {
-                Depth(u32::from(depth))
+                depth.unpack()
             }
         }
     }
@@ -110,6 +127,7 @@ impl UnificationEntry {
 pub struct Unifications {
     entries: Vec<UnificationEntry>,
     unique: u32,
+    deepest: Depth,
     frozen: bool,
 }
 
@@ -128,6 +146,7 @@ impl Unifications {
         let unique = self.unique;
 
         self.unique += 1;
+        self.deepest = self.deepest.max(depth);
         self.entries.push(UnificationEntry::new(depth, kind, origin));
 
         unique
@@ -305,6 +324,19 @@ impl CheckState {
         let depth = self.depth.increment();
 
         let previous = mem::replace(&mut self.depth, depth);
+        let result = f(self);
+        self.depth = previous;
+
+        result
+    }
+
+    pub fn with_depth_below_unifications<T, F>(&mut self, f: F) -> T
+    where
+        F: FnOnce(&mut CheckState) -> T,
+    {
+        let deepest = self.depth.max(self.unifications.deepest);
+
+        let previous = mem::replace(&mut self.depth, deepest.increment());
         let result = f(self);
         self.depth = previous;
 

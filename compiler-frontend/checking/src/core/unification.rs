@@ -552,7 +552,7 @@ where
                 None => toolkit::lookup_name(state, context, t2_binder.name)?,
             };
 
-            state.with_depth(|state| {
+            state.with_depth_below_unifications(|state| {
                 let skolem = state.fresh_rigid_named(context.queries, t1_binder.kind, text);
 
                 let t1_name = t1_binder.name;

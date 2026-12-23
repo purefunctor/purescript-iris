@@ -12,10 +12,21 @@ Error! · [CannotUnify] · Main.purs:46:1
   • While matching '{ f :: forall a1. a1 -> ?29 }' with '{ f :: forall b. b -> b }'
   •
 
+Error! · [CannotUnify] · Main.purs:49:1
+  •
+  │
+  • Could not match '?31' with 'a2'
+  │
+  │   escapingInfix :: Int
+  │   ╰───────────────────
+  │
+  • While matching '{ f :: forall a1. a1 -> ?31 }' with '{ f :: forall b. b -> b }'
+  •
+
 Error! · [NoInstanceFound] · Main.purs:53:35
   •
   │
-  • No type class instance found for 'Coercible @Type (forall a2. a2 -> ?33) (forall b1. b1 -> b1)'
+  • No type class instance found for 'Coercible @Type (forall a3. a3 -> ?33) (forall b1. b1 -> b1)'
   │
   │   escapingWrapApplication = consume escapingWrap 0
   │                                     ╰───────────
@@ -24,8 +35,30 @@ Error! · [NoInstanceFound] · Main.purs:53:35
 Error! · [NoInstanceFound] · Main.purs:56:21
   •
   │
-  • No type class instance found for 'Coercible @Type (forall a2. a2 -> ?36) (forall b1. b1 -> b1)'
+  • No type class instance found for 'Coercible @Type (forall a3. a3 -> ?36) (forall b1. b1 -> b1)'
   │
   │   escapingWrapInfix = escapingWrap `consume` 0
   │                       ╰───────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:58:1
+  •
+  │
+  • Could not match '?42' with 'a4'
+  │
+  │   escapingDo :: Int
+  │   ╰────────────────
+  │
+  • While matching '{ f :: forall a1. a1 -> ?42 }' with '{ f :: forall b. b -> b }'
+  •
+
+Error! · [CannotUnify] · Main.purs:63:1
+  •
+  │
+  • Could not match '?46' with 'a5'
+  │
+  │   escapingAdo :: Int
+  │   ╰─────────────────
+  │
+  • While matching '{ f :: forall a1. a1 -> ?46 }' with '{ f :: forall b. b -> b }'
   •
