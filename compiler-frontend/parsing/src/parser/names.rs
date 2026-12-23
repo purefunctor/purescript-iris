@@ -1,47 +1,41 @@
-use syntax::SyntaxKind;
+use syntax::{SyntaxKind, TokenSet};
 
 pub(super) use syntax::names::{KEYWORD, LOWER, OPERATOR, OPERATOR_NAME, RECORD_LABEL, ROLE};
 
-use super::Parser;
+use super::{Event, Parser, ParserError};
 
 pub(super) fn module_name(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
+    p.output.push(Event::StartName { kind: SyntaxKind::ModuleName });
     p.expect(SyntaxKind::UPPER);
-    m.end(p, SyntaxKind::ModuleName);
+    p.output.push(Event::Finish);
 }
 
 pub(super) fn lower(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(LOWER, SyntaxKind::LOWER, "Expected a lowercase identifier");
-    m.end(p, SyntaxKind::QualifiedName);
+    p.expect_name(
+        LOWER,
+        SyntaxKind::LOWER,
+        ParserError::Message("Expected a lowercase identifier"),
+    );
 }
 
 pub(super) fn upper(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect(SyntaxKind::UPPER);
-    m.end(p, SyntaxKind::QualifiedName);
+    p.expect_name(
+        TokenSet::new(&[SyntaxKind::UPPER]),
+        SyntaxKind::UPPER,
+        ParserError::Expected(SyntaxKind::UPPER),
+    );
 }
 
 pub(super) fn operator(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(OPERATOR, SyntaxKind::OPERATOR, "Expected an operator");
-    m.end(p, SyntaxKind::QualifiedName)
+    p.expect_name(OPERATOR, SyntaxKind::OPERATOR, ParserError::Message("Expected an operator"));
 }
 
 pub(super) fn operator_name(p: &mut Parser) {
-    p.annotate();
-    let mut m = p.start();
-    p.qualify();
-    p.expect_in(OPERATOR_NAME, SyntaxKind::OPERATOR_NAME, "Expected a parenthesised operator");
-    m.end(p, SyntaxKind::QualifiedName);
+    p.expect_name(
+        OPERATOR_NAME,
+        SyntaxKind::OPERATOR_NAME,
+        ParserError::Message("Expected a parenthesised operator"),
+    );
 }
 
 pub(super) fn label(p: &mut Parser) {
