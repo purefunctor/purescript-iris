@@ -8,6 +8,7 @@
     "contravariant",
     "effect",
     "foldable-traversable",
+    "json",
     "newtype",
     "partial",
     "prelude",

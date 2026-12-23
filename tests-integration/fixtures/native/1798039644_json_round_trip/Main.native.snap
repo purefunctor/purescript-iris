@@ -1,0 +1,365 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 0
+    v1: Uniform = convert v0
+    v2: Heap = constant 1
+    v3: Uniform = convert v2
+    v4: Heap = constant 2
+    v5: Uniform = convert v4
+    v6: Heap = constant 3
+    v7: Uniform = convert v6
+    v8: Heap = constant 4
+    v9: Uniform = convert v8
+    v10: Heap = constant 5
+    v11: Uniform = convert v10
+    v12: Heap = constant 6
+    v13: Uniform = convert v12
+    v14: Heap = array [v1, v3, v5, v7, v9, v11, v13]
+    tail call Data.Function.flip(v14)
+
+function Data.Function.flip(v0: Heap) -> Uniform
+  b0():
+    v1: Heap = constant 7
+    v2: Heap = constant 8
+    v3: Uniform = convert v2
+    v4: Uniform = foreign Data_Foldable__foldrArray(v1, v3, v0) unwind [v0]
+    drop v0
+    return v4
+
+function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Uniform = call Main.lambda(v2) unwind [v0, v2]
+    drop v2
+    v4: Heap = closure Control.Apply.applySecond$closure/1 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Main.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = call JSON.parse(v0)
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v8: Heap = convert v1
+    v9: Int = tag v8
+    v10: Int = 1
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b4 b3
+  b2():
+    drop v1
+    v6: Heap = constant 23
+    v7: Uniform = convert v6
+    return v7
+  b3():
+    drop v8
+    fail "pattern match failure"
+  b4():
+    v12: Uniform = field v8.0
+    unpack v8/1 keep [0]
+    v13: Heap = closure Main.lambda$closure/0 [v12]
+    v14: Uniform = convert v13
+    return v14
+
+function Control.Apply.applySecond$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = constant 9
+    v4: Heap = constant 10
+    v5: Heap = constant 11
+    v6: Uniform = convert v3
+    v7: Uniform = convert v4
+    v8: Uniform = convert v5
+    dup v2
+    v9: Heap = closure closure$2/0 [v6, v7, v8, v2, v1]
+    v10: Uniform = convert v9
+    drop v0
+    return v10
+
+function Control.Category.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
+
+function Effect.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 22
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 14
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    v5: Uniform = capture v0.2
+    v6: Heap = convert v5
+    v7: Uniform = capture v0.3
+    v8: Uniform = capture v0.4
+    dup v6
+    dup v7
+    v9: Uniform = call Control.Monad.lambda(v2, v4, v6, v7) unwind [v0]
+    v10: Heap = convert v8
+    dup v10
+    v11: Uniform = apply v10() unwind [v0, v9]
+    v12: Heap = convert v9
+    v13: Uniform = apply v12(v11) unwind [v0]
+    drop v0
+    return v13
+
+function Control.Monad.lambda(v0: &Heap, v1: &Heap, v2: Heap, v3: Uniform) -> Uniform
+  b0():
+    dup v2
+    v4: Uniform = apply v2() unwind [v2, v3]
+    v5: Heap = convert v4
+    v6: Uniform = call Control.Bind.bind(v5) unwind [v2, v3, v5]
+    drop v5
+    v7: Heap = convert v6
+    v8: Uniform = convert v1
+    v9: Uniform = convert v2
+    v10: Uniform = convert v0
+    dup v8
+    dup v10
+    v11: Heap = closure Control.Monad.lambda$closure/1 [v8, v9, v10]
+    v12: Uniform = convert v11
+    v13: Uniform = apply v7(v3, v12)
+    v14: Heap = convert v13
+    tail apply v14()
+
+function Control.Bind.bind(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.bind
+    dup v1
+    return v1
+
+function Control.Monad.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = capture v0.2
+    v7: Heap = convert v6
+    dup v3
+    v8: Uniform = apply v3() unwind [v0, v1]
+    v9: Uniform = call Data.Function.const(v7, v1) unwind [v0, v1, v8]
+    drop v1
+    v10: Heap = convert v8
+    v11: Uniform = call Control.Applicative.pure(v10) unwind [v0, v9, v10]
+    drop v10
+    v12: Heap = convert v11
+    drop v0
+    tail apply v12(v9)
+
+function Data.Function.const(v0: &Heap, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    dup v2
+    return v2
+
+function Control.Applicative.pure(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.pure
+    dup v1
+    return v1
+
+function Effect.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 17
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$4/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5(v4) unwind [v0]
+    v7: Heap = convert v6
+    drop v0
+    tail apply v7()
+
+function Effect.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 19
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$5/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5() unwind [v0, v4]
+    v7: Heap = convert v4
+    v8: Uniform = apply v7(v6) unwind [v0]
+    drop v0
+    return v8
+
+function Control.Applicative.liftA1$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$6/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v1
+    dup v5
+    v6: Uniform = apply v5(v4) unwind [v0]
+    drop v0
+    return v6
+
+function Effect.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 17
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = closure closure$8/0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function closure$8(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    dup v1
+    drop v0
+    return v1
+
+function JSON.parse(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 25
+    v2: Uniform = convert v1
+    v3: Heap = constant 26
+    v4: Uniform = convert v3
+    v5: Uniform = foreign JSON_Internal___parse(v2, v4, v0)
+    return v5
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 24
+    v2: Uniform = foreign Effect_Console__log(v1) unwind [v0]
+    drop v0
+    return v2
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = foreign JSON__print(v1) unwind [v0]
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0, v2]
+    drop v2
+    drop v3
+    v4: Heap = foreign JSON__printIndented(v1) unwind [v0]
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v0, v4]
+    drop v4
+    drop v0
+    return v5
+
+function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+
+-- stdout
+{"2":[{},false,null],"10":2,"b":3}
+{
+  "2": [
+    {},
+    false,
+    null
+  ],
+  "10": 2,
+  "b": 3
+}
+["01234567\nabcdefgh😀\ud800\u0000",0,0.125,5e-324,null,9007199254740992]
+[
+  "01234567\nabcdefgh😀\ud800\u0000",
+  0,
+  0.125,
+  5e-324,
+  null,
+  9007199254740992
+]
+rejected
+rejected
+rejected
+rejected
+rejected
+
+-- statistics
+allocations=94 reuses=0 peak_bytes=1160 immortal_bytes=632 live_bytes=0 live_objects=0

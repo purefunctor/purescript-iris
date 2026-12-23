@@ -59,8 +59,16 @@ impl Toolchain {
 
         let headers = directory.join("iris");
         create_directory(&headers)?;
+        let mut staged = HashSet::new();
         for unit in units {
             write(&directory.join(foreign_header_name(unit.module)), &unit.header)?;
+            for source in &unit.build.sources {
+                if let ForeignSource::Bundled { name, contents } = source
+                    && staged.insert(name)
+                {
+                    write(&foreign.join(name), contents)?;
+                }
+            }
         }
 
         let mut link = Vec::new();
@@ -74,11 +82,8 @@ impl Toolchain {
             let step = format!("compiling the foreign code of `{module}`");
             for (position, source) in build.sources.iter().enumerate() {
                 let path = match source {
-                    ForeignSource::Bundled { name, contents } => {
-                        let path = foreign.join(name);
-                        write(&path, contents)?;
-                        path
-                    }
+                    ForeignSource::Bundled { name, .. } if name.ends_with(".h") => continue,
+                    ForeignSource::Bundled { name, .. } => foreign.join(name),
                     ForeignSource::File(path) if path.is_file() => path.clone(),
                     ForeignSource::File(path) => {
                         let module = module.to_string();

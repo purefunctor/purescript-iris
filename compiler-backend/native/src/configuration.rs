@@ -43,6 +43,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Data.String.CodeUnits.c", include_str!("../foreign/Data.String.CodeUnits.c")),
     ("Data.String.Common.c", include_str!("../foreign/Data.String.Common.c")),
     ("Data.String.Common.Case.c", include_str!("../foreign/Data.String.Common.Case.c")),
+    ("Data.String.Regex.c", include_str!("../foreign/Data.String.Regex.c")),
     ("Data.String.Unsafe.c", include_str!("../foreign/Data.String.Unsafe.c")),
     ("Data.Traversable.c", include_str!("../foreign/Data.Traversable.c")),
     ("Data.Unfoldable.c", include_str!("../foreign/Data.Unfoldable.c")),
@@ -55,6 +56,8 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
     ("Foreign.Object.c", include_str!("../foreign/Foreign.Object.c")),
+    ("Foreign.Object.h", include_str!("../foreign/Foreign.Object.h")),
+    ("JSON.c", include_str!("../foreign/JSON.c")),
     ("Partial.c", include_str!("../foreign/Partial.c")),
     ("Partial.Unsafe.c", include_str!("../foreign/Partial.Unsafe.c")),
     ("Record.Builder.c", include_str!("../foreign/Record.Builder.c")),
@@ -62,6 +65,13 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Record.Unsafe.Union.c", include_str!("../foreign/Record.Unsafe.Union.c")),
     ("Test.Assert.c", include_str!("../foreign/Test.Assert.c")),
     ("Test.QuickCheck.Gen.c", include_str!("../foreign/Test.QuickCheck.Gen.c")),
+    ("cutils.h", include_str!("../foreign/quickjs-ng/cutils.h")),
+    ("libregexp.c", include_str!("../foreign/quickjs-ng/libregexp.c")),
+    ("libregexp.h", include_str!("../foreign/quickjs-ng/libregexp.h")),
+    ("libregexp-opcode.h", include_str!("../foreign/quickjs-ng/libregexp-opcode.h")),
+    ("libunicode.c", include_str!("../foreign/quickjs-ng/libunicode.c")),
+    ("libunicode.h", include_str!("../foreign/quickjs-ng/libunicode.h")),
+    ("libunicode-table.h", include_str!("../foreign/quickjs-ng/libunicode-table.h")),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
