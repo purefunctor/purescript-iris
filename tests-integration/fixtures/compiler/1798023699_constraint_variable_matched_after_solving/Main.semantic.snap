@@ -14,4 +14,4 @@ need :: forall c a b. Main.Lookup @Prim.Type @Prim.Type a b => c b => a -> Main.
 need = \{lookupDict} -> \{evidenceDict} -> \_ -> \_ -> 0
 
 use :: forall c. c Prim.Int => Main.Dict c -> Prim.Int
-use = \{evidenceDict} -> \dict -> need {lookupTypeTypeStringInt} {error} "key" dict
+use = \{evidenceDict} -> \dict -> need {lookupTypeTypeStringInt} {evidenceDict} "key" dict

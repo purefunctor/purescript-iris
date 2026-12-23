@@ -11,4 +11,4 @@ interface Name a where
 
 dictionary nameDict :: forall c. { evidenceDict :: c } => Main.Name (Main.Dict c) where
   name :: Main.Dict c -> Prim.Int
-  name = \(Dict inner) -> inner {error}
+  name = \(Dict inner) -> inner {evidenceDict}

@@ -1,4 +1,30 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor Dict/1
+
+@export value = \dictionary%0:Heap -> dictionary%0:Heap.value
+
+@export instance valueInt = { value: 42 }
+
+@export other = \dictionary%1:Heap -> dictionary%1:Heap.other
+
+@export instance otherInt = { other: 7 }
+
+@export make = \$proxy%4:Heap@(_) inner%3:Uniform ->
+  Dict (\dictionary%2:Heap -> inner%3:Uniform dictionary%2:Heap)
+
+@export run = \dictionary%5:Heap ->
+  \$dict%7:Heap@(Dict inner%6:Uniform) -> inner%6:Uniform dictionary%5:Heap
+
+@export use = \dictionary%8:Heap -> \dict%9:Heap -> run dictionary%8:Heap dict%9:Heap
+
+@export useBoth = \dictionary%10:Heap dictionary%12:Heap ->
+  \second%13:Heap first%11:Heap ->
+    [run dictionary%10:Heap first%11:Heap, run dictionary%12:Heap second%13:Heap]
+
+@export test = useBoth valueInt otherInt
+  (make Proxy (\otherIntDict%14:Heap -> other otherIntDict%14:Heap))
+  (make Proxy (\valueIntDict%15:Heap -> value valueIntDict%15:Heap))

@@ -26,17 +26,17 @@ dictionary otherInt :: Main.Other Prim.Int where
   other = 7
 
 make :: forall c. Main.Proxy (c => Prim.Int) -> (c => Prim.Int) -> Main.Dict c
-make = \_ -> \inner -> Dict \{evidenceDict} -> inner {error}
+make = \_ -> \inner -> Dict \{evidenceDict} -> inner {evidenceDict}
 
 run :: forall c. c => Main.Dict c -> Prim.Int
-run = \{evidenceDict} -> \(Dict inner) -> inner {error}
+run = \{evidenceDict} -> \(Dict inner) -> inner {evidenceDict}
 
 use :: forall c. c => Main.Dict c -> Prim.Int
-use = \{evidenceDict} -> \dict -> run {error} dict
+use = \{evidenceDict} -> \dict -> run {evidenceDict} dict
 
 useBoth :: forall c d. c => d => Main.Dict d -> Main.Dict c -> Prim.Array Prim.Int
 useBoth = \{evidenceDict} -> \{evidenceDict1} -> \second -> \first ->
-  [run {error} first, run {error} second]
+  [run {evidenceDict} first, run {evidenceDict1} second]
 
 test :: Prim.Array Prim.Int
 test =

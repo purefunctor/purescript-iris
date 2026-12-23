@@ -28,7 +28,8 @@ use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
-use crate::core::{TypeId, generalise, toolkit, unification};
+use crate::core::substitute::SubstituteName;
+use crate::core::{TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
@@ -45,8 +46,13 @@ where
     Q: ExternalQueries,
 {
     let implication = state.implications.current();
-    let constraints = collect_constraints(state, context, implication)?;
-    solve_constraints(state, context, constraints)
+    let collected = collect_constraints(state, context, implication)?;
+    let CollectedConstraints { constraints, classless } = collected;
+
+    let residuals = solve_constraints(state, context, constraints)?;
+    solve_classless(state, context, classless)?;
+
+    Ok(residuals)
 }
 
 pub struct Work {
@@ -458,6 +464,7 @@ where
 #[derive(Clone)]
 struct EvidenceInScope {
     constraints: Vec<(CanonicalConstraintId, EvidenceId)>,
+    classless: Vec<(TypeId, EvidenceId)>,
     seen: IndexSet<CanonicalConstraintId, FxBuildHasher>,
     evidence_scope: Option<NonZeroU32>,
 }
@@ -466,6 +473,7 @@ impl EvidenceInScope {
     fn new(root: ImplicationId) -> EvidenceInScope {
         let mut evidence = EvidenceInScope {
             constraints: Vec::new(),
+            classless: Vec::new(),
             seen: IndexSet::default(),
             evidence_scope: None,
         };
@@ -650,17 +658,70 @@ fn bind_given_evidence<Q>(
     }
 }
 
+struct CollectedConstraints {
+    constraints: VecDeque<ConstraintInScope>,
+    classless: Vec<ClasslessConstraint>,
+}
+
+struct ClasslessConstraint {
+    given: Rc<[CanonicalConstraintId]>,
+    given_classless: Vec<(TypeId, EvidenceId)>,
+    wanted: WantedConstraint,
+}
+
+fn solve_classless<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    classless: Vec<ClasslessConstraint>,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    'classless: for ClasslessConstraint { given, given_classless, wanted } in classless {
+        let WantedConstraint { constraint, evidence, crumbs } = wanted;
+
+        for &(provided, provided_evidence) in given_classless.iter().rev() {
+            if matching::types_equal(state, context, constraint, provided)?.is_match() {
+                state.checked.evidence.solve(evidence, provided_evidence);
+                continue 'classless;
+            }
+        }
+
+        state.checked.evidence.mark_error(evidence);
+
+        if toolkit::contains_unknown(state, context, constraint)? {
+            state.absorb_unknown(constraint);
+            continue 'classless;
+        }
+
+        let given = given.iter().map(|&given| state.canonicals.type_id(context, given));
+        let given_classless = given_classless.iter().map(|&(given, _)| given);
+        let given = given.chain(given_classless).collect();
+
+        let constraint = zonk::zonk(state, context, constraint)?;
+        let kind = ConstraintErrorKind::NoInstanceFound { given, constraint }.into();
+        let error = CheckingError { kind, crumbs };
+
+        if !state.checked.errors.contains(&error) {
+            state.checked.errors.push(error);
+        }
+    }
+
+    Ok(())
+}
+
 fn collect_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     root: ImplicationId,
-) -> QueryResult<VecDeque<ConstraintInScope>>
+) -> QueryResult<CollectedConstraints>
 where
     Q: ExternalQueries,
 {
     let partial = canonical::canonicalise(state, context, context.prim.partial)?;
 
     let mut constraints = VecDeque::default();
+    let mut classless = Vec::new();
     let mut stack = vec![(root, EvidenceInScope::new(root))];
 
     while let Some((implication_id, mut evidence_in_scope)) = stack.pop() {
@@ -688,6 +749,9 @@ where
 
                 introduced_givens.push((given, proof));
                 evidence_in_scope.insert(given, proof);
+            } else {
+                let proof = state.checked.evidence.allocate(evidence);
+                evidence_in_scope.classless.push((constraint, proof));
             }
         }
 
@@ -738,7 +802,20 @@ where
                         crumbs,
                     ));
                 } else {
-                    state.checked.evidence.mark_error(wanted_evidence);
+                    let given = Rc::clone(&given);
+
+                    let given_classless = evidence_in_scope.classless.iter();
+                    let given_classless = given_classless.map(|&(given, evidence)| {
+                        let given =
+                            SubstituteName::transitive(state, context, &substitution, given)?;
+                        Ok((given, evidence))
+                    });
+                    let given_classless = given_classless.collect::<QueryResult<Vec<_>>>()?;
+
+                    let constraint =
+                        SubstituteName::transitive(state, context, &substitution, constraint)?;
+                    let wanted = WantedConstraint { constraint, evidence: wanted_evidence, crumbs };
+                    classless.push(ClasslessConstraint { given, given_classless, wanted });
                 }
             }
         }
@@ -751,5 +828,5 @@ where
         stack.extend(children)
     }
 
-    Ok(constraints)
+    Ok(CollectedConstraints { constraints, classless })
 }
