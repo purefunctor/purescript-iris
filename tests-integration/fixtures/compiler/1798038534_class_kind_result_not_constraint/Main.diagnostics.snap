@@ -1,4 +1,47 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:10:21
+  •
+  │
+  • Could not match 'Type' with 'Constraint'
+  │
+  │   class ResultType :: Type -> Type
+  │                       ╰───────────
+  •
 
+Error! · [CannotUnify] · Main.purs:13:23
+  •
+  │
+  • Could not match 'Custom' with 'Constraint'
+  │
+  │   class ResultCustom :: Custom
+  │                         ╰─────
+  •
+
+Error! · [CannotUnify] · Main.purs:16:25
+  •
+  │
+  • Could not match 'k' with 'Constraint'
+  │
+  │   class ResultVariable :: forall k. k -> k
+  │                           ╰───────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:19:23
+  •
+  │
+  • Could not match 'forall (k1 :: t0). Constraint' with 'Constraint'
+  │
+  │   class ResultForall :: Type -> forall k. Constraint
+  │                         ╰───────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:22:30
+  •
+  │
+  • Could not match 'forall k2. k2 -> Constraint' with 'Constraint'
+  │
+  │   class ResultLateParameter :: Type -> forall k. k -> Constraint
+  │                                ╰────────────────────────────────
+  •

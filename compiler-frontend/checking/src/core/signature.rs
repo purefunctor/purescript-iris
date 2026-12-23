@@ -7,7 +7,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::RigidRenaming;
 use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
-use crate::error::TypeErrorKind;
+use crate::error::{ErrorCrumb, TypeErrorKind, UnificationErrorKind};
 use crate::state::CheckState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,7 +185,37 @@ where
         abstractions.push(abstraction);
     }
     abstractions.reverse();
+
+    if let SignatureDeclaration::Class = declaration
+        && !mismatched
+    {
+        state.with_error_crumb(ErrorCrumb::CheckingKind(signature_id), |state| {
+            check_class_result(state, context, result)
+        })?;
+    }
+
     Ok(DecomposedSignature { abstractions, result })
+}
+
+fn check_class_result<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    result: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let expected = context.prim.constraint;
+    let result = normalise::expand(state, context, result)?;
+
+    if let Type::Forall(_, _) = context.lookup_type(result) {
+        let outer = (result, expected);
+        state.insert_error(UnificationErrorKind::CannotUnify { t1: result, t2: expected, outer });
+    } else {
+        unification::unify(state, context, result, expected)?;
+    }
+
+    Ok(())
 }
 
 pub fn expect_term_signature<Q>(
