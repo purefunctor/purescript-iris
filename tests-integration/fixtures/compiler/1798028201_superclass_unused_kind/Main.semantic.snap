@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+viaSuperclass :: forall a. Library.Sub a => a -> Prim.Int
+viaSuperclass = \{subDict} -> \value -> super {subDict.superDict} value
+
+result :: Prim.Int
+result = viaSuperclass {subBox {superInt}} (Box 42)

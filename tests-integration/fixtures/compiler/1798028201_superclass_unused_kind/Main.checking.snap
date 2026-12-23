@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+viaSuperclass :: forall a. Library.Sub a => a -> Prim.Int
+result :: Prim.Int
+
+Types

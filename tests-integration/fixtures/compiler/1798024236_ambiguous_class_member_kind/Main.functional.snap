@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Unit/0
+
+@export instance measureUnit = { measure: \$unit%0:Heap@(_) -> 0 }
+
+@export x = measure measureUnit Unit
