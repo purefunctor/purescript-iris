@@ -1,4 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Result/1
+
+@export constructor Whole/1
+
+@export result = Result 0
+
+@export whole = Whole 0

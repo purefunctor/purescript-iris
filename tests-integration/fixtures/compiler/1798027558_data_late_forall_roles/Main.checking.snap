@@ -5,8 +5,8 @@ Terms
 Age :: Prim.Int -> Main.Age
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 Roles ::
-  forall k @a (@b :: k) (@f :: k -> Prim.Type).
-    a -> (f :: k -> Prim.Type) (b :: k) -> Main.Roles @k a (b :: k) (f :: k -> Prim.Type)
+  forall @a k (@b :: k) (@f :: k -> Prim.Type).
+    a -> (f :: k -> Prim.Type) (b :: k) -> Main.Roles a @k (b :: k) (f :: k -> Prim.Type)
 representational ::
   Main.Roles Prim.Int @Prim.Symbol "label" (Main.Proxy @Prim.Symbol) ->
   Main.Roles Main.Age @Prim.Symbol "label" (Main.Proxy @Prim.Symbol)

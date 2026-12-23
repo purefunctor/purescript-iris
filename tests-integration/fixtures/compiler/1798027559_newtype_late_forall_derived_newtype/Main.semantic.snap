@@ -11,6 +11,6 @@ newtype Wrapped @a @b
 
 dictionary newtypeWrappedProxy ::
   forall a k b.
-  Data.Newtype.Newtype (Main.Wrapped a @k b) (Main.Proxy @a b)
+  Data.Newtype.Newtype (Main.Wrapped a @k b) (Main.Proxy @k b)
   where
   superclass coercibleDict = trivial

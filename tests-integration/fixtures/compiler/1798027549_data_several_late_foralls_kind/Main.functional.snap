@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor Several/4
+
+@export several = Several 0 Proxy Proxy Proxy
+
+@export fields = \$several%4:Heap@(Several c%2:Unboxed(Int) a%0:Heap b%1:Heap d%3:Heap) ->
+  { a: a%0:Heap, b: b%1:Heap, c: c%2:Unboxed(Int), d: d%3:Heap }

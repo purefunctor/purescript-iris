@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Pair ::
-  forall k @a (@f :: k -> Prim.Type) (@b :: k).
-    a -> (f :: k -> Prim.Type) (b :: k) -> Main.Pair @k a (f :: k -> Prim.Type) (b :: k)
+  forall @a k (@f :: k -> Prim.Type) (@b :: k).
+    a -> (f :: k -> Prim.Type) (b :: k) -> Main.Pair a @k (f :: k -> Prim.Type) (b :: k)
 
 Types
 Pair :: Prim.Type -> (forall k. (k -> Prim.Type) -> k -> Prim.Type)

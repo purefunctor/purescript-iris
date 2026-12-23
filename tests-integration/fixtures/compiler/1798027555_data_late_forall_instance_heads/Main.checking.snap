@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-Tagged :: forall k @a (@b :: k). a -> Main.Tagged @k a (b :: k)
+Tagged :: forall @a k (@b :: k). a -> Main.Tagged a @k (b :: k)
 read :: forall @a. Main.Read a => a -> Prim.Int
 readAny ::
   forall k (@f :: k -> Prim.Type).

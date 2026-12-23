@@ -4,12 +4,12 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 Several ::
-  forall i j k (@a :: i) (@b :: j) @c (@d :: k).
+  forall i (@a :: i) j (@b :: j) @c k (@d :: k).
     c ->
     Main.Proxy @i (a :: i) ->
     Main.Proxy @j (b :: j) ->
     Main.Proxy @k (d :: k) ->
-    Main.Several @i @j @k (a :: i) (b :: j) c (d :: k)
+    Main.Several @i (a :: i) @j (b :: j) c @k (d :: k)
 several :: Main.Several @Prim.Symbol "a" @Prim.Int 1 Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
 fields ::
   Main.Several @Prim.Symbol "a" @Prim.Int 1 Prim.Int @(Prim.Type -> Prim.Type) Prim.Array ->

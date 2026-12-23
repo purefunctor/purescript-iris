@@ -23,7 +23,7 @@ dictionary readTaggedFunctionTypeTypeArray ::
   Main.Read (Main.Tagged a @(Prim.Type -> Prim.Type) Prim.Array)
   where
   read :: Main.Tagged a @(Prim.Type -> Prim.Type) Prim.Array -> Prim.Int
-  read = \(Tagged value) -> read {error} value
+  read = \(Tagged value) -> read {readDict} value
 
 dictionary readAnyTaggedInt :: forall k. Main.ReadAny @k (Main.Tagged Prim.Int @k) where
   readAny :: forall (a :: k). Main.Tagged Prim.Int @k a -> Prim.Int

@@ -2,8 +2,8 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-Result :: forall k @a (@b :: k). a -> Main.Result @k a (b :: k)
-Whole :: forall k @a (@b :: k). a -> Main.Whole @k a (b :: k)
+Result :: forall @a k (@b :: k). a -> Main.Result a @k (b :: k)
+Whole :: forall @a k (@b :: k). a -> Main.Whole a @k (b :: k)
 result :: Main.Result Prim.Int @Prim.Symbol "label"
 whole :: Main.Whole Prim.Int @Prim.Symbol "label"
 

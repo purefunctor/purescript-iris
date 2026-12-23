@@ -1,25 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:10:1
-  •
-  │
-  • No type class instance found for 'Eq k'
-  │
-  │   derive instance Eq a => Eq (Tagged a b)
-  │   ╰──────────────────────────────────────
-  │
-  • Constraints in scope:
-  │   Eq a
-  •
 
-Error! · [CannotUnify] · Main.purs:11:1
-  •
-  │
-  • Could not match 'Tagged @?9 k1' with 'Tagged a1 @k1'
-  │
-  │   derive instance Generic (Tagged a b) _
-  │   ╰─────────────────────────────────────
-  │
-  • While matching 'Tagged @?9 k1 ?11' with 'Tagged a1 @k1 (b :: k1)'
-  •

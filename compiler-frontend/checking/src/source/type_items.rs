@@ -1,5 +1,5 @@
-use std::mem;
 use std::sync::Arc;
+use std::{iter, mem};
 
 use building_types::QueryResult;
 use files::FileId;
@@ -858,17 +858,17 @@ where
             constructor_kind,
             signature::DecomposeSignatureMode::Full,
         )?;
-        let parameter_kinds = signature.arguments().collect_vec();
-        let abstractions = signature.abstractions;
-        let kind_binders = abstractions.into_iter().filter_map(|abstraction| {
-            let signature::DecomposedAbstraction::Type { binder } = abstraction else {
-                return None;
-            };
-            Some(context.lookup_forall_binder(binder))
-        });
-        let kind_binders = kind_binders.collect::<Vec<_>>();
 
         if !constructors.is_empty() && annotations.iter().any(Option::is_some) {
+            let parameter_kinds = signature.arguments().collect_vec();
+            let kind_binders = signature.abstractions.iter().filter_map(|abstraction| {
+                let signature::DecomposedAbstraction::Type { binder } = *abstraction else {
+                    return None;
+                };
+                Some(context.lookup_forall_binder(binder))
+            });
+            let kind_binders = kind_binders.collect_vec();
+
             check_parameter_kinds(
                 state,
                 context,
@@ -880,49 +880,63 @@ where
             )?;
         }
 
-        // parameter_kinds is the post-generalisation kind for each parameter;
-        // we want to replace pre-generalisation kinds carried by parameters
-        // before constructing the signature for the constructor.
-        let get_parameter_kind = |index: usize| {
-            if let Some(kind) = parameter_kinds.get(index) {
-                *kind
-            } else {
-                context.unknown("invalid kind")
-            }
-        };
+        let parameter_kinds = signature.arguments();
+        let excess_parameters = parameters.len().saturating_sub(parameter_kinds.count());
+
+        let excess_abstractions = iter::repeat_with(|| {
+            let argument = context.unknown("invalid kind");
+            signature::DecomposedAbstraction::Argument { argument }
+        });
+        let excess_abstractions = excess_abstractions.take(excess_parameters);
+        let abstractions = signature.abstractions.into_iter().chain(excess_abstractions);
 
         // For the following code, let's trace through the declaration:
         //
         //   newtype Tagged :: forall k. k -> Type -> Type
         //
-        let mut type_reference =
-            context.queries.intern_type(Type::Constructor(context.id, item_id));
+        let mut applied_type = context.queries.intern_type(Type::Constructor(context.id, item_id));
 
-        // Tagged @k
-        for binder in &kind_binders {
-            let rigid = context.intern_rigid(binder.name, state.depth, binder.kind);
-            type_reference = context.intern_kind_application(type_reference, rigid);
+        let mut parameters = parameters.into_iter();
+        let mut type_parameters = Vec::with_capacity(parameters.len());
+        let mut constructor_binders = Vec::with_capacity(parameters.len());
+
+        for abstraction in abstractions {
+            match abstraction {
+                // Tagged @k
+                signature::DecomposedAbstraction::Type { binder } => {
+                    let binder = context.lookup_forall_binder(binder);
+                    let binder = ForallBinder { visible: false, ..binder };
+                    let rigid = context.intern_rigid(binder.name, state.depth, binder.kind);
+                    applied_type = context.intern_kind_application(applied_type, rigid);
+                    constructor_binders.push(context.intern_forall_binder(binder));
+                }
+
+                // Tagged @k t a
+                signature::DecomposedAbstraction::Argument { argument } => {
+                    let Some(parameter) = parameters.next() else {
+                        continue;
+                    };
+
+                    // parameter_kinds is the post-generalisation kind for each parameter;
+                    // we want to replace pre-generalisation kinds carried by parameters
+                    // before constructing the signature for the constructor.
+                    let binder = ForallBinder { kind: argument, ..parameter };
+                    let rigid = context.intern_rigid(binder.name, state.depth, binder.kind);
+                    applied_type = context.intern_application(applied_type, rigid);
+
+                    let binder = context.intern_forall_binder(binder);
+                    type_parameters.push(binder);
+                    constructor_binders.push(binder);
+                }
+
+                signature::DecomposedAbstraction::Constraint { .. } => {}
+            }
         }
 
-        let type_parameters = parameters.iter().copied().enumerate().map(|(index, parameter)| {
-            let kind = get_parameter_kind(index);
-            let binder = ForallBinder { kind, ..parameter };
-            context.intern_forall_binder(binder)
-        });
-
-        let type_parameters = type_parameters.collect::<Arc<[_]>>();
+        let type_parameters = Arc::<[_]>::from(type_parameters);
         let mut semantic_constructors = Vec::new();
 
         for (constructor_id, checked_arguments) in constructors {
-            let mut result = type_reference;
-
-            // Tagged @k t a
-            for (index, parameter) in parameters.iter().enumerate() {
-                let kind = get_parameter_kind(index);
-                let rigid = context.intern_rigid(parameter.name, state.depth, kind);
-                result = context.intern_application(result, rigid);
-            }
-
             let mut arguments = Vec::with_capacity(checked_arguments.len());
             for argument in checked_arguments {
                 let argument = ReplaceUnsolved::on(state, context, item_id, argument)?;
@@ -930,20 +944,14 @@ where
             }
 
             // a -> Tagged @k t a
+            let mut result = applied_type;
             for &argument in arguments.iter().rev() {
                 result = context.intern_function(argument, result);
             }
 
-            // forall (a :: Type). a -> Tagged @k t a
-            for type_parameter in type_parameters.iter().rev() {
-                result = context.intern_forall(*type_parameter, result);
-            }
-
             // forall (k :: Type) (t :: k) (a :: Type). a -> Tagged @k t a
-            for binder in kind_binders.iter().rev() {
-                let binder = ForallBinder { visible: false, ..*binder };
-                let binder_id = context.intern_forall_binder(binder);
-                result = context.intern_forall(binder_id, result);
+            for &binder in constructor_binders.iter().rev() {
+                result = context.intern_forall(binder, result);
             }
 
             state.checked.term_item_types.insert(constructor_id, result);

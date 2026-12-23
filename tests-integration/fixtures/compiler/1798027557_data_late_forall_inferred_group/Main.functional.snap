@@ -1,4 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Rose/2
+
+@export constructor Forest/1
+
+@export rose = Rose 0 (Forest [Rose 1 (Forest [])])
+
+@export forest = \$rose%1:Heap@(Rose _ (Forest trees%0:Heap)) -> trees%0:Heap

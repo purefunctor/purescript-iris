@@ -11,10 +11,10 @@ symbol = Tagged 0
 constructor :: Main.Tagged Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
 constructor = Tagged 0
 
-inferred :: forall k b. Main.Tagged @k Prim.Int b
+inferred :: forall k b. Main.Tagged Prim.Int @k b
 inferred = Tagged 0
 
-inferredRead :: forall k a b. Main.Tagged @k a b -> a
+inferredRead :: forall a k b. Main.Tagged a @k b -> a
 inferredRead = \(Tagged value) -> value
 
 checkedRead :: forall a k b. Main.Tagged a @k b -> a

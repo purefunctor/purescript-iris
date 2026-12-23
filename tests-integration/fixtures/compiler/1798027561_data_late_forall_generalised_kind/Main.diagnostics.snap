@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:10:11
-  •
-  │
-  • Could not match 'Stream @?15 @?16 ?17' with 'Stream @t0 t @(a :: t0)'
-  │
-  │     Stop -> Stop
-  │             ╰───
-  │
-  • While matching 'Stream @?15 @?16 ?17 ?18' with 'Stream @t0 t @(a :: t0) (x :: Proxy @t0 (a ::
-  │ t0))'
-  •
+

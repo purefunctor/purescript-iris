@@ -1,4 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Pair/2
+
+@export instance functorPairType = \functorFDict%0:Heap ->
+  {
+    map:
+      \function%1:Heap value%2:Heap ->
+        case value%2:Heap of
+          Pair field0%3:Uniform field1%4:Uniform ->
+            Pair field0%3:Uniform (map functorFDict%0:Heap
+              (\element%5:Uniform -> function%1:Heap element%5:Uniform)
+              field1%4:Uniform)
+  }

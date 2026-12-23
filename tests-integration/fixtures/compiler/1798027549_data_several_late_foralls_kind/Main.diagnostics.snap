@@ -1,28 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:10:11
-  •
-  │
-  • Could not match 'Several @?10 @?11 @?12 ?13 ?14 Int' with 'Several @Symbol "a" @Int 1 Int @(Type
-  │ -> Type)'
-  │
-  │   several = Several 0 Proxy Proxy Proxy
-  │             ╰──────────────────────────
-  │
-  • While matching 'Several @?10 @?11 @?12 ?13 ?14 Int ?16' with 'Several @Symbol "a" @Int 1 Int
-  │ @(Type -> Type) Array'
-  •
 
-Error! · [CannotUnify] · Main.purs:13:8
-  •
-  │
-  • Could not match 'Several @Symbol @Int @(Type -> Type) "a" 1 Int' with 'Several @Symbol "a" @Int
-  │ 1 Int @(Type -> Type)'
-  │
-  │   fields (Several c a b d) = { a, b, c, d }
-  │          ╰────────────────
-  │
-  • While matching 'Several @Symbol @Int @(Type -> Type) "a" 1 Int Array' with 'Several @Symbol "a"
-  │ @Int 1 Int @(Type -> Type) Array'
-  •

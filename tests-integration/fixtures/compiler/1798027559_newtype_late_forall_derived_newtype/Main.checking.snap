@@ -3,14 +3,14 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
-Wrapped :: forall k @a (@b :: k). Main.Proxy @k (b :: k) -> Main.Wrapped @k a (b :: k)
+Wrapped :: forall @a k (@b :: k). Main.Proxy @k (b :: k) -> Main.Wrapped a @k (b :: k)
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Wrapped :: Prim.Type -> (forall k. k -> Prim.Type)
 
 Derived
-derive forall a k (b :: k). Data.Newtype.Newtype (Main.Wrapped a @k (b :: k)) (Main.Proxy @a (b :: k))
+derive forall a k (b :: k). Data.Newtype.Newtype (Main.Wrapped a @k (b :: k)) (Main.Proxy @k (b :: k))
 
 Roles
 Proxy = [Phantom]

@@ -1,4 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Tagged/1
+
+@export first = Tagged
+
+@export both = Tagged 0
+
+@export second = Tagged 0

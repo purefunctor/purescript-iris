@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-Rose :: forall k @a (@b :: k). a -> Main.Forest a -> Main.Rose @k a (b :: k)
+Rose :: forall @a k (@b :: k). a -> Main.Forest a -> Main.Rose a @k (b :: k)
 Forest :: forall @a. Main.Trees a -> Main.Forest a
 rose :: Main.Rose Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
 forest :: forall a k (b :: k). Main.Rose a @k (b :: k) -> Main.Trees a
