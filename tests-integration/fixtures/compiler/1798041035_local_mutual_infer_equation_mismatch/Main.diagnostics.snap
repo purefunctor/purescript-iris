@@ -4,23 +4,12 @@ source: tests-integration/src/fixtures.rs
 Error! · [CannotUnify] · Main.purs:7:3
   •
   │
-  • Could not match 'Array Tree' with 'Tree'
+  • Could not match 'Tree' with 'String'
   │
   │     size Leaf = 0
   │     ╰────────────
   │
-  • While matching 'Tree -> Int' with 'Array Tree -> Int'
-  •
-
-Error! · [CannotUnify] · Main.purs:7:3
-  •
-  │
-  • Could not match 'Array Tree' with 'String'
-  │
-  │     size Leaf = 0
-  │     ╰────────────
-  │
-  • While matching 'String -> Int' with 'Array Tree -> Int'
+  • While matching 'String -> Int' with 'Tree -> Int'
   •
 
 Error! · [CannotUnify] · Main.purs:7:3
@@ -52,17 +41,6 @@ Error! · [CannotUnify] · Main.purs:15:18
   │
   │     go tree = size [tree]
   │                    ╰─────
-  •
-
-Error! · [CannotUnify] · Main.purs:23:3
-  •
-  │
-  • Could not match 'Array Tree' with 'Tree'
-  │
-  │     size tree | false = 0
-  │     ╰────────────────────
-  │
-  • While matching 'Tree -> Int' with 'Array Tree -> Int'
   •
 
 Error! · [CannotUnify] · Main.purs:23:3

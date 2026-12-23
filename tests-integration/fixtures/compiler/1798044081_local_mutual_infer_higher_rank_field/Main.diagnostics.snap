@@ -1,20 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:6:33
-  •
-  │
-  • Could not match 'Boolean' with 'Int'
-  │
-  │   outer flag = if (make flag).run true then call flag else 0
-  │                                   ╰───
-  •
 
-Error! · [CannotUnify] · Main.purs:6:17
-  •
-  │
-  • Could not match 'Int' with 'Boolean'
-  │
-  │   outer flag = if (make flag).run true then call flag else 0
-  │                   ╰───────────────────
-  •

@@ -8,7 +8,7 @@ outer :: forall t0. t0 -> Prim.Int
 outer = \flag ->
   if (make flag).run true then call flag else 0
   where
-  make :: t0 -> { run :: Prim.Int -> Prim.Int }
+  make :: t0 -> { run :: forall a. a -> a }
   make = \n -> identities
     where
     ignored :: Prim.Int

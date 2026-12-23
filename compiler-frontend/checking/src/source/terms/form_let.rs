@@ -221,7 +221,7 @@ where
         .tree
         .get_let_binding(id)
         .expect("invariant violated: let binding group has no lowered binding");
-    let name_type = state
+    let mut name_type = state
         .checked
         .node_types
         .lookup_let(id)
@@ -277,7 +277,20 @@ where
             );
             return Ok(declaration);
         } else {
-            equations::infer_value_equations(state, context, name_type, &name.equations)?
+            let placeholder = normalise::expand(state, context, name_type)?;
+
+            if matches!(context.lookup_type(placeholder), Type::Unification(_)) {
+                equations::infer_value_equations(state, context, name_type, &name.equations)?
+            } else {
+                name_type = state.fresh_unification(context.queries, context.prim.t);
+                state.checked.node_types.lets.insert(id, name_type);
+
+                let checked_equations =
+                    equations::infer_value_equations(state, context, name_type, &name.equations)?;
+                unification::subtype(state, context, name_type, placeholder)?;
+
+                checked_equations
+            }
         }
     };
 

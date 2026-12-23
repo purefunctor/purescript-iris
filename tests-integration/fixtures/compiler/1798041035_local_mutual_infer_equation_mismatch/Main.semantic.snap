@@ -6,10 +6,10 @@ data Tree
   | Leaf :: Main.Tree
   | Node :: Main.Tree -> Main.Tree -> Main.Tree
 
-declaredFirst :: forall t0. t0 -> Prim.Array Main.Tree -> Prim.Int
+declaredFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
 declaredFirst = \unit -> size
   where
-  size :: Prim.Array Main.Tree -> Prim.Int
+  size :: Main.Tree -> Prim.Int
   size = \Leaf -> 0
   size = \"leaf" -> 1
   size = \(Node left right) -> go left
@@ -26,10 +26,10 @@ usedFirst = \unit -> size
   size = \"leaf" -> 1
   size = \(Node left right) -> go left
 
-variableFirst :: forall t0. t0 -> Prim.Array Main.Tree -> Prim.Int
+variableFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
 variableFirst = \unit -> size
   where
-  size :: Prim.Array Main.Tree -> Prim.Int
+  size :: Main.Tree -> Prim.Int
   size = \tree -> | false -> 0
   size = \Leaf -> 1
   size = \(Node left right) -> go left
