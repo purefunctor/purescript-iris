@@ -725,6 +725,24 @@ impl ConstraintInScope {
         Ok(ConstraintErrorKind::NoInstanceFound { given, constraint }.into())
     }
 
+    pub fn report<Q>(self, state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
+    where
+        Q: ExternalQueries,
+    {
+        state.checked.evidence.mark_error(self.evidence.wanted);
+
+        let attached = state.constraint_errors.remove(&self.evidence.wanted);
+        if let Some(kind) = attached {
+            let crumbs = Arc::clone(&self.evidence.crumbs);
+            state.insert_unique_error(kind, crumbs);
+        }
+
+        let kind = self.unsatisfied_error(state, context)?;
+        state.insert_unique_error(kind, self.evidence.crumbs);
+
+        Ok(())
+    }
+
     pub fn is_partial<Q>(&self, state: &CheckState, context: &CheckContext<Q>) -> bool
     where
         Q: ExternalQueries,

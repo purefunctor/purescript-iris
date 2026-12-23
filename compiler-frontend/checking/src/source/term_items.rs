@@ -985,15 +985,7 @@ where
             });
         }
         for error in errors.unsatisfied {
-            state.checked.evidence.mark_error(error.evidence.wanted);
-            let attached = state.constraint_errors.remove(&error.evidence.wanted);
-            if let Some(kind) = attached {
-                let crumbs = Arc::clone(&error.evidence.crumbs);
-                state.insert_unique_error(kind, crumbs);
-            }
-
-            let kind = error.unsatisfied_error(state, context)?;
-            state.insert_unique_error(kind, error.evidence.crumbs);
+            error.report(state, context)?;
         }
     }
 

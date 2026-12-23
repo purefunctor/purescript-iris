@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use building_types::QueryResult;
 use files::FileId;
 use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
@@ -145,15 +143,8 @@ where
     };
 
     for residual in residuals {
-        state.checked.evidence.mark_error(residual.evidence.wanted);
-        let attached = state.constraint_errors.remove(&residual.evidence.wanted);
-        if let Some(kind) = attached {
-            let crumbs = Arc::clone(&residual.evidence.crumbs);
-            state.insert_unique_error(kind, crumbs);
-        }
-
-        let kind = residual.unsatisfied_error(state, context)?;
-        state.insert_unique_error(kind, residual.evidence.crumbs);
+        residual.report(state, context)?;
     }
+
     Ok(report)
 }
