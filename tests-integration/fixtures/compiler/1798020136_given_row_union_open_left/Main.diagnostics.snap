@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:1
+  •
+  │
+  • Could not match '(t :: Row Type)' with '( y :: String, z :: Int )'
+  │
+  │   leftHasExtraFields :: forall l r t. Union (x :: Int, y :: String | l) r (x :: Int | t) => P (y :: String) -> P t -> Int
+  │   ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:16:1
+  •
+  │
+  • Could not match '(s :: Row Type)' with '( y :: String, z :: Int )'
+  │
+  │   chainedUnion :: forall l r s u. Union (x :: Int, y :: String | l) r u => Union (x :: Int) s u => P (y :: String) -> P s -> Int
+  │   ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:19:1
+  •
+  │
+  • Could not match '(s1 :: Row Type)' with '( y :: Int, z :: Int )'
+  │
+  │   chainedCons :: forall l r s t. Union (x :: Int, y :: Int | l) r t => Cons "x" Int s t => P s -> Int
+  │   ╰──────────────────────────────────────────────────────────────────────────────────────────────────
+  •
