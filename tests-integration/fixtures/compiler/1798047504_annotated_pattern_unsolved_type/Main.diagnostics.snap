@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:34:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validLocal :: Box (forall a. a -> a) -> Tuple Int String
+  │   ╰───────────────────────────────────────────────────────
+  │
+  • Appears in type 'Box (a -> a) -> Tuple Int String'
+  •
