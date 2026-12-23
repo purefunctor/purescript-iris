@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:46:1
+  •
+  │
+  • Could not match '?29' with 'a'
+  │
+  │   escapingApplication :: Int
+  │   ╰─────────────────────────
+  │
+  • While matching '{ f :: forall a1. a1 -> ?29 }' with '{ f :: forall b. b -> b }'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:53:35
+  •
+  │
+  • No type class instance found for 'Coercible @Type (forall a2. a2 -> ?33) (forall b1. b1 -> b1)'
+  │
+  │   escapingWrapApplication = consume escapingWrap 0
+  │                                     ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:56:21
+  •
+  │
+  • No type class instance found for 'Coercible @Type (forall a2. a2 -> ?36) (forall b1. b1 -> b1)'
+  │
+  │   escapingWrapInfix = escapingWrap `consume` 0
+  │                       ╰───────────────────────
+  •
