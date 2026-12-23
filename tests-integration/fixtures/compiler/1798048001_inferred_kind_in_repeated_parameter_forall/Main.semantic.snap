@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Data ::
+  forall (b :: k).
+    ((forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    Prim.Type) ->
+    Prim.Type
+data Data @p
+  | End :: Main.Data p
+  | Data :: Main.Data @b1 p -> Main.Data p
+
+data Late ::
+  forall (b :: k) (b1 :: k1).
+    ((forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    Prim.Type) ->
+    (forall k1 (a1 :: k1). Main.Proxy @(Main.Proxy @k1 a1) (Main.Any @k1 @a1 @b1) -> Prim.Type)
+data Late @p @q
+  | LateEnd :: Main.Late p q
+  | Late :: Main.Late @b2 @b3 p @k2 @a2 q -> Main.Late p q
+
+interface Class ::
+  forall (b :: k).
+    ((forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    Prim.Type) ->
+    Prim.Constraint
+interface Class p where
+  member :: Main.Class @b p => Prim.Int

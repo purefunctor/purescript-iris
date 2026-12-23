@@ -1,0 +1,93 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:14:32
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data Data p = End | Data (Data p)
+  │                                  ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:14:32
+  •
+  │
+  • Could not match 'k2' with 'k1'
+  │
+  │   data Data p = End | Data (Data p)
+  │                                  ╰
+  │
+  • While matching '(forall k (a :: k). Proxy @(Proxy @k (a :: k)) (Any @k @(a :: k) @(b :: k)) ->
+  │ Type) ->
+  │ (forall k (a :: k). Proxy @(Proxy @k (a :: k)) (Any @k @(a :: k) @(b :: k)) -> Type) ->
+  │ Type' with '(forall k (a :: k). Proxy @(Proxy @k (a :: k)) (Any @k @(a :: k) @(b :: k1)) ->
+  │ Type) ->
+  │ (forall k (a :: k). Proxy @(Proxy @k (a :: k)) (Any @k @(a :: k) @(b :: k1)) -> Type) ->
+  │ Type'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:38
+  •
+  │
+  • Could not match 'k3' with 'k4'
+  │
+  │   data Late p q = LateEnd | Late (Late p q)
+  │                                        ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:17:38
+  •
+  │
+  • Could not match 'k5' with 'k4'
+  │
+  │   data Late p q = LateEnd | Late (Late p q)
+  │                                        ╰
+  │
+  • While matching '(forall k3 (a1 :: k3). Proxy @(Proxy @k3 (a1 :: k3)) (Any @k3 @(a1 :: k3)
+  │ @(b1 :: k3)) -> Type) ->
+  │ (forall k3 (a1 :: k3). Proxy @(Proxy @k3 (a1 :: k3)) (Any @k3 @(a1 :: k3) @(b1 :: k3)) -> Type)
+  │ ->
+  │ Type' with '(forall k3 (a1 :: k3). Proxy @(Proxy @k3 (a1 :: k3)) (Any @k3 @(a1 :: k3) @(b1 ::
+  │ k4)) -> Type) ->
+  │ (forall k3 (a1 :: k3). Proxy @(Proxy @k3 (a1 :: k3)) (Any @k3 @(a1 :: k3) @(b1 :: k4)) -> Type)
+  │ ->
+  │ Type'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:40
+  •
+  │
+  • Could not match 'k6' with 'k7'
+  │
+  │   data Late p q = LateEnd | Late (Late p q)
+  │                                          ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:21:19
+  •
+  │
+  • Could not match 'k8' with 'k9'
+  │
+  │     member :: Class p => Int
+  │                     ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:21:19
+  •
+  │
+  • Could not match 'k10' with 'k9'
+  │
+  │     member :: Class p => Int
+  │                     ╰
+  │
+  • While matching '(forall k8 (a2 :: k8). Proxy @(Proxy @k8 (a2 :: k8)) (Any @k8 @(a2 :: k8)
+  │ @(b2 :: k8)) -> Type) ->
+  │ (forall k8 (a2 :: k8). Proxy @(Proxy @k8 (a2 :: k8)) (Any @k8 @(a2 :: k8) @(b2 :: k8)) -> Type)
+  │ ->
+  │ Type' with '(forall k8 (a2 :: k8). Proxy @(Proxy @k8 (a2 :: k8)) (Any @k8 @(a2 :: k8) @(b2 ::
+  │ k9)) -> Type) ->
+  │ (forall k8 (a2 :: k8). Proxy @(Proxy @k8 (a2 :: k8)) (Any @k8 @(a2 :: k8) @(b2 :: k9)) -> Type)
+  │ ->
+  │ Type'
+  •

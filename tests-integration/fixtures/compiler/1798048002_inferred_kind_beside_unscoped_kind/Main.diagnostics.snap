@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:36
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data Data p q = End | Data (Data p q)
+  │                                      ╰
+  •
