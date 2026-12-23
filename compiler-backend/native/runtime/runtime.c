@@ -1423,57 +1423,110 @@ iris_string *iris_text_finish(iris_text *text) {
 
 void iris_text_release(iris_text *text) { free(text->units); }
 
-static bool iris_nudge_last_digit(char *buffer, int delta) {
-  char *cursor = strchr(buffer, 'e') - 1;
-  while (cursor >= buffer) {
-    if (*cursor == '.') {
-      cursor--;
-      continue;
-    }
-    if (delta > 0 && *cursor < '9') {
-      (*cursor)++;
-      return cursor != buffer || *cursor != '0';
-    }
-    if (delta < 0 && *cursor > '0') {
-      (*cursor)--;
-      return cursor != buffer || *cursor != '0';
-    }
-    *cursor = delta > 0 ? '0' : '9';
-    cursor--;
-  }
-  return false;
+#define IRIS_POWER_OF_TEN_FIRST_ANCHOR (-293)
+#define IRIS_POWER_OF_TEN_ANCHOR_STEP 28
+
+static const uint64_t iris_power_of_ten_anchors[][2] = {
+  {0xcc5fc196fefd7d0c, 0x1e53ed49a96272c9},
+  {0xce5d73ff402d98e3, 0xfb0a3d212dc81290},
+  {0xd0601d8efc57b08b, 0xf13b94daf124da27},
+  {0xd267caa862a12d66, 0xd072df63c324fd7c},
+  {0xd47487cc8470652b, 0x7647c32000696720},
+  {0xd686619ba27255a2, 0xc80a537b0efefebe},
+  {0xd89d64d57a607744, 0xe871c7bf077ba8b8},
+  {0xdab99e59958885c4, 0xe95fab368e45ecee},
+  {0xdcdb1b2798182244, 0xf8e431456cf88e66},
+  {0xdf01e85f912e37a3, 0x6b6c46dec52f6689},
+  {0xe12e13424bb40e13, 0x2865a5f206b06fba},
+  {0xe35fa931a0000000, 0x0000000000000000},
+  {0xe596b7b0c643c719, 0x6d9ccd05d0000000},
+  {0xe7d34c64a9c85d44, 0x60dbbca87196b617},
+  {0xea1575143cf97226, 0xf52d09d71a3293be},
+  {0xec5d3fa8ce427aff, 0xa3e51f138ab4cebf},
+  {0xeeaaba2e5dbf6784, 0x95ba2a53f983cf39},
+  {0xf0fdf2d3f3c30b9f, 0x656d44a2a11c51d6},
+  {0xf356f7ebf83552fe, 0x0583f6b8c4124d44},
+  {0xf5b5d7ec8acb58a2, 0xae10af696774b1dc},
+  {0xf81aa16fdc1b81da, 0xdd94b7868e94050b},
+  {0xfa856334878fc150, 0xb14f98f6f0feb952},
+  {0xfcf62c1dee382c42, 0x46729e03dd9ed7b6},
+};
+
+static int iris_floor_log2_power_of_ten(int exponent) { return (exponent * 1741647) >> 19; }
+
+static unsigned __int128 iris_power_of_ten_significand(int exponent) {
+  int offset = exponent - IRIS_POWER_OF_TEN_FIRST_ANCHOR;
+  int remaining = offset % IRIS_POWER_OF_TEN_ANCHOR_STEP;
+  const uint64_t *anchor = iris_power_of_ten_anchors[offset / IRIS_POWER_OF_TEN_ANCHOR_STEP];
+  int shift = iris_floor_log2_power_of_ten(exponent) - iris_floor_log2_power_of_ten(exponent - remaining) - remaining;
+
+  uint64_t power_of_five = 1;
+  for (int index = 0; index < remaining; index++) power_of_five *= 5;
+
+  unsigned __int128 low = (unsigned __int128)anchor[1] * power_of_five;
+  unsigned __int128 high = (unsigned __int128)anchor[0] * power_of_five + (uint64_t)(low >> 64);
+  return ((high << (64 - shift)) | ((uint64_t)low >> shift)) + 1;
 }
 
-static bool iris_round_trips_nudged(double value, const char *buffer, char *candidate, size_t size, int delta) {
-  snprintf(candidate, size, "%s", buffer);
-  return iris_nudge_last_digit(candidate, delta) && strtod(candidate, NULL) == value;
+static uint64_t iris_scale_round_to_odd(unsigned __int128 significand, uint64_t factor) {
+  unsigned __int128 low = (unsigned __int128)(uint64_t)significand * factor;
+  unsigned __int128 product = (significand >> 64) * factor + (uint64_t)(low >> 64);
+  return (uint64_t)(product >> 64) | ((uint64_t)product > 1);
+}
+
+static uint64_t iris_shortest_decimal(double value, int *decimal_exponent) {
+  uint64_t bits;
+  memcpy(&bits, &value, sizeof bits);
+  uint64_t fraction = bits & (((uint64_t)1 << 52) - 1);
+  int biased_exponent = (int)(bits >> 52) & 0x7ff;
+  uint64_t significand = biased_exponent == 0 ? fraction : fraction | (uint64_t)1 << 52;
+  int binary_exponent = (biased_exponent == 0 ? 1 : biased_exponent) - 1075;
+  bool lower_neighbour_is_closer = fraction == 0 && biased_exponent > 1;
+
+  int exponent = (binary_exponent * 1262611 - (lower_neighbour_is_closer ? 524031 : 0)) >> 22;
+  int shift = binary_exponent + iris_floor_log2_power_of_ten(-exponent) + 1;
+  unsigned __int128 power = iris_power_of_ten_significand(-exponent);
+  uint64_t scaled = iris_scale_round_to_odd(power, (4 * significand) << shift);
+  uint64_t lower = iris_scale_round_to_odd(power, (4 * significand - (lower_neighbour_is_closer ? 1 : 2)) << shift);
+  uint64_t upper = iris_scale_round_to_odd(power, (4 * significand + 2) << shift);
+  if (significand % 2 != 0) {
+    lower++;
+    upper--;
+  }
+
+  uint64_t shorter = scaled / 40;
+  bool shorter_below_fits = lower <= 40 * shorter;
+  bool shorter_above_fits = 40 * (shorter + 1) <= upper;
+  if (shorter != 0 && shorter_below_fits != shorter_above_fits) {
+    *decimal_exponent = exponent + 1;
+    return shorter + shorter_above_fits;
+  }
+
+  *decimal_exponent = exponent;
+  uint64_t below = scaled / 4;
+  bool below_fits = lower <= 4 * below;
+  bool above_fits = 4 * (below + 1) <= upper;
+  if (below_fits != above_fits) return below + above_fits;
+  uint64_t middle = 4 * below + 2;
+  return below + (scaled > middle || (scaled == middle && below % 2 != 0));
 }
 
 static int iris_shortest_digits(double value, char *digits) {
-  char buffer[40];
-  char candidate[40];
-  int exponent = 0;
-  for (int precision = 1; precision <= 17; precision++) {
-    snprintf(buffer, sizeof buffer, "%.*e", precision - 1, value);
-    if (strtod(buffer, NULL) == value) break;
-
-    if (iris_round_trips_nudged(value, buffer, candidate, sizeof candidate, 1) ||
-        iris_round_trips_nudged(value, buffer, candidate, sizeof candidate, -1)) {
-      memcpy(buffer, candidate, sizeof buffer);
-      break;
-    }
+  int exponent;
+  uint64_t decimal = iris_shortest_decimal(value, &exponent);
+  while (decimal % 10 == 0) {
+    decimal /= 10;
+    exponent++;
   }
 
   int count = 0;
-  for (const char *cursor = buffer; *cursor != 'e'; cursor++) {
-    if (*cursor != '.') digits[count++] = *cursor;
-  }
-  while (count > 1 && digits[count - 1] == '0') count--;
+  for (uint64_t rest = decimal; rest != 0; rest /= 10) count++;
   digits[count] = '\0';
-
-  const char *marker = strchr(buffer, 'e');
-  exponent = atoi(marker + 1);
-  return exponent + 1;
+  for (int index = count - 1; index >= 0; index--) {
+    digits[index] = (char)('0' + decimal % 10);
+    decimal /= 10;
+  }
+  return count + exponent;
 }
 
 iris_string *iris_number_to_string(double value) {
