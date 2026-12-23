@@ -44,7 +44,7 @@ useIdentity = \_ -> 0
 validNested :: Main.Effect @Prim.Type Prim.Int
 validNested = bind nested \{ inner: { f } } -> pure (useIdentity (Box f))
 
-validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
 validInstantiations = bind nested \{ inner: { f: g } } -> pure (Tuple (g 1) (g "text"))
 
 validDeeplyNested :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)

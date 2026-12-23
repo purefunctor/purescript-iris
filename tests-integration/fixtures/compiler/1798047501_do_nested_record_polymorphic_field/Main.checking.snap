@@ -22,7 +22,7 @@ newFunction ::
       { inner :: { cell :: Main.Cell @Prim.Type a, make :: forall b. b -> Main.Box (a -> a) } }
 useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 validNested :: Main.Effect @Prim.Type Prim.Int
-validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
 validDeeplyNested :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
 escapingField :: Main.Effect @Prim.Type Prim.Int
 escapingPolymorphicField :: Main.Effect @Prim.Type Prim.Int

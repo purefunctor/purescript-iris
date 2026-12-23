@@ -609,7 +609,10 @@ where
         return Ok(invalid_do_application(state, context, lambda_type));
     };
 
-    preserve_polymorphic_fields(state, context, binder_type, argument)?;
+    let expanded_argument = normalise::expand(state, context, argument)?;
+    if let Some((parameter_type, _)) = toolkit::function_parts(state, context, expanded_argument)? {
+        preserve_polymorphic_fields(state, context, binder_type, parameter_type)?;
+    }
 
     let introduced_scope = state.next_skolem_scope();
     state.with_introduced_skolems(
@@ -628,7 +631,7 @@ fn preserve_polymorphic_fields<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     binder_type: TypeId,
-    argument: TypeId,
+    parameter_type: TypeId,
 ) -> QueryResult<()>
 where
     Q: ExternalQueries,
@@ -637,10 +640,6 @@ where
         return Ok(());
     };
 
-    let argument = normalise::expand(state, context, argument)?;
-    let Some((parameter_type, _)) = toolkit::function_parts(state, context, argument)? else {
-        return Ok(());
-    };
     let Some(parameter_row) = binder::extract_expected_row(state, context, parameter_type)? else {
         return Ok(());
     };
@@ -657,6 +656,8 @@ where
             && let Type::Forall(_, _) = context.lookup_type(parameter_field_type)
         {
             unification::unify(state, context, binder_field_type, parameter_field.id)?;
+        } else {
+            preserve_polymorphic_fields(state, context, binder_field_type, parameter_field_type)?;
         }
     }
 
