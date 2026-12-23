@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+? :: forall t0 t1. t0 -> t0 -> t1
+?? :: forall t0 t1. t0 -> t0 -> t1
+First :: forall t0 t1. t0 -> t0 -> t1
+Second :: forall t0 t1. t0 -> t0 -> t1
+
+Synonyms
+type First a b = Main.Second (a :: t0) (b :: t0)
+type Second a b = Main.First (b :: t0) (a :: t0)
