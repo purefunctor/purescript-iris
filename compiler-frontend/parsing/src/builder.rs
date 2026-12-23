@@ -150,9 +150,15 @@ fn element_capacity(lexed: &Lexed<'_>, events: &[Event]) -> usize {
         Event::Token { .. } | Event::Error => true,
         Event::Annotate | Event::Qualify | Event::Finish => false,
     });
-    let annotations = lexed.annotations().flatten();
-    let qualifiers = (0..lexed.len()).filter_map(|index| lexed.qualifier(index));
-    elements.count() + 2 * (annotations.count() + qualifiers.count())
+    let mut previous_end = 0;
+    let mut prefixes = 0;
+    for index in 0..lexed.len() {
+        let info = lexed.info(index);
+        prefixes += usize::from(previous_end < info.annotation);
+        prefixes += usize::from(info.annotation < info.qualifier);
+        previous_end = info.token;
+    }
+    elements.count() + 2 * prefixes
 }
 
 fn expected_syntax_kind(kind: SyntaxKind) -> Option<&'static str> {
