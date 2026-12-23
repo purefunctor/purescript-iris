@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance mutualTypeIntLabelled = {  }
+
+@export instance mutualTypeStringRow = {  }
+
+@export instance outsideTypeTypeIntIntLabelled = {  }
+
+@export instance itselfLabelled = {  }
