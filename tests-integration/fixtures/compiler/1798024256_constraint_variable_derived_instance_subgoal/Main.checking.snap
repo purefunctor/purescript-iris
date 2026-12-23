@@ -53,5 +53,5 @@ derive forall (c :: Prim.Constraint).
 Roles
 Proxy = [Phantom]
 Dict = [Nominal]
-Tagged = [Representational]
-Wrapped = [Representational]
+Tagged = [Nominal]
+Wrapped = [Nominal]

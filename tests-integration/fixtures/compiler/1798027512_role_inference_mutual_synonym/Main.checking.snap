@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tree :: forall t0 @a @b (@c :: t0). Main.Fields a b (c :: t0) -> Main.Tree @t0 a b (c :: t0)
+Poly :: forall t0 (@a :: t0). Main.PolyFields (a :: t0) -> Main.Poly @t0 (a :: t0)
+
+Types
+Nominal :: Prim.Type -> Prim.Type
+Tree :: forall t0. Prim.Type -> Prim.Type -> t0 -> Prim.Type
+Fields :: forall t0. Prim.Type -> Prim.Type -> t0 -> Prim.Type
+Poly :: forall t0. t0 -> Prim.Type
+PolyFields :: forall t0. t0 -> Prim.Type
+
+Synonyms
+type Fields a b c = { child :: Main.Tree a b (c :: t0), nominal :: Main.Nominal b, value :: a }
+type PolyFields a = { child :: Main.Poly (a :: t0) }
+
+Roles
+Nominal = [Nominal]
+Tree = [Representational, Nominal, Phantom]
+Poly = [Phantom]

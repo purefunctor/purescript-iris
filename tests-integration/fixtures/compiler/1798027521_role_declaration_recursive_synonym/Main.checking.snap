@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Wrapper :: forall t0 (@a :: t0). Main.Recursive @t0 (a :: t0) -> Main.Wrapper @t0 (a :: t0)
+
+Types
+Recursive :: forall t0. t0 -> Prim.Type
+Wrapper :: forall t0. t0 -> Prim.Type
+
+Synonyms
+type Recursive a = Prim.Array (Main.Recursive (a :: t0))
+
+Roles
+Wrapper = [Representational]

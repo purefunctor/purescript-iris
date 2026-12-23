@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Excess :: Prim.Type -> Prim.Type
+data Excess @a
+  | Excess :: Main.Id @(Prim.Type -> Prim.Type) Prim.Array a -> Main.Excess a
+
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+rejected :: Main.Excess Prim.Int -> Main.Excess Main.Age
+rejected = coerce {error}

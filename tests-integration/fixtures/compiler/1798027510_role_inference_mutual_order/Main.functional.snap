@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor SourceLast1/1
+
+@export constructor SourceLast2/2
+
+@export constructor SourceFirst2/2
+
+@export constructor SourceFirst1/1
+
+@export constructor Phantom1/1
+
+@export constructor Phantom2/1

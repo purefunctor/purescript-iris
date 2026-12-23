@@ -27,6 +27,6 @@ Roles
 Proxy = [Phantom]
 Ambiguous = []
 Wrapped = []
-Generalised = [Representational]
+Generalised = [Phantom]
 Annotated = []
 Quantified = []

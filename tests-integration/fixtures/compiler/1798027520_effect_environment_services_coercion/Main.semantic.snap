@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Console :: Prim.Type
+newtype Console
+  | Console :: { prefix :: Prim.String } -> Main.Console
+
+environment :: Iris.Effect.Environment Iris.Effect.None -> Iris.Effect.Environment Main.Console
+environment = coerce {trivial}
+
+effect :: Iris.Effect.Eff.Eff Main.Console Prim.String Prim.String ->
+Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Prim.String
+effect = coerce {trivial}

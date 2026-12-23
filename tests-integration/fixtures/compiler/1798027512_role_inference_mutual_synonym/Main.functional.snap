@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tree/1
+
+@export constructor Poly/1

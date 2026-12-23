@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+Apply ::
+  forall (@f :: Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type) Prim.Int -> Main.Apply (f :: Prim.Type -> Prim.Type)
+Age :: Prim.Int -> Main.Age
+accepted :: Main.Apply (Main.Pair Prim.Int) -> Main.Apply (Main.Pair Main.Age)
+
+Types
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Apply :: (Prim.Type -> Prim.Type) -> Prim.Type
+Age :: Prim.Type
+
+Roles
+Pair = [Representational, Representational]
+Apply = [Representational]
+Age = []

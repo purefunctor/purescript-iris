@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+rejected :: Main.Id @(Prim.Type -> Prim.Type) Prim.Array Prim.Int ->
+Main.Id @(Prim.Type -> Prim.Type) Prim.Array Main.Age
+rejected = coerce {error}

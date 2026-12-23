@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor P/0
+
+@export constructor G/1
+
+@export direct = coerce <trivial evidence>
+
+@export nested = coerce <trivial evidence>

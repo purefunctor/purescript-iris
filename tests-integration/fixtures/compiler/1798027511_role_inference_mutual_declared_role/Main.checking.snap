@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+User :: forall t0 (@a :: t0). Main.Declared (a :: t0) -> Main.User @t0 (a :: t0)
+Declared :: forall t0 (@a :: t0). Main.User (a :: t0) -> Main.Declared @t0 (a :: t0)
+
+Types
+User :: forall t0. t0 -> Prim.Type
+Declared :: forall t0. t0 -> Prim.Type
+
+Roles
+User = [Nominal]
+Declared = [Nominal]

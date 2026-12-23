@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Excess :: forall @a. Main.Id @(Prim.Type -> Prim.Type) Prim.Array a -> Main.Excess a
+Age :: Prim.Int -> Main.Age
+rejected :: Main.Excess Prim.Int -> Main.Excess Main.Age
+
+Types
+Id :: forall k. k -> k
+Excess :: Prim.Type -> Prim.Type
+Age :: Prim.Type
+
+Roles
+Id = [Nominal]
+Excess = [Nominal]
+Age = []

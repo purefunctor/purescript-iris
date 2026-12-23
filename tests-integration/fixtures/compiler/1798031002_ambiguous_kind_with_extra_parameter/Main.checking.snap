@@ -37,6 +37,6 @@ class forall (a :: Prim.Type) (b :: ?[invalid kind]). Main.Class a (b :: ?[inval
 
 Roles
 Proxy = [Phantom]
-Data = [Phantom, Representational]
-Annotated = [Phantom, Representational]
+Data = [Phantom, Phantom]
+Annotated = [Phantom, Phantom]
 Applied = [Phantom, Representational]

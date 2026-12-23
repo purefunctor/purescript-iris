@@ -22,7 +22,7 @@ use crate::core::{
 };
 use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind};
 use crate::evidence::SuperclassId;
-use crate::source::types;
+use crate::source::{roles, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
@@ -280,8 +280,8 @@ where
             })?;
         }
 
+        finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
         finalise_type_binding_group(state, context, &items)?;
-        finalise_roles(state, context, &mut scc_state)?;
         finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
         finalise_classes(state, context, &mut scc_state)?;
@@ -916,41 +916,107 @@ fn finalise_roles<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     scc: &mut TypeSccState,
+    is_recursive: bool,
 ) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
-    for (item_id, pending) in &scc.data {
-        let PendingDataType { parameters, constructors, declared_roles, .. } = pending;
-        let inferred_roles =
-            super::roles::infer_data_roles(state, context, parameters, constructors)?;
-        let resolved_roles = super::roles::check_declared_roles(
-            state,
-            *item_id,
-            &inferred_roles,
-            declared_roles,
-            false,
-        );
-        state.checked.roles.insert(*item_id, resolved_roles);
-    }
-
     for (item_id, declared_roles) in mem::take(&mut scc.foreign) {
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
 
-        let parameter_count = super::roles::count_kind_arguments(state, context, kind)?;
-        let inferred_roles = vec![Role::Nominal; parameter_count];
-        let resolved_roles = super::roles::check_declared_roles(
-            state,
-            item_id,
-            &inferred_roles,
-            &declared_roles,
-            true,
-        );
+        let parameter_count = roles::count_kind_arguments(state, context, kind)?;
+        let foreign_roles = roles::declared_roles(parameter_count, &declared_roles, Role::Nominal);
 
-        state.checked.roles.insert(item_id, resolved_roles);
+        state.checked.roles.insert(item_id, foreign_roles);
     }
+
+    for (item_id, PendingDataType { parameters, declared_roles, .. }) in &scc.data {
+        let initial_roles = roles::declared_roles(parameters.len(), declared_roles, Role::Phantom);
+        state.checked.roles.insert(*item_id, initial_roles);
+    }
+
+    if is_recursive {
+        for (item_id, pending) in &scc.synonym {
+            insert_provisional_synonym(state, context, *item_id, pending)?;
+        }
+
+        while infer_group_roles(state, context, &scc.data)? {}
+
+        for (item_id, _) in &scc.synonym {
+            state.checked.synonyms.remove(item_id);
+        }
+    } else {
+        infer_group_roles(state, context, &scc.data)?;
+    }
+
+    for (item_id, PendingDataType { declared_roles, .. }) in &scc.data {
+        let inferred_roles = state.checked.lookup_roles(*item_id).unwrap_or_default();
+        roles::check_declared_roles(state, *item_id, &inferred_roles, declared_roles);
+    }
+
+    Ok(())
+}
+
+fn infer_group_roles<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    data: &[(TypeItemId, PendingDataType)],
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut changed = false;
+
+    for (item_id, PendingDataType { parameters, constructors, .. }) in data {
+        let current_roles = state.checked.lookup_roles(*item_id).unwrap_or_default();
+        let inferred_roles =
+            roles::infer_data_roles(state, context, parameters, constructors, &current_roles)?;
+
+        if *inferred_roles != *current_roles {
+            state.checked.roles.insert(*item_id, Arc::from(inferred_roles));
+            changed = true;
+        }
+    }
+
+    Ok(changed)
+}
+
+fn insert_provisional_synonym<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item_id: TypeItemId,
+    PendingSynonymType { parameters, synonym }: &PendingSynonymType,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
+        return Ok(());
+    };
+
+    let Some(PendingType { type_id, .. }) = synonym else {
+        return Ok(());
+    };
+
+    let quantified = toolkit::inspect_quantified(state, context, kind)?;
+    let kind_binders = Arc::from(quantified.binders);
+
+    let parameters = Vec::clone(parameters);
+    let expansion = zonk::zonk(state, context, *type_id)?;
+
+    let behaviour = crate::source::synonym::classify(
+        state,
+        context,
+        item_id,
+        &kind_binders,
+        &parameters,
+        expansion,
+    )?;
+
+    let synonym = CheckedSynonym { kind, kind_binders, parameters, expansion, behaviour };
+    state.checked.synonyms.insert(item_id, synonym);
 
     Ok(())
 }

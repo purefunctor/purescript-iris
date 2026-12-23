@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor User/1
+
+@export constructor Declared/1

@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Phantom :: forall t0 (@a :: t0). Main.Phantom @t0 (a :: t0) -> Main.Phantom @t0 (a :: t0)
+Stop :: forall @a @b @c. Main.Nominal a -> Main.Rotate a b c
+Rotate :: forall @a @b @c. Main.Rotate b c a -> Main.Rotate a b c
+Leaf :: forall @a. a -> Main.Nested a
+Node :: forall @a. Main.Nested (Main.Nominal a) -> Main.Nested a
+
+Types
+Nominal :: Prim.Type -> Prim.Type
+Phantom :: forall t0. t0 -> Prim.Type
+Rotate :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+Nested :: Prim.Type -> Prim.Type
+
+Roles
+Nominal = [Nominal]
+Phantom = [Phantom]
+Rotate = [Nominal, Nominal, Nominal]
+Nested = [Nominal]

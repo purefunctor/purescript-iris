@@ -63,4 +63,4 @@ Roles
 Proxy = [Phantom]
 Dict = [Nominal]
 Supplier = [Nominal]
-Key = [Representational]
+Key = [Nominal]

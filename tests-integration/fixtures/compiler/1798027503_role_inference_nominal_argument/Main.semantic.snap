@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Declared :: Prim.Type -> Prim.Type
+data Declared @a
+  | Declared :: a -> Main.Declared a
+
+data OverDeclared :: Prim.Type -> Prim.Type
+data OverDeclared @a
+  | OverDeclared :: Main.Declared a -> Main.OverDeclared a
+
+data OverForeign :: Prim.Type -> Prim.Type
+data OverForeign @a
+  | OverForeign :: Main.Foreign a -> Main.OverForeign a
+
+newtype OverRecord :: Prim.Type -> Prim.Type
+newtype OverRecord @a
+  | OverRecord :: { field :: Prim.Int -> Prim.Array (Main.Foreign a) } -> Main.OverRecord a

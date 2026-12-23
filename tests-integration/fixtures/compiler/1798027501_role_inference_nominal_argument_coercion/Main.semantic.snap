@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data D :: Prim.Type -> Prim.Type
+data D @a
+  | D :: Main.F a -> Main.D a
+
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+need :: Prim.Coerce.Coercible @Prim.Type (Main.D Prim.Int) (Main.D Main.Age) => Prim.Int
+need = \{coercibleDict} -> 0
+
+use :: Prim.Int
+use = need {error}

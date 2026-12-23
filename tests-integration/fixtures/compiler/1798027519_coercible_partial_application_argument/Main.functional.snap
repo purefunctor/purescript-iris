@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export constructor Apply/1
+
+@export accepted = coerce <trivial evidence>

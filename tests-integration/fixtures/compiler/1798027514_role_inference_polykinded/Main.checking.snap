@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Phantom :: forall k (@a :: k). Main.Phantom @k (a :: k)
+Apply ::
+  forall k (@f :: k -> Prim.Type) (@a :: k).
+    (f :: k -> Prim.Type) (a :: k) -> Main.Apply @k (f :: k -> Prim.Type) (a :: k)
+OverPhantom ::
+  forall @a (@f :: Prim.Type -> Prim.Type).
+    Main.Phantom @Prim.Type a ->
+    Main.Phantom @(Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type) ->
+    Main.OverPhantom a (f :: Prim.Type -> Prim.Type)
+OverNominal ::
+  forall @a (@f :: Prim.Type -> Prim.Type).
+    Main.Nominal @Prim.Type a ->
+    Main.Nominal @(Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type) ->
+    Main.OverNominal a (f :: Prim.Type -> Prim.Type)
+OverApply ::
+  forall k (@f :: k -> Prim.Type) (@a :: k).
+    Main.Apply @k (f :: k -> Prim.Type) (a :: k) -> Main.OverApply @k (f :: k -> Prim.Type) (a :: k)
+
+Types
+Phantom :: forall k. k -> Prim.Type
+Nominal :: forall k. k -> Prim.Type
+Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+OverPhantom :: Prim.Type -> (Prim.Type -> Prim.Type) -> Prim.Type
+OverNominal :: Prim.Type -> (Prim.Type -> Prim.Type) -> Prim.Type
+OverApply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+
+Roles
+Phantom = [Phantom]
+Nominal = [Nominal]
+Apply = [Representational, Nominal]
+OverPhantom = [Phantom, Phantom]
+OverNominal = [Nominal, Nominal]
+OverApply = [Representational, Nominal]
