@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:16:3
-  •
-  │
-  • Could not match 'a' with 'Int'
-  │
-  │     make n = [ identities ]
-  │     ╰──────────────────────
-  │
-  • While matching 't0 -> Array { run :: forall a1. a1 -> a1 }' with 't0 -> Array { run :: Int ->
-  │ Int | ?19 }'
-  •
+

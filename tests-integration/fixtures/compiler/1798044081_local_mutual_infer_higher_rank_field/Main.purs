@@ -3,10 +3,10 @@ module Main where
 identities :: { run :: forall a. a -> a }
 identities = { run: \value -> value }
 
-outer flag = if (make flag).run true then call flag else 0
+outer flag = if (make flag).run true then use flag else 0
   where
   make n = identities
     where
-    ignored = call n
+    ignored = use n
 
-  call n = (make n).run 1
+  use n = (make n).run 1

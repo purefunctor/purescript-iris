@@ -7,8 +7,16 @@ source: tests-integration/src/fixtures.rs
 
 @export rendered = let
   rec choose%2:Heap = \continue%3:Unboxed(Boolean) ->
-    if continue%3:Unboxed(Boolean) then renderer%4:Heap 1 else "end"
-  rec renderer%4:Heap = let
+    if continue%3:Unboxed(Boolean) then renderer%4:Uniform renderInt 1 else "end"
+  rec renderer%4:Uniform = let
     unused%5:Heap = \value%6:Unboxed(Boolean) -> choose%2:Heap value%6:Unboxed(Boolean)
-  in render renderInt
+  in render
 in choose%2:Heap true
+
+@export renderedByFirstUse = let
+  rec earlier%8:Heap = let
+    unused%9:Heap = \value%10:Unboxed(Boolean) -> later%7:Heap value%10:Unboxed(Boolean)
+  in render renderInt
+  rec later%7:Heap = \continue%11:Unboxed(Boolean) ->
+    if continue%11:Unboxed(Boolean) then earlier%8:Heap 1 else "end"
+in later%7:Heap true

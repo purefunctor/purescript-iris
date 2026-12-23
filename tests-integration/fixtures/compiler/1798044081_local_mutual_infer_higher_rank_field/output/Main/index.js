@@ -1,13 +1,13 @@
 export function outer(flag) {
-  const call = (n) => {
+  const use = (n) => {
     return make(n).run(1 | 0);
   };
   const make = (n$1) => {
-    const ignored = call(n$1);
+    const ignored = use(n$1);
     return identities;
   };
   if (make(flag).run(true)) {
-    return call(flag);
+    return use(flag);
   } else {
     return 0 | 0;
   }

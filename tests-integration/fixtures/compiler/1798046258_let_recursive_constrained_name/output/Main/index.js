@@ -10,12 +10,28 @@ export const rendered = /* @__PURE__ */ (() => {
     const unused = (value) => {
       return $lazy_choose()(value);
     };
-    return /* @__PURE__ */ render(renderInt);
+    return render;
   });
   $lazy_choose = $runtime.binding("choose", () => {
-    return ($continue) => $continue ? $lazy_renderer()(1 | 0) : "end";
+    return ($continue) => $continue ? /* @__PURE__ */ $lazy_renderer()(renderInt)(1 | 0) : "end";
   });
   const renderer = $lazy_renderer();
   const choose = $lazy_choose();
   return choose(true);
+})();
+export const renderedByFirstUse = /* @__PURE__ */ (() => {
+  let $lazy_later;
+  let $lazy_earlier;
+  $lazy_later = $runtime.binding("later", () => {
+    return ($continue) => $continue ? $lazy_earlier()(1 | 0) : "end";
+  });
+  $lazy_earlier = $runtime.binding("earlier", () => {
+    const unused = (value) => {
+      return $lazy_later()(value);
+    };
+    return /* @__PURE__ */ render(renderInt);
+  });
+  const later = $lazy_later();
+  const earlier = $lazy_earlier();
+  return later(true);
 })();

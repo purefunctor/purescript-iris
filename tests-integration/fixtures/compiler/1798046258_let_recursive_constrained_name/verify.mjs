@@ -1,4 +1,5 @@
 import { strictEqual } from "node:assert/strict";
-import { rendered } from "./output/Main/index.js";
+import { rendered, renderedByFirstUse } from "./output/Main/index.js";
 
 strictEqual(rendered, "int");
+strictEqual(renderedByFirstUse, "int");

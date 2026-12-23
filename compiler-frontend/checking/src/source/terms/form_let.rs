@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -176,7 +177,8 @@ where
             lowering::Scc::Mutual(mutual) => {
                 let mutual = mutual.iter().copied().sorted_by_key(|&id| {
                     let group = context.lowered.tree.get_let_binding_group(id);
-                    group.signature.is_none()
+                    let is_inferred = group.signature.is_none();
+                    (is_inferred, Reverse(&group.name))
                 });
 
                 for id in mutual {

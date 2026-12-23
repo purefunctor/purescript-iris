@@ -2,15 +2,15 @@ module Main where
 
 data Tree = Leaf | Node Tree Tree
 
-declaredFirst unit = size
+peerCheckedFirst unit = size
   where
   size Leaf = 0
   size "leaf" = 1
-  size (Node left right) = go left
+  size (Node left right) = walk left
 
-  go tree = size [tree]
+  walk tree = size [tree]
 
-usedFirst unit = size
+declarationCheckedFirst unit = size
   where
   go tree = size [tree]
 
@@ -22,6 +22,6 @@ variableFirst unit = size
   where
   size tree | false = 0
   size Leaf = 1
-  size (Node left right) = go left
+  size (Node left right) = walk left
 
-  go tree = size [tree]
+  walk tree = size [tree]

@@ -20,7 +20,7 @@ makeFirst = \unit -> make
   make :: t1 -> Prim.Array { run :: forall a. a -> a }
   make = \n -> [identities]
     where
-    ignored :: ?26 -> Prim.Int
+    ignored :: ?16 -> Prim.Int
     ignored = \_ -> call n
   call :: t1 -> Prim.Int
   call = \n ->
