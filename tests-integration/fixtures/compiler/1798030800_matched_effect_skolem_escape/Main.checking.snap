@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+Effect :: forall t0 (@a :: t0). Main.Effect @t0 (a :: t0)
+bind ::
+  forall t0 a (b :: t0).
+    Main.Effect @Prim.Type a -> (a -> Main.Effect @t0 (b :: t0)) -> Main.Effect @t0 (b :: t0)
+pure :: forall a. a -> Main.Effect @Prim.Type a
+newCell :: forall t0 (a :: t0). Main.Effect @Prim.Type (Main.Cell @t0 (a :: t0))
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapEffect :: forall a. Main.Cell @Prim.Type a -> Main.Effect @Prim.Type (Main.Box (a -> a))
+useEffect :: Main.Effect @Prim.Type (Main.Box (forall a. a -> a)) -> Prim.Int
+escapingLambda :: Prim.Int
+escapingLocal :: Prim.Int
+escapingPartialApplication :: Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+Effect :: forall t0. t0 -> Prim.Type
+
+Roles
+Box = [Representational]
+Cell = [Phantom]
+Effect = [Phantom]

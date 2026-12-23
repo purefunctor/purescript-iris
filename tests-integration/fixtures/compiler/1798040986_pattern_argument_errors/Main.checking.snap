@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Triple :: forall @a @b @c. a -> b -> c -> Main.Triple a b c
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+:| :: forall @a @b. a -> b -> Main.Pair a b
+constructorArgument :: Main.Triple Prim.Int Prim.Int Prim.Int -> Prim.Int
+constructorArguments :: Main.Triple Prim.Int Prim.Int Prim.Int -> Prim.Int
+recordArgument :: Main.Pair { x :: Prim.Int } Prim.Int -> Prim.Int
+operatorArgument :: Main.Pair Prim.Int (Main.Pair Prim.Int Prim.Int) -> Prim.Int
+
+Types
+Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Triple = [Representational, Representational, Representational]
+Pair = [Representational, Representational]

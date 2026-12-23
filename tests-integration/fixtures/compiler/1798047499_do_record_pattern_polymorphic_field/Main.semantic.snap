@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+data Tuple @a @b
+  | Tuple :: a -> b -> Main.Tuple a b
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+bind :: forall t0 a b. Main.Effect @Prim.Type a -> (a -> Main.Effect @t0 b) -> Main.Effect @t0 b
+bind = \_ -> \_ -> Effect
+
+pure :: forall a. a -> Main.Effect @Prim.Type a
+pure = \_ -> Effect
+
+effect :: Main.Effect @Prim.Type { f :: forall a. a -> a }
+effect = Effect
+
+newRecord :: forall a. Main.Effect @Prim.Type { box :: Main.Box (a -> a), cell :: Main.Cell @Prim.Type a }
+newRecord = Effect
+
+newFunction :: forall a.
+  Main.Effect @Prim.Type
+    { cell :: Main.Cell @Prim.Type a, make :: forall b. b -> Main.Box (a -> a) }
+newFunction = Effect
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+applyFlipped :: forall a b. a -> (a -> b) -> b
+applyFlipped = \a -> \f -> f a
+
+validPun :: Main.Effect @Prim.Type Prim.Int
+validPun = bind effect \{ f } -> pure (applyFlipped (Box f) useIdentity)
+
+validField :: Main.Effect @Prim.Type Prim.Int
+validField = bind effect \{ f: g } -> pure (applyFlipped (Box g) useIdentity)
+
+validNamed :: Main.Effect @Prim.Type Prim.Int
+validNamed = bind effect \record@{ f } -> pure (applyFlipped (Box f) useIdentity)
+
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
+validInstantiations = bind effect \{ f } -> pure (Tuple (f 1) (f "text"))
+
+escapingPun :: Main.Effect @Prim.Type Prim.Int
+escapingPun = bind newRecord \{ box, cell } -> pure (useIdentity box)
+
+escapingField :: Main.Effect @Prim.Type Prim.Int
+escapingField = bind newRecord \{ box: box } -> pure (useIdentity box)
+
+escapingPolymorphicField :: Main.Effect @Prim.Type Prim.Int
+escapingPolymorphicField = bind newFunction \{ cell, make } -> pure (useIdentity (make 1))

@@ -1,0 +1,76 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+data Tuple @a @b
+  | Tuple :: a -> b -> Main.Tuple a b
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+map :: forall a b. (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+map = \_ -> \_ -> Effect
+
+apply :: forall a b. Main.Effect @Prim.Type (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+apply = \_ -> \_ -> Effect
+
+newBox :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
+newBox = Effect
+
+newSized :: forall a. Main.Effect @Prim.Type (Main.Tuple Prim.Int (Main.Box (a -> a)))
+newSized = Effect
+
+newSizedRecord :: forall a. Main.Effect @Prim.Type { box :: Main.Box (a -> a), size :: Prim.Int }
+newSizedRecord = Effect
+
+newPair :: forall a. Main.Effect @Prim.Type (Main.Tuple (Main.Cell @Prim.Type a) (Main.Box (a -> a)))
+newPair = Effect
+
+newRecord :: forall a. Main.Effect @Prim.Type { box :: Main.Box (a -> a), cell :: Main.Cell @Prim.Type a }
+newRecord = Effect
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+validConstructor :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validConstructor = map (\(Tuple size box) -> Tuple size (useIdentity box)) newSized
+
+validRecordField :: Main.Effect @Prim.Type Prim.Int
+validRecordField = map (\{ box: box } -> useIdentity box) newSizedRecord
+
+validRecordPun :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validRecordPun = map (\{ box, size } -> Tuple size (useIdentity box)) newSizedRecord
+
+validNamed :: Main.Effect @Prim.Type Prim.Int
+validNamed = map (\named@box -> useIdentity box) newBox
+
+escapingConstructor :: Main.Effect @Prim.Type Prim.Int
+escapingConstructor = map (\(Tuple _ box) -> useIdentity box) newPair
+
+escapingAnnotation :: Main.Effect @Prim.Type Prim.Int
+escapingAnnotation =
+  map (\(Tuple _ (box :: Main.Box (forall a. a -> a))) -> useIdentity box) newPair
+
+escapingOperator :: Main.Effect @Prim.Type Prim.Int
+escapingOperator = map (\(Tuple _ box) -> useIdentity box) newPair
+
+escapingNamed :: Main.Effect @Prim.Type Prim.Int
+escapingNamed = map (\(Tuple cell@Cell box) -> useIdentity box) newPair
+
+escapingRecordField :: Main.Effect @Prim.Type Prim.Int
+escapingRecordField = map (\{ box: box, cell: _ } -> useIdentity box) newRecord
+
+escapingRecordPun :: Main.Effect @Prim.Type Prim.Int
+escapingRecordPun = map (\{ box, cell } -> useIdentity box) newRecord
+
+escapingMissingField :: Main.Effect @Prim.Type Prim.Int
+escapingMissingField = map (\{ box: box } -> useIdentity box) newRecord

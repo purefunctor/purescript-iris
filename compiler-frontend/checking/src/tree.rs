@@ -513,10 +513,6 @@ impl CheckedTree {
         self.lets.get(source).copied()
     }
 
-    pub(crate) fn set_let_type(&mut self, declaration: LocalDeclarationId, type_id: TypeId) {
-        self.arena.lets[declaration].type_id = type_id;
-    }
-
     pub fn insert_type_declaration(
         &mut self,
         source: TypeItemId,

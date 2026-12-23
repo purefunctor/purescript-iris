@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+data Triple @a @b @c
+  | Triple :: a -> b -> c -> Main.Triple a b c
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+constructorArgument :: Main.Triple Prim.Int Prim.Int Prim.Int -> Prim.Int
+constructorArgument = \(Triple 1 "a" _) -> 0
+constructorArgument = \_ -> 1
+
+constructorArguments :: Main.Triple Prim.Int Prim.Int Prim.Int -> Prim.Int
+constructorArguments = \(Triple true 1 "a") -> 0
+constructorArguments = \_ -> 1
+
+recordArgument :: Main.Pair { x :: Prim.Int } Prim.Int -> Prim.Int
+recordArgument = \(Pair { x: _, y: _ } _) -> 0
+
+operatorArgument :: Main.Pair Prim.Int (Main.Pair Prim.Int Prim.Int) -> Prim.Int
+operatorArgument = \(Pair _ (Pair "a" _)) -> 0
+operatorArgument = \_ -> 1

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:35:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingPartialApplication = case makeLate 1 2 of
+  │   ╰────────────────────────────────────────────────
+  │
+  • Appears in type 'forall b. Arrow (a -> b) => b -> Box (a -> a)'
+  •

@@ -6,7 +6,7 @@ use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
@@ -270,8 +270,68 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let applications =
-        unification::subtype_with_applications(state, context, expression.type_id, expected)?;
+    let owner = SkolemOwner::Expression(expression.expression);
+    subtype_owned_expression(state, context, expression, expected, owner)
+}
+
+pub fn subtype_matched_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expression: ElaboratedExpression,
+    expected: TypeId,
+    binder: tree::BinderId,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let owner = SkolemOwner::Binder(binder);
+    let expression = subtype_owned_expression(state, context, expression, expected, owner)?;
+
+    own_matched_results(state, expression.expression);
+
+    Ok(expression)
+}
+
+fn own_matched_results(state: &mut CheckState, expression: tree::ExpressionId) {
+    let mut pending = vec![expression];
+
+    while let Some(expression) = pending.pop() {
+        match &state.checked.tree[expression].kind {
+            tree::ExpressionKind::Variable { .. } => continue,
+            tree::ExpressionKind::IfThenElse { then, else_, .. } => {
+                pending.extend([*then, *else_]);
+            }
+            tree::ExpressionKind::Let { expression, .. } => pending.push(*expression),
+            tree::ExpressionKind::Case { alternatives, .. } => {
+                let guarded = alternatives
+                    .iter()
+                    .flat_map(|alternative| alternative.guarded_expression.alternatives.iter());
+                let results = guarded.map(|guarded| guarded.where_expression.expression);
+                pending.extend(results);
+            }
+            _ => {}
+        }
+
+        state.own_matched_expression(expression);
+    }
+}
+
+fn subtype_owned_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expression: ElaboratedExpression,
+    expected: TypeId,
+    owner: SkolemOwner,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let applications = state.with_introduced_skolems(
+        |state| {
+            unification::subtype_with_applications(state, context, expression.type_id, expected)
+        },
+        |_| [owner],
+    )?;
     let applications = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {

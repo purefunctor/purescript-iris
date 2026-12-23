@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Tuple :: forall @a @b. a -> b -> Main.Tuple a b
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+make :: forall a. Prim.Int -> { box :: Main.Box (a -> a), size :: Prim.Int }
+makeCell :: forall a. Prim.Int -> { box :: Main.Box (a -> a), cell :: Main.Cell @Prim.Type a }
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+valid :: Main.Tuple Prim.Int Prim.Int
+escaping :: Main.Tuple Prim.Int (Main.Cell @Prim.Type a)
+
+Types
+Box :: Prim.Type -> Prim.Type
+Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+
+Roles
+Box = [Representational]
+Tuple = [Representational, Representational]
+Cell = [Phantom]

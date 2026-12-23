@@ -23,7 +23,7 @@ use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, HoleErrorKind};
 use crate::holes::{HoleBinding, TermHole, constructor_spelling};
 use crate::source::{operator, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -50,9 +50,11 @@ fn retain_expression_judgment(
     state: &mut CheckState,
     expression: ElaboratedExpression,
 ) -> ElaboratedExpression {
-    // Only source expression roots correspond to PureScript's `TypedValue`
-    // judgments. Generated elaboration nodes can cache transient unification
-    // solutions and must not become independent judgments.
+    // Source expression roots correspond to PureScript's `TypedValue` judgments.
+    // Generated elaboration nodes can cache transient unification solutions and
+    // must not become independent judgments, except for a `bind` applied to its
+    // action when comparing the continuation of the `do` statement introduces
+    // skolems.
     state.retain_expression_judgment(expression.expression);
     expression
 }
@@ -97,7 +99,10 @@ where
     Q: ExternalQueries,
 {
     state.with_error_crumb(ErrorCrumb::CheckingExpression(expression), |state| {
-        let checked = check_expression_quiet(state, context, expression, expected)?;
+        let checked = state.with_introduced_skolems(
+            |state| check_expression_quiet(state, context, expression, expected),
+            |checked| [SkolemOwner::Expression(checked.expression)],
+        )?;
         let checked = retain_expression_judgment(state, checked);
         state.checked.node_types.expressions.insert(expression, checked.type_id);
         let source = tree::ExpressionSource::Expression(expression);
@@ -184,6 +189,64 @@ where
     }
 }
 
+fn is_pattern_variable(state: &CheckState, expression: tree::ExpressionId) -> bool {
+    let (tree::ExpressionKind::Variable { resolution }
+    | tree::ExpressionKind::RecordPun { resolution, .. }) = &state.checked.tree[expression].kind
+    else {
+        return false;
+    };
+
+    let tree::VariableResolution::Source(resolution) = resolution else {
+        return false;
+    };
+
+    match resolution {
+        lowering::TermVariableResolution::Binder(_)
+        | lowering::TermVariableResolution::RecordPun(_) => true,
+        lowering::TermVariableResolution::Let(id) => state.pattern_aliases.contains(id),
+        lowering::TermVariableResolution::Reference(_, _) => false,
+    }
+}
+
+fn is_polymorphic_pattern_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    ElaboratedExpression { type_id, expression }: ElaboratedExpression,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if let Type::Unification(_) = context.lookup_type(type_id)
+        && is_pattern_variable(state, expression)
+    {
+        let expanded = normalise::expand(state, context, type_id)?;
+        Ok(matches!(context.lookup_type(expanded), Type::Forall(_, _)))
+    } else {
+        Ok(false)
+    }
+}
+
+fn unify_polymorphic_pattern_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: ElaboratedExpression,
+    expected: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if !is_polymorphic_pattern_variable(state, context, inferred)? {
+        return Ok(false);
+    }
+
+    let expected_type = normalise::expand(state, context, expected)?;
+    if let Type::Unification(_) = context.lookup_type(expected_type) {
+        unification::unify(state, context, inferred.type_id, expected)
+    } else {
+        Ok(false)
+    }
+}
+
 fn check_elaborated_expression_quiet<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -193,6 +256,10 @@ fn check_elaborated_expression_quiet<Q>(
 where
     Q: ExternalQueries,
 {
+    if unify_polymorphic_pattern_variable(state, context, inferred, expected)? {
+        return Ok(inferred);
+    }
+
     let inferred = application::instantiate_expression(state, context, inferred)?;
     unification::subtype(state, context, inferred.type_id, expected)?;
     Ok(inferred)
@@ -330,7 +397,10 @@ where
     Q: ExternalQueries,
 {
     state.with_error_crumb(ErrorCrumb::InferringExpression(expression), |state| {
-        let inferred = infer_expression_quiet(state, context, expression)?;
+        let inferred = state.with_introduced_skolems(
+            |state| infer_expression_quiet(state, context, expression),
+            |inferred| [SkolemOwner::Expression(inferred.expression)],
+        )?;
         let inferred = retain_expression_judgment(state, inferred);
         state.checked.node_types.expressions.insert(expression, inferred.type_id);
         let source = tree::ExpressionSource::Expression(expression);

@@ -2,7 +2,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, unification};
+use crate::core::{TypeId, skolem, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_do, form_let};
@@ -162,6 +162,12 @@ where
         AdoStep::Let { .. } => None,
     });
     let binders = binders.collect::<Vec<_>>();
+
+    let mut pattern_parts = Vec::new();
+    for &binder in &binders {
+        let parts = skolem::pattern_parts(state, context, binder)?;
+        pattern_parts.extend(parts);
+    }
 
     // For ado blocks with no bindings, we check let statements and then
     // apply pure to the expression.
@@ -331,6 +337,7 @@ where
                             application,
                             continuation_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 } else {
@@ -342,6 +349,7 @@ where
                             application,
                             lambda_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 };
@@ -375,6 +383,7 @@ where
     let kind =
         tree::ExpressionKind::Lambda { binders: binders.into(), expression: body.expression };
     let lambda = super::allocate_expression(state, lambda_type, kind);
+    state.pattern_parts.insert(lambda.expression, pattern_parts);
 
     let mut expression = lambda;
     for (position, (statement, action)) in checked_actions.into_iter().with_position() {
@@ -399,6 +408,7 @@ fn infer_ado_application_core<Q>(
     application: Option<application::UnanchoredApplication>,
     first_argument_type: TypeId,
     expression: lowering::ExpressionId,
+    binder: tree::BinderId,
 ) -> QueryResult<CheckedAdoApplication>
 where
     Q: ExternalQueries,
@@ -422,7 +432,8 @@ where
         let result = context.unknown("invalid function application");
         return Ok(CheckedAdoApplication::Error { result });
     };
-    let argument = application::subtype_expression(state, context, expression, argument)?;
+    let argument =
+        application::subtype_matched_expression(state, context, expression, argument, binder)?;
     let function = function.allocate_expression(state);
 
     Ok(CheckedAdoApplication::Application {

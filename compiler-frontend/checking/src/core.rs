@@ -47,7 +47,7 @@ impl Name {
 }
 
 /// A marker used to represent binding levels of variables.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Depth(pub u32);
 
 impl Depth {

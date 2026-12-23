@@ -1,23 +1,56 @@
 //! Checks that each skolem introduced by an expected forall appears only in
 //! judgments structurally dominated by that forall's typed expression.
+//!
+//! Checking that a type is a subtype of a forall, or unifying a forall with a
+//! type that is not one, also introduces a skolem. It is owned by the innermost
+//! expression or pattern being checked, and may appear only in judgments
+//! structurally dominated by an owner. Unifying two foralls also introduces a
+//! skolem, but depth alone keeps it in scope, so it is not checked here.
+//!
+//! Some comparisons choose their owners explicitly:
+//! - the pattern of a `do` statement owns the skolems from comparing the
+//!   statement's continuation with the argument that `bind` expects;
+//! - the pattern of an `ado` statement owns the skolems from comparing the
+//!   statement's action with the argument that `map` or `apply` expects;
+//! - the patterns of an equation own the skolems from comparing the equation
+//!   with the type of its group;
+//! - the bodies of a recursive local without arguments or a signature own the
+//!   skolems from comparing its inferred type with the type of its uses.
+//!
+//! A pattern in a `case` or `let` can introduce skolems into the type of the
+//! expression it matches. These may also appear in the type of the matched
+//! expression, in the constraints of its evidence applications, and in the
+//! patterns matched with it, but not in the expressions inside of it. The action
+//! of an `ado` statement is matched in the same way, as are the results of its
+//! conditional and `let` expressions.
+//!
+//! Using a variable bound by a `case` or `ado` pattern can also introduce
+//! skolems. These may appear throughout the `case` alternative or the body of
+//! the `ado`, and in the patterns of its other statements. In the pattern that
+//! binds the variable, they may appear only in the parts that the type of the
+//! variable mentions.
+//!
+//! Inside a local declaration, types are checked only for skolems introduced
+//! by that declaration, while constraints are checked for every skolem.
 
 use std::iter;
 use std::sync::Arc;
 
 use building_types::QueryResult;
 use itertools::Itertools;
+use lowering::TermVariableResolution;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
-use crate::core::{SkolemScope, Type, TypeId};
+use crate::core::{SkolemScope, Type, TypeId, generalise};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
-use crate::state::CheckState;
+use crate::state::{CheckState, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner};
 use crate::tree::{
-    BinderId, BinderKind, CaseAlternative, DeclarationAbstraction, Equation, ExpressionId,
-    ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation, InstanceMember,
-    LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard, RecordBinderField,
-    RecordExpressionField, RecordExpressionUpdate, TermDeclaration, TermDeclarationKind,
-    WhereExpression,
+    BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
+    ExpressionId, ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation,
+    InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard,
+    RecordBinderField, RecordExpressionField, RecordExpressionUpdate, TermDeclaration,
+    TermDeclarationKind, VariableResolution, WhereExpression,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -34,13 +67,15 @@ enum Task<'c> {
     Binder(BinderId, ErrorCrumb),
     Expression(ExpressionId, ErrorCrumb),
     ExitScope(SkolemScope),
-    EnterLocalEvidence(LocalDeclarationId),
-    ExitEvidence,
+    ExitMatched,
+    ExitLocal,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Pass {
-    Discover,
-    Audit(FxHashSet<SkolemScope>),
+    Conservative,
+    Discovery,
+    Precise,
 }
 
 struct SkolemChecker<'c, 'context, 'queries, Q>
@@ -50,17 +85,21 @@ where
     checked: &'c CheckedModule,
     context: &'context CheckContext<'queries, Q>,
     judgments: &'c FxHashSet<ExpressionId>,
-    local: Option<LocalDeclarationId>,
+    owned_skolems: &'c FxHashMap<SkolemOwner, OwnedSkolems>,
+    pattern_parts: &'c FxHashMap<ExpressionId, Vec<PatternPart>>,
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
     enclosing: Arc<[ErrorCrumb]>,
-    discovering: bool,
-    expected_skolems: FxHashSet<SkolemScope>,
+    pass: Pass,
+    expected_skolems: &'c FxHashSet<SkolemScope>,
+    local_skolems: FxHashSet<(LocalDeclarationId, SkolemScope)>,
     tasks: Vec<Task<'c>>,
+    locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
+    matched_binders: u32,
+    variable_skolems: FxHashMap<PatternVariable, Vec<SkolemScope>>,
     reported: FxHashSet<SkolemScope>,
     errors: Vec<CheckingError>,
-    evidence_depth: u32,
 }
 
 pub fn check<Q>(state: &mut CheckState, context: &CheckContext<Q>)
@@ -72,93 +111,39 @@ where
         let scopes = leading_scopes(context, expression.type_id);
         expected_skolems.extend(scopes);
     }
+    let introduced = state.owned_skolems.values().flat_map(|owned| &owned.introduced);
+    expected_skolems.extend(introduced);
+
     if expected_skolems.is_empty() {
         return;
     }
 
-    let (errors, _) = collect_errors(
-        &state.checked,
-        &state.judgments,
-        context,
-        None,
-        Arc::from([]),
-        Pass::Audit(expected_skolems),
-    );
-    state.checked.errors.extend(errors);
-}
+    let mut checker = new_checker(state, context, &expected_skolems, Pass::Conservative);
+    run_checker(&mut checker);
 
-pub fn check_local<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    declaration: LocalDeclarationId,
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    let type_id = state.checked.tree[declaration].type_id;
-    let type_id = super::zonk::zonk(state, context, type_id)?;
-    state.checked.tree.set_let_type(declaration, type_id);
+    if !checker.errors.is_empty() && !state.checked.tree.arena.lets.is_empty() {
+        let mut discovery = new_checker(state, context, &expected_skolems, Pass::Discovery);
+        run_checker(&mut discovery);
 
-    let enclosing = Arc::from(state.crumbs.as_slice());
-    let (_, expected_skolems) = collect_errors(
-        &state.checked,
-        &state.judgments,
-        context,
-        Some(declaration),
-        Arc::clone(&enclosing),
-        Pass::Discover,
-    );
-    if expected_skolems.is_empty() {
-        return Ok(());
+        checker = new_checker(state, context, &expected_skolems, Pass::Precise);
+        checker.local_skolems = discovery.local_skolems;
+        run_checker(&mut checker);
     }
-    let (errors, _) = collect_errors(
-        &state.checked,
-        &state.judgments,
-        context,
-        Some(declaration),
-        enclosing,
-        Pass::Audit(expected_skolems),
-    );
+
+    let SkolemChecker { errors, .. } = checker;
     state.checked.errors.extend(errors);
-    Ok(())
 }
 
 fn new_checker<'c, 'context, 'queries, Q>(
-    checked: &'c CheckedModule,
-    judgments: &'c FxHashSet<ExpressionId>,
+    state: &'c CheckState,
     context: &'context CheckContext<'queries, Q>,
-    local: Option<LocalDeclarationId>,
-    enclosing: Arc<[ErrorCrumb]>,
+    expected_skolems: &'c FxHashSet<SkolemScope>,
     pass: Pass,
 ) -> SkolemChecker<'c, 'context, 'queries, Q>
 where
     Q: ExternalQueries,
 {
-    let (discovering, expected_skolems) = match pass {
-        Pass::Discover => (true, FxHashSet::default()),
-        Pass::Audit(expected_skolems) => (false, expected_skolems),
-    };
-
-    let mut tasks = if let Some(declaration) = local {
-        vec![Task::Local(declaration)]
-    } else {
-        let terms = checked.tree.iter_terms();
-        let terms = terms.collect_vec();
-        let tasks = terms.iter().map(|&(source, declaration)| {
-            let crumb = ErrorCrumb::TermDeclaration(source);
-            Task::Term(&checked.tree[declaration], crumb)
-        });
-        let instances = checked.tree.iter_instances().map(|(source, declaration)| {
-            let crumb = ErrorCrumb::InstanceDeclaration(source);
-            Task::Term(&checked.tree[declaration], crumb)
-        });
-        let derives = checked.tree.iter_derives().map(|(source, declaration)| {
-            let crumb = ErrorCrumb::DeriveDeclaration(source);
-            Task::Term(&checked.tree[declaration], crumb)
-        });
-        tasks.chain(instances).chain(derives).collect_vec()
-    };
-    tasks.reverse();
+    let CheckState { checked, judgments, owned_skolems, pattern_parts, .. } = state;
 
     let reported = checked.errors.iter().filter_map(|error| {
         let ErrorKind::Unification(UnificationErrorKind::EscapedSkolem { skolem, .. }) = error.kind
@@ -170,20 +155,64 @@ where
     });
     let reported = reported.collect();
 
+    let mut variable_skolems = FxHashMap::<_, Vec<_>>::default();
+    for (&owner, OwnedSkolems { introduced, .. }) in owned_skolems {
+        if let SkolemOwner::Expression(expression) = owner
+            && let ExpressionKind::Variable { resolution } = &checked.tree[expression].kind
+            && let VariableResolution::Source(resolution) = *resolution
+            && let Some(variable) = pattern_variable(resolution)
+        {
+            variable_skolems.entry(variable).or_default().extend(introduced);
+        }
+    }
+
     SkolemChecker {
         checked,
         context,
         judgments,
-        local,
-        enclosing,
-        discovering,
+        owned_skolems,
+        pattern_parts,
+        enclosing: Arc::from([]),
+        pass,
         expected_skolems,
-        tasks,
+        local_skolems: FxHashSet::default(),
+        tasks: declaration_tasks(checked),
+        locals: Vec::new(),
         active: FxHashMap::default(),
+        matched_binders: 0,
+        variable_skolems,
         reported,
         errors: Vec::new(),
-        evidence_depth: 0,
     }
+}
+
+fn pattern_variable(resolution: TermVariableResolution) -> Option<PatternVariable> {
+    match resolution {
+        TermVariableResolution::Binder(binder) => Some(PatternVariable::Binder(binder)),
+        TermVariableResolution::RecordPun(pun) => Some(PatternVariable::RecordPun(pun)),
+        TermVariableResolution::Let(_) | TermVariableResolution::Reference(_, _) => None,
+    }
+}
+
+fn declaration_tasks(checked: &CheckedModule) -> Vec<Task<'_>> {
+    let terms = checked.tree.iter_terms();
+    let terms = terms.collect_vec();
+    let tasks = terms.iter().map(|&(source, declaration)| {
+        let crumb = ErrorCrumb::TermDeclaration(source);
+        Task::Term(&checked.tree[declaration], crumb)
+    });
+    let instances = checked.tree.iter_instances().map(|(source, declaration)| {
+        let crumb = ErrorCrumb::InstanceDeclaration(source);
+        Task::Term(&checked.tree[declaration], crumb)
+    });
+    let derives = checked.tree.iter_derives().map(|(source, declaration)| {
+        let crumb = ErrorCrumb::DeriveDeclaration(source);
+        Task::Term(&checked.tree[declaration], crumb)
+    });
+    let mut tasks = tasks.chain(instances).chain(derives).collect_vec();
+    tasks.reverse();
+
+    tasks
 }
 
 fn check_term<'c, Q>(
@@ -258,15 +287,15 @@ fn check_local_declaration<Q>(
 ) where
     Q: ExternalQueries,
 {
+    checker.locals.push(declaration_id);
+    checker.tasks.push(Task::ExitLocal);
+
     let checked = checker.checked;
     let declaration = &checked.tree[declaration_id];
     let crumb = ErrorCrumb::CheckingLetName(declaration.source);
-    if checker.evidence_depth == 0 {
-        inspect_type(checker, declaration.type_id, crumb);
-        inspect_abstractions(checker, &declaration.value.abstractions, crumb);
-    } else {
-        inspect_evidence_abstractions(checker, &declaration.value.abstractions, crumb);
-    }
+    inspect_type(checker, declaration.type_id, crumb);
+    inspect_abstractions(checker, &declaration.value.abstractions, crumb);
+
     let equations =
         declaration.value.equations.iter().map(|equation| Task::Equation(equation, crumb));
     checker.tasks.extend(equations);
@@ -337,12 +366,8 @@ fn check_bindings<'c, Q>(
                 }
             }
             LetBindingChunk::Names { declarations, .. } => {
-                if checker.evidence_depth > 0 || checker.local.is_none() {
-                    let declarations = declarations
-                        .iter()
-                        .map(|&declaration| Task::EnterLocalEvidence(declaration));
-                    checker.tasks.extend(declarations);
-                }
+                let declarations = declarations.iter().map(|&declaration| Task::Local(declaration));
+                checker.tasks.extend(declarations);
             }
         }
     }
@@ -355,6 +380,8 @@ fn check_alternative<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
+    enter_variable_skolems(checker, &alternative.binders);
+
     checker.tasks.push(Task::Guarded(&alternative.guarded_expression, crumb));
     let binders = alternative.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
@@ -387,13 +414,14 @@ fn check_binder<Q>(
 ) where
     Q: ExternalQueries,
 {
-    if checker.evidence_depth > 0 {
-        return;
+    if enter_owner(checker, SkolemOwner::Binder(binder_id)) {
+        checker.matched_binders += 1;
+        checker.tasks.push(Task::ExitMatched);
     }
 
     let checked = checker.checked;
     let binder = &checked.tree[binder_id];
-    inspect_type(checker, binder.type_id, crumb);
+    inspect_binder_type(checker, binder.type_id, crumb);
     match &binder.kind {
         BinderKind::Error
         | BinderKind::Integer { .. }
@@ -404,7 +432,7 @@ fn check_binder<Q>(
         | BinderKind::Char { .. }
         | BinderKind::Boolean { .. } => {}
         BinderKind::Typed { binder, annotation } => {
-            inspect_type(checker, *annotation, crumb);
+            inspect_binder_type(checker, *annotation, crumb);
             checker.tasks.push(Task::Binder(*binder, crumb));
         }
         BinderKind::Named { binder, .. } => {
@@ -439,15 +467,12 @@ fn check_expression<Q>(
     let expression = &checked.tree[expression_id];
 
     for scope in leading_scopes(checker.context, expression.type_id) {
-        if checker.discovering {
-            checker.expected_skolems.insert(scope);
-            checker.reported.insert(scope);
-        }
-        *checker.active.entry(scope).or_default() += 1;
-        checker.tasks.push(Task::ExitScope(scope));
+        enter_scope(checker, scope);
     }
 
-    if checker.evidence_depth == 0 && checker.judgments.contains(&expression_id) {
+    let matched = enter_owner(checker, SkolemOwner::Expression(expression_id));
+
+    if !matched && checker.judgments.contains(&expression_id) {
         inspect_type(checker, expression.type_id, crumb);
     }
 
@@ -485,18 +510,30 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Updates(updates, crumb));
         }
         ExpressionKind::TermApplication { function, argument } => {
+            if matched {
+                inspect_partial_applications(checker, *function, crumb);
+            }
+
             checker.tasks.push(Task::Expression(*function, crumb));
             checker.tasks.push(Task::Expression(*argument, crumb));
         }
         ExpressionKind::EvidenceApplication { function, constraint, .. } => {
-            inspect_type(checker, *constraint, crumb);
+            if !matched {
+                inspect_evidence(checker, *constraint, crumb);
+            }
+
             checker.tasks.push(Task::Expression(*function, crumb));
         }
         ExpressionKind::EvidenceAbstraction { binder, expression } => {
-            inspect_type(checker, checked.evidence[*binder].constraint, crumb);
+            inspect_evidence(checker, checked.evidence[*binder].constraint, crumb);
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
         ExpressionKind::Lambda { binders, expression } => {
+            if let Some(parts) = checker.pattern_parts.get(&expression_id) {
+                inspect_pattern_parts(checker, parts, crumb);
+                enter_variable_skolems(checker, binders);
+            }
+
             checker.tasks.push(Task::Expression(*expression, crumb));
             let binders = binders.iter().map(|&binder| Task::Binder(binder, crumb));
             checker.tasks.extend(binders);
@@ -520,6 +557,191 @@ fn check_expression<Q>(
     }
 }
 
+fn inspect_partial_applications<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    mut expression_id: ExpressionId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+
+    loop {
+        let expression = &checked.tree[expression_id];
+        match &expression.kind {
+            ExpressionKind::TermApplication { function, .. } => {
+                inspect_type(checker, expression.type_id, crumb);
+                expression_id = *function;
+            }
+            ExpressionKind::EvidenceApplication { function, .. } => {
+                expression_id = *function;
+            }
+            _ => break,
+        }
+    }
+}
+
+fn enter_owner<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, owner: SkolemOwner) -> bool
+where
+    Q: ExternalQueries,
+{
+    let Some(OwnedSkolems { introduced, matched, .. }) = checker.owned_skolems.get(&owner) else {
+        return false;
+    };
+
+    for &scope in introduced {
+        enter_scope(checker, scope);
+    }
+
+    *matched
+}
+
+pub(crate) fn pattern_parts<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    pattern: BinderId,
+) -> QueryResult<Vec<PatternPart>>
+where
+    Q: ExternalQueries,
+{
+    let pattern_type = state.checked.tree[pattern].type_id;
+    let unsolved = generalise::unsolved_unifications(state, context, pattern_type)?;
+
+    let mut variables = vec![];
+    for (variable, type_id) in pattern_variables(&state.checked, context, &[pattern]) {
+        let mentioned = generalise::unsolved_unifications(state, context, type_id)?;
+        variables.push((variable, mentioned));
+    }
+
+    let parts = unsolved.into_iter().map(|id| {
+        let type_id = context.queries.intern_type(Type::Unification(id));
+        let variables = variables.iter().filter_map(|(variable, mentioned)| {
+            let is_mentioned = mentioned.contains(&id);
+            is_mentioned.then_some(*variable)
+        });
+        let variables = variables.collect();
+        PatternPart { pattern, type_id, variables }
+    });
+
+    Ok(parts.collect())
+}
+
+fn pattern_variables<Q>(
+    checked: &CheckedModule,
+    context: &CheckContext<Q>,
+    binders: &[BinderId],
+) -> Vec<(PatternVariable, TypeId)>
+where
+    Q: ExternalQueries,
+{
+    let mut pending = binders.to_vec();
+    let mut variables = vec![];
+
+    while let Some(binder_id) = pending.pop() {
+        let binder = &checked.tree[binder_id];
+
+        if let BinderSource::Binder(source) = binder.source {
+            variables.push((PatternVariable::Binder(source), binder.type_id));
+
+            if let Some(lowering::BinderKind::Record { record }) =
+                context.lowered.tree.get_binder_kind(source)
+            {
+                let puns = record.iter().filter_map(|item| {
+                    let lowering::BinderRecordItem::RecordPun { id, .. } = item else {
+                        return None;
+                    };
+                    let type_id = checked.node_types.lookup_pun(*id)?;
+                    Some((PatternVariable::RecordPun(*id), type_id))
+                });
+                variables.extend(puns);
+            }
+        }
+
+        match &binder.kind {
+            BinderKind::Typed { binder, .. } | BinderKind::Named { binder, .. } => {
+                pending.push(*binder);
+            }
+            BinderKind::Array { elements: children }
+            | BinderKind::Constructor { arguments: children, .. } => {
+                pending.extend(children.iter());
+            }
+            BinderKind::Record { fields } => {
+                let binders = fields.iter().filter_map(|field| match field {
+                    RecordBinderField::Field { binder, .. } => Some(*binder),
+                    RecordBinderField::Pun { .. } => None,
+                });
+                pending.extend(binders);
+            }
+            BinderKind::Error
+            | BinderKind::Integer { .. }
+            | BinderKind::Number { .. }
+            | BinderKind::Variable
+            | BinderKind::Wildcard
+            | BinderKind::String { .. }
+            | BinderKind::Char { .. }
+            | BinderKind::Boolean { .. } => {}
+        }
+    }
+
+    variables
+}
+
+fn enter_variable_skolems<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
+where
+    Q: ExternalQueries,
+{
+    if checker.variable_skolems.is_empty() {
+        return;
+    }
+
+    let variables = pattern_variables(checker.checked, checker.context, binders);
+    let scopes =
+        variables.iter().filter_map(|(variable, _)| checker.variable_skolems.get(variable));
+    let scopes = scopes.flatten().copied().collect_vec();
+
+    for scope in scopes {
+        enter_scope(checker, scope);
+    }
+}
+
+fn inspect_pattern_parts<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    parts: &[PatternPart],
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    for part in parts {
+        let other_statements = parts.iter().filter(|other| other.pattern != part.pattern);
+        let variables = iter::once(part).chain(other_statements).flat_map(|part| &part.variables);
+        let scopes = variables.filter_map(|variable| checker.variable_skolems.get(variable));
+        let scopes = scopes.flatten().copied().collect_vec();
+
+        for &scope in &scopes {
+            *checker.active.entry(scope).or_default() += 1;
+        }
+
+        inspect_type(checker, part.type_id, crumb);
+
+        for &scope in &scopes {
+            exit_scope(checker, scope);
+        }
+    }
+}
+
+fn enter_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
+where
+    Q: ExternalQueries,
+{
+    if checker.pass == Pass::Discovery {
+        let locals = checker.locals.iter().map(|&local| (local, scope));
+        checker.local_skolems.extend(locals);
+    }
+
+    *checker.active.entry(scope).or_default() += 1;
+    checker.tasks.push(Task::ExitScope(scope));
+}
+
 fn exit_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
 where
     Q: ExternalQueries,
@@ -530,24 +752,6 @@ where
     if *count == 0 {
         checker.active.remove(&scope);
     }
-}
-
-fn enter_local_evidence<Q>(
-    checker: &mut SkolemChecker<'_, '_, '_, Q>,
-    declaration: LocalDeclarationId,
-) where
-    Q: ExternalQueries,
-{
-    checker.evidence_depth += 1;
-    checker.tasks.push(Task::ExitEvidence);
-    checker.tasks.push(Task::Local(declaration));
-}
-
-fn exit_evidence<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>)
-where
-    Q: ExternalQueries,
-{
-    checker.evidence_depth -= 1;
 }
 
 fn inspect_abstractions<Q>(
@@ -565,23 +769,9 @@ fn inspect_abstractions<Q>(
                 inspect_rigid_kind(checker, *rigid, crumb);
             }
             DeclarationAbstraction::Evidence { constraint, .. } => {
-                inspect_type(checker, *constraint, crumb);
+                inspect_evidence(checker, *constraint, crumb);
             }
             DeclarationAbstraction::Argument => {}
-        }
-    }
-}
-
-fn inspect_evidence_abstractions<Q>(
-    checker: &mut SkolemChecker<'_, '_, '_, Q>,
-    abstractions: &[DeclarationAbstraction],
-    crumb: ErrorCrumb,
-) where
-    Q: ExternalQueries,
-{
-    for abstraction in abstractions {
-        if let DeclarationAbstraction::Evidence { constraint, .. } = abstraction {
-            inspect_type(checker, *constraint, crumb);
         }
     }
 }
@@ -605,7 +795,41 @@ fn inspect_type<Q>(
 ) where
     Q: ExternalQueries,
 {
-    if checker.discovering || !has_scoped_rigid(checker, annotation) {
+    let local = checker.locals.last().copied();
+    inspect_type_within(checker, annotation, crumb, local);
+}
+
+fn inspect_binder_type<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    annotation: TypeId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    if checker.matched_binders == 0 {
+        inspect_type(checker, annotation, crumb);
+    }
+}
+
+fn inspect_evidence<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    constraint: TypeId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    inspect_type_within(checker, constraint, crumb, None);
+}
+
+fn inspect_type_within<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    annotation: TypeId,
+    crumb: ErrorCrumb,
+    local: Option<LocalDeclarationId>,
+) where
+    Q: ExternalQueries,
+{
+    if checker.pass == Pass::Discovery || !has_scoped_rigid(checker, annotation) {
         return;
     }
 
@@ -646,6 +870,10 @@ fn inspect_type<Q>(
             Type::Rigid(name, _, kind) => {
                 if let Some(scope) = name.scope()
                     && checker.expected_skolems.contains(&scope)
+                    && local.is_none_or(|local| {
+                        checker.pass == Pass::Conservative
+                            || checker.local_skolems.contains(&(local, scope))
+                    })
                     && !checker.active.contains_key(&scope)
                     && checker.reported.insert(scope)
                 {
@@ -741,50 +969,41 @@ where
     false
 }
 
-fn collect_errors<'c, Q>(
-    checked: &'c CheckedModule,
-    judgments: &'c FxHashSet<ExpressionId>,
-    context: &CheckContext<Q>,
-    local: Option<LocalDeclarationId>,
-    enclosing: Arc<[ErrorCrumb]>,
-    pass: Pass,
-) -> (Vec<CheckingError>, FxHashSet<SkolemScope>)
+fn run_checker<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>)
 where
     Q: ExternalQueries,
 {
-    let mut checker = new_checker(checked, judgments, context, local, enclosing, pass);
-
     while let Some(task) = checker.tasks.pop() {
         match task {
             Task::Term(declaration, crumb) => {
                 checker.enclosing = Arc::from([crumb]);
-                check_term(&mut checker, declaration, crumb);
+                check_term(checker, declaration, crumb);
             }
-            Task::Member(member, crumb) => check_member(&mut checker, member, crumb),
-            Task::Local(declaration) => check_local_declaration(&mut checker, declaration),
-            Task::Equation(equation, crumb) => check_equation(&mut checker, equation, crumb),
-            Task::Guarded(guarded, crumb) => check_guarded(&mut checker, guarded, crumb),
+            Task::Member(member, crumb) => check_member(checker, member, crumb),
+            Task::Local(declaration) => check_local_declaration(checker, declaration),
+            Task::Equation(equation, crumb) => check_equation(checker, equation, crumb),
+            Task::Guarded(guarded, crumb) => check_guarded(checker, guarded, crumb),
             Task::Where(where_expression, crumb) => {
-                check_where(&mut checker, where_expression, crumb);
+                check_where(checker, where_expression, crumb);
             }
-            Task::Bindings(bindings, crumb) => check_bindings(&mut checker, bindings, crumb),
+            Task::Bindings(bindings, crumb) => check_bindings(checker, bindings, crumb),
             Task::Alternative(alternative, crumb) => {
-                check_alternative(&mut checker, alternative, crumb);
+                check_alternative(checker, alternative, crumb);
             }
-            Task::Updates(updates, crumb) => check_updates(&mut checker, updates, crumb),
-            Task::Binder(binder, crumb) => check_binder(&mut checker, binder, crumb),
+            Task::Updates(updates, crumb) => check_updates(checker, updates, crumb),
+            Task::Binder(binder, crumb) => check_binder(checker, binder, crumb),
             Task::Expression(expression, crumb) => {
-                check_expression(&mut checker, expression, crumb);
+                check_expression(checker, expression, crumb);
             }
-            Task::ExitScope(scope) => exit_scope(&mut checker, scope),
-            Task::EnterLocalEvidence(declaration) => {
-                enter_local_evidence(&mut checker, declaration);
+            Task::ExitScope(scope) => exit_scope(checker, scope),
+            Task::ExitMatched => {
+                checker.matched_binders -= 1;
             }
-            Task::ExitEvidence => exit_evidence(&mut checker),
+            Task::ExitLocal => {
+                checker.locals.pop();
+            }
         }
     }
-
-    (checker.errors, checker.expected_skolems)
 }
 
 fn leading_scopes<Q>(

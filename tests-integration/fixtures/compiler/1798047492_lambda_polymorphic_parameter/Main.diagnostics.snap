@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:43:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escaping :: Box (forall a. a -> a) -> Int
+  │   ╰────────────────────────────────────────
+  │
+  • Appears in type 'Box (a -> a)'
+  •

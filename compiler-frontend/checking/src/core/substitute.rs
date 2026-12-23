@@ -13,7 +13,7 @@ use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::{Depth, Name, Type, TypeFlags, TypeId};
 use crate::state::CheckState;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct NameToType {
     bindings: SmallVec<[(Name, TypeId); 4]>,
 }
@@ -100,27 +100,21 @@ impl RigidRenaming {
 
 /// Implements [`Name`]-based substitution for [`Type::Rigid`] variables.
 ///
-/// Names are globally unique, removing the need for scope tracking and
-/// removing the need for capture-avoiding substitutions. This property
-/// is extremely useful for for instantiation.
+/// Names are globally unique to the binder that introduced them. This property
+/// is extremely useful for for instantiation, but it does not remove the need
+/// for scope tracking. Instantiation can nest a type inside another copy of
+/// itself, so that two enclosing foralls bind the same name. Substitution
+/// leaves a name alone where a nested forall binds it again.
+///
+/// Substitution does not rename binders to avoid capture. A replacement must
+/// not mention a name that is bound around the variable it replaces.
 pub struct SubstituteName<'a> {
     bindings: NameBindings<'a>,
-    shadowed: SmallVec<[Name; 4]>,
 }
 
 enum NameBindings<'a> {
     One(Name, TypeId),
     Many(&'a NameToType),
-}
-
-impl NameBindings<'_> {
-    fn get(&self, name: Name) -> Option<TypeId> {
-        match self {
-            NameBindings::One(original, replacement) if *original == name => Some(*replacement),
-            NameBindings::One(_, _) => None,
-            NameBindings::Many(bindings) => bindings.get(&name).copied(),
-        }
-    }
 }
 
 impl SubstituteName<'_> {
@@ -159,9 +153,7 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::One(name, replacement);
-        let shadowed = SmallVec::new();
-
-        fold_type(state, context, in_type, &mut SubstituteName { bindings, shadowed })
+        fold_type(state, context, in_type, &mut SubstituteName { bindings })
     }
 
     pub fn many<Q>(
@@ -174,9 +166,7 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::Many(bindings);
-        let shadowed = SmallVec::new();
-
-        fold_type(state, context, in_type, &mut SubstituteName { bindings, shadowed })
+        fold_type(state, context, in_type, &mut SubstituteName { bindings })
     }
 }
 
@@ -195,25 +185,40 @@ impl TypeFold for SubstituteName<'_> {
     where
         Q: ExternalQueries,
     {
-        if let Type::Rigid(name, _, _) = t
-            && let Some(replacement) = self.bindings.get(*name)
-            && !self.shadowed.contains(name)
-        {
-            Ok(FoldAction::Replace(replacement))
-        } else {
-            Ok(FoldAction::Continue)
+        if let Type::Rigid(name, _, _) = t {
+            let replacement = match self.bindings {
+                NameBindings::One(original, replacement) if original == *name => Some(replacement),
+                NameBindings::One(_, _) => None,
+                NameBindings::Many(bindings) => bindings.get(name).copied(),
+            };
+            if let Some(replacement) = replacement {
+                return Ok(FoldAction::Replace(replacement));
+            }
         }
+
+        Ok(FoldAction::Continue)
     }
 
-    fn enter_binder(&mut self, name: Name) {
-        if self.bindings.get(name).is_some() {
-            self.shadowed.push(name);
-        }
-    }
-
-    fn leave_binder(&mut self, name: Name) {
-        if self.shadowed.last() == Some(&name) {
-            self.shadowed.pop();
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        match self.bindings {
+            NameBindings::One(original, _) if original == name => Ok(body),
+            NameBindings::Many(bindings) if bindings.contains_key(&name) => {
+                let mut bindings = NameToType::clone(bindings);
+                bindings.remove(&name);
+                SubstituteName::many(state, context, &bindings, body)
+            }
+            NameBindings::One(_, _) | NameBindings::Many(_) => {
+                fold_type(state, context, body, self)
+            }
         }
     }
 }

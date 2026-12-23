@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+consume :: forall b. ((b -> b) -> Prim.Int) -> b
+polymorphic :: (forall a. a -> a) -> Prim.Int
+leak :: a
+
+Types

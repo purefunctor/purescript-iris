@@ -174,6 +174,12 @@ where
     }
     state.checked.tree.arena.expressions = expressions;
 
+    let mut pattern_parts = mem::take(&mut state.pattern_parts);
+    for part in pattern_parts.values_mut().flatten() {
+        part.type_id = zonk(state, context, part.type_id)?;
+    }
+    state.pattern_parts = pattern_parts;
+
     let mut binders = mem::take(&mut state.checked.tree.arena.binders);
     for (_, binder) in binders.iter_mut() {
         binder.type_id = zonk(state, context, binder.type_id)?;

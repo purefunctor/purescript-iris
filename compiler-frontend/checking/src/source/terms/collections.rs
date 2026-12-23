@@ -26,7 +26,10 @@ where
 {
     let inferred = super::infer_expression(state, context, expression)?;
 
-    let (elaborated, expand) = if should_instantiate_record_field(context, expression) {
+    let should_instantiate = should_instantiate_record_field(context, expression)
+        && !super::is_polymorphic_pattern_variable(state, context, inferred)?;
+
+    let (elaborated, expand) = if should_instantiate {
         let crumb = ErrorCrumb::InferringExpression(expression);
         let elaborated = state.with_error_crumb(crumb, |state| {
             super::application::instantiate_expression(state, context, inferred)
@@ -174,7 +177,11 @@ where
         let checked = match mode {
             ArrayMode::Infer => {
                 let inferred = super::infer_expression(state, context, *expression)?;
-                super::application::subtype_expression(state, context, inferred, element)?
+                if super::unify_polymorphic_pattern_variable(state, context, inferred, element)? {
+                    inferred
+                } else {
+                    super::application::subtype_expression(state, context, inferred, element)?
+                }
             }
             ArrayMode::Check => super::check_expression(state, context, *expression, element)?,
         };
@@ -303,7 +310,12 @@ where
         let checked = super::check_elaborated_expression(state, context, variable, expected_type)?;
         (expected_type, checked.expression)
     } else {
-        let inferred = super::application::instantiate_expression(state, context, variable)?;
+        let inferred = if super::is_polymorphic_pattern_variable(state, context, variable)? {
+            variable
+        } else {
+            super::application::instantiate_expression(state, context, variable)?
+        };
+
         let field_type = normalise::expand(state, context, inferred.type_id)?;
         (field_type, inferred.expression)
     };

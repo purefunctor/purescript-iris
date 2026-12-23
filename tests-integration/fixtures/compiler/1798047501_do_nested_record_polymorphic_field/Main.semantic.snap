@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+data Tuple @a @b
+  | Tuple :: a -> b -> Main.Tuple a b
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+bind :: forall t0 a b. Main.Effect @Prim.Type a -> (a -> Main.Effect @t0 b) -> Main.Effect @t0 b
+bind = \_ -> \_ -> Effect
+
+pure :: forall a. a -> Main.Effect @Prim.Type a
+pure = \_ -> Effect
+
+nested :: Main.Effect @Prim.Type { inner :: { f :: forall a. a -> a } }
+nested = Effect
+
+deeplyNested :: Main.Effect @Prim.Type { outer :: { inner :: { f :: forall a. a -> a }, size :: Prim.Int } }
+deeplyNested = Effect
+
+newRecord :: forall a.
+  Main.Effect @Prim.Type { inner :: { box :: Main.Box (a -> a), cell :: Main.Cell @Prim.Type a } }
+newRecord = Effect
+
+newFunction :: forall a.
+  Main.Effect @Prim.Type
+    { inner :: { cell :: Main.Cell @Prim.Type a, make :: forall b. b -> Main.Box (a -> a) } }
+newFunction = Effect
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+validNested :: Main.Effect @Prim.Type Prim.Int
+validNested = bind nested \{ inner: { f } } -> pure (useIdentity (Box f))
+
+validInstantiations :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.String)
+validInstantiations = bind nested \{ inner: { f: g } } -> pure (Tuple (g 1) (g "text"))
+
+validDeeplyNested :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+validDeeplyNested =
+  bind deeplyNested \{ outer: { inner: { f }, size } } -> pure (Tuple size (useIdentity (Box f)))
+
+escapingField :: Main.Effect @Prim.Type Prim.Int
+escapingField = bind newRecord \{ inner: { box } } -> pure (useIdentity box)
+
+escapingPolymorphicField :: Main.Effect @Prim.Type Prim.Int
+escapingPolymorphicField = bind newFunction \{ inner: { make } } -> pure (useIdentity (make 1))

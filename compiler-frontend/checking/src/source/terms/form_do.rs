@@ -8,7 +8,7 @@ use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_let};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 pub struct DesugaredFunction {
@@ -434,7 +434,7 @@ where
                             function,
                             next_type,
                             expression,
-                            *binder_type,
+                            (*binder, *binder_type),
                         )?;
                         unification::subtype(state, context, application.result, now_type)?;
                         Ok(application)
@@ -572,7 +572,7 @@ fn infer_do_bind_core<Q>(
     function: &DesugaredFunction,
     continuation_type: TypeId,
     expression: lowering::ExpressionId,
-    binder_type: TypeId,
+    (binder, binder_type): (tree::BinderId, TypeId),
 ) -> QueryResult<CheckedDoApplication>
 where
     Q: ExternalQueries,
@@ -608,9 +608,60 @@ where
     else {
         return Ok(invalid_do_application(state, context, lambda_type));
     };
-    unification::subtype(state, context, lambda_type, argument)?;
+
+    let expanded_argument = normalise::expand(state, context, argument)?;
+    if let Some((parameter_type, _)) = toolkit::function_parts(state, context, expanded_argument)? {
+        preserve_polymorphic_fields(state, context, binder_type, parameter_type)?;
+    }
+
+    let introduced_scope = state.next_skolem_scope();
+    state.with_introduced_skolems(
+        |state| unification::subtype(state, context, lambda_type, argument),
+        |_| [SkolemOwner::Binder(binder)],
+    )?;
+
+    if state.next_skolem_scope() != introduced_scope {
+        state.retain_expression_judgment(function.expression);
+    }
 
     Ok(CheckedDoApplication { function, implicit, result, lambda_type })
+}
+
+fn preserve_polymorphic_fields<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder_type: TypeId,
+    parameter_type: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let Some(binder_row) = binder::extract_expected_row(state, context, binder_type)? else {
+        return Ok(());
+    };
+
+    let Some(parameter_row) = binder::extract_expected_row(state, context, parameter_type)? else {
+        return Ok(());
+    };
+
+    for binder_field in binder_row.fields.iter() {
+        let parameter_field =
+            parameter_row.fields.iter().find(|field| field.label == binder_field.label);
+        let Some(parameter_field) = parameter_field else { continue };
+
+        let binder_field_type = normalise::expand(state, context, binder_field.id)?;
+        let parameter_field_type = normalise::expand(state, context, parameter_field.id)?;
+
+        if let Type::Unification(_) = context.lookup_type(binder_field_type)
+            && let Type::Forall(_, _) = context.lookup_type(parameter_field_type)
+        {
+            unification::unify(state, context, binder_field_type, parameter_field.id)?;
+        } else {
+            preserve_polymorphic_fields(state, context, binder_field_type, parameter_field_type)?;
+        }
+    }
+
+    Ok(())
 }
 
 fn infer_do_discard_core<Q>(
@@ -627,8 +678,9 @@ where
     let binder_type = state.fresh_unification(context.queries, context.prim.t);
     let binder =
         state.allocate_generated_binder(statement, binder_type, tree::BinderKind::Wildcard);
+    let binding = (binder, binder_type);
     let application =
-        infer_do_bind_core(state, context, function, continuation_type, expression, binder_type)?;
+        infer_do_bind_core(state, context, function, continuation_type, expression, binding)?;
     Ok((binder, application))
 }
 

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:75:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingNamed = ado
+  │   ╰──────────────────
+  │
+  • Appears in type 'Cell @Type a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:79:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingSameType = ado
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Box (a1 -> a1)'
+  •

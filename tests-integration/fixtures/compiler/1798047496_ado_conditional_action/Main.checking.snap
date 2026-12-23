@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+Effect :: forall t0 (@a :: t0). Main.Effect @t0 (a :: t0)
+arrow :: forall @a. Main.Arrow a => a -> Prim.Int
+map :: forall a b. (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+newBox :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
+newBoxAt :: forall a. Prim.Int -> Main.Effect @Prim.Type (Main.Box (a -> a))
+newArrowAt ::
+  forall a. Main.Arrow (a -> a) => Prim.Int -> Main.Effect @Prim.Type (Main.Box (a -> a))
+newCell :: forall t0 (a :: t0). Main.Effect @Prim.Type (Main.Cell @t0 (a :: t0))
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+make :: forall a. Prim.Int -> Main.Box (a -> a)
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+validAnnotated :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+validIf :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+validCase :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+validLet :: Main.Effect @Prim.Type Prim.Int
+validNested :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+validConstrained :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+escapingBranch :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+escapingLocal :: Prim.Boolean -> Main.Effect @Prim.Type Prim.Int
+escapingLet :: Main.Effect @Prim.Type Prim.Int
+escapingCase :: Prim.Boolean -> Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+Effect :: forall t0. t0 -> Prim.Type
+Arrow :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Arrow a
+  arrow :: forall @a. Main.Arrow a => a -> Prim.Int
+
+Instances
+instance forall a b. Main.Arrow (a -> b)
+
+Roles
+Box = [Representational]
+Cell = [Phantom]
+Effect = [Phantom]

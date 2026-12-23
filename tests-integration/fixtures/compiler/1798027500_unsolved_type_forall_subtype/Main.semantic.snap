@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+useIdentity :: (forall a. a -> a) -> Prim.Int
+useIdentity = \f -> f 0
+
+identity :: forall a. a -> a
+identity = \x -> x
+
+array :: Prim.Array ((forall a. a -> a) -> Prim.Int)
+array = [\_ -> 0, useIdentity]
+
+conditional :: Prim.Int
+conditional =
+  let
+    handler :: (forall a. a -> a) -> Prim.Int
+    handler =
+      if true then \_ -> 0 else useIdentity
+  in
+    handler identity
+
+branches :: Prim.Int -> (forall a. a -> a) -> Prim.Int
+branches = \size ->
+  case size of
+    0 -> \_ -> 0
+    _ -> useIdentity
+
+equations :: Prim.Int -> (forall a. a -> a) -> Prim.Int
+equations = \0 -> \_ -> 0
+equations = \_ -> useIdentity
+
+annotated :: Prim.Int
+annotated =
+  let
+    (handler :: (forall a. a -> a) -> Prim.Int) = \_ -> 0
+  in
+    handler identity
+
+escaping :: (a -> a) -> Prim.Int
+escaping = \f -> useIdentity f

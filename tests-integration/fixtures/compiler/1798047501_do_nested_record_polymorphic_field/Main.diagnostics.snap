@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:44:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingField = do
+  │   ╰─────────────────
+  │
+  • Appears in type '{ inner :: { box :: Box (a -> a), cell :: Cell @Type a } }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:48:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingPolymorphicField = do
+  │   ╰────────────────────────────
+  │
+  • Appears in type '{ inner :: { cell :: Cell @Type a1, make :: forall b. b -> Box (a1 -> a1) } }'
+  •

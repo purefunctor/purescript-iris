@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:61:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingDo = do
+  │   ╰──────────────
+  │
+  • Appears in type 'Tuple (Cell @Type a) (Box (a -> a))'
+  •

@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+empty :: forall t0 (a :: t0). Main.Cell @t0 (a :: t0)
+integer :: Main.Cell @Prim.Type Prim.Int
+choose :: forall a. a -> a -> a
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+applyFlipped :: forall a b. a -> (a -> b) -> b
+# :: forall a b. a -> (a -> b) -> b
+constructorField :: Main.Box (forall a. a -> a) -> Prim.Int
+constructorGuard :: Main.Box (forall a. a -> a) -> Prim.Int
+recordPun :: { f :: forall a. a -> a } -> Prim.Int
+recordField ::
+  forall (r :: Prim.Row Prim.Type).
+    { f :: forall a. a -> a | (r :: Prim.Row Prim.Type) } -> Prim.Int
+nestedField :: Main.Box { f :: forall a. a -> a } -> Prim.Int
+instantiatedField :: Main.Box (forall a. a -> a) -> Prim.Int
+localName :: Main.Cell @Prim.Type Prim.Int
+escapingField :: Main.Cell @Prim.Type a -> Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+
+Roles
+Box = [Representational]
+Cell = [Phantom]

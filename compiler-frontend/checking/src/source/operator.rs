@@ -258,8 +258,7 @@ where
                 let result = match mode {
                     OperatorKindMode::Infer => E::build(state, context, branch)?,
                     OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_result(state, context, branch, expected)?
+                        E::check_result(state, context, branch, expected_type)?
                     }
                 };
                 results.push(result);
@@ -301,6 +300,11 @@ where
                     results.push(unknown(mode, "invalid operator kind"));
                     continue;
                 };
+
+                if let OperatorKindMode::Check { expected_type } = mode {
+                    E::enter_result(state, context, left.result, expected_type)?;
+                }
+
                 let left_mode = OperatorKindMode::Check { expected_type: left.argument };
                 pending.push(Step::VisitRight {
                     operator_id: *operator_id,
@@ -362,12 +366,22 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)>;
 
+    fn enter_result(
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _partial: TypeId,
+        _expected: TypeId,
+    ) -> QueryResult<()> {
+        Ok(())
+    }
+
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         unification::subtype(state, context, branch.right.result_type, expected)?;
         Self::build(state, context, branch)
     }
@@ -479,6 +493,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let expected = toolkit::collect_givens(state, context, expected)?;
         let (elaborated, inferred) = Self::build(state, context, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
@@ -845,6 +860,34 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let checked = binder::check_binder(state, context, id, expected)?;
         Ok((Some(checked), checked.type_id))
+    }
+
+    fn enter_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        partial: TypeId,
+        expected: TypeId,
+    ) -> QueryResult<()> {
+        let partial = normalise::expand(state, context, partial)?;
+        if let Some((_, result)) = toolkit::function_parts(state, context, partial)? {
+            unification::subtype(state, context, result, expected)?;
+        }
+
+        Ok(())
+    }
+
+    fn check_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
+        expected: TypeId,
+    ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let partial = normalise::expand(state, context, branch.left.result_type)?;
+        if toolkit::function_parts(state, context, partial)?.is_none() {
+            unification::subtype(state, context, branch.right.result_type, expected)?;
+        }
+
+        Self::build(state, context, branch)
     }
 
     fn build(

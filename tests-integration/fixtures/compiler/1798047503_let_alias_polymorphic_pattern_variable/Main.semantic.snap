@@ -1,0 +1,92 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+data Tuple @a @b
+  | Tuple :: a -> b -> Main.Tuple a b
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+bind :: forall t0 a b. Main.Effect @Prim.Type a -> (a -> Main.Effect @t0 b) -> Main.Effect @t0 b
+bind = \_ -> \_ -> Effect
+
+pure :: forall a. a -> Main.Effect @Prim.Type a
+pure = \_ -> Effect
+
+effect :: Main.Effect @Prim.Type { f :: forall a. a -> a }
+effect = Effect
+
+newPair :: forall a. Main.Effect @Prim.Type (Main.Tuple (Main.Cell @Prim.Type a) (Main.Box (a -> a)))
+newPair = Effect
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+applyFlipped :: forall a b. a -> (a -> b) -> b
+applyFlipped = \a -> \f -> f a
+
+increment :: Prim.Int -> Prim.Int
+increment = \x -> x
+
+same :: forall a. a -> a -> Prim.Int
+same = \_ -> \_ -> 0
+
+validLet :: Main.Box (forall a. a -> a) -> Prim.Int
+validLet = \(Box f) ->
+  let
+    g :: forall a. a -> a
+    g = f
+  in
+    applyFlipped (Box g) useIdentity
+
+validWhere :: Main.Box (forall a. a -> a) -> Prim.Int
+validWhere = \(Box f) -> applyFlipped (Box g) useIdentity
+  where
+  g :: forall a. a -> a
+  g = f
+
+validChain :: Main.Box (forall a. a -> a) -> Prim.Int
+validChain = \(Box f) ->
+  let
+    g :: forall a. a -> a
+    g = f
+    h :: forall a. a -> a
+    h = g
+  in
+    applyFlipped (Box h) useIdentity
+
+validDo :: Main.Effect @Prim.Type Prim.Int
+validDo =
+  bind effect \{ f } ->
+    let
+      g :: forall a. a -> a
+      g = f
+    in
+      pure (applyFlipped (Box g) useIdentity)
+
+validInstantiated :: Prim.Int
+validInstantiated =
+  let
+    g :: Prim.Int -> Prim.Int
+    g = \x -> x
+  in
+    same (Box g) (Box increment)
+
+escapingDo :: Main.Effect @Prim.Type Prim.Int
+escapingDo =
+  bind newPair \(Tuple _ box) ->
+    let
+      alias :: Main.Box (a -> a)
+      alias = box
+    in
+      pure (useIdentity alias)

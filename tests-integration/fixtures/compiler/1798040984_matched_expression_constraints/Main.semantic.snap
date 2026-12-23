@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Arrow :: Prim.Type -> Prim.Constraint
+interface Arrow a where
+  arrow :: a -> Prim.Int
+
+dictionary arrowFunction :: forall a b. Main.Arrow (a -> b) where
+  arrow :: (a -> b) -> Prim.Int
+  arrow = \_ -> 1
+
+identity :: forall a. a -> a
+identity = \x -> x
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+make :: forall a. Prim.Int -> Main.Box (a -> a)
+make = \_ -> Box \x -> x
+
+makeArrow :: forall a. Main.Arrow (a -> a) => Prim.Int -> Main.Box (a -> a)
+makeArrow = \{arrowDict} -> \_ -> Box \x -> x
+
+makeLate :: forall a. Prim.Int -> (forall b. Main.Arrow (a -> b) => b -> Main.Box (a -> a))
+makeLate = \_ -> \{arrowDict} -> \_ -> Box \x -> x
+
+validConstraint :: Prim.Int
+validConstraint =
+  case makeArrow {arrowFunction} 1 of
+    box -> useIdentity box
+
+validAnnotation :: Prim.Int
+validAnnotation =
+  case make 1 of
+    (box :: Main.Box (a -> a)) -> useIdentity (identity box)
+
+validSecondScrutinee :: Prim.Int
+validSecondScrutinee =
+  case 1, make 1 of
+    _, box -> useIdentity box
+
+escapingPartialApplication :: Prim.Int
+escapingPartialApplication =
+  case makeLate 1 {arrowFunction} 2 of
+    box -> useIdentity box
