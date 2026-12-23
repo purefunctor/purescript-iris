@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+inferred :: forall x. x -> Prim.Int
+checked :: forall x. x -> Prim.Int
+
+Types

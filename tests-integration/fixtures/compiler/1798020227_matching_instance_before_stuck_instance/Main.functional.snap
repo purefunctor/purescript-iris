@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export checked = \x%0:Uniform -> k kA A B x%0:Uniform

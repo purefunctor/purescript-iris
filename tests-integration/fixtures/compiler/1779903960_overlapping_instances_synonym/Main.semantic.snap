@@ -14,4 +14,4 @@ dictionary convertSS :: Main.Convert Prim.String Prim.String where
   convert = \s -> s
 
 value :: Prim.String
-value = convert {convertSB} "value"
+value = convert {error} "value"

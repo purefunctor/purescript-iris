@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export instance nameCount = { name: \$count%1:Unboxed(Int)@(_) -> "Count" }
+
+@export instance nameList = { name: \$list%2:Heap@(_) -> "List" }
+
+@export instance nameFunctionInt = { name: \$function%3:Heap@(_) -> "(->) Int" }
+
+@export instance nameFunctionChar = { name: \$function%4:Heap@(_) -> "Char ->" }
+
+@export instance name1 = { name: \$a%5:Uniform@(_) -> "other" }
+
+@export count = name nameCount 1
+
+@export list = name nameList [1]
+
+@export prefixArrow = name nameFunctionInt (\n%6:Unboxed(Int) -> n%6:Unboxed(Int))
+
+@export infixArrow = name nameFunctionChar
+
+@export other = name name1 "string"

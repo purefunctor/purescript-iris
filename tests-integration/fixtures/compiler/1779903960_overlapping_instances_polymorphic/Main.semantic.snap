@@ -18,4 +18,4 @@ dictionary showPSecond :: forall k a. Main.ShowP @k a where
   showP = \_ -> "second"
 
 value :: Prim.String
-value = showP {showPFirst} Proxy
+value = showP {error} Proxy

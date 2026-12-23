@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+onlyFirst :: Prim.Int
+onlyFirst = k {kAInt} A 1
+
+onlyFirstElse :: Prim.Int
+onlyFirstElse = k {kA} A ""
+
+onlySecond :: Prim.Int
+onlySecond = k {kIntB} 1 B
+
+both :: Prim.Int
+both = k {error} A B

@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export givenExact = \kABIntDict%0:Heap -> k kABIntDict%0:Heap A B 0

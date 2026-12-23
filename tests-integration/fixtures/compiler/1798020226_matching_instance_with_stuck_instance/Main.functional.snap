@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export inferred = \x%0:Uniform -> kABXDictK A B x%0:Uniform
+
+@export checked = \x%1:Uniform -> kABXDictK A B x%1:Uniform
+
+kABXDictK = k kB
