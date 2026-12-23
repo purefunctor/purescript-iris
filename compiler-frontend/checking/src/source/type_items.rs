@@ -20,7 +20,7 @@ use crate::core::{
     CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
     generalise, signature, toolkit, unification, zonk,
 };
-use crate::error::{ErrorCrumb, TypeErrorKind};
+use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind};
 use crate::evidence::SuperclassId;
 use crate::source::types;
 use crate::state::CheckState;
@@ -135,6 +135,8 @@ impl ReplaceUnsolved {
             return Ok(type_id);
         }
 
+        let declaration_crumb = ErrorCrumb::TypeDeclaration(item_id);
+        let has_free = toolkit::contains_free(state, context, type_id)?;
         let unknown = context.unknown("unsolved");
         let mut folder = ReplaceUnsolved { unknown, has_unsolved: false };
         let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
@@ -145,10 +147,18 @@ impl ReplaceUnsolved {
 
         let source_crumb = ErrorCrumb::CheckingKind(source_id);
         let mut errors = state.checked.errors.iter();
-        let has_source_error = errors.any(|error| error.crumbs.contains(&source_crumb));
+        let has_other_error = errors.any(|error| {
+            let is_mismatch = matches!(
+                error.kind,
+                ErrorKind::Type(TypeErrorKind::TypeSignatureVariableMismatch { .. })
+            );
 
-        if flags.has_unknown() || has_source_error {
-            state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+            error.crumbs.contains(&source_crumb)
+                || (is_mismatch && error.crumbs.contains(&declaration_crumb))
+        });
+
+        if has_free || flags.has_unknown() || has_other_error {
+            state.with_error_crumb(declaration_crumb, |state| {
                 state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
             });
         } else {
@@ -661,7 +671,9 @@ where
             continue;
         };
 
-        if context.lookup_type_flags(kind).has_unknown() {
+        if context.lookup_type_flags(kind).has_unknown()
+            || toolkit::contains_free(state, context, kind)?
+        {
             continue;
         }
 

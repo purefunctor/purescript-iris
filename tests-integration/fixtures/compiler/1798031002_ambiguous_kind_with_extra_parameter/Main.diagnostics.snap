@@ -10,20 +10,6 @@ Error! · [TypeSignatureVariableMismatch] · Main.purs:5:1
   │   ╰────────────────────────
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:6:22
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @?[unsolved] (b :: ?[unsolved])'
-  │
-  │   data Data a b = Data (Proxy b)
-  │                        ╰────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
 Error! · [TypeSignatureVariableMismatch] · Main.purs:8:1
   •
   │
@@ -31,21 +17,6 @@ Error! · [TypeSignatureVariableMismatch] · Main.purs:8:1
   │
   │   data Annotated :: Type -> Type
   │   ╰─────────────────────────────
-  •
-
-Error! · [AmbiguousTypeOrKind] · Main.purs:9:49
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @(Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved]))
-  │   (b1 :: Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved]))'
-  │
-  │   data Annotated a (b :: Proxy Proxy) = Annotated (Proxy b)
-  │                                                   ╰────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
   •
 
 Error! · [TypeSignatureVariableMismatch] · Main.purs:11:1
@@ -66,20 +37,6 @@ Error! · [TypeSignatureVariableMismatch] · Main.purs:14:1
   │   ╰───────────────────────────
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:15:20
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @?[unsolved] (b2 :: ?[unsolved])'
-  │
-  │   type Synonym a b = Proxy b
-  │                      ╰──────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
 Error! · [TypeSignatureVariableMismatch] · Main.purs:17:1
   •
   │
@@ -87,18 +44,4 @@ Error! · [TypeSignatureVariableMismatch] · Main.purs:17:1
   │
   │   class Class :: Type -> Constraint
   │   ╰────────────────────────────────
-  •
-
-Error! · [AmbiguousTypeOrKind] · Main.purs:19:13
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @?[unsolved] (b3 :: ?[unsolved]) -> a'
-  │
-  │     member :: Proxy b -> a
-  │               ╰───────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
   •

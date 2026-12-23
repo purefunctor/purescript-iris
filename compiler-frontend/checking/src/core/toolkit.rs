@@ -712,6 +712,40 @@ where
     Ok(walker.contains)
 }
 
+pub fn contains_free<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    struct ContainsFree {
+        contains: bool,
+    }
+
+    impl TypeWalker for ContainsFree {
+        fn visit<Q: ExternalQueries>(
+            &mut self,
+            _state: &mut CheckState,
+            _context: &CheckContext<Q>,
+            _id: TypeId,
+            t: &Type,
+        ) -> QueryResult<walk::WalkAction> {
+            if let Type::Free(_) = t {
+                self.contains = true;
+                Ok(walk::WalkAction::Break)
+            } else {
+                Ok(walk::WalkAction::Continue)
+            }
+        }
+    }
+
+    let mut walker = ContainsFree { contains: false };
+    walk::walk_type(state, context, id, &mut walker)?;
+    Ok(walker.contains)
+}
+
 /// Whether a type contains an unknown type, including in the expansions of the
 /// synonyms that it uses.
 ///
