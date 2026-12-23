@@ -10,7 +10,7 @@ export const rendered = /* @__PURE__ */ (() => {
     const unused = (value) => {
       return $lazy_choose()(value);
     };
-    return render;
+    return /* @__PURE__ */ render(renderInt);
   });
   $lazy_choose = $runtime.binding("choose", () => {
     return ($continue) => $continue ? $lazy_renderer()(1 | 0) : "end";

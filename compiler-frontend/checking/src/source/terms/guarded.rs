@@ -1,12 +1,14 @@
 //! Implements checking and inference rules for guarded and where expressions.
 
+use std::sync::Arc;
+
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::TypeId;
+use crate::core::{TypeId, unification};
 use crate::source::terms::form_let;
 use crate::source::{binder, terms};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 pub struct ElaboratedGuardedExpression {
@@ -70,6 +72,44 @@ where
     Q: ExternalQueries,
 {
     guarded_expression_core(state, context, guarded, GuardedExpressionMode::Subsume { expected })
+}
+
+pub fn subsume_inferred_guarded_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: ElaboratedGuardedExpression,
+    expected: TypeId,
+) -> QueryResult<tree::GuardedExpression>
+where
+    Q: ExternalQueries,
+{
+    let ElaboratedGuardedExpression { type_id, guarded_expression } = inferred;
+
+    let [tree::GuardedAlternative { pattern_guards, where_expression }] =
+        guarded_expression.alternatives.as_ref()
+    else {
+        let alternatives = guarded_expression.alternatives.iter();
+        let owners = alternatives
+            .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));
+
+        state.with_introduced_skolems(
+            |state| unification::subtype(state, context, type_id, expected),
+            |_| owners,
+        )?;
+
+        return Ok(guarded_expression);
+    };
+
+    let bindings = tree::LetBindings { chunks: Arc::clone(&where_expression.bindings.chunks) };
+    let where_expression = tree::WhereExpression { bindings, ..*where_expression };
+    let where_expression = ElaboratedWhereExpression { type_id, where_expression };
+    let ElaboratedWhereExpression { where_expression, .. } =
+        subsume_where_expression(state, context, where_expression, expected)?;
+
+    let pattern_guards = Arc::clone(pattern_guards);
+    let alternative = tree::GuardedAlternative { pattern_guards, where_expression };
+
+    Ok(tree::GuardedExpression { alternatives: Arc::from([alternative]) })
 }
 
 fn guarded_expression_core<Q>(
