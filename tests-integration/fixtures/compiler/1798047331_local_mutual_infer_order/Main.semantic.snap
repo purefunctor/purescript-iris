@@ -47,9 +47,9 @@ annotated = \unit -> link boxed
   where
   start :: Prim.Int -> Prim.Boolean
   start = \_ -> link boxed
-  link :: Main.Box { run :: Prim.Boolean -> Prim.Boolean | ?64 } -> Prim.Boolean
+  link :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
   link = \box ->
     if start 0 then true else use box
-  use :: Main.Box { run :: Prim.Boolean -> Prim.Boolean | ?64 } -> Prim.Boolean
+  use :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
   use = \box ->
     if link box then (unbox box).run true else (unbox box).run false

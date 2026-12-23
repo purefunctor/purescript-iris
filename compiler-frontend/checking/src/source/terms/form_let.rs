@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use building_types::QueryResult;
+use itertools::Itertools;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
@@ -166,14 +167,27 @@ where
         }
     }
 
-    for group in scc {
-        for &id in group.as_slice() {
-            let declaration = check_let_name_binding(state, context, id)?;
-            state.checked.tree.insert_let(declaration);
+    for item in scc {
+        match item {
+            lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
+                let declaration = check_let_name_binding(state, context, *id)?;
+                state.checked.tree.insert_let(declaration);
+            }
+            lowering::Scc::Mutual(mutual) => {
+                let mutual = mutual.iter().copied().sorted_by_key(|&id| {
+                    let group = context.lowered.tree.get_let_binding_group(id);
+                    group.signature.is_none()
+                });
+
+                for id in mutual {
+                    let declaration = check_let_name_binding(state, context, id)?;
+                    state.checked.tree.insert_let(declaration);
+                }
+            }
         }
 
-        if group.is_recursive() {
-            initialisation::check_local(state, context, group.as_slice());
+        if item.is_recursive() {
+            initialisation::check_local(state, context, item.as_slice());
         }
     }
 
