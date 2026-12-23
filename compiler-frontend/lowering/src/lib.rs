@@ -42,6 +42,7 @@ pub struct LoweredModule {
     pub type_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub kind_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub synonym_edges: FxHashSet<(TypeItemId, TypeItemId)>,
+    pub superclass_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub errors: Vec<LoweringError>,
 }
 
@@ -95,6 +96,7 @@ pub fn lower_module(
         type_edges,
         kind_edges,
         synonym_edges,
+        superclass_edges,
         errors,
         ..
     } = algorithm::lower_module(file_id, source, module, prim, stabilized, indexed, resolved);
@@ -110,6 +112,7 @@ pub fn lower_module(
         type_edges,
         kind_edges,
         synonym_edges,
+        superclass_edges,
         errors,
     }
 }
@@ -135,7 +138,17 @@ pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> Grouped
         .into_iter()
         .map(|group| LoweringError::RecursiveSynonym(RecursiveGroup { group }));
 
-    let cycle_errors = kind_cycles.chain(synonym_cycles).collect();
+    let mut cycle_errors: Vec<_> = kind_cycles.chain(synonym_cycles).collect();
+
+    if !lowered.superclass_edges.is_empty() && type_scc.iter().any(Scc::is_recursive) {
+        let superclass_cycles = find_cycles(type_nodes(), &lowered.superclass_edges);
+        let superclass_cycles = superclass_cycles
+            .into_iter()
+            .map(|group| LoweringError::RecursiveSuperclasses(RecursiveGroup { group }));
+
+        cycle_errors.extend(superclass_cycles);
+    }
+
     GroupedModule {
         term_scc,
         type_scc,

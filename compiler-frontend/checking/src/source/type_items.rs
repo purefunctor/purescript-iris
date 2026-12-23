@@ -13,6 +13,7 @@ use smol_str::SmolStr;
 
 use crate::context::CheckContext;
 use crate::core::constraint::bundles;
+use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     CheckedClass, CheckedClassMember, CheckedDataDeclaration, CheckedSuperclass, CheckedSynonym,
     ForallBinder, Role, Type, TypeId, fd, fold, generalise, signature, toolkit, unification, zonk,
@@ -803,6 +804,11 @@ where
         let (constraint, _) =
             types::check_kind(state, context, source_id, context.prim.constraint)?;
         let constraint = bundles::deduplicate(state, context, constraint)?;
+
+        if is_recursive_superclass(state, context, item_id, constraint)? {
+            continue;
+        }
+
         superclasses.push(CheckedSuperclass { source_id, constraint });
     }
 
@@ -817,6 +823,62 @@ where
     ));
 
     Ok(())
+}
+
+fn is_recursive_superclass<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    class_id: TypeItemId,
+    superclass: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    struct MentionsClass<'g> {
+        group: &'g [TypeItemId],
+        mentioned: bool,
+    }
+
+    impl TypeWalker for MentionsClass<'_> {
+        fn visit<Q>(
+            &mut self,
+            _state: &mut CheckState,
+            context: &CheckContext<Q>,
+            _id: TypeId,
+            t: &Type,
+        ) -> QueryResult<WalkAction>
+        where
+            Q: ExternalQueries,
+        {
+            if let Type::Constructor(file_id, type_id) = t
+                && *file_id == context.id
+                && self.group.contains(type_id)
+            {
+                self.mentioned = true;
+                Ok(WalkAction::Break)
+            } else {
+                Ok(WalkAction::Continue)
+            }
+        }
+    }
+
+    let group = context.grouped.cycle_errors.iter().find_map(|error| match error {
+        LoweringError::RecursiveSuperclasses(RecursiveGroup { group })
+            if group.contains(&class_id) =>
+        {
+            Some(group)
+        }
+        _ => None,
+    });
+
+    let Some(group) = group else {
+        return Ok(false);
+    };
+
+    let mut walker = MentionsClass { group, mentioned: false };
+    walk_type(state, context, superclass, &mut walker)?;
+
+    Ok(walker.mentioned)
 }
 
 fn check_class_equation_check<Q>(

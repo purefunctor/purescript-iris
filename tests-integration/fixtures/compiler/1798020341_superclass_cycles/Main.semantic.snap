@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Same :: Prim.Type -> Prim.Constraint
+interface Same a where
+
+interface Growing :: Prim.Type -> Prim.Constraint
+interface Growing a where
+
+interface First :: forall k0. k0 -> Prim.Constraint
+interface First a where
+
+interface Second :: forall k0. k0 -> Prim.Constraint
+interface Second a where
+
+interface Third :: forall k0. k0 -> Prim.Constraint
+interface Third a where
+
+interface Parent :: Prim.Type -> Prim.Constraint
+interface Parent a where
+  parent :: forall b. Main.Child b => a -> b -> Prim.Int
+
+interface Child :: Prim.Type -> Prim.Constraint
+interface Child a where
+  superclass parentDict :: Main.Parent a

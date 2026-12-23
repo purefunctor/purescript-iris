@@ -42,6 +42,7 @@ pub(crate) struct State {
     pub(crate) type_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) kind_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) synonym_edges: FxHashSet<(TypeItemId, TypeItemId)>,
+    pub(crate) superclass_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     let_binding_contexts: Vec<LetBindingContext>,
 
     term_lookups: NameLookups<Option<(FileId, TermItemId)>>,
@@ -411,6 +412,33 @@ impl State {
         }
 
         Some((file_id, type_id))
+    }
+
+    fn record_superclass_edges(
+        &mut self,
+        context: &Context,
+        class_id: TypeItemId,
+        constraints: &[TypeId],
+    ) {
+        let mut pending = constraints.to_vec();
+
+        while let Some(constraint) = pending.pop() {
+            match self.tree.get_type_kind(constraint) {
+                Some(TypeKind::ApplicationChain { function, .. }) => pending.extend(*function),
+                Some(TypeKind::Kinded { type_, .. }) => pending.extend(*type_),
+                Some(TypeKind::Parenthesized { parenthesized }) => pending.extend(*parenthesized),
+                Some(TypeKind::OperatorChain { head, tail }) => {
+                    pending.extend(*head);
+                    pending.extend(tail.iter().filter_map(|&OperatorPair { element, .. }| element));
+                }
+                Some(&TypeKind::Constructor { resolution: Some((file_id, superclass_id)) })
+                    if context.file_id == file_id =>
+                {
+                    self.superclass_edges.insert((class_id, superclass_id));
+                }
+                _ => {}
+            }
+        }
     }
 
     fn resolve_type_variable(
@@ -895,13 +923,15 @@ fn lower_type_item(
                 };
 
                 state.in_constraint = true;
-                let constraints = recover! {
+                let constraints: Arc<[_]> = recover! {
                     cst.class_constraints()?
                         .children()
                         .map(|cst| recursive::lower_type(state, context, &cst))
                         .collect_arc()
                 };
                 state.in_constraint = false;
+
+                state.record_superclass_edges(context, item_id, &constraints);
 
                 let variable_map: FxHashMap<&str, u8> = variables
                     .iter()

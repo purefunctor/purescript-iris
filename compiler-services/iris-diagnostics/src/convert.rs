@@ -21,7 +21,7 @@ use javascript::{
     ModuleDiagnostic as JavaScriptModuleDiagnostic, ModuleError as JavaScriptModuleError,
     UnsupportedState as JavaScriptUnsupportedState,
 };
-use lowering::{Associativity, LoweringError, TypeKind};
+use lowering::{Associativity, LoweringError, RecursiveGroup, TypeKind};
 use parsing::ParseError;
 use resolving::{ExportSource, ResolvingError};
 use smol_str::SmolStr;
@@ -708,6 +708,27 @@ impl ToDiagnostics for LoweringError {
                 "RecursiveKinds",
                 "Cycle in kind declarations",
             )),
+
+            LoweringError::RecursiveSuperclasses(RecursiveGroup { group }) => {
+                let spans = group.iter().filter_map(|&id| {
+                    let IndexedTypeItemKind::Class { declaration, .. } =
+                        context.indexed.items[id].kind
+                    else {
+                        unreachable!("invariant violated: superclass cycle outside classes");
+                    };
+
+                    let ptr = context.stabilized.syntax_ptr(declaration?)?;
+                    context.span_from_syntax_ptr(&ptr)
+                });
+
+                Ok(recursive_spans_diagnostic(
+                    context,
+                    self.severity(),
+                    &spans.collect_vec(),
+                    "RecursiveSuperclasses",
+                    "Cycle in type class declarations",
+                ))
+            }
         }
     }
 }
@@ -740,8 +761,19 @@ where
         context.span_from_syntax_ptr(&ptr)
     });
 
-    let spans = spans.collect_vec();
+    recursive_spans_diagnostic(context, severity, &spans.collect_vec(), code, message)
+}
 
+fn recursive_spans_diagnostic<Q>(
+    context: &DiagnosticsContext<'_, Q>,
+    severity: Severity,
+    spans: &[Span],
+    code: &'static str,
+    message: &'static str,
+) -> Vec<Diagnostic>
+where
+    Q: ExternalQueries,
+{
     let primary = spans.first().copied().unwrap_or_else(|| context.fallback_span());
 
     let mut diagnostic = Diagnostic::new(severity, code, message, primary, "lowering");
