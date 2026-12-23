@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Improve :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Improve a b where
+
+interface Step :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Step a b where
+
+dictionary improveTypeTypeIntString :: Main.Improve @Prim.Type @Prim.Type Prim.Int Prim.String
+
+dictionary stepTypeInt ::
+  forall t0 b.
+  { improveDict :: Main.Improve @Prim.Type @t0 Prim.Int b } =>
+  Main.Step @Prim.Type @t0 Prim.Int b
+
+ignore :: forall a. Prim.Array a -> Prim.Int
+ignore = \_ -> 0
+
+convert :: forall a b.
+  Prim.Coerce.Coercible @Prim.Type Hidden.Age (Prim.Array a) =>
+  Main.Step @Prim.Type @Prim.Type b a =>
+  b -> Prim.Array a
+convert = \{coercibleDict} -> \{stepDict} -> \b -> convert {coercibleDict} {stepDict} b
+
+retried :: Prim.Coerce.Coercible @Prim.Type Hidden.Age (Prim.Array Prim.Int) => Prim.Int
+retried = \{coercibleDict} -> ignore (convert {error} {stepTypeInt {improveTypeTypeIntString}} 0)

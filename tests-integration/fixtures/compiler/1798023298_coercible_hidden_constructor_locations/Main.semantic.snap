@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Scope :: forall k0. k0 -> Prim.Constraint
+interface Scope a where
+
+interface Members :: Prim.Type -> Prim.Constraint
+interface Members a where
+  first :: forall b. Main.Scope @Prim.Type b => a -> b -> Prim.Int
+  second :: forall b. Main.Scope @Prim.Type b => a -> b -> Prim.Int
+
+inferred :: forall a a1.
+  Main.Scope @Prim.Type a =>
+  Main.Scope @Prim.Type a1 =>
+  { first :: a -> Prim.Int, second :: a1 -> Prim.Int }
+inferred = \{scopeDict} -> \{scopeDict1} ->
+  { first: first {scopeDict}, second: second {scopeDict1} }
+  where
+  first :: forall a2. Main.Scope @Prim.Type a2 => a2 -> Prim.Int
+  first = \{scopeDict2} -> \_ -> needAge {error}
+  second :: forall a2. Main.Scope @Prim.Type a2 => a2 -> Prim.Int
+  second = \{scopeDict3} -> \_ -> needAge {error}
+
+checked :: Prim.Int
+checked = 0
+  where
+  first :: forall a. Main.Scope @Prim.Type a => a -> Prim.Int
+  first = \{scopeDict} -> \_ -> needAge {error}
+  second :: forall a. Main.Scope @Prim.Type a => a -> Prim.Int
+  second = \{scopeDict1} -> \_ -> needAge {error}
+
+dictionary membersInt :: Main.Members Prim.Int where
+  first :: forall b. Main.Scope @Prim.Type b => Prim.Int -> b -> Prim.Int
+  first = \{scopeDict} -> \_ -> \_ -> needAge {error}
+  second :: forall b. Main.Scope @Prim.Type b => Prim.Int -> b -> Prim.Int
+  second = \{scopeDict} -> \_ -> \_ -> needAge {error}
