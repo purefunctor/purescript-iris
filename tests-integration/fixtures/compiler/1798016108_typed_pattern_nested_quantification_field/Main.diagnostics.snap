@@ -4,23 +4,23 @@ source: tests-integration/src/fixtures.rs
 Error! · [CannotUnify] · Main.purs:29:10
   •
   │
-  • Could not match 'a' with 't'
+  • Could not match 't' with 'a'
   │
   │     Keeper (keeper :: Effect (Box (forall a. a -> Effect a))) -> keeper >>= useBoth
   │            ╰─────────────────────────────────────────────────
   │
-  • While matching 'Effect (Box (forall a1. a1 -> Effect a1))' with 'forall t1. Effect (Box (t1 ->
-  │ Effect t1))'
+  • While matching 'forall t1. Effect (Box (t1 -> Effect t1))' with 'Effect (Box (forall a1. a1 ->
+  │ Effect a1))'
   •
 
 Error! · [CannotUnify] · Main.purs:33:10
   •
   │
-  • Could not match 'a2' with 't2'
+  • Could not match '?52' with 'a2'
   │
   │     Keeper (keeper :: forall b. Effect (Box (forall a. a -> Effect a))) -> keeper >>= useBoth
   │            ╰───────────────────────────────────────────────────────────
   │
-  • While matching 'forall (b :: ?50). Effect (Box (forall a3. a3 -> Effect a3))' with 'forall t1.
-  │ Effect (Box (t1 -> Effect t1))'
+  • While matching 'Effect (Box (?52 -> Effect ?52))' with 'Effect (Box (forall a3. a3 -> Effect
+  │ a3))'
   •

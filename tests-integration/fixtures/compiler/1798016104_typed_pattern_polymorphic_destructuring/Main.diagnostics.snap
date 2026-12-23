@@ -12,3 +12,14 @@ Warning! · [RedundantPattern] · Main.purs:15:9
   • Redundant pattern:
   │   Just _
   •
+
+Error! · [EscapedSkolem] · Main.purs:10:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   equation :: (forall a. Maybe a) -> Int
+  │   ╰─────────────────────────────────────
+  │
+  • Appears in type 'Maybe a'
+  •

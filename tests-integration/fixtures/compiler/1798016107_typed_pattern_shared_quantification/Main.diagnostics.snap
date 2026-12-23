@@ -1,4 +1,35 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [EscapedSkolem] · Main.purs:25:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   equation :: (forall a. Maybe a) -> Int -> Int
+  │   ╰────────────────────────────────────────────
+  │
+  • Appears in type 'Maybe a'
+  •
 
+Error! · [EscapedSkolem] · Main.purs:37:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   namedEquation :: (forall a. Maybe a) -> Int -> Int
+  │   ╰─────────────────────────────────────────────────
+  │
+  • Appears in type 'Maybe a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:44:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   laterColumn :: Int -> (forall a. Maybe a) -> Int
+  │   ╰───────────────────────────────────────────────
+  │
+  • Appears in type 'Maybe a2'
+  •

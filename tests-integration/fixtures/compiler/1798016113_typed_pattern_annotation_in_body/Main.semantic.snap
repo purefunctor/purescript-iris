@@ -10,7 +10,7 @@ empty = Pair Nothing []
 
 equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.String
 equation = \(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> "zero"
-equation = \(value :: Data.Maybe.Maybe ?8) -> \_ ->
+equation = \(value :: Data.Maybe.Maybe a1) -> \_ ->
   case value of
     Nothing -> "nothing"
     (Just _) -> "just"

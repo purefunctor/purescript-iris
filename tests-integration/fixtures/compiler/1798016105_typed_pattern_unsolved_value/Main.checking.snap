@@ -3,9 +3,9 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Box :: forall @a. a -> Main.Box a
-unsolved :: forall a. a -> Prim.Int
-letPattern :: forall a. a -> Prim.Int
-guardPattern :: forall a. a -> Prim.Int
+unsolved :: a -> Prim.Int
+letPattern :: a -> Prim.Int
+guardPattern :: a -> Prim.Int
 
 Types
 Box :: Prim.Type -> Prim.Type

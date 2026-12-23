@@ -9,16 +9,16 @@ Error! · [CannotUnify] · Main.purs:11:20
   │   field (Polymorphic (function :: Int -> Int)) = function 1
   │                      ╰───────────────────────
   │
-  • While matching 'Int -> Int' with 'Identity'
+  • While matching 'Identity' with 'Int -> Int'
   •
 
 Error! · [CannotUnify] · Main.purs:14:15
   •
   │
-  • Could not match 'a1' with 'Int'
+  • Could not match 'Int' with 'a1'
   │
   │   contravariant (function :: Identity -> Int) = function identity
   │                 ╰────────────────────────────
   │
-  • While matching 'Identity -> Int' with '(Int -> Int) -> Int'
+  • While matching '(Int -> Int) -> Int' with 'Identity -> Int'
   •

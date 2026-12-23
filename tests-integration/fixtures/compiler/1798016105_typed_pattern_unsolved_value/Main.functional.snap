@@ -1,17 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export unsolved = \value%0:Uniform ->
-  case Box value%0:Uniform of
-    box%1:Uniform ->
-      1
-
-@export letPattern = \value%2:Uniform ->
-  let
-    box%3:Uniform = Box value%2:Uniform
-  in 1
-
-@export guardPattern = \value%4:Uniform ->
-  | box%5:Uniform <- Box value%4:Uniform -> 1
+Module Main rejected; see Main.diagnostics.snap

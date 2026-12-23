@@ -8,6 +8,7 @@ use smallvec::SmallVec;
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
+use crate::core::substitute::SubstituteName;
 use crate::core::{RowField, RowType, Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, UnificationErrorKind};
 use crate::source::terms::application;
@@ -228,13 +229,8 @@ where
                 _ => check_binder(state, context, *nested_binder, type_id)?,
             };
 
-            if let BinderMode::Check { expected_type, elaborating } = mode {
-                let expanded_type = normalise::expand(state, context, expected_type)?;
-                if let Type::Unification(_) = context.lookup_type(expanded_type) {
-                    unification::unify(state, context, type_id, expected_type)?;
-                } else {
-                    subtype_for_mode(state, context, type_id, expected_type, elaborating)?;
-                }
+            if let BinderMode::Check { expected_type, .. } = mode {
+                check_annotation(state, context, expected_type, type_id)?;
             }
 
             let binder_kind =
@@ -438,13 +434,7 @@ where
             let mut elements = Vec::new();
 
             for binder in array.iter() {
-                let binder = infer_binder(state, context, *binder)?;
-                unification::subtype_with::<unification::NonElaborating, Q>(
-                    state,
-                    context,
-                    binder.type_id,
-                    element_type,
-                )?;
+                let binder = check_argument_binder(state, context, *binder, element_type)?;
                 elements.push(binder.binder);
             }
 
@@ -526,6 +516,43 @@ where
     } else {
         unification::subtype_with::<unification::NonElaborating, Q>(state, context, t1, t2)
     }
+}
+
+fn check_annotation<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    value_type: TypeId,
+    annotation: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let value_expanded = normalise::expand(state, context, value_type)?;
+    let mut annotation_expanded = normalise::expand(state, context, annotation)?;
+
+    let quantified = matches!(
+        (context.lookup_type(value_expanded), context.lookup_type(annotation_expanded)),
+        (Type::Forall(_, _), Type::Forall(_, _))
+    );
+
+    if !quantified {
+        return unification::unify(state, context, value_type, annotation);
+    }
+
+    while let Type::Forall(forall_binder_id, inner) = *context.lookup_type(annotation_expanded) {
+        let forall_binder = context.lookup_forall_binder(forall_binder_id);
+        let text = toolkit::lookup_name(state, context, forall_binder.name)?;
+        let skolem = state.fresh_introduced_rigid(context.queries, forall_binder.kind, text);
+
+        let inner = SubstituteName::one(state, context, forall_binder.name, skolem, inner)?;
+        annotation_expanded = normalise::expand(state, context, inner)?;
+    }
+
+    let value_instantiated = toolkit::instantiate_unifications(state, context, value_expanded)?;
+
+    state.with_depth(|state| {
+        unification::unify(state, context, value_instantiated, annotation_expanded)
+    })
 }
 
 enum PatternItem {

@@ -13,7 +13,7 @@ wildcard :: Prim.Int -> Prim.Int
 wildcard = \value ->
   case Nothing, value of
     (_ :: forall a. Data.Maybe.Maybe a), 0 -> 1
-    (_ :: Data.Maybe.Maybe ?9), _ -> 2
+    (_ :: Data.Maybe.Maybe a1), _ -> 2
 
 fallback :: Prim.Int -> Prim.String
 fallback = \value ->
@@ -23,7 +23,7 @@ fallback = \value ->
 
 equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
 equation = \(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> 1
-equation = \(_ :: Data.Maybe.Maybe ?19) -> \_ -> 2
+equation = \(_ :: Data.Maybe.Maybe a1) -> \_ -> 2
 
 equations :: Prim.Array Prim.Int
 equations = [equation Nothing 0, equation Nothing 1]
@@ -37,14 +37,14 @@ letPattern =
 
 namedEquation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
 namedEquation = \named@(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> 1
-namedEquation = \(_ :: Data.Maybe.Maybe ?31) -> \_ -> 2
+namedEquation = \(_ :: Data.Maybe.Maybe a1) -> \_ -> 2
 
 namedEquations :: Prim.Array Prim.Int
 namedEquations = [namedEquation Nothing 0, namedEquation Nothing 1]
 
 laterColumn :: Prim.Int -> (forall a. Data.Maybe.Maybe a) -> Prim.Int
 laterColumn = \0 -> \(_ :: forall a. Data.Maybe.Maybe a) -> 1
-laterColumn = \_ -> \(_ :: Data.Maybe.Maybe ?39) -> 2
+laterColumn = \_ -> \(_ :: Data.Maybe.Maybe a1) -> 2
 
 laterColumns :: Prim.Array Prim.Int
 laterColumns = [laterColumn 0 Nothing, laterColumn 1 Nothing]

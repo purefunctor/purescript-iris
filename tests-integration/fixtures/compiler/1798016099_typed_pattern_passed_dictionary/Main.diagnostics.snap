@@ -1,58 +1,42 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:11:7
+Error! · [CannotUnify] · Main.purs:16:3
   •
   │
-  • Could not match '?7 -> String' with 'Show a => a -> String'
+  • Could not match '?11 -> String' with 'Show a => a -> String'
   │
-  │     let (function :: forall a. Show a => a -> String) = show
-  │         ╰────────────────────────────────────────────
+  │     (function :: forall a. Show a => a -> String) -> function 1 <> function true
+  │     ╰────────────────────────────────────────────
   │
-  • While matching 'forall a1. Show a1 => a1 -> String' with 'forall @t0. Show t0 => t0 -> String'
-  •
-
-Error! · [NoInstanceFound] · Main.purs:11:7
-  •
-  │
-  • No type class instance found for 'Show ?7'
-  │
-  │     let (function :: forall a. Show a => a -> String) = show
-  │         ╰────────────────────────────────────────────
+  • While matching '?11 -> String' with 'forall a1. Show a1 => a1 -> String'
   •
 
 Error! · [NoInstanceFound] · Main.purs:15:15
   •
   │
-  • No type class instance found for 'Show ?13'
+  • No type class instance found for 'Show ?11'
   │
   │   casePattern = case show of
   │                 ╰───────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:16:3
+Error! · [CannotUnify] · Main.purs:20:5
   •
   │
-  • No type class instance found for 'Show ?13'
+  • Could not match '?16 -> String' with 'Show a2 => a2 -> String'
   │
-  │     (function :: forall a. Show a => a -> String) -> function 1 <> function true
-  │     ╰────────────────────────────────────────────
+  │     | (function :: forall a. Show a => a -> String) <- show = function 1 <> function true
+  │       ╰────────────────────────────────────────────
+  │
+  • While matching '?16 -> String' with 'forall a3. Show a3 => a3 -> String'
   •
 
 Error! · [NoInstanceFound] · Main.purs:18:1
   •
   │
-  • No type class instance found for 'Show ?19'
+  • No type class instance found for 'Show ?16'
   │
   │   guardPattern :: String
   │   ╰─────────────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:20:5
-  •
-  │
-  • No type class instance found for 'Show ?19'
-  │
-  │     | (function :: forall a. Show a => a -> String) <- show = function 1 <> function true
-  │       ╰────────────────────────────────────────────
   •

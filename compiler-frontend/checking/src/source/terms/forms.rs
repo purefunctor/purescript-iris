@@ -164,13 +164,8 @@ where
 
         let decomposed = toolkit::decompose_function(state, context, remaining)?;
         let argument = if let Some((argument, result)) = decomposed {
-            let argument = if binder::requires_instantiation(context, binder_id) {
-                toolkit::instantiate_unifications(state, context, argument)?
-            } else {
-                normalise::normalise(state, context, argument)
-            };
             remaining = result;
-            argument
+            normalise::normalise(state, context, argument)
         } else {
             let argument = state.fresh_unification(context.queries, context.prim.t);
             let result = state.fresh_unification(context.queries, context.prim.t);
@@ -180,7 +175,14 @@ where
             remaining = result;
             argument
         };
-        let checked_binder = binder::check_binder(state, context, binder_id, argument)?;
+
+        let pattern = if binder::requires_instantiation(context, binder_id) {
+            toolkit::instantiate_unifications(state, context, argument)?
+        } else {
+            argument
+        };
+        let checked_binder = binder::check_binder(state, context, binder_id, pattern)?;
+
         arguments.push(argument);
         checked_binders.push(checked_binder.binder);
     }

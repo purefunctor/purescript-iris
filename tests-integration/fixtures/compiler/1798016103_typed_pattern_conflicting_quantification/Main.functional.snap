@@ -1,20 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export identity = \value%0:Uniform -> value%0:Uniform
-
-@export casePattern = \value%1:Unboxed(Int) ->
-  case identity, value%1:Unboxed(Int) of
-    function%2:Heap, 0 ->
-      showIntDictShow (function%2:Heap 1)
-    function%3:Uniform, _ ->
-      function%3:Uniform "text"
-
-@export equation = \$function%4:Heap $int%5:Unboxed(Int) ->
-  case $function%4:Heap, $int%5:Unboxed(Int) of
-    function%6:Heap, 0 ->
-      showIntDictShow (function%6:Heap 1)
-    function%7:Uniform, _ ->
-      function%7:Uniform "text"
-
-showIntDictShow = show showInt
+Module Main rejected; see Main.diagnostics.snap

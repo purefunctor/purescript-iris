@@ -4,9 +4,9 @@ source: tests-integration/src/fixtures.rs
 Terms
 Cell :: forall @a. a -> Main.Cell a
 Pair :: forall @a @b. a -> b -> Main.Pair a b
-equation :: forall a. Main.Cell a -> Prim.Int
-branch :: forall a. Main.Cell a -> Prim.Int
-letPattern :: forall a. Main.Cell a -> Prim.Int
+equation :: Main.Cell a -> Prim.Int
+branch :: Main.Cell a -> Prim.Int
+letPattern :: Main.Cell a -> Prim.Int
 lambda :: Main.Cell a -> Prim.Int
 letExpression :: Effect.Effect (Prim.Array Prim.Int)
 

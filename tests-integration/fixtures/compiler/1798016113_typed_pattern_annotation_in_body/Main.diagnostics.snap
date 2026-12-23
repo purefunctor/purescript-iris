@@ -1,4 +1,79 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [EscapedSkolem] · Main.purs:12:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   equation :: (forall a. Maybe a) -> Int -> String
+  │   ╰───────────────────────────────────────────────
+  │
+  • Appears in type 'Maybe a'
+  •
 
+Error! · [EscapedSkolem] · Main.purs:21:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   branch :: Int -> String
+  │   ╰──────────────────────
+  │
+  • Appears in type 'Array a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:28:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   equationSibling :: (forall a. Pair (Maybe a) (Array a)) -> String
+  │   ╰────────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Pair (Maybe a2) (Array a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:33:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   lambdaSibling :: (forall a. Pair (Maybe a) (Array a)) -> String
+  │   ╰──────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Pair (Maybe a3) (Array a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:38:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   branchSibling :: String
+  │   ╰──────────────────────
+  │
+  • Appears in type 'Array a4'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:44:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   letSibling :: String
+  │   ╰───────────────────
+  │
+  • Appears in type 'Array a5'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:51:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   whereSibling :: String
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Array a6'
+  •
