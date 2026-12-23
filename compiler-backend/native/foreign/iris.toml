@@ -128,6 +128,9 @@ sources = ["Effect.Console.c"]
 [foreign."Effect.Exception"]
 sources = ["Effect.Exception.c"]
 
+[foreign."Effect.Random"]
+sources = ["Effect.Random.c"]
+
 [foreign."Effect.Ref"]
 sources = ["Effect.Ref.c"]
 

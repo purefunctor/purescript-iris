@@ -51,6 +51,7 @@ const BUNDLED_SOURCES: &[(&str, &str)] = &[
     ("Effect.Aff.c", include_str!("../foreign/Effect.Aff.c")),
     ("Effect.Console.c", include_str!("../foreign/Effect.Console.c")),
     ("Effect.Exception.c", include_str!("../foreign/Effect.Exception.c")),
+    ("Effect.Random.c", include_str!("../foreign/Effect.Random.c")),
     ("Effect.Ref.c", include_str!("../foreign/Effect.Ref.c")),
     ("Effect.Uncurried.c", include_str!("../foreign/Effect.Uncurried.c")),
     ("Foreign.Object.c", include_str!("../foreign/Foreign.Object.c")),
