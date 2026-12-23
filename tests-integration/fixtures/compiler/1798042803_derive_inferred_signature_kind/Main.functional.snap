@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Leaf/0
+
+@export constructor Node/3
+
+@export instance functorTree = {
+  map:
+    \function%0:Heap value%1:Heap ->
+      case value%1:Heap of
+        Leaf ->
+          Leaf
+        Node field0%2:Heap field1%3:Uniform field2%4:Heap ->
+          Node (map functorTree (\element%5:Uniform -> function%0:Heap element%5:Uniform)
+            field0%2:Heap) (function%0:Heap field1%3:Uniform) (map functorTree
+            (\element%6:Uniform -> function%0:Heap element%6:Uniform)
+            field2%4:Heap)
+}
+
+@export instance eqTree = \eqADict%7:Heap ->
+  {
+    eq:
+      \left%8:Heap right%9:Heap ->
+        let
+          eqTreeDict%16:Heap = eqTree eqADict%7:Heap
+        in case left%8:Heap, right%9:Heap of
+          Leaf, Leaf ->
+            true
+          Node left0%10:Heap left1%11:Uniform left2%12:Heap, Node right0%13:Heap right1%14:Uniform right2%15:Heap ->
+            if eq eqTreeDict%16:Heap left0%10:Heap right0%13:Heap
+              then if eq eqADict%7:Heap left1%11:Uniform right1%14:Uniform
+                then if eq eqTreeDict%16:Heap left2%12:Heap right2%15:Heap then true else false
+                else false
+              else false
+          _, _ ->
+            false
+  }
