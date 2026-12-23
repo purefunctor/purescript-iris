@@ -1,6 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:19:19
+  •
+  │
+  • Could not match 'Box ?8' with 'String'
+  │
+  │   polymorphicResult (_ :~ _) = 1
+  │                     ╰───────
+  •
+
 Warning! · [MissingPatterns] · Main.purs:18:1
   •
   │
@@ -11,6 +20,15 @@ Warning! · [MissingPatterns] · Main.purs:18:1
   │
   • Missing pattern:
   │   _
+  •
+
+Error! · [CannotUnify] · Main.purs:22:19
+  •
+  │
+  • Could not match 'Box Int' with 'String'
+  │
+  │   constrainedResult (_ :? _) = 1
+  │                     ╰───────
   •
 
 Warning! · [MissingPatterns] · Main.purs:21:1

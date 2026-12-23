@@ -829,8 +829,13 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
         state: &mut CheckState,
         context: &CheckContext<Q>,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
-        _expected: TypeId,
+        expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let partial = normalise::expand(state, context, branch.left.result_type)?;
+        if toolkit::function_parts(state, context, partial)?.is_none() {
+            unification::subtype(state, context, branch.right.result_type, expected)?;
+        }
+
         Self::build(state, context, branch)
     }
 
