@@ -1,3 +1,5 @@
+mod products;
+
 use std::fmt::Write;
 use std::iter;
 use std::ops::Range;
@@ -26,6 +28,7 @@ const KIND_REFERENCE: u32 = 6;
 
 const WORD_REGISTERS: usize = 6;
 const NUMBER_REGISTERS: usize = 8;
+const PRODUCT: &str = "{ i64, i64 }";
 
 const PERSONALITY: &str = " personality ptr @__gcc_personality_v0";
 
@@ -84,9 +87,12 @@ pub(crate) fn emit_program(program: &Program) -> String {
     emitter.labels();
     emitter.cafs();
     emitter.foreigns();
-    for function in &program.functions {
-        emitter.function(function);
+
+    let products = products::analyze(program);
+    for (function, products) in program.functions.iter().zip(&products) {
+        emitter.function(function, products);
     }
+
     emitter.apply_helpers();
     emitter.entry();
     let Emitter { mut output, helpers, .. } = emitter;
@@ -640,7 +646,7 @@ returned:
         let _ = writeln!(output, "}}\n");
     }
 
-    fn function(&mut self, function: &Function) {
+    fn function(&mut self, function: &Function, products: &products::Products) {
         let mut tokens = FxHashMap::default();
         for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
             if let Instruction::Unpack { object, token: Some(token), .. } = instruction {
@@ -651,6 +657,7 @@ returned:
         let mut writer = FunctionWriter {
             emitter: self,
             function,
+            products,
             tokens,
             fields,
             text: String::new(),
@@ -798,6 +805,7 @@ fn foreign_parameter(variable_type: Type) -> &'static str {
 struct FunctionWriter<'e, 'p> {
     emitter: &'e mut Emitter<'p>,
     function: &'e Function,
+    products: &'e products::Products,
     tokens: FxHashMap<Variable, Variable>,
     fields: FxHashMap<Variable, (Variable, u32)>,
     text: String,
@@ -836,7 +844,7 @@ impl FunctionWriter<'_, '_> {
         let _ = writeln!(
             self.text,
             "define internal tailcc {} {}({}){} {{",
-            llvm_type(function.result),
+            if self.products.returns_product { PRODUCT } else { llvm_type(function.result) },
             quote(&function.name),
             parameters.join(", "),
             if protected { PERSONALITY } else { "" }
@@ -870,6 +878,30 @@ impl FunctionWriter<'_, '_> {
                     self.line(line);
                 }
             }
+
+            if self.products.returns_product
+                && let Some(product) = products::returned_product(block)
+            {
+                for instruction in product.prefix {
+                    self.instruction(instruction);
+                }
+
+                if let Some(token) = product.token {
+                    self.line(format!("call void @iris.free.token(ptr {})", self.variable(token)));
+                }
+
+                let [first, second] = product.fields;
+                let first = self.uniform(first);
+                let second = self.uniform(second);
+
+                let partial = self.temporary();
+                let result = self.temporary();
+                self.line(format!("{partial} = insertvalue {PRODUCT} poison, i64 {first}, 0"));
+                self.line(format!("{result} = insertvalue {PRODUCT} {partial}, i64 {second}, 1"));
+                self.line(format!("ret {PRODUCT} {result}"));
+                continue;
+            }
+
             for instruction in &block.instructions {
                 self.instruction(instruction);
             }
@@ -878,7 +910,22 @@ impl FunctionWriter<'_, '_> {
         let _ = writeln!(self.text, "}}\n");
     }
 
+    fn drop_fields(&mut self, result: Variable, taken: &[u32]) {
+        let name = self.variable(result);
+        for index in 0..2 {
+            if !taken.contains(&index) {
+                let field = self.temporary();
+                self.line(format!("{field} = extractvalue {PRODUCT} {name}, {index}"));
+                self.line(format!("call void @iris.drop(i64 {field})"));
+            }
+        }
+    }
+
     fn drop_value(&mut self, variable: Variable) {
+        if let Some(product) = self.products.objects.get(&variable) {
+            return self.drop_fields(product.result, &[]);
+        }
+
         let name = self.variable(variable);
         match self.function.variable_type(variable) {
             Type::Heap => self.line(format!("call void @iris.drop.heap(ptr {name})")),
@@ -1032,6 +1079,10 @@ impl FunctionWriter<'_, '_> {
             },
             Instruction::Drop { variable } => self.drop_value(*variable),
             Instruction::Unpack { object, fields, taken, token } => {
+                if let Some(product) = self.products.objects.get(object) {
+                    return self.drop_fields(product.result, taken);
+                }
+
                 let pointer = self.pointer(*object);
                 let helper = self.emitter.unpacker(*fields, taken, token.is_some());
                 match token {
@@ -1101,6 +1152,7 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{name} = getelementptr i8, ptr @c{}, i64 0", constant.index()));
             }
             Value::Caf(caf) => self.line(format!("{name} = call i64 @caf{}.force()", caf.index())),
+            Value::Convert { .. } if self.products.objects.contains_key(&target) => {}
             Value::Convert { value } => self.convert(target, *value),
             Value::Primitive { operator, arguments } => {
                 self.primitive(target, *operator, arguments)
@@ -1115,6 +1167,11 @@ impl FunctionWriter<'_, '_> {
                 self.store_words(&name, 8, fields);
             }
             Value::Field { object, index, .. } => {
+                if let Some(product) = self.products.objects.get(object) {
+                    let result = self.variable(product.result);
+                    return self.line(format!("{name} = extractvalue {PRODUCT} {result}, {index}"));
+                }
+
                 let object = self.pointer(*object);
                 self.load_word(&name, &object, 8 + 8 * u64::from(*index));
             }
@@ -1123,6 +1180,10 @@ impl FunctionWriter<'_, '_> {
                 self.load_word(&name, &closure, 16 + 8 * u64::from(*index));
             }
             Value::Tag { object } => {
+                if let Some(product) = self.products.objects.get(object) {
+                    return self.line(format!("{name} = add i32 {}, 0", product.tag));
+                }
+
                 let object = self.pointer(*object);
                 let address = self.address(&object, 4);
                 let meta = self.temporary();
@@ -1192,7 +1253,12 @@ impl FunctionWriter<'_, '_> {
             Value::Call { function, arguments, cleanup } => {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
-                let result = llvm_type(callee.result);
+                let result = if self.products.objects.contains_key(&target) {
+                    PRODUCT
+                } else {
+                    llvm_type(callee.result)
+                };
+
                 let arguments = arguments.iter().map(|&argument| self.typed(argument));
                 let arguments = self.spill(arguments.collect());
                 let callee = format!("tailcc {result} {callee_name}({arguments})");

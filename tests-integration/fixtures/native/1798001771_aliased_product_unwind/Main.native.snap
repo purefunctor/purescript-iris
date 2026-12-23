@@ -94,4 +94,4 @@ function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
 value 7
 
 -- statistics
-allocations=7 reuses=0 peak_bytes=88 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=6 reuses=0 peak_bytes=88 immortal_bytes=0 live_bytes=0 live_objects=0

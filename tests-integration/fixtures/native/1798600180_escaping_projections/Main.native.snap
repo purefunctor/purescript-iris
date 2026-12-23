@@ -168,4 +168,4 @@ a 2
 x 0
 
 -- statistics
-allocations=12 reuses=1 peak_bytes=96 immortal_bytes=96 live_bytes=0 live_objects=0
+allocations=11 reuses=0 peak_bytes=96 immortal_bytes=96 live_bytes=0 live_objects=0
