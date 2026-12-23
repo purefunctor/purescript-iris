@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export prefixPattern = \pair%0:Heap ->
+  case pair%0:Heap of
+    Pair path%1:Heap _ ->
+      path%1:Heap
+
+@export operatorPattern = \pair%2:Heap ->
+  case pair%2:Heap of
+    Pair path%3:Heap _ ->
+      path%3:Heap
+
+@export nestedOperatorPattern = \pair%4:Heap ->
+  case pair%4:Heap of
+    Pair _ (Pair path%5:Heap _) ->
+      path%5:Heap
