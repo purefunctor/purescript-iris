@@ -1,16 +1,38 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptInitializerCycle] · Main.purs:15:1
+Error! · [CycleInDeclaration] · Main.purs:7:20
   •
   │
-  • Declaration is part of a value initialisation cycle
+  • The value of 'constrainedBeta' is undefined here
   │
-  │   letBeta :: Int
-  │   ╰─────────────
+  │   constrainedAlpha = constrainedBeta
+  │                      ╰──────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:10:19
+  •
   │
-  • Also part of this cycle
+  • The value of 'constrainedAlpha' is undefined here
   │
-  │   letAlpha :: Int
-  │   ╰──────────────
+  │   constrainedBeta = constrainedAlpha
+  │                     ╰───────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:13:27
+  •
+  │
+  • The value of 'letBeta' is undefined here
+  │
+  │   letAlpha = let one = 1 in letBeta
+  │                             ╰──────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:16:26
+  •
+  │
+  • The value of 'letAlpha' is undefined here
+  │
+  │   letBeta = let one = 1 in letAlpha
+  │                            ╰───────
   •

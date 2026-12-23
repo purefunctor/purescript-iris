@@ -1,6 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recursive[0] loopA = loopA
-
-@export recursive[1] loopB = loopB
+Module Main rejected; see Main.diagnostics.snap

@@ -1,16 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptInitializerCycle] · Main.purs:3:1
+Error! · [CycleInDeclaration] · Main.purs:4:9
   •
   │
-  • Declaration is part of a value initialisation cycle
+  • The value of 'loopA' is undefined here
   │
-  │   loopA :: Int
-  │   ╰───────────
+  │   loopA = loopA
+  │           ╰────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:7:9
+  •
   │
-  • Also part of this cycle
+  • The value of 'loopB' is undefined here
   │
-  │   loopB :: Int
-  │   ╰───────────
+  │   loopB = loopB
+  │           ╰────
   •

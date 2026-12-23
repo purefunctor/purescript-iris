@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [CycleInDeclaration] · Main.purs:4:9
+  •
+  │
+  • The value of 'beta' is undefined here
+  │
+  │   alpha = beta 1
+  │           ╰───
+  •

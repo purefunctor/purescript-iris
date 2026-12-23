@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export keep = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
-
-@export increment = \x%2:Unboxed(Int) -> x%2:Unboxed(Int)
-
-@export recursive[2] alpha = keep increment beta
-
-@export recursive[2] beta = \x%3:Unboxed(Int) -> alpha (increment x%3:Unboxed(Int))
-
-@export recursive[3] inferredAlpha = keep increment inferredBeta
-
-@export recursive[3] inferredBeta = \x%4:Unboxed(Int) -> inferredAlpha (increment x%4:Unboxed(Int))
+Module Main rejected; see Main.diagnostics.snap

@@ -1,4 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CycleInDeclaration] · Main.purs:7:23
+  •
+  │
+  • The value of 'inner' is undefined here
+  │
+  │   letSelf = let inner = inner in inner
+  │                         ╰────
+  •
 
+Error! · [CycleInDeclaration] · Main.purs:13:11
+  •
+  │
+  • The value of 'inner' is undefined here
+  │
+  │     inner = inner
+  │             ╰────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:18:28
+  •
+  │
+  • The value of 'beta' is undefined here
+  │
+  │       alpha = keep (\y -> y) beta
+  │                              ╰───
+  •

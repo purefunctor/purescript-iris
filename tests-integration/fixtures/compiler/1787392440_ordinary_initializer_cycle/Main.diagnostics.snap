@@ -1,16 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptInitializerCycle] · Main.purs:6:1
+Error! · [CycleInDeclaration] · Main.purs:4:9
   •
   │
-  • Declaration is part of a value initialisation cycle
+  • The value of 'second' is undefined here
   │
-  │   second :: Int
-  │   ╰────────────
+  │   first = second
+  │           ╰─────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:7:10
+  •
   │
-  • Also part of this cycle
+  • The value of 'first' is undefined here
   │
-  │   first :: Int
-  │   ╰───────────
+  │   second = first
+  │            ╰────
   •

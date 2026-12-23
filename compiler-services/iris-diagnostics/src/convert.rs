@@ -1816,6 +1816,10 @@ where
     Q: ExternalQueries,
 {
     match kind {
+        TermErrorKind::CycleInDeclaration { name } => {
+            let message = format!("The value of '{name}' is undefined here");
+            checking_diagnostic(context, error, span, "CycleInDeclaration", message)
+        }
         TermErrorKind::EmptyAdoBlock => {
             let message = "An 'ado' block cannot be empty";
             checking_diagnostic(context, error, span, "EmptyAdoBlock", message)

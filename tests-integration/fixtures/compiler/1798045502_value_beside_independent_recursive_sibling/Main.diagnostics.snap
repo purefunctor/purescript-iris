@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [CycleInDeclaration] · Main.purs:8:15
+  •
+  │
+  • The value of 'delta' is undefined here
+  │
+  │       advance = delta
+  │                 ╰────
+  •

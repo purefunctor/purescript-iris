@@ -9,3 +9,12 @@ Error! · [CustomFailure] · Main.purs:8:31
   │   test = if true then test else guardedFailure
   │                                 ╰─────────────
   •
+
+Error! · [CycleInDeclaration] · Main.purs:8:21
+  •
+  │
+  • The value of 'test' is undefined here
+  │
+  │   test = if true then test else guardedFailure
+  │                       ╰───
+  •

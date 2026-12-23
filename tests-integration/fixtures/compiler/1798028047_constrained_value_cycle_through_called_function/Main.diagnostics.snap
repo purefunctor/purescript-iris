@@ -31,3 +31,21 @@ Error! · [NoInstanceFound] · Main.purs:11:25
   │   laterAlpha = const (map show) (laterBeta 1)
   │                           ╰───
   •
+
+Error! · [CycleInDeclaration] · Main.purs:5:27
+  •
+  │
+  • The value of 'beta' is undefined here
+  │
+  │   alpha = const (map show) (beta 1)
+  │                             ╰───
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:11:32
+  •
+  │
+  • The value of 'laterBeta' is undefined here
+  │
+  │   laterAlpha = const (map show) (laterBeta 1)
+  │                                  ╰────────
+  •

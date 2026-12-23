@@ -1,23 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recursive[0] operations = { step: step }
-
-@export recursive[0] step = \n%0:Unboxed(Int) ->
-  if integer.greater_than n%0:Unboxed(Int) 3
-    then n%0:Unboxed(Int)
-    else operations.step (integer.add n%0:Unboxed(Int) 1)
-
-@export recursive[1] patternAlpha = let
-  Tuple first%1:Heap _ = Tuple patternBeta 1
-in first%1:Heap
-
-@export recursive[1] patternBeta = \n%2:Unboxed(Int) ->
-  if integer.greater_than n%2:Unboxed(Int) 3
-    then n%2:Unboxed(Int)
-    else patternAlpha (integer.add n%2:Unboxed(Int) 1)
-
-@export recursive[2] guardAlpha = | const true guardBeta -> \n%3:Unboxed(Int) -> n%3:Unboxed(Int)
-| otherwise -> \n%4:Unboxed(Int) -> integer.add n%4:Unboxed(Int) 1
-
-@export recursive[2] guardBeta = \n%5:Unboxed(Int) -> guardAlpha n%5:Unboxed(Int)
+Module Main rejected; see Main.diagnostics.snap

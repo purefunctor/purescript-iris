@@ -1,4 +1,56 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CycleInDeclaration] · Main.purs:36:15
+  •
+  │
+  • The value of 'delayed' is undefined here
+  │
+  │           two = delayed 0
+  │                 ╰──────
+  •
 
+Error! · [CycleInDeclaration] · Main.purs:8:11
+  •
+  │
+  • The value of 'loopsStep' is undefined here
+  │
+  │       one = loopsStep 0
+  │             ╰────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:10:11
+  •
+  │
+  • The value of 'loopsStep' is undefined here
+  │
+  │       two = loopsStep 1
+  │             ╰────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:21:66
+  •
+  │
+  • The value of 'recordsStep' is undefined here
+  │
+  │       first = { run: \n -> if n == 0 then first.seed else n, seed: recordsStep 0 }
+  │                                                                    ╰──────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:22:68
+  •
+  │
+  • The value of 'recordsStep' is undefined here
+  │
+  │       second = { run: \n -> if n == 0 then second.seed else n, seed: recordsStep 1 }
+  │                                                                      ╰──────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:34:15
+  •
+  │
+  • The value of 'levelsStep' is undefined here
+  │
+  │           one = levelsStep 0
+  │                 ╰─────────
+  •

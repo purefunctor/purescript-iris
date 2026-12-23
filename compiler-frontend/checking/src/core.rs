@@ -5,6 +5,7 @@ pub mod exhaustive;
 pub mod fd;
 pub mod fold;
 pub mod generalise;
+pub mod initialisation;
 pub mod normalise;
 pub mod pretty;
 pub mod signature;
