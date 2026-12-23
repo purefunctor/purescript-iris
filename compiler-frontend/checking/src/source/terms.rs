@@ -187,6 +187,18 @@ where
     }
 }
 
+fn is_pattern_variable(state: &CheckState, expression: tree::ExpressionId) -> bool {
+    matches!(
+        state.checked.tree[expression].kind,
+        tree::ExpressionKind::Variable {
+            resolution: tree::VariableResolution::Source(
+                lowering::TermVariableResolution::Binder(_)
+                    | lowering::TermVariableResolution::RecordPun(_)
+            )
+        }
+    )
+}
+
 fn check_elaborated_expression_quiet<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -196,25 +208,18 @@ fn check_elaborated_expression_quiet<Q>(
 where
     Q: ExternalQueries,
 {
-    let is_pattern_variable = matches!(
-        state.checked.tree[inferred.expression].kind,
-        tree::ExpressionKind::Variable {
-            resolution: tree::VariableResolution::Source(
-                lowering::TermVariableResolution::Binder(_)
-                    | lowering::TermVariableResolution::RecordPun(_)
-            )
-        }
-    );
-
-    if is_pattern_variable && let Type::Unification(_) = context.lookup_type(inferred.type_id) {
+    if let Type::Unification(_) = context.lookup_type(inferred.type_id)
+        && is_pattern_variable(state, inferred.expression)
+    {
         let inferred_type = normalise::expand(state, context, inferred.type_id)?;
-        let expected_type = normalise::expand(state, context, expected)?;
 
-        if matches!(context.lookup_type(inferred_type), Type::Forall(_, _))
-            && matches!(context.lookup_type(expected_type), Type::Unification(_))
-        {
-            unification::unify(state, context, inferred.type_id, expected)?;
-            return Ok(inferred);
+        if let Type::Forall(_, _) = context.lookup_type(inferred_type) {
+            let expected_type = normalise::expand(state, context, expected)?;
+
+            if let Type::Unification(_) = context.lookup_type(expected_type) {
+                unification::unify(state, context, inferred.type_id, expected)?;
+                return Ok(inferred);
+            }
         }
     }
 
