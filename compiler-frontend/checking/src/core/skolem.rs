@@ -10,6 +10,8 @@
 //! Some comparisons choose their owners explicitly:
 //! - the pattern of a `do` statement owns the skolems from comparing the
 //!   statement's continuation with the argument that `bind` expects;
+//! - the pattern of an `ado` statement owns the skolems from comparing the
+//!   statement's action with the argument that `map` or `apply` expects;
 //! - the patterns of an equation own the skolems from comparing the equation
 //!   with the type of its group;
 //! - the bodies of a recursive local without arguments or a signature own the
@@ -18,7 +20,13 @@
 //! A pattern in a `case` or `let` can introduce skolems into the type of the
 //! expression it matches. These may also appear in the type of the matched
 //! expression, in the constraints of its evidence applications, and in the
-//! patterns matched with it, but not in the expressions inside of it.
+//! patterns matched with it, but not in the expressions inside of it. The action
+//! of an `ado` statement is matched in the same way, as are the results of its
+//! conditional and `let` expressions.
+//!
+//! Using a variable bound by a `case` or `ado` pattern can also introduce
+//! skolems. These may appear throughout the `case` alternative or the body of
+//! the `ado`, but in an `ado` pattern only in the type of that variable.
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
 //! by that declaration, while constraints are checked for every skolem.

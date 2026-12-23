@@ -50,9 +50,11 @@ fn retain_expression_judgment(
     state: &mut CheckState,
     expression: ElaboratedExpression,
 ) -> ElaboratedExpression {
-    // Only source expression roots correspond to PureScript's `TypedValue`
-    // judgments. Generated elaboration nodes can cache transient unification
-    // solutions and must not become independent judgments.
+    // Source expression roots correspond to PureScript's `TypedValue` judgments.
+    // Generated elaboration nodes can cache transient unification solutions and
+    // must not become independent judgments, except for a `bind` applied to its
+    // action when comparing the continuation of the `do` statement introduces
+    // skolems.
     state.retain_expression_judgment(expression.expression);
     expression
 }
