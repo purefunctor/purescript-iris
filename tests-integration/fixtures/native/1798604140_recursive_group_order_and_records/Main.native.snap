@@ -613,4 +613,4 @@ true
 true
 
 -- statistics
-allocations=41 reuses=0 peak_bytes=472 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=41 reuses=0 peak_bytes=488 immortal_bytes=0 live_bytes=0 live_objects=0

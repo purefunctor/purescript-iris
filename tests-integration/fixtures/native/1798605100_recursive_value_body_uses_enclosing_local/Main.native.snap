@@ -119,4 +119,4 @@ function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
 19
 
 -- statistics
-allocations=6 reuses=0 peak_bytes=128 immortal_bytes=0 live_bytes=0 live_objects=0
+allocations=6 reuses=0 peak_bytes=136 immortal_bytes=0 live_bytes=0 live_objects=0

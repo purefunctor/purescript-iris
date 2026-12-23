@@ -370,20 +370,170 @@ typedef struct iris_cell {
   enum { IRIS_CELL_SUSPENDED, IRIS_CELL_INITIALIZING, IRIS_CELL_READY } state;
   iris_string *name;
   iris_value value;
+  size_t index;
 } iris_cell;
+
+static iris_cell **iris_cells;
+static size_t iris_cell_count;
+static size_t iris_cell_capacity;
+static size_t iris_cell_threshold = 256;
+static uint64_t iris_cell_byte_threshold = 1 << 20;
+
+enum { IRIS_VISITED = 8 };
+_Static_assert(IRIS_KIND_FOREIGN < IRIS_VISITED, "the visited mark overlaps an object kind");
+
+typedef struct iris_worklist {
+  iris_object **objects;
+  size_t count;
+  size_t capacity;
+  uint64_t words;
+} iris_worklist;
+
+typedef enum iris_pass { IRIS_PASS_SUBTRACT, IRIS_PASS_RESTORE_LIVE, IRIS_PASS_RESTORE_GARBAGE } iris_pass;
+
+static void iris_worklist_push(iris_worklist *worklist, iris_object *object) {
+  if (worklist->count == worklist->capacity) {
+    worklist->capacity = worklist->capacity == 0 ? 1024 : worklist->capacity * 2;
+    worklist->objects = realloc(worklist->objects, worklist->capacity * sizeof *worklist->objects);
+    if (worklist->objects == NULL) iris_fail("out of memory");
+  }
+  worklist->objects[worklist->count++] = object;
+}
+
+static void iris_visit_edge(iris_worklist *worklist, iris_value value, iris_pass pass) {
+  if (!iris_is_object(value)) return;
+  iris_object *child = iris_as_object(value);
+  bool visited = (child->meta & IRIS_VISITED) != 0;
+  if (!visited && child->count == 0) return;
+  if (pass == IRIS_PASS_SUBTRACT) {
+    if (!visited) {
+      child->meta |= IRIS_VISITED;
+      iris_worklist_push(worklist, child);
+    }
+    child->count--;
+    return;
+  }
+  child->count++;
+  if (pass == IRIS_PASS_RESTORE_LIVE && visited) {
+    child->meta &= ~(uint32_t)IRIS_VISITED;
+    iris_worklist_push(worklist, child);
+  }
+}
+
+static void iris_cell_release(iris_foreign *foreign, iris_release_context *context);
+
+static void iris_visit_children(iris_worklist *worklist, iris_object *object, iris_pass pass) {
+  uint64_t count = IRIS_COUNT_FIELD(object);
+  iris_value *children;
+  switch (IRIS_KIND(object) & ~(uint32_t)IRIS_VISITED) {
+  case IRIS_KIND_DATA:
+    children = iris_fields(object);
+    break;
+  case IRIS_KIND_CLOSURE:
+    children = ((iris_closure *)object)->captures;
+    break;
+  case IRIS_KIND_RECORD:
+    children = ((iris_record *)object)->values;
+    break;
+  case IRIS_KIND_ARRAY:
+    children = ((iris_array *)object)->elements;
+    count = ((iris_array *)object)->length;
+    break;
+  case IRIS_KIND_REFERENCE:
+    children = &((iris_reference *)object)->value;
+    count = 1;
+    break;
+  case IRIS_KIND_FOREIGN:
+    if (((iris_foreign *)object)->release != iris_cell_release) return;
+    children = &((iris_cell *)object)->value;
+    count = 1;
+    break;
+  default:
+    return;
+  }
+  worklist->words += count;
+  for (uint64_t index = 0; index < count; index++) iris_visit_edge(worklist, children[index], pass);
+}
+
+static void iris_collect_cells(void) {
+  if (iris_cell_count == 0) return;
+  iris_worklist visited = {0};
+  for (size_t index = 0; index < iris_cell_count; index++) {
+    iris_object *cell = &iris_cells[index]->foreign.header;
+    if (cell->count == 0) continue;
+    cell->meta |= IRIS_VISITED;
+    iris_worklist_push(&visited, cell);
+  }
+  for (size_t index = 0; index < visited.count; index++) {
+    iris_visit_children(&visited, visited.objects[index], IRIS_PASS_SUBTRACT);
+  }
+
+  iris_worklist live = {0};
+  for (size_t index = 0; index < visited.count; index++) {
+    iris_object *object = visited.objects[index];
+    if ((object->meta & IRIS_VISITED) == 0 || object->count == 0) continue;
+    object->meta &= ~(uint32_t)IRIS_VISITED;
+    iris_worklist_push(&live, object);
+    while (live.count > 0) iris_visit_children(&live, live.objects[--live.count], IRIS_PASS_RESTORE_LIVE);
+  }
+  for (size_t index = 0; index < visited.count; index++) {
+    iris_object *object = visited.objects[index];
+    if ((object->meta & IRIS_VISITED) != 0) iris_visit_children(&live, object, IRIS_PASS_RESTORE_GARBAGE);
+  }
+
+  size_t garbage_count = 0;
+  for (size_t index = 0; index < visited.count; index++) {
+    iris_object *object = visited.objects[index];
+    if ((object->meta & IRIS_VISITED) == 0) continue;
+    object->meta &= ~(uint32_t)IRIS_VISITED;
+    if (IRIS_KIND(object) != IRIS_KIND_FOREIGN) continue;
+    if (((iris_foreign *)object)->release != iris_cell_release) continue;
+    iris_dup_object(object);
+    visited.objects[garbage_count++] = object;
+  }
+  size_t work = visited.count + visited.words;
+
+  for (size_t index = 0; index < garbage_count; index++) {
+    iris_cell *cell = (iris_cell *)visited.objects[index];
+    iris_value value = cell->value;
+    cell->value = IRIS_UNIT;
+    iris_drop(value);
+  }
+  for (size_t index = 0; index < garbage_count; index++) iris_drop_object(visited.objects[index]);
+  free(visited.objects);
+  free(live.objects);
+
+  size_t growth = work / 16 > 256 ? work / 16 : 256;
+  iris_cell_threshold = iris_cell_count + (iris_cell_count > growth ? iris_cell_count : growth);
+  uint64_t bytes = iris_statistics_live_bytes * 2;
+  iris_cell_byte_threshold = bytes > 1 << 20 ? bytes : 1 << 20;
+}
 
 static void iris_cell_release(iris_foreign *foreign, iris_release_context *context) {
   iris_cell *cell = (iris_cell *)foreign;
+  iris_cell *last = iris_cells[--iris_cell_count];
+  iris_cells[cell->index] = last;
+  last->index = cell->index;
   iris_release_value(context, iris_from_object(&cell->name->header));
   iris_release_value(context, cell->value);
 }
 
 iris_object *iris_cell_new(iris_string *name) {
+  if (iris_cell_count >= iris_cell_threshold || iris_statistics_live_bytes >= iris_cell_byte_threshold) {
+    iris_collect_cells();
+  }
+  if (iris_cell_count == iris_cell_capacity) {
+    iris_cell_capacity = iris_cell_capacity == 0 ? 64 : iris_cell_capacity * 2;
+    iris_cells = realloc(iris_cells, iris_cell_capacity * sizeof *iris_cells);
+    if (iris_cells == NULL) iris_fail("out of memory");
+  }
   iris_cell *cell = (iris_cell *)iris_foreign_new(sizeof(iris_cell), iris_cell_release);
   cell->state = IRIS_CELL_INITIALIZING;
   iris_dup_object(&name->header);
   cell->name = name;
   cell->value = IRIS_UNIT;
+  cell->index = iris_cell_count;
+  iris_cells[iris_cell_count++] = cell;
   return &cell->foreign.header;
 }
 
@@ -1230,6 +1380,7 @@ int main(void) {
   iris_drop(result);
   iris_run_event_loop();
   iris_release_immortal_references();
+  iris_collect_cells();
   fflush(stdout);
   iris_report_statistics();
   return 0;
