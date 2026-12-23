@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use std::slice;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -20,7 +21,7 @@ use crate::core::{
 use crate::error::{ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
 use crate::implication::ImplicationId;
-use crate::source::binding_groups::{self, Member};
+use crate::source::binding_groups::{self, AnnotatedBody, Member};
 use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
@@ -251,6 +252,12 @@ where
         }
 
         if recursive {
+            for &item in items {
+                state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
+                    check_term_annotation(state, context, item)
+                })?;
+            }
+
             prepare_binding_group(state, context, items);
         }
 
@@ -762,7 +769,8 @@ where
 
         let (signed, equations) = match context.lowered.tree.get_term_item_kind(id) {
             Some(TermItemKind::Value { signature, equations }) => {
-                (signature.is_some(), &equations[..])
+                let annotated = AnnotatedBody::find(context, equations);
+                (signature.is_some() || annotated.is_some(), &equations[..])
             }
             _ => (true, &[][..]),
         };
@@ -841,6 +849,24 @@ where
     Ok(())
 }
 
+fn check_term_annotation<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item_id: TermItemId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    if let Some(TermItemKind::Value { signature: None, equations }) =
+        context.lowered.tree.get_term_item_kind(item_id)
+        && let Some(annotated) = AnnotatedBody::find(context, equations)
+    {
+        check_signature_type(state, context, item_id, annotated.signature)?;
+    }
+
+    Ok(())
+}
+
 fn check_signature_type<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -897,6 +923,16 @@ where
     let value = if let Some(signature_id) = signature
         && let Some(signature_type) = state.checked.lookup_term_item_type(item_id)
     {
+        let (abstractions, equations) =
+            check_value_group_check(state, context, signature_id, signature_type, equations)?;
+        PendingValue::Checked { abstractions, equations }
+    } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, equations)
+        && let Some(signature_type) = state.checked.lookup_term_item_type(item_id)
+    {
+        let signature_id = annotated.signature;
+        let equation = annotated.into_equation(state, signature_type);
+        let equations = slice::from_ref(&equation);
+
         let (abstractions, equations) =
             check_value_group_check(state, context, signature_id, signature_type, equations)?;
         PendingValue::Checked { abstractions, equations }

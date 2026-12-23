@@ -14,11 +14,11 @@ boxed = Box identities
 unbox :: forall a. Main.Box a -> a
 unbox = \(Box value) -> value
 
-use :: forall t0. Main.Box { run :: Prim.Boolean -> Prim.Boolean | t0 } -> Prim.Boolean
+use :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
 use = \box ->
   if link box then (unbox box).run true else (unbox box).run false
 
-link :: forall t0. Main.Box { run :: Prim.Boolean -> Prim.Boolean | t0 } -> Prim.Boolean
+link :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
 link = \box ->
   if alpha 0 then true else use box
 

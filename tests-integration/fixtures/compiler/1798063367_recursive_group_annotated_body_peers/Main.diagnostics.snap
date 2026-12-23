@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:16:1
-  •
-  │
-  • Could not match 'a' with 'Int'
-  │
-  │   alpha = (\_ -> let use = zeta in boxed) :: Int -> Box { run :: forall a. a -> a }
-  │   ╰────────────────────────────────────────────────────────────────────────────────
-  │
-  • While matching 'Int -> Box { run :: forall a1. a1 -> a1 }' with 'Int -> Box { run :: Int -> Int
-  │ | ?16 }'
-  •
+

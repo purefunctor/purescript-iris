@@ -1,3 +1,4 @@
+use std::slice;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -5,7 +6,7 @@ use building_types::QueryResult;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
 use crate::error::ErrorCrumb;
-use crate::source::binding_groups::{self, Member};
+use crate::source::binding_groups::{self, AnnotatedBody, Member};
 use crate::source::terms::{ElaboratedExpression, equations, guarded};
 use crate::source::{binder, types};
 use crate::state::CheckState;
@@ -168,6 +169,10 @@ where
     }
 
     for item in scc {
+        if item.is_recursive() {
+            check_let_annotations(state, context, item.as_slice())?;
+        }
+
         match item {
             lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
                 let declaration = check_let_name_binding(state, context, *id)?;
@@ -201,6 +206,28 @@ where
     Ok(tree::LetBindingChunk::Names { declarations, groups })
 }
 
+fn check_let_annotations<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    group: &[lowering::LetBindingNameGroupId],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    for &id in group {
+        if let Some(name) = context.lowered.tree.get_let_binding(id)
+            && name.signature.is_none()
+            && let Some(annotated) = AnnotatedBody::find(context, &name.equations)
+        {
+            let (name_type, _) =
+                types::check_kind(state, context, annotated.signature, context.prim.t)?;
+            state.checked.node_types.lets.insert(id, name_type);
+        }
+    }
+
+    Ok(())
+}
+
 fn order_let_group<Q>(
     context: &CheckContext<Q>,
     group: &[lowering::LetBindingNameGroupId],
@@ -213,7 +240,8 @@ where
         let binding = context.lowered.tree.get_let_binding(id);
 
         let equations = binding.map_or(&[][..], |binding| &binding.equations[..]);
-        let signed = binding.is_some_and(|binding| binding.signature.is_some());
+        let signed = binding.is_some_and(|binding| binding.signature.is_some())
+            || AnnotatedBody::find(context, equations).is_some();
 
         Member { id, name, signed, equations }
     });
@@ -264,6 +292,18 @@ where
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
             &name.equations,
+        )?
+    } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, &name.equations)
+    {
+        let signature_id = annotated.signature;
+        let equation = annotated.into_equation(state, name_type);
+
+        equations::check_value_equations(
+            state,
+            context,
+            equations::EquationTypeOrigin::Explicit(signature_id),
+            name_type,
+            slice::from_ref(&equation),
         )?
     } else {
         if let [equation] = name.equations.as_ref()

@@ -1,4 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Box/1
+
+@export identities = { run: \value%0:Uniform -> value%0:Uniform }
+
+@export boxed = Box identities
+
+@export unbox = \$box%2:Heap@(Box value%1:Uniform) -> value%1:Uniform
+
+@export keep = \value%3:Uniform $b%4:Uniform@(_) -> value%3:Uniform
+
+@export outer = \count%6:Unboxed(Int) ->
+  let
+    rec alpha%7:Heap = keep boxed (\$argument0%8:Uniform@(_) -> start%5:Heap 0)
+    rec start%5:Heap = \$int%9:Unboxed(Int)@(_) -> (unbox alpha%7:Heap).run true
+  in start%5:Heap count%6:Unboxed(Int)

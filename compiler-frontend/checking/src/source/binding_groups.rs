@@ -1,17 +1,20 @@
+use std::sync::Arc;
+
 use files::FileId;
-use indexing::TermItemId;
+use indexing::{EquationSourceId, TermItemId};
 use lowering::{
     BinderKind, DoStatement, DoStatementId, Equation, ExpressionArgument, ExpressionId,
     ExpressionKind, ExpressionRecordItem, GraphNode, GuardedExpression, LetBindingChunk,
-    RecordPunId, RecordUpdate, TermItemKind, TermVariableResolution, WhereExpression,
+    RecordPunId, RecordUpdate, TermItemKind, TermVariableResolution, TypeId, WhereExpression,
 };
 use petgraph::prelude::DiGraphMap;
 use petgraph::visit::DfsPostOrder;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use smol_str::SmolStr;
 
-use crate::ExternalQueries;
 use crate::context::CheckContext;
+use crate::state::CheckState;
+use crate::{ExternalQueries, core};
 
 pub struct Member<'c, T> {
     pub id: T,
@@ -58,6 +61,85 @@ where
     order.sort_by_key(|&position| !members[position].signed);
 
     order.into_iter().map(|position| members[position].id).collect()
+}
+
+pub struct AnnotatedBody {
+    pub signature: TypeId,
+    enclosing: Vec<ExpressionId>,
+    value: Option<ExpressionId>,
+    source: Option<EquationSourceId>,
+}
+
+impl AnnotatedBody {
+    pub fn find<Q>(context: &CheckContext<Q>, equations: &[Equation]) -> Option<AnnotatedBody>
+    where
+        Q: ExternalQueries,
+    {
+        let [Equation { source, binders, guarded: Some(guarded) }] = equations else {
+            return None;
+        };
+
+        let GuardedExpression::Unconditional {
+            where_expression: Some(WhereExpression { expression, bindings }),
+        } = guarded
+        else {
+            return None;
+        };
+
+        if !binders.is_empty() || !bindings.is_empty() {
+            return None;
+        }
+
+        let mut expression = *expression;
+        let mut enclosing = Vec::new();
+
+        while let Some(id) = expression {
+            if context.sectioned.expressions.contains_key(&id) {
+                return None;
+            }
+
+            enclosing.push(id);
+            match context.lowered.tree.get_expression_kind(id)? {
+                ExpressionKind::Parenthesized { parenthesized } => expression = *parenthesized,
+                ExpressionKind::Typed { expression, type_: Some(signature) } => {
+                    return Some(AnnotatedBody {
+                        signature: *signature,
+                        enclosing,
+                        value: *expression,
+                        source: *source,
+                    });
+                }
+                _ => return None,
+            }
+        }
+
+        None
+    }
+
+    pub fn find_registered<Q>(
+        state: &CheckState,
+        context: &CheckContext<Q>,
+        equations: &[Equation],
+    ) -> Option<AnnotatedBody>
+    where
+        Q: ExternalQueries,
+    {
+        let body = AnnotatedBody::find(context, equations)?;
+        state.checked.node_types.types.get(body.signature)?;
+
+        Some(body)
+    }
+
+    pub fn into_equation(self, state: &mut CheckState, signature_type: core::TypeId) -> Equation {
+        for expression in self.enclosing {
+            state.checked.node_types.expressions.insert(expression, signature_type);
+        }
+
+        let where_expression = WhereExpression { expression: self.value, bindings: Arc::default() };
+        let guarded = GuardedExpression::Unconditional { where_expression: Some(where_expression) };
+
+        Equation { source: self.source, binders: Arc::default(), guarded: Some(guarded) }
+    }
 }
 
 struct ImmediateUses<'c, 'q, Q>

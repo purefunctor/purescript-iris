@@ -17,10 +17,10 @@ unbox = \(Box value) -> value
 outer :: Prim.Int -> Prim.Boolean
 outer = \count -> alpha count
   where
-  use :: Main.Box { run :: Prim.Boolean -> Prim.Boolean | ?22 } -> Prim.Boolean
+  use :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
   use = \box ->
     if link box then (unbox box).run true else (unbox box).run false
-  link :: Main.Box { run :: Prim.Boolean -> Prim.Boolean | ?22 } -> Prim.Boolean
+  link :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
   link = \box ->
     if alpha 0 then true else use box
   alpha :: Prim.Int -> Prim.Boolean

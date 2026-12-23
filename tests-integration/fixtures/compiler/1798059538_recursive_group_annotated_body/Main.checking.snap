@@ -6,12 +6,8 @@ Box :: forall @a. a -> Main.Box a
 identities :: { run :: forall a. a -> a }
 boxed :: Main.Box { run :: forall a. a -> a }
 unbox :: forall a. Main.Box a -> a
-use ::
-  forall (t0 :: Prim.Row Prim.Type).
-    Main.Box { run :: Prim.Boolean -> Prim.Boolean | (t0 :: Prim.Row Prim.Type) } -> Prim.Boolean
-link ::
-  forall (t0 :: Prim.Row Prim.Type).
-    Main.Box { run :: Prim.Boolean -> Prim.Boolean | (t0 :: Prim.Row Prim.Type) } -> Prim.Boolean
+use :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
+link :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
 alpha :: Prim.Int -> Prim.Boolean
 
 Types
