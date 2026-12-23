@@ -166,6 +166,7 @@ pub enum UnificationErrorKind {
 pub enum TypeErrorKind {
     AmbiguousTypeOrKind {
         type_id: TypeId,
+        parameter_of: Option<indexing::TypeItemId>,
     },
     InvalidTypeApplication {
         function_type: TypeId,

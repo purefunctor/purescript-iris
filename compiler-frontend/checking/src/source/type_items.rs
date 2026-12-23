@@ -162,7 +162,7 @@ impl ReplaceUnsolved {
                 state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
             });
         } else {
-            report_ambiguous(state, item_id, PendingType { source_id, type_id });
+            report_ambiguous(state, item_id, PendingType { source_id, type_id }, None);
         }
 
         Ok(type_id)
@@ -190,10 +190,11 @@ fn report_ambiguous(
     state: &mut CheckState,
     item_id: TypeItemId,
     PendingType { source_id, type_id }: PendingType,
+    parameter_of: Option<TypeItemId>,
 ) {
     state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
         state.with_error_crumb(ErrorCrumb::CheckingKind(source_id), |state| {
-            state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id });
+            state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id, parameter_of });
         });
     });
 }
@@ -693,7 +694,8 @@ where
         }
 
         if undetermined {
-            report_ambiguous(state, item_id, PendingType { source_id, type_id: applied });
+            let parameter = PendingType { source_id, type_id: applied };
+            report_ambiguous(state, item_id, parameter, Some(item_id));
             continue;
         }
 
@@ -705,7 +707,8 @@ where
         }
 
         if replaced != kind {
-            report_ambiguous(state, item_id, PendingType { source_id, type_id: replaced });
+            let parameter = PendingType { source_id, type_id: replaced };
+            report_ambiguous(state, item_id, parameter, Some(item_id));
         }
     }
 
