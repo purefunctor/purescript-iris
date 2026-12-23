@@ -50,6 +50,7 @@ where
     checked: &'c CheckedModule,
     context: &'context CheckContext<'queries, Q>,
     judgments: &'c FxHashSet<ExpressionId>,
+    expression_skolems: &'c FxHashMap<ExpressionId, Vec<SkolemScope>>,
     local: Option<LocalDeclarationId>,
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
@@ -72,6 +73,7 @@ where
         let scopes = leading_scopes(context, expression.type_id);
         expected_skolems.extend(scopes);
     }
+    expected_skolems.extend(state.expression_skolems.values().flatten());
     if expected_skolems.is_empty() {
         return;
     }
@@ -79,6 +81,7 @@ where
     let (errors, _) = collect_errors(
         &state.checked,
         &state.judgments,
+        &state.expression_skolems,
         context,
         None,
         Arc::from([]),
@@ -103,6 +106,7 @@ where
     let (_, expected_skolems) = collect_errors(
         &state.checked,
         &state.judgments,
+        &state.expression_skolems,
         context,
         Some(declaration),
         Arc::clone(&enclosing),
@@ -114,6 +118,7 @@ where
     let (errors, _) = collect_errors(
         &state.checked,
         &state.judgments,
+        &state.expression_skolems,
         context,
         Some(declaration),
         enclosing,
@@ -126,6 +131,7 @@ where
 fn new_checker<'c, 'context, 'queries, Q>(
     checked: &'c CheckedModule,
     judgments: &'c FxHashSet<ExpressionId>,
+    expression_skolems: &'c FxHashMap<ExpressionId, Vec<SkolemScope>>,
     context: &'context CheckContext<'queries, Q>,
     local: Option<LocalDeclarationId>,
     enclosing: Arc<[ErrorCrumb]>,
@@ -174,6 +180,7 @@ where
         checked,
         context,
         judgments,
+        expression_skolems,
         local,
         enclosing,
         discovering,
@@ -438,7 +445,9 @@ fn check_expression<Q>(
     let checked = checker.checked;
     let expression = &checked.tree[expression_id];
 
-    for scope in leading_scopes(checker.context, expression.type_id) {
+    let introduced = checker.expression_skolems.get(&expression_id);
+    let introduced = introduced.into_iter().flatten().copied();
+    for scope in leading_scopes(checker.context, expression.type_id).chain(introduced) {
         if checker.discovering {
             checker.expected_skolems.insert(scope);
             checker.reported.insert(scope);
@@ -744,6 +753,7 @@ where
 fn collect_errors<'c, Q>(
     checked: &'c CheckedModule,
     judgments: &'c FxHashSet<ExpressionId>,
+    expression_skolems: &'c FxHashMap<ExpressionId, Vec<SkolemScope>>,
     context: &CheckContext<Q>,
     local: Option<LocalDeclarationId>,
     enclosing: Arc<[ErrorCrumb]>,
@@ -752,7 +762,8 @@ fn collect_errors<'c, Q>(
 where
     Q: ExternalQueries,
 {
-    let mut checker = new_checker(checked, judgments, context, local, enclosing, pass);
+    let mut checker =
+        new_checker(checked, judgments, expression_skolems, context, local, enclosing, pass);
 
     while let Some(task) = checker.tasks.pop() {
         match task {

@@ -340,7 +340,7 @@ where
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
 
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             state.with_depth(|state| subtype_core::<P, Q>(state, context, t1, inner))
@@ -551,12 +551,18 @@ where
                 Some(text) => Some(text),
                 None => toolkit::lookup_name(state, context, t2_binder.name)?,
             };
-            let skolem = state.fresh_rigid_named(context.queries, t1_binder.kind, text);
 
-            let t1_inner = SubstituteName::one(state, context, t1_binder.name, skolem, *t1_inner)?;
-            let t2_inner = SubstituteName::one(state, context, t2_binder.name, skolem, *t2_inner)?;
+            state.with_depth(|state| {
+                let skolem = state.fresh_rigid_named(context.queries, t1_binder.kind, text);
 
-            state.with_depth(|state| unify_core(state, context, t1_inner, t2_inner))?
+                let t1_name = t1_binder.name;
+                let t1_inner = SubstituteName::one(state, context, t1_name, skolem, *t1_inner)?;
+
+                let t2_name = t2_binder.name;
+                let t2_inner = SubstituteName::one(state, context, t2_name, skolem, *t2_inner)?;
+
+                unify_core(state, context, t1_inner, t2_inner)
+            })?
         }
 
         // Forall-B, A-Forall
@@ -576,14 +582,14 @@ where
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, inner, t2)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_rigid_named(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, t1, inner)?
         }

@@ -26,7 +26,7 @@ leftForall = one identities
 rightForall :: a -> Prim.Int
 rightForall = \x -> take (make x)
 
-bothForall :: a
+bothForall :: forall b. b
 bothForall = pick identities
 
 discard :: forall a. a -> Prim.Int

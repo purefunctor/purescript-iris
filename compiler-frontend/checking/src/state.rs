@@ -14,7 +14,7 @@ use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
 };
 use crate::core::substitute::RigidRenaming;
-use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
+use crate::core::{Depth, ForallBinderId, Name, SkolemScope, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
@@ -229,6 +229,8 @@ pub struct CheckState {
 
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
+    introduced_skolems: Vec<SkolemScope>,
+    pub(crate) expression_skolems: FxHashMap<tree::ExpressionId, Vec<SkolemScope>>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -257,6 +259,8 @@ impl CheckState {
             patterns: Default::default(),
             zonk_cache: None,
             judgments: Default::default(),
+            introduced_skolems: Default::default(),
+            expression_skolems: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -368,6 +372,36 @@ impl CheckState {
         }
         let rigid = queries.intern_type(Type::Rigid(name, self.depth, kind));
         (rigid, name)
+    }
+
+    pub fn fresh_introduced_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        self.introduced_skolems.extend(name.scope());
+        rigid
+    }
+
+    pub(crate) fn with_introduced_skolems<T, F, E>(&mut self, f: F, expression: E) -> QueryResult<T>
+    where
+        F: FnOnce(&mut CheckState) -> QueryResult<T>,
+        E: FnOnce(&T) -> tree::ExpressionId,
+    {
+        let start = self.introduced_skolems.len();
+        let result = f(self)?;
+
+        if self.introduced_skolems.len() > start {
+            let skolems = self.introduced_skolems.drain(start..);
+            self.expression_skolems.entry(expression(&result)).or_default().extend(skolems);
+        }
+
+        Ok(result)
     }
 
     pub fn insert_error(&mut self, kind: impl Into<ErrorKind>) {

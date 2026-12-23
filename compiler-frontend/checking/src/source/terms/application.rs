@@ -270,8 +270,12 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let applications =
-        unification::subtype_with_applications(state, context, expression.type_id, expected)?;
+    let applications = state.with_introduced_skolems(
+        |state| {
+            unification::subtype_with_applications(state, context, expression.type_id, expected)
+        },
+        |_| expression.expression,
+    )?;
     let applications = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {

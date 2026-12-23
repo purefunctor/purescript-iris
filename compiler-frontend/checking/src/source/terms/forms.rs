@@ -198,7 +198,7 @@ where
         ElaboratedExpression { type_id, expression }
     };
 
-    let function_type = context.intern_function_list(&arguments, body.type_id);
+    let function_type = context.intern_function_list(&arguments, remaining);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &arguments, current_binders)?;

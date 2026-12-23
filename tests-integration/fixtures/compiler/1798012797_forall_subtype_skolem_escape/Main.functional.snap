@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export recursive[0] consume = \f%0:Heap -> consume f%0:Heap
-
-@export polymorphic = \f%1:Uniform -> f%1:Uniform 0
-
-@export leak = consume polymorphic
+Module Main rejected; see Main.diagnostics.snap

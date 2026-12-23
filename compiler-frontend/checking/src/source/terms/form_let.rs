@@ -57,7 +57,8 @@ where
         match mode {
             LetInMode::Infer => super::infer_expression(state, context, expression)?,
             LetInMode::Check { expected } => {
-                super::check_expression(state, context, expression, expected)?
+                let checked = super::check_expression(state, context, expression, expected)?;
+                ElaboratedExpression { type_id: expected, ..checked }
             }
         }
     } else {

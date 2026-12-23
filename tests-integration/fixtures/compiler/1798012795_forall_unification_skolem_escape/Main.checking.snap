@@ -10,7 +10,7 @@ identities :: Main.Box (forall a. a -> a)
 take :: Main.Box (forall a. a -> a) -> Prim.Int
 leftForall :: a
 rightForall :: a -> Prim.Int
-bothForall :: a
+bothForall :: forall b. b
 discard :: forall a. a -> Prim.Int
 oneOf :: forall b. Main.Box (b -> b) -> Prim.Int -> b
 discarded :: Prim.Int
