@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface KindSynonym :: Prim.Type -> Main.Result
+interface KindSynonym a where
+
+interface ResultType :: Prim.Type -> Prim.Type
+interface ResultType a where
+
+interface ResultCustom :: Main.Custom
+interface ResultCustom where
+
+interface ResultVariable :: forall k. k -> k
+interface ResultVariable a where
+
+interface ResultForall :: forall k0. Prim.Type -> (forall (k :: k0). Prim.Constraint)
+interface ResultForall a where
+
+interface ResultLateParameter :: Prim.Type -> (forall k. k -> Prim.Constraint)
+interface ResultLateParameter a where

@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Custom :: Prim.Type
+Result :: Prim.Type
+KindSynonym :: Prim.Type -> Main.Result
+ResultType :: Prim.Type -> Prim.Type
+ResultCustom :: Main.Custom
+ResultVariable :: forall k. k -> k
+ResultForall :: forall t0. Prim.Type -> (forall (k :: t0). Prim.Constraint)
+ResultLateParameter :: Prim.Type -> (forall k. k -> Prim.Constraint)
+
+Synonyms
+type Result = Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.KindSynonym a
+class forall (a :: Prim.Type). Main.ResultType a
+class Main.ResultCustom
+class forall (k :: Prim.Type) (a :: k). Main.ResultVariable @k (a :: k)
+class forall (t0 :: Prim.Type) (k :: t0) (a :: Prim.Type). Main.ResultForall @t0 @(k :: t0) a
+class forall (k :: Prim.Type) (a :: Prim.Type). Main.ResultLateParameter @k a
+
+Roles
+Custom = []
