@@ -68,8 +68,7 @@ impl<'s> Layout<'s> {
         let info = self.lexed.info(self.index);
         let qualified = info.annotation < info.qualifier;
         let position = info.position;
-        let next = self.lexed.info(self.index + 1).position;
-        self.insert(token, qualified, position, next);
+        Insert { layout: self, token, qualified, position }.invoke();
         self.index += 1;
     }
 
@@ -84,30 +83,16 @@ impl<'s> Layout<'s> {
     }
 }
 
-impl<'s> Layout<'s> {
-    #[inline(always)]
-    fn insert(&mut self, token: SyntaxKind, qualified: bool, position: Position, next: Position) {
-        Insert::new(self, token, qualified, position, next).invoke();
-    }
-}
-
 struct Insert<'l, 's> {
     layout: &'l mut Layout<'s>,
     token: SyntaxKind,
     qualified: bool,
     position: Position,
-    next: Position,
 }
 
-impl<'l, 's> Insert<'l, 's> {
-    fn new(
-        layout: &'l mut Layout<'s>,
-        token: SyntaxKind,
-        qualified: bool,
-        position: Position,
-        next: Position,
-    ) -> Insert<'l, 's> {
-        Insert { layout, token, qualified, position, next }
+impl Insert<'_, '_> {
+    fn next_position(&self) -> Position {
+        self.layout.lexed.position(self.layout.index + 1)
     }
 
     #[inline(always)]
@@ -212,7 +197,7 @@ impl<'l, 's> Insert<'l, 's> {
                         self.pop_stack();
                         self.insert_token(self.token);
                         self.insert_start(Delimiter::Of);
-                        self.push_stack(self.next, Delimiter::CaseBinders);
+                        self.push_stack(self.next_position(), Delimiter::CaseBinders);
                     }
                     _ => {
                         self.insert_default();
@@ -427,14 +412,15 @@ impl<'l, 's> Insert<'l, 's> {
     }
 
     fn insert_start(&mut self, delimiter: Delimiter) {
+        let next = self.next_position();
         if let Some((past_position, _)) =
             self.layout.stack.iter().rfind(|(_, delimiter)| delimiter.is_indented())
-            && self.next.column <= past_position.column
+            && next.column <= past_position.column
         {
             return;
         }
 
-        self.push_stack(self.next, delimiter);
+        self.push_stack(next, delimiter);
         self.insert_token(SyntaxKind::LAYOUT_START);
     }
 
