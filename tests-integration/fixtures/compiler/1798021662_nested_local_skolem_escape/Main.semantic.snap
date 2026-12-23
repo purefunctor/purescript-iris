@@ -83,3 +83,17 @@ validNestedRun = outer 1
     where
     inner :: Prim.Int -> Prim.Int
     inner = \size -> run \_ -> size
+
+validGuardedNullary :: Prim.Boolean -> Prim.Int
+validGuardedNullary = \flag -> first 1
+  where
+  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second =
+    | flag -> \size ->
+      let
+        _ = \_ -> first size
+      in
+        swapper Cell
+    | true -> \_ -> swapper Cell
+  first :: Prim.Int -> Prim.Int
+  first = \size -> useIdentity (second size)

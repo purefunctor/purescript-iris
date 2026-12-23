@@ -36,6 +36,13 @@ escapingInnerBinder = do
   (box :: Box (forall a. a -> a)) <- bind newCell (\cell -> pure (swapper cell))
   pure (useIdentity box)
 
+escapingUse = do
+  box <- newBox
+  pure (useIdentity box)
+  where
+  newBox :: forall a. Effect (Box (a -> a))
+  newBox = Effect
+
 escapingMatchedDo value = case (do
     box <- pure (make value)
     (matched :: Box (forall a. a -> a)) <- pure box

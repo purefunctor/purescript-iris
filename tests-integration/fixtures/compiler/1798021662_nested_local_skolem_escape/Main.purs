@@ -53,3 +53,10 @@ validNestedRun = outer 1
   outer _ = inner 1
     where
     inner size = run (\_ -> size)
+
+validGuardedNullary flag = first 1
+  where
+  second
+    | flag = \size -> let _ = \_ -> first size in swapper Cell
+    | true = \_ -> swapper Cell
+  first size = useIdentity (second size)

@@ -693,3 +693,16 @@ impl CheckState {
         self.allocate_pattern(PatternKind::Wildcard, t)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::PackedDepth;
+    use crate::core::Depth;
+
+    #[test]
+    fn packed_depth_round_trips() {
+        for depth in [0, 255, 256, 65_535, 65_536, 70_000, 16_777_215].map(Depth) {
+            assert_eq!(PackedDepth::pack(depth).unpack(), depth);
+        }
+    }
+}

@@ -44,6 +44,12 @@ escapingInnerBinder =
   bind (bind newCell \cell -> pure (swapper cell)) \(box :: Main.Box (forall a. a -> a)) ->
     pure (useIdentity box)
 
+escapingUse :: Main.Effect @Prim.Type Prim.Int
+escapingUse = bind newBox \box -> pure (useIdentity box)
+  where
+  newBox :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
+  newBox = Effect
+
 escapingMatchedDo :: a -> Main.Effect @Prim.Type Prim.Int
 escapingMatchedDo = \value ->
   case bind (pure (make value)) \box ->

@@ -15,6 +15,7 @@ escapingNullary :: Main.Cell @Prim.Type a -> Prim.Int
 escapingNestedRun :: Prim.Int
 validOuterSkolem :: Prim.Int
 validNestedRun :: Prim.Int
+validGuardedNullary :: Prim.Boolean -> Prim.Int
 
 Types
 Box :: Prim.Type -> Prim.Type

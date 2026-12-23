@@ -28,13 +28,24 @@ Error! · [EscapedSkolem] · Main.purs:39:1
   │
   • Rigid type variable 'a2' escaped its scope
   │
+  │   escapingUse = do
+  │   ╰───────────────
+  │
+  • Appears in type 'Box (a2 -> a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:46:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
   │   escapingMatchedDo value = case (do
   │   ╰─────────────────────────────────
   │
-  • Appears in type 'a2 -> Effect @Type Int'
+  • Appears in type 'a3 -> Effect @Type Int'
   •
 
-Error! · [EscapedSkolem] · Main.purs:45:1
+Error! · [EscapedSkolem] · Main.purs:52:1
   •
   │
   • Rigid type variable 'b' escaped its scope

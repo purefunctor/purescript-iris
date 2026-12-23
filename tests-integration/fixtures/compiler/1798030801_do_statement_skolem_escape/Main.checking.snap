@@ -16,6 +16,7 @@ useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 identities :: Main.Box (forall a. a -> a)
 escapingBinder :: Main.Effect @Prim.Type Prim.Int
 escapingInnerBinder :: Main.Effect @Prim.Type Prim.Int
+escapingUse :: Main.Effect @Prim.Type Prim.Int
 escapingMatchedDo :: a -> Main.Effect @Prim.Type Prim.Int
 escapingResult :: Main.Cell @Prim.Type b -> Prim.Int
 validBinder :: Main.Effect @Prim.Type (Main.Box (Prim.Int -> Prim.Int))
