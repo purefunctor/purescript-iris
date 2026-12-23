@@ -72,9 +72,10 @@ pub enum DecomposeSignatureMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExpectedParameters {
-    All,
-    BeforeLateForall,
+pub enum SignatureDeclaration {
+    Data,
+    Synonym,
+    Class,
 }
 
 pub fn decompose_signature<Q>(
@@ -127,7 +128,7 @@ pub fn expect_type_signature<Q>(
     context: &CheckContext<Q>,
     (signature_id, signature_type): (lowering::TypeId, TypeId),
     bindings: &[TypeVariableBinding],
-    expected_parameters: ExpectedParameters,
+    declaration: SignatureDeclaration,
 ) -> QueryResult<DecomposedSignature>
 where
     Q: ExternalQueries,
@@ -136,13 +137,21 @@ where
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
 
     let actual = bindings.len() as u32;
-    let expected = match expected_parameters {
-        ExpectedParameters::All => signature.arguments().count(),
-        ExpectedParameters::BeforeLateForall => signature.arguments_before_late_forall().count(),
+    let expected = match declaration {
+        SignatureDeclaration::Data => signature.arguments().count(),
+        SignatureDeclaration::Synonym | SignatureDeclaration::Class => {
+            signature.arguments_before_late_forall().count()
+        }
     };
     let expected = expected as u32;
 
-    if actual > expected {
+    let mismatched = match declaration {
+        SignatureDeclaration::Data => actual > expected,
+        SignatureDeclaration::Synonym => actual > expected,
+        SignatureDeclaration::Class => actual > expected,
+    };
+
+    if mismatched {
         state.insert_error(TypeErrorKind::TypeSignatureVariableMismatch {
             id: signature_id,
             expected,
