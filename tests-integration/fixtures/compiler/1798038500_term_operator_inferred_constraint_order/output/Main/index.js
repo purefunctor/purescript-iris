@@ -12,8 +12,8 @@ export function prefix(firstADict) {
     return (x) => (y) => /* @__PURE__ */ both(/* @__PURE__ */ first(firstADict)(x))(secondBDict)(y);
   };
 }
-export function operator(secondBDict) {
-  return (firstADict) => {
+export function operator(firstADict) {
+  return (secondBDict) => {
     return (x) => (y) => /* @__PURE__ */ both(/* @__PURE__ */ first(firstADict)(x))(secondBDict)(y);
   };
 }

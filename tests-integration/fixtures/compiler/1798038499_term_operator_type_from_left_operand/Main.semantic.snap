@@ -20,7 +20,7 @@ polymorphic :: Main.Box (forall a. a -> Prim.Int) -> Prim.Int
 polymorphic = \box -> unbox box "argument"
 
 constrained :: Main.Box (forall a. Main.Describe a => a -> Prim.String) -> Prim.String
-constrained = \box -> unbox box 1
+constrained = \box -> unbox box {describeInt} 1
 
 chained :: Main.Box (forall a. a -> Main.Box (forall b. b -> Prim.Int)) -> Prim.Int
 chained = \box -> unbox (unbox box "first") true

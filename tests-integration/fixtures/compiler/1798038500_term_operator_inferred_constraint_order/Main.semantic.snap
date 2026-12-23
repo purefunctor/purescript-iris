@@ -15,5 +15,5 @@ both = \_ -> \{secondDict} -> \b -> second {secondDict} b
 prefix :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
 prefix = \{firstDict} -> \{secondDict} -> \x -> \y -> both (first {firstDict} x) {secondDict} y
 
-operator :: forall b a. Main.Second b => Main.First a => a -> b -> Prim.Int
-operator = \{secondDict} -> \{firstDict} -> \x -> \y -> both (first {firstDict} x) {secondDict} y
+operator :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
+operator = \{firstDict} -> \{secondDict} -> \x -> \y -> both (first {firstDict} x) {secondDict} y

@@ -11,3 +11,14 @@ Error! · [EscapedSkolem] · Main.purs:11:1
   │
   • Appears in type '(a -> a) -> Int'
   •
+
+Error! · [EscapedSkolem] · Main.purs:13:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   operator = \q -> rank ? q
+  │   ╰────────────────────────
+  │
+  • Appears in type '(a1 -> a1) -> Int'
+  •

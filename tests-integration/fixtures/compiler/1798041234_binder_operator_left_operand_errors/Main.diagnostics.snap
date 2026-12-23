@@ -4,10 +4,19 @@ source: tests-integration/src/fixtures.rs
 Error! · [CannotUnify] · Main.purs:10:12
   •
   │
-  • Could not match 'Box ?3' with '?4 -> ?5'
+  • Could not match 'Box Int' with '?4 -> ?5'
   │
   │   solvedLeft (1 :+: right) = right
   │              ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:12:14
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   invalidLeft ("left" :-: right) = right
+  │                ╰─────
   •
 
 Error! · [CannotUnify] · Main.purs:12:13

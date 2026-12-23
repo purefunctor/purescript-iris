@@ -7,7 +7,7 @@ second :: forall @a. Main.Second a => a -> Prim.Int
 both :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
 <+> :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
 prefix :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
-operator :: forall b a. Main.Second b => Main.First a => a -> b -> Prim.Int
+operator :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
 
 Types
 First :: Prim.Type -> Prim.Constraint

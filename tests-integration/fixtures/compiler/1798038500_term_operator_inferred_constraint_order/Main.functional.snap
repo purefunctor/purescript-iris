@@ -12,6 +12,6 @@ source: tests-integration/src/fixtures.rs
   \x%7:Uniform y%8:Uniform ->
     both (first firstADict%6:Heap x%7:Uniform) secondBDict%5:Heap y%8:Uniform
 
-@export operator = \secondBDict%9:Heap firstADict%10:Heap ->
+@export operator = \firstADict%10:Heap secondBDict%9:Heap ->
   \x%11:Uniform y%12:Uniform ->
     both (first firstADict%10:Heap x%11:Uniform) secondBDict%9:Heap y%12:Uniform
