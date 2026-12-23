@@ -191,61 +191,215 @@ pub fn generalise_unsolved<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut depends_on_rigid = false;
+    let generalised = generalise_unsolved_with_parameters(state, context, id, unsolved)?;
+    Ok(generalised.type_id)
+}
+
+pub fn generalise_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    unsolved: &[u32],
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    let Some(ScopedBinders { scoped, outermost }) = scope_binders(state, context, id, unsolved)?
+    else {
+        return generalise_unsolved(state, context, id, unsolved);
+    };
+
+    let mut quantify = QuantifyScoped { next_forall: 0, scoped };
+    let id = fold_type(state, context, id, &mut quantify)?;
+    let id = generalise_unsolved(state, context, id, &outermost)?;
+
+    zonk::zonk(state, context, id)
+}
+
+struct ScopedBinders {
+    scoped: FxHashMap<usize, Vec<u32>>,
+    outermost: Vec<u32>,
+}
+
+fn scope_binders<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    unsolved: &[u32],
+) -> QueryResult<Option<ScopedBinders>>
+where
+    Q: ExternalQueries,
+{
+    let mut dependencies = Vec::with_capacity(unsolved.len());
     for &unification_id in unsolved {
         let kind = state.unifications.get(unification_id).kind;
-        let kind = zonk::zonk(state, context, kind)?;
-        depends_on_rigid |= context.lookup_type_flags(kind).has_rigid();
+        let mut free = FreeRigids::default();
+        fold_type(state, context, kind, &mut free)?;
+        dependencies.push((unification_id, kind, free.names));
     }
 
-    if !depends_on_rigid {
-        let generalised = generalise_unsolved_with_parameters(state, context, id, unsolved)?;
-        return Ok(generalised.type_id);
+    if dependencies.iter().all(|(_, _, names)| names.is_empty()) {
+        return Ok(None);
     }
 
-    let mut scoped = GeneraliseScoped { unsolved: unsolved.to_vec() };
-    let id = fold_type(state, context, id, &mut scoped)?;
+    let mut collect = CollectScopes::default();
+    fold_type(state, context, id, &mut collect)?;
 
-    let GeneraliseScoped { unsolved } = scoped;
-    let generalised = generalise_unsolved_with_parameters(state, context, id, &unsolved)?;
+    let CollectScopes { mut uses, .. } = collect;
+    let mut scoped = FxHashMap::<usize, Vec<u32>>::default();
+    let mut outermost = Vec::new();
 
-    zonk::zonk(state, context, generalised.type_id)
+    for (unification_id, kind, names) in dependencies {
+        let mut scopes = uses.remove(&unification_id).unwrap_or_default();
+
+        if !names.iter().all(|name| scopes.iter().any(|scope| scope.name == *name)) {
+            return Ok(None);
+        }
+
+        let innermost = scopes.iter().rposition(|scope| names.contains(&scope.name));
+        if let Some(innermost) = innermost {
+            scoped.entry(scopes[innermost].forall).or_default().push(unification_id);
+            scopes.truncate(innermost + 1);
+        } else {
+            outermost.push(unification_id);
+            scopes.clear();
+        }
+
+        for dependency in unsolved_unifications(state, context, kind)? {
+            record_use(&mut uses, dependency, &scopes);
+        }
+    }
+
+    Ok(Some(ScopedBinders { scoped, outermost }))
 }
 
-struct GeneraliseScoped {
-    unsolved: Vec<u32>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ForallScope {
+    forall: usize,
+    name: Name,
 }
 
-impl GeneraliseScoped {
-    fn take_dependents<Q>(
+fn record_use(
+    uses: &mut FxHashMap<u32, Vec<ForallScope>>,
+    unification_id: u32,
+    scopes: &[ForallScope],
+) {
+    if let Some(shared) = uses.get_mut(&unification_id) {
+        let length = shared.iter().zip(scopes).take_while(|(left, right)| left == right).count();
+        shared.truncate(length);
+    } else {
+        uses.insert(unification_id, scopes.to_vec());
+    }
+}
+
+#[derive(Default)]
+struct FreeRigids {
+    bound: Vec<Name>,
+    names: FxHashSet<Name>,
+}
+
+impl TypeFold for FreeRigids {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_variables()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        match *t {
+            Type::Rigid(name, _, _) if !self.bound.contains(&name) => {
+                self.names.insert(name);
+            }
+            Type::Unification(unification_id) => {
+                let kind = state.unifications.get(unification_id).kind;
+                fold_type(state, context, kind, self)?;
+            }
+            _ => {}
+        }
+
+        Ok(FoldAction::Continue)
+    }
+
+    fn fold_forall_body<Q>(
         &mut self,
         state: &mut CheckState,
         context: &CheckContext<Q>,
         name: Name,
-    ) -> QueryResult<Vec<u32>>
+        body: TypeId,
+    ) -> QueryResult<TypeId>
     where
         Q: ExternalQueries,
     {
-        let mut dependents = Vec::new();
-        for &unification_id in self.unsolved.iter().rev() {
-            let kind = state.unifications.get(unification_id).kind;
-            let dependencies = unsolved_unifications(state, context, kind)?;
+        self.bound.push(name);
+        let body = fold_type(state, context, body, self)?;
+        self.bound.pop();
 
-            if dependencies.iter().any(|dependency| dependents.contains(dependency))
-                || toolkit::contains_rigid(state, context, kind, name)?
-            {
-                dependents.push(unification_id);
-            }
-        }
-
-        self.unsolved.retain(|unification_id| !dependents.contains(unification_id));
-        dependents.reverse();
-
-        Ok(dependents)
+        Ok(body)
     }
 }
 
-impl TypeFold for GeneraliseScoped {
+#[derive(Default)]
+struct CollectScopes {
+    next_forall: usize,
+    scopes: Vec<ForallScope>,
+    uses: FxHashMap<u32, Vec<ForallScope>>,
+}
+
+impl TypeFold for CollectScopes {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        if let Type::Unification(unification_id) = *t {
+            record_use(&mut self.uses, unification_id, &self.scopes);
+        }
+
+        Ok(FoldAction::Continue)
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        self.scopes.push(ForallScope { forall: self.next_forall, name });
+        self.next_forall += 1;
+
+        let body = fold_type(state, context, body, self)?;
+        self.scopes.pop();
+
+        Ok(body)
+    }
+}
+
+struct QuantifyScoped {
+    next_forall: usize,
+    scoped: FxHashMap<usize, Vec<u32>>,
+}
+
+impl TypeFold for QuantifyScoped {
     fn may_change(&self, flags: TypeFlags) -> bool {
         flags.has_unification()
     }
@@ -267,17 +421,21 @@ impl TypeFold for GeneraliseScoped {
         &mut self,
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        name: Name,
+        _name: Name,
         body: TypeId,
     ) -> QueryResult<TypeId>
     where
         Q: ExternalQueries,
     {
-        let body = fold_type(state, context, body, self)?;
-        let dependents = self.take_dependents(state, context, name)?;
-        let generalised = generalise_unsolved_with_parameters(state, context, body, &dependents)?;
+        let forall = self.next_forall;
+        self.next_forall += 1;
 
-        Ok(generalised.type_id)
+        let body = fold_type(state, context, body, self)?;
+        let Some(unsolved) = self.scoped.remove(&forall) else {
+            return Ok(body);
+        };
+
+        generalise_unsolved(state, context, body, &unsolved)
     }
 }
 

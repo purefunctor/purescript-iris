@@ -407,7 +407,14 @@ where
                 let items = scc.as_slice();
                 let mut scc_state = TypeSccState::default();
 
-                finalise_type_binding_group(state, context, &scc, items, &mut scc_state)?;
+                finalise_type_binding_group(
+                    state,
+                    context,
+                    &scc,
+                    items,
+                    &mut scc_state,
+                    KindSource::Signature,
+                )?;
                 continue;
             }
             TypeGroup::Declarations(scc) => scc,
@@ -426,7 +433,14 @@ where
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
                 check_type_signature(state, context, item)
             })?;
-            finalise_type_binding_group(state, context, scc, &[item], &mut scc_state)?;
+            finalise_type_binding_group(
+                state,
+                context,
+                scc,
+                &[item],
+                &mut scc_state,
+                KindSource::Signature,
+            )?;
         }
 
         if scc.is_recursive() {
@@ -439,7 +453,14 @@ where
             })?;
         }
 
-        let apply_kinds = finalise_type_binding_group(state, context, scc, &items, &mut scc_state)?;
+        let apply_kinds = finalise_type_binding_group(
+            state,
+            context,
+            scc,
+            &items,
+            &mut scc_state,
+            KindSource::Declaration,
+        )?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
 
@@ -484,12 +505,19 @@ where
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KindSource {
+    Signature,
+    Declaration,
+}
+
 fn finalise_type_binding_group<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
     scc_state: &mut TypeSccState,
+    source: KindSource,
 ) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
@@ -523,8 +551,16 @@ where
     let mut apply_kinds = ApplyKinds::default();
 
     for (item_id, kind, unsolved) in pending {
-        let generalise::GeneralisedType { type_id: kind, parameters } =
-            generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?;
+        let generalise::GeneralisedType { type_id: kind, parameters } = match source {
+            KindSource::Signature => {
+                let type_id = generalise::generalise_signature(state, context, kind, &unsolved)?;
+
+                generalise::GeneralisedType { type_id, parameters: Vec::new() }
+            }
+            KindSource::Declaration => {
+                generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?
+            }
+        };
 
         state.checked.type_item_kinds.insert(item_id, kind);
 

@@ -4,77 +4,76 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 End ::
-  forall (b :: k) k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Recursive @(b :: k) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+  forall k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 Recursive ::
-  forall (b :: k) k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Recursive @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1))) ->
-    Main.Recursive @(b :: k) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+  forall k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) ->
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 LateEnd ::
-  forall (b :: k) @t k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Late @(b :: k) t @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+  forall @t k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Late t @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 Late ::
-  forall (b :: k) @t k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Late @(b :: k1) t @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1))) ->
-    Main.Late @(b :: k) t @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+  forall @t k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Late t @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) ->
+    Main.Late t @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 Reference ::
-  forall (b :: k) k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Recursive @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1))) ->
-    Main.Reference @(b :: k) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+  forall k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) ->
+    Main.Reference @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 member ::
-  forall (b :: k) k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Class @(b :: k) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))) =>
-    Main.Class @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1))) =>
-    Main.Recursive @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1)))
+  forall k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Class @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) =>
+    Main.Class @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) =>
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Undetermined :: forall k (a :: k) (b :: k). Main.Proxy @k (a :: k)
 Recursive ::
-  forall (b :: k) k (a :: k).
+  forall k (b :: k) (a :: k).
     Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)) -> Prim.Type
 Late ::
-  forall (b :: k).
-    Prim.Type ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)) -> Prim.Type)
+  Prim.Type ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)) -> Prim.Type)
 Reference ::
-  forall (b :: k) k (a :: k).
+  forall k (b :: k) (a :: k).
     Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)) -> Prim.Type
 Class ::
-  forall (b :: k) k (a :: k).
+  forall k (b :: k) (a :: k).
     Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)) ->
     Prim.Constraint
 
 Classes
-class forall (b :: k) (k1 :: Prim.Type) (a :: k1) (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))). Main.Class @(b :: k) @k1 @(a :: k1)
-  (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k)))
+class forall (k :: Prim.Type) (b :: k) (a :: k) (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))). Main.Class @k @(b :: k) @(a :: k)
+  (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
   member ::
-  forall (b :: k) k1 (a :: k1)
-    (@p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))).
-    Main.Class @(b :: k) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k))) =>
-    Main.Class @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1))) =>
-    Main.Recursive @(b :: k1) @k1 @(a :: k1)
-      (p :: Main.Proxy @(Main.Proxy @k1 (a :: k1)) (Main.Undetermined @k1 @(a :: k1) @(b :: k1)))
+  forall k (b :: k) (a :: k)
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))).
+    Main.Class @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) =>
+    Main.Class @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k))) =>
+    Main.Recursive @k @(b :: k) @(a :: k)
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Undetermined @k @(a :: k) @(b :: k)))
 
 Roles
 Proxy = [Phantom]
