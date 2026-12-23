@@ -74,3 +74,16 @@ pub enum UnsupportedState {
     #[error("virtual module declaration {module_name}.{item_name} cannot be used at runtime")]
     VirtualModuleRuntimeReference { module_name: String, item_name: String },
 }
+
+impl UnsupportedState {
+    pub fn follows_source_error(&self) -> bool {
+        matches!(
+            self,
+            UnsupportedState::ExpressionError(_)
+                | UnsupportedState::BinderError(_)
+                | UnsupportedState::EvidenceError(_)
+                | UnsupportedState::MissingTermDeclaration(_)
+                | UnsupportedState::MissingInstanceDeclaration
+        )
+    }
+}

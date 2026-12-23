@@ -376,8 +376,15 @@ pub fn compiler(path: &Path) -> FixtureResult {
             }
         }
         Err((failed_file, error)) => {
+            let follows_import = loaded.fixture_files.contains(&failed_file)
+                && matches!(
+                    error,
+                    javascript::ModuleError::Functional(
+                        functional::ModuleError::SourceErrors { .. }
+                    )
+                );
             let reported = collected.iter().any(|collection| {
-                collection.file_id == failed_file
+                (follows_import || collection.file_id == failed_file)
                     && collection
                         .diagnostics()
                         .iter()

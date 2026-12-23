@@ -1,15 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Expression.purs:5:5
-  •
-  │
-  • Expression could not be lowered to JavaScript
-  │
-  │   f = D 1
-  │       ╰──
-  •
-
 Error! · [RecursiveKinds] · Library.purs:4:1
   •
   │
@@ -17,24 +8,4 @@ Error! · [RecursiveKinds] · Library.purs:4:1
   │
   │   data D a = D a
   │   ╰─────────────
-  •
-
-Error! · [FunctionalCodegen] · Main.purs:1:1
-  •
-  │
-  • Checked representation of a top-level declaration is unavailable
-  │
-  │   module Main where
-  │   ╰────────────────
-  │
-  • This is an internal compiler error.
-  •
-
-Error! · [FunctionalCodegen] · Pattern.purs:5:9
-  •
-  │
-  • Pattern could not be lowered to JavaScript
-  │
-  │   f = \(D x) -> x
-  │           ╰
   •

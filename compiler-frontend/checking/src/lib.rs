@@ -284,21 +284,33 @@ where
         return Ok(());
     }
 
-    let mut visited = FxHashSet::default();
-    let mut pending = imported_files(&context.resolved).collect_vec();
-    while let Some(file_id) = pending.pop() {
-        if !visited.insert(file_id) {
-            continue;
-        }
-        if has_frontend_errors(context.queries, file_id)? {
-            return Ok(());
-        }
-        let resolved = context.queries.resolved(file_id)?;
-        pending.extend(imported_files(&resolved));
+    if imports_have_errors(context.queries, context.id)? {
+        return Ok(());
     }
 
     state.checked.errors.push(error);
     Ok(())
+}
+
+pub fn imports_have_errors(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<bool> {
+    let resolved = queries.resolved(file_id)?;
+    let mut visited = FxHashSet::default();
+    let mut pending = imported_files(&resolved).collect_vec();
+
+    while let Some(file_id) = pending.pop() {
+        if !visited.insert(file_id) {
+            continue;
+        }
+
+        if has_frontend_errors(queries, file_id)? {
+            return Ok(true);
+        }
+
+        let resolved = queries.resolved(file_id)?;
+        pending.extend(imported_files(&resolved));
+    }
+
+    Ok(false)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
