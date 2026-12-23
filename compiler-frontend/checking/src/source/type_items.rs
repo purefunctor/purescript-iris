@@ -219,11 +219,6 @@ impl fold::TypeFold for ReplaceUnsolved {
                 self.has_unsolved = true;
                 self.unknown
             }
-            Type::KindApplication(function, argument) => {
-                let function = fold::fold_type(state, context, function, self)?;
-                let argument = self.replace_in_kind(state, context, argument)?;
-                context.intern_kind_application(function, argument)
-            }
             Type::Forall(binder_id, inner) => {
                 let ForallBinder { visible, name, kind } = context.lookup_forall_binder(binder_id);
                 let kind = self.replace_in_kind(state, context, kind)?;
