@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export value = \dictionary%0:Heap -> dictionary%0:Heap.value
+
+@export instance valueInt = { value: 42 }
+
+@export other = \dictionary%1:Heap -> dictionary%1:Heap.other
+
+@export instance otherInt = { other: 1 }
+
+@export handle = \dictionary%2:Heap -> dictionary%2:Heap.handle
+
+@export constructor Added/0
+
+@export instance handlerAdded = {
+  handle:
+    \valueBooleanDict%3:Heap valueIntDict%4:Heap otherIntDict%5:Heap ->
+      \$added%6:Heap@(_) ->
+        if value valueBooleanDict%3:Heap
+          then value valueIntDict%4:Heap
+          else other otherIntDict%5:Heap
+}
+
+@export instance valueBoolean = { value: true }
+
+@export constructor Reordered/0
+
+@export instance handlerReordered = {
+  handle:
+    \otherIntDict%9:Heap valueIntDict%7:Heap -> \$reordered%8:Heap@(_) -> value valueIntDict%7:Heap
+}
+
+@export constructor Omitted/0
+
+@export instance handlerOmitted = { handle: \$omitted%10:Heap@(_) -> 7 }
+
+@export added = handle handlerAdded valueInt otherInt Added
+
+@export reordered = handle handlerReordered valueInt otherInt Reordered
+
+@export omitted = handle handlerOmitted valueInt otherInt Omitted

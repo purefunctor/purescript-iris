@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+interface Other :: Prim.Type -> Prim.Constraint
+interface Other a where
+  other :: a
+
+interface Handler :: Prim.Type -> Prim.Constraint
+interface Handler a where
+  handle :: Main.Value Prim.Int => a -> (Main.Other Prim.Int => Prim.Boolean -> Prim.Int)
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+dictionary otherInt :: Main.Other Prim.Int where
+  other :: Prim.Int
+  other = 1
+
+dictionary handlerInt :: Main.Handler Prim.Int where
+  handle :: Main.Other Prim.Int =>
+Main.Value Prim.Int =>
+Prim.Int -> (Main.Other Prim.Int => Prim.Boolean -> Prim.Int)
+  handle = \{otherDict} -> \{valueDict} -> \_ -> \{otherDict1} -> \flag ->
+    if flag then value {valueDict} else other {otherDict1}
+
+handled :: Prim.Array Prim.Int
+handled =
+  [handle {handlerInt} {valueInt} 7 {otherInt} true, handle {handlerInt} {valueInt} 7 {otherInt}
+    false]

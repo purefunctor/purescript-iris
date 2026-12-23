@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export missing = \dictionary%0:Heap -> dictionary%0:Heap.missing
+
+@export handle = \dictionary%1:Heap -> dictionary%1:Heap.handle
+
+@export instance handlerInt = {
+  handle: \missingIntDict%2:Heap -> \$int%3:Unboxed(Int)@(_) -> missing missingIntDict%2:Heap
+}

@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+number :: forall @a. Main.Number a => a -> Prim.Int
+pick ::
+  forall @f.
+    Main.Picker f =>
+    (forall a b. Main.Number a => Main.Number b => f -> a -> b -> Prim.Array Prim.Int)
+Swapped :: Main.Swapped
+swapped :: Prim.Array Prim.Int
+
+Types
+Number :: Prim.Type -> Prim.Constraint
+Picker :: Prim.Type -> Prim.Constraint
+Swapped :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Number a
+  number :: forall @a. Main.Number a => a -> Prim.Int
+class forall (f :: Prim.Type). Main.Picker f
+  pick ::
+  forall @f.
+    Main.Picker f =>
+    (forall a b. Main.Number a => Main.Number b => f -> a -> b -> Prim.Array Prim.Int)
+
+Instances
+instance Main.Number Prim.Int
+instance Main.Number Prim.Boolean
+instance Main.Picker Main.Swapped
+
+Roles
+Swapped = []

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+missing :: forall @a. Main.Missing a => a
+handle :: forall @a. Main.Handler a => Main.Missing Prim.Int => a -> Prim.Int
+
+Types
+Missing :: Prim.Type -> Prim.Constraint
+Handler :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Missing a
+  missing :: forall @a. Main.Missing a => a
+class forall (a :: Prim.Type). Main.Handler a
+  handle :: forall @a. Main.Handler a => Main.Missing Prim.Int => a -> Prim.Int
+
+Instances
+instance Main.Handler Prim.Int

@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Extract :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Constraint
+interface Extract f a where
+  extract :: f a -> a
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+dictionary extractBox :: forall a. { valueDict :: Main.Value a } => Main.Extract Main.Box a where
+  extract :: Main.Value a => Main.Box a -> a
+  extract = \{valueDict1} -> \_ -> value {valueDict1}
+
+extracted :: Prim.Int
+extracted = extract {extractBox {valueInt}} (Box 7)
