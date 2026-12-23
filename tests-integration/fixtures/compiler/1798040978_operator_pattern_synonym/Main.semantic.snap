@@ -10,12 +10,12 @@ prefixPattern = \(pair :: Main.Pair Main.Path Prim.String) ->
   case pair of
     (Pair path _) -> path
 
-operatorPattern :: Main.Pair Main.Path Prim.String -> Prim.Array Prim.Int
+operatorPattern :: Main.Pair Main.Path Prim.String -> Main.Path
 operatorPattern = \(pair :: Main.Pair Main.Path Prim.String) ->
   case pair of
     (Pair path _) -> path
 
-nestedOperatorPattern :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String) -> Prim.Array Prim.Int
+nestedOperatorPattern :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String) -> Main.Path
 nestedOperatorPattern = \(pair :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String)) ->
   case pair of
     (Pair _ (Pair path _)) -> path

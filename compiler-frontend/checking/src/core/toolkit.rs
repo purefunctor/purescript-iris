@@ -578,11 +578,13 @@ fn peel_constraints<Q>(
 where
     Q: ExternalQueries,
 {
-    id = normalise::expand(state, context, id)?;
-    while let Type::Constrained(constraint, inner) = *context.lookup_type(id) {
+    while let Type::Constrained(constraint, inner) =
+        *context.lookup_type(normalise::expand(state, context, id)?)
+    {
         visit(state, constraint);
-        id = normalise::expand(state, context, inner)?;
+        id = inner;
     }
+
     Ok(id)
 }
 
