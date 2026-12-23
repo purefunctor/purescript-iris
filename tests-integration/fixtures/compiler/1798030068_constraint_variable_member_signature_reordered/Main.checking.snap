@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+K :: forall @a. Main.K a
+num :: forall @a. Main.Num a => Main.K a -> Prim.Int
+pick ::
+  forall @a.
+    Main.Pick a =>
+    (forall (c :: Prim.Constraint) (d :: Prim.Constraint).
+      (c :: Prim.Constraint) =>
+      (d :: Prim.Constraint) =>
+      a ->
+      Main.K ((c :: Prim.Constraint) => Prim.Int) ->
+      Main.K ((d :: Prim.Constraint) => Prim.Int) ->
+      ((c :: Prim.Constraint) => Prim.Int) ->
+      ((d :: Prim.Constraint) => Prim.Int) ->
+      Prim.Array Prim.Int)
+test :: Prim.Array Prim.Int
+
+Types
+K :: Prim.Type -> Prim.Type
+Num :: Prim.Type -> Prim.Constraint
+Pick :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Num a
+  num :: forall @a. Main.Num a => Main.K a -> Prim.Int
+class forall (a :: Prim.Type). Main.Pick a
+  pick ::
+  forall @a.
+    Main.Pick a =>
+    (forall (c :: Prim.Constraint) (d :: Prim.Constraint).
+      (c :: Prim.Constraint) =>
+      (d :: Prim.Constraint) =>
+      a ->
+      Main.K ((c :: Prim.Constraint) => Prim.Int) ->
+      Main.K ((d :: Prim.Constraint) => Prim.Int) ->
+      ((c :: Prim.Constraint) => Prim.Int) ->
+      ((d :: Prim.Constraint) => Prim.Int) ->
+      Prim.Array Prim.Int)
+
+Instances
+instance Main.Num Prim.Int
+instance Main.Num Prim.String
+instance Main.Pick Prim.Int
+
+Roles
+K = [Phantom]
