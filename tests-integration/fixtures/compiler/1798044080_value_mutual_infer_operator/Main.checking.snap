@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+pong :: Prim.Int -> Prim.Int -> Prim.Int
++++ :: forall t0. t0 -> t0 -> Prim.Int
+text :: forall t0. t0 -> t0 -> Prim.String
+call :: forall t0. t0 -> Prim.Int
+identities :: { run :: forall a. a -> a }
+make :: forall t0 t1. t0 -> t1 -> { run :: forall a. a -> a }
+<+> ::
+  forall t0 t1 (t2 :: Prim.Row Prim.Type).
+    t0 -> t0 -> { run :: Prim.Int -> t1 | (t2 :: Prim.Row Prim.Type) }
+apply :: forall t0 t1. t0 -> t1
+outside :: forall t0. t0
+
+Types

@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:6:1
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   infixl 6 text as +++
+  │   ╰───────────────────
+  │
+  • While matching 't0 -> t0 -> String' with 't0 -> t0 -> Int'
+  •
+
+Error! · [CannotUnify] · Main.purs:25:25
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   outside = (1 <+> 2).run "text"
+  │                           ╰─────
+  •

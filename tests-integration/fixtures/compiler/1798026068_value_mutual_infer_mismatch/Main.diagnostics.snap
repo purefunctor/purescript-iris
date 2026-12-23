@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:12:21
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   betaFirst x = pong (alphaSecond x) 0
+  │                       ╰────────────
+  •

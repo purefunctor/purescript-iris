@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+renderer :: { render :: forall a. Data.Show.Show a => a -> Prim.String }
+renderer = { render: \{showDict} -> \value -> show {showDict} value }
+
+make :: forall t0. t0 -> { render :: forall a. Data.Show.Show a => a -> Prim.String }
+make = \n -> renderer
+  where
+  ignored :: t1
+  ignored = call n
+
+call :: forall t0 t1. t0 -> t1
+call = \n -> (make n).render 1
+
+callFirst :: forall t0. t0 -> Prim.String
+callFirst = \n -> (makeSecond n).render {showInt} 1
+
+makeSecond :: forall t0. t0 -> { render :: forall a. Data.Show.Show a => a -> Prim.String }
+makeSecond = \n -> renderer
+  where
+  ignored :: ?25
+  ignored = callFirst n

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export renderer = {
+  render: \showADict%0:Heap -> \value%1:Uniform -> show showADict%0:Heap value%1:Uniform
+}
+
+@export recursive[1] make = \n%3:Uniform ->
+  let
+    ignored%2:Uniform = call n%3:Uniform
+  in renderer
+
+@export recursive[1] call = \n%4:Uniform -> (make n%4:Uniform).render 1
+
+@export recursive[2] callFirst = \n%5:Uniform -> (makeSecond n%5:Uniform).render showInt 1
+
+@export recursive[2] makeSecond = \n%7:Uniform ->
+  let
+    ignored%6:Uniform = callFirst n%7:Uniform
+  in renderer

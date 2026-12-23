@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Leaf :: Main.Tree
+Node :: Main.Tree -> Main.Tree -> Main.Tree
+add :: Prim.Int -> Prim.Int -> Prim.Int
+size :: Main.Tree -> Prim.Int
+go :: Main.Tree -> Prim.Int
+goFirst :: forall t0. t0 -> Prim.Int
+sizeSecond :: Main.Tree -> Prim.Int
+
+Types
+Tree :: Prim.Type
+
+Roles
+Tree = []

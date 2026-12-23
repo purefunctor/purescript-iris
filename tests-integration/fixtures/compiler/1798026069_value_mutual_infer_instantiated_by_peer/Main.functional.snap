@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] callee = \x%1:Uniform ->
+  let
+    ignored%0:Unboxed(Boolean) = caller x%1:Uniform
+  in true
+
+@export recursive[0] caller = \x%3:Uniform ->
+  let
+    ignored%2:Uniform = callee 1
+  in false
+
+@export recursive[1] callerFirst = \x%5:Uniform ->
+  let
+    ignored%4:Unboxed(Boolean) = calleeSecond 1
+  in false
+
+@export recursive[1] calleeSecond = \x%7:Unboxed(Int) ->
+  let
+    ignored%6:Uniform = callerFirst x%7:Unboxed(Int)
+  in true

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:24
+  •
+  │
+  • Could not match 'Array t0' with 'Tree'
+  │
+  │   goFirst t = sizeSecond [t]
+  │                          ╰──
+  •
