@@ -25,16 +25,16 @@ renderer :: forall a. Main.Render a => { run :: a -> Prim.String }
 renderer = \{renderDict} -> { run: render {renderDict} }
 
 size :: Prim.Int
-size = config.size
+size = (config {config1}).size
 
 depth :: Prim.Int
-depth = config.nested.depth
+depth = (config {config1}).nested.depth
 
 solved :: Prim.String
-solved = renderer.run 1
+solved = (renderer {renderInt}).run 1
 
 given :: forall a. Main.Render a => a -> Prim.String
-given = \{renderDict} -> \value -> renderer.run value
+given = \{renderDict} -> \value -> (renderer {renderDict}).run value
 
 inferred :: forall a. Main.Render a => a -> Prim.String
-inferred = \{renderDict} -> \value -> renderer.run value
+inferred = \{renderDict} -> \value -> (renderer {renderDict}).run value

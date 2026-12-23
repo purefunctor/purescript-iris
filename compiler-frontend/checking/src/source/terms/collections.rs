@@ -379,6 +379,8 @@ where
     Q: ExternalQueries,
 {
     let record = super::infer_expression(state, context, record)?;
+    let record = super::application::instantiate_expression(state, context, record)?;
+
     let mut current_type = record.type_id;
     let mut checked_labels = Vec::with_capacity(labels.len());
 
@@ -392,7 +394,12 @@ where
         let row_type = context.intern_row([field], Some(tail_type));
         let record_type = context.intern_application(context.prim.record, row_type);
 
-        unification::subtype(state, context, current_type, record_type)?;
+        unification::subtype_with::<unification::NonElaborating, Q>(
+            state,
+            context,
+            current_type,
+            record_type,
+        )?;
         state.checked.node_types.record_access_labels.insert(label.id, field_type);
         current_type = field_type;
         checked_labels.push(name);
