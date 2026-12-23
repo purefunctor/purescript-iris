@@ -55,6 +55,7 @@ pub enum ErrorKind {
 pub enum ConstraintErrorKind {
     AmbiguousConstraint { constraint: TypeId },
     NoInstanceFound { given: Arc<[TypeId]>, constraint: TypeId },
+    PossiblyInfiniteConstraint { constraint: TypeId },
     OverlappingInstances { constraint: TypeId, instances: Arc<[TypeId]> },
     CoercibleConstructorNotInScope { file_id: files::FileId, item_id: indexing::TypeItemId },
     CustomWarning { message_id: SmolStrId },

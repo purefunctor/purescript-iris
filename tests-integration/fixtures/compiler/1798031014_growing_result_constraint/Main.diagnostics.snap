@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:15:8
+Error! · [PossiblyInfiniteConstraint] · Main.purs:15:8
   •
   │
-  • No type class instance found for 'First @Type @Type Int (S (S (S (S (S (S (S (S (S (S (S (S (S
-  │ (S (S (S ?[...]))))))))))))))))'
+  • Iris stopped solving the type class constraint 'First @Type @Type Int (S (S (S (S (S (S (S (S (S
+  │ (S (S (S (S (S (S (S ?[...]))))))))))))))))' because it may never finish
   │
   │   test = first 1
   │          ╰──────

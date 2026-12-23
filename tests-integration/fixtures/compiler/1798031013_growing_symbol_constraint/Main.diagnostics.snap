@@ -1,19 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:16:8
+Error! · [PossiblyInfiniteConstraint] · Main.purs:16:8
   •
   │
-  • No type class instance found for 'C ""'
+  • Iris stopped solving the type class constraint 'C ""' because it may never finish
   │
   │   test = c (Proxy :: Proxy "")
   │          ╰────────────────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:26:57
+Error! · [PossiblyInfiniteConstraint] · Main.purs:26:57
   •
   │
-  • No type class instance found for 'C "beside"'
+  • Iris stopped solving the type class constraint 'C "beside"' because it may never finish
   │
   │   besideFinite = Pair (countdown (Number :: Number 100)) (c (Proxy :: Proxy "beside"))
   │                                                           ╰──────────────────────────

@@ -1,19 +1,21 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:26:17
+Error! · [PossiblyInfiniteConstraint] · Main.purs:26:17
   •
   │
-  • No type class instance found for 'First (T (c :: Constraint) Int)'
+  • Iris stopped solving the type class constraint 'First (T (c :: Constraint) Int)' because it may
+  │ never finish
   │
   │   endless value = first value
   │                   ╰──────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:29:35
+Error! · [PossiblyInfiniteConstraint] · Main.purs:29:35
   •
   │
-  • No type class instance found for 'First (T (c1 :: Constraint) Int)'
+  • Iris stopped solving the type class constraint 'First (T (c1 :: Constraint) Int)' because it may
+  │ never finish
   │
   │   missing dict value = [ name dict, first value ]
   │                                     ╰──────────

@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · WideInstance.purs:25:8
+Error! · [PossiblyInfiniteConstraint] · WideInstance.purs:25:8
   •
   │
-  • No type class instance found for 'C (T Int)'
+  • Iris stopped solving the type class constraint 'C (T Int)' because it may never finish
   │
   │   test = c (T :: T Int)
   │          ╰─────────────

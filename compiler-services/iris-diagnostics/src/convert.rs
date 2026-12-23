@@ -1336,6 +1336,14 @@ where
             }
             Ok(diagnostic.with_list("Constraints in scope:", items))
         }
+        ConstraintErrorKind::PossiblyInfiniteConstraint { constraint } => {
+            let constraint = context.render_type(*constraint)?;
+            let message = format!(
+                "Iris stopped solving the type class constraint '{constraint}' because it may \
+                 never finish"
+            );
+            checking_diagnostic(context, error, span, "PossiblyInfiniteConstraint", message)
+        }
         ConstraintErrorKind::OverlappingInstances { constraint, instances } => {
             let constraint = context.render_type(*constraint)?;
             let message = format!("Overlapping type class instances found for '{constraint}'");

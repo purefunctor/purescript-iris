@@ -393,10 +393,10 @@ where
         }
     }
 
-    let mut root = ConstraintInScope::clone(constraint);
-    root.key.wanted = derivation.abbreviated_root(state, context)?;
+    let root = derivation.abbreviated_root(state, context)?;
+    let root = state.canonicals.type_id(context, root);
 
-    let kind = root.unsatisfied_error(state, context)?;
+    let kind = ConstraintErrorKind::PossiblyInfiniteConstraint { constraint: root }.into();
     report_constraint_error(state, constraint, kind);
 
     Ok(true)

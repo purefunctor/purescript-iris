@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:29:8
+Error! · [PossiblyInfiniteConstraint] · Main.purs:29:8
   •
   │
-  • No type class instance found for 'Grow ( a :: Int )'
+  • Iris stopped solving the type class constraint 'Grow ( a :: Int )' because it may never finish
   │
   │   test = grow (Proxy :: Proxy (a :: Int))
   │          ╰───────────────────────────────

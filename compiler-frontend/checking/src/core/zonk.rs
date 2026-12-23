@@ -345,6 +345,10 @@ where
             let given = zonk_types(state, context, &given)?.unwrap_or(given);
             ConstraintErrorKind::NoInstanceFound { given, constraint }
         }
+        ConstraintErrorKind::PossiblyInfiniteConstraint { constraint } => {
+            let constraint = zonk(state, context, constraint)?;
+            ConstraintErrorKind::PossiblyInfiniteConstraint { constraint }
+        }
         ConstraintErrorKind::OverlappingInstances { constraint, instances } => {
             let constraint = zonk(state, context, constraint)?;
             let instances = zonk_types(state, context, &instances)?.unwrap_or(instances);

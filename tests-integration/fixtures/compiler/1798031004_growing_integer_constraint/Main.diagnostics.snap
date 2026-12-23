@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:15:8
+Error! · [PossiblyInfiniteConstraint] · Main.purs:15:8
   •
   │
-  • No type class instance found for 'C 2'
+  • Iris stopped solving the type class constraint 'C 2' because it may never finish
   │
   │   test = c (Proxy :: Proxy 2)
   │          ╰───────────────────

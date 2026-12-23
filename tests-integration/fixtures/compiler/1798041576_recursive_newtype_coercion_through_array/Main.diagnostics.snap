@@ -1,10 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:8:8
+Error! · [PossiblyInfiniteConstraint] · Main.purs:8:8
   •
   │
-  • No type class instance found for 'Coercible @Type (Rec @Type Int) (Rec @Type String)'
+  • Iris stopped solving the type class constraint 'Coercible @Type (Rec @Type Int) (Rec @Type
+  │ String)' because it may never finish
   │
   │   test = coerce
   │          ╰─────
