@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use functional::tree::{ExpressionId, ExpressionKind, Literal, LocalId, PatternId, PatternKind};
+use functional::tree::{
+    BinaryOperator, ExpressionId, ExpressionKind, Guard, Literal, LocalId, Module, PatternId,
+    PatternKind,
+};
 
 use super::value::{
     Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Origin, Static, Value, bind,
@@ -214,8 +217,59 @@ impl Lowerer<'_> {
             return Some(Value::from_static(Static::Record { fields: values, origin }));
         }
 
+        if self.selects_effect(code, environment) {
+            let environment = Rc::clone(environment);
+            return Some(Value::from_static(Static::Thunk { code, environment, inline: false }));
+        }
+
         let value = self.evaluate(code, environment, fuel)?;
         Some(self.without_inlining_value(value))
+    }
+
+    fn selects_effect(&self, code: Code, environment: &Environment) -> bool {
+        let module = self.module(code.module);
+        let mut has_effect = false;
+        let mut pending = vec![code.expression];
+        while let Some(expression) = pending.pop() {
+            match &module.storage[expression].kind {
+                ExpressionKind::Effect { .. } => has_effect = true,
+                ExpressionKind::Local { .. } if is_repeatable(module, expression, environment) => {}
+                ExpressionKind::IfThenElse { condition, then, else_ } => {
+                    if !is_repeatable(module, *condition, environment) {
+                        return false;
+                    }
+                    pending.extend([*then, *else_]);
+                }
+                ExpressionKind::Case { scrutinees, alternatives } => {
+                    let mut scrutinees = scrutinees.iter();
+                    if !scrutinees.all(|&value| is_repeatable(module, value, environment)) {
+                        return false;
+                    }
+                    pending.extend(alternatives.iter().map(|alternative| alternative.expression));
+                }
+                ExpressionKind::Guarded { alternatives } => {
+                    for alternative in alternatives.iter() {
+                        let mut guards = alternative.guards.iter();
+                        let repeatable = guards.all(|guard| match guard {
+                            Guard::Boolean(condition) => {
+                                is_repeatable(module, *condition, environment)
+                            }
+                            Guard::Pattern { expression, .. } => {
+                                is_repeatable(module, *expression, environment)
+                            }
+                        });
+                        if !repeatable {
+                            return false;
+                        }
+                        pending.push(alternative.expression);
+                    }
+                }
+                _ => {
+                    return false;
+                }
+            }
+        }
+        has_effect
     }
 
     fn call_static(&mut self, function: &Value, fuel: &mut u32) -> Option<Value> {
@@ -488,4 +542,22 @@ pub(crate) fn literal_value(literal: &Literal) -> Option<Value> {
         Literal::Number(number) => Static::Number(number.parse::<f64>().ok()?.to_bits()),
     };
     Some(Value::from_static(value))
+}
+
+fn is_repeatable(module: &Module, expression: ExpressionId, environment: &Environment) -> bool {
+    match &module.storage[expression].kind {
+        ExpressionKind::Literal { .. } => true,
+        ExpressionKind::Local { parameter } => match lookup(environment, parameter.id) {
+            Some(Binding::Value(Value::Static(inner))) => !matches!(*inner, Static::Cell(_)),
+            Some(Binding::Member { .. }) => false,
+            Some(Binding::Value(Value::Dynamic(..))) | None => true,
+        },
+        ExpressionKind::Project { record, .. } => is_repeatable(module, *record, environment),
+        ExpressionKind::Unary { value, .. } => is_repeatable(module, *value, environment),
+        ExpressionKind::Binary { operator: BinaryOperator::StringAppend, .. } => false,
+        ExpressionKind::Binary { left, right, .. } => {
+            is_repeatable(module, *left, environment) && is_repeatable(module, *right, environment)
+        }
+        _ => false,
+    }
 }
