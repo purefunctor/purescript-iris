@@ -5,7 +5,7 @@ description: "Cuts Iris GitHub releases through the version-bump PR, merge commi
 
 # Cutting Iris Releases
 
-Use this workflow for stable `purescript-iris` releases. A pushed stable `v*` tag triggers `.github/workflows/release.yml`, which creates the GitHub release, builds and attests six archives, and tests the installers on Linux, macOS, and Windows. Automated `v<version>-dev.<revision>` canaries are owned by `.github/workflows/canary.yml`; do not use this manual workflow to prepare or repair them.
+Use this workflow for stable `purescript-iris` releases. A pushed stable `v*` tag triggers `.github/workflows/release.yml`, which creates the GitHub release, builds and attests six archives, and tests the installers on Linux, macOS, and Windows. Automated `v<version>-dev.<revision>` canaries are owned by `.github/workflows/nightly.yml`; do not use this manual workflow to prepare or repair them.
 
 Merging and pushing the release tag are shared, high-impact actions. Obtain explicit approval before each unless the user has already authorized that stage. Never move or delete a published release tag to repair a failed workflow.
 
@@ -115,7 +115,7 @@ git push origin "refs/tags/$tag"
 
 ## 5. Monitor the complete release workflow
 
-Find the tag-triggered `Cargo Build & Release` run and watch it to completion:
+Find the tag-triggered `Release` run and watch it to completion:
 
 ```bash
 gh run list --workflow release.yml --branch "$tag" --limit 1

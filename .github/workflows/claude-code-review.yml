@@ -80,7 +80,7 @@ jobs:
             `cargo check -p <crate> --tests` and `cargo nextest run -p <crate>`
             for changed crates, and `just t <category>` for affected
             integration categories. Use these runs to confirm or refute
-            suspected problems, not to repeat CI. The Cargo Build & Test
+            suspected problems, not to repeat CI. The CI
             workflow already builds and tests the whole workspace on Linux;
             do not run the entire workspace test suite.
 

@@ -1,4 +1,4 @@
-name: Canary Release
+name: Nightly
 
 on:
   schedule:
@@ -8,12 +8,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: canary
+  group: nightly
   cancel-in-progress: false
 
 jobs:
   prepare:
-    name: Prepare canary release
+    name: Prepare canary
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -31,7 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml \
+          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
             --branch main --event push --status success --limit 1 \
             --json headSha --jq '.[].headSha')
           if [[ -z "$sha" ]]; then
@@ -76,7 +76,7 @@ jobs:
           echo "pending=$pending" >> "$GITHUB_OUTPUT"
 
   create-release:
-    name: Create draft canary release
+    name: Create draft canary
     needs: prepare
     if: needs.prepare.outputs.pending == 'true'
     runs-on: ubuntu-latest
@@ -113,8 +113,8 @@ jobs:
             --prerelease \
             --latest=false
 
-  build-and-upload:
-    name: Build canary
+  build:
+    name: Build canary (${{ matrix.target }})
     needs:
       - prepare
       - create-release
@@ -183,10 +183,10 @@ jobs:
           subject-path: ${{ steps.release.outputs.tar || steps.release.outputs.zip }}
 
   publish-release:
-    name: Publish canary release
+    name: Publish canary
     needs:
       - prepare
-      - build-and-upload
+      - build
     runs-on: ubuntu-latest
     permissions:
       contents: write

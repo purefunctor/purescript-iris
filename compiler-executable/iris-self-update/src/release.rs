@@ -1,5 +1,5 @@
 //! Naming of published releases. Binaries that are already installed resolve and download releases
-//! by these names, so they are a contract with `.github/workflows/release.yml` and `canary.yml`
+//! by these names, so they are a contract with `.github/workflows/release.yml` and `nightly.yml`
 //! that later releases must keep.
 
 use std::env::consts::EXE_SUFFIX;

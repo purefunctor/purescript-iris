@@ -1,4 +1,4 @@
-name: Nix package
+name: Nix Packages
 
 on:
   schedule:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   nix:
-    name: Nix package (${{ matrix.package }}, ${{ matrix.os }})
+    name: ${{ matrix.package }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

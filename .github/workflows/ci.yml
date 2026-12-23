@@ -1,4 +1,4 @@
-name: Cargo Build & Test
+name: CI
 
 on:
   push:
@@ -10,8 +10,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  tests:
-    name: Tests (${{ matrix.name }})
+  test:
+    name: Test (${{ matrix.name }})
     permissions:
       attestations: read
       contents: read
@@ -468,8 +468,8 @@ jobs:
           fi
           exit "$COMPARISON_STATUS"
 
-  static_checks:
-    name: Static checks (rustfmt, licenses, clippy, wasm)
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     env:
       IRIS_NIGHTLY_TOOLCHAIN: nightly-2026-11-16
@@ -488,7 +488,7 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
         with:
           cache-bin: "false"
-          prefix-key: "v1-static-checks"
+          prefix-key: "v1-lint"
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install tools

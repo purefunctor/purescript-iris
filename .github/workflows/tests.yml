@@ -1,4 +1,4 @@
-name: Platform Tests
+name: Tests
 run-name: Tests on ${{ inputs.platform }}
 
 on:
