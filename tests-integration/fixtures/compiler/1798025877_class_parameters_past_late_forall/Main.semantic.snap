@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Leading :: forall k. Prim.Type -> k -> Prim.Constraint
+interface Leading a b where
+  leading :: a -> Main.Proxy @k b -> a
+
+interface Late :: Prim.Type -> (forall k. k -> Prim.Constraint)
+interface Late a b where
+  late :: a -> Main.Proxy @k b -> a
+
+dictionary leadingSymbolInt :: Main.Leading @Prim.Symbol Prim.Int "x" where
+  leading :: Prim.Int -> Main.Proxy @Prim.Symbol "x" -> Prim.Int
+  leading = \a -> \_ -> a
+
+useLeading :: Prim.Int
+useLeading = leading {leadingSymbolInt} 1 Proxy
+
+dictionary lateIntSymbol :: Main.Late Prim.Int @Prim.Symbol "x"
+
+useLate :: Prim.Int
+useLate = late {lateIntSymbol} 1 Proxy
