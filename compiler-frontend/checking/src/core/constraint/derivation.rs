@@ -14,9 +14,9 @@ use crate::evidence::EvidenceVarId;
 use crate::state::CheckState;
 
 const TRACKED_DEPTH: u32 = 8;
-const TRACKED_STEPS: u32 = 10_000;
-const MAXIMUM_STEPS: u32 = 100_000;
-pub const MAXIMUM_EQUAL_STEPS: u32 = 500_000;
+const TRACKED_CONSTRAINTS: u32 = 10_000;
+const MAXIMUM_CONSTRAINTS: u32 = 100_000;
+pub const MAXIMUM_EQUAL_CONSTRAINTS: u32 = 500_000;
 const MAXIMUM_SIZE: usize = 10_000_000;
 
 const NESTING_CHECK_WINDOW: u32 = 4;
@@ -35,14 +35,15 @@ pub struct DerivationPosition {
 }
 
 impl DerivationPosition {
-    pub fn is_tracked(self, solver_steps: u32) -> bool {
-        self.depth >= TRACKED_DEPTH || solver_steps > TRACKED_STEPS
+    pub fn is_tracked(self, created: u32) -> bool {
+        self.depth >= TRACKED_DEPTH || created > TRACKED_CONSTRAINTS
     }
 }
 
 #[derive(Default)]
 pub struct DerivationPositions {
     derived: FxHashMap<EvidenceVarId, DerivationPosition>,
+    created: FxHashMap<EvidenceVarId, u32>,
 }
 
 impl DerivationPositions {
@@ -50,6 +51,11 @@ impl DerivationPositions {
         let parent = self.position(parent);
         let position = DerivationPosition { depth: parent.depth + 1, ..parent };
         self.derived.insert(wanted, position);
+        *self.created.entry(position.root).or_default() += 1;
+    }
+
+    pub fn created(&self, position: DerivationPosition) -> u32 {
+        self.created.get(&position.root).copied().unwrap_or_default()
     }
 
     pub fn position(&self, constraint: &ConstraintInScope) -> DerivationPosition {
@@ -73,7 +79,7 @@ pub struct DerivationKey {
 
 pub struct Derivation {
     pub key: DerivationKey,
-    steps: u32,
+    shared: u32,
     size: usize,
     initial_unsolved: u32,
     root_deepest: u32,
@@ -103,7 +109,7 @@ impl Derivation {
 
         Ok(Derivation {
             key,
-            steps: 0,
+            shared: 0,
             size: 0,
             initial_unsolved: deepest_unsolved,
             root_deepest: deepest,
@@ -113,23 +119,19 @@ impl Derivation {
         })
     }
 
-    pub fn is_long(&self) -> bool {
-        self.steps > TRACKED_STEPS
-    }
-
     pub fn advance<Q>(
         &mut self,
         state: &mut CheckState,
         context: &CheckContext<Q>,
         position: DerivationPosition,
         wanted: CanonicalConstraintId,
-    ) -> QueryResult<()>
+        created: u32,
+    ) -> QueryResult<u32>
     where
         Q: ExternalQueries,
     {
-        self.steps += 1;
         self.size += arguments_size(state, context, wanted);
-        self.endless |= self.steps > MAXIMUM_STEPS || self.size > MAXIMUM_SIZE;
+        self.endless |= created > MAXIMUM_CONSTRAINTS || self.size > MAXIMUM_SIZE;
 
         let DerivationPosition { depth, .. } = position;
 
@@ -147,7 +149,11 @@ impl Derivation {
             self.endless |= wanted.fields.saturating_mul(depth as usize) > MAXIMUM_SIZE;
         }
 
-        Ok(())
+        let shared = created.saturating_sub(TRACKED_CONSTRAINTS);
+        let added = shared - self.shared;
+        self.shared = shared;
+
+        Ok(added)
     }
 
     fn measure_root<Q>(

@@ -33,7 +33,7 @@ use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::compiler::prim_type_error::render_residual_warning;
-use crate::core::constraint::derivation::{Derivation, DerivationKey, MAXIMUM_EQUAL_STEPS};
+use crate::core::constraint::derivation::{Derivation, DerivationKey, MAXIMUM_EQUAL_CONSTRAINTS};
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{SmolStrId, TypeId, generalise, toolkit, unification, zonk};
@@ -67,8 +67,7 @@ pub struct Work {
     unclassified: VecDeque<ConstraintInScope>,
     constraints: VecDeque<ConstraintInScope>,
     derivations: FxHashMap<EvidenceVarId, Derivation>,
-    equal_steps: FxHashMap<DerivationKey, u32>,
-    steps: u32,
+    equal_constraints: FxHashMap<DerivationKey, u32>,
 }
 
 impl Work {
@@ -78,8 +77,7 @@ impl Work {
             unclassified,
             constraints: VecDeque::default(),
             derivations: FxHashMap::default(),
-            equal_steps: FxHashMap::default(),
-            steps: 0,
+            equal_constraints: FxHashMap::default(),
         }
     }
 
@@ -353,11 +351,10 @@ where
 {
     let ConstraintInScope { key, evidence } = constraint;
 
-    work.steps = work.steps.saturating_add(1);
-
     let position = state.derivation_positions.position(constraint);
+    let created = state.derivation_positions.created(position);
 
-    if !position.is_tracked(work.steps) {
+    if !position.is_tracked(created) {
         return Ok(false);
     }
 
@@ -375,17 +372,17 @@ where
     };
 
     if !derivation.endless {
-        derivation.advance(state, context, position, key.wanted)?;
+        let shared = derivation.advance(state, context, position, key.wanted, created)?;
 
         let key = DerivationKey::clone(&derivation.key);
 
         if derivation.endless {
             state.endless_derivations.insert(key);
-        } else if derivation.is_long() {
-            let equal_steps = work.equal_steps.entry(key).or_default();
+        } else if shared > 0 {
+            let equal_constraints = work.equal_constraints.entry(key).or_default();
 
-            *equal_steps += 1;
-            derivation.endless = *equal_steps > MAXIMUM_EQUAL_STEPS;
+            *equal_constraints += shared;
+            derivation.endless = *equal_constraints > MAXIMUM_EQUAL_CONSTRAINTS;
         }
 
         if !derivation.endless {
