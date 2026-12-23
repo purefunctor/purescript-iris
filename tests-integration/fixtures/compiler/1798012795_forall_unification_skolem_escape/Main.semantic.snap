@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+one :: forall b. Main.Box (b -> b) -> b
+one = \boxed -> one boxed
+
+make :: forall b. b -> Main.Box (b -> b)
+make = \x -> make x
+
+pick :: forall b. Main.Box (forall a. a -> b) -> b
+pick = \boxed -> pick boxed
+
+identities :: Main.Box (forall a. a -> a)
+identities = Box \x -> x
+
+take :: Main.Box (forall a. a -> a) -> Prim.Int
+take = \_ -> 0
+
+leftForall :: a
+leftForall = one identities
+
+rightForall :: a -> Prim.Int
+rightForall = \x -> take (make x)
+
+bothForall :: a
+bothForall = pick identities
+
+discard :: forall a. a -> Prim.Int
+discard = \_ -> 0
+
+oneOf :: forall b. Main.Box (b -> b) -> Prim.Int -> b
+oneOf = \boxed -> \x -> oneOf boxed x
+
+discarded :: Prim.Int
+discarded = discard (one identities)
+
+discardedInfix :: Prim.Int
+discardedInfix = discard (oneOf identities 1)

@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+data Maybe :: Prim.Type -> Prim.Type
+data Maybe @a
+  | Nothing :: Main.Maybe a
+  | Just :: a -> Main.Maybe a
+
+swap :: forall a. Main.Effect @Prim.Type (a -> a)
+swap = Effect
+
+lambdaBody :: Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+lambdaBody = \_ -> swap
+
+letBody :: Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+letBody = \_ ->
+  let
+    size :: Prim.Int
+    size = 1
+  in
+    swap
+
+nestedBodies :: Prim.Int -> Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+nestedBodies = \_ ->
+  let
+    size :: Prim.Int
+    size = 1
+  in
+    \_ -> swap
+
+localLambdaBody :: Prim.Int -> Prim.Int
+localLambdaBody = \size -> size
+  where
+  local :: Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+  local = \_ -> swap
+
+updateBody :: Main.Transform -> Main.Settings -> Main.Settings
+updateBody = \f -> \y -> y { transform = f }

@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Effect/0
+
+@export constructor Nothing/0
+
+@export constructor Just/1
+
+@export swap = Effect
+
+@export lambdaBody = \$int%0:Unboxed(Int)@(_) -> swap
+
+@export letBody = \$int%2:Unboxed(Int)@(_) ->
+  let
+    size%1:Unboxed(Int) = 1
+  in swap
+
+@export nestedBodies = \$int%3:Unboxed(Int)@(_) ->
+  let
+    size%5:Unboxed(Int) = 1
+  in \$int%4:Unboxed(Int)@(_) -> swap
+
+@export localLambdaBody = \size%6:Unboxed(Int) ->
+  let
+    local%7:Heap = \$int%8:Unboxed(Int)@(_) -> swap
+  in size%6:Unboxed(Int)
+
+@export updateBody = \f%10:Uniform -> \y%9:Heap -> y%9:Heap { transform = f%10:Uniform }

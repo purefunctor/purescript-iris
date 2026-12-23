@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export recursive[1] one = \boxed%0:Heap -> one boxed%0:Heap
+
+@export recursive[2] make = \x%1:Uniform -> make x%1:Uniform
+
+@export recursive[3] pick = \boxed%2:Heap -> pick boxed%2:Heap
+
+@export identities = Box (\x%3:Uniform -> x%3:Uniform)
+
+@export take = \$box%4:Heap@(_) -> 0
+
+@export leftForall = one identities
+
+@export rightForall = \x%5:Uniform -> take (make x%5:Uniform)
+
+@export bothForall = pick identities
+
+@export discard = \$a%6:Uniform@(_) -> 0
+
+@export recursive[10] oneOf = \boxed%7:Heap x%8:Unboxed(Int) -> oneOf boxed%7:Heap x%8:Unboxed(Int)
+
+@export discarded = discard (one identities)
+
+@export discardedInfix = discard (oneOf identities 1)
