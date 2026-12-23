@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+W ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type -> Prim.Type)
+      Prim.Type
+      ((f :: Prim.Type -> Prim.Type -> Prim.Type) Prim.Type Prim.Type)
+% ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type -> Prim.Type)
+      Prim.Type
+      ((f :: Prim.Type -> Prim.Type -> Prim.Type) Prim.Type Prim.Type)
+C :: Prim.Type -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.C a b
+
+Instances
+instance forall b. Main.C ?[cannot apply operator type] b
+
+Roles
+W = []

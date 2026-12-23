@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Database :: Prim.Type
+data Database
+  | Database :: Main.Database

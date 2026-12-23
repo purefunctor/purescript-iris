@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:11:19
+  •
+  │
+  • Cannot apply type 'Solve @Function (p :: Proxy @(Type -> Type -> Type) Function)' to 'Same (p ::
+  │ Proxy @(Type -> Type -> Type) Function)'
+  │
+  │   type Operator p = p % Same p
+  │                     ╰─────────
+  │
+  • 'Solve @Function (p :: Proxy @(Type -> Type -> Type) Function)' has kind 'Type -> Type' and does
+  │ not take type arguments
+  •

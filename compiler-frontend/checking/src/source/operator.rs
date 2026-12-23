@@ -12,10 +12,10 @@ use sugar::bracketing::BracketingResult;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceBinderId;
 use crate::implication::ImplicationId;
 use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
-use crate::source::types::application;
 use crate::source::{binder, synonym, terms, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, OperatorBranchTypes, tree};
@@ -26,17 +26,22 @@ enum OperatorKindMode {
     Check { expected_type: TypeId },
 }
 
-pub struct OperatorApplication<Elaborated> {
-    implicit: Vec<terms::application::ImplicitApplication>,
+pub struct OperatorApplication<Implicit, Elaborated> {
+    implicit: Vec<Implicit>,
     argument: (Elaborated, TypeId),
     result_type: TypeId,
 }
 
-pub struct OperatorBranch<OperatorId, Item, Elaborated> {
+pub struct OperatorBranch<OperatorId, Item, Implicit, Elaborated> {
     operator_id: OperatorId,
     operator: ((FileId, Item), TypeId),
-    left: OperatorApplication<Elaborated>,
-    right: OperatorApplication<Elaborated>,
+    left: OperatorApplication<Implicit, Elaborated>,
+    right: OperatorApplication<Implicit, Elaborated>,
+}
+
+pub enum KindApplication {
+    Argument(TypeId),
+    Invalid { function_kind: TypeId },
 }
 
 pub fn infer_operator_chain<Q, E>(
@@ -114,18 +119,38 @@ where
     Q: ExternalQueries,
     E: IsOperator<Q>,
 {
-    enum Step<'a, E: IsElement, Item> {
+    enum Step<'a, E, Item, Implicit>
+    where
+        E: IsElement,
+    {
         Visit(&'a OperatorTree<E>, OperatorKindMode),
+        VisitRight {
+            operator_id: E::OperatorId,
+            operator: ((FileId, Item), TypeId),
+            left: UnanchoredApplication<Implicit>,
+            right: Option<UnanchoredApplication<Implicit>>,
+            right_tree: &'a OperatorTree<E>,
+            mode: OperatorKindMode,
+            defer_expansion: bool,
+        },
         Apply {
             operator_id: E::OperatorId,
             operator: ((FileId, Item), TypeId),
-            left: UnanchoredApplication,
-            right: UnanchoredApplication,
+            left: UnanchoredApplication<Implicit>,
+            right: UnanchoredApplication<Implicit>,
             mode: OperatorKindMode,
             defer_expansion: bool,
         },
         Abstract(ImplicationId, EvidenceBinderId, TypeId),
     }
+
+    let unknown = |mode, reason| {
+        let type_id = match mode {
+            OperatorKindMode::Infer => context.unknown(reason),
+            OperatorKindMode::Check { expected_type } => expected_type,
+        };
+        (E::unknown_elaborated(context), type_id)
+    };
 
     let mut pending = SmallVec::<[_; 5]>::new();
     let mut results = SmallVec::<[_; 4]>::new();
@@ -140,6 +165,48 @@ where
                 let value = E::abstract_given(state, binder, expected, body);
                 state.implications.pop(implication);
                 results.push((value, expected));
+                continue;
+            }
+            Step::VisitRight {
+                operator_id,
+                operator,
+                left,
+                right,
+                right_tree,
+                mode,
+                defer_expansion,
+            } => {
+                let right = if let Some(right) = right {
+                    Some(right)
+                } else {
+                    E::check_application(state, context, left.result)?
+                };
+
+                let Some(right) = right else {
+                    state.defer_expansion = defer_expansion;
+                    results.pop().expect("invariant violated: missing left operator argument");
+                    results.push(unknown(mode, "invalid operator kind"));
+                    continue;
+                };
+
+                E::record_branch_types(
+                    state,
+                    operator_id,
+                    left.argument,
+                    right.argument,
+                    right.result,
+                );
+
+                let right_mode = OperatorKindMode::Check { expected_type: right.argument };
+                pending.push(Step::Apply {
+                    operator_id,
+                    operator,
+                    left,
+                    right,
+                    mode,
+                    defer_expansion,
+                });
+                pending.push(Step::Visit(right_tree, right_mode));
                 continue;
             }
             Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
@@ -183,15 +250,8 @@ where
                 OperatorKindMode::Check { expected_type }
             }
         };
-        let unknown = |reason| {
-            let type_id = match mode {
-                OperatorKindMode::Infer => context.unknown(reason),
-                OperatorKindMode::Check { expected_type } => expected_type,
-            };
-            (E::unknown_elaborated(context), type_id)
-        };
         match tree {
-            OperatorTree::Leaf(None) => results.push(unknown("missing operator leaf")),
+            OperatorTree::Leaf(None) => results.push(unknown(mode, "missing operator leaf")),
             OperatorTree::Leaf(Some(id)) => {
                 let result = match mode {
                     OperatorKindMode::Infer => E::infer_surface(state, context, *id)?,
@@ -204,38 +264,35 @@ where
             }
             OperatorTree::Branch(operator_id, children) => {
                 let Some(operator) = E::lookup_operator(context, *operator_id) else {
-                    results.push(unknown("missing operator resolution"));
+                    results.push(unknown(mode, "missing operator resolution"));
                     continue;
                 };
                 let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
-                let Some(left) = check_unanchored_application(state, context, operator_type)?
-                else {
-                    results.push(unknown("invalid operator kind"));
+                let Some(left) = E::check_application(state, context, operator_type)? else {
+                    results.push(unknown(mode, "invalid operator kind"));
                     continue;
                 };
-                let Some(right) = check_unanchored_application(state, context, left.result)? else {
-                    results.push(unknown("invalid operator kind"));
-                    continue;
+                let right = if E::LEFT_DETERMINES_RIGHT {
+                    None
+                } else {
+                    let Some(right) = E::check_application(state, context, left.result)? else {
+                        results.push(unknown(mode, "invalid operator kind"));
+                        continue;
+                    };
+                    Some(right)
                 };
-                E::record_branch_types(
-                    state,
-                    *operator_id,
-                    left.argument,
-                    right.argument,
-                    right.result,
-                );
+
                 let left_mode = OperatorKindMode::Check { expected_type: left.argument };
-                let right_mode = OperatorKindMode::Check { expected_type: right.argument };
-                pending.push(Step::Apply {
+                pending.push(Step::VisitRight {
                     operator_id: *operator_id,
                     operator: (operator, operator_type),
                     left,
                     right,
+                    right_tree: &children[1],
                     mode,
                     defer_expansion: state.defer_expansion,
                 });
                 state.defer_expansion |= E::should_defer_expansion(state, context, operator)?;
-                pending.push(Step::Visit(&children[1], right_mode));
                 pending.push(Step::Visit(&children[0], left_mode));
             }
         }
@@ -245,7 +302,10 @@ where
 
 pub trait IsOperator<Q: ExternalQueries>: IsElement {
     type ItemId: Copy;
+    type Implicit;
     type Elaborated: Copy;
+
+    const LEFT_DETERMINES_RIGHT: bool = false;
 
     fn unknown_elaborated(context: &CheckContext<Q>) -> Self::Elaborated;
 
@@ -266,6 +326,12 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         item_id: Self::ItemId,
     ) -> QueryResult<TypeId>;
 
+    fn check_application(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        function: TypeId,
+    ) -> QueryResult<Option<UnanchoredApplication<Self::Implicit>>>;
+
     fn infer_surface(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -282,7 +348,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         unification::subtype(state, context, branch.right.result_type, expected)?;
@@ -318,7 +384,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
     ) -> QueryResult<(Self::Elaborated, TypeId)>;
 
     fn record_branch_types(
@@ -332,6 +398,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
 
 impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
     type ItemId = TermItemId;
+    type Implicit = terms::application::ImplicitApplication;
     type Elaborated = Option<terms::ElaboratedExpression>;
 
     fn unknown_elaborated(_context: &CheckContext<Q>) -> Self::Elaborated {
@@ -361,6 +428,14 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         toolkit::lookup_file_term_operator(state, context, file_id, item_id)
     }
 
+    fn check_application(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        function: TypeId,
+    ) -> QueryResult<Option<UnanchoredApplication<Self::Implicit>>> {
+        check_unanchored_application(state, context, function)
+    }
+
     fn infer_surface(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -383,7 +458,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let (elaborated, inferred) = Self::build(state, context, branch)?;
@@ -434,6 +509,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         OperatorBranch { operator: (operator, operator_type), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
+            Self::Implicit,
             Self::Elaborated,
         >,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
@@ -491,7 +567,10 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
 
 impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     type ItemId = indexing::TypeItemId;
+    type Implicit = KindApplication;
     type Elaborated = TypeId;
+
+    const LEFT_DETERMINES_RIGHT: bool = true;
 
     fn unknown_elaborated(context: &CheckContext<Q>) -> Self::Elaborated {
         context.unknown("invalid operator chain")
@@ -520,6 +599,35 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
         toolkit::lookup_file_type_operator(state, context, file_id, item_id)
     }
 
+    fn check_application(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        function: TypeId,
+    ) -> QueryResult<Option<UnanchoredApplication<Self::Implicit>>> {
+        let mut implicit = Vec::new();
+        let function = types::instantiate_kind_foralls(state, context, function, |argument| {
+            implicit.push(KindApplication::Argument(argument));
+        })?;
+
+        let function_parts = match *context.lookup_type(function) {
+            Type::Unification(_) => toolkit::decompose_function(state, context, function)?,
+            _ => toolkit::function_parts(state, context, function)?,
+        };
+
+        let (argument, result) = if let Some(function_parts) = function_parts {
+            function_parts
+        } else {
+            implicit.push(KindApplication::Invalid { function_kind: function });
+
+            let argument = state.fresh_unification(context.queries, context.prim.t);
+            let result = state.fresh_unification(context.queries, context.prim.t);
+
+            (argument, result)
+        };
+
+        Ok(Some(UnanchoredApplication { implicit, argument, result }))
+    }
+
     fn infer_surface(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -535,6 +643,26 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         types::check_kind(state, context, id, expected)
+    }
+
+    fn check_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
+        expected: TypeId,
+    ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let (elaborated_type, result_kind) = Self::build(state, context, branch)?;
+        let (elaborated_type, result_kind) = types::instantiate_kind_applications(
+            state,
+            context,
+            elaborated_type,
+            result_kind,
+            expected,
+        )?;
+
+        unification::subtype(state, context, result_kind, expected)?;
+
+        Ok((elaborated_type, result_kind))
     }
 
     fn should_defer_expansion(
@@ -556,12 +684,11 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
         OperatorBranch { operator: (operator, _), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
+            Self::Implicit,
             Self::Elaborated,
         >,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let (file_id, item_id) = operator;
-        let (left_argument, left_kind) = left.argument;
-        let (right_argument, right_kind) = right.argument;
         let Some((target_file_id, target_item_id)) =
             toolkit::resolve_type_operator_target(context, file_id, item_id)?
         else {
@@ -569,35 +696,38 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             return Ok((unknown, unknown));
         };
 
-        let operator_kind = toolkit::lookup_file_type(state, context, file_id, item_id)?;
+        synonym::check_synonym_operator(state, context, (target_file_id, target_item_id))?;
 
-        if let Some((elaborated_type, result_kind)) = synonym::try_check_synonym_application(
-            state,
-            context,
-            (target_file_id, target_item_id),
-            operator_kind,
-            &[(left_argument, left_kind), (right_argument, right_kind)],
-        )? {
-            let result_kind = normalise::normalise(state, context, result_kind);
-            return Ok((elaborated_type, result_kind));
-        }
-
-        let function_type =
+        let mut elaborated_type =
             toolkit::intern_type_reference(context, target_file_id, target_item_id)?;
 
-        let function: application::FnTypeKind = (function_type, operator_kind);
-        let arguments = [
-            application::Argument::Core(left_argument, left_kind),
-            application::Argument::Core(right_argument, right_kind),
-        ];
+        for application in [&left, &right] {
+            let OperatorApplication { implicit, argument: (argument_type, _), .. } = application;
+            let argument_type = *argument_type;
 
-        let (elaborated_type, _) = application::infer_application_arguments(
-            state,
-            context,
-            function,
-            &arguments,
-            application::Options::OPERATOR,
-        )?;
+            for kind_application in implicit {
+                match *kind_application {
+                    KindApplication::Argument(kind_argument) => {
+                        elaborated_type =
+                            context.intern_kind_application(elaborated_type, kind_argument);
+                    }
+                    KindApplication::Invalid { function_kind } => {
+                        if !matches!(context.lookup_type(function_kind), Type::Unknown(_)) {
+                            state.insert_error(TypeErrorKind::InvalidTypeApplication {
+                                function_type: elaborated_type,
+                                function_kind,
+                                argument_type,
+                            });
+                        }
+
+                        let unknown = context.unknown("cannot apply operator type");
+                        return Ok((unknown, unknown));
+                    }
+                }
+            }
+
+            elaborated_type = context.intern_application(elaborated_type, argument_type);
+        }
 
         let result_kind = normalise::normalise(state, context, right.result_type);
         Ok((elaborated_type, result_kind))
@@ -620,6 +750,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
 
 impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     type ItemId = TermItemId;
+    type Implicit = terms::application::ImplicitApplication;
     type Elaborated = Option<binder::ElaboratedBinder>;
 
     fn unknown_elaborated(_context: &CheckContext<Q>) -> Self::Elaborated {
@@ -649,6 +780,14 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
         toolkit::lookup_file_term_operator(state, context, file_id, item_id)
     }
 
+    fn check_application(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        function: TypeId,
+    ) -> QueryResult<Option<UnanchoredApplication<Self::Implicit>>> {
+        check_unanchored_application(state, context, function)
+    }
+
     fn infer_surface(
         state: &mut CheckState,
         context: &CheckContext<Q>,
@@ -674,6 +813,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
         OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
+            Self::Implicit,
             Self::Elaborated,
         >,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {

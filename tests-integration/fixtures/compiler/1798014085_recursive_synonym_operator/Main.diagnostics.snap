@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveSynonym] · Main.purs:3:1
+  •
+  │
+  • Cycle in type synonym declarations
+  │
+  │   type Rec a b = Rec b a
+  │   ╰─────────────────────
+  •
+
+Error! · [RecursiveSynonymExpansion] · Main.purs:7:17
+  •
+  │
+  • Type synonym 'Rec' expands recursively
+  │
+  │   type Operator = Int ?? Int
+  │                   ╰─────────
+  •

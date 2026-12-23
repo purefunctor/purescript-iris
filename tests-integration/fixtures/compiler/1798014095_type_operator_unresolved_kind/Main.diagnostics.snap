@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:3:35
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   foreign import data Unresolved :: Missing
+  │                                     ╰──────
+  •

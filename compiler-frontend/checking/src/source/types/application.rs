@@ -25,7 +25,6 @@ pub struct Options {
 impl Options {
     pub const TYPES: Options = Options { message: "cannot apply function type" };
     pub const SYNONYM: Options = Options { message: "cannot apply synonym type" };
-    pub const OPERATOR: Options = Options { message: "cannot apply operator type" };
 }
 
 pub fn infer_application_kind<Q>(

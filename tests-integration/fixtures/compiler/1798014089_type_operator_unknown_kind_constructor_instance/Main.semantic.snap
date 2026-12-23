@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface C :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface C a b where
+
+dictionary c :: forall b. Main.C ?[cannot apply operator type] b

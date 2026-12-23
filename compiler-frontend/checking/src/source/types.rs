@@ -457,11 +457,11 @@ fn collect_implicit_binding<'a>(
 ///
 /// If the inferred kind is polymorphic and the expected kind is monomorphic,
 /// this function adds the necessary kind applications to the inferred type.
-fn instantiate_kind_applications<Q>(
+pub fn instantiate_kind_applications<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut t: TypeId,
-    mut k: TypeId,
+    k: TypeId,
     expected_kind: TypeId,
 ) -> QueryResult<(TypeId, TypeId)>
 where
@@ -473,19 +473,37 @@ where
         return Ok((t, k));
     }
 
-    k = normalise::expand(state, context, k)?;
+    let k = instantiate_kind_foralls(state, context, k, |argument| {
+        t = context.intern_kind_application(t, argument);
+    })?;
+
+    Ok((t, k))
+}
+
+pub fn instantiate_kind_foralls<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    k: TypeId,
+    mut visit: impl FnMut(TypeId),
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    let mut k = normalise::expand(state, context, k)?;
+
     while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(k) {
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = normalise::expand(state, context, binder.kind)?;
 
         let argument_type =
             state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
-        t = context.intern_kind_application(t, argument_type);
+        visit(argument_type);
+
         k = SubstituteName::one(state, context, binder.name, argument_type, inner_kind)?;
         k = normalise::expand(state, context, k)?;
     }
 
-    Ok((t, k))
+    Ok(k)
 }
 
 fn check_type_variable_binding<Q>(

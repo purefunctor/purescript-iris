@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Solve ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type -> Prim.Type) ->
+    (f :: Prim.Type -> Prim.Type -> Prim.Type) Prim.Type Prim.Type
+Same :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function -> Prim.Type
+% ::
+  forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
+    Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type -> Prim.Type) ->
+    (f :: Prim.Type -> Prim.Type -> Prim.Type) Prim.Type Prim.Type
+Operator ::
+  Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function -> ?[cannot apply operator type]
+
+Synonyms
+type Operator p = ?[cannot apply operator type]
+
+Roles
+Proxy = [Phantom]
+Solve = [Nominal]
+Same = [Nominal]
