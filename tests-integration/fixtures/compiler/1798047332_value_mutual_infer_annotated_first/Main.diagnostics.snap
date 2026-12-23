@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:15:16
-  •
-  │
-  • Could not match 'a' with 'Boolean'
-  │
-  │   start _ = link boxed
-  │                  ╰────
-  │
-  • While matching 'Box { run :: forall a1. a1 -> a1 }' with 'Box { run :: Boolean -> Boolean |
-  │ (t0 :: Row Type) }'
-  •
+

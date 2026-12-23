@@ -7,12 +7,8 @@ identities :: { run :: forall a. a -> a }
 boxed :: Main.Box { run :: forall a. a -> a }
 unbox :: forall a. Main.Box a -> a
 start :: Prim.Int -> Prim.Boolean
-link ::
-  forall (t0 :: Prim.Row Prim.Type).
-    Main.Box { run :: Prim.Boolean -> Prim.Boolean | (t0 :: Prim.Row Prim.Type) } -> Prim.Boolean
-use ::
-  forall (t0 :: Prim.Row Prim.Type).
-    Main.Box { run :: Prim.Boolean -> Prim.Boolean | (t0 :: Prim.Row Prim.Type) } -> Prim.Boolean
+link :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
+use :: Main.Box { run :: forall a. a -> a } -> Prim.Boolean
 
 Types
 Box :: Prim.Type -> Prim.Type

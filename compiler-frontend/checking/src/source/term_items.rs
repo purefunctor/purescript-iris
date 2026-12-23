@@ -725,7 +725,9 @@ where
 {
     let items = items.iter().copied().sorted_by_key(|&item_id| {
         let item = context.lowered.tree.get_term_item_kind(item_id);
-        matches!(item, Some(TermItemKind::Operator { .. }))
+        let is_operator = matches!(item, Some(TermItemKind::Operator { .. }));
+        let is_inferred = matches!(item, Some(TermItemKind::Value { signature: None, .. }));
+        (is_operator, is_inferred)
     });
 
     items.collect()

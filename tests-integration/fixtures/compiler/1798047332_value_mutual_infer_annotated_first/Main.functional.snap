@@ -1,4 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Box/1
+
+@export identities = { run: \value%0:Uniform -> value%0:Uniform }
+
+@export boxed = Box identities
+
+@export unbox = \$box%2:Heap@(Box value%1:Uniform) -> value%1:Uniform
+
+@export recursive[4] start = \$int%3:Unboxed(Int)@(_) -> link boxed
+
+@export recursive[4] link = \box%4:Heap ->
+  if start 0 then true else use box%4:Heap
+
+@export recursive[4] use = \box%5:Heap ->
+  if link box%5:Heap then (unbox box%5:Heap).run true else (unbox box%5:Heap).run false
