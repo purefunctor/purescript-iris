@@ -548,6 +548,7 @@ impl CheckState {
         self.checked.tree.allocate_expression(expression)
     }
 
+    #[inline]
     pub(crate) fn retain_expression_judgment(&mut self, expression: tree::ExpressionId) {
         self.judgments.insert(expression);
     }
