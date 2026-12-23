@@ -4,6 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use itertools::{EitherOrBoth, Itertools};
 use rustc_hash::{FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
@@ -474,17 +475,16 @@ pub fn match_instance<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     patterns: &FxHashSet<Name>,
-    functional_dependencies: &[Fd],
-    wanted_arguments: &[TypeId],
+    wanted: &Wanted,
     given_arguments: &[TypeId],
 ) -> QueryResult<MatchType>
 where
     Q: ExternalQueries,
 {
-    let determined = get_all_determined(functional_dependencies);
+    let Wanted { functional_dependencies, determined, expanded_arguments, .. } = wanted;
     let mut arguments = Vec::new();
 
-    for (index, (&wanted, &given)) in iter::zip(wanted_arguments, given_arguments).enumerate() {
+    for (index, (&wanted, &given)) in iter::zip(expanded_arguments, given_arguments).enumerate() {
         let argument = types_match(state, context, patterns, wanted, given)?;
         // An apart argument that is not determined by functional dependencies
         // is combined into the outcome whether or not the matches cover it.
@@ -652,12 +652,14 @@ where
 pub struct Wanted {
     pub id: CanonicalConstraintId,
     pub functional_dependencies: Arc<[Fd]>,
+    pub determined: Positions,
     pub type_arguments: Vec<TypeId>,
+    pub expanded_arguments: SmallVec<[TypeId; 4]>,
 }
 
 impl Wanted {
     pub fn new<Q>(
-        state: &CheckState,
+        state: &mut CheckState,
         context: &CheckContext<Q>,
         id: CanonicalConstraintId,
     ) -> QueryResult<Wanted>
@@ -667,8 +669,16 @@ impl Wanted {
         let CanonicalConstraint { file_id, type_id, arguments } = &state.canonicals[id];
         let functional_dependencies =
             get_functional_dependencies(state, context, *file_id, *type_id)?;
+        let determined = get_all_determined(&functional_dependencies);
         let type_arguments = type_arguments(arguments);
-        Ok(Wanted { id, functional_dependencies, type_arguments })
+
+        let mut expanded_arguments = SmallVec::from_slice(&type_arguments);
+
+        for argument in &mut expanded_arguments {
+            *argument = normalise::expand(state, context, *argument)?;
+        }
+
+        Ok(Wanted { id, functional_dependencies, determined, type_arguments, expanded_arguments })
     }
 }
 
@@ -692,14 +702,7 @@ where
 
     let provided_arguments = type_arguments(&provided.arguments);
 
-    match match_instance(
-        state,
-        context,
-        &FxHashSet::default(),
-        &wanted.functional_dependencies,
-        &wanted.type_arguments,
-        &provided_arguments,
-    )? {
+    match match_instance(state, context, &FxHashSet::default(), wanted, &provided_arguments)? {
         MatchType::Match { .. } => {
             let wanted_arguments = wanted.type_arguments.iter().copied();
             let unifications = iter::zip(wanted_arguments, provided_arguments).collect_vec();
@@ -736,14 +739,7 @@ where
 
     let declared_arguments = &declared.type_arguments;
 
-    match match_instance(
-        state,
-        context,
-        &declared.pattern_variables,
-        &wanted.functional_dependencies,
-        &wanted.type_arguments,
-        declared_arguments,
-    )? {
+    match match_instance(state, context, &declared.pattern_variables, wanted, declared_arguments)? {
         MatchType::Match { bindings } => {
             let matched_names: FxHashSet<_> = bindings.iter().map(|(name, _)| *name).collect();
 
