@@ -36,10 +36,12 @@ impl TreeBuilder {
         TreeBuilder { elements, offset: TextSize::new(0), parent: NO_PARENT }
     }
 
+    #[inline]
     pub fn open(&mut self, kind: SyntaxKind) {
         self.parent = self.push(kind, ElementCategory::Node, self.offset);
     }
 
+    #[inline]
     pub fn token(&mut self, kind: SyntaxKind, length: u32) {
         let end = self
             .offset
@@ -49,6 +51,7 @@ impl TreeBuilder {
         self.offset = end;
     }
 
+    #[inline]
     pub fn close(&mut self) {
         let subtree_end = self.elements.len() as u32;
         let node = self
@@ -71,10 +74,14 @@ impl TreeBuilder {
         Arc::new(TreeOwner { elements: self.elements.into_boxed_slice() })
     }
 
+    #[inline]
     fn push(&mut self, kind: SyntaxKind, category: ElementCategory, end: TextSize) -> u32 {
-        let subtree_end = u32::try_from(self.elements.len() + 1)
-            .expect("invariant violated: syntax tree exceeds u32 elements");
-        let id = subtree_end - 1;
+        assert!(
+            self.elements.len() < u32::MAX as usize,
+            "invariant violated: syntax tree exceeds u32 elements"
+        );
+        let id = self.elements.len() as u32;
+        let subtree_end = id + 1;
         let range = TextRange::new(self.offset, end);
         self.elements.push(Element { kind, category, range, subtree_end, parent: self.parent });
         id
