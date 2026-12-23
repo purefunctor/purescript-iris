@@ -1,0 +1,77 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:48:24
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │     pure (Tuple (f 1) (f "text"))
+  │                          ╰─────
+  •
+
+Error! · [EscapedSkolem] · Main.purs:34:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validPun = do
+  │   ╰────────────
+  │
+  • Appears in type '{ f :: a -> a }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:38:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   validField = do
+  │   ╰──────────────
+  │
+  • Appears in type '{ f :: a1 -> a1 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:42:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   validNamed = do
+  │   ╰──────────────
+  │
+  • Appears in type '{ f :: a2 -> a2 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:50:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   escapingPun = do
+  │   ╰───────────────
+  │
+  • Appears in type '{ box :: Box (a3 -> a3), cell :: Cell @Type a3 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:54:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   escapingField = do
+  │   ╰─────────────────
+  │
+  • Appears in type '{ box :: Box (a4 -> a4), cell :: Cell @Type a4 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:58:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   escapingPolymorphicField = do
+  │   ╰────────────────────────────
+  │
+  • Appears in type '{ cell :: Cell @Type a5, make :: Int -> Box (a5 -> a5) }'
+  •
