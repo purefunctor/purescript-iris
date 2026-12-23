@@ -16,6 +16,8 @@ data Determined (a :: forall z. Proxy z -> Type) = Determined
 
 data DeterminedByResult (a :: forall k. Type -> Proxy k) = DeterminedByResult
 
+data DeterminedSecond (a :: Type) (b :: forall z. Proxy z -> Type) = DeterminedSecond a
+
 data WithoutConstructors (a :: forall z. Type)
 
 data WithSignature :: (forall z. Type) -> Type

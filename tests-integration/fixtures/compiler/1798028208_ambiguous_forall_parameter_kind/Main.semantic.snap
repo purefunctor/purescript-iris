@@ -31,6 +31,11 @@ data DeterminedByResult :: forall k0. (forall (k :: k0). Prim.Type -> Main.Proxy
 data DeterminedByResult @a
   | DeterminedByResult :: Main.DeterminedByResult a
 
+data DeterminedSecond ::
+  forall k0. Prim.Type -> (forall (z :: k0). Main.Proxy @k0 z -> Prim.Type) -> Prim.Type
+data DeterminedSecond @a @b
+  | DeterminedSecond :: a -> Main.DeterminedSecond a b
+
 data WithoutConstructors :: forall k0. (forall (z :: k0). Prim.Type) -> Prim.Type
 data WithoutConstructors @a
 
