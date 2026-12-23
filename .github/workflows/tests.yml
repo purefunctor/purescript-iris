@@ -13,6 +13,11 @@ on:
         default: ''
         required: false
         type: string
+      partition:
+        description: Nextest partition of the selected tests to run
+        default: 'slice:1/1'
+        required: false
+        type: string
   workflow_dispatch:
     inputs:
       platform:
@@ -137,5 +142,8 @@ jobs:
         shell: bash
         env:
           FILTER: ${{ inputs.filter }}
+          PARTITION: ${{ inputs.partition || 'slice:1/1' }}
           GH_TOKEN: ${{ github.token }}
-        run: cargo nextest run --workspace --exclude tests-compatibility -E "$FILTER" --locked
+        run: >-
+          cargo nextest run --workspace --exclude tests-compatibility
+          -E "$FILTER" --partition "$PARTITION" --locked
