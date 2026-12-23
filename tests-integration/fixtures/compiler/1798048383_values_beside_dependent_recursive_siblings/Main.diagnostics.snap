@@ -1,15 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CycleInDeclaration] · Main.purs:36:15
-  •
-  │
-  • The value of 'delayed' is undefined here
-  │
-  │           two = delayed 0
-  │                 ╰──────
-  •
-
 Error! · [CycleInDeclaration] · Main.purs:8:11
   •
   │

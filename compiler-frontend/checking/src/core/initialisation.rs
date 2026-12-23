@@ -1,4 +1,6 @@
+use std::mem;
 use std::ops::ControlFlow;
+use std::rc::Rc;
 
 use files::FileId;
 use indexing::{DeriveItemId, InstanceItemId, InstanceSourceItemId, TermItemId};
@@ -80,6 +82,9 @@ struct ImmediateReferences<'c> {
     pending_evidence: Vec<EvidenceVarId>,
     visited_evidence: FxHashSet<EvidenceVarId>,
     references: Vec<ImmediateReference>,
+    undefined: FxHashSet<Binding>,
+    visible_groups: FxHashMap<Binding, Rc<[bool]>>,
+    checks_visible_groups: bool,
 }
 
 pub fn check_terms<Q>(state: &mut CheckState, context: &CheckContext<Q>)
@@ -142,6 +147,8 @@ where
     Q: ExternalQueries,
 {
     let mut collector = ImmediateReferences::new(state, context, Pass::TypeChecking);
+    collector.undefined.extend(group);
+
     for &source in group {
         collector.collect(source);
     }
@@ -235,6 +242,12 @@ fn follows_recursion(
     follows
 }
 
+fn group_binding(group: &Scc<LetBindingNameGroupId>) -> Binding {
+    let id = group.as_slice().first();
+    let id = id.copied().expect("invariant violated: binding group has no members");
+    Binding::Local(id)
+}
+
 impl<'c> ImmediateReferences<'c> {
     fn new<Q>(
         state: &'c CheckState,
@@ -256,6 +269,9 @@ impl<'c> ImmediateReferences<'c> {
             pending_evidence: Vec::new(),
             visited_evidence: FxHashSet::default(),
             references: Vec::new(),
+            undefined: FxHashSet::default(),
+            visible_groups: FxHashMap::default(),
+            checks_visible_groups: cfg!(debug_assertions),
         }
     }
 
@@ -266,6 +282,9 @@ impl<'c> ImmediateReferences<'c> {
             pending_evidence: Vec::new(),
             visited_evidence: FxHashSet::default(),
             references: Vec::new(),
+            undefined: FxHashSet::default(),
+            visible_groups: FxHashMap::default(),
+            checks_visible_groups: cfg!(debug_assertions),
             ..*self
         }
     }
@@ -507,6 +526,8 @@ impl<'c> ImmediateReferences<'c> {
                 LetBindingChunk::Names { groups, .. } => {
                     let visible_groups = self.visible_groups(groups, site);
                     for (position, group) in groups.iter().enumerate() {
+                        self.enter_group(group);
+
                         let group_visible = visible_groups
                             .as_ref()
                             .map_or(site.group_visible, |visible_groups| visible_groups[position]);
@@ -524,17 +545,80 @@ impl<'c> ImmediateReferences<'c> {
     }
 
     fn visible_groups(
-        &self,
+        &mut self,
         groups: &[Scc<LetBindingNameGroupId>],
         site: Site,
-    ) -> Option<Vec<bool>> {
+    ) -> Option<Rc<[bool]>> {
         let has_recursion = groups.len() > 1 && groups.iter().any(Scc::is_recursive);
         if self.pass != Pass::TypeChecking || site.group_visible || !has_recursion {
             return None;
         }
 
+        let binding = groups.first().map(group_binding)?;
+        if let Some(visible_groups) = self.visible_groups.get(&binding).cloned() {
+            self.check_visible_groups(groups, &visible_groups);
+            return Some(visible_groups);
+        }
+
+        let visible_groups = Rc::from(self.find_visible_groups(groups));
+        self.visible_groups.insert(binding, Rc::clone(&visible_groups));
+        Some(visible_groups)
+    }
+
+    fn check_visible_groups(&mut self, groups: &[Scc<LetBindingNameGroupId>], expected: &[bool]) {
+        if !mem::take(&mut self.checks_visible_groups) {
+            return;
+        }
+
+        let cached = mem::take(&mut self.visible_groups);
+        let actual = self.find_visible_groups(groups);
+        assert_eq!(actual, expected, "invariant violated: visible groups changed");
+
+        self.visible_groups = cached;
+        self.checks_visible_groups = true;
+    }
+
+    fn find_visible_groups(&mut self, groups: &[Scc<LetBindingNameGroupId>]) -> Vec<bool> {
         let dependencies = self.sibling_dependencies(groups);
-        Some(follows_recursion(groups, &dependencies))
+        let mut visible_groups = follows_recursion(groups, &dependencies);
+
+        let mut blocked = Vec::with_capacity(groups.len());
+        for (position, group) in groups.iter().enumerate() {
+            let waits = !visible_groups[position] && self.reads_undefined(group);
+            let mut dependencies = dependencies[position].iter();
+            blocked.push(waits || dependencies.any(|&dependency| blocked[dependency]));
+        }
+
+        let mut groups = groups.iter().zip(blocked);
+        if groups.any(|(group, blocked)| group.is_recursive() && !blocked) {
+            visible_groups.fill(true);
+        }
+
+        visible_groups
+    }
+
+    fn reads_undefined(&mut self, group: &Scc<LetBindingNameGroupId>) -> bool {
+        let pending = mem::take(&mut self.pending);
+        let references = mem::take(&mut self.references);
+
+        self.enter_group(group);
+        for &id in group.as_slice() {
+            self.collect(Binding::Local(id));
+        }
+
+        self.pending = pending;
+        let references = mem::replace(&mut self.references, references);
+
+        references.iter().any(|reference| {
+            !reference.site.group_visible && self.undefined.contains(&reference.target)
+        })
+    }
+
+    fn enter_group(&mut self, group: &Scc<LetBindingNameGroupId>) {
+        if group.is_recursive() {
+            let bindings = group.as_slice().iter().copied().map(Binding::Local);
+            self.undefined.extend(bindings);
+        }
     }
 
     fn sibling_dependencies(&self, groups: &[Scc<LetBindingNameGroupId>]) -> Vec<Vec<usize>> {
