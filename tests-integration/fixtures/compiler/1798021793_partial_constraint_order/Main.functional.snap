@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export a = \dictionary%0:Heap -> dictionary%0:Heap.a
+
+@export b = \dictionary%1:Heap -> dictionary%1:Heap.b
+
+@export join = \left%2:Unboxed(Int) $int%3:Unboxed(Int)@(_) -> left%2:Unboxed(Int)
+
+@export inCase = \aADict%4:Heap partialDict%8:Heap bADict%7:Heap ->
+  \x%5:Uniform y%6:Unboxed(Int) ->
+    join (a aADict%4:Heap x%5:Uniform)
+      (join
+        (case y%6:Unboxed(Int) of
+          0 ->
+            1)
+        (b bADict%7:Heap x%5:Uniform))
+
+@export inEquation = \aADict%9:Heap partialDict%12:Heap ->
+  \$int%11:Unboxed(Int)@(0) y%10:Uniform -> a aADict%9:Heap y%10:Uniform

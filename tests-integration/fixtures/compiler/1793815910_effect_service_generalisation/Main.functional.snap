@@ -9,11 +9,11 @@ source: tests-integration/src/fixtures.rs
       value%3:Unboxed(Int) ->
         value%3:Unboxed(Int)
 
-@export multiple = \hasBundleHttpConsoleServicesDict%4:Heap ->
+@export multiple = \hasBundleConsoleHttpServicesDict%4:Heap ->
   \environment%5:Heap ->
     {
-      console: lookup hasBundleHttpConsoleServicesDict%4:Heap.service1 environment%5:Heap,
-      http: lookup hasBundleHttpConsoleServicesDict%4:Heap.service0 environment%5:Heap
+      console: lookup hasBundleConsoleHttpServicesDict%4:Heap.service0 environment%5:Heap,
+      http: lookup hasBundleConsoleHttpServicesDict%4:Heap.service1 environment%5:Heap
     }
 
 @export delayed = \hasConsoleServicesDict%6:Heap -> lookup hasConsoleServicesDict%6:Heap
@@ -24,8 +24,8 @@ source: tests-integration/src/fixtures.rs
 
 @export multipleValue = multiple
   {
-    service0: { getService: \environment%8:Heap -> environment%8:Heap."Services.Http" },
-    service1: { getService: \environment%9:Heap -> environment%9:Heap."Services.Console" }
+    service0: { getService: \environment%8:Heap -> environment%8:Heap."Services.Console" },
+    service1: { getService: \environment%9:Heap -> environment%9:Heap."Services.Http" }
   }
   (join
     (join1

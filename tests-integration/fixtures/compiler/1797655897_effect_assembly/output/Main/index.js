@@ -64,9 +64,9 @@ function summary(hasBundleUsersOrdersServicesDict) {
     };
   };
 }
-function services(hasPoolServicesDict) {
-  return (freshOrdersServicesDict) => {
-    return (freshUsersServicesDict) => {
+function services(freshOrdersServicesDict) {
+  return (freshUsersServicesDict) => {
+    return (hasPoolServicesDict) => {
       return (freshSummaryServicesDict) => {
         return (log) => Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.parallel(/* @__PURE__ */ Iris_Effect_Assembly.groupBoth(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Users" })({}))(/* @__PURE__ */ Iris_Effect_Assembly.groupEff({})({ reflectSymbol: ($proxy) => "Main.Orders" })({}))({}))({})({
           tag: "Both",
@@ -81,10 +81,10 @@ function services(hasPoolServicesDict) {
   };
 }
 function app(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
+  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.resource({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})(Pool.acquire(log))(Pool.release(log)))(($unit) => /* @__PURE__ */ services({})({})({ getService: (environment) => environment["Pool.Pool"] })({})(log)));
 }
 function test(log) {
-  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})("mock"))(($unit) => /* @__PURE__ */ services({ getService: (environment) => environment["Pool.Pool"] })({})({})({})(log)));
+  return Iris_Effect_Assembly.closed(Iris_Effect_Assembly.discard(/* @__PURE__ */ Iris_Effect_Assembly.provide({})({ reflectSymbol: ($proxy) => "Pool.Pool" })({})({})("mock"))(($unit) => /* @__PURE__ */ services({})({})({ getService: (environment) => environment["Pool.Pool"] })({})(log)));
 }
 function use(hasSummaryServicesDict) {
   return (log) => {

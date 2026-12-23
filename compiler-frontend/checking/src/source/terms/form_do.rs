@@ -4,7 +4,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, toolkit, unification};
+use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_let};
@@ -577,11 +577,24 @@ fn infer_do_bind_core<Q>(
 where
     Q: ExternalQueries,
 {
-    let expression = super::infer_expression(state, context, expression)?;
+    let function_type = normalise::expand(state, context, function.type_id())?;
+    let is_unsolved = matches!(context.lookup_type(function_type), Type::Unification(_));
+
+    let (application, expression) = if is_unsolved {
+        let expression = super::infer_expression(state, context, expression)?;
+        let application =
+            application::check_unanchored_application(state, context, function.type_id())?;
+        (application, expression)
+    } else {
+        let application =
+            application::check_unanchored_application(state, context, function.type_id())?;
+        let expression = super::infer_expression(state, context, expression)?;
+        (application, expression)
+    };
+
     let lambda_type = context.intern_function(binder_type, continuation_type);
 
-    let Some(application::UnanchoredApplication { implicit, argument, result }) =
-        application::check_unanchored_application(state, context, function.type_id())?
+    let Some(application::UnanchoredApplication { implicit, argument, result }) = application
     else {
         return Ok(invalid_do_application(state, context, lambda_type));
     };

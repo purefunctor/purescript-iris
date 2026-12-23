@@ -169,6 +169,15 @@ where
     //   pure_type  := a -> f a
     //   expression := t
     if binder_types.is_empty() {
+        let pure_application = if expression.is_some() {
+            let function = form_do::lookup_or_synthesise_pure(state, context, pure)?;
+            let application =
+                application::check_unanchored_application(state, context, function.type_id())?;
+            Some((function, application))
+        } else {
+            None
+        };
+
         let mut checked_lets = Vec::new();
         for step in &steps {
             if let AdoStep::Let { statement, statements } = step {
@@ -179,10 +188,12 @@ where
                 checked_lets.push(bindings);
             }
         }
-        return if let Some(expression) = expression {
-            let function = form_do::lookup_or_synthesise_pure(state, context, pure)?;
+
+        return if let (Some(expression), Some((function, application))) =
+            (expression, pure_application)
+        {
             let Some(application::UnanchoredApplication { implicit, argument, result }) =
-                application::check_unanchored_application(state, context, function.type_id())?
+                application
             else {
                 let type_id = context.unknown("invalid function application");
                 let expression = super::allocate_error_expression(state, type_id);
@@ -256,6 +267,28 @@ where
         None
     };
 
+    let statements = steps.iter().filter_map(|step| match step {
+        AdoStep::Action { statement, .. } => Some(*statement),
+        AdoStep::Let { .. } => None,
+    });
+
+    let mut applications = Vec::with_capacity(action_count);
+    for (position, statement) in statements.rev().with_position() {
+        let (function, crumb) = if position.is_last() {
+            (&map_function, ErrorCrumb::InferringAdoMap(statement))
+        } else {
+            let function = apply_function
+                .as_ref()
+                .expect("invariant violated: desugared apply function was not initialised");
+            (function, ErrorCrumb::InferringAdoApply(statement))
+        };
+
+        let application = state.with_error_crumb(crumb, |state| {
+            application::check_unanchored_application(state, context, function.type_id())
+        })?;
+        applications.push(application);
+    }
+
     let mut continuation_type = None;
     let mut checked_actions = Vec::new();
     let mut checked_lets = Vec::new();
@@ -271,6 +304,9 @@ where
             }
             AdoStep::Action { statement, binder, expression, .. } => {
                 state.checked.tree.insert_binder_statement(*binder, *statement);
+                let application = applications
+                    .pop()
+                    .expect("invariant violated: desugared function was not instantiated");
                 let application = if let Some(continuation_type) = continuation_type {
                     // Then, the infer_ado_apply rule applies `apply` to the inferred
                     // expression type and the continuation type that is a function
@@ -292,6 +328,7 @@ where
                             apply_function.as_ref().expect(
                                 "invariant violated: desugared apply function was not initialised",
                             ),
+                            application,
                             continuation_type,
                             *expression,
                         )
@@ -302,6 +339,7 @@ where
                             state,
                             context,
                             &map_function,
+                            application,
                             lambda_type,
                             *expression,
                         )
@@ -358,6 +396,7 @@ fn infer_ado_application_core<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     function: &form_do::DesugaredFunction,
+    application: Option<application::UnanchoredApplication>,
     first_argument_type: TypeId,
     expression: lowering::ExpressionId,
 ) -> QueryResult<CheckedAdoApplication>
@@ -370,7 +409,7 @@ where
         implicit: first_implicit,
         argument,
         result: first_result,
-    }) = application::check_unanchored_application(state, context, function.type_id())?
+    }) = application
     else {
         let result = context.unknown("invalid function application");
         return Ok(CheckedAdoApplication::Error { result });

@@ -118,7 +118,7 @@ runSelfKill = \report ->
   bind {bindEffect} (new Nothing) \resume ->
     bind {bindEffect} (new Nothing) \self ->
       let
-        killSelf :: Iris.Effect.Eff.Eff Main.Canceler ?351 Data.Unit.Unit
+        killSelf :: Iris.Effect.Eff.Eff Main.Canceler ?354 Data.Unit.Unit
         killSelf =
           async \callback ->
             discard {discardUnit} {bindEffect} (callback (Right unit)) \_ ->

@@ -23,7 +23,7 @@ source: tests-integration/src/fixtures.rs
 @export multiMerge = \unionR1R2R3Dict%14:Heap nubR3R4Dict%15:Heap unionR4R5R6Dict%16:Heap ->
   \$record%12:Heap@(_) $record%13:Heap@(_) -> unsafeCoerce {  }
 
-@export testMulti1 = \unionR4R5R6Dict%17:Heap nubRowR4Dict%18:Heap ->
+@export testMulti1 = \nubRowR4Dict%18:Heap unionR4R5R6Dict%17:Heap ->
   multiMerge <trivial evidence> nubRowR4Dict%18:Heap unionR4R5R6Dict%17:Heap { a: 1 }
 
 @export testMulti2 = \nubRowR4Dict%20:Heap unionR4RowR6Dict%19:Heap ->

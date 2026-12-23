@@ -5,7 +5,7 @@ Terms
 eq :: forall @a. Main.Eq a => a -> a -> Prim.Boolean
 compare :: forall @a. Main.Ord a => a -> a -> Prim.Int
 test1 :: forall a. Main.Eq a => a -> Prim.Boolean
-test2 :: forall a. Main.Ord a => Main.Eq a => a -> Prim.Int
+test2 :: forall a. Main.Eq a => Main.Ord a => a -> Prim.Int
 
 Types
 Eq :: Prim.Type -> Prim.Constraint

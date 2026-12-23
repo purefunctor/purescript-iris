@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+a :: forall @a. Main.A a => a -> Prim.Int
+b :: forall @a. Main.B a => a -> Prim.Int
+c :: forall @a. Main.C a => a -> Prim.Int
+d :: forall @a. Main.D a => a -> Prim.Int
+join :: Prim.Int -> Prim.Int -> Prim.Int
+before :: forall a a1. Main.A a => Main.B a1 => Main.C a => Main.D a1 => a -> a1 -> Prim.Int
+unrelated0 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated1 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated2 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated3 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated4 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated5 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+unrelated6 :: forall a a1. Main.A a => Main.B a1 => a -> a1 -> Prim.Int
+after :: forall a a1. Main.A a => Main.B a1 => Main.C a => Main.D a1 => a -> a1 -> Prim.Int
+
+Types
+A :: Prim.Type -> Prim.Constraint
+B :: Prim.Type -> Prim.Constraint
+C :: Prim.Type -> Prim.Constraint
+D :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.A a
+  a :: forall @a. Main.A a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.B a
+  b :: forall @a. Main.B a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.C a
+  c :: forall @a. Main.C a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.D a
+  d :: forall @a. Main.D a => a -> Prim.Int

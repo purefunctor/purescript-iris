@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
 
 @export backwardRight = \unionRowRRowDict%3:Heap -> Proxy
 
-@export forceSolve = \unionLRowRowDict%4:Heap unionRRowDict%5:Heap ->
+@export forceSolve = \unionRRowDict%5:Heap unionLRowRowDict%4:Heap ->
   {
     openLeft: openLeft <trivial evidence>,
     openRight: openRight <trivial evidence>,

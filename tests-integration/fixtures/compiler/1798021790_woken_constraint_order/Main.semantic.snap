@@ -1,0 +1,130 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface A :: Prim.Type -> Prim.Constraint
+interface A a where
+  a :: a -> Prim.Int
+
+interface B :: Prim.Type -> Prim.Constraint
+interface B a where
+  b :: a -> Prim.Int
+
+interface C :: Prim.Type -> Prim.Constraint
+interface C a where
+  c :: a -> Prim.Int
+
+interface D :: Prim.Type -> Prim.Constraint
+interface D a where
+  d :: a -> Prim.Int
+
+interface E :: Prim.Type -> Prim.Constraint
+interface E a where
+  e :: a -> Prim.Int
+
+interface Both :: forall k0 k1 k2. k0 -> k1 -> k2 -> Prim.Constraint
+interface Both t u v where
+
+interface Trigger :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+interface Trigger t u v where
+  trigger :: t -> u -> v -> Prim.Int
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Two :: Prim.Type -> Prim.Type -> Prim.Type
+data Two @a @b
+  | Two :: a -> b -> Main.Two a b
+
+data Tag :: Prim.Type -> Prim.Type -> Prim.Type
+data Tag @a @b
+  | Tag :: a -> b -> Main.Tag a b
+
+dictionary aTwo ::
+  forall a b.
+  { bDict :: Main.B a } =>
+  { cDict :: Main.C b } =>
+  Main.A (Main.Two a b)
+  where
+  a :: Main.Two a b -> Prim.Int
+  a = \_ -> 0
+
+dictionary bBox :: forall a. { dDict :: Main.D a } => Main.B (Main.Box a) where
+  b :: Main.Box a -> Prim.Int
+  b = \_ -> 0
+
+dictionary cBox :: forall a. { eDict :: Main.E a } => Main.C (Main.Box a) where
+  c :: Main.Box a -> Prim.Int
+  c = \_ -> 0
+
+dictionary bothTypeTypeTypeTagBoxBox ::
+  forall p q.
+  Main.Both @Prim.Type @Prim.Type @Prim.Type (Main.Tag p q) (Main.Box p) (Main.Box q)
+
+dictionary trigger1 ::
+  forall t u v.
+  { bothDict :: Main.Both @Prim.Type @Prim.Type @Prim.Type t u v } =>
+  Main.Trigger t u v
+  where
+  trigger :: t -> u -> v -> Prim.Int
+  trigger = \_ -> \_ -> \_ -> 0
+
+join :: Prim.Int -> Prim.Int -> Prim.Int
+join = \left -> \_ -> left
+
+before :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+before = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
+    (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
+
+unrelated0 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated0 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+unrelated1 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated1 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+unrelated2 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated2 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+unrelated3 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated3 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+unrelated4 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated4 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+unrelated5 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
+unrelated5 = \{dDict} -> \{eDict} -> \x -> \y -> join (d {dDict} x) (e {eDict} y)
+
+after :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+after = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
+    (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
+
+helper1 :: forall t u v. Main.Trigger t u v => t -> u -> v -> Prim.Int
+helper1 = \{triggerDict} -> trigger {triggerDict}
+
+helper2 :: forall v u t. Main.Trigger t u v => t -> u -> v -> Prim.Int
+helper2 = \{triggerDict} -> trigger {triggerDict}
+
+use1 :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+use1 = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
+    (helper1 {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
+
+use2 :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+use2 = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
+    (helper2 {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
+
+flipped :: forall b a. Main.D b => Main.E a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+flipped = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two v u))
+    (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
+
+lateWoken :: forall b a. Main.D b => Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+lateWoken = \{dDict} -> \{dDict1} -> \{eDict} -> \x -> \y -> \u -> \v ->
+  join (b {bBox {dDict}} v)
+    (join (a {aTwo {bBox {dDict1}} {cBox {eDict}}} (Two u v))
+      (join (d {dDict1} x)
+        (join (b {bBox {dDict1}} u)
+          (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v))))

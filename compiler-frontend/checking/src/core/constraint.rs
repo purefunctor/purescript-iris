@@ -13,10 +13,12 @@ pub mod compiler;
 pub mod elaborate;
 pub mod instances;
 pub mod matching;
+pub mod order;
 
 pub use canonical::{CanonicalConstraint, CanonicalConstraintId, Canonicals};
+pub use order::Derivations;
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::mem;
 use std::num::NonZeroU32;
 use std::rc::Rc;
@@ -106,7 +108,7 @@ impl Work {
     }
 }
 
-type Stuck = FxHashMap<u32, Vec<ConstraintInScope>>;
+type Stuck = BTreeMap<u32, Vec<ConstraintInScope>>;
 type ConstraintSet = IndexMap<ConstraintKey, ConstraintEvidence, FxBuildHasher>;
 type Skolem = Vec<ConstraintInScope>;
 
@@ -124,7 +126,11 @@ fn fresh_scoped_constraint(
     let given = Rc::clone(&parent.key.given);
     let given_evidence = Rc::clone(&parent.evidence.given);
     let crumbs = Arc::clone(&parent.evidence.crumbs);
-    ConstraintInScope::new(parent.key.scope, given, wanted, given_evidence, wanted_evidence, crumbs)
+    let evidence = ConstraintEvidence { given: given_evidence, wanted: wanted_evidence, crumbs };
+
+    state.derivations.derive(parent.evidence.wanted, wanted_evidence);
+
+    ConstraintInScope::new(parent.key.scope, given, wanted, evidence)
 }
 
 fn fresh_scoped_constraints(
@@ -178,6 +184,7 @@ fn insert_unique_constraint(
     let ConstraintInScope { key, evidence } = constraint;
     if let Some(existing) = constraints.get(&key) {
         state.checked.evidence.merge_duplicate(evidence.wanted, existing.wanted);
+        state.derivations.merge_duplicate(evidence.wanted, existing.wanted);
     } else {
         constraints.insert(key, evidence);
     }
@@ -311,6 +318,7 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
         constraints.retain(|constraint| {
             if let Some(existing) = awake.get(&constraint.key) {
                 state.checked.evidence.merge_duplicate(constraint.evidence.wanted, existing.wanted);
+                state.derivations.merge_duplicate(constraint.evidence.wanted, existing.wanted);
                 false
             } else {
                 true
@@ -320,6 +328,9 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
 
     // and keep only the non-empty constraint sets.
     stuck.retain(|_, constraints| !constraints.is_empty());
+
+    awake
+        .sort_unstable_by(|_, left, _, right| state.derivations.compare(left.wanted, right.wanted));
 
     let awake = awake.into_iter().map(ConstraintInScope::from_parts);
     work.extend_constraints(awake);
@@ -544,6 +555,10 @@ where
         }
     }
 
+    reported_residuals.sort_unstable_by(|left, right| {
+        state.derivations.compare(left.evidence.wanted, right.evidence.wanted)
+    });
+
     Ok(reported_residuals)
 }
 
@@ -621,19 +636,10 @@ impl ConstraintInScope {
         scope: ImplicationId,
         given: Rc<[CanonicalConstraintId]>,
         wanted: CanonicalConstraintId,
-        given_evidence: Rc<[EvidenceId]>,
-        wanted_evidence: EvidenceVarId,
-        crumbs: Arc<[ErrorCrumb]>,
+        evidence: ConstraintEvidence,
     ) -> ConstraintInScope {
-        assert_eq!(
-            given.len(),
-            given_evidence.len(),
-            "critical violation: given constraints and evidence must correspond",
-        );
         let key = ConstraintKey { scope, given, wanted };
-        let evidence =
-            ConstraintEvidence { given: given_evidence, wanted: wanted_evidence, crumbs };
-        ConstraintInScope { key, evidence }
+        ConstraintInScope::from_parts((key, evidence))
     }
 
     fn from_parts((key, evidence): (ConstraintKey, ConstraintEvidence)) -> ConstraintInScope {
@@ -668,15 +674,8 @@ impl ConstraintInScope {
         let given = given.collect::<QueryResult<Rc<[_]>>>()?;
         let wanted = canonical::zonk_canonical(state, context, self.key.wanted)?;
 
-        let given_evidence = Rc::clone(&self.evidence.given);
-        Ok(ConstraintInScope::new(
-            self.key.scope,
-            given,
-            wanted,
-            given_evidence,
-            self.evidence.wanted,
-            Arc::clone(&self.evidence.crumbs),
-        ))
+        let evidence = ConstraintEvidence::clone(&self.evidence);
+        Ok(ConstraintInScope::new(self.key.scope, given, wanted, evidence))
     }
 
     pub fn canonical<Q>(&self, state: &CheckState, context: &CheckContext<Q>) -> TypeId
@@ -938,14 +937,13 @@ where
                     let given_evidence = Rc::clone(&given_evidence);
                     let wanted =
                         canonical::substitute_canonical(state, context, &substitution, wanted)?;
-                    constraints.push_back(ConstraintInScope::new(
-                        evidence_in_scope.scope(),
-                        given,
-                        wanted,
-                        given_evidence,
-                        wanted_evidence,
+                    let evidence = ConstraintEvidence {
+                        given: given_evidence,
+                        wanted: wanted_evidence,
                         crumbs,
-                    ));
+                    };
+                    let scope = evidence_in_scope.scope();
+                    constraints.push_back(ConstraintInScope::new(scope, given, wanted, evidence));
                 } else {
                     let scope = evidence_in_scope.scope();
                     let given = Rc::clone(&given);

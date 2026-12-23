@@ -32,16 +32,16 @@ backwardRight ::
       ( a :: Prim.Int, b :: Prim.String | (u :: Prim.Row Prim.Type) ) =>
     Main.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type)
 forceSolve ::
-  forall (l :: Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) (r1 :: Prim.Row Prim.Type)
-    (t0 :: Prim.Row Prim.Type) (u :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type).
+  forall (r :: Prim.Row Prim.Type) (t0 :: Prim.Row Prim.Type) (l :: Prim.Row Prim.Type)
+    (r1 :: Prim.Row Prim.Type) (u :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      (r :: Prim.Row Prim.Type)
+      ( b :: Prim.String )
+      (t0 :: Prim.Row Prim.Type) =>
     Prim.Row.Union @Prim.Type
       (l :: Prim.Row Prim.Type)
       ( b :: Prim.String )
-      ( a :: Prim.Int, b :: Prim.String | (r :: Prim.Row Prim.Type) ) =>
-    Prim.Row.Union @Prim.Type
-      (r1 :: Prim.Row Prim.Type)
-      ( b :: Prim.String )
-      (t0 :: Prim.Row Prim.Type) =>
+      ( a :: Prim.Int, b :: Prim.String | (r1 :: Prim.Row Prim.Type) ) =>
     { backwardLeft :: Main.Proxy @(Prim.Row Prim.Type) (l :: Prim.Row Prim.Type)
     , backwardRight ::
         Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | (u :: Prim.Row Prim.Type) )

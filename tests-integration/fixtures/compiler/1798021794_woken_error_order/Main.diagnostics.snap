@@ -1,0 +1,83 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:40:28
+  •
+  │
+  • first
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                              ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:40:44
+  •
+  │
+  • second
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                              ╰───────
+  •
+
+Error! · [CustomFailure] · Main.purs:40:55
+  •
+  │
+  • third
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                                         ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:27
+  •
+  │
+  • first
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                             ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:43
+  •
+  │
+  • second
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                             ╰───────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:54
+  •
+  │
+  • third
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                                        ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:47:26
+  •
+  │
+  • first
+  │
+  │   use2 u v w = join (join (first u) (join (second v) (third w))) (helper2 Tag u v w)
+  │                            ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:47:42
+  •
+  │
+  • second
+  │
+  │   use2 u v w = join (join (first u) (join (second v) (third w))) (helper2 Tag u v w)
+  │                                            ╰───────
+  •
+
+Error! · [CustomFailure] · Main.purs:47:53
+  •
+  │
+  • third
+  │
+  │   use2 u v w = join (join (first u) (join (second v) (third w))) (helper2 Tag u v w)
+  │                                                       ╰──────
+  •

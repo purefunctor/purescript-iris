@@ -39,16 +39,16 @@ summary = \{hasDict} -> \log ->
         (Summary (append {semigroupString} fromUsers (append {semigroupString} "+" fromOrders)))
 
 services :: forall services.
-  Iris.Effect.Has Pool.Pool services =>
   Iris.Effect.Fresh Main.Orders services =>
   Iris.Effect.Fresh Main.Users services =>
+  Iris.Effect.Has Pool.Pool services =>
   Iris.Effect.Fresh Main.Summary services =>
   (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
   Iris.Effect.Assembly.Assembly
     services
     Prim.String
     (Main.Orders & Main.Summary & Main.Users & services)
-services = \{hasDict} -> \{freshDict} -> \{freshDict1} -> \{freshDict2} -> \log ->
+services = \{freshDict} -> \{freshDict1} -> \{hasDict} -> \{freshDict2} -> \log ->
   discard
     (parallel {groupBoth {groupEff {trivial} {isSymbol("Main.Users")} {trivial}} {groupEff {trivial} {isSymbol("Main.Orders")} {trivial}} {trivial}} {trivial}
       (Both (users {hasDict} log) (orders {hasDict} log))) \_ ->
@@ -64,7 +64,7 @@ app = \log ->
   closed
     (discard
       (resource {trivial} {isSymbol("Pool.Pool")} {trivial} {trivial} (acquire log)
-        (release log)) \_ -> services {service("Pool.Pool")} {trivial} {trivial} {trivial} log)
+        (release log)) \_ -> services {trivial} {trivial} {service("Pool.Pool")} {trivial} log)
 
 test :: (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
 Iris.Effect.Assembly.Assembly
@@ -74,7 +74,7 @@ Iris.Effect.Assembly.Assembly
 test = \log ->
   closed
     (discard (provide {trivial} {isSymbol("Pool.Pool")} {trivial} {trivial} (Pool "mock")) \_ ->
-      services {service("Pool.Pool")} {trivial} {trivial} {trivial} log)
+      services {trivial} {trivial} {service("Pool.Pool")} {trivial} log)
 
 use :: forall services.
   Iris.Effect.Has Main.Summary services =>

@@ -1,0 +1,94 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export a = \dictionary%0:Heap -> dictionary%0:Heap.a
+
+@export b = \dictionary%1:Heap -> dictionary%1:Heap.b
+
+@export c = \dictionary%2:Heap -> dictionary%2:Heap.c
+
+@export d = \dictionary%3:Heap -> dictionary%3:Heap.d
+
+@export e = \dictionary%4:Heap -> dictionary%4:Heap.e
+
+@export trigger = \dictionary%5:Heap -> dictionary%5:Heap.trigger
+
+@export constructor Box/1
+
+@export constructor Two/2
+
+@export constructor Tag/2
+
+@export instance aTwo = \bADict%6:Heap cBDict%7:Heap -> { a: \$two%8:Heap@(_) -> 0 }
+
+@export instance bBox = \dADict%9:Heap -> { b: \$box%10:Heap@(_) -> 0 }
+
+@export instance cBox = \eADict%11:Heap -> { c: \$box%12:Heap@(_) -> 0 }
+
+@export instance bothTypeTypeTypeTagBoxBox = {  }
+
+@export instance trigger1 = \bothTUVDict%13:Heap ->
+  { trigger: \$t%14:Uniform@(_) $u%15:Uniform@(_) $v%16:Uniform@(_) -> 0 }
+
+@export join = \left%17:Unboxed(Int) $int%18:Unboxed(Int)@(_) -> left%17:Unboxed(Int)
+
+@export before = \dADict%19:Heap eBDict%20:Heap ->
+  \x%23:Uniform y%24:Uniform u%21:Heap v%22:Heap ->
+    join (a (aTwo (bBox dADict%19:Heap) (cBox eBDict%20:Heap)) (Two u%21:Heap v%22:Heap))
+      (triggerTagABBoxDictTrigger (Tag x%23:Uniform y%24:Uniform) u%21:Heap v%22:Heap)
+
+@export unrelated0 = \dADict%25:Heap eADict%27:Heap ->
+  \x%26:Uniform y%28:Uniform -> join (d dADict%25:Heap x%26:Uniform) (e eADict%27:Heap y%28:Uniform)
+
+@export unrelated1 = \dADict%29:Heap eADict%31:Heap ->
+  \x%30:Uniform y%32:Uniform -> join (d dADict%29:Heap x%30:Uniform) (e eADict%31:Heap y%32:Uniform)
+
+@export unrelated2 = \dADict%33:Heap eADict%35:Heap ->
+  \x%34:Uniform y%36:Uniform -> join (d dADict%33:Heap x%34:Uniform) (e eADict%35:Heap y%36:Uniform)
+
+@export unrelated3 = \dADict%37:Heap eADict%39:Heap ->
+  \x%38:Uniform y%40:Uniform -> join (d dADict%37:Heap x%38:Uniform) (e eADict%39:Heap y%40:Uniform)
+
+@export unrelated4 = \dADict%41:Heap eADict%43:Heap ->
+  \x%42:Uniform y%44:Uniform -> join (d dADict%41:Heap x%42:Uniform) (e eADict%43:Heap y%44:Uniform)
+
+@export unrelated5 = \dADict%45:Heap eADict%47:Heap ->
+  \x%46:Uniform y%48:Uniform -> join (d dADict%45:Heap x%46:Uniform) (e eADict%47:Heap y%48:Uniform)
+
+@export after = \dADict%49:Heap eBDict%50:Heap ->
+  \x%53:Uniform y%54:Uniform u%51:Heap v%52:Heap ->
+    join (a (aTwo (bBox dADict%49:Heap) (cBox eBDict%50:Heap)) (Two u%51:Heap v%52:Heap))
+      (triggerTagABBoxDictTrigger (Tag x%53:Uniform y%54:Uniform) u%51:Heap v%52:Heap)
+
+@export helper1 = \triggerTUVDict%55:Heap -> trigger triggerTUVDict%55:Heap
+
+@export helper2 = \triggerTUVDict%56:Heap -> trigger triggerTUVDict%56:Heap
+
+@export use1 = \dADict%57:Heap eBDict%58:Heap ->
+  \x%61:Uniform y%62:Uniform u%59:Heap v%60:Heap ->
+    join (a (aTwo (bBox dADict%57:Heap) (cBox eBDict%58:Heap)) (Two u%59:Heap v%60:Heap))
+      (helper1 triggerTagABBoxDict (Tag x%61:Uniform y%62:Uniform) u%59:Heap v%60:Heap)
+
+@export use2 = \dADict%63:Heap eBDict%64:Heap ->
+  \x%67:Uniform y%68:Uniform u%65:Heap v%66:Heap ->
+    join (a (aTwo (bBox dADict%63:Heap) (cBox eBDict%64:Heap)) (Two u%65:Heap v%66:Heap))
+      (helper2 triggerTagABBoxDict (Tag x%67:Uniform y%68:Uniform) u%65:Heap v%66:Heap)
+
+@export flipped = \dBDict%69:Heap eADict%70:Heap ->
+  \x%73:Uniform y%74:Uniform u%72:Heap v%71:Heap ->
+    join (a (aTwo (bBox dBDict%69:Heap) (cBox eADict%70:Heap)) (Two v%71:Heap u%72:Heap))
+      (triggerTagABBoxDictTrigger (Tag x%73:Uniform y%74:Uniform) u%72:Heap v%71:Heap)
+
+@export lateWoken = \dBDict%75:Heap dADict%77:Heap eBDict%78:Heap ->
+  \x%80:Uniform y%82:Uniform u%79:Heap v%76:Heap ->
+    let
+      bBoxDict%81:Heap = bBox dADict%77:Heap
+    in join (b (bBox dBDict%75:Heap) v%76:Heap)
+      (join (a (aTwo bBoxDict%81:Heap (cBox eBDict%78:Heap)) (Two u%79:Heap v%76:Heap))
+        (join (d dADict%77:Heap x%80:Uniform)
+          (join (b bBoxDict%81:Heap u%79:Heap)
+            (triggerTagABBoxDictTrigger (Tag x%80:Uniform y%82:Uniform) u%79:Heap v%76:Heap))))
+
+triggerTagABBoxDict = trigger1 bothTypeTypeTypeTagBoxBox
+
+triggerTagABBoxDictTrigger = trigger triggerTagABBoxDict

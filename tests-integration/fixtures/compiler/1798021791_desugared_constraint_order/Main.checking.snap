@@ -1,0 +1,80 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+one ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.One (m :: Prim.Type -> Prim.Type) => (m :: Prim.Type -> Prim.Type) Prim.Int
+tell ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Tell (m :: Prim.Type -> Prim.Type) =>
+    Prim.Int -> (m :: Prim.Type -> Prim.Type) Data.Unit.Unit
+mark :: forall @a. Main.Mark a => a -> Prim.Int
+Three :: forall @a @b @c. a -> b -> c -> Main.Three a b c
+bindFirst ::
+  forall (m :: Prim.Type -> Prim.Type).
+    Control.Bind.Bind (m :: Prim.Type -> Prim.Type) =>
+    Control.Applicative.Applicative (m :: Prim.Type -> Prim.Type) =>
+    Main.Tell (m :: Prim.Type -> Prim.Type) =>
+    (m :: Prim.Type -> Prim.Type) Data.Unit.Unit
+discardFirst ::
+  forall (f :: Prim.Type -> Prim.Type).
+    Control.Bind.Bind (f :: Prim.Type -> Prim.Type) =>
+    Main.Tell (f :: Prim.Type -> Prim.Type) =>
+    Main.One (f :: Prim.Type -> Prim.Type) =>
+    (f :: Prim.Type -> Prim.Type) Prim.Int
+discardAny ::
+  forall a (f :: Prim.Type -> Prim.Type) b.
+    Control.Bind.Discard a =>
+    Control.Bind.Bind (f :: Prim.Type -> Prim.Type) =>
+    (f :: Prim.Type -> Prim.Type) a ->
+    (f :: Prim.Type -> Prim.Type) b ->
+    (f :: Prim.Type -> Prim.Type) b
+applyFirst ::
+  forall (f :: Prim.Type -> Prim.Type).
+    Control.Apply.Apply (f :: Prim.Type -> Prim.Type) =>
+    Main.One (f :: Prim.Type -> Prim.Type) =>
+    Main.Tell (f :: Prim.Type -> Prim.Type) =>
+    (f :: Prim.Type -> Prim.Type) Prim.Int
+pureFirst ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Control.Applicative.Applicative (f :: Prim.Type -> Prim.Type) =>
+    Main.Mark a =>
+    a -> (f :: Prim.Type -> Prim.Type) Prim.Int
+mapFirst ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Functor.Functor (f :: Prim.Type -> Prim.Type) =>
+    Main.Mark a =>
+    Main.One (f :: Prim.Type -> Prim.Type) =>
+    a -> (f :: Prim.Type -> Prim.Type) Prim.Int
+outermostApplyFirst ::
+  forall c (f :: Prim.Type -> Prim.Type) b a.
+    Main.Mark c =>
+    Control.Apply.Apply (f :: Prim.Type -> Prim.Type) =>
+    Main.Mark b =>
+    (f :: Prim.Type -> Prim.Type) a ->
+    (f :: Prim.Type -> Prim.Type) b ->
+    (f :: Prim.Type -> Prim.Type) c ->
+    (f :: Prim.Type -> Prim.Type) (Main.Three a b c)
+
+Types
+One :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+Tell :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+Mark :: Prim.Type -> Prim.Constraint
+Three :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+
+Classes
+class forall (m :: Prim.Type -> Prim.Type). Main.One (m :: Prim.Type -> Prim.Type)
+  one ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.One (m :: Prim.Type -> Prim.Type) => (m :: Prim.Type -> Prim.Type) Prim.Int
+class forall (m :: Prim.Type -> Prim.Type). Main.Tell (m :: Prim.Type -> Prim.Type)
+  tell ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Tell (m :: Prim.Type -> Prim.Type) =>
+    Prim.Int -> (m :: Prim.Type -> Prim.Type) Data.Unit.Unit
+class forall (a :: Prim.Type). Main.Mark a
+  mark :: forall @a. Main.Mark a => a -> Prim.Int
+
+Roles
+Three = [Representational, Representational, Representational]
