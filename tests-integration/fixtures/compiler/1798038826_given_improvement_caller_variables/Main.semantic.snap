@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data P :: Prim.Row Prim.Type -> Prim.Type
+data P @r
+  | P :: Main.P r
+
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Same :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Same a b where
+
+dictionary same1 :: forall t0 a. Main.Same @t0 @t0 a a
+
+same :: forall t0 t1 a b. Main.Same @t0 @t1 a b => Main.Proxy @t0 a -> Main.Proxy @t1 b -> Prim.Int
+same = \{sameDict} -> \_ -> \_ -> 0
+
+needCons :: forall r t.
+  Prim.Row.Cons @Prim.Type "x" (Prim.Array Prim.Int) r t => Main.P r -> Main.P t -> Prim.Int
+needCons = \{consDict} -> \_ -> \_ -> 0
+
+withCons :: forall u.
+  Main.Proxy @Prim.Type u ->
+  (forall a r.
+    Prim.Row.Cons @Prim.Type "x" a r ( x :: Prim.Array u ) =>
+    Main.Proxy @Prim.Type a -> Prim.Int) ->
+  Prim.Int
+withCons = \_ -> \_ -> 0
+
+consField :: Prim.Int
+consField = withCons Proxy \{consDict} -> \a -> same {same1} a Proxy
+
+withUnion :: forall u.
+  Main.Proxy @Prim.Type u ->
+  (forall r t.
+    Prim.Row.Union @Prim.Type ( x :: Prim.Array u ) r t => Main.P r -> Main.P t -> Prim.Int) ->
+  Prim.Int
+withUnion = \_ -> \_ -> 0
+
+unionOutput :: Prim.Int
+unionOutput = withUnion Proxy \{unionDict} -> \r t -> needCons {trivial} r t
