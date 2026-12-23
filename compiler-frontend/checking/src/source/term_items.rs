@@ -1,4 +1,3 @@
-use std::cmp::Reverse;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -21,6 +20,7 @@ use crate::core::{
 use crate::error::{ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
 use crate::implication::ImplicationId;
+use crate::source::binding_groups::{self, Member};
 use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
@@ -757,14 +757,28 @@ fn order_binding_group<Q>(context: &CheckContext<Q>, items: &[TermItemId]) -> Ve
 where
     Q: ExternalQueries,
 {
-    let items = items.iter().copied().sorted_by_key(|&item_id| {
-        let item = context.lowered.tree.get_term_item_kind(item_id);
-        let is_operator = matches!(item, Some(TermItemKind::Operator { .. }));
-        let is_inferred = matches!(item, Some(TermItemKind::Value { signature: None, .. }));
-        (is_operator, is_inferred, Reverse(&context.indexed.items[item_id].name))
+    let members = items.iter().map(|&id| {
+        let name = context.indexed.items[id].name.as_ref();
+
+        let (signed, equations) = match context.lowered.tree.get_term_item_kind(id) {
+            Some(TermItemKind::Value { signature, equations }) => {
+                (signature.is_some(), &equations[..])
+            }
+            _ => (true, &[][..]),
+        };
+
+        Member { id, name, signed, equations }
     });
 
-    items.collect()
+    let members = members.collect();
+    let mut items = binding_groups::order_members(context, members);
+
+    items.sort_by_key(|&item_id| {
+        let item = context.lowered.tree.get_term_item_kind(item_id);
+        matches!(item, Some(TermItemKind::Operator { .. }))
+    });
+
+    items
 }
 
 fn prepare_binding_group<Q>(state: &mut CheckState, context: &CheckContext<Q>, items: &[TermItemId])

@@ -1,12 +1,11 @@
-use std::cmp::Reverse;
 use std::sync::Arc;
 
 use building_types::QueryResult;
-use itertools::Itertools;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
 use crate::error::ErrorCrumb;
+use crate::source::binding_groups::{self, Member};
 use crate::source::terms::{ElaboratedExpression, equations, guarded};
 use crate::source::{binder, types};
 use crate::state::CheckState;
@@ -175,13 +174,7 @@ where
                 state.checked.tree.insert_let(declaration);
             }
             lowering::Scc::Mutual(mutual) => {
-                let mutual = mutual.iter().copied().sorted_by_key(|&id| {
-                    let group = context.lowered.tree.get_let_binding_group(id);
-                    let is_inferred = group.signature.is_none();
-                    (is_inferred, Reverse(&group.name))
-                });
-
-                for id in mutual {
+                for id in order_let_group(context, mutual) {
                     let declaration = check_let_name_binding(state, context, id)?;
                     state.checked.tree.insert_let(declaration);
                 }
@@ -206,6 +199,27 @@ where
     let groups = Arc::from(scc);
 
     Ok(tree::LetBindingChunk::Names { declarations, groups })
+}
+
+fn order_let_group<Q>(
+    context: &CheckContext<Q>,
+    group: &[lowering::LetBindingNameGroupId],
+) -> Vec<lowering::LetBindingNameGroupId>
+where
+    Q: ExternalQueries,
+{
+    let members = group.iter().map(|&id| {
+        let name = context.lowered.tree.get_let_binding_group(id).name.as_ref();
+        let binding = context.lowered.tree.get_let_binding(id);
+
+        let equations = binding.map_or(&[][..], |binding| &binding.equations[..]);
+        let signed = binding.is_some_and(|binding| binding.signature.is_some());
+
+        Member { id, name, signed, equations }
+    });
+
+    let members = members.collect();
+    binding_groups::order_members(context, members)
 }
 
 pub fn check_let_name_binding<Q>(

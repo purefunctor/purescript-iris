@@ -8,7 +8,7 @@ boxed :: Main.Box { run :: forall a. a -> a }
 unbox :: forall a. Main.Box a -> a
 keep :: forall a b. a -> b -> a
 offset :: Prim.Int
-zeta :: forall t0. Prim.Int -> t0
+zeta :: Prim.Int -> Prim.Int
 alpha :: Prim.Int -> Main.Box { run :: forall a. a -> a }
 
 Types

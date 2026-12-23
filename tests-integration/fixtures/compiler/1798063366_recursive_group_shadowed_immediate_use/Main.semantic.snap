@@ -20,7 +20,7 @@ keep = \value -> \_ -> value
 offset :: Prim.Int
 offset = 1
 
-zeta :: forall t0. Prim.Int -> t0
+zeta :: Prim.Int -> Prim.Int
 zeta =
   const (\n -> (unbox (alpha n)).run n) case offset of
     alpha -> alpha
