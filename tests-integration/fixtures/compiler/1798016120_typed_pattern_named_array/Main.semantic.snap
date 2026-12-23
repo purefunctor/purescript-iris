@@ -6,7 +6,7 @@ none = []
 
 specific :: (forall a. Prim.Array a) -> Prim.String
 specific = \(items@[] :: forall a. Prim.Array a) ->
-  show {showArray {error}} (append {semigroupArray} items [1])
+  show {showArray {showInt}} (append {semigroupArray} items [1])
 specific = \_ -> "other"
 
 annotated :: (forall a. Prim.Array a) -> Prim.String

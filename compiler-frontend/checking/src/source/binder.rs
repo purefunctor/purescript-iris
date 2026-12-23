@@ -83,6 +83,7 @@ where
 enum PatternRequirement {
     Unrestricted,
     SpecificType,
+    NamedSpecificType,
     PolymorphicType { constrained: bool },
 }
 
@@ -102,8 +103,17 @@ where
         lowering::BinderKind::Variable { .. } | lowering::BinderKind::Wildcard => {
             Ok(PatternRequirement::Unrestricted)
         }
-        lowering::BinderKind::Named { binder, .. }
-        | lowering::BinderKind::Parenthesized { parenthesized: binder } => {
+        lowering::BinderKind::Named { binder, .. } => {
+            let Some(binder_id) = *binder else {
+                return Ok(PatternRequirement::Unrestricted);
+            };
+
+            match pattern_requirement(state, context, binder_id)? {
+                PatternRequirement::SpecificType => Ok(PatternRequirement::NamedSpecificType),
+                requirement => Ok(requirement),
+            }
+        }
+        lowering::BinderKind::Parenthesized { parenthesized: binder } => {
             let Some(binder_id) = *binder else {
                 return Ok(PatternRequirement::Unrestricted);
             };
@@ -140,7 +150,10 @@ where
 {
     let requirement = pattern_requirement(state, context, binder_id)?;
 
-    Ok(requirement == PatternRequirement::SpecificType)
+    Ok(matches!(
+        requirement,
+        PatternRequirement::SpecificType | PatternRequirement::NamedSpecificType
+    ))
 }
 
 fn infer_annotation<Q>(
@@ -225,7 +238,7 @@ where
     for binder_id in binders {
         match pattern_requirement(state, context, binder_id)? {
             PatternRequirement::Unrestricted => {}
-            PatternRequirement::SpecificType => {
+            PatternRequirement::SpecificType | PatternRequirement::NamedSpecificType => {
                 return application::instantiate_expression(state, context, scrutinee);
             }
             PatternRequirement::PolymorphicType { constrained } => {
@@ -238,6 +251,30 @@ where
         application::instantiate_expression(state, context, scrutinee)
     } else {
         Ok(scrutinee)
+    }
+}
+
+pub fn instantiate_guard<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    guard: ElaboratedExpression,
+    binder_id: lowering::BinderId,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let requirement = pattern_requirement(state, context, binder_id)?;
+
+    if requirement != PatternRequirement::NamedSpecificType {
+        return instantiate_scrutinee(state, context, guard, [binder_id]);
+    }
+
+    let guard = application::collect_expression_wanteds(state, context, guard)?;
+
+    if has_leading_constraint(state, context, guard.type_id)? {
+        application::instantiate_expression(state, context, guard)
+    } else {
+        Ok(guard)
     }
 }
 
@@ -512,20 +549,39 @@ where
                 ));
             };
 
-            let binder = match mode {
-                BinderMode::Infer => infer_binder(state, context, *binder)?,
+            let (binder_type, binder) = match mode {
+                BinderMode::Infer => {
+                    let ElaboratedBinder { type_id, binder } =
+                        infer_binder(state, context, *binder)?;
+
+                    (type_id, binder)
+                }
                 BinderMode::Check { expected_type, elaborating } => {
-                    if elaborating {
-                        check_binder(state, context, *binder, expected_type)?
+                    let requirement = pattern_requirement(state, context, *binder)?;
+                    let pattern_type = if requirement == PatternRequirement::SpecificType {
+                        toolkit::instantiate_unifications(state, context, expected_type)?
                     } else {
-                        check_argument_binder(state, context, *binder, expected_type)?
+                        expected_type
+                    };
+
+                    let ElaboratedBinder { type_id, binder } = if elaborating {
+                        check_binder(state, context, *binder, pattern_type)?
+                    } else {
+                        check_argument_binder(state, context, *binder, pattern_type)?
+                    };
+
+                    own_instantiated_binder(state, context, expected_type, pattern_type, binder)?;
+
+                    if pattern_type == expected_type {
+                        (type_id, binder)
+                    } else {
+                        (expected_type, binder)
                     }
                 }
             };
 
-            let binder_kind =
-                tree::BinderKind::Named { name: SmolStr::clone(name), binder: binder.binder };
-            (binder.type_id, binder_kind)
+            let binder_kind = tree::BinderKind::Named { name: SmolStr::clone(name), binder };
+            (binder_type, binder_kind)
         }
 
         lowering::BinderKind::Wildcard => {
