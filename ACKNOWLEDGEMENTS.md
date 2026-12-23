@@ -6001,3 +6001,8 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
+
+## Bun
+
+[Bun's JSON parser](https://github.com/oven-sh/bun/pull/33032) inspired the use
+of SIMD for string scanning. Iris scans UTF-16 directly and uses no Bun code.

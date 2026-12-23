@@ -145,16 +145,28 @@ sources = ["Effect.Ref.c"]
 sources = ["Effect.Uncurried.c"]
 
 [foreign."Foreign.Object"]
-sources = ["Foreign.Object.c"]
+sources = ["Foreign.Object.c", "Foreign.Object.h"]
 
 [foreign."Foreign.Object.ST"]
-sources = ["Foreign.Object.c"]
+sources = ["Foreign.Object.c", "Foreign.Object.h"]
 
 [foreign."Foreign.Object.ST.Unsafe"]
-sources = ["Foreign.Object.c"]
+sources = ["Foreign.Object.c", "Foreign.Object.h"]
 
 [foreign."Foreign.Object.Unsafe"]
-sources = ["Foreign.Object.c"]
+sources = ["Foreign.Object.c", "Foreign.Object.h"]
+
+[foreign."JSON"]
+sources = ["JSON.c", "Foreign.Object.h"]
+
+[foreign."JSON.Array"]
+sources = ["JSON.c", "Foreign.Object.h"]
+
+[foreign."JSON.Internal"]
+sources = ["JSON.c", "Foreign.Object.h"]
+
+[foreign."JSON.Object"]
+sources = ["JSON.c", "Foreign.Object.h"]
 
 [foreign."Partial"]
 sources = ["Partial.c"]
