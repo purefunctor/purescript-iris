@@ -596,10 +596,15 @@ where
         return Ok(invalid_do_application(state, context, lambda_type));
     };
 
+    let introduced_scope = state.next_skolem_scope();
     state.with_introduced_skolems(
         |state| unification::subtype(state, context, lambda_type, argument),
         |_| [SkolemOwner::Binder(binder)],
     )?;
+
+    if state.next_skolem_scope() != introduced_scope {
+        state.retain_expression_judgment(function.expression);
+    }
 
     Ok(CheckedDoApplication { function, implicit, result, lambda_type })
 }

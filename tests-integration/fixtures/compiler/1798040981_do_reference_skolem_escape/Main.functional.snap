@@ -1,16 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export newEmpty = reference.new Nothing
-
-@export main = effect.bind newEmpty
-  \reference%0:Uniform -> effect.bind (reference.write.unit reference%0:Uniform (Just 1))
-    \$unit%1:Uniform -> effect.bind (reference.read reference%0:Uniform)
-      \text%2:Heap -> log (show (showMaybe showString) text%2:Heap)
-
-@export validMonomorphic = effect.bind newEmpty
-  \reference%3:Uniform -> effect.bind (reference.write.unit reference%3:Uniform (Just 1))
-    \$unit%4:Uniform -> reference.read reference%3:Uniform
-
-@export validPolymorphic = \effect%5:Heap ->
-  effect.bind effect%5:Heap \$array%6:Heap -> effect.pure 1
+Module Main rejected; see Main.diagnostics.snap

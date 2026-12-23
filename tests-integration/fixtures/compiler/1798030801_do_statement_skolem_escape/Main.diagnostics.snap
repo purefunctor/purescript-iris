@@ -20,7 +20,7 @@ Error! · [EscapedSkolem] · Main.purs:35:1
   │   escapingInnerBinder = do
   │   ╰───────────────────────
   │
-  • Appears in type 'Effect @Type (Box (a1 -> a1))'
+  • Appears in type '(Box (a1 -> a1) -> Effect @Type Int) -> Effect @Type Int'
   •
 
 Error! · [EscapedSkolem] · Main.purs:39:1
