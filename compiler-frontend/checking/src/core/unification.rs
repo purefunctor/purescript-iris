@@ -816,6 +816,12 @@ fn promote_type<Q>(
 where
     Q: ExternalQueries,
 {
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Position {
+        Type,
+        AppliedFunction,
+    }
+
     struct PromotionState {
         id: u32,
         depth: Depth,
@@ -829,6 +835,7 @@ where
             state: &mut CheckState,
             context: &CheckContext<Q>,
             original: TypeId,
+            position: Position,
         ) -> QueryResult<PromoteResult>
         where
             Q: ExternalQueries,
@@ -841,7 +848,7 @@ where
                 let id = normalise::normalise_head(state, context, original);
                 if id != original {
                     let flags = context.lookup_type_flags(id);
-                    return match self.check_core(state, context, id, flags)? {
+                    return match self.check_core(state, context, id, flags, position)? {
                         PromoteResult::Ok(checked) if checked == id => {
                             Ok(PromoteResult::Ok(original))
                         }
@@ -849,7 +856,7 @@ where
                     };
                 }
             }
-            self.check_core(state, context, original, flags)
+            self.check_core(state, context, original, flags, position)
         }
 
         fn check_core<Q>(
@@ -858,40 +865,52 @@ where
             context: &CheckContext<Q>,
             id: TypeId,
             flags: TypeFlags,
+            position: Position,
         ) -> QueryResult<PromoteResult>
         where
             Q: ExternalQueries,
         {
             macro_rules! check {
                 ($child:expr) => {
-                    match self.check(state, context, $child)? {
+                    check!($child, Position::Type)
+                };
+                ($child:expr, $position:expr) => {
+                    match self.check(state, context, $child, $position)? {
                         PromoteResult::Ok(checked) => checked,
                         failure => return Ok(failure),
                     }
                 };
             }
             macro_rules! check_pair {
-                ($left:ident, $right:ident, $intern:ident) => {{
-                    let left = check!($left);
+                ($left:ident, $right:ident, $intern:ident) => {
+                    check_pair!($left, $right, $intern, Position::Type)
+                };
+                ($left:ident, $right:ident, $intern:ident, $left_position:expr) => {{
+                    let left = check!($left, $left_position);
                     let right = check!($right);
                     if left == $left && right == $right { id } else { context.$intern(left, right) }
                 }};
             }
 
             let t = context.lookup_type(id);
-            if flags.may_expand() {
+            if position == Position::Type && flags.may_expand() {
                 let expanded = normalise::expand_for_promotion(state, context, id, t)?;
                 if expanded != id {
-                    return self.check(state, context, expanded);
+                    return self.check(state, context, expanded, position);
                 }
             }
 
             let checked = match *t {
                 Type::Application(function, argument) => {
-                    check_pair!(function, argument, intern_application)
+                    check_pair!(function, argument, intern_application, Position::AppliedFunction)
                 }
                 Type::KindApplication(function, argument) => {
-                    check_pair!(function, argument, intern_kind_application)
+                    check_pair!(
+                        function,
+                        argument,
+                        intern_kind_application,
+                        Position::AppliedFunction
+                    )
                 }
                 Type::Constrained(constraint, inner) => {
                     check_pair!(constraint, inner, intern_constrained)
@@ -1010,7 +1029,7 @@ where
     }
     let depth = state.unifications.get(id).depth();
     let mut promote = PromotionState { id, depth, names: Vec::new() };
-    promote.check_core(state, context, solution, flags)
+    promote.check_core(state, context, solution, flags, Position::Type)
 }
 
 /// Unification on row types.
