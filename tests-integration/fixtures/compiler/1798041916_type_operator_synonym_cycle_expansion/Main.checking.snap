@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Use :: Main.Loop Prim.Int Prim.Int -> Main.Use
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Loop :: Prim.Type -> Prim.Type -> Prim.Type
+? :: Prim.Type -> Prim.Type -> Prim.Type
+Use :: Prim.Type
+
+Synonyms
+type Loop a b = Main.Proxy @Prim.Type (Main.Loop Prim.Int Prim.Int)
+
+Roles
+Proxy = [Phantom]
+Use = []

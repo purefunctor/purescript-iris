@@ -42,6 +42,7 @@ pub(crate) struct State {
     pub(crate) type_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) kind_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) synonym_edges: FxHashSet<(TypeItemId, TypeItemId)>,
+    synonym_operators: Vec<(TypeItemId, TypeItemId)>,
     pub(crate) superclass_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     let_binding_contexts: Vec<LetBindingContext>,
 
@@ -371,10 +372,16 @@ impl State {
         {
             self.type_edges.insert((current_id, type_id));
 
-            if let Some(synonym_id) = self.current_synonym
-                && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[type_id].kind
-            {
-                self.synonym_edges.insert((synonym_id, type_id));
+            if let Some(synonym_id) = self.current_synonym {
+                match context.indexed.items[type_id].kind {
+                    IndexedTypeItemKind::Synonym { .. } => {
+                        self.synonym_edges.insert((synonym_id, type_id));
+                    }
+                    IndexedTypeItemKind::Operator { .. } => {
+                        self.synonym_operators.push((synonym_id, type_id));
+                    }
+                    _ => {}
+                }
             }
 
             if let Some(kind_id) = self.current_kind {
@@ -383,6 +390,18 @@ impl State {
         }
 
         Some((file_id, type_id))
+    }
+
+    fn record_synonym_operator_edges(&mut self, context: &Context) {
+        for (synonym_id, operator_id) in mem::take(&mut self.synonym_operators) {
+            if let Some(TypeItemKind::Operator { resolution: Some((file_id, type_id)), .. }) =
+                self.tree.get_type_item_kind(operator_id)
+                && context.file_id == *file_id
+                && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[*type_id].kind
+            {
+                self.synonym_edges.insert((synonym_id, *type_id));
+            }
+        }
     }
 
     fn resolve_class_reference(
@@ -558,6 +577,8 @@ pub(super) fn lower_module(
             lower_type_item(state, &context, id, item);
         })
     }
+
+    state.record_synonym_operator_edges(&context);
 
     state
 }

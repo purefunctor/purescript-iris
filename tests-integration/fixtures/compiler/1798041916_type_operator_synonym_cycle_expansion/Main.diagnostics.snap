@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveSynonym] · Main.purs:7:1
+  •
+  │
+  • Cycle in type synonym declarations
+  │
+  │   type Loop a b = Proxy (Int ? Int)
+  │   ╰────────────────────────────────
+  •
+
+Error! · [RecursiveSynonymExpansion] · Main.purs:11:21
+  •
+  │
+  • Type synonym 'Loop' expands recursively
+  │
+  │   data Use = Use (Int ? Int)
+  │                       ╰
+  •
