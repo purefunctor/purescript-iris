@@ -644,11 +644,18 @@ fn token_at_offset(node: &SyntaxNode, offset: TextSize) -> TokenAtOffset<SyntaxT
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SyntaxNodePtr {
     id: u32,
     kind: SyntaxKind,
     range: TextRange,
+}
+
+impl Hash for SyntaxNodePtr {
+    #[inline]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+    }
 }
 
 impl SyntaxNodePtr {
