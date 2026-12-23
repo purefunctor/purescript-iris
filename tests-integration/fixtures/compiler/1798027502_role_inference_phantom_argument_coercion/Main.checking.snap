@@ -13,4 +13,4 @@ G :: forall t0. t0 -> Prim.Type
 
 Roles
 P = [Phantom]
-G = [Representational]
+G = [Phantom]

@@ -14,5 +14,5 @@ Age :: Prim.Type
 
 Roles
 Proxy = [Phantom]
-Kind = [Representational]
+Kind = [Phantom]
 Age = []

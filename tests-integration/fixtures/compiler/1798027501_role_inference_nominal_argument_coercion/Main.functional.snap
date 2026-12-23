@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor D/1
-
-@export need = \coercibleDIntDAgeDict%0:Heap -> 0
-
-@export use = need <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap

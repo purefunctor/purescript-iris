@@ -17,5 +17,5 @@ NominalInPhantom :: Prim.Type -> Prim.Type
 Roles
 Phantom = [Phantom]
 Nominal = [Nominal]
-PhantomInNominal = [Representational]
-NominalInPhantom = [Representational]
+PhantomInNominal = [Nominal]
+NominalInPhantom = [Phantom]

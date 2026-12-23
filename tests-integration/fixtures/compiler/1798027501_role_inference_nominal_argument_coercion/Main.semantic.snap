@@ -13,4 +13,4 @@ need :: Prim.Coerce.Coercible @Prim.Type (Main.D Prim.Int) (Main.D Main.Age) => 
 need = \{coercibleDict} -> 0
 
 use :: Prim.Int
-use = need {trivial}
+use = need {error}

@@ -15,5 +15,5 @@ Rejected :: Prim.Type -> Prim.Type
 Roles
 Phantom = [Phantom]
 Nominal = [Nominal]
-Accepted = [Representational]
-Rejected = [Representational]
+Accepted = [Phantom]
+Rejected = [Nominal]

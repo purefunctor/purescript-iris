@@ -10,5 +10,5 @@ User :: forall t0. t0 -> Prim.Type
 Declared :: forall t0. t0 -> Prim.Type
 
 Roles
-User = [Representational]
+User = [Nominal]
 Declared = [Nominal]

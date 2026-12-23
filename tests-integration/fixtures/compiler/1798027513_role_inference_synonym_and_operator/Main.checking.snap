@@ -33,7 +33,7 @@ type Apply f = (f :: t0)
 Roles
 Phantom = [Phantom]
 Nominal = [Nominal]
-Both = [Representational, Representational]
-OverSynonym = [Representational, Representational]
-OverSaturated = [Representational, Representational]
-OverOperator = [Representational, Representational]
+Both = [Phantom, Nominal]
+OverSynonym = [Nominal, Phantom]
+OverSaturated = [Phantom, Nominal]
+OverOperator = [Phantom, Nominal]

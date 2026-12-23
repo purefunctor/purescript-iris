@@ -16,5 +16,5 @@ class forall (a :: Prim.Type). Main.Class a
   member :: forall @a. Main.Class a => a
 
 Roles
-Body = [Nominal]
+Body = [Representational]
 Argument = [Nominal]

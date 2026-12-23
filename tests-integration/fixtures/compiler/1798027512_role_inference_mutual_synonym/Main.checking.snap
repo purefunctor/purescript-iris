@@ -18,5 +18,5 @@ type PolyFields a = { child :: Main.Poly (a :: t0) }
 
 Roles
 Nominal = [Nominal]
-Tree = [Representational, Representational, Representational]
-Poly = [Representational]
+Tree = [Representational, Nominal, Phantom]
+Poly = [Phantom]

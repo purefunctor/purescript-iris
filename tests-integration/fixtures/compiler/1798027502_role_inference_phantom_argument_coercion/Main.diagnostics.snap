@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:13:10
-  •
-  │
-  • No type class instance found for 'Coercible @Type Int String'
-  │
-  │   nested = coerce
-  │            ╰─────
-  •
+

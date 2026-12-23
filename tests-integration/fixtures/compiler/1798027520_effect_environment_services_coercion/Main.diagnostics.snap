@@ -10,11 +10,11 @@ Error! · [CannotUnify] · Main.purs:9:1
   │   ╰─────────────────────────────────────────────────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:13:10
+Error! · [CannotUnify] · Main.purs:12:1
   •
   │
-  • No type class instance found for 'Coercible @Services Console None'
+  • Could not match 'Console' with 'None'
   │
-  │   effect = coerce
-  │            ╰─────
+  │   effect :: Eff Console String String -> Eff None String String
+  │   ╰────────────────────────────────────────────────────────────
   •

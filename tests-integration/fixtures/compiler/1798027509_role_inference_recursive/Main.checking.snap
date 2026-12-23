@@ -16,6 +16,6 @@ Nested :: Prim.Type -> Prim.Type
 
 Roles
 Nominal = [Nominal]
-Phantom = [Representational]
-Rotate = [Representational, Representational, Representational]
-Nested = [Representational]
+Phantom = [Phantom]
+Rotate = [Nominal, Nominal, Nominal]
+Nested = [Nominal]

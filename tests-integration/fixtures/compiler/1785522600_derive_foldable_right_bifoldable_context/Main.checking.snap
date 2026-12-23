@@ -16,4 +16,4 @@ derive forall (p :: Prim.Type -> Prim.Type -> Prim.Type).
   Data.Foldable.Foldable (Main.RightNested @Prim.Type (p :: Prim.Type -> Prim.Type -> Prim.Type))
 
 Roles
-RightNested = [Representational, Representational]
+RightNested = [Representational, Nominal]

@@ -30,6 +30,6 @@ derive forall (c :: Prim.Constraint). Data.Ord.Ord (Main.Tagged (c :: Prim.Const
 
 Roles
 Dict = [Phantom]
-Field = [Representational]
-Wrap = [Representational]
+Field = [Phantom]
+Wrap = [Phantom]
 Tagged = [Phantom]

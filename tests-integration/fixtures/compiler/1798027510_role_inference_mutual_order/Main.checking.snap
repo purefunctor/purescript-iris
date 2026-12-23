@@ -20,9 +20,9 @@ Phantom2 :: forall t0. t0 -> Prim.Type
 
 Roles
 Nominal = [Nominal]
-SourceLast1 = [Representational, Representational]
-SourceLast2 = [Representational, Representational]
-SourceFirst2 = [Representational, Representational]
-SourceFirst1 = [Representational, Representational]
-Phantom1 = [Representational]
-Phantom2 = [Representational]
+SourceLast1 = [Nominal, Nominal]
+SourceLast2 = [Nominal, Nominal]
+SourceFirst2 = [Nominal, Nominal]
+SourceFirst1 = [Nominal, Nominal]
+Phantom1 = [Phantom]
+Phantom2 = [Phantom]

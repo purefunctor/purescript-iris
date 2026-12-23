@@ -14,5 +14,5 @@ Age :: Prim.Type
 
 Roles
 F = [Nominal]
-D = [Representational]
+D = [Nominal]
 Age = []

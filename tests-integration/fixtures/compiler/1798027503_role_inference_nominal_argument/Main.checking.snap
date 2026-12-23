@@ -17,6 +17,6 @@ OverRecord :: Prim.Type -> Prim.Type
 Roles
 Declared = [Nominal]
 Foreign = [Nominal]
-OverDeclared = [Representational]
-OverForeign = [Representational]
-OverRecord = [Representational]
+OverDeclared = [Nominal]
+OverForeign = [Nominal]
+OverRecord = [Nominal]

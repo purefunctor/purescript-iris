@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidRoleDeclaration] · Main.purs:7:1
+Error! · [InvalidRoleDeclaration] · Main.purs:11:1
   •
   │
-  • Role for parameter 1 cannot be 'phantom' because it was inferred as 'representational'
+  • Role for parameter 1 cannot be 'representational' because it was inferred as 'nominal'
   │
-  │   data Accepted a = Accepted (Phantom a)
+  │   data Rejected a = Rejected (Nominal a)
   │   ╰─────────────────────────────────────
   •

@@ -17,5 +17,5 @@ Both :: Prim.Type -> Prim.Type -> Prim.Type
 Roles
 Pair = [Nominal, Phantom]
 Apply = [Representational]
-First = [Representational]
-Both = [Representational, Representational]
+First = [Nominal]
+Both = [Nominal, Phantom]

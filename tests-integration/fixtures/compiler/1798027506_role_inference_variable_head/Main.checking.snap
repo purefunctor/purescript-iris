@@ -19,5 +19,5 @@ NestedArgument :: forall t0. (Prim.Type -> Prim.Type) -> t0 -> Prim.Type
 
 Roles
 Phantom = [Phantom]
-EveryArgument = [Representational, Nominal, Representational]
-NestedArgument = [Representational, Representational]
+EveryArgument = [Representational, Nominal, Nominal]
+NestedArgument = [Representational, Nominal]
