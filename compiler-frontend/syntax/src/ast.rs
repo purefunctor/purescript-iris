@@ -60,14 +60,7 @@ pub mod support {
     use super::*;
 
     pub fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
-        let mut child = node.first_child();
-        while let Some(node) = child {
-            if let Some(node) = N::cast(node.clone()) {
-                return Some(node);
-            }
-            child = node.next_sibling();
-        }
-        None
+        node.child::<N>()
     }
 
     pub fn children<N: AstNode>(node: &SyntaxNode) -> AstChildren<N> {
