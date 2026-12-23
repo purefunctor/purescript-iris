@@ -1,4 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Pair/2
+
+@export nothing = Nothing
+
+@export describe = \$maybe%0:Heap ->
+  case $maybe%0:Heap of
+    Just _ ->
+      "just"
+    Nothing ->
+      "nothing"
+
+@export equation = \$pair%2:Heap@(Pair (Pair value%1:Heap _) _) -> describe value%1:Heap
+
+@export lambda = (\$pair%4:Heap@(Pair (Pair value%3:Heap _) _) -> describe value%3:Heap)
+  (Pair (Pair Nothing 1) 2)
+
+@export guard = | Just value%5:Uniform <- nothing -> describe (Just value%5:Uniform)
+| value%6:Uniform <- nothing, text%7:Heap <- describe value%6:Uniform -> text%7:Heap
+| true -> "other"
+
+@export results = [equation (Pair (Pair Nothing 1) 2), lambda, guard]

@@ -47,10 +47,10 @@ use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
 use crate::state::{CheckState, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner};
 use crate::tree::{
     BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
-    ExpressionId, ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation,
-    InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard,
-    RecordBinderField, RecordExpressionField, RecordExpressionUpdate, TermDeclaration,
-    TermDeclarationKind, VariableResolution, WhereExpression,
+    ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
+    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId,
+    PatternGuard, RecordBinderField, RecordExpressionField, RecordExpressionUpdate,
+    TermDeclaration, TermDeclarationKind, VariableResolution, WhereExpression,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -60,6 +60,7 @@ enum Task<'c> {
     Local(LocalDeclarationId),
     Equation(&'c Equation, ErrorCrumb),
     Guarded(&'c GuardedExpression, ErrorCrumb),
+    GuardedAlternative(&'c GuardedAlternative, ErrorCrumb),
     Where(&'c WhereExpression, ErrorCrumb),
     Alternative(&'c CaseAlternative, ErrorCrumb),
     Updates(&'c [RecordExpressionUpdate], ErrorCrumb),
@@ -321,20 +322,32 @@ fn check_guarded<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
-    for alternative in guarded.alternatives.iter() {
-        checker.tasks.push(Task::Where(&alternative.where_expression, crumb));
-        for guard in alternative.pattern_guards.iter() {
-            match guard {
-                PatternGuard::Boolean { expression } => {
-                    checker.tasks.push(Task::Expression(*expression, crumb));
-                }
-                PatternGuard::Pattern { binder, expression, .. } => {
-                    checker.tasks.push(Task::Binder(*binder, crumb));
-                    checker.tasks.push(Task::Expression(*expression, crumb));
-                }
+    let alternatives = guarded.alternatives.iter();
+    let alternatives = alternatives.map(|alternative| Task::GuardedAlternative(alternative, crumb));
+    checker.tasks.extend(alternatives);
+}
+
+fn check_guarded_alternative<'c, Q>(
+    checker: &mut SkolemChecker<'c, '_, '_, Q>,
+    alternative: &'c GuardedAlternative,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    for guard in alternative.pattern_guards.iter() {
+        match guard {
+            PatternGuard::Boolean { expression } => {
+                checker.tasks.push(Task::Expression(*expression, crumb));
+            }
+            PatternGuard::Pattern { binder, expression, .. } => {
+                checker.tasks.push(Task::Binder(*binder, crumb));
+                checker.tasks.push(Task::Expression(*expression, crumb));
+                enter_owner(checker, SkolemOwner::Binder(*binder));
             }
         }
     }
+
+    checker.tasks.push(Task::Where(&alternative.where_expression, crumb));
 }
 
 fn check_where<'c, Q>(
@@ -996,6 +1009,9 @@ where
             Task::Local(declaration) => check_local_declaration(checker, declaration),
             Task::Equation(equation, crumb) => check_equation(checker, equation, crumb),
             Task::Guarded(guarded, crumb) => check_guarded(checker, guarded, crumb),
+            Task::GuardedAlternative(alternative, crumb) => {
+                check_guarded_alternative(checker, alternative, crumb);
+            }
             Task::Where(where_expression, crumb) => {
                 check_where(checker, where_expression, crumb);
             }

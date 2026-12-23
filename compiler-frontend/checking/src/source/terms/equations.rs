@@ -132,9 +132,10 @@ where
         let mut inferred_argument_types = Vec::new();
         let mut elaborated_binders = Vec::new();
         for &binder_id in equation.binders.iter() {
-            let binder = binder::infer_binder(state, context, binder_id)?;
-            inferred_argument_types.push(binder.type_id);
-            elaborated_binders.push(binder.binder);
+            let checked_binder = binder::infer_binder(state, context, binder_id)?;
+            binder::share_column_skolems(state, [checked_binder.binder]);
+            inferred_argument_types.push(checked_binder.type_id);
+            elaborated_binders.push(checked_binder.binder);
         }
 
         let inferred_argument_types = &inferred_argument_types[..minimum_equation_arity];

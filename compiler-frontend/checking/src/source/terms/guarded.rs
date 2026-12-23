@@ -170,6 +170,7 @@ where
             let binder = binder::check_binder(state, context, binder_id, pattern_type)?;
             let checked = binder.binder;
             binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
+            binder::share_column_skolems(state, [checked]);
 
             Ok(tree::PatternGuard::Pattern {
                 source: guard.source,

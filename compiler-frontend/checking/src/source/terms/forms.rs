@@ -99,6 +99,7 @@ where
     for &binder_id in binders.iter() {
         let argument_type = state.fresh_unification(context.queries, context.prim.t);
         let checked_binder = binder::check_binder(state, context, binder_id, argument_type)?;
+        binder::share_column_skolems(state, [checked_binder.binder]);
         argument_types.push(argument_type);
         checked_binders.push(checked_binder.binder);
     }

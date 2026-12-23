@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+nothing :: forall a. Data.Maybe.Maybe a
+annotatedFirst :: Prim.Boolean -> Effect.Effect Data.Unit.Unit
+annotatedLast :: Prim.Boolean -> Effect.Effect Data.Unit.Unit
+
+Types
