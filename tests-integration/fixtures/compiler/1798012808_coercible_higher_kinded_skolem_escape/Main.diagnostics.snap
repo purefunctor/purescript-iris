@@ -1,4 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:24:1
+  •
+  │
+  • Could not match 'x' with 't0'
+  │
+  │   escaping = \proxy -> (coerce (make proxy) :: Holder Varying)
+  │   ╰───────────────────────────────────────────────────────────
+  │
+  • While matching 'x -> x' with 't0 -> t0'
+  •
 
+Error! · [CannotUnify] · Main.purs:34:1
+  •
+  │
+  • Could not match '?51' with 't1'
+  │
+  │   escapingInfix :: Int
+  │   ╰───────────────────
+  │
+  • While matching '?51 -> ?51' with 't1 -> t1'
+  •

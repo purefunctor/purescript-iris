@@ -1,21 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export constructor Shared/1
-
-@export constructor Holder/2
-
-@export make = \$proxy%2:Heap@(_) ->
-  Holder (Shared (\x%0:Uniform -> x%0:Uniform)) (Shared (\x%1:Uniform -> x%1:Uniform))
-
-@export escaping = \proxy%3:Heap -> make proxy%3:Heap
-
-@export solvable = \proxy%4:Heap -> make proxy%4:Heap
-
-@export constrained = \coercibleHolderConstantXHolderDict%6:Heap -> \$z%5:Uniform@(_) -> 0
-
-@export consume = \f%7:Uniform n%8:Unboxed(Int) -> f%7:Uniform n%8:Unboxed(Int)
-
-@export escapingInfix = consume constrained 0
+Module Main rejected; see Main.diagnostics.snap

@@ -1,16 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export foreign make
-
-@export escaping = \proxy%0:Heap -> make proxy%0:Heap
-
-@export solvable = \proxy%1:Heap -> make proxy%1:Heap
-
-@export constrained = \coercibleHolderConstantPHolderDict%3:Heap -> \$z%2:Uniform@(_) -> 0
-
-@export consume = \f%4:Uniform n%5:Unboxed(Int) -> f%4:Uniform n%5:Unboxed(Int)
-
-@export escapingInfix = consume constrained 0
+Module Main rejected; see Main.diagnostics.snap

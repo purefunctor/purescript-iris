@@ -13,7 +13,7 @@ Holder ::
     (f :: Prim.Type -> Prim.Type) Prim.String ->
     Main.Holder (f :: Prim.Type -> Prim.Type)
 make :: forall x. Main.Proxy @Prim.Type x -> Main.Holder (Main.Constant @Prim.Type x)
-escaping :: Main.Proxy @Prim.Type t0 -> Main.Holder Main.Varying
+escaping :: forall x. Main.Proxy @Prim.Type x -> Main.Holder Main.Varying
 solvable :: Main.Proxy @Prim.Type Prim.Int -> Main.Holder (Main.Integer @Prim.Type)
 constrained ::
   forall x z.

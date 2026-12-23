@@ -370,7 +370,9 @@ where
         return Ok(Some(MatchInstance::Apart));
     }
 
-    let argument = state.fresh_rigid(context.queries, left_domain);
+    let argument = state
+        .with_depth_below_unifications(|state| state.fresh_rigid(context.queries, left_domain));
+
     let left_saturated = context.intern_application(left_applied, argument);
     let right_saturated = context.intern_application(right_applied, argument);
     let constraint = make_coercible_constraint(state, context, left_saturated, right_saturated)?;
@@ -392,7 +394,8 @@ where
     kind_id = normalise::expand(state, context, kind_id)?;
     while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(kind_id) {
         let binder = context.lookup_forall_binder(binder_id);
-        let fresh = state.fresh_rigid(context.queries, binder.kind);
+        let fresh = state
+            .with_depth_below_unifications(|state| state.fresh_rigid(context.queries, binder.kind));
         type_id = context.intern_kind_application(type_id, fresh);
         kind_id = SubstituteName::one(state, context, binder.name, fresh, inner_kind)?;
         kind_id = normalise::expand(state, context, kind_id)?;

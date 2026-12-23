@@ -28,7 +28,7 @@ data Holder @f
 make :: forall x. Main.Proxy @Prim.Type x -> Main.Holder (Main.Constant @Prim.Type x)
 make = \_ -> Holder (Constant (Shared \x -> x)) (Constant (Shared \x -> x))
 
-escaping :: Main.Proxy @Prim.Type t0 -> Main.Holder Main.Varying
+escaping :: forall x. Main.Proxy @Prim.Type x -> Main.Holder Main.Varying
 escaping = \proxy -> coerce {trivial} (make proxy)
 
 solvable :: Main.Proxy @Prim.Type Prim.Int -> Main.Holder (Main.Integer @Prim.Type)

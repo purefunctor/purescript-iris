@@ -19,7 +19,7 @@ newtype Same @p @a
 
 foreign import make :: forall j p. Main.Proxy @j p -> Main.Holder @t0 (Main.Constant @t1 @j p)
 
-escaping :: forall p t0. Main.Proxy @t1 p -> Main.Holder @t0 Main.Varying
+escaping :: forall j p t0. Main.Proxy @j p -> Main.Holder @t0 Main.Varying
 escaping = \proxy -> coerce {trivial} (make proxy)
 
 solvable :: forall p t0 t1. Main.Proxy @Prim.Type p -> Main.Holder @t0 (Main.Same @t1 @Prim.Type Prim.Int)

@@ -12,7 +12,7 @@ Same ::
     Main.Proxy @j (Main.Any @j) -> Main.Same @t0 @j (p :: j) @(k :: t0) a
 make ::
   forall t0 t1 j (p :: j). Main.Proxy @j (p :: j) -> Main.Holder @t0 (Main.Constant @t1 @j (p :: j))
-escaping :: forall (p :: t0) t1. Main.Proxy @t0 (p :: t0) -> Main.Holder @t1 Main.Varying
+escaping :: forall j (p :: j) t0. Main.Proxy @j (p :: j) -> Main.Holder @t0 Main.Varying
 solvable ::
   forall p t0 t1. Main.Proxy @Prim.Type p -> Main.Holder @t0 (Main.Same @t1 @Prim.Type Prim.Int)
 constrained ::
