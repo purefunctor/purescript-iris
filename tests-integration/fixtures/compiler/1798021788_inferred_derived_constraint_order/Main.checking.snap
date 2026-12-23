@@ -9,10 +9,10 @@ d :: forall @a. Main.D a => a -> Prim.Int
 Box :: forall @a. a -> Main.Box a
 Two :: forall @a @b. a -> b -> Main.Two a b
 join :: Prim.Int -> Prim.Int -> Prim.Int
-derived :: forall a a1. Main.C a => Main.D a1 => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
-repeated :: forall a a1. Main.B a => Main.C a1 => Main.A a => a -> a1 -> Prim.Int
-nested :: forall b a. Main.C b => Main.A a => Main.B a => a -> b -> Prim.Int
-merged :: forall a a1. Main.C a => Main.B a1 => Main.A a1 => a1 -> a -> Prim.Int
+derived :: forall a a1. Main.A a => Main.B a => Main.C a1 => Main.D a => a -> a1 -> Prim.Int
+repeated :: forall a a1. Main.C a => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
+nested :: forall a b. Main.A a => Main.B a => Main.C b => a -> b -> Prim.Int
+merged :: forall a a1. Main.A a => Main.B a => Main.C a1 => a -> a1 -> Prim.Int
 
 Types
 A :: Prim.Type -> Prim.Constraint

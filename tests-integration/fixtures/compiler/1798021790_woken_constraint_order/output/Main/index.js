@@ -49,8 +49,8 @@ export function join(left) {
     return left;
   };
 }
-export function before(eBDict) {
-  return (dADict) => {
+export function before(dADict) {
+  return (eBDict) => {
     return (x) => (y) => (u) => (v) => join(/* @__PURE__ */ a(/* @__PURE__ */ aTwo(/* @__PURE__ */ bBox(dADict))(/* @__PURE__ */ cBox(eBDict)))({
       tag: "Two",
       _1: u,
@@ -124,8 +124,8 @@ export function use1(dADict) {
     })(u)(v));
   };
 }
-export function use2(eBDict) {
-  return (dADict) => {
+export function use2(dADict) {
+  return (eBDict) => {
     return (x) => (y) => (u) => (v) => join(/* @__PURE__ */ a(/* @__PURE__ */ aTwo(/* @__PURE__ */ bBox(dADict))(/* @__PURE__ */ cBox(eBDict)))({
       tag: "Two",
       _1: u,
@@ -151,8 +151,8 @@ export function flipped(dBDict) {
   };
 }
 export function lateWoken(dBDict) {
-  return (eBDict) => {
-    return (dADict) => {
+  return (dADict) => {
+    return (eBDict) => {
       return (x) => {
         return (y) => {
           return (u) => {

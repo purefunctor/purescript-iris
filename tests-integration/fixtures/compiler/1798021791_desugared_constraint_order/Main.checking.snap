@@ -24,9 +24,9 @@ discardFirst ::
     Main.One (f :: Prim.Type -> Prim.Type) =>
     (f :: Prim.Type -> Prim.Type) Prim.Int
 discardAny ::
-  forall (f :: Prim.Type -> Prim.Type) a b.
-    Control.Bind.Bind (f :: Prim.Type -> Prim.Type) =>
+  forall a (f :: Prim.Type -> Prim.Type) b.
     Control.Bind.Discard a =>
+    Control.Bind.Bind (f :: Prim.Type -> Prim.Type) =>
     (f :: Prim.Type -> Prim.Type) a ->
     (f :: Prim.Type -> Prim.Type) b ->
     (f :: Prim.Type -> Prim.Type) b
@@ -48,10 +48,10 @@ mapFirst ::
     Main.One (f :: Prim.Type -> Prim.Type) =>
     a -> (f :: Prim.Type -> Prim.Type) Prim.Int
 outermostApplyFirst ::
-  forall (f :: Prim.Type -> Prim.Type) b c a.
+  forall c (f :: Prim.Type -> Prim.Type) b a.
+    Main.Mark c =>
     Control.Apply.Apply (f :: Prim.Type -> Prim.Type) =>
     Main.Mark b =>
-    Main.Mark c =>
     (f :: Prim.Type -> Prim.Type) a ->
     (f :: Prim.Type -> Prim.Type) b ->
     (f :: Prim.Type -> Prim.Type) c ->

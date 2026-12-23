@@ -42,18 +42,18 @@ dictionary aTwo ::
 join :: Prim.Int -> Prim.Int -> Prim.Int
 join = \left -> \_ -> left
 
-derived :: forall a a1. Main.C a => Main.D a1 => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
-derived = \{cDict} -> \{dDict} -> \{aDict} -> \{bDict} -> \x -> \y ->
+derived :: forall a a1. Main.A a => Main.B a => Main.C a1 => Main.D a => a -> a1 -> Prim.Int
+derived = \{aDict} -> \{bDict} -> \{cDict} -> \{dDict} -> \x -> \y ->
   join (a {aBox {aDict} {bDict}} (Box x)) (join (c {cDict} y) (d {dDict} x))
 
-repeated :: forall a a1. Main.B a => Main.C a1 => Main.A a => a -> a1 -> Prim.Int
-repeated = \{bDict} -> \{cDict} -> \{aDict} -> \x -> \y ->
+repeated :: forall a a1. Main.C a => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
+repeated = \{cDict} -> \{aDict} -> \{bDict} -> \x -> \y ->
   join (c {cDict} y) (join (a {aBox {aDict} {bDict}} (Box x)) (join (b {bDict} x) (c {cDict} y)))
 
-nested :: forall b a. Main.C b => Main.A a => Main.B a => a -> b -> Prim.Int
-nested = \{cDict} -> \{aDict} -> \{bDict} -> \x -> \y ->
+nested :: forall a b. Main.A a => Main.B a => Main.C b => a -> b -> Prim.Int
+nested = \{aDict} -> \{bDict} -> \{cDict} -> \x -> \y ->
   a {aTwo {aBox {aDict} {bDict}} {cDict}} (Two (Box x) y)
 
-merged :: forall a a1. Main.C a => Main.B a1 => Main.A a1 => a1 -> a -> Prim.Int
-merged = \{cDict} -> \{bDict} -> \{aDict} -> \x -> \y ->
+merged :: forall a a1. Main.A a => Main.B a => Main.C a1 => a -> a1 -> Prim.Int
+merged = \{aDict} -> \{bDict} -> \{cDict} -> \x -> \y ->
   join (a {aBox {aDict} {bDict}} (Box x)) (join (c {cDict} y) (b {bDict} x))

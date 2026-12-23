@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [AmbiguousConstraint] · Main.purs:20:1
   •
   │
-  • Ambiguous type class constraint 'B ?9'
+  • Ambiguous type class constraint 'A ?7'
   │
   │   ambiguous = join (a (make 1)) (join (b (make 2)) (join (c (make 3)) (d (make 4))))
   │   ╰─────────────────────────────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@ Error! · [AmbiguousConstraint] · Main.purs:20:1
 Error! · [AmbiguousConstraint] · Main.purs:20:1
   •
   │
-  • Ambiguous type class constraint 'A ?7'
+  • Ambiguous type class constraint 'B ?9'
   │
   │   ambiguous = join (a (make 1)) (join (b (make 2)) (join (c (make 3)) (d (make 4))))
   │   ╰─────────────────────────────────────────────────────────────────────────────────

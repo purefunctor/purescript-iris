@@ -17,7 +17,7 @@ source: tests-integration/src/fixtures.rs
   discard discardUnit bindFDict%7:Heap (tell tellFDict%8:Heap 1)
     (\$unit%9:Uniform@(_) -> one oneFDict%10:Heap)
 
-@export discardAny = \bindFDict%11:Heap discardADict%12:Heap ->
+@export discardAny = \discardADict%12:Heap bindFDict%11:Heap ->
   \first%13:Uniform second%15:Uniform ->
     discard discardADict%12:Heap bindFDict%11:Heap first%13:Uniform
       (\$a%14:Uniform@(_) -> second%15:Uniform)
@@ -44,7 +44,7 @@ source: tests-integration/src/fixtures.rs
         in y%26:Unboxed(Int))
       (one oneFDict%30:Heap)
 
-@export outermostApplyFirst = \applyFDict%31:Heap markBDict%34:Heap markCDict%32:Heap ->
+@export outermostApplyFirst = \markCDict%32:Heap applyFDict%31:Heap markBDict%34:Heap ->
   \first%38:Uniform second%39:Uniform third%40:Uniform ->
     let
       apply%33:Uniform = \markADict%42:Heap applyFDict%41:Heap -> apply applyFDict%41:Heap

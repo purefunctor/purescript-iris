@@ -72,8 +72,8 @@ dictionary trigger1 ::
 join :: Prim.Int -> Prim.Int -> Prim.Int
 join = \left -> \_ -> left
 
-before :: forall b a. Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
-before = \{eDict} -> \{dDict} -> \x -> \y -> \u -> \v ->
+before :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+before = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
   join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
     (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
 
@@ -111,8 +111,8 @@ use1 = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
   join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
     (helper1 {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
 
-use2 :: forall b a. Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
-use2 = \{eDict} -> \{dDict} -> \x -> \y -> \u -> \v ->
+use2 :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+use2 = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
   join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two u v))
     (helper2 {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
 
@@ -121,8 +121,8 @@ flipped = \{dDict} -> \{eDict} -> \x -> \y -> \u -> \v ->
   join (a {aTwo {bBox {dDict}} {cBox {eDict}}} (Two v u))
     (trigger {trigger1 {bothTypeTypeTypeTagBoxBox}} (Tag x y) u v)
 
-lateWoken :: forall b a. Main.D b => Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
-lateWoken = \{dDict} -> \{eDict} -> \{dDict1} -> \x -> \y -> \u -> \v ->
+lateWoken :: forall b a. Main.D b => Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+lateWoken = \{dDict} -> \{dDict1} -> \{eDict} -> \x -> \y -> \u -> \v ->
   join (b {bBox {dDict}} v)
     (join (a {aTwo {bBox {dDict1}} {cBox {eDict}}} (Two u v))
       (join (d {dDict1} x)

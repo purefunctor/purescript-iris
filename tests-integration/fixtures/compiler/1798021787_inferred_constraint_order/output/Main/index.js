@@ -15,10 +15,10 @@ export function join(left) {
     return left;
   };
 }
-export function before(cADict) {
-  return (dADict) => {
-    return (aADict) => {
-      return (bADict) => {
+export function before(aADict) {
+  return (bADict) => {
+    return (cADict) => {
+      return (dADict) => {
         return (x) => (y) => join(/* @__PURE__ */ a(aADict)(x))(join(/* @__PURE__ */ b(bADict)(y))(join(/* @__PURE__ */ c(cADict)(x))(/* @__PURE__ */ d(dADict)(y))));
       };
     };
@@ -59,10 +59,10 @@ export function unrelated6(aADict) {
     return (x) => (y) => join(/* @__PURE__ */ a(aADict)(x))(/* @__PURE__ */ b(bADict)(y));
   };
 }
-export function after(cADict) {
-  return (dADict) => {
-    return (bADict) => {
-      return (aADict) => {
+export function after(aADict) {
+  return (bADict) => {
+    return (cADict) => {
+      return (dADict) => {
         return (x) => (y) => join(/* @__PURE__ */ a(aADict)(x))(join(/* @__PURE__ */ b(bADict)(y))(join(/* @__PURE__ */ c(cADict)(x))(/* @__PURE__ */ d(dADict)(y))));
       };
     };

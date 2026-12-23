@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
 
 @export join = \left%4:Unboxed(Int) $int%5:Unboxed(Int)@(_) -> left%4:Unboxed(Int)
 
-@export before = \cADict%10:Heap dADict%11:Heap aADict%6:Heap bADict%8:Heap ->
+@export before = \aADict%6:Heap bADict%8:Heap cADict%10:Heap dADict%11:Heap ->
   \x%7:Uniform y%9:Uniform ->
     join (a aADict%6:Heap x%7:Uniform)
       (join (b bADict%8:Heap y%9:Uniform)
@@ -38,7 +38,7 @@ source: tests-integration/src/fixtures.rs
 @export unrelated6 = \aADict%36:Heap bADict%38:Heap ->
   \x%37:Uniform y%39:Uniform -> join (a aADict%36:Heap x%37:Uniform) (b bADict%38:Heap y%39:Uniform)
 
-@export after = \cADict%44:Heap dADict%45:Heap bADict%42:Heap aADict%40:Heap ->
+@export after = \aADict%40:Heap bADict%42:Heap cADict%44:Heap dADict%45:Heap ->
   \x%41:Uniform y%43:Uniform ->
     join (a aADict%40:Heap x%41:Uniform)
       (join (b bADict%42:Heap y%43:Uniform)

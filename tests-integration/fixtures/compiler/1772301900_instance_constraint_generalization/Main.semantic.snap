@@ -13,6 +13,6 @@ test1 :: forall a. Main.Eq a => a -> Prim.Boolean
 test1 = \{eqDict} -> \x ->
   if eq {eqDict} x x then eq {eqDict} x x else false
 
-test2 :: forall a. Main.Ord a => Main.Eq a => a -> Prim.Int
-test2 = \{ordDict} -> \{eqDict} -> \x ->
+test2 :: forall a. Main.Eq a => Main.Ord a => a -> Prim.Int
+test2 = \{eqDict} -> \{ordDict} -> \x ->
   if eq {eqDict} x x then compare {ordDict} x x else compare {ordDict} x x

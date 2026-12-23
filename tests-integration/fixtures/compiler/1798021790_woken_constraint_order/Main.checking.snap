@@ -12,7 +12,7 @@ Box :: forall @a. a -> Main.Box a
 Two :: forall @a @b. a -> b -> Main.Two a b
 Tag :: forall @a @b. a -> b -> Main.Tag a b
 join :: Prim.Int -> Prim.Int -> Prim.Int
-before :: forall b a. Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+before :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
 unrelated0 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
 unrelated1 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
 unrelated2 :: forall a a1. Main.D a => Main.E a1 => a -> a1 -> Prim.Int
@@ -23,10 +23,10 @@ after :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b 
 helper1 :: forall t u v. Main.Trigger t u v => t -> u -> v -> Prim.Int
 helper2 :: forall v u t. Main.Trigger t u v => t -> u -> v -> Prim.Int
 use1 :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
-use2 :: forall b a. Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+use2 :: forall a b. Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
 flipped :: forall b a. Main.D b => Main.E a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
 lateWoken ::
-  forall b a. Main.D b => Main.E b => Main.D a => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
+  forall b a. Main.D b => Main.D a => Main.E b => a -> b -> Main.Box a -> Main.Box b -> Prim.Int
 
 Types
 A :: Prim.Type -> Prim.Constraint

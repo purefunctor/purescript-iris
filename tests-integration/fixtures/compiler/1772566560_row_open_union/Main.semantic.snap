@@ -25,13 +25,13 @@ backwardRight :: forall r u.
   Main.Proxy @(Prim.Row Prim.Type) r
 backwardRight = \{unionDict} -> Proxy
 
-forceSolve :: forall l r r1 t0 u r2.
-  Prim.Row.Union @Prim.Type l ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | r ) =>
-  Prim.Row.Union @Prim.Type r1 ( b :: Prim.String ) t0 =>
+forceSolve :: forall r t0 l r1 u r2.
+  Prim.Row.Union @Prim.Type r ( b :: Prim.String ) t0 =>
+  Prim.Row.Union @Prim.Type l ( b :: Prim.String ) ( a :: Prim.Int, b :: Prim.String | r1 ) =>
   { backwardLeft :: Main.Proxy @(Prim.Row Prim.Type) l
   , backwardRight :: Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | u )
   , openLeft :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t0 )
   , openRight :: Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.String | r2 )
   }
 forceSolve = \{unionDict} -> \{unionDict1} ->
-  { openLeft: openLeft {trivial}, openRight: openRight {trivial}, backwardLeft: backwardLeft {unionDict}, backwardRight: backwardRight {trivial} }
+  { openLeft: openLeft {trivial}, openRight: openRight {trivial}, backwardLeft: backwardLeft {unionDict1}, backwardRight: backwardRight {trivial} }

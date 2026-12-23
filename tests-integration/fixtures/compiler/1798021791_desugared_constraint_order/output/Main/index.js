@@ -31,8 +31,8 @@ export function discardFirst(bindFDict) {
     };
   };
 }
-export function discardAny(bindFDict) {
-  return (discardADict) => {
+export function discardAny(discardADict) {
+  return (bindFDict) => {
     return (first) => (second) => /* @__PURE__ */ Control_Bind.discard(discardADict)(bindFDict)(first)(($a) => second);
   };
 }
@@ -63,9 +63,9 @@ export function mapFirst(functorFDict) {
     };
   };
 }
-export function outermostApplyFirst(applyFDict) {
-  return (markBDict) => {
-    return (markCDict) => {
+export function outermostApplyFirst(markCDict) {
+  return (applyFDict) => {
+    return (markBDict) => {
       return (first) => {
         return (second) => {
           return (third) => {

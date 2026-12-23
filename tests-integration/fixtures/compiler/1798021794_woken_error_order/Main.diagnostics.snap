@@ -1,15 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CustomFailure] · Main.purs:40:44
-  •
-  │
-  • second
-  │
-  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
-  │                                              ╰───────
-  •
-
 Error! · [CustomFailure] · Main.purs:40:28
   •
   │
@@ -17,6 +8,15 @@ Error! · [CustomFailure] · Main.purs:40:28
   │
   │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
   │                              ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:40:44
+  •
+  │
+  • second
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                              ╰───────
   •
 
 Error! · [CustomFailure] · Main.purs:40:55

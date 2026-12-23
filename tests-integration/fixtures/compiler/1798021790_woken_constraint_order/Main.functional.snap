@@ -32,7 +32,7 @@ source: tests-integration/src/fixtures.rs
 
 @export join = \left%17:Unboxed(Int) $int%18:Unboxed(Int)@(_) -> left%17:Unboxed(Int)
 
-@export before = \eBDict%20:Heap dADict%19:Heap ->
+@export before = \dADict%19:Heap eBDict%20:Heap ->
   \x%23:Uniform y%24:Uniform u%21:Heap v%22:Heap ->
     join (a (aTwo (bBox dADict%19:Heap) (cBox eBDict%20:Heap)) (Two u%21:Heap v%22:Heap))
       (triggerTagABBoxDictTrigger (Tag x%23:Uniform y%24:Uniform) u%21:Heap v%22:Heap)
@@ -69,7 +69,7 @@ source: tests-integration/src/fixtures.rs
     join (a (aTwo (bBox dADict%57:Heap) (cBox eBDict%58:Heap)) (Two u%59:Heap v%60:Heap))
       (helper1 triggerTagABBoxDict (Tag x%61:Uniform y%62:Uniform) u%59:Heap v%60:Heap)
 
-@export use2 = \eBDict%64:Heap dADict%63:Heap ->
+@export use2 = \dADict%63:Heap eBDict%64:Heap ->
   \x%67:Uniform y%68:Uniform u%65:Heap v%66:Heap ->
     join (a (aTwo (bBox dADict%63:Heap) (cBox eBDict%64:Heap)) (Two u%65:Heap v%66:Heap))
       (helper2 triggerTagABBoxDict (Tag x%67:Uniform y%68:Uniform) u%65:Heap v%66:Heap)
@@ -79,7 +79,7 @@ source: tests-integration/src/fixtures.rs
     join (a (aTwo (bBox dBDict%69:Heap) (cBox eADict%70:Heap)) (Two v%71:Heap u%72:Heap))
       (triggerTagABBoxDictTrigger (Tag x%73:Uniform y%74:Uniform) u%72:Heap v%71:Heap)
 
-@export lateWoken = \dBDict%75:Heap eBDict%78:Heap dADict%77:Heap ->
+@export lateWoken = \dBDict%75:Heap dADict%77:Heap eBDict%78:Heap ->
   \x%80:Uniform y%82:Uniform u%79:Heap v%76:Heap ->
     let
       bBoxDict%81:Heap = bBox dADict%77:Heap

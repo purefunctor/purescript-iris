@@ -19,9 +19,9 @@ summary ::
     Pool.Log -> Iris.Effect.Eff.Eff (services :: Iris.Effect.Services) Prim.String Main.Summary
 services ::
   forall (services :: Iris.Effect.Services).
-    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
     Iris.Effect.Fresh Main.Orders (services :: Iris.Effect.Services) =>
     Iris.Effect.Fresh Main.Users (services :: Iris.Effect.Services) =>
+    Iris.Effect.Has Pool.Pool (services :: Iris.Effect.Services) =>
     Iris.Effect.Fresh Main.Summary (services :: Iris.Effect.Services) =>
     (Prim.String -> Iris.Effect.Eff.Eff Iris.Effect.None Prim.String Data.Unit.Unit) ->
     Iris.Effect.Assembly.Assembly

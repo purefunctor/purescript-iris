@@ -26,8 +26,8 @@ discardFirst :: forall f. Control.Bind.Bind f => Main.Tell f => Main.One f => f 
 discardFirst = \{bindDict} -> \{tellDict} -> \{oneDict} ->
   discard {discardUnit} {bindDict} (tell {tellDict} 1) \_ -> one {oneDict}
 
-discardAny :: forall f a b. Control.Bind.Bind f => Control.Bind.Discard a => f a -> f b -> f b
-discardAny = \{bindDict} -> \{discardDict} -> \first -> \second ->
+discardAny :: forall a f b. Control.Bind.Discard a => Control.Bind.Bind f => f a -> f b -> f b
+discardAny = \{discardDict} -> \{bindDict} -> \first -> \second ->
   discard {discardDict} {bindDict} first \_ -> second
 
 applyFirst :: forall f. Control.Apply.Apply f => Main.One f => Main.Tell f => f Prim.Int
@@ -53,11 +53,11 @@ mapFirst = \{functorDict} -> \{markDict} -> \{oneDict} -> \a ->
         y)
     (one {oneDict})
 
-outermostApplyFirst :: forall f b c a.
-  Control.Apply.Apply f => Main.Mark b => Main.Mark c => f a -> f b -> f c -> f (Main.Three a b c)
-outermostApplyFirst = \{applyDict} -> \{markDict} -> \{markDict1} -> \first -> \second -> \third ->
-  apply {markDict1} {applyDict}
-    (apply {markDict} {applyDict} (map {applyDict.functorDict} (\x y z -> Three x y z) first)
+outermostApplyFirst :: forall c f b a.
+  Main.Mark c => Control.Apply.Apply f => Main.Mark b => f a -> f b -> f c -> f (Main.Three a b c)
+outermostApplyFirst = \{markDict} -> \{applyDict} -> \{markDict1} -> \first -> \second -> \third ->
+  apply {markDict} {applyDict}
+    (apply {markDict1} {applyDict} (map {applyDict.functorDict} (\x y z -> Three x y z) first)
       second)
     third
   where

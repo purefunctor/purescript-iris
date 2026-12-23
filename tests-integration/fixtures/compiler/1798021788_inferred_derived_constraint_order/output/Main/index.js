@@ -34,10 +34,10 @@ export function join(left) {
     return left;
   };
 }
-export function derived(cADict) {
-  return (dADict) => {
-    return (aADict) => {
-      return (bADict) => {
+export function derived(aADict) {
+  return (bADict) => {
+    return (cADict) => {
+      return (dADict) => {
         return (x) => (y) => join(/* @__PURE__ */ a(/* @__PURE__ */ aBox(aADict)(bADict))({
           tag: "Box",
           _1: x
@@ -46,9 +46,9 @@ export function derived(cADict) {
     };
   };
 }
-export function repeated(bADict) {
-  return (cADict) => {
-    return (aADict) => {
+export function repeated(cADict) {
+  return (aADict) => {
+    return (bADict) => {
       return (x) => (y) => join(/* @__PURE__ */ c(cADict)(y))(join(/* @__PURE__ */ a(/* @__PURE__ */ aBox(aADict)(bADict))({
         tag: "Box",
         _1: x
@@ -56,9 +56,9 @@ export function repeated(bADict) {
     };
   };
 }
-export function nested(cBDict) {
-  return (aADict) => {
-    return (bADict) => {
+export function nested(aADict) {
+  return (bADict) => {
+    return (cBDict) => {
       return (x) => (y) => /* @__PURE__ */ a(/* @__PURE__ */ aTwo(/* @__PURE__ */ aBox(aADict)(bADict))(cBDict))({
         tag: "Two",
         _1: {
@@ -70,9 +70,9 @@ export function nested(cBDict) {
     };
   };
 }
-export function merged(cADict) {
+export function merged(aADict) {
   return (bADict) => {
-    return (aADict) => {
+    return (cADict) => {
       return (x) => (y) => join(/* @__PURE__ */ a(/* @__PURE__ */ aBox(aADict)(bADict))({
         tag: "Box",
         _1: x
