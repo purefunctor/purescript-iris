@@ -544,6 +544,7 @@ pub struct PreorderPointers {
 impl Iterator for PreorderPointers {
     type Item = SyntaxNodePtr;
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         let id = self.ids.find(|&id| self.owner.at(id).category == ElementCategory::Node)?;
         Some(SyntaxNodePtr::from_element(id, self.owner.at(id)))
