@@ -166,3 +166,6 @@ sources = ["Record.Unsafe.c"]
 
 [foreign."Record.Unsafe.Union"]
 sources = ["Record.Unsafe.Union.c"]
+
+[foreign."Test.Assert"]
+sources = ["Test.Assert.c"]
