@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:15:42
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   unknownBeforeSolving = need (Box :: Box (Missing => Int))
+  │                                            ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:21:55
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   unknownWhileSolving = needField (Proxy :: Proxy (x :: Missing))
+  │                                                         ╰──────
+  •

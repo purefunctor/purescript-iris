@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/0
+
+@export value = \dictionary%0:Heap -> dictionary%0:Heap.value
+
+@export instance valueInt = { value: 42 }
+
+@export need = \dictionary%2:Heap -> \$box%1:Heap@(_) -> 0
+
+@export box = Box
+
+@export apply = \f%3:Heap a%4:Uniform -> f%3:Heap a%4:Uniform
+
+@export fromArgument = need valueInt box
+
+@export fromLaterArgument = apply (need valueInt) box
+
+@export fromGiven = \valueIntDict%5:Heap -> need valueIntDict%5:Heap box

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Dict :: (Prim.Type -> Prim.Constraint) -> Prim.Type
+data Dict @c
+  | Dict :: Main.Dict c
+
+interface Lookup :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Lookup a b where
+
+dictionary lookupTypeTypeStringInt :: Main.Lookup @Prim.Type @Prim.Type Prim.String Prim.Int
+
+need :: forall c a b. Main.Lookup @Prim.Type @Prim.Type a b => c b => a -> Main.Dict c -> Prim.Int
+need = \{lookupDict} -> \{evidenceDict} -> \_ -> \_ -> 0
+
+use :: forall c. c Prim.Int => Main.Dict c -> Prim.Int
+use = \{evidenceDict} -> \dict -> need {lookupTypeTypeStringInt} {error} "key" dict

@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Dict :: forall @a. Main.Dict a
+value :: forall @a. Main.Value a => a
+handle ::
+  forall @a.
+    Main.Handler a =>
+    (forall (c :: Prim.Constraint).
+      (c :: Prim.Constraint) => a -> Main.Dict ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int)
+test :: Prim.Int
+run ::
+  forall (@c :: Prim.Constraint).
+    Main.Run (c :: Prim.Constraint) =>
+    (c :: Prim.Constraint) =>
+    Main.Dict ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int
+testRun :: Prim.Int
+
+Types
+Dict :: Prim.Type -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Handler :: Prim.Type -> Prim.Constraint
+Run :: Prim.Constraint -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (a :: Prim.Type). Main.Handler a
+  handle ::
+  forall @a.
+    Main.Handler a =>
+    (forall (c :: Prim.Constraint).
+      (c :: Prim.Constraint) => a -> Main.Dict ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int)
+class forall (c :: Prim.Constraint). Main.Run (c :: Prim.Constraint)
+  run ::
+  forall (@c :: Prim.Constraint).
+    Main.Run (c :: Prim.Constraint) =>
+    (c :: Prim.Constraint) =>
+    Main.Dict ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int
+
+Instances
+instance Main.Value Prim.Int
+instance Main.Handler Prim.Int
+instance forall (c :: Prim.Constraint). Main.Run (c :: Prim.Constraint)
+
+Roles
+Dict = [Phantom]

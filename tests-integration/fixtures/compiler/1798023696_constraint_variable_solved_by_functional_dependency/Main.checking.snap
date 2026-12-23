@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. Main.Box a
+value :: forall @a. Main.Value a => a
+need ::
+  forall a (c :: Prim.Constraint).
+    Main.Lookup @Prim.Type @Prim.Type a (Main.Box ((c :: Prim.Constraint) => Prim.Int)) =>
+    (c :: Prim.Constraint) =>
+    a -> Prim.Int
+test :: Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Lookup :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.Lookup @t0 @t1 (a :: t0) (b :: t1)
+
+Instances
+instance Main.Value Prim.Int
+instance Main.Lookup @Prim.Type @Prim.Type Prim.Int (Main.Box (Main.Value Prim.Int => Prim.Int))
+
+Roles
+Box = [Phantom]

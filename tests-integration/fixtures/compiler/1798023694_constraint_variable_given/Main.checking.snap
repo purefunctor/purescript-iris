@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+Dict ::
+  forall (@c :: Prim.Constraint).
+    ((c :: Prim.Constraint) => Prim.Int) -> Main.Dict (c :: Prim.Constraint)
+value :: forall @a. Main.Value a => a
+other :: forall @a. Main.Other a => a
+make ::
+  forall (c :: Prim.Constraint).
+    Main.Proxy ((c :: Prim.Constraint) => Prim.Int) ->
+    ((c :: Prim.Constraint) => Prim.Int) ->
+    Main.Dict (c :: Prim.Constraint)
+run ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+use ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+useBoth ::
+  forall (c :: Prim.Constraint) (d :: Prim.Constraint).
+    (c :: Prim.Constraint) =>
+    (d :: Prim.Constraint) =>
+    Main.Dict (d :: Prim.Constraint) -> Main.Dict (c :: Prim.Constraint) -> Prim.Array Prim.Int
+test :: Prim.Array Prim.Int
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Dict :: Prim.Constraint -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Other :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (a :: Prim.Type). Main.Other a
+  other :: forall @a. Main.Other a => a
+
+Instances
+instance Main.Value Prim.Int
+instance Main.Other Prim.Int
+
+Roles
+Proxy = [Phantom]
+Dict = [Nominal]
