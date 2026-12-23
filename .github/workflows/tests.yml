@@ -71,6 +71,10 @@ jobs:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: v2-e2e-pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests-e2e/tools/pnpm-lock.yaml') }}
 
+      - name: Install the LLVM linker
+        if: inputs.platform == 'boat'
+        run: sudo apt-get update && sudo apt-get install --yes lld
+
       - name: Install Rust toolchain
         run: rustup toolchain install
 
