@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Next/2
+
+@export constructor Stop/0
+
+@export next = \value%0:Heap ->
+  case value%0:Heap of
+    Next _ rest%1:Heap ->
+      rest%1:Heap
+    Stop ->
+      Stop

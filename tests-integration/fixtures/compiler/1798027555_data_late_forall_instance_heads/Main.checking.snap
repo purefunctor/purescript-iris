@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tagged :: forall @a k (@b :: k). a -> Main.Tagged a @k (b :: k)
+read :: forall @a. Main.Read a => a -> Prim.Int
+readAny ::
+  forall k (@f :: k -> Prim.Type).
+    Main.ReadAny @k (f :: k -> Prim.Type) =>
+    (forall (a :: k). (f :: k -> Prim.Type) (a :: k) -> Prim.Int)
+nested :: Prim.Int
+partial :: Prim.Int
+
+Types
+Tagged :: Prim.Type -> (forall k. k -> Prim.Type)
+Read :: Prim.Type -> Prim.Constraint
+ReadAny :: forall k. (k -> Prim.Type) -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Read a
+  read :: forall @a. Main.Read a => a -> Prim.Int
+class forall (k :: Prim.Type) (f :: k -> Prim.Type). Main.ReadAny @k (f :: k -> Prim.Type)
+  readAny ::
+  forall k (@f :: k -> Prim.Type).
+    Main.ReadAny @k (f :: k -> Prim.Type) =>
+    (forall (a :: k). (f :: k -> Prim.Type) (a :: k) -> Prim.Int)
+
+Instances
+instance Main.Read (Main.Tagged Prim.Int @Prim.Symbol "label")
+instance forall a. Main.Read a => Main.Read (Main.Tagged a @(Prim.Type -> Prim.Type) Prim.Array)
+instance forall k. Main.ReadAny @k (Main.Tagged Prim.Int @k)
+
+Roles
+Tagged = [Representational, Phantom]

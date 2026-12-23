@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [MissingPatterns] · Main.purs:10:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   missingField :: Tagged Boolean "label" -> Int
+  │   ╰────────────────────────────────────────────
+  │
+  • Missing pattern:
+  │   Tagged false _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:14:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   missingConstructor :: Tagged Boolean "label" -> Int
+  │   ╰──────────────────────────────────────────────────
+  │
+  • Missing pattern:
+  │   Tagged _ _
+  •

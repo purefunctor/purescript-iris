@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
-Pair :: forall j k (@a :: j) (@b :: j -> k). Main.Pair @j @k (a :: j) (b :: j -> k)
+Pair :: forall j (@a :: j) k (@b :: j -> k). Main.Pair @j (a :: j) @k (b :: j -> k)
 ignoreSymbol :: Main.Ignore Prim.Int @Prim.Symbol "x"
 ignoreConstructor :: Main.Ignore Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
 pairWith ::

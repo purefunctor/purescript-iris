@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Nil/0
+
+@export constructor Cons/3
+
+@export list = Cons 0 Nil (Cons 1 Nil Nil)
+
+@export constructor Even/2
+
+@export constructor Odd/1
+
+@export constructor One/0
+
+@export even = Even 0 (Odd (Even 1 One))

@@ -3,9 +3,10 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Exact :: forall @a. a -> Main.Exact a
-Late :: forall k @a (@b :: k). a -> Main.Late @k a (b :: k)
+Late :: forall @a k (@b :: k). a -> Main.Late a @k (b :: k)
 Fewer :: forall @a. a -> Main.Fewer a
 FewerNewtype :: forall @a. a -> Main.FewerNewtype a
+FewerLate :: forall @a k. a -> Main.FewerLate a @k
 
 Types
 UnaryKind :: Prim.Type
@@ -27,4 +28,4 @@ None = []
 Fewer = [Representational]
 FewerNewtype = [Representational]
 FewerKindSynonym = [Phantom]
-FewerLate = [Phantom]
+FewerLate = [Representational]

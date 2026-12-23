@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Roles :: Prim.Type -> (forall k. k -> (k -> Prim.Type) -> Prim.Type)
+data Roles @a @b @f
+  | Roles :: a -> f b -> Main.Roles a b f
+
+representational :: Main.Roles Prim.Int @Prim.Symbol "label" (Main.Proxy @Prim.Symbol) ->
+Main.Roles Main.Age @Prim.Symbol "label" (Main.Proxy @Prim.Symbol)
+representational = coerce {trivial}
+
+nominal :: Main.Roles Prim.Int @Prim.Symbol "label" (Main.Proxy @Prim.Symbol) ->
+Main.Roles Prim.Int @Prim.Symbol "other" (Main.Proxy @Prim.Symbol)
+nominal = coerce {error}

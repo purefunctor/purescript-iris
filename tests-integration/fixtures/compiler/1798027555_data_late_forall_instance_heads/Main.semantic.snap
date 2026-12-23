@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tagged :: Prim.Type -> (forall k. k -> Prim.Type)
+data Tagged @a @b
+  | Tagged :: a -> Main.Tagged a b
+
+interface Read :: Prim.Type -> Prim.Constraint
+interface Read a where
+  read :: a -> Prim.Int
+
+interface ReadAny :: forall k. (k -> Prim.Type) -> Prim.Constraint
+interface ReadAny f where
+  readAny :: forall (a :: k). f a -> Prim.Int
+
+dictionary readTaggedIntSymbol :: Main.Read (Main.Tagged Prim.Int @Prim.Symbol "label") where
+  read :: Main.Tagged Prim.Int @Prim.Symbol "label" -> Prim.Int
+  read = \(Tagged value) -> value
+
+dictionary readTaggedFunctionTypeTypeArray ::
+  forall a.
+  { readDict :: Main.Read a } =>
+  Main.Read (Main.Tagged a @(Prim.Type -> Prim.Type) Prim.Array)
+  where
+  read :: Main.Tagged a @(Prim.Type -> Prim.Type) Prim.Array -> Prim.Int
+  read = \(Tagged value) -> read {readDict} value
+
+dictionary readAnyTaggedInt :: forall k. Main.ReadAny @k (Main.Tagged Prim.Int @k) where
+  readAny :: forall (a :: k). Main.Tagged Prim.Int @k a -> Prim.Int
+  readAny = \(Tagged value) -> value
+
+nested :: Prim.Int
+nested = read {readTaggedFunctionTypeTypeArray {readTaggedIntSymbol}} (Tagged (Tagged 0))
+
+partial :: Prim.Int
+partial = readAny {readAnyTaggedInt} (Tagged 0)

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:19:11
+  •
+  │
+  • No type class instance found for 'Coercible @Type
+  │   (Roles Int @Symbol "label" (Proxy @Symbol))
+  │   (Roles Int @Symbol "other" (Proxy @Symbol))'
+  │
+  │   nominal = coerce
+  │             ╰─────
+  •

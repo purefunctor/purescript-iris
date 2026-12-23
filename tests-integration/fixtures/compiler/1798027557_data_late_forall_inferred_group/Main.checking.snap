@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Rose :: forall @a k (@b :: k). a -> Main.Forest a -> Main.Rose a @k (b :: k)
+Forest :: forall @a. Main.Trees a -> Main.Forest a
+rose :: Main.Rose Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+forest :: forall a k (b :: k). Main.Rose a @k (b :: k) -> Main.Trees a
+
+Types
+Rose :: Prim.Type -> (forall k. k -> Prim.Type)
+Forest :: Prim.Type -> Prim.Type
+Trees :: Prim.Type -> Prim.Type
+
+Synonyms
+type Trees a = Prim.Array (Main.Rose a @Prim.Symbol "tree")
+
+Roles
+Rose = [Representational, Phantom]
+Forest = [Representational]

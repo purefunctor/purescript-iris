@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Tagged/1
+
+@export instance eqTagged = \eqADict%0:Heap ->
+  {
+    eq:
+      \left%1:Heap right%2:Heap ->
+        case left%1:Heap, right%2:Heap of
+          Tagged left0%3:Uniform, Tagged right0%4:Uniform ->
+            if eq eqADict%0:Heap left0%3:Uniform right0%4:Uniform then true else false
+  }
+
+@export instance genericTaggedConstructorArgument = {
+  to:
+    \representation%5:Uniform ->
+      case representation%5:Uniform of
+        field0%6:Uniform ->
+          Tagged field0%6:Uniform,
+  from:
+    \value%7:Heap ->
+      case value%7:Heap of
+        Tagged field0%8:Uniform ->
+          field0%8:Uniform
+}

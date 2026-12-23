@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Nil :: forall @a k (@b :: k). Main.List a @k (b :: k)
+Cons ::
+  forall @a k (@b :: k).
+    a -> Main.List a @k (b :: k) -> Main.List a @Prim.Symbol "other" -> Main.List a @k (b :: k)
+list :: Main.List Prim.Int @Prim.Int 1
+Even :: forall @a k (@b :: k). a -> Main.Odd @k (b :: k) -> Main.Even a @k (b :: k)
+Odd :: forall k (@b :: k). Main.Even Prim.Int @k (b :: k) -> Main.Odd @k (b :: k)
+One :: forall k (@b :: k). Main.Odd @k (b :: k)
+even :: Main.Even Prim.Int @Prim.Symbol "label"
+
+Types
+List :: Prim.Type -> (forall k. k -> Prim.Type)
+Even :: Prim.Type -> (forall k. k -> Prim.Type)
+Odd :: forall k. k -> Prim.Type
+
+Roles
+List = [Representational, Phantom]
+Even = [Representational, Phantom]
+Odd = [Phantom]

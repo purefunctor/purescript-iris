@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Stream :: forall k0. Prim.Type -> (forall (a :: k0). Main.Proxy @k0 a -> Prim.Type)
+data Stream @t @x
+  | Next :: t -> Main.Stream @k0 t @a x -> Main.Stream t x
+  | Stop :: Main.Stream t x
+
+next :: forall t0 t a x. Main.Stream @t0 t @a x -> Main.Stream @t0 t @a x
+next = \value ->
+  case value of
+    (Next _ rest) -> rest
+    Stop -> Stop

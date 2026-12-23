@@ -21,4 +21,4 @@ data FewerKindSynonym :: Type -> UnaryKind
 data FewerKindSynonym a
 
 data FewerLate :: Type -> forall k. k -> Type
-data FewerLate a
+data FewerLate a = FewerLate a

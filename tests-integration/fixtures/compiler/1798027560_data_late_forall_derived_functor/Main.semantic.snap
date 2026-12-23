@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> (forall k. (k -> Prim.Type) -> k -> Prim.Type)
+data Pair @a @f @b
+  | Pair :: a -> f b -> Main.Pair a f b
+
+dictionary functorPairType ::
+  forall f a.
+  { functorDict :: Data.Functor.Functor f } =>
+  Data.Functor.Functor (Main.Pair a @Prim.Type f)
+  where
+  map :: forall a1 b. (a1 -> b) -> Main.Pair a @Prim.Type f a1 -> Main.Pair a @Prim.Type f b
+  map = \function value ->
+    case value of
+      (Pair field0 field1) -> Pair field0 (map {functorDict} (\element -> function element) field1)
