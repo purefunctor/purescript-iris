@@ -149,7 +149,7 @@ workspace: {}
 }
 
 #[test]
-fn ignores_test_dependencies_of_transitive_workspace_packages() {
+fn ignores_tests_of_transitive_workspace_packages() {
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path();
     write_file(
@@ -188,6 +188,7 @@ workspace: {}
 
     let discovered = discover_packages(&workspace(root, Some("application"))).unwrap();
 
+    assert_eq!(relative_files(root, package(&discovered, "library")), ["library/src/Library.purs"]);
     assert!(package(&discovered, "library").dependencies.is_empty());
     assert!(discovered.packages.iter().all(|package| package.name != "spec"));
 }
