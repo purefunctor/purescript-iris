@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data P :: Prim.Row Prim.Type -> Prim.Type
+data P @r
+  | P :: Main.P r
+
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Same :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Same a b where
+
+dictionary same1 :: forall a. Main.Same a a
+
+same :: forall a b. Main.Same a b => Main.Proxy a -> Main.Proxy b
+same = \{sameDict} -> \_ -> Proxy
+
+withUnion :: forall t v.
+  Main.P t ->
+  (forall l r.
+    Prim.Row.Union @Prim.Type ( x :: Prim.Int | l ) r t => Main.P l -> Main.P r -> Main.Proxy v) ->
+  Main.Proxy v
+withUnion = \_ -> \_ -> Proxy
+
+outerOutput :: forall t. Main.P t -> Main.Proxy (Main.P t)
+outerOutput = \q -> same {same1} (withUnion q \{unionDict} -> \_ _ -> same {same1} Proxy)
