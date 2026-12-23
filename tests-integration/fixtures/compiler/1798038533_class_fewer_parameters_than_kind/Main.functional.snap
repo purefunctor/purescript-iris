@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export fewer = \dictionary%0:Heap -> dictionary%0:Heap.fewer
-
-@export instance fewerIntInt = {  }
-
-@export useFewer = fewer fewerIntInt 1
+Module Main rejected; see Main.diagnostics.snap

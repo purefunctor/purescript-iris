@@ -148,7 +148,7 @@ where
     let mismatched = match declaration {
         SignatureDeclaration::Data => actual > expected,
         SignatureDeclaration::Synonym => actual > expected,
-        SignatureDeclaration::Class => actual > expected,
+        SignatureDeclaration::Class => actual != expected,
     };
 
     if mismatched {
