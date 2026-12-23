@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+First :: forall t0. Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) -> Main.Ambiguous
+Second ::
+  forall t0 t1. (forall (z :: t0). Prim.Int) -> Main.Proxy @(Prim.Row t1) () -> Main.Ambiguous
+Wrapped :: forall t0. { field :: Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) } -> Main.Wrapped
+Generalised :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0) -> Main.Generalised @t0 (a :: t0)
+Annotated ::
+  Main.Proxy @(Prim.Type -> Prim.Type) (Main.Proxy @Prim.Type) ->
+  (forall z. Prim.Int) ->
+  Main.Annotated
+Quantified :: (forall k (a :: k). Main.Proxy @k (a :: k)) -> Main.Quantified
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Ambiguous :: Prim.Type
+Wrapped :: Prim.Type
+Generalised :: forall t0. t0 -> Prim.Type
+Annotated :: Prim.Type
+Quantified :: Prim.Type
+
+Roles
+Proxy = [Phantom]
+Ambiguous = []
+Wrapped = []
+Generalised = [Representational]
+Annotated = []
+Quantified = []
