@@ -1,0 +1,648 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Heap = constant 0
+    v1: Boolean = false
+    v2: Boolean = false
+    v3: Boolean = false
+    v4: Boolean = false
+    v5: Boolean = false
+    v6: Boolean = false
+    v7: Uniform = call Data.String.Regex.regex(v0, v1, v2, v3, v4, v5, v6)
+    v8: Heap = convert v7
+    v9: Boolean = true
+    v10: Boolean = false
+    v78: Boolean = call Data.Either.either(v9, v10, v8) unwind [v8]
+    drop v8
+    v11: Uniform = convert v78
+    v12: Boolean = convert v11
+    v13: Uniform = call Data.Show.lambda(v12)
+    v14: Heap = convert v13
+    v15: Uniform = foreign Effect_Console__log(v14) unwind [v14]
+    drop v14
+    drop v15
+    v16: Heap = constant 1
+    v17: Uniform = call Data.String.Regex.parseFlags(v16)
+    v18: Heap = convert v17
+    v19: Heap = constant 2
+    v20: Uniform = call Data.String.Regex.regex$2(v19, v18) unwind [v18]
+    drop v18
+    v21: Heap = convert v20
+    v22: Int = tag v21
+    v23: Int = 0
+    v24: Boolean = integer.equal v22, v23
+    branch v24 b2 b1
+  b1():
+    v28: Heap = convert v20
+    v29: Int = tag v28
+    v30: Int = 1
+    v31: Boolean = integer.equal v29, v30
+    branch v31 b4 b3
+  b2():
+    v25: Uniform = field v21.0
+    unpack v21/1 keep [0]
+    v26: Heap = convert v25
+    v27: Uniform = foreign Effect_Console__log(v26) unwind [v26]
+    drop v26
+    return v27
+  b3():
+    drop v28
+    fail "pattern match failure"
+  b4():
+    v32: Uniform = field v28.0
+    unpack v28/1 keep [0]
+    v33: Heap = foreign Data_String_Regex__showRegexImpl(v32) unwind [v32]
+    v34: Heap = foreign Data_String_Regex__source(v32) unwind [v32, v33]
+    v35: Uniform = call Data.String.Regex.flags(v32) unwind [v32, v33, v34]
+    v36: Heap = convert v35
+    v37: Uniform = call Data.String.Regex.renderFlags(v36) unwind [v32, v33, v34, v36]
+    drop v36
+    v38: Heap = convert v37
+    v39: Heap = string.append v34, v38
+    drop v34
+    drop v38
+    v40: Heap = string.append v33, v39
+    drop v33
+    drop v39
+    v41: Uniform = foreign Effect_Console__log(v40) unwind [v32, v40]
+    drop v40
+    drop v41
+    v42: Heap = constant 3
+    v43: Uniform = convert v42
+    v44: Heap = constant 4
+    v45: Uniform = convert v44
+    v46: Heap = constant 5
+    v47: Heap = foreign Data_String_Regex___search(v43, v45, v32, v46) unwind [v32]
+    v48: Uniform = call Data.Maybe.lambda(v47) unwind [v32, v47]
+    drop v47
+    v49: Heap = convert v48
+    v50: Heap = constant 3
+    v51: Uniform = convert v50
+    v52: Heap = constant 4
+    v53: Uniform = convert v52
+    v54: Heap = constant 5
+    v55: Heap = foreign Data_String_Regex___match(v51, v53, v32, v54) unwind [v32, v49]
+    v56: Heap = constant 7
+    v57: Uniform = call Data.Maybe.lambda$2(v55, v56) unwind [v32, v49, v55]
+    drop v55
+    v58: Heap = convert v57
+    v59: Heap = string.append v49, v58
+    drop v49
+    drop v58
+    v60: Uniform = foreign Effect_Console__log(v59) unwind [v32, v59]
+    drop v59
+    drop v60
+    v61: Heap = constant 8
+    v62: Heap = constant 5
+    v63: Heap = foreign Data_String_Regex__replace(v32, v61, v62) unwind [v32]
+    v64: Uniform = foreign Effect_Console__log(v63) unwind [v32, v63]
+    drop v63
+    drop v64
+    v65: Heap = constant 3
+    v66: Uniform = convert v65
+    v67: Heap = constant 4
+    v68: Uniform = convert v67
+    v69: Heap = constant 9
+    v70: Heap = constant 5
+    v71: Heap = foreign Data_String_Regex___replaceBy(v66, v68, v32, v69, v70) unwind [v32]
+    v72: Uniform = foreign Effect_Console__log(v71) unwind [v32, v71]
+    drop v71
+    drop v72
+    v73: Heap = constant 10
+    v74: Heap = foreign Data_String_Regex__split(v32, v73) unwind [v32]
+    drop v32
+    v75: Heap = constant 6
+    v76: Heap = foreign Data_Show__showArrayImpl(v75, v74) unwind [v74]
+    drop v74
+    v77: Uniform = foreign Effect_Console__log(v76) unwind [v76]
+    drop v76
+    return v77
+
+function Data.String.Regex.regex(v0: &Heap, v1: Boolean, v2: Boolean, v3: Boolean, v4: Boolean, v5: Boolean, v6: Boolean) -> Uniform
+  b0():
+    v7: Uniform = call Data.String.Regex.renderFlags$2(v1, v2, v3, v4, v5, v6)
+    v8: Heap = constant 23
+    v9: Heap = constant 24
+    v10: Heap = convert v7
+    v11: Heap = foreign Data_String_Regex__regexImpl(v8, v9, v0, v10) unwind [v10]
+    drop v10
+    v12: Uniform = convert v11
+    return v12
+
+function Data.Either.either(v0: Boolean, v1: Boolean, v2: &Heap) -> Boolean
+  b0():
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    dup v6
+    tail call Data.Function.const(v0, v6)
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Uniform = field v2.0
+    dup v10
+    tail call Data.Function.const(v1, v10)
+
+function Data.Show.lambda(v0: Boolean) -> Uniform
+  b0():
+    v1: Boolean = true
+    v2: Boolean = boolean.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v5: Boolean = false
+    v6: Boolean = boolean.equal v0, v5
+    branch v6 b4 b3
+  b2():
+    v3: Heap = constant 25
+    v4: Uniform = convert v3
+    return v4
+  b3():
+    fail "pattern match failure"
+  b4():
+    v7: Heap = constant 26
+    v8: Uniform = convert v7
+    return v8
+
+function Data.String.Regex.parseFlags(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 16
+    v15: Boolean = call Data.String.CodeUnits.lambda(v0, v1)
+    v2: Uniform = convert v15
+    v3: Heap = constant 18
+    v16: Boolean = call Data.String.CodeUnits.lambda(v0, v3)
+    v4: Uniform = convert v16
+    v5: Heap = constant 19
+    v17: Boolean = call Data.String.CodeUnits.lambda(v0, v5)
+    v6: Uniform = convert v17
+    v7: Heap = constant 20
+    v18: Boolean = call Data.String.CodeUnits.lambda(v0, v7)
+    v8: Uniform = convert v18
+    v9: Heap = constant 21
+    v19: Boolean = call Data.String.CodeUnits.lambda(v0, v9)
+    v10: Uniform = convert v19
+    v11: Heap = constant 22
+    v20: Boolean = call Data.String.CodeUnits.lambda(v0, v11)
+    v12: Uniform = convert v20
+    v13: Heap = record { global: v2, ignoreCase: v4, multiline: v6, dotAll: v8, sticky: v10, unicode: v12 }
+    v14: Uniform = convert v13
+    return v14
+
+function Data.String.Regex.regex$2(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = call Data.String.Regex.renderFlags(v1)
+    v3: Heap = constant 23
+    v4: Heap = constant 24
+    v5: Heap = convert v2
+    v6: Heap = foreign Data_String_Regex__regexImpl(v3, v4, v0, v5) unwind [v5]
+    drop v5
+    v7: Uniform = convert v6
+    return v7
+
+function Data.String.Regex.flags(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = foreign Data_String_Regex__flagsImpl(v0)
+    v2: Uniform = convert v1
+    return v2
+
+function Data.String.Regex.renderFlags(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.global
+    v2: Boolean = convert v1
+    branch v2 b1 b2
+  b1():
+    v4: Heap = constant 16
+    jump b3(v4)
+  b2():
+    v5: Heap = constant 17
+    jump b3(v5)
+  b3(v3: Heap):
+    v6: Uniform = v0.ignoreCase
+    v7: Boolean = convert v6
+    branch v7 b4 b5
+  b4():
+    v9: Heap = constant 18
+    jump b6(v9)
+  b5():
+    v10: Heap = constant 17
+    jump b6(v10)
+  b6(v8: Heap):
+    v11: Uniform = v0.multiline
+    v12: Boolean = convert v11
+    branch v12 b7 b8
+  b7():
+    v14: Heap = constant 19
+    jump b9(v14)
+  b8():
+    v15: Heap = constant 17
+    jump b9(v15)
+  b9(v13: Heap):
+    v16: Uniform = v0.dotAll
+    v17: Boolean = convert v16
+    branch v17 b10 b11
+  b10():
+    v19: Heap = constant 20
+    jump b12(v19)
+  b11():
+    v20: Heap = constant 17
+    jump b12(v20)
+  b12(v18: Heap):
+    v21: Uniform = v0.sticky
+    v22: Boolean = convert v21
+    branch v22 b13 b14
+  b13():
+    v24: Heap = constant 21
+    jump b15(v24)
+  b14():
+    v25: Heap = constant 17
+    jump b15(v25)
+  b15(v23: Heap):
+    v26: Uniform = v0.unicode
+    v27: Boolean = convert v26
+    branch v27 b16 b17
+  b16():
+    v29: Heap = constant 22
+    jump b18(v29)
+  b17():
+    v30: Heap = constant 17
+    jump b18(v30)
+  b18(v28: Heap):
+    v31: Heap = string.append v23, v28
+    drop v23
+    drop v28
+    v32: Heap = string.append v18, v31
+    drop v18
+    drop v31
+    v33: Heap = string.append v13, v32
+    drop v13
+    drop v32
+    v34: Heap = string.append v8, v33
+    drop v8
+    drop v33
+    v35: Heap = string.append v3, v34
+    drop v3
+    drop v34
+    v36: Uniform = convert v35
+    return v36
+
+function Data.Maybe.Just$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Maybe.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Int = tag v0
+    v2: Int = 1
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b1
+  b1():
+    v12: Int = tag v0
+    v13: Int = 0
+    v14: Boolean = integer.equal v12, v13
+    branch v14 b4 b3
+  b2():
+    v4: Uniform = field v0.0
+    v5: Heap = constant 12
+    v6: Int = convert v4
+    v7: Heap = foreign Data_Show__showIntImpl(v6)
+    v8: Heap = constant 13
+    v9: Heap = string.append v7, v8
+    drop v7
+    v10: Heap = string.append v5, v9
+    drop v9
+    v11: Uniform = convert v10
+    return v11
+  b3():
+    fail "pattern match failure"
+  b4():
+    v15: Heap = constant 14
+    v16: Uniform = convert v15
+    return v16
+
+function Data.Show.showStringImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = foreign Data_Show__showStringImpl(v2) unwind [v0, v2]
+    drop v2
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Data.Maybe.lambda$2(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 1
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v14: Int = tag v0
+    v15: Int = 0
+    v16: Boolean = integer.equal v14, v15
+    branch v16 b4 b3
+  b2():
+    v5: Uniform = field v0.0
+    v6: Heap = constant 12
+    v7: Heap = convert v5
+    v8: Uniform = call Data.Array.NonEmpty.Internal.lambda(v7, v1)
+    v9: Heap = convert v8
+    v10: Heap = constant 13
+    v11: Heap = string.append v9, v10
+    drop v9
+    v12: Heap = string.append v6, v11
+    drop v11
+    v13: Uniform = convert v12
+    return v13
+  b3():
+    fail "pattern match failure"
+  b4():
+    v17: Heap = constant 14
+    v18: Uniform = convert v17
+    return v18
+
+function Main.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Heap = constant 11
+    v6: Heap = foreign Data_Show__showArrayImpl(v5, v4) unwind [v0, v3, v4]
+    drop v4
+    v7: Heap = string.append v3, v6
+    drop v3
+    drop v6
+    v8: Uniform = convert v7
+    drop v0
+    return v8
+
+function Data.Maybe.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v14: Int = tag v2
+    drop v2
+    v15: Int = 0
+    v16: Boolean = integer.equal v14, v15
+    branch v16 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    v7: Heap = constant 12
+    v8: Heap = convert v6
+    v9: Heap = foreign Data_Show__showStringImpl(v8) unwind [v0, v8]
+    drop v8
+    v10: Heap = constant 13
+    v11: Heap = string.append v9, v10
+    drop v9
+    v12: Heap = string.append v7, v11
+    drop v11
+    v13: Uniform = convert v12
+    drop v0
+    return v13
+  b3():
+    fail "pattern match failure"
+  b4():
+    v17: Heap = constant 14
+    v18: Uniform = convert v17
+    drop v0
+    return v18
+
+function Data.Array.NonEmpty.Internal.lambda(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Heap = constant 15
+    v3: Uniform = call Data.Show.showArray(v1)
+    v4: Heap = convert v3
+    v5: Uniform = call Data.Show.show(v4) unwind [v4]
+    drop v4
+    v6: Heap = convert v5
+    v7: Uniform = convert v0
+    dup v7
+    v8: Uniform = apply v6(v7)
+    v9: Heap = convert v8
+    v10: Heap = constant 13
+    v11: Heap = string.append v9, v10
+    drop v9
+    v12: Heap = string.append v2, v11
+    drop v11
+    v13: Uniform = convert v12
+    return v13
+
+function Data.Show.showArray(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = convert v0
+    dup v1
+    v2: Heap = closure Data.Show.showArrayImpl$closure/1 [v1]
+    v3: Uniform = convert v2
+    v4: Heap = record { show: v3 }
+    v5: Uniform = convert v4
+    return v5
+
+function Data.Show.show(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.show
+    dup v1
+    return v1
+
+function Data.Show.showArrayImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = convert v3
+    dup v4
+    v5: Heap = closure Data.Maybe.lambda$closure$2/1 [v4]
+    v6: Heap = convert v1
+    v7: Heap = foreign Data_Show__showArrayImpl(v5, v6) unwind [v0, v5, v6]
+    drop v5
+    drop v6
+    v8: Uniform = convert v7
+    drop v0
+    return v8
+
+function Data.Maybe.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Heap = convert v1
+    v5: Int = tag v4
+    v6: Int = 1
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b2 b1
+  b1():
+    v18: Int = tag v4
+    drop v4
+    v19: Int = 0
+    v20: Boolean = integer.equal v18, v19
+    branch v20 b4 b3
+  b2():
+    v8: Uniform = field v4.0
+    unpack v4/1 keep [0]
+    v9: Heap = constant 12
+    v10: Uniform = call Data.Show.show(v3) unwind [v0, v8]
+    v11: Heap = convert v10
+    v12: Uniform = apply v11(v8) unwind [v0]
+    v13: Heap = convert v12
+    v14: Heap = constant 13
+    v15: Heap = string.append v13, v14
+    drop v13
+    v16: Heap = string.append v9, v15
+    drop v15
+    v17: Uniform = convert v16
+    drop v0
+    return v17
+  b3():
+    fail "pattern match failure"
+  b4():
+    v21: Heap = constant 14
+    v22: Uniform = convert v21
+    drop v0
+    return v22
+
+function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Boolean
+  b0():
+    v2: Heap = constant 3
+    v3: Uniform = convert v2
+    v4: Heap = constant 4
+    v5: Uniform = convert v4
+    v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
+    v7: Boolean = false
+    v8: Boolean = true
+    tail call Data.Maybe.maybe(v7, v8, v6)
+
+function Data.Maybe.maybe(v0: Boolean, v1: Boolean, v2: Heap) -> Boolean
+  b0():
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    drop v2
+    return v0
+  b3():
+    drop v2
+    fail "pattern match failure"
+  b4():
+    v10: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    tail call Data.Function.const(v1, v10)
+
+function Data.Function.const(v0: Boolean, v1: Uniform) -> Boolean
+  b0():
+    drop v1
+    return v0
+
+function Data.String.Regex.renderFlags$2(v0: Boolean, v1: Boolean, v2: Boolean, v3: Boolean, v4: Boolean, v5: Boolean) -> Uniform
+  b0():
+    branch v0 b1 b2
+  b1():
+    v7: Heap = constant 16
+    jump b3(v7)
+  b2():
+    v8: Heap = constant 17
+    jump b3(v8)
+  b3(v6: Heap):
+    branch v1 b4 b5
+  b4():
+    v10: Heap = constant 18
+    jump b6(v10)
+  b5():
+    v11: Heap = constant 17
+    jump b6(v11)
+  b6(v9: Heap):
+    branch v2 b7 b8
+  b7():
+    v13: Heap = constant 19
+    jump b9(v13)
+  b8():
+    v14: Heap = constant 17
+    jump b9(v14)
+  b9(v12: Heap):
+    branch v3 b10 b11
+  b10():
+    v16: Heap = constant 20
+    jump b12(v16)
+  b11():
+    v17: Heap = constant 17
+    jump b12(v17)
+  b12(v15: Heap):
+    branch v4 b13 b14
+  b13():
+    v19: Heap = constant 21
+    jump b15(v19)
+  b14():
+    v20: Heap = constant 17
+    jump b15(v20)
+  b15(v18: Heap):
+    branch v5 b16 b17
+  b16():
+    v22: Heap = constant 22
+    jump b18(v22)
+  b17():
+    v23: Heap = constant 17
+    jump b18(v23)
+  b18(v21: Heap):
+    v24: Heap = string.append v18, v21
+    drop v18
+    drop v21
+    v25: Heap = string.append v15, v24
+    drop v15
+    drop v24
+    v26: Heap = string.append v12, v25
+    drop v12
+    drop v25
+    v27: Heap = string.append v9, v26
+    drop v9
+    drop v26
+    v28: Heap = string.append v6, v27
+    drop v6
+    drop v27
+    v29: Uniform = convert v28
+    return v29
+
+
+-- stdout
+true
+/(?<word>\p{L}+)\/(\d+)?/iu(?<word>\p{L}+)\/(\d+)?iu
+(Just 2)(Just (NonEmptyArray [(Just "É/"),(Just "É"),Nothing]))
+😀$ 😀 É/ ! É  É É0!
+😀É/[(Just "É"),Nothing]!
+["!","abc","12","?"]
+
+-- statistics
+allocations=76 reuses=0 peak_bytes=472 immortal_bytes=0 live_bytes=0 live_objects=0

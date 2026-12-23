@@ -104,6 +104,13 @@ sources = ["Data.String.CodeUnits.c"]
 [foreign."Data.String.Common"]
 sources = ["Data.String.Common.c", "Data.String.Common.Case.c"]
 
+[foreign."Data.String.Regex"]
+sources = [
+  "Data.String.Regex.c",
+  "libregexp.c", "libregexp.h", "libregexp-opcode.h",
+  "libunicode.c", "libunicode.h", "libunicode-table.h", "cutils.h",
+]
+
 [foreign."Data.String.Unsafe"]
 sources = ["Data.String.Unsafe.c"]
 
