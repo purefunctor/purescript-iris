@@ -30,9 +30,10 @@ use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 
 use crate::context::CheckContext;
+use crate::core::constraint::compiler::prim_type_error::render_residual_warning;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{TypeId, generalise, toolkit, unification, zonk};
+use crate::core::{SmolStrId, TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
@@ -294,6 +295,19 @@ fn report_constraint_error(
     state.checked.evidence.mark_error(constraint.evidence.wanted);
 }
 
+fn report_custom_warning(
+    state: &mut CheckState,
+    constraint: &ConstraintInScope,
+    message_id: SmolStrId,
+) {
+    let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
+    let crumbs = Arc::clone(&constraint.evidence.crumbs);
+    state.checked.errors.push(CheckingError { kind, crumbs });
+
+    let evidence = state.checked.evidence.allocate(Evidence::Trivial);
+    state.checked.evidence.solve(constraint.evidence.wanted, evidence);
+}
+
 fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) {
     let mut awake = ConstraintSet::default();
 
@@ -435,10 +449,7 @@ where
                         solve_with_evidence(state, Evidence::Synthesized(evidence));
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
-                        let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
-                        let crumbs = Arc::clone(&constraint.evidence.crumbs);
-                        state.checked.errors.push(CheckingError { kind, crumbs });
-                        solve_with_evidence(state, Evidence::Trivial);
+                        report_custom_warning(state, &constraint, message_id);
                     }
                     compiler::CompilerResolution::Failure(kind) => {
                         report_constraint_error(state, &constraint, kind);
@@ -729,6 +740,15 @@ impl ConstraintInScope {
     where
         Q: ExternalQueries,
     {
+        if compiler::is_warn_constraint(state, context, self.key.wanted)
+            && let Some([message]) = state.canonicals[self.key.wanted].expect_type_arguments()
+        {
+            let message_id = render_residual_warning(state, context, message)?;
+            report_custom_warning(state, &self, message_id);
+
+            return Ok(());
+        }
+
         state.checked.evidence.mark_error(self.evidence.wanted);
 
         let attached = state.constraint_errors.remove(&self.evidence.wanted);

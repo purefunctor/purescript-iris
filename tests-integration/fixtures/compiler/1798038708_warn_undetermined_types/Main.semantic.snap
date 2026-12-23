@@ -20,14 +20,14 @@ warned :: forall k a.
 warned = \{warnDict} -> \_ -> 0
 
 inferred :: Prim.Int
-inferred = warned {error} Proxy
+inferred = warned {trivial} Proxy
 
 declared :: Prim.Int
-declared = warned {error} Proxy
+declared = warned {trivial} Proxy
 
 twice :: Main.Pair
-twice = (\proxy -> Pair (warned {error} proxy) (warned {error} proxy)) Proxy
+twice = (\proxy -> Pair (warned {trivial} proxy) (warned {trivial} proxy)) Proxy
 
 dictionary countInt :: Main.Count Prim.Int where
   count :: Prim.Int -> Prim.Int
-  count = \_ -> warned {error} Proxy
+  count = \_ -> warned {trivial} Proxy

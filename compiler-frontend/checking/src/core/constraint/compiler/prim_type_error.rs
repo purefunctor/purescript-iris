@@ -6,7 +6,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::matching;
 use crate::core::pretty::Pretty;
-use crate::core::{Type, TypeId, normalise, toolkit, zonk};
+use crate::core::{SmolStrId, Type, TypeId, normalise, toolkit, zonk};
 use crate::error::ConstraintErrorKind;
 use crate::state::CheckState;
 
@@ -200,6 +200,26 @@ where
     let message_id = context.queries.intern_smol_str(message);
     let resolution = CompilerResolution::Warning { message_id };
     Ok(Some(CompilerMatch::resolved(resolution)))
+}
+
+pub fn render_residual_warning<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    message: TypeId,
+) -> QueryResult<SmolStrId>
+where
+    Q: ExternalQueries,
+{
+    let rendered = match render_doc(state, context, message, Undetermined::Render) {
+        Ok(Some(rendered)) => rendered,
+        Ok(None) | Err(RenderStuck::Blocked(_)) => {
+            let message = zonk::zonk(state, context, message)?;
+            Pretty::new(context.queries, &state.checked).render(message)?
+        }
+        Err(RenderStuck::Query(error)) => return Err(error),
+    };
+
+    Ok(context.queries.intern_smol_str(rendered))
 }
 
 pub fn match_fail<Q>(

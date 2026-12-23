@@ -1,4 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor Pair/2
+
+@export warned = \warnBesideTextQuoteADict%1:Heap -> \$proxy%0:Heap@(_) -> 0
+
+@export inferred = warned <trivial evidence> Proxy
+
+@export declared = warned <trivial evidence> Proxy
+
+@export twice = (\proxy%2:Heap ->
+  Pair (warned <trivial evidence> proxy%2:Heap) (warned <trivial evidence> proxy%2:Heap))
+  Proxy
+
+@export count = \dictionary%3:Heap -> dictionary%3:Heap.count
+
+@export instance countInt = { count: \$int%4:Unboxed(Int)@(_) -> warned <trivial evidence> Proxy }

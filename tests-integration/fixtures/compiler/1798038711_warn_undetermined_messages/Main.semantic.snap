@@ -9,13 +9,13 @@ message :: forall message. Prim.TypeError.Warn message => Main.Proxy @Prim.TypeE
 message = \{warnDict} -> \_ -> 0
 
 unknownMessage :: Prim.Int
-unknownMessage = message {error} Proxy
+unknownMessage = message {trivial} Proxy
 
 rigidMessage :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
-rigidMessage = \proxy -> message {error} proxy
+rigidMessage = \proxy -> message {trivial} proxy
 
 inferredRigidMessage :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
-inferredRigidMessage = \proxy -> message {error} proxy
+inferredRigidMessage = \proxy -> message {trivial} proxy
 
 symbol :: forall symbol.
   Prim.TypeError.Warn
@@ -24,4 +24,4 @@ symbol :: forall symbol.
 symbol = \{warnDict} -> \_ -> 0
 
 unknownSymbol :: Prim.Int
-unknownSymbol = symbol {error} Proxy
+unknownSymbol = symbol {trivial} Proxy

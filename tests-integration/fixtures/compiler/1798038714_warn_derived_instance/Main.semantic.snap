@@ -22,5 +22,7 @@ dictionary freeBox ::
   free :: Main.Box -> Prim.Int
   free = \_ -> 1
 
+dictionary freeWrapped :: Main.Free Main.Wrapped = freeBox {trivial}
+
 used :: Prim.Int
-used = free {<instance>} (Wrapped Box)
+used = free {freeWrapped} (Wrapped Box)

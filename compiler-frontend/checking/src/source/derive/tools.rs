@@ -5,7 +5,7 @@ use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{CheckedClass, Type, TypeId, toolkit};
+use crate::core::{CheckedClass, Type, TypeId, constraint, toolkit};
 use crate::state::CheckState;
 
 pub fn emit_constraint<Q>(
@@ -136,7 +136,12 @@ where
     let mut solver_errors = state.checked.errors[previous_errors..].iter();
     let has_solver_error = solver_errors.any(|error| error.severity().is_error());
 
-    let report = if residuals.is_empty() && !has_solver_error {
+    let mut residual_constraints = residuals.iter();
+    let has_residual_error = residual_constraints.any(|residual| {
+        !constraint::compiler::is_warn_constraint(state, context, residual.key.wanted)
+    });
+
+    let report = if !has_residual_error && !has_solver_error {
         ConstraintReport::Solved
     } else {
         ConstraintReport::Unsolved

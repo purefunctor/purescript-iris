@@ -429,6 +429,19 @@ where
         && canonical.type_id == context.prim_type_error.fail
 }
 
+pub fn is_warn_constraint<Q>(
+    state: &CheckState,
+    context: &CheckContext<Q>,
+    constraint: CanonicalConstraintId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    let canonical = &state.canonicals[constraint];
+    canonical.file_id == context.prim_type_error.file_id
+        && canonical.type_id == context.prim_type_error.warn
+}
+
 pub fn synthesized_evidence_for_constraint<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

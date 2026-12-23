@@ -1,4 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor Pair/2
+
+@export tell = \dictionary%0:Heap -> dictionary%0:Heap.tell
+
+@export instance tellProxy = \warnBesideTextQuoteADict%1:Heap -> { tell: \$proxy%2:Heap@(_) -> 1 }
+
+@export undetermined = (\proxy%3:Heap ->
+  Pair (tellProxyDictTell proxy%3:Heap) (tellProxyDictTell proxy%3:Heap))
+  Proxy
+
+tellProxyDict = tellProxy <trivial evidence>
+
+tellProxyDictTell = tell tellProxyDict

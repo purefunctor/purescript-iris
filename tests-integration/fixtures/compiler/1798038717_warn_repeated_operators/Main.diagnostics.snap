@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:16:37
+Warning! · [CustomWarning] · Main.purs:16:37
   •
   │
-  • No type class instance found for 'Warn (Beside (Text "tell ") (Quote @?10 ?11))'
+  • tell ?11
   │
   │   operators _ = (\proxy -> (\_ -> 0) (proxy <+> proxy <+> proxy)) Proxy
   │                                       ╰────────────────────────

@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousConstraint] · Main.purs:15:1
+Warning! · [CustomWarning] · Main.purs:15:33
   •
   │
-  • Ambiguous type class constraint 'Warn (Beside (Text "tell ") (Quote @?10 ?11))'
+  • tell ?11
   │
   │   undetermined = (\proxy -> Pair (tell proxy) (tell proxy)) Proxy
-  │   ╰──────────────────────────────────────────────────────────────
+  │                                   ╰─────────
   •

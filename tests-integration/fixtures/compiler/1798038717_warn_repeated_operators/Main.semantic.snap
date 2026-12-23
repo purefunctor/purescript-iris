@@ -20,5 +20,5 @@ dictionary tellProxy ::
 
 operators :: forall a. a -> Prim.Int
 operators = \_ ->
-  (\proxy -> (\_ -> 0) (tell {tellProxy {error}} (tell {tellProxy {error}} proxy proxy) proxy))
+  (\proxy -> (\_ -> 0) (tell {tellProxy {trivial}} (tell {tellProxy {trivial}} proxy proxy) proxy))
     Proxy

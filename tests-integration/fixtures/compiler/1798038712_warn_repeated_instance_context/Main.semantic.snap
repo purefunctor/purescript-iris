@@ -24,4 +24,4 @@ dictionary tellProxy ::
 
 undetermined :: Main.Pair
 undetermined =
-  (\proxy -> Pair (tell {tellProxy {error}} proxy) (tell {tellProxy {error}} proxy)) Proxy
+  (\proxy -> Pair (tell {tellProxy {trivial}} proxy) (tell {tellProxy {trivial}} proxy)) Proxy
