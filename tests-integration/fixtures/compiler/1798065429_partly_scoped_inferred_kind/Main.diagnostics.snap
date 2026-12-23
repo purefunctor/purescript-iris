@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:23
+  •
+  │
+  • Could not match 'p' with 'p1'
+  │
+  │   data D x = End | D (D x)
+  │                         ╰
+  │
+  • While matching 'Q @k p (a :: k)' with 'Q @k p1 (a :: k)'
+  •
+
+Error! · [CannotUnify] · Main.purs:14:27
+  •
+  │
+  • Could not match 'p2' with 'p3'
+  │
+  │   newtype N x = N (Proxy (N x))
+  │                             ╰
+  │
+  • While matching 'Q @k1 p2 (a1 :: k1)' with 'Q @k1 p3 (a1 :: k1)'
+  •

@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data D ::
+  forall k (a :: k) (b :: Main.Q @k1 p a1) p.
+    Main.Proxy @(Main.Proxy @(Main.Q @k p a) (Main.Any @k @p @a @b) -> Prim.Type)
+      (Main.Proxy @k @a) ->
+    Prim.Type
+data D @x
+  | End :: Main.D x
+  | D :: Main.D @k2 @a2 @b1 @p1 x -> Main.D x
+
+newtype N ::
+  forall k (a :: k) (b :: Main.Q @k1 p a1) p.
+    Main.Proxy @(Main.Proxy @(Main.Q @k p a) (Main.Any @k @p @a @b) -> Prim.Type)
+      (Main.Proxy @k @a) ->
+    Prim.Type
+newtype N @x
+  | N :: Main.Proxy @Prim.Type (Main.N @k2 @a2 @b1 @p1 x) -> Main.N x

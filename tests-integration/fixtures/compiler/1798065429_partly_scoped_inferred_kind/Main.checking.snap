@@ -1,0 +1,85 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+End ::
+  forall k (a :: k) (b :: Main.Q @k1 p (a1 :: k1)) p1
+    (@x :: Main.Proxy
+      @(Main.Proxy @(Main.Q @k p1 (a :: k))
+        (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+      Prim.Type)
+      (Main.Proxy @k @(a :: k))).
+    Main.D @k @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1)) @p1
+      (x :: Main.Proxy
+        @(Main.Proxy @(Main.Q @k p1 (a :: k))
+          (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+        Prim.Type)
+        (Main.Proxy @k @(a :: k)))
+D ::
+  forall k (a :: k) (b :: Main.Q @k1 p (a1 :: k1)) p1
+    (@x :: Main.Proxy
+      @(Main.Proxy @(Main.Q @k p1 (a :: k))
+        (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+      Prim.Type)
+      (Main.Proxy @k @(a :: k))).
+    Main.D @k @(a :: k) @(b :: Main.Q @k1 p1 (a1 :: k1)) @p1
+      (x :: Main.Proxy
+        @(Main.Proxy @(Main.Q @k p1 (a :: k))
+          (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p1 (a1 :: k1))) ->
+        Prim.Type)
+        (Main.Proxy @k @(a :: k))) ->
+    Main.D @k @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1)) @p1
+      (x :: Main.Proxy
+        @(Main.Proxy @(Main.Q @k p1 (a :: k))
+          (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+        Prim.Type)
+        (Main.Proxy @k @(a :: k)))
+N ::
+  forall k (a :: k) (b :: Main.Q @k1 p (a1 :: k1)) p1
+    (@x :: Main.Proxy
+      @(Main.Proxy @(Main.Q @k p1 (a :: k))
+        (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+      Prim.Type)
+      (Main.Proxy @k @(a :: k))).
+    Main.Proxy @Prim.Type
+      (Main.N @k @(a :: k) @(b :: Main.Q @k1 p1 (a1 :: k1)) @p1
+        (x :: Main.Proxy
+          @(Main.Proxy @(Main.Q @k p1 (a :: k))
+            (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p1 (a1 :: k1))) ->
+          Prim.Type)
+          (Main.Proxy @k @(a :: k)))) ->
+    Main.N @k @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1)) @p1
+      (x :: Main.Proxy
+        @(Main.Proxy @(Main.Q @k p1 (a :: k))
+          (Main.Any @k @p1 @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+        Prim.Type)
+        (Main.Proxy @k @(a :: k)))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Q :: forall k. Prim.Type -> k -> Prim.Type
+Any :: forall k p (a :: k) (b :: Main.Q @k p (a :: k)). Main.Q @k p (a :: k)
+D ::
+  forall k (a :: k) (b :: Main.Q @k1 p (a1 :: k1)) p.
+    Main.Proxy
+      @(Main.Proxy @(Main.Q @k p (a :: k))
+        (Main.Any @k @p @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+      Prim.Type)
+      (Main.Proxy @k @(a :: k)) ->
+    Prim.Type
+N ::
+  forall k (a :: k) (b :: Main.Q @k1 p (a1 :: k1)) p.
+    Main.Proxy
+      @(Main.Proxy @(Main.Q @k p (a :: k))
+        (Main.Any @k @p @(a :: k) @(b :: Main.Q @k1 p (a1 :: k1))) ->
+      Prim.Type)
+      (Main.Proxy @k @(a :: k)) ->
+    Prim.Type
+
+Roles
+Proxy = [Phantom]
+Q = [Nominal, Nominal]
+Any = []
+D = [Phantom]
+N = [Phantom]
