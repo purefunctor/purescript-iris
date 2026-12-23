@@ -4,48 +4,51 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 End ::
-  forall k (a :: k) (b :: k1) (b1 :: k2)
+  forall k (a :: k) (b :: k1)
     (@p :: Main.Proxy
       @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
-      (Main.Proxy @k @(a :: k))) k3 (a1 :: k3)
-    (@q :: Main.Proxy @(Main.Proxy @k3 (a1 :: k3)) (Main.Any @k3 @(a1 :: k3) @(b1 :: k2))).
-    Main.Data @k @(a :: k) @(b :: k1) @(b1 :: k2)
+      (Main.Proxy @k @(a :: k))) k2 (b1 :: k2) (a1 :: k2)
+    (@q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2))).
+    Main.Data @k @(a :: k) @(b :: k1)
       (p :: Main.Proxy
         @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
         (Main.Proxy @k @(a :: k)))
-      @k3
-      @(a1 :: k3)
-      (q :: Main.Proxy @(Main.Proxy @k3 (a1 :: k3)) (Main.Any @k3 @(a1 :: k3) @(b1 :: k2)))
+      @k2
+      @(b1 :: k2)
+      @(a1 :: k2)
+      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2)))
 Data ::
-  forall k (a :: k) (b :: k1) (b1 :: k2)
+  forall k (a :: k) (b :: k1)
     (@p :: Main.Proxy
       @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
-      (Main.Proxy @k @(a :: k))) k3 (a1 :: k3)
-    (@q :: Main.Proxy @(Main.Proxy @k3 (a1 :: k3)) (Main.Any @k3 @(a1 :: k3) @(b1 :: k2))).
-    Main.Data @k @(a :: k) @(b :: k1) @(b1 :: k3)
+      (Main.Proxy @k @(a :: k))) k2 (b1 :: k2) (a1 :: k2)
+    (@q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2))).
+    Main.Data @k @(a :: k) @(b :: k1)
       (p :: Main.Proxy
         @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
         (Main.Proxy @k @(a :: k)))
-      @k3
-      @(a1 :: k3)
-      (q :: Main.Proxy @(Main.Proxy @k3 (a1 :: k3)) (Main.Any @k3 @(a1 :: k3) @(b1 :: k3))) ->
-    Main.Data @k @(a :: k) @(b :: k1) @(b1 :: k2)
+      @k2
+      @(b1 :: k2)
+      @(a1 :: k2)
+      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2))) ->
+    Main.Data @k @(a :: k) @(b :: k1)
       (p :: Main.Proxy
         @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
         (Main.Proxy @k @(a :: k)))
-      @k3
-      @(a1 :: k3)
-      (q :: Main.Proxy @(Main.Proxy @k3 (a1 :: k3)) (Main.Any @k3 @(a1 :: k3) @(b1 :: k2)))
+      @k2
+      @(b1 :: k2)
+      @(a1 :: k2)
+      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2)))
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Any :: forall k (a :: k) (b :: k). Main.Proxy @k (a :: k)
 Data ::
-  forall k (a :: k) (b :: k1) (b1 :: k2).
+  forall k (a :: k) (b :: k1).
     Main.Proxy
       @(Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k1)) -> Prim.Type)
       (Main.Proxy @k @(a :: k)) ->
-    (forall k2 (a1 :: k2).
+    (forall k2 (b1 :: k2) (a1 :: k2).
       Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2)) -> Prim.Type)
 
 Roles

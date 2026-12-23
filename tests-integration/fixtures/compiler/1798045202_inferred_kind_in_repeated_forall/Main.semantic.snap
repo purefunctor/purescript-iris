@@ -6,17 +6,15 @@ data Proxy @a
   | Proxy :: Main.Proxy a
 
 data Data ::
-  forall (b :: k).
-    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
-    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
-    Prim.Type
+  (forall k (b :: k) (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+  Prim.Type
 data Data @p @q
   | Data :: Main.Data p q
 
 data UseData ::
-  forall (b :: k).
-    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
-    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
-    Prim.Type
+  (forall k (b :: k) (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+  Prim.Type
 data UseData @p @q
-  | UseData :: Main.Data @b p q -> Main.UseData p q
+  | UseData :: Main.Data p q -> Main.UseData p q

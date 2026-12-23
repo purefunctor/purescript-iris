@@ -18,6 +18,8 @@
 //! [universally quantified]: crate::core::Type::Forall
 //! [rigid type variables]: crate::core::Type::Rigid
 
+use std::iter;
+
 use building_types::QueryResult;
 use itertools::Itertools;
 use petgraph::algo;
@@ -204,13 +206,18 @@ pub fn generalise_signature<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(ScopedBinders { scoped, outermost }) = scope_binders(state, context, id, unsolved)?
-    else {
-        return generalise_unsolved(state, context, id, unsolved);
-    };
+    let ScopedBinders { scoped, outermost } = scope_binders(state, context, id, unsolved)?;
+
+    if scoped.is_empty() {
+        return generalise_unsolved(state, context, id, &outermost);
+    }
 
     let mut quantify = QuantifyScoped { next_forall: 0, scoped };
     let id = fold_type(state, context, id, &mut quantify)?;
+
+    let QuantifyScoped { scoped, .. } = quantify;
+    assert!(scoped.is_empty(), "invariant violated: scoped variables without a forall");
+
     let id = generalise_unsolved(state, context, id, &outermost)?;
 
     zonk::zonk(state, context, id)
@@ -226,7 +233,7 @@ fn scope_binders<Q>(
     context: &CheckContext<Q>,
     id: TypeId,
     unsolved: &[u32],
-) -> QueryResult<Option<ScopedBinders>>
+) -> QueryResult<ScopedBinders>
 where
     Q: ExternalQueries,
 {
@@ -238,58 +245,61 @@ where
         dependencies.push((unification_id, kind, free.names));
     }
 
+    let mut scoped = FxHashMap::<usize, Vec<u32>>::default();
+    let mut outermost = Vec::new();
+
     if dependencies.iter().all(|(_, _, names)| names.is_empty()) {
-        return Ok(None);
+        outermost.extend(unsolved);
+        return Ok(ScopedBinders { scoped, outermost });
     }
 
     let mut collect = CollectScopes::default();
     fold_type(state, context, id, &mut collect)?;
 
-    let CollectScopes { mut uses, .. } = collect;
-    let mut scoped = FxHashMap::<usize, Vec<u32>>::default();
-    let mut outermost = Vec::new();
-
+    let CollectScopes { foralls, mut uses, .. } = collect;
     for (unification_id, kind, names) in dependencies {
-        let mut scopes = uses.remove(&unification_id).unwrap_or_default();
+        let scopes = uses.remove(&unification_id).unwrap_or_default();
+        let binding = scopes.iter().map(|&scope| binding_forall(&foralls, scope, &names));
+        let binding = binding.collect::<Option<FxHashSet<usize>>>().unwrap_or_default();
 
-        if !names.iter().all(|name| scopes.iter().any(|scope| scope.name == *name)) {
-            return Ok(None);
+        for &forall in &binding {
+            scoped.entry(forall).or_default().push(unification_id);
         }
 
-        let innermost = scopes.iter().rposition(|scope| names.contains(&scope.name));
-        if let Some(innermost) = innermost {
-            scoped.entry(scopes[innermost].forall).or_default().push(unification_id);
-            scopes.truncate(innermost + 1);
-        } else {
+        let binding = if binding.is_empty() {
             outermost.push(unification_id);
-            scopes.clear();
-        }
+
+            FxHashSet::from_iter([None])
+        } else {
+            binding.into_iter().map(Some).collect()
+        };
 
         for dependency in unsolved_unifications(state, context, kind)? {
-            record_use(&mut uses, dependency, &scopes);
+            uses.entry(dependency).or_default().extend(&binding);
         }
     }
 
-    Ok(Some(ScopedBinders { scoped, outermost }))
+    Ok(ScopedBinders { scoped, outermost })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+fn binding_forall(
+    foralls: &[ForallScope],
+    scope: Option<usize>,
+    names: &FxHashSet<Name>,
+) -> Option<usize> {
+    let enclosing = iter::successors(scope, |&forall| foralls[forall].parent);
+    let mut enclosing = enclosing.filter(|&forall| names.contains(&foralls[forall].name));
+
+    let innermost = enclosing.next()?;
+    let mut found = FxHashSet::from_iter([foralls[innermost].name]);
+    found.extend(enclosing.map(|forall| foralls[forall].name));
+
+    if found.len() == names.len() { Some(innermost) } else { None }
+}
+
 struct ForallScope {
-    forall: usize,
     name: Name,
-}
-
-fn record_use(
-    uses: &mut FxHashMap<u32, Vec<ForallScope>>,
-    unification_id: u32,
-    scopes: &[ForallScope],
-) {
-    if let Some(shared) = uses.get_mut(&unification_id) {
-        let length = shared.iter().zip(scopes).take_while(|(left, right)| left == right).count();
-        shared.truncate(length);
-    } else {
-        uses.insert(unification_id, scopes.to_vec());
-    }
+    parent: Option<usize>,
 }
 
 #[derive(Default)]
@@ -347,9 +357,9 @@ impl TypeFold for FreeRigids {
 
 #[derive(Default)]
 struct CollectScopes {
-    next_forall: usize,
-    scopes: Vec<ForallScope>,
-    uses: FxHashMap<u32, Vec<ForallScope>>,
+    foralls: Vec<ForallScope>,
+    current: Option<usize>,
+    uses: FxHashMap<u32, FxHashSet<Option<usize>>>,
 }
 
 impl TypeFold for CollectScopes {
@@ -361,17 +371,20 @@ impl TypeFold for CollectScopes {
         &mut self,
         _state: &mut CheckState,
         _context: &CheckContext<Q>,
-        _id: TypeId,
+        id: TypeId,
         t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        if let Type::Unification(unification_id) = *t {
-            record_use(&mut self.uses, unification_id, &self.scopes);
+        match *t {
+            Type::Rigid(_, _, _) => Ok(FoldAction::Replace(id)),
+            Type::Unification(unification_id) => {
+                self.uses.entry(unification_id).or_default().insert(self.current);
+                Ok(FoldAction::Continue)
+            }
+            _ => Ok(FoldAction::Continue),
         }
-
-        Ok(FoldAction::Continue)
     }
 
     fn fold_forall_body<Q>(
@@ -384,11 +397,12 @@ impl TypeFold for CollectScopes {
     where
         Q: ExternalQueries,
     {
-        self.scopes.push(ForallScope { forall: self.next_forall, name });
-        self.next_forall += 1;
+        let parent = self.current;
+        self.current = Some(self.foralls.len());
+        self.foralls.push(ForallScope { name, parent });
 
         let body = fold_type(state, context, body, self)?;
-        self.scopes.pop();
+        self.current = parent;
 
         Ok(body)
     }
@@ -408,13 +422,17 @@ impl TypeFold for QuantifyScoped {
         &mut self,
         _state: &mut CheckState,
         _context: &CheckContext<Q>,
-        _id: TypeId,
-        _t: &Type,
+        id: TypeId,
+        t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        Ok(FoldAction::Continue)
+        if let Type::Rigid(_, _, _) = *t {
+            Ok(FoldAction::Replace(id))
+        } else {
+            Ok(FoldAction::Continue)
+        }
     }
 
     fn fold_forall_body<Q>(

@@ -4,97 +4,95 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 End ::
-  forall (b :: k)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type).
-    Main.Data @(b :: k)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type).
+    Main.Data
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type)
 Data ::
-  forall (b :: k)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type).
-    Main.Data @(b :: k1)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type).
+    Main.Data
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type) ->
-    Main.Data @(b :: k)
-      (p :: (forall k (a :: k).
+    Main.Data
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type)
 LateEnd ::
-  forall (b :: k) (b1 :: k1)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type) k2 (a1 :: k2)
-    (@q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k1))).
-    Main.Late @(b :: k) @(b1 :: k1)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type) k1 (b1 :: k1) (a1 :: k1)
+    (@q :: Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1))).
+    Main.Late
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type)
-      @k2
-      @(a1 :: k2)
-      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k1)))
+      @k1
+      @(b1 :: k1)
+      @(a1 :: k1)
+      (q :: Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1)))
 Late ::
-  forall (b :: k) (b1 :: k1)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type) k2 (a1 :: k2)
-    (@q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k1))).
-    Main.Late @(b :: k3) @(b1 :: k2)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type) k1 (b1 :: k1) (a1 :: k1)
+    (@q :: Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1))).
+    Main.Late
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
-        Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      Prim.Type)
-      @k2
-      @(a1 :: k2)
-      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k2))) ->
-    Main.Late @(b :: k) @(b1 :: k1)
-      (p :: (forall k (a :: k).
-        Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type)
-      @k2
-      @(a1 :: k2)
-      (q :: Main.Proxy @(Main.Proxy @k2 (a1 :: k2)) (Main.Any @k2 @(a1 :: k2) @(b1 :: k1)))
+      @k1
+      @(b1 :: k1)
+      @(a1 :: k1)
+      (q :: Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1))) ->
+    Main.Late
+      (p :: (forall k (b :: k) (a :: k).
+        Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+      (forall k (b :: k) (a :: k).
+        Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+      Prim.Type)
+      @k1
+      @(b1 :: k1)
+      @(a1 :: k1)
+      (q :: Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1)))
 member ::
-  forall (b :: k)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type).
-    Main.Class @(b :: k)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type).
+    Main.Class
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type) =>
-    Main.Class @(b :: k1)
-      (p :: (forall k (a :: k).
+    Main.Class
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type) =>
     Prim.Int
@@ -105,62 +103,58 @@ Any :: forall k (a :: k) (b :: k). Main.Proxy @k (a :: k)
 Unused :: forall u. Prim.Type
 Repeat :: Prim.Type -> Prim.Type -> Prim.Type
 Data ::
-  forall (b :: k).
-    ((forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type) ->
-    Prim.Type
+  ((forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type) ->
+  Prim.Type
 Late ::
-  forall (b :: k) (b1 :: k1).
-    ((forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type) ->
-    (forall k1 (a1 :: k1).
-      Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1)) -> Prim.Type)
+  ((forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type) ->
+  (forall k1 (b1 :: k1) (a1 :: k1).
+    Main.Proxy @(Main.Proxy @k1 (a1 :: k1)) (Main.Any @k1 @(a1 :: k1) @(b1 :: k1)) -> Prim.Type)
 Class ::
-  forall (b :: k).
-    ((forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type) ->
-    Prim.Constraint
+  ((forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type) ->
+  Prim.Constraint
 
 Synonyms
 type Repeat x a = a -> a -> Prim.Type
 
 Classes
-class forall (b :: k) (p :: (forall k (a :: k).
+class forall (p :: (forall k (b :: k) (a :: k).
   Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-(forall k (a :: k).
+(forall k (b :: k) (a :: k).
   Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-Prim.Type). Main.Class @(b :: k)
-  (p :: (forall k (a :: k).
+Prim.Type). Main.Class
+  (p :: (forall k (b :: k) (a :: k).
     Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-  (forall k (a :: k).
+  (forall k (b :: k) (a :: k).
     Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
   Prim.Type)
   member ::
-  forall (b :: k)
-    (@p :: (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    (forall k (a :: k).
-      Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-    Prim.Type).
-    Main.Class @(b :: k)
-      (p :: (forall k (a :: k).
+  forall (@p :: (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  (forall k (b :: k) (a :: k).
+    Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
+  Prim.Type).
+    Main.Class
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type) =>
-    Main.Class @(b :: k1)
-      (p :: (forall k (a :: k).
+    Main.Class
+      (p :: (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
-      (forall k (a :: k).
+      (forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
       Prim.Type) =>
     Prim.Int
