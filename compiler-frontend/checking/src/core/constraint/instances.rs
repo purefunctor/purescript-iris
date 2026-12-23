@@ -53,19 +53,23 @@ pub struct InstanceChains {
 
 impl InstanceChains {
     fn new(mut candidates: Vec<InstanceCandidate>, blocking: Vec<u32>) -> InstanceChains {
-        candidates.sort_by_key(|candidate| {
-            (
-                candidate.chain,
-                candidate.position,
-                candidate.chain.is_none().then_some(candidate.instance.signature),
-            )
-        });
+        sort_candidates(&mut candidates);
         InstanceChains { candidates, blocking }
     }
 
     pub fn chains(&self) -> impl Iterator<Item = &[InstanceCandidate]> {
         self.candidates.chunk_by(|left, right| left.chain.is_some() && left.chain == right.chain)
     }
+}
+
+fn sort_candidates(candidates: &mut [InstanceCandidate]) {
+    candidates.sort_by_key(|candidate| {
+        (
+            candidate.chain,
+            candidate.position,
+            candidate.chain.is_none().then_some(candidate.instance.signature),
+        )
+    });
 }
 
 pub fn checked_instance<Q>(
@@ -401,7 +405,8 @@ where
                 constraint.file_id,
                 constraint.type_id,
             );
-            let candidates = without_unknown_chains(state, context, candidates)?;
+            let mut candidates = without_unknown_chains(state, context, candidates)?;
+            sort_candidates(&mut candidates);
             instances.extend_from_slice(&candidates);
             context.dependency_instance_candidates.borrow_mut().insert(key, candidates);
         }
