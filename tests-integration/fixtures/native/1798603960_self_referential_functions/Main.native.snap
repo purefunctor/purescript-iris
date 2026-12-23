@@ -67,13 +67,15 @@ function Main.main() -> Uniform
     v45: Int = 11
     v46: Boolean = true
     v47: Boolean = true
-    v48: Uniform = call Main.lambda$3(v45, v46, v47)
+    v54: Boolean = call Main.lambda$3(v45, v46, v47)
+    v48: Uniform = convert v54
     v49: Uniform = call Effect.Console.logShow$3(v48)
     drop v49
     v50: Int = 11
     v51: Boolean = false
     v52: Boolean = false
-    v53: Uniform = call Main.lambda$4(v50, v51, v52)
+    v55: Boolean = call Main.lambda$4(v50, v51, v52)
+    v53: Uniform = convert v55
     tail call Effect.Console.logShow$3(v53)
 
 function Control.Lazy.lambda(v0: Int) -> Uniform
@@ -150,38 +152,35 @@ function Main.alternating(v0: Boolean) -> Uniform
     v4: Uniform = convert v3
     return v4
 
-function Main.lambda$3(v0: Int, v1: Boolean, v2: Boolean) -> Uniform
+function Main.lambda$3(v0: Int, v1: Boolean, v2: Boolean) -> Boolean
   b0():
     v3: Int = 0
     v4: Boolean = integer.equal v0, v3
     branch v4 b1 b2
   b1():
-    v5: Uniform = convert v2
-    return v5
+    return v2
   b2():
     v6: Int = 1
     v7: Int = integer.subtract v0, v6
     tail call Main.lambda$4(v7, v1, v1)
 
-function Effect.Console.logShow$3(v0: Uniform) -> Uniform
+function Effect.Console.logShow$3(v0: &Uniform) -> Uniform
   b0():
     v1: Boolean = convert v0
-    drop v0
     v2: Uniform = call Data.Show.lambda(v1)
     v3: Heap = convert v2
     v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
     return v4
 
-function Main.lambda$4(v0: Int, v1: Boolean, v2: Boolean) -> Uniform
+function Main.lambda$4(v0: Int, v1: Boolean, v2: Boolean) -> Boolean
   b0():
     v3: Int = 0
     v4: Boolean = integer.equal v0, v3
     branch v4 b1 b2
   b1():
     v5: Boolean = boolean.not v2
-    v6: Uniform = convert v5
-    return v6
+    return v5
   b2():
     v7: Int = 1
     v8: Int = integer.subtract v0, v7
@@ -789,16 +788,16 @@ function Main.andThen$closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform c
 
 function Main.lambda$15(v0: Int, v1: Int) -> Uniform
   b0():
-    v2: Uniform = call Main.lambda$16(v0, v1)
+    v5: Int = call Main.lambda$16(v0, v1)
+    v2: Uniform = convert v5
     v3: Heap = closure Main.succeed$closure$2/2 [v2]
     v4: Uniform = convert v3
     return v4
 
-function Main.lambda$16(v0: Int, v1: Int) -> Uniform
+function Main.lambda$16(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Main.succeed$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():

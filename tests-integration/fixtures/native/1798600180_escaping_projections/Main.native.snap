@@ -51,10 +51,10 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     unpack v5/2 keep [0, 1]
     v12: Heap = convert v11
     v13: Heap = constant 5
-    v14: Uniform = call Main.length(v12) unwind [v0, v10, v12]
+    v43: Int = call Main.length(v12) unwind [v0, v10, v12]
     drop v12
+    v14: Uniform = convert v43
     v15: Int = convert v14
-    drop v14
     v16: Heap = foreign Data_Show__showIntImpl(v15) unwind [v0, v10]
     v17: Heap = string.append v13, v16
     drop v16
@@ -88,10 +88,10 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     unpack v28/2 keep [0, 1]
     v35: Heap = convert v34
     v36: Heap = constant 5
-    v37: Uniform = call Main.length(v35) unwind [v0, v33, v35]
+    v44: Int = call Main.length(v35) unwind [v0, v33, v35]
     drop v35
+    v37: Uniform = convert v44
     v38: Int = convert v37
-    drop v37
     v39: Heap = foreign Data_Show__showIntImpl(v38) unwind [v0, v33]
     v40: Heap = string.append v36, v39
     drop v39
@@ -136,7 +136,7 @@ function Main.split(v0: &Heap, v1: Heap) -> Uniform
     v18: Uniform = convert v17
     return v18
 
-function Main.length(v0: &Heap) -> Uniform
+function Main.length(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -149,20 +149,18 @@ function Main.length(v0: &Heap) -> Uniform
     branch v8 b4 b3
   b2():
     v4: Int = 0
-    v5: Uniform = convert v4
-    return v5
+    return v4
   b3():
     fail "pattern match failure"
   b4():
     v9: Uniform = field v0.1
     v10: Heap = convert v9
     v11: Int = 1
-    v12: Uniform = call Main.length(v10)
+    v16: Int = call Main.length(v10)
+    v12: Uniform = convert v16
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v11, v13
-    v15: Uniform = convert v14
-    return v15
+    return v14
 
 
 -- stdout

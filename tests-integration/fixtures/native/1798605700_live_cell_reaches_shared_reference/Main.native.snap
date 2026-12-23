@@ -31,9 +31,9 @@ function Main.main() -> Uniform
     v17: Heap = convert v16
     v18: Int = 0
     dup v12
-    v19: Uniform = call Main.loop(v12, v17, v5, v18) unwind [v12, v17]
-    v20: Uniform = call Effect.Console.logShow(v19) unwind [v12, v17, v19]
-    drop v19
+    v36: Int = call Main.loop(v12, v17, v5, v18) unwind [v12, v17]
+    v19: Uniform = convert v36
+    v20: Uniform = call Effect.Console.logShow(v19) unwind [v12, v17]
     drop v20
     v21: Heap = convert v12
     v22: Uniform = ref.read v21
@@ -79,15 +79,14 @@ function Main.counter(v0: Uniform, v1: &Heap, v2: Int) -> Uniform
     v12: Uniform = convert v11
     return v12
 
-function Main.loop(v0: Uniform, v1: &Heap, v2: Int, v3: Int) -> Uniform
+function Main.loop(v0: Uniform, v1: &Heap, v2: Int, v3: Int) -> Int
   b0():
     v4: Int = 0
     v5: Boolean = integer.equal v2, v4
     branch v5 b1 b2
   b1():
     drop v0
-    v6: Uniform = convert v3
-    return v6
+    return v3
   b2():
     v7: Int = 1
     v8: Int = integer.subtract v2, v7

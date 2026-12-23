@@ -41,21 +41,21 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     drop v3
     jump b1()
   b5():
-    v8: Uniform = call Main.next(v1) unwind [v3]
+    v54: Int = call Main.next(v1) unwind [v3]
+    v8: Uniform = convert v54
     v9: Int = convert v8
-    drop v8
     v10: Int = 12
-    v11: Uniform = call Main.below(v10, v9) unwind [v3]
+    v55: Int = call Main.below(v10, v9) unwind [v3]
+    v11: Uniform = convert v55
     v12: Int = convert v11
-    drop v11
     v13: Uniform = call Main.text(v1, v12) unwind [v3]
     v14: Heap = convert v13
-    v15: Uniform = call Main.next(v1) unwind [v3, v14]
+    v56: Int = call Main.next(v1) unwind [v3, v14]
+    v15: Uniform = convert v56
     v16: Int = convert v15
-    drop v15
-    v17: Uniform = call Main.next(v16) unwind [v3, v14]
+    v57: Int = call Main.next(v16) unwind [v3, v14]
+    v17: Uniform = convert v57
     v18: Int = convert v17
-    drop v17
     v19: Uniform = call Main.describe(v18, v14) unwind [v3]
     v20: Heap = convert v19
     v21: Uniform = call Main.hashString(v2, v20) unwind [v3, v20]
@@ -89,27 +89,27 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v37: Heap = convert v35
     v38: Int = 1
     v39: Int = integer.add v0, v38
-    v40: Uniform = call Main.next(v1) unwind [v37]
+    v58: Int = call Main.next(v1) unwind [v37]
+    v40: Uniform = convert v58
     v41: Int = convert v40
-    drop v40
-    v42: Uniform = call Main.next(v41) unwind [v37]
+    v59: Int = call Main.next(v41) unwind [v37]
+    v42: Uniform = convert v59
     v43: Int = convert v42
-    drop v42
-    v44: Uniform = call Main.next(v43) unwind [v37]
+    v60: Int = call Main.next(v43) unwind [v37]
+    v44: Uniform = convert v60
     v45: Int = convert v44
-    drop v44
-    v46: Uniform = call Main.next(v45) unwind [v37]
+    v61: Int = call Main.next(v45) unwind [v37]
+    v46: Uniform = convert v61
     v47: Int = convert v46
-    drop v46
-    v48: Uniform = call Main.next(v47) unwind [v37]
+    v62: Int = call Main.next(v47) unwind [v37]
+    v48: Uniform = convert v62
     v49: Int = convert v48
-    drop v48
-    v50: Uniform = call Main.next(v49) unwind [v37]
+    v63: Int = call Main.next(v49) unwind [v37]
+    v50: Uniform = convert v63
     v51: Int = convert v50
-    drop v50
-    v52: Uniform = call Main.next(v51) unwind [v37]
+    v64: Int = call Main.next(v51) unwind [v37]
+    v52: Uniform = convert v64
     v53: Int = convert v52
-    drop v52
     tail call Main.loop(v39, v53, v22, v37)
 
 function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
@@ -344,22 +344,20 @@ function closure$8(v0: Heap) -> Uniform closure/0
     drop v0
     return v1
 
-function Main.next(v0: Int) -> Uniform
+function Main.next(v0: Int) -> Int
   b0():
     v1: Int = 1103515245
     v2: Int = integer.multiply v0, v1
     v3: Int = 12345
     v4: Int = integer.add v2, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
-function Main.below(v0: Int, v1: Int) -> Uniform
+function Main.below(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = 65536
     v3: Int = integer.divide v1, v2
     v4: Int = integer.modulo v3, v0
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Main.text(v0: Int, v1: Int) -> Uniform
   b0():
@@ -381,7 +379,8 @@ function Main.text(v0: Int, v1: Int) -> Uniform
     v7: Uniform = global Main.pieces
     v8: Heap = convert v7
     v9: Int = array.length v8
-    v10: Uniform = call Main.below(v9, v0)
+    v30: Int = call Main.below(v9, v0)
+    v10: Uniform = convert v30
     v11: Heap = constant 39
     v12: Uniform = convert v11
     v13: Heap = constant 25
@@ -389,17 +388,16 @@ function Main.text(v0: Int, v1: Int) -> Uniform
     v15: Uniform = global Main.pieces
     v16: Heap = convert v15
     v17: Int = convert v10
-    drop v10
     v18: Heap = foreign Data_Array__indexImpl(v12, v14, v16, v17)
     v19: Heap = constant 51
     v20: Uniform = call Data.Maybe.maybe$2(v19, v18) unwind [v18]
     drop v18
     v21: Heap = convert v20
-    v22: Uniform = call Main.next(v0) unwind [v21]
+    v31: Int = call Main.next(v0) unwind [v21]
+    v22: Uniform = convert v31
     v23: Int = 1
     v24: Int = integer.subtract v1, v23
     v25: Int = convert v22
-    drop v22
     v26: Uniform = call Main.text(v25, v24) unwind [v21]
     v27: Heap = convert v26
     v28: Heap = string.append v21, v27
@@ -410,70 +408,70 @@ function Main.text(v0: Int, v1: Int) -> Uniform
 
 function Main.describe(v0: Int, v1: Heap) -> Uniform
   b0():
-    v2: Uniform = call Main.next(v0) unwind [v1]
+    v161: Int = call Main.next(v0) unwind [v1]
+    v2: Uniform = convert v161
     v3: Int = 1
     v4: Int = 2
-    v5: Uniform = call Main.below(v4, v0) unwind [v1, v2]
+    v162: Int = call Main.below(v4, v0) unwind [v1]
+    v5: Uniform = convert v162
     v6: Int = convert v5
-    drop v5
     v7: Int = integer.add v3, v6
     v8: Int = convert v2
-    drop v2
     v9: Uniform = call Main.text(v8, v7) unwind [v1]
     v10: Heap = convert v9
     dup v1
-    v11: Uniform = call Data.String.CodePoints.length(v1) unwind [v1, v10]
+    v163: Int = call Data.String.CodePoints.length(v1) unwind [v1, v10]
+    v11: Uniform = convert v163
     v12: Int = convert v11
-    drop v11
     v13: Int = 3
     v14: Int = integer.add v12, v13
-    v15: Uniform = call Main.next(v0) unwind [v1, v10]
+    v164: Int = call Main.next(v0) unwind [v1, v10]
+    v15: Uniform = convert v164
     v16: Int = convert v15
-    drop v15
-    v17: Uniform = call Main.next(v16) unwind [v1, v10]
+    v165: Int = call Main.next(v16) unwind [v1, v10]
+    v17: Uniform = convert v165
     v18: Int = convert v17
-    drop v17
-    v19: Uniform = call Main.below(v14, v18) unwind [v1, v10]
+    v166: Int = call Main.below(v14, v18) unwind [v1, v10]
+    v19: Uniform = convert v166
     v20: Int = convert v19
-    drop v19
     v21: Int = 1
     v22: Int = integer.subtract v20, v21
-    v23: Uniform = call Main.next(v0) unwind [v1, v10]
+    v167: Int = call Main.next(v0) unwind [v1, v10]
+    v23: Uniform = convert v167
     v24: Int = convert v23
-    drop v23
-    v25: Uniform = call Main.next(v24) unwind [v1, v10]
+    v168: Int = call Main.next(v24) unwind [v1, v10]
+    v25: Uniform = convert v168
     v26: Int = convert v25
-    drop v25
-    v27: Uniform = call Main.next(v26) unwind [v1, v10]
-    v28: Uniform = call Main.next(v0) unwind [v1, v10, v27]
+    v169: Int = call Main.next(v26) unwind [v1, v10]
+    v27: Uniform = convert v169
+    v170: Int = call Main.next(v0) unwind [v1, v10]
+    v28: Uniform = convert v170
     v29: Int = convert v28
-    drop v28
-    v30: Uniform = call Main.next(v29) unwind [v1, v10, v27]
+    v171: Int = call Main.next(v29) unwind [v1, v10]
+    v30: Uniform = convert v171
     v31: Int = convert v30
-    drop v30
-    v32: Uniform = call Main.next(v31) unwind [v1, v10, v27]
+    v172: Int = call Main.next(v31) unwind [v1, v10]
+    v32: Uniform = convert v172
     v33: Int = convert v32
-    drop v32
-    v34: Uniform = call Main.next(v33) unwind [v1, v10, v27]
+    v173: Int = call Main.next(v33) unwind [v1, v10]
+    v34: Uniform = convert v173
     v35: Int = convert v34
-    drop v34
     v36: Int = 3
-    v37: Uniform = call Main.below(v36, v35) unwind [v1, v10, v27]
+    v174: Int = call Main.below(v36, v35) unwind [v1, v10]
+    v37: Uniform = convert v174
     v38: Int = convert v27
-    drop v27
     v39: Int = convert v37
-    drop v37
     v40: Uniform = call Main.text(v38, v39) unwind [v1, v10]
     v41: Heap = convert v40
     dup v1
-    v42: Uniform = call Data.String.CodePoints.length(v1) unwind [v1, v10, v41]
+    v175: Int = call Data.String.CodePoints.length(v1) unwind [v1, v10, v41]
+    v42: Uniform = convert v175
     v43: Int = convert v42
-    drop v42
     v44: Heap = foreign Data_Show__showIntImpl(v43) unwind [v1, v10, v41]
     dup v1
-    v45: Uniform = call Data.String.CodePoints.length(v1) unwind [v1, v10, v41, v44]
+    v176: Int = call Data.String.CodePoints.length(v1) unwind [v1, v10, v41, v44]
+    v45: Uniform = convert v176
     v46: Int = convert v45
-    drop v45
     v47: Heap = foreign Data_Show__showIntImpl(v46) unwind [v1, v10, v41, v44]
     v48: Heap = string.append v44, v47
     drop v44
@@ -921,7 +919,7 @@ function Data.Bounded.lambda$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v2
 
-function Data.String.CodePoints.length(v0: Heap) -> Uniform
+function Data.String.CodePoints.length(v0: Heap) -> Int
   b0():
     v1: Heap = constant 47
     v2: Heap = constant 48
@@ -929,8 +927,7 @@ function Data.String.CodePoints.length(v0: Heap) -> Uniform
     drop v0
     v4: Int = array.length v3
     drop v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Data.String.CodePoints.indexOf(v0: &Heap, v1: &Heap) -> Uniform
   b0():
@@ -1558,9 +1555,9 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v32: Uniform = apply v30(v31)
     v33: Int = convert v32
     drop v32
-    v34: Uniform = call Data.String.CodePoints.isLead(v26)
+    v56: Boolean = call Data.String.CodePoints.isLead(v26)
+    v34: Uniform = convert v56
     v35: Boolean = convert v34
-    drop v34
     branch v35 b5 b6
   b4():
     v8: Int = 0
@@ -1577,9 +1574,9 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v19: Uniform = convert v18
     return v19
   b5():
-    v36: Uniform = call Data.String.CodePoints.isTrail(v33)
+    v57: Boolean = call Data.String.CodePoints.isTrail(v33)
+    v36: Uniform = convert v57
     v37: Boolean = convert v36
-    drop v36
     jump b7(v37)
   b6():
     v39: Boolean = false
@@ -1612,7 +1609,7 @@ function Data.String.CodePoints.boundedEnumCharDictFromEnum$init() -> Uniform in
     v0: Uniform = global Data.Enum.boundedEnumChar
     tail call Data.Enum.fromEnum(v0)
 
-function Data.String.CodePoints.isLead(v0: Int) -> Uniform
+function Data.String.CodePoints.isLead(v0: Int) -> Boolean
   b0():
     v1: Int = 55296
     v2: Boolean = integer.less_than_or_equal v1, v0
@@ -1625,10 +1622,9 @@ function Data.String.CodePoints.isLead(v0: Int) -> Uniform
     v6: Boolean = false
     jump b3(v6)
   b3(v5: Boolean):
-    v7: Uniform = convert v5
-    return v7
+    return v5
 
-function Data.String.CodePoints.isTrail(v0: Int) -> Uniform
+function Data.String.CodePoints.isTrail(v0: Int) -> Boolean
   b0():
     v1: Int = 56320
     v2: Boolean = integer.less_than_or_equal v1, v0
@@ -1641,8 +1637,7 @@ function Data.String.CodePoints.isTrail(v0: Int) -> Uniform
     v6: Boolean = false
     jump b3(v6)
   b3(v5: Boolean):
-    v7: Uniform = convert v5
-    return v7
+    return v5
 
 function Data.String.CodePoints.unsurrogate(v0: Int, v1: Int) -> Uniform
   b0():
@@ -1669,9 +1664,9 @@ function Data.String.CodePoints.unsafeCodePointAt0Fallback$closure(v0: Heap, v1:
     v8: Uniform = apply v6(v7) unwind [v0, v2]
     v9: Int = convert v8
     drop v8
-    v10: Uniform = call Data.String.CodePoints.isLead(v9) unwind [v0, v2]
+    v28: Boolean = call Data.String.CodePoints.isLead(v9) unwind [v0, v2]
+    v10: Uniform = convert v28
     v11: Boolean = convert v10
-    drop v10
     branch v11 b1 b2
   b1():
     v12: Int = foreign Data_String_CodeUnits__length(v2) unwind [v0, v2]
@@ -1693,9 +1688,9 @@ function Data.String.CodePoints.unsafeCodePointAt0Fallback$closure(v0: Heap, v1:
     v22: Uniform = apply v20(v21) unwind [v0]
     v23: Int = convert v22
     drop v22
-    v24: Uniform = call Data.String.CodePoints.isTrail(v23) unwind [v0]
+    v29: Boolean = call Data.String.CodePoints.isTrail(v23) unwind [v0]
+    v24: Uniform = convert v29
     v25: Boolean = convert v24
-    drop v24
     branch v25 b6 b7
   b5():
     drop v2
@@ -2402,24 +2397,24 @@ function Data.Maybe.lambda$6(v0: Int, v1: Heap, v2: Heap) -> Uniform
     return v12
   b2():
     v6: Uniform = field v2.0
-    unpack v2/1 keep [0] reuse v13
+    unpack v2/1 keep [0] reuse v14
     v7: Int = convert v6
     drop v6
-    v8: Uniform = call Data.String.CodePoints.lambda$3(v7, v0, v1) unwind [v1, token v13]
+    v13: Int = call Data.String.CodePoints.lambda$3(v7, v0, v1) unwind [v1, token v14]
     drop v1
-    v9: Heap = construct 1 [v8] reusing v13
+    v8: Uniform = convert v13
+    v9: Heap = construct 1 [v8] reusing v14
     v10: Uniform = convert v9
     return v10
 
-function Data.String.CodePoints.lambda$3(v0: Int, v1: Int, v2: &Heap) -> Uniform
+function Data.String.CodePoints.lambda$3(v0: Int, v1: Int, v2: &Heap) -> Int
   b0():
     v3: Heap = foreign Data_String_CodeUnits__take(v0, v2)
-    v4: Uniform = call Data.String.CodePoints.length(v3)
+    v8: Int = call Data.String.CodePoints.length(v3)
+    v4: Uniform = convert v8
     v5: Int = convert v4
-    drop v4
     v6: Int = integer.add v1, v5
-    v7: Uniform = convert v6
-    return v7
+    return v6
 
 function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
   b0():
@@ -2434,15 +2429,16 @@ function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
     return v11
   b2():
     v5: Uniform = field v1.0
-    unpack v1/1 keep [0] reuse v12
+    unpack v1/1 keep [0] reuse v13
     v6: Int = convert v5
     drop v5
-    v7: Uniform = call Data.String.CodePoints.lambda$4(v6, v0) unwind [token v12]
-    v8: Heap = construct 1 [v7] reusing v12
+    v12: Int = call Data.String.CodePoints.lambda$4(v6, v0) unwind [token v13]
+    v7: Uniform = convert v12
+    v8: Heap = construct 1 [v7] reusing v13
     v9: Uniform = convert v8
     return v9
 
-function Data.String.CodePoints.lambda$4(v0: Int, v1: &Heap) -> Uniform
+function Data.String.CodePoints.lambda$4(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Heap = foreign Data_String_CodeUnits__take(v0, v1)
     tail call Data.String.CodePoints.length(v2)
@@ -2460,15 +2456,16 @@ function Data.Maybe.lambda$8(v0: &Heap, v1: Heap) -> Uniform
     return v11
   b2():
     v5: Uniform = field v1.0
-    unpack v1/1 keep [0] reuse v12
+    unpack v1/1 keep [0] reuse v13
     v6: Int = convert v5
     drop v5
-    v7: Uniform = call Data.String.CodePoints.lambda$5(v6, v0) unwind [token v12]
-    v8: Heap = construct 1 [v7] reusing v12
+    v12: Int = call Data.String.CodePoints.lambda$5(v6, v0) unwind [token v13]
+    v7: Uniform = convert v12
+    v8: Heap = construct 1 [v7] reusing v13
     v9: Uniform = convert v8
     return v9
 
-function Data.String.CodePoints.lambda$5(v0: Int, v1: &Heap) -> Uniform
+function Data.String.CodePoints.lambda$5(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Heap = foreign Data_String_CodeUnits__take(v0, v1)
     tail call Data.String.CodePoints.length(v2)

@@ -17,18 +17,18 @@ function Main.main() -> Uniform
     drop v4
     v6: Heap = constant 0
     v7: Heap = constant 1
-    v8: Uniform = call Main.count(v6, v7, v5)
+    v9: Int = call Main.count(v6, v7, v5)
+    v8: Uniform = convert v9
     tail call Effect.Console.logShow(v8)
 
-function Main.count(v0: &Heap, v1: &Heap, v2: Int) -> Uniform
+function Main.count(v0: &Heap, v1: &Heap, v2: Int) -> Int
   b0():
     v3: Heap = constant 4
     tail call Main.go(v2, v3, v0, v1, v0, v1)
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Effect.Console.logShow(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
-    drop v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
@@ -68,7 +68,7 @@ function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
     drop v0
     return v11
 
-function Main.go(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Uniform
+function Main.go(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Int
   b0():
     v6: Int = 0
     v7: Boolean = integer.less_than_or_equal v0, v6
@@ -80,23 +80,22 @@ function Main.go(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap)
     v9: Int = integer.subtract v0, v8
     tail call Main.back(v9, v1, v2, v3, v4, v5, v4, v5)
 
-function Main.wrap(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+function Main.wrap(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Int
   b0():
     v4: Int = 1
     v5: Int = integer.add v0, v4
-    v6: Uniform = call Main.wrap$2(v5, v1, v2, v3)
+    v11: Int = call Main.wrap$2(v5, v1, v2, v3)
+    v6: Uniform = convert v11
     v7: Int = convert v6
-    drop v6
     v8: Int = 1
     v9: Int = integer.add v7, v8
-    v10: Uniform = convert v9
-    return v10
+    return v9
 
-function Main.back(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+function Main.back(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap) -> Int
   b0():
-    v8: Uniform = call Data.Ord.lessThan(v6, v7)
+    v12: Boolean = call Data.Ord.lessThan(v6, v7)
+    v8: Uniform = convert v12
     v9: Boolean = convert v8
-    drop v8
     branch v9 b1 b2
   b1():
     tail call Main.go(v0, v1, v2, v3, v4, v5)
@@ -105,7 +104,7 @@ function Main.back(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Hea
     v11: Int = integer.subtract v0, v10
     tail call Main.go(v11, v1, v2, v3, v4, v5)
 
-function Data.Ord.lessThan(v0: &Heap, v1: &Heap) -> Uniform
+function Data.Ord.lessThan(v0: &Heap, v1: &Heap) -> Boolean
   b0():
     v2: Boolean = string.less_than v0, v1
     branch v2 b1 b2
@@ -129,61 +128,56 @@ function Data.Ord.lessThan(v0: &Heap, v1: &Heap) -> Uniform
     branch v10 b7 b6
   b6():
     v13: Boolean = false
-    v14: Uniform = convert v13
-    return v14
+    return v13
   b7():
     v11: Boolean = true
-    v12: Uniform = convert v11
-    return v12
+    return v11
 
-function Main.wrap$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+function Main.wrap$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Int
   b0():
     v4: Int = 1
     v5: Int = integer.add v0, v4
-    v6: Uniform = call Main.wrap$3(v5, v1, v2, v3)
+    v11: Int = call Main.wrap$3(v5, v1, v2, v3)
+    v6: Uniform = convert v11
     v7: Int = convert v6
-    drop v6
     v8: Int = 1
     v9: Int = integer.add v7, v8
-    v10: Uniform = convert v9
-    return v10
+    return v9
 
-function Main.wrap$3(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+function Main.wrap$3(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Int
   b0():
     v4: Int = 1
     v5: Int = integer.add v0, v4
-    v6: Uniform = call Main.lambda(v5, v1, v2, v3)
+    v11: Int = call Main.lambda(v5, v1, v2, v3)
+    v6: Uniform = convert v11
     v7: Int = convert v6
-    drop v6
     v8: Int = 1
     v9: Int = integer.add v7, v8
-    v10: Uniform = convert v9
-    return v10
+    return v9
 
-function Main.lambda(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+function Main.lambda(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Int
   b0():
     v4: Int = 1
     v5: Int = integer.subtract v0, v4
     tail call Main.go$2(v5, v1, v2, v3)
 
-function Main.go$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+function Main.go$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Int
   b0():
     v4: Int = 0
     v5: Boolean = integer.less_than_or_equal v0, v4
     branch v5 b1 b2
   b1():
-    v6: Uniform = convert v0
-    return v6
+    return v0
   b2():
     v7: Int = 1
     v8: Int = integer.subtract v0, v7
     tail call Main.back$2(v8, v1, v2, v3, v1, v2, v3)
 
-function Main.back$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
+function Main.back$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Int
   b0():
-    v7: Uniform = call Data.Ord.lessThan$2(v5, v6, v4)
+    v11: Boolean = call Data.Ord.lessThan$2(v5, v6, v4)
+    v7: Uniform = convert v11
     v8: Boolean = convert v7
-    drop v7
     branch v8 b1 b2
   b1():
     tail call Main.go$2(v0, v1, v2, v3)
@@ -192,7 +186,7 @@ function Main.back$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &H
     v10: Int = integer.subtract v0, v9
     tail call Main.go$2(v10, v1, v2, v3)
 
-function Data.Ord.lessThan$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
+function Data.Ord.lessThan$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Boolean
   b0():
     v3: Uniform = call Data.Ord.compare(v2)
     v4: Heap = convert v3
@@ -209,12 +203,10 @@ function Data.Ord.lessThan$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
     branch v11 b2 b1
   b1():
     v14: Boolean = false
-    v15: Uniform = convert v14
-    return v15
+    return v14
   b2():
     v12: Boolean = true
-    v13: Uniform = convert v12
-    return v13
+    return v12
 
 function Data.Ord.compare(v0: &Heap) -> Uniform
   b0():

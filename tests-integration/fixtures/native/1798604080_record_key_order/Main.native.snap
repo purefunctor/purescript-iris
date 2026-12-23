@@ -70,11 +70,11 @@ function Main.lambda() -> Uniform
     v42: Heap = constant 7
     v43: Heap = constant 8
     v44: Heap = constant 9
-    v45: Uniform = call Data.Eq.lambda(v38, v39, v40, v41, v42, v43, v44) unwind [v38, v39]
+    v111: Boolean = call Data.Eq.lambda(v38, v39, v40, v41, v42, v43, v44) unwind [v38, v39]
     drop v38
     drop v39
-    v46: Uniform = call Effect.Console.logShow$4(v45) unwind [v45]
-    drop v45
+    v45: Uniform = convert v111
+    v46: Uniform = call Effect.Console.logShow$4(v45)
     drop v46
     v47: Int = 1
     v48: Uniform = call Main.marginFirst(v47)
@@ -316,11 +316,11 @@ function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
     drop v0
     return v6
 
-function Data.Eq.lambda(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
+function Data.Eq.lambda(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Boolean
   b0():
-    v7: Uniform = call Data.Eq.lambda$2(v0, v1, v2, v3, v4, v5)
+    v17: Boolean = call Data.Eq.lambda$2(v0, v1, v2, v3, v4, v5)
+    v7: Uniform = convert v17
     v8: Boolean = convert v7
-    drop v7
     v9: Uniform = foreign Record_Unsafe__unsafeGet(v6, v0)
     v10: Uniform = foreign Record_Unsafe__unsafeGet(v6, v1) unwind [v9]
     v11: Int = convert v9
@@ -335,8 +335,7 @@ function Data.Eq.lambda(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v
     v15: Boolean = false
     jump b3(v15)
   b3(v14: Boolean):
-    v16: Uniform = convert v14
-    return v16
+    return v14
 
 function Effect.Console.logShow$4(v0: &Uniform) -> Uniform
   b0():
@@ -638,11 +637,11 @@ function Data.Show.lambda$4(v0: Boolean) -> Uniform
     v8: Uniform = convert v7
     return v8
 
-function Data.Eq.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Uniform
+function Data.Eq.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Boolean
   b0():
-    v6: Uniform = call Data.Eq.lambda$3(v0, v1, v2, v3, v4)
+    v16: Boolean = call Data.Eq.lambda$3(v0, v1, v2, v3, v4)
+    v6: Uniform = convert v16
     v7: Boolean = convert v6
-    drop v6
     v8: Uniform = foreign Record_Unsafe__unsafeGet(v5, v0)
     v9: Uniform = foreign Record_Unsafe__unsafeGet(v5, v1) unwind [v8]
     v10: Int = convert v8
@@ -657,10 +656,9 @@ function Data.Eq.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap,
     v14: Boolean = false
     jump b3(v14)
   b3(v13: Boolean):
-    v15: Uniform = convert v13
-    return v15
+    return v13
 
-function Data.Eq.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap) -> Uniform
+function Data.Eq.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap) -> Boolean
   b0():
     v5: Uniform = call Data.Symbol.reflectSymbol(v3)
     v6: Heap = convert v5
@@ -694,8 +692,7 @@ function Data.Eq.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap)
     v26: Boolean = false
     jump b3(v26)
   b3(v25: Boolean):
-    v27: Uniform = convert v25
-    return v27
+    return v25
 
 function Data.Eq.eqRecord(v0: &Heap) -> Uniform
   b0():

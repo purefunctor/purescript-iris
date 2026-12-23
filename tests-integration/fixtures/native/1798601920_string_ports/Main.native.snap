@@ -87,9 +87,9 @@ function Main.main() -> Uniform
     v55: Heap = foreign Data_Show__showIntImpl(v54)
     v56: Heap = constant 7
     v57: Heap = constant 4
-    v58: Uniform = call Data.String.CodePoints.length(v57) unwind [v55]
+    v495: Int = call Data.String.CodePoints.length(v57) unwind [v55]
+    v58: Uniform = convert v495
     v59: Int = convert v58
-    drop v58
     v60: Heap = foreign Data_Show__showIntImpl(v59) unwind [v55]
     v61: Heap = string.append v56, v60
     drop v60
@@ -512,9 +512,9 @@ function Main.main() -> Uniform
     drop v356
     drop v357
     v358: Heap = constant 11
-    v359: Uniform = call Data.String.Common.null(v358)
+    v496: Boolean = call Data.String.Common.null(v358)
+    v359: Uniform = convert v496
     v360: Boolean = convert v359
-    drop v359
     v361: Uniform = call Data.Show.lambda(v360)
     v362: Heap = convert v361
     v363: Heap = constant 41
@@ -751,7 +751,7 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     v16: Uniform = convert v15
     return v16
 
-function Data.String.CodePoints.length(v0: Heap) -> Uniform
+function Data.String.CodePoints.length(v0: Heap) -> Int
   b0():
     v1: Heap = constant 45
     v2: Heap = constant 46
@@ -759,8 +759,7 @@ function Data.String.CodePoints.length(v0: Heap) -> Uniform
     drop v0
     v4: Int = array.length v3
     drop v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -842,12 +841,11 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v15: Uniform = convert v14
     return v15
 
-function Data.String.Common.null(v0: &Heap) -> Uniform
+function Data.String.Common.null(v0: &Heap) -> Boolean
   b0():
     v1: Heap = constant 11
     v2: Boolean = string.equal v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Data.Show.lambda(v0: Boolean) -> Uniform
   b0():
@@ -1262,9 +1260,9 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v32: Uniform = apply v30(v31)
     v33: Int = convert v32
     drop v32
-    v34: Uniform = call Data.String.CodePoints.isLead(v26)
+    v56: Boolean = call Data.String.CodePoints.isLead(v26)
+    v34: Uniform = convert v56
     v35: Boolean = convert v34
-    drop v34
     branch v35 b5 b6
   b4():
     v8: Int = 0
@@ -1281,9 +1279,9 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v19: Uniform = convert v18
     return v19
   b5():
-    v36: Uniform = call Data.String.CodePoints.isTrail(v33)
+    v57: Boolean = call Data.String.CodePoints.isTrail(v33)
+    v36: Uniform = convert v57
     v37: Boolean = convert v36
-    drop v36
     jump b7(v37)
   b6():
     v39: Boolean = false
@@ -1566,7 +1564,7 @@ function Data.String.CodePoints.boundedEnumCharDictFromEnum$init() -> Uniform in
     v0: Uniform = global Data.Enum.boundedEnumChar
     tail call Data.Enum.fromEnum(v0)
 
-function Data.String.CodePoints.isLead(v0: Int) -> Uniform
+function Data.String.CodePoints.isLead(v0: Int) -> Boolean
   b0():
     v1: Int = 55296
     v2: Boolean = integer.less_than_or_equal v1, v0
@@ -1579,10 +1577,9 @@ function Data.String.CodePoints.isLead(v0: Int) -> Uniform
     v6: Boolean = false
     jump b3(v6)
   b3(v5: Boolean):
-    v7: Uniform = convert v5
-    return v7
+    return v5
 
-function Data.String.CodePoints.isTrail(v0: Int) -> Uniform
+function Data.String.CodePoints.isTrail(v0: Int) -> Boolean
   b0():
     v1: Int = 56320
     v2: Boolean = integer.less_than_or_equal v1, v0
@@ -1595,8 +1592,7 @@ function Data.String.CodePoints.isTrail(v0: Int) -> Uniform
     v6: Boolean = false
     jump b3(v6)
   b3(v5: Boolean):
-    v7: Uniform = convert v5
-    return v7
+    return v5
 
 function Data.String.CodePoints.unsurrogate(v0: Int, v1: Int) -> Uniform
   b0():
@@ -1836,15 +1832,16 @@ function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
     return v11
   b2():
     v5: Uniform = field v1.0
-    unpack v1/1 keep [0] reuse v12
+    unpack v1/1 keep [0] reuse v13
     v6: Int = convert v5
     drop v5
-    v7: Uniform = call Data.String.CodePoints.lambda(v6, v0) unwind [token v12]
-    v8: Heap = construct 1 [v7] reusing v12
+    v12: Int = call Data.String.CodePoints.lambda(v6, v0) unwind [token v13]
+    v7: Uniform = convert v12
+    v8: Heap = construct 1 [v7] reusing v13
     v9: Uniform = convert v8
     return v9
 
-function Data.String.CodePoints.lambda(v0: Int, v1: &Heap) -> Uniform
+function Data.String.CodePoints.lambda(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Heap = foreign Data_String_CodeUnits__take(v0, v1)
     tail call Data.String.CodePoints.length(v2)
@@ -1853,26 +1850,24 @@ function Data.Eq.notEq(v0: Int, v1: Uniform) -> Uniform
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Data.String.CodePoints.lambda$2(v0, v2)
+    v8: Boolean = call Data.String.CodePoints.lambda$2(v0, v2)
+    v3: Uniform = convert v8
     v4: Boolean = convert v3
-    drop v3
     v5: Boolean = false
     v6: Boolean = boolean.equal v4, v5
     v7: Uniform = convert v6
     return v7
 
-function Data.String.CodePoints.lambda$2(v0: Int, v1: Int) -> Uniform
+function Data.String.CodePoints.lambda$2(v0: Int, v1: Int) -> Boolean
   b0():
     v2: Boolean = integer.equal v0, v1
     branch v2 b1 b2
   b1():
     v3: Boolean = true
-    v4: Uniform = convert v3
-    return v4
+    return v3
   b2():
     v5: Boolean = false
-    v6: Uniform = convert v5
-    return v6
+    return v5
 
 function Data.String.CodePoints.countTail(v0: Heap, v1: Heap, v2: Int) -> Uniform
   b0():
@@ -1986,9 +1981,9 @@ function Data.String.CodePoints.unsafeCodePointAt0Fallback$closure(v0: Heap, v1:
     v8: Uniform = apply v6(v7) unwind [v0, v2]
     v9: Int = convert v8
     drop v8
-    v10: Uniform = call Data.String.CodePoints.isLead(v9) unwind [v0, v2]
+    v28: Boolean = call Data.String.CodePoints.isLead(v9) unwind [v0, v2]
+    v10: Uniform = convert v28
     v11: Boolean = convert v10
-    drop v10
     branch v11 b1 b2
   b1():
     v12: Int = foreign Data_String_CodeUnits__length(v2) unwind [v0, v2]
@@ -2010,9 +2005,9 @@ function Data.String.CodePoints.unsafeCodePointAt0Fallback$closure(v0: Heap, v1:
     v22: Uniform = apply v20(v21) unwind [v0]
     v23: Int = convert v22
     drop v22
-    v24: Uniform = call Data.String.CodePoints.isTrail(v23) unwind [v0]
+    v29: Boolean = call Data.String.CodePoints.isTrail(v23) unwind [v0]
+    v24: Uniform = convert v29
     v25: Boolean = convert v24
-    drop v24
     branch v25 b6 b7
   b5():
     drop v2

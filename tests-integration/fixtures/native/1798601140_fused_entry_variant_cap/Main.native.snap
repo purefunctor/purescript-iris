@@ -211,12 +211,12 @@ function Main.big$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step3(v2) unwind [v0]
+    v10: Int = call Main.step3(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step3(v4) unwind [v0]
+    v11: Int = call Main.step3(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -227,12 +227,12 @@ function Main.big$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step4(v2) unwind [v0]
+    v10: Int = call Main.step4(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step4(v4) unwind [v0]
+    v11: Int = call Main.step4(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -243,12 +243,12 @@ function Main.big$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step5(v2) unwind [v0]
+    v10: Int = call Main.step5(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step5(v4) unwind [v0]
+    v11: Int = call Main.step5(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -259,12 +259,12 @@ function Main.big$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step6(v2) unwind [v0]
+    v10: Int = call Main.step6(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step6(v4) unwind [v0]
+    v11: Int = call Main.step6(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -275,12 +275,12 @@ function Main.big$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step7(v2) unwind [v0]
+    v10: Int = call Main.step7(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step7(v4) unwind [v0]
+    v11: Int = call Main.step7(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -291,12 +291,12 @@ function Main.big$closure$8(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step8(v2) unwind [v0]
+    v10: Int = call Main.step8(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step8(v4) unwind [v0]
+    v11: Int = call Main.step8(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -307,12 +307,12 @@ function Main.big$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step9(v2) unwind [v0]
+    v10: Int = call Main.step9(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step9(v4) unwind [v0]
+    v11: Int = call Main.step9(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -323,12 +323,12 @@ function Main.big$closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step10(v2) unwind [v0]
+    v10: Int = call Main.step10(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step10(v4) unwind [v0]
+    v11: Int = call Main.step10(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -339,12 +339,12 @@ function Main.big$closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step11(v2) unwind [v0]
+    v10: Int = call Main.step11(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step11(v4) unwind [v0]
+    v11: Int = call Main.step11(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -355,12 +355,12 @@ function Main.big$closure$12(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step12(v2) unwind [v0]
+    v10: Int = call Main.step12(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step12(v4) unwind [v0]
+    v11: Int = call Main.step12(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -371,12 +371,12 @@ function Main.big$closure$13(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step13(v2) unwind [v0]
+    v10: Int = call Main.step13(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step13(v4) unwind [v0]
+    v11: Int = call Main.step13(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
@@ -387,101 +387,89 @@ function Main.big$closure$14(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Int = convert v1
     drop v1
-    v3: Uniform = call Main.step14(v2) unwind [v0]
+    v10: Int = call Main.step14(v2) unwind [v0]
+    v3: Uniform = convert v10
     v4: Int = convert v3
-    drop v3
-    v5: Uniform = call Main.step14(v4) unwind [v0]
+    v11: Int = call Main.step14(v4) unwind [v0]
+    v5: Uniform = convert v11
     v6: Int = convert v5
-    drop v5
     v7: Int = 2
     v8: Int = integer.multiply v6, v7
     v9: Uniform = convert v8
     drop v0
     return v9
 
-function Main.step14(v0: Int) -> Uniform
+function Main.step14(v0: Int) -> Int
   b0():
     v1: Int = 14
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step13(v0: Int) -> Uniform
+function Main.step13(v0: Int) -> Int
   b0():
     v1: Int = 13
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step12(v0: Int) -> Uniform
+function Main.step12(v0: Int) -> Int
   b0():
     v1: Int = 12
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step11(v0: Int) -> Uniform
+function Main.step11(v0: Int) -> Int
   b0():
     v1: Int = 11
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step10(v0: Int) -> Uniform
+function Main.step10(v0: Int) -> Int
   b0():
     v1: Int = 10
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step9(v0: Int) -> Uniform
+function Main.step9(v0: Int) -> Int
   b0():
     v1: Int = 9
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step8(v0: Int) -> Uniform
+function Main.step8(v0: Int) -> Int
   b0():
     v1: Int = 8
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step7(v0: Int) -> Uniform
+function Main.step7(v0: Int) -> Int
   b0():
     v1: Int = 7
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step6(v0: Int) -> Uniform
+function Main.step6(v0: Int) -> Int
   b0():
     v1: Int = 6
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step5(v0: Int) -> Uniform
+function Main.step5(v0: Int) -> Int
   b0():
     v1: Int = 5
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step4(v0: Int) -> Uniform
+function Main.step4(v0: Int) -> Int
   b0():
     v1: Int = 4
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
-function Main.step3(v0: Int) -> Uniform
+function Main.step3(v0: Int) -> Int
   b0():
     v1: Int = 3
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Main.step2$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

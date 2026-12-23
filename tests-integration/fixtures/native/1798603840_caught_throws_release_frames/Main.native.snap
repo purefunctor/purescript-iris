@@ -2394,16 +2394,16 @@ function Data.List.Types.lambda$6(v0: Heap, v1: Int) -> Uniform
     v10: Uniform = field v0.1
     unpack v0/2 keep [0, 1]
     v11: Heap = convert v10
-    v12: Uniform = call Data.List.lambda(v1, v9) unwind [v9, v11]
+    v13: Int = call Data.List.lambda(v1, v9) unwind [v9, v11]
     drop v9
+    v12: Uniform = convert v13
     tail call Data.List.Types.lambda$7(v11, v12)
 
-function Data.List.lambda(v0: Int, v1: &Uniform) -> Uniform
+function Data.List.lambda(v0: Int, v1: &Uniform) -> Int
   b0():
     v2: Int = 1
     v3: Int = integer.add v0, v2
-    v4: Uniform = convert v3
-    return v4
+    return v3
 
 function Data.List.Types.lambda$7(v0: Heap, v1: Uniform) -> Uniform
   b0():
@@ -2430,8 +2430,9 @@ function Data.List.Types.lambda$7(v0: Heap, v1: Uniform) -> Uniform
     v10: Heap = convert v9
     v11: Int = convert v1
     drop v1
-    v12: Uniform = call Data.List.lambda(v11, v8) unwind [v8, v10]
+    v13: Int = call Data.List.lambda(v11, v8) unwind [v8, v10]
     drop v8
+    v12: Uniform = convert v13
     tail call Data.List.Types.lambda$7(v10, v12)
 
 function Effect.Exception.lambda$closure$11(v0: Heap) -> Uniform closure/0

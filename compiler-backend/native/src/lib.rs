@@ -9,6 +9,7 @@ mod lower;
 mod normalize;
 mod ownership;
 pub mod pretty;
+mod results;
 mod toolchain;
 
 use std::sync::Arc;
@@ -31,6 +32,7 @@ pub fn lower(
 ) -> NativeResult<ir::Program> {
     let mut program = lower::lower_program(modules, entry, configuration)?;
     normalize::normalize_program(&mut program);
+    results::specialize(&mut program);
     borrow::infer_borrowing(&mut program);
     counting::insert_counting(&mut program);
     Ok(program)

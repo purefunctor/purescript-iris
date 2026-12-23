@@ -24,17 +24,17 @@ function Main.main() -> Uniform
     v11: Int = convert v10
     drop v10
     v12: Int = 0
-    v13: Uniform = call Main.loop(v11, v5, v12)
+    v14: Int = call Main.loop(v11, v5, v12)
+    v13: Uniform = convert v14
     tail call Effect.Console.logShow(v13)
 
-function Main.loop(v0: Int, v1: Int, v2: Int) -> Uniform
+function Main.loop(v0: Int, v1: Int, v2: Int) -> Int
   b0():
     v3: Int = 0
     v4: Boolean = integer.equal v1, v3
     branch v4 b1 b2
   b1():
-    v5: Uniform = convert v2
-    return v5
+    return v2
   b2():
     v6: Int = 1
     v7: Int = integer.subtract v1, v6
@@ -59,10 +59,9 @@ function Main.loop(v0: Int, v1: Int, v2: Int) -> Uniform
     v22: Int = integer.modulo v20, v21
     tail call Main.loop(v0, v7, v22)
 
-function Effect.Console.logShow(v0: Uniform) -> Uniform
+function Effect.Console.logShow(v0: &Uniform) -> Uniform
   b0():
     v1: Int = convert v0
-    drop v0
     v2: Heap = foreign Data_Show__showIntImpl(v1)
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2

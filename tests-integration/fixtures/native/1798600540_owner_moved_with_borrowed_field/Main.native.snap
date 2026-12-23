@@ -8,23 +8,23 @@ function iris.entry() -> Uniform entry
 function Main.main() -> Uniform
   b0():
     v0: Int = 100
-    v1: Uniform = call Main.run(v0)
+    v10: Int = call Main.run(v0)
+    v1: Uniform = convert v10
     v2: Int = convert v1
-    drop v1
     v3: Heap = foreign Data_Show__showIntImpl(v2)
     v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
     drop v4
     v5: Int = 5
-    v6: Uniform = call Main.run(v5)
+    v11: Int = call Main.run(v5)
+    v6: Uniform = convert v11
     v7: Int = convert v6
-    drop v6
     v8: Heap = foreign Data_Show__showIntImpl(v7)
     v9: Uniform = foreign Effect_Console__log(v8) unwind [v8]
     drop v8
     return v9
 
-function Main.run(v0: Int) -> Uniform
+function Main.run(v0: Int) -> Int
   b0():
     v1: Uniform = call Main.wrap(v0)
     v2: Heap = convert v1
@@ -37,7 +37,7 @@ function Main.wrap(v0: Int) -> Uniform
     v3: Uniform = convert v2
     return v3
 
-function Main.combine(v0: Heap) -> Uniform
+function Main.combine(v0: Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -65,24 +65,24 @@ function Main.merge(v0: Heap, v1: &Heap) -> Uniform
     return v17
   b2():
     v5: Uniform = field v0.0
-    unpack v0/1 keep [0] reuse v18
+    unpack v0/1 keep [0] reuse v20
     v6: Heap = convert v5
     v7: Int = 0
-    v8: Uniform = call Main.size(v6, v7) unwind [v6, token v18]
+    v18: Int = call Main.size(v6, v7) unwind [v6, token v20]
     drop v6
+    v8: Uniform = convert v18
     v9: Int = convert v8
-    drop v8
     v10: Int = 0
-    v11: Uniform = call Main.size(v1, v10) unwind [token v18]
+    v19: Int = call Main.size(v1, v10) unwind [token v20]
+    v11: Uniform = convert v19
     v12: Int = convert v11
-    drop v11
     v13: Int = integer.add v9, v12
     v14: Uniform = convert v13
-    v15: Heap = construct 1 [v14] reusing v18
+    v15: Heap = construct 1 [v14] reusing v20
     v16: Uniform = convert v15
     return v16
 
-function Main.unwrap(v0: Heap) -> Uniform
+function Main.unwrap(v0: Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 1
@@ -98,8 +98,7 @@ function Main.unwrap(v0: Heap) -> Uniform
     unpack v0/1 keep [0]
     v5: Int = convert v4
     drop v4
-    v6: Uniform = convert v5
-    return v6
+    return v5
   b3():
     drop v0
     fail "pattern match failure"
@@ -109,15 +108,14 @@ function Main.unwrap(v0: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Int = 1
     v13: Int = 0
-    v14: Uniform = call Main.size(v11, v13) unwind [v11]
+    v18: Int = call Main.size(v11, v13) unwind [v11]
     drop v11
+    v14: Uniform = convert v18
     v15: Int = convert v14
-    drop v14
     v16: Int = integer.add v12, v15
-    v17: Uniform = convert v16
-    return v17
+    return v16
 
-function Main.size(v0: &Heap, v1: Int) -> Uniform
+function Main.size(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -129,8 +127,7 @@ function Main.size(v0: &Heap, v1: Int) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v5: Uniform = convert v1
-    return v5
+    return v1
   b3():
     fail "pattern match failure"
   b4():

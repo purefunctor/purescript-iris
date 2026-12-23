@@ -13,16 +13,16 @@ function Main.main$init() -> Uniform initializer
   b0():
     v0: Heap = constant 0
     v1: Int = 5
-    v2: Uniform = call Main.test(v0, v1)
+    v8: Int = call Main.test(v0, v1)
+    v2: Uniform = convert v8
     v3: Int = convert v2
-    drop v2
     v4: Heap = foreign Data_Show__showIntImpl(v3)
     v5: Uniform = convert v4
     v6: Heap = closure Effect.Console.log$closure/0 [v5]
     v7: Uniform = convert v6
     return v7
 
-function Main.test(v0: &Heap, v1: Int) -> Uniform
+function Main.test(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Uniform = call Main.build(v0, v1)
     v3: Heap = convert v2
@@ -52,8 +52,7 @@ function Main.test(v0: &Heap, v1: Int) -> Uniform
     fail "pattern match failure"
   b4():
     v17: Int = 0
-    v18: Uniform = convert v17
-    return v18
+    return v17
 
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -88,7 +87,7 @@ function Main.ignoreFirst(v0: &Heap, v1: &Heap) -> Uniform
     dup v2
     return v2
 
-function Main.lengthList(v0: Heap) -> Uniform
+function Main.lengthList(v0: Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -102,8 +101,7 @@ function Main.lengthList(v0: Heap) -> Uniform
   b2():
     drop v0
     v4: Int = 0
-    v5: Uniform = convert v4
-    return v5
+    return v4
   b3():
     drop v0
     fail "pattern match failure"
@@ -112,12 +110,11 @@ function Main.lengthList(v0: Heap) -> Uniform
     unpack v0/2 keep [1]
     v10: Heap = convert v9
     v11: Int = 1
-    v12: Uniform = call Main.lengthList(v10)
+    v16: Int = call Main.lengthList(v10)
+    v12: Uniform = convert v16
     v13: Int = convert v12
-    drop v12
     v14: Int = integer.add v11, v13
-    v15: Uniform = convert v14
-    return v15
+    return v14
 
 
 -- stdout

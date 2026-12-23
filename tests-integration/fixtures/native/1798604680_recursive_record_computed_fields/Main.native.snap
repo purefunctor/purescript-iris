@@ -274,14 +274,14 @@ function Main.lambda$3(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
 
 function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
   b0():
-    v2: Uniform = call Data.Function.const$2(v1, v0) unwind [v0]
+    v3: Int = call Data.Function.const$2(v1, v0) unwind [v0]
     drop v0
+    v2: Uniform = convert v3
     return v2
 
-function Data.Function.const$2(v0: Int, v1: &Uniform) -> Uniform
+function Data.Function.const$2(v0: Int, v1: &Uniform) -> Int
   b0():
-    v2: Uniform = convert v0
-    return v2
+    return v0
 
 
 -- stdout

@@ -43,16 +43,16 @@ function Main.main() -> Uniform
     write v22 := v26
     drop v22
     v27: Heap = convert v26
-    v28: Uniform = call Main.total(v27) unwind [v27]
+    v32: Int = call Main.total(v27) unwind [v27]
     drop v27
+    v28: Uniform = convert v32
     v29: Int = convert v28
-    drop v28
     v30: Heap = foreign Data_Show__showIntImpl(v29)
     v31: Uniform = foreign Effect_Console__log(v30) unwind [v30]
     drop v30
     return v31
 
-function Main.total(v0: &Heap) -> Uniform
+function Main.total(v0: &Heap) -> Int
   b0():
     v1: Int = tag v0
     v2: Int = 0
@@ -65,8 +65,7 @@ function Main.total(v0: &Heap) -> Uniform
     branch v8 b4 b3
   b2():
     v4: Int = 0
-    v5: Uniform = convert v4
-    return v5
+    return v4
   b3():
     fail "pattern match failure"
   b4():
@@ -74,12 +73,11 @@ function Main.total(v0: &Heap) -> Uniform
     v10: Int = convert v9
     v11: Uniform = field v0.1
     v12: Heap = convert v11
-    v13: Uniform = call Main.total(v12)
+    v17: Int = call Main.total(v12)
+    v13: Uniform = convert v17
     v14: Int = convert v13
-    drop v13
     v15: Int = integer.add v10, v14
-    v16: Uniform = convert v15
-    return v16
+    return v15
 
 
 -- stdout

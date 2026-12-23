@@ -197,17 +197,17 @@ function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     v3: Int = convert v2
     v4: Int = convert v1
     drop v1
-    v5: Uniform = call Main.lambda(v4, v3) unwind [v0]
+    v8: Int = call Main.lambda(v4, v3) unwind [v0]
+    v5: Uniform = convert v8
     v6: Heap = closure Main.narrow$closure$2/1 [v5]
     v7: Uniform = convert v6
     drop v0
     return v7
 
-function Main.lambda(v0: Int, v1: Int) -> Uniform
+function Main.lambda(v0: Int, v1: Int) -> Int
   b0():
     v2: Int = integer.add v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Main.narrow$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():

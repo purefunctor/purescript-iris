@@ -11,10 +11,10 @@ function Main.main() -> Uniform
     v1: Uniform = call Main.bump(v0)
     v2: Heap = convert v1
     v3: Int = 0
-    v4: Uniform = call Main.lambda(v3, v2) unwind [v2]
+    v16: Int = call Main.lambda(v3, v2) unwind [v2]
     drop v2
+    v4: Uniform = convert v16
     v5: Int = convert v4
-    drop v4
     v6: Heap = foreign Data_Show__showIntImpl(v5)
     v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
@@ -23,10 +23,10 @@ function Main.main() -> Uniform
     v9: Uniform = call Main.bump(v8)
     v10: Heap = convert v9
     v11: Int = 0
-    v12: Uniform = call Main.lambda(v11, v10) unwind [v10]
+    v17: Int = call Main.lambda(v11, v10) unwind [v10]
     drop v10
+    v12: Uniform = convert v17
     v13: Int = convert v12
-    drop v12
     v14: Heap = foreign Data_Show__showIntImpl(v13)
     v15: Uniform = foreign Effect_Console__log(v14) unwind [v14]
     drop v14
@@ -60,11 +60,11 @@ function Main.bump(v0: Int) -> Uniform
     v13: Int = convert v12
     v14: Uniform = field v8.1
     v15: Heap = convert v14
-    v16: Uniform = call Main.weigh(v2, v13) unwind [v2]
+    v28: Int = call Main.weigh(v2, v13) unwind [v2]
     dup v15
     drop v2
+    v16: Uniform = convert v28
     v17: Int = convert v16
-    drop v16
     v18: Uniform = convert v17
     v19: Uniform = convert v15
     v20: Heap = construct 1 [v18, v19]
@@ -81,7 +81,7 @@ function Main.bump(v0: Int) -> Uniform
   b7():
     jump b1()
 
-function Main.lambda(v0: Int, v1: &Heap) -> Uniform
+function Main.lambda(v0: Int, v1: &Heap) -> Int
   b0():
     v2: Int = tag v1
     v3: Int = 0
@@ -93,8 +93,7 @@ function Main.lambda(v0: Int, v1: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v5: Uniform = convert v0
-    return v5
+    return v0
   b3():
     fail "pattern match failure"
   b4():
@@ -112,7 +111,7 @@ function Main.wrap(v0: Int) -> Uniform
     v3: Uniform = convert v2
     return v3
 
-function Main.weigh(v0: &Heap, v1: Int) -> Uniform
+function Main.weigh(v0: &Heap, v1: Int) -> Int
   b0():
     v2: Int = tag v0
     v3: Int = 0
@@ -124,12 +123,11 @@ function Main.weigh(v0: &Heap, v1: Int) -> Uniform
     v5: Uniform = field v0.0
     v6: Heap = convert v5
     v7: Int = 0
-    v8: Uniform = call Main.lambda(v7, v6)
+    v12: Int = call Main.lambda(v7, v6)
+    v8: Uniform = convert v12
     v9: Int = convert v8
-    drop v8
     v10: Int = integer.add v9, v1
-    v11: Uniform = convert v10
-    return v11
+    return v10
 
 function Main.build(v0: Int) -> Uniform
   b0():

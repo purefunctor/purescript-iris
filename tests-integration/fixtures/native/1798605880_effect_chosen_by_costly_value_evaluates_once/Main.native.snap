@@ -57,9 +57,9 @@ function Main.loop$closure(v0: Heap) -> Uniform closure/0
     v3: Uniform = capture v0.1
     v4: Int = convert v3
     v5: Uniform = capture v0.2
-    v6: Uniform = call Main.choose(v4) unwind [v0]
+    v14: Boolean = call Main.choose(v4) unwind [v0]
+    v6: Uniform = convert v14
     v7: Boolean = convert v6
-    drop v6
     branch v7 b1 b2
   b1():
     v8: Uniform = convert v2
@@ -76,15 +76,14 @@ function Main.loop$closure(v0: Heap) -> Uniform closure/0
     drop v0
     return v13
 
-function Main.choose(v0: Int) -> Uniform
+function Main.choose(v0: Int) -> Boolean
   b0():
     v1: Heap = constant 2
     v2: Uniform = foreign Effect_Console__log(v1)
     drop v2
     v3: Int = 0
     v4: Boolean = integer.greater_than v0, v3
-    v5: Uniform = convert v4
-    return v5
+    return v4
 
 function Main.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():

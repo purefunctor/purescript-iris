@@ -351,7 +351,8 @@ function closure$3(v0: Heap) -> Uniform closure/0
     v8: Uniform = convert v7
     write v5 := v8
     v9: Int = convert v8
-    v10: Uniform = call Main.lambda$3(v9) unwind [v0]
+    v11: Boolean = call Main.lambda$3(v9) unwind [v0]
+    v10: Uniform = convert v11
     drop v0
     return v10
 
@@ -506,12 +507,11 @@ function closure$6(v0: Heap) -> Uniform closure/0
     drop v0
     return v8
 
-function Main.lambda$3(v0: Int) -> Uniform
+function Main.lambda$3(v0: Int) -> Boolean
   b0():
     v1: Int = 6
     v2: Boolean = integer.greater_than_or_equal v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Effect.Console.log$closure$2(v0: Heap) -> Uniform closure/0
   b0():
@@ -821,8 +821,8 @@ function closure$13(v0: Heap) -> Uniform closure/0
     v5: Heap = convert v1
     v6: Int = convert v4
     drop v4
-    v7: Uniform = call Main.lambda$4(v6) unwind [v0]
-    dup v7
+    v10: Int = call Main.lambda$4(v6) unwind [v0]
+    v7: Uniform = convert v10
     write v5 := v7
     v8: Heap = convert v2
     dup v8
@@ -830,12 +830,11 @@ function closure$13(v0: Heap) -> Uniform closure/0
     drop v0
     return v9
 
-function Main.lambda$4(v0: Int) -> Uniform
+function Main.lambda$4(v0: Int) -> Int
   b0():
     v1: Int = 10
     v2: Int = integer.multiply v0, v1
-    v3: Uniform = convert v2
-    return v3
+    return v2
 
 function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
