@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Field :: Main.Z @?[unsolved] -> Main.Field
+Parameter :: forall (@a :: Library.K). Main.Parameter (a :: Library.K)
+member :: forall @a. Main.Class a => Main.Z @?[unsolved] -> a
+
+Types
+Z :: Library.K
+Synonym :: Prim.Type
+Field :: Prim.Type
+Parameter :: Library.K -> Prim.Type
+Class :: Prim.Type -> Prim.Constraint
+
+Synonyms
+type Synonym = Main.Z @?[unsolved]
+
+Classes
+class forall (a :: Prim.Type). Main.Class a
+  member :: forall @a. Main.Class a => Main.Z @?[unsolved] -> a
+
+Roles
+Z = []
+Field = []
+Parameter = [Phantom]

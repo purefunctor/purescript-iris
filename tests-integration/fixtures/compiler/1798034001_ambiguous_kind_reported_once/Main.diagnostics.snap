@@ -1,0 +1,70 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Library.purs:3:10
+  •
+  │
+  • Ambiguous type or kind in 'forall (z :: ?[unsolved]). Type'
+  │
+  │   type K = forall z. Type
+  │            ╰─────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:16
+  •
+  │
+  • Ambiguous type or kind in 'Z @?[unsolved]'
+  │
+  │   type Synonym = Z
+  │                  ╰
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:9:20
+  •
+  │
+  • Ambiguous type or kind in 'Z @?[unsolved]'
+  │
+  │   data Field = Field Z
+  │                      ╰
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:11:22
+  •
+  │
+  • Ambiguous type or kind in '(a :: K) @?[unsolved]'
+  │
+  │   data Parameter (a :: K) = Parameter
+  │                        ╰
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind signature for 'Parameter'.
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:14:13
+  •
+  │
+  • Ambiguous type or kind in 'Z @?[unsolved] -> a1'
+  │
+  │     member :: Z -> a
+  │               ╰─────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
