@@ -15,6 +15,7 @@ jobs:
     permissions:
       attestations: read
       contents: read
+    runs-on: boat
     strategy:
       fail-fast: false
       matrix:
@@ -34,11 +35,21 @@ jobs:
           - name: end-to-end
             filter: package(tests-e2e)
             partition: slice:1/1
-    uses: ./.github/workflows/tests.yml
-    with:
-      platform: boat
-      filter: ${{ matrix.filter }}
-      partition: ${{ matrix.partition }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the LLVM linker
+        run: sudo apt-get update && sudo apt-get install --yes lld
+
+      - name: Run tests
+        uses: ./.github/actions/test
+        with:
+          filter: ${{ matrix.filter }}
+          partition: ${{ matrix.partition }}
 
   compatibility:
     name: Package compatibility

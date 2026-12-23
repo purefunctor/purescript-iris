@@ -2,22 +2,6 @@ name: Tests
 run-name: Tests on ${{ inputs.platform }}
 
 on:
-  workflow_call:
-    inputs:
-      platform:
-        description: Runner to test on
-        required: true
-        type: string
-      filter:
-        description: Nextest filterset selecting the tests to run; empty runs every test
-        default: ''
-        required: false
-        type: string
-      partition:
-        description: Nextest partition of the selected tests to run
-        default: 'slice:1/1'
-        required: false
-        type: string
   workflow_dispatch:
     inputs:
       platform:
@@ -42,108 +26,16 @@ env:
 
 jobs:
   test:
-    name: ${{ inputs.platform }}
+    name: Test (${{ inputs.platform }})
     runs-on: ${{ inputs.platform }}
 
     steps:
-      - name: Keep temporary files on the runner's temporary drive
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
-
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Install pnpm and Node.js
-        uses: pnpm/setup@v3
-        with:
-          version: 12
-          runtime: node@22
-          install: false
-
-      - name: Locate pnpm store
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache pnpm store
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: v2-e2e-pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests-e2e/tools/pnpm-lock.yaml') }}
-
-      - name: Install the LLVM linker
-        if: inputs.platform == 'boat'
-        run: sudo apt-get update && sudo apt-get install --yes lld
-
-      - name: Install Rust toolchain
-        run: rustup toolchain install
-
-      - name: Cache build artifacts
-        uses: Swatinem/rust-cache@v2.9.3
-        with:
-          cache-bin: "false"
-          prefix-key: "v9-workspace"
-          shared-key: "build-e2e"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Install tools
-        uses: taiki-e/install-action@v2.90.19
-        with:
-          tool: cargo-nextest,just
-
-      # The build artifact cache restores all of target/, which can include an incomplete copy of
-      # the integration packages. The packages cache below owns that directory, so start it empty.
-      - name: Clear restored integration packages
-        shell: bash
-        run: rm -rf target/integration-packages
-
-      - name: Cache integration packages
-        uses: actions/cache@v6
-        with:
-          path: target/integration-packages
-          key: integration-packages-v3-${{ runner.os }}-${{ hashFiles('tests-integration/packages.json', 'tests-support/src/**') }}
-
-      - name: Prepare integration packages
-        run: cargo run -p tests-support --locked -- prepare tests-integration/packages.json target/integration-packages
-
       - name: Run tests
-        if: inputs.filter == ''
-        run: >-
-          cargo nextest run --workspace --exclude tests-compatibility
-          -E 'not package(tests-e2e)' --locked
-
-      - name: Cache Spago registry
-        uses: actions/cache@v6
+        uses: ./.github/actions/test
         with:
-          path: |
-            ~/.cache/spago-nodejs
-            ~/Library/Caches/spago-nodejs
-            ~/AppData/Local/spago-nodejs/Cache
-          key: v2-spago-${{ runner.os }}-${{ hashFiles('tests-e2e/tools/pnpm-lock.yaml') }}
-
-      - name: Prepare end-to-end tools
-        run: just e2e-prepare
-
-      - name: Run end-to-end tests
-        if: inputs.filter == ''
-        env:
-          # `iris self update` verifies release attestations with the GitHub CLI, which requires
-          # signing in, and reads canaries through the rate-limited API.
-          GH_TOKEN: ${{ github.token }}
-        run: just e2e --locked
-
-      - name: Run selected tests
-        if: inputs.filter != ''
-        shell: bash
-        env:
-          FILTER: ${{ inputs.filter }}
-          PARTITION: ${{ inputs.partition || 'slice:1/1' }}
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          cargo nextest run --workspace --exclude tests-compatibility
-          -E "$FILTER" --partition "$PARTITION" --locked
+          filter: ${{ inputs.filter }}
