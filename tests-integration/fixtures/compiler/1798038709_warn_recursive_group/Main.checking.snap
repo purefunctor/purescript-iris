@@ -12,25 +12,9 @@ warnedPair ::
           (Prim.TypeError.Text " and ")
           (Prim.TypeError.Quote @Prim.Type b))) =>
     a -> b -> Prim.Int
-mutualFirst ::
-  forall a b.
-    Prim.TypeError.Warn
-      (Prim.TypeError.Beside
-        (Prim.TypeError.Quote @Prim.Type a)
-        (Prim.TypeError.Beside
-          (Prim.TypeError.Text " and ")
-          (Prim.TypeError.Quote @Prim.Type b))) =>
-    a -> b -> Prim.Int
+mutualFirst :: forall a b. a -> b -> Prim.Int
 mutualSecond :: forall a b. a -> b -> b
-single ::
-  forall b.
-    Prim.TypeError.Warn
-      (Prim.TypeError.Beside
-        (Prim.TypeError.Quote @Prim.Type b)
-        (Prim.TypeError.Beside
-          (Prim.TypeError.Text " and ")
-          (Prim.TypeError.Quote @Prim.Type b))) =>
-    b -> Prim.Int
+single :: forall b. b -> Prim.Int
 determined :: Prim.Int -> Prim.Int
 message ::
   forall (message :: Prim.TypeError.Doc).
@@ -38,7 +22,6 @@ message ::
     Main.Proxy @Prim.TypeError.Doc (message :: Prim.TypeError.Doc) -> Prim.Int
 messageVariable ::
   forall (message :: Prim.TypeError.Doc).
-    Prim.TypeError.Warn (message :: Prim.TypeError.Doc) =>
     Main.Proxy @Prim.TypeError.Doc (message :: Prim.TypeError.Doc) -> Prim.Int
 
 Types

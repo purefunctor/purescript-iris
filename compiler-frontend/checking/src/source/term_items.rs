@@ -921,7 +921,18 @@ where
                 errors.unsatisfied.extend(residuals);
                 (marker, abstractions, equations, false)
             }
-            Some(PendingValueGroup::Inferred { residuals, equations }) => {
+            Some(PendingValueGroup::Inferred { mut residuals, equations }) => {
+                if recursive {
+                    let warnings = residuals.extract_if(.., |residual| {
+                        constraint::compiler::is_warn_constraint(
+                            state,
+                            context,
+                            residual.key.wanted,
+                        )
+                    });
+                    errors.unsatisfied.extend(warnings);
+                }
+
                 let constrained = generalise::constrain_using_residuals(
                     state,
                     context,
