@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Wrapper :: Prim.Int -> Main.Wrapper
+
+Types
+Wrapper :: Prim.Type
+
+Derived
+derive Data.Show.Show
+derive Data.Newtype.Newtype Main.Wrapper
+
+Roles
+Wrapper = []
