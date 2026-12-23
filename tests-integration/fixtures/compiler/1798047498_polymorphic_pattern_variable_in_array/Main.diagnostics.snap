@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:16:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   single :: Box (forall a. a -> a) -> Int
+  │   ╰──────────────────────────────────────
+  │
+  • Appears in type 'Array (a -> a)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:19:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   several :: Box (forall a. a -> a) -> Int
+  │   ╰───────────────────────────────────────
+  │
+  • Appears in type 'Array (a1 -> a1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:22:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   recordPun :: { f :: forall a. a -> a } -> Int
+  │   ╰────────────────────────────────────────────
+  │
+  • Appears in type 'Array (a2 -> a2)'
+  •

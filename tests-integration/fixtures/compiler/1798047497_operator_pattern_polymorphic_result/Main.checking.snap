@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+polymorphic :: forall a. a -> (forall b. b -> Main.Box a)
+constrained :: Prim.Int -> (Main.Marker @Prim.Type Prim.Int => Prim.Int -> Main.Box Prim.Int)
+:~ :: forall a. a -> (forall b. b -> Main.Box a)
+:? :: Prim.Int -> (Main.Marker @Prim.Type Prim.Int => Prim.Int -> Main.Box Prim.Int)
+polymorphicResult :: Prim.String -> Prim.Int
+constrainedResult :: Prim.String -> Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Marker :: forall t0. t0 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Marker @t0 (a :: t0)
+
+Instances
+instance Main.Marker @Prim.Type Prim.Int
+
+Roles
+Box = [Representational]

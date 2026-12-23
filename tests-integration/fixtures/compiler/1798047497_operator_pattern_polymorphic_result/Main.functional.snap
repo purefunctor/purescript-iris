@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export instance markerTypeInt = {  }
+
+@export polymorphic = \a%0:Uniform $b%1:Uniform@(_) -> Box a%0:Uniform
+
+@export constrained = \a%2:Unboxed(Int) ->
+  \markerIntDict%4:Heap -> \$int%3:Unboxed(Int)@(_) -> Box a%2:Unboxed(Int)
+
+@export polymorphicResult = \$box%5:Heap@(polymorphic _ _) -> 1
+
+@export constrainedResult = \$box%6:Heap@(constrained _ _) -> 1

@@ -1,0 +1,112 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:39:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validAnnotated flag = ado
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a -> a))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:43:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   validIf flag = ado
+  │   ╰─────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a1 -> a1))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:47:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   validCase flag = ado
+  │   ╰───────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a2 -> a2))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:54:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   validLet = ado
+  │   ╰─────────────
+  │
+  • Appears in type 'Effect @Type (Box (a3 -> a3))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:58:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   validNested flag = ado
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a4 -> a4))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:62:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   validConstrained flag = ado
+  │   ╰──────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a5 -> a5))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:66:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   escapingBranch flag = ado
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a6 -> a6))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:70:1
+  •
+  │
+  • Rigid type variable 'a7' escaped its scope
+  │
+  │   escapingLocal flag = ado
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a7 -> a7))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:76:1
+  •
+  │
+  • Rigid type variable 'a8' escaped its scope
+  │
+  │   escapingLet = ado
+  │   ╰────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a8 -> a8))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:82:1
+  •
+  │
+  • Rigid type variable 'a9' escaped its scope
+  │
+  │   escapingCase flag = case (if flag then make 1 else make 2) of
+  │   ╰────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Box (a9 -> a9)'
+  •

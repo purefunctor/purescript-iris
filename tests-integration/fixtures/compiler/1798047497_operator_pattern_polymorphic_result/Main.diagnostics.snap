@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [MissingPatterns] · Main.purs:18:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   polymorphicResult :: String -> Int
+  │   ╰─────────────────────────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:21:1
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   constrainedResult :: String -> Int
+  │   ╰─────────────────────────────────
+  │
+  • Missing pattern:
+  │   _
+  •
