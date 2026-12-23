@@ -4,7 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
-use itertools::Itertools;
+use itertools::{Itertools, izip};
 use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
     TermItemKind, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
@@ -13,10 +13,11 @@ use smol_str::SmolStr;
 
 use crate::context::CheckContext;
 use crate::core::constraint::{bundles, compiler};
+use crate::core::substitute::SubstituteName;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
-    CheckedSuperclass, CheckedSynonym, ForallBinder, Role, Type, TypeFlags, TypeId, fd, fold,
+    CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
     generalise, signature, toolkit, unification, zonk,
 };
 use crate::error::{ErrorCrumb, TypeErrorKind};
@@ -32,6 +33,7 @@ pub(super) struct PendingType {
 
 struct PendingDataType {
     parameters: Vec<ForallBinder>,
+    annotations: Vec<Option<lowering::TypeId>>,
     constructors: Vec<(TermItemId, Vec<PendingType>)>,
     declared_roles: Arc<[lowering::Role]>,
 }
@@ -145,15 +147,13 @@ impl ReplaceUnsolved {
         let mut errors = state.checked.errors.iter();
         let has_source_error = errors.any(|error| error.crumbs.contains(&source_crumb));
 
-        state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
-            state.with_error_crumb(source_crumb, |state| {
-                if flags.has_unknown() || has_source_error {
-                    state.absorb_unknown(type_id);
-                } else {
-                    state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id });
-                }
+        if flags.has_unknown() || has_source_error {
+            state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+                state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
             });
-        });
+        } else {
+            report_ambiguous(state, item_id, PendingType { source_id, type_id });
+        }
 
         Ok(type_id)
     }
@@ -174,6 +174,18 @@ impl ReplaceUnsolved {
         let kind = compiler::recursively_normalise(state, context, kind)?;
         fold::fold_type(state, context, kind, self)
     }
+}
+
+fn report_ambiguous(
+    state: &mut CheckState,
+    item_id: TypeItemId,
+    PendingType { source_id, type_id }: PendingType,
+) {
+    state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+        state.with_error_crumb(ErrorCrumb::CheckingKind(source_id), |state| {
+            state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id });
+        });
+    });
 }
 
 impl fold::TypeFold for ReplaceUnsolved {
@@ -465,18 +477,21 @@ fn check_data_equation<Q>(
 where
     Q: ExternalQueries,
 {
-    let parameters = if let Some(signature_id) = signature
+    let (parameters, annotations) = if let Some(signature_id) = signature
         && let Some(signature_kind) = state.checked.lookup_type_item_kind(item_id)
     {
-        check_data_equation_check(state, context, (signature_id, signature_kind), variables)?
+        let signature = (signature_id, signature_kind);
+        (check_data_equation_check(state, context, signature, variables)?, Vec::new())
     } else {
-        check_data_equation_infer(state, context, item_id, variables)?
+        let annotations = variables.iter().map(|variable| variable.kind).collect_vec();
+        (check_data_equation_infer(state, context, item_id, variables)?, annotations)
     };
 
     let constructors = check_data_constructors(state, context, item_id)?;
     let declared_roles = Arc::clone(declared_roles);
 
-    scc.data.push((item_id, PendingDataType { parameters, constructors, declared_roles }));
+    let pending = PendingDataType { parameters, annotations, constructors, declared_roles };
+    scc.data.push((item_id, pending));
 
     Ok(())
 }
@@ -622,6 +637,109 @@ where
     Ok(constructors)
 }
 
+fn check_parameter_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item_id: TypeItemId,
+    kind_binders: &[ForallBinder],
+    parameters: &[ForallBinder],
+    parameter_kinds: &[TypeId],
+    annotations: &[Option<lowering::TypeId>],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let mut determining = Vec::new();
+    for &kind in parameter_kinds {
+        collect_determining_kinds(state, context, kind, &mut determining)?;
+    }
+
+    let unknown = context.unknown("unsolved");
+
+    for (parameter, &kind, annotation) in izip!(parameters, parameter_kinds, annotations) {
+        let Some(source_id) = *annotation else {
+            continue;
+        };
+
+        if context.lookup_type_flags(kind).has_unknown() {
+            continue;
+        }
+
+        let quantified = toolkit::inspect_quantified(state, context, kind)?;
+
+        let mut applied = context.intern_rigid(parameter.name, state.depth, kind);
+        let mut undetermined = false;
+
+        for ForallBinder { name, kind, .. } in quantified.binders {
+            let argument = if contains_name(state, context, &determining, name)? {
+                context.intern_rigid(name, state.depth, kind)
+            } else {
+                undetermined = true;
+                unknown
+            };
+            applied = context.intern_kind_application(applied, argument);
+        }
+
+        if undetermined {
+            report_ambiguous(state, item_id, PendingType { source_id, type_id: applied });
+            continue;
+        }
+
+        let mut replaced = kind;
+        for &ForallBinder { name, .. } in kind_binders {
+            if !contains_name(state, context, &determining, name)? {
+                replaced = SubstituteName::one(state, context, name, unknown, replaced)?;
+            }
+        }
+
+        if replaced != kind {
+            report_ambiguous(state, item_id, PendingType { source_id, type_id: replaced });
+        }
+    }
+
+    Ok(())
+}
+
+fn collect_determining_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kind: TypeId,
+    determining: &mut Vec<TypeId>,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let inspected = toolkit::inspect_quantified(state, context, kind)?;
+    let parts = toolkit::function_parts(state, context, inspected.quantified)?;
+
+    if let Some((argument, result)) = parts {
+        collect_determining_kinds(state, context, argument, determining)?;
+        collect_determining_kinds(state, context, result, determining)?;
+    } else {
+        determining.push(compiler::recursively_normalise(state, context, inspected.quantified)?);
+    }
+
+    Ok(())
+}
+
+fn contains_name<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kinds: &[TypeId],
+    name: Name,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    for &kind in kinds {
+        if toolkit::contains_rigid(state, context, kind, name)? {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
 fn finalise_data_declarations<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -630,7 +748,9 @@ fn finalise_data_declarations<Q>(
 where
     Q: ExternalQueries,
 {
-    for (item_id, PendingDataType { parameters, constructors, .. }) in mem::take(&mut scc.data) {
+    for (item_id, PendingDataType { parameters, annotations, constructors, .. }) in
+        mem::take(&mut scc.data)
+    {
         // constructor_kind should have already been generalised by the
         // finalise_binding_group function. The kind signature is used
         // as the source of truth for constructing kind applications.
@@ -653,6 +773,18 @@ where
             Some(context.lookup_forall_binder(binder))
         });
         let kind_binders = kind_binders.collect::<Vec<_>>();
+
+        if !constructors.is_empty() && annotations.iter().any(Option::is_some) {
+            check_parameter_kinds(
+                state,
+                context,
+                item_id,
+                &kind_binders,
+                &parameters,
+                &parameter_kinds,
+                &annotations,
+            )?;
+        }
 
         // parameter_kinds is the post-generalisation kind for each parameter;
         // we want to replace pre-generalisation kinds carried by parameters
@@ -765,7 +897,7 @@ where
     Q: ExternalQueries,
 {
     for (item_id, pending) in &scc.data {
-        let PendingDataType { parameters, constructors, declared_roles } = pending;
+        let PendingDataType { parameters, constructors, declared_roles, .. } = pending;
         let inferred_roles =
             super::roles::infer_data_roles(state, context, parameters, constructors)?;
         let resolved_roles = super::roles::check_declared_roles(
