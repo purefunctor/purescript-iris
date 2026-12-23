@@ -22,6 +22,7 @@ action_properties=(
 
 mutants=(
   "in_skip_end OpenBlocksMatchStack"
+  "collapse_skips_end OpenBlocksMatchStack"
   "start_without_token OpenBlocksMatchStack"
   "paren_pops_unconditionally RootIsBottom"
   "else_drops_token SourceTokensPreserved"

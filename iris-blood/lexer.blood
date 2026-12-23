@@ -1,0 +1,313 @@
+namespace iris_blood
+
+priv struct Lexer {
+    source: view str,
+    index: u64,
+    line_start: u64,
+    line: u32,
+    tokens: Vec<Token>,
+    errors: Vec<str>,
+}
+
+pub fn lex(source: str) -> Lexed {
+    let lexer = Lexer {
+        source, index: 0, line_start: 0, line: 1,
+        tokens: Vec.with_capacity(source.len() / 4 + 1), errors: [],
+    }
+    loop {
+        lexer.take_annotation()
+        let token = lexer.start_token()
+        while is_upper_start(lexer.first()) {
+            lexer.take_name()
+            if lexer.byte() != '.' { break }
+            lexer.index += 1
+            token.qualifier = lexer.index.to_u32()
+        }
+        if lexer.index > token.qualifier.to_u64() {
+            token.kind = .UPPER
+        } else if lexer.index == source.len() {
+            if token.qualifier > token.annotation {
+                token.error = lexer.error("Unexpected end of file")
+            }
+            token.kind = .END_OF_FILE
+        } else {
+            token.kind = lexer.take_token(mut token)
+        }
+        token.token = lexer.index.to_u32()
+        lexer.tokens.push(token)
+        if token.kind is .END_OF_FILE { break }
+    }
+    Lexed { tokens: std.mem.take(mut lexer.tokens), errors: std.mem.take(mut lexer.errors) }
+}
+
+priv fn Lexer.start_token(lexer: Lexer) -> Token {
+    let offset = lexer.index.to_u32()
+    Token {
+        kind: .TEXT, annotation: offset, qualifier: offset, token: offset,
+        line: lexer.line, column: (lexer.index - lexer.line_start + 1).to_u32(), error: 0,
+    }
+}
+
+priv fn Lexer.error(mut lexer: Lexer, message: str) -> u32 {
+    lexer.errors.push(message.clone())
+    lexer.errors.len().to_u32()
+}
+
+priv fn Lexer.byte(lexer: Lexer) -> u8 {
+    if lexer.index < lexer.source.len() { lexer.source.byte(lexer.index) } else { 0 }
+}
+
+priv fn Lexer.next_byte(lexer: Lexer) -> u8 {
+    if lexer.index + 1 < lexer.source.len() { lexer.source.byte(lexer.index + 1) } else { 0 }
+}
+
+priv fn Lexer.first(lexer: Lexer) -> u32 {
+    let byte = lexer.byte()
+    if byte < 128 { return byte.to_u32() }
+    std.text.decode_char(lexer.source, lexer.index).c
+}
+
+priv fn Lexer.advance_byte(mut lexer: Lexer) {
+    let byte = lexer.byte()
+    lexer.index += 1
+    if byte == '\n' {
+        lexer.line += 1
+        lexer.line_start = lexer.index
+    }
+}
+
+priv fn Lexer.take_name(mut lexer: Lexer) {
+    while lexer.index < lexer.source.len() {
+        let byte = lexer.source.byte(lexer.index)
+        if byte >= 128 {
+            let decoded = std.text.decode_char(lexer.source, lexer.index)
+            if !is_name(decoded.c) { break }
+            lexer.index += decoded.len
+        } else if std.text.is_ascii_alnum(byte) || byte is '_' | '\'' {
+            lexer.index += 1
+        } else { break }
+    }
+}
+
+priv fn Lexer.take_whitespace(mut lexer: Lexer) -> bool {
+    let start = lexer.index
+    while lexer.index < lexer.source.len() {
+        let byte = lexer.source.byte(lexer.index)
+        if byte == ' ' || (byte >= 9 && byte <= 13) {
+            lexer.advance_byte()
+        } else if byte >= 128 {
+            let decoded = std.text.decode_char(lexer.source, lexer.index)
+            if !std.text.is_whitespace(decoded.c) { break }
+            lexer.index += decoded.len
+        } else { break }
+    }
+    start != lexer.index
+}
+
+priv fn Lexer.take_annotation(mut lexer: Lexer) {
+    loop {
+        lexer.take_whitespace()
+        if lexer.next_byte() != '-' { break }
+        match lexer.byte() {
+            '-' => {
+                lexer.index += 2
+                while lexer.index < lexer.source.len() && lexer.byte() != '\n' { lexer.index += 1 }
+            },
+            '{' => {
+                lexer.index += 2
+                let depth: u64 = 1
+                while depth > 0 && lexer.index < lexer.source.len() {
+                    if lexer.byte() == '{' && lexer.next_byte() == '-' {
+                        depth += 1
+                        lexer.index += 2
+                    } else if lexer.byte() == '-' && lexer.next_byte() == '}' {
+                        depth -= 1
+                        lexer.index += 2
+                    } else { lexer.advance_byte() }
+                }
+            },
+            _ => break,
+        }
+    }
+}
+
+priv fn Lexer.take_token(mut lexer: Lexer, mut token: Token) -> Kind {
+    let c = lexer.first()
+    if token.annotation != token.qualifier {
+        if ((c is '-' | '{') && lexer.next_byte() == '-') || std.text.is_whitespace(std.text.decode_char(lexer.source, lexer.index).c) {
+            token.error = lexer.error("Expected a token")
+            return .ERROR
+        }
+    }
+    let start = lexer.index
+    match c {
+        '(' => return lexer.take_parenthesis(mut token),
+        '\'' | '"' => return lexer.take_literal(mut token),
+        '?' => {
+            lexer.index += 1
+            if is_name(lexer.first()) {
+                lexer.take_name()
+                return .HOLE
+            }
+            return lexer.take_operator(start)
+        },
+        _ => {},
+    }
+    if is_lower_start(c) {
+        lexer.take_name()
+        if c == '_' && lexer.index == start + 1 { return .UNDERSCORE }
+        return lower_kind(lexer.source[start..lexer.index])
+    }
+    if is_operator(c) { return lexer.take_operator(start) }
+    if c >= '0' && c <= '9' { return lexer.take_number(mut token) }
+    lexer.index += std.text.decode_char(lexer.source, start).len
+    match c {
+        ')' => .RIGHT_PARENTHESIS,
+        '{' => .LEFT_CURLY,
+        '}' => .RIGHT_CURLY,
+        '[' => .LEFT_SQUARE,
+        ']' => .RIGHT_SQUARE,
+        '`' => .TICK,
+        ',' => .COMMA,
+        _ => {
+            token.error = lexer.error("Invalid token")
+            .ERROR
+        },
+    }
+}
+
+priv fn Lexer.take_operator(mut lexer: Lexer, start: u64) -> Kind {
+    while is_operator(lexer.first()) {
+        if lexer.byte() < 128 { lexer.index += 1 }
+        else { lexer.index += std.text.decode_char(lexer.source, lexer.index).len }
+    }
+    operator_kind(lexer.source[start..lexer.index])
+}
+
+priv fn Lexer.take_parenthesis(mut lexer: Lexer, mut token: Token) -> Kind {
+    lexer.index += 1
+    if !is_operator(lexer.first()) { return .LEFT_PARENTHESIS }
+    let start = lexer.index
+    let line_comment = lexer.byte() == '-' && lexer.next_byte() == '-'
+    let kind = lexer.take_operator(start)
+    if lexer.byte() == ')' {
+        lexer.index += 1
+        if kind is .DOUBLE_PERIOD { return .DOUBLE_PERIOD_OPERATOR_NAME }
+        return .OPERATOR_NAME
+    }
+    if line_comment {
+        lexer.index = start
+        return .LEFT_PARENTHESIS
+    }
+    token.kind = .LEFT_PARENTHESIS
+    token.token = start.to_u32()
+    lexer.tokens.push(token)
+    token.annotation = token.token
+    token.qualifier = token.token
+    token.column = (start - lexer.line_start + 1).to_u32()
+    kind
+}
+
+priv fn Lexer.take_quotes(mut lexer: Lexer, maximum: u64) -> u64 {
+    let start = lexer.index
+    while lexer.index - start < maximum && lexer.byte() == '"' { lexer.index += 1 }
+    lexer.index - start
+}
+
+priv fn Lexer.take_literal(mut lexer: Lexer, mut token: Token) -> Kind {
+    let delimiter = lexer.byte()
+    let kind: Kind = if delimiter == '\'' { .CHAR } else { .STRING }
+    if delimiter == '"' {
+        let quotes = lexer.take_quotes(8)
+        if quotes == 2 { return .STRING }
+        if quotes >= 6 { return .RAW_STRING }
+        if quotes >= 3 {
+            while lexer.index < lexer.source.len() {
+                if lexer.byte() == '"' {
+                    if lexer.take_quotes(5) >= 3 { return .RAW_STRING }
+                } else { lexer.advance_byte() }
+            }
+            token.error = lexer.error("Unterminated triple-quoted string literal")
+            return .RAW_STRING
+        }
+    } else { lexer.index += 1 }
+    while lexer.index < lexer.source.len() {
+        let byte = lexer.byte()
+        lexer.advance_byte()
+        if byte == delimiter { return kind }
+        if byte == '\\' {
+            if lexer.byte() == '\\' || lexer.byte() == delimiter {
+                lexer.index += 1
+            } else if delimiter == '"' && lexer.take_whitespace() && lexer.byte() == '\\' {
+                lexer.index += 1
+            }
+        }
+    }
+    token.error = if kind is .CHAR {
+        lexer.error("Unterminated character literal")
+    } else { lexer.error("Unterminated string literal") }
+    kind
+}
+
+priv fn Lexer.take_digits(mut lexer: Lexer) {
+    while std.text.is_ascii_digit(lexer.byte()) || lexer.byte() == '_' { lexer.index += 1 }
+}
+
+priv fn Lexer.take_number(mut lexer: Lexer, mut token: Token) -> Kind {
+    if lexer.byte() == '0' && lexer.next_byte() == '0' {
+        token.error = lexer.error("Too many leading zeros")
+    }
+    lexer.take_digits()
+    if lexer.byte() == 'x' {
+        lexer.index += 1
+        while std.text.is_ascii_hexdigit(lexer.byte()) { lexer.index += 1 }
+        return .INTEGER
+    }
+    let kind: Kind = .INTEGER
+    if lexer.byte() == '.' && lexer.next_byte() != '.' {
+        lexer.index += 1
+        lexer.take_digits()
+        kind = .NUMBER
+    }
+    if lexer.byte() is 'e' | 'E' {
+        lexer.index += 1
+        if lexer.byte() is '+' | '-' { lexer.index += 1 }
+        lexer.take_digits()
+        kind = .NUMBER
+    }
+    kind
+}
+
+test "qualified parenthesis separates an operator and retains byte columns" {
+    let result = lex("{- λ -}\n  Δ.(?x) (-- comment\n  (--) (..)")
+    let tokens = result.tokens
+    assert tokens[0].kind is .LEFT_PARENTHESIS
+    assert tokens[0].line == 2 && tokens[0].column == 3
+    assert tokens[0].annotation == 11 && tokens[0].qualifier == 14 && tokens[0].token == 15
+    assert tokens[1].kind is .OPERATOR && tokens[1].column == 7
+    assert tokens[1].annotation == 15 && tokens[1].qualifier == 15
+    assert tokens[2].kind is .LOWER
+    assert tokens[4].kind is .LEFT_PARENTHESIS
+    assert tokens[5].kind is .OPERATOR_NAME && tokens[5].line == 3
+    assert tokens[6].kind is .DOUBLE_PERIOD_OPERATOR_NAME
+    assert tokens[7].kind is .END_OF_FILE
+}
+
+test "lexing accumulates errors and retains a trailing qualifier" {
+    let result = lex("A. 00.1e-2 B.")
+    assert result.tokens[0].kind is .ERROR && result.tokens[0].error == 1
+    assert result.tokens[1].kind is .NUMBER && result.tokens[1].error == 2
+    assert result.tokens[2].kind is .END_OF_FILE && result.tokens[2].error == 3
+    assert result.tokens[2].annotation == 11 && result.tokens[2].qualifier == 13
+    assert result.errors[0] == "Expected a token"
+    assert result.errors[1] == "Too many leading zeros"
+    assert result.errors[2] == "Unexpected end of file"
+}
+
+test "name validators distinguish starts, continuations, and reserved names" {
+    assert is_lower_name("λ女₃'") && is_lower_name("_foo")
+    assert !is_lower_name("_") && !is_lower_name("forall") && !is_lower_name("女")
+    assert is_upper_name("Δλ") && !is_upper_name("Δ.λ")
+    assert is_operator_name("⇐") && is_operator_name("..") && is_operator_name("⊕")
+    assert !is_operator_name("⇒") && !is_operator_name("--+") && !is_operator_name("∷")
+}

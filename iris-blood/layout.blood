@@ -1,0 +1,302 @@
+namespace iris_blood
+
+@derive(Copy, Eq)
+priv enum Delimiter {
+    Root, TopDecl, TopDeclHead, DeclGuard, Case, CaseBinders, CaseGuard,
+    LambdaBinders, Paren, Brace, Square, If, Then, Property, Forall, Tick,
+    Let, LetStmt, Where, Of, Do, Ado,
+}
+
+priv fn Delimiter.indented(delimiter: Delimiter) -> bool {
+    delimiter is .Let | .LetStmt | .Where | .Of | .Do | .Ado
+}
+
+@derive(Copy)
+priv struct LayoutFrame {
+    delimiter: Delimiter,
+    line: u32,
+    column: u32,
+}
+
+priv struct Layout {
+    stack: Vec<LayoutFrame>,
+    output: Vec<Kind>,
+}
+
+priv fn Layout.top(state: Layout) -> LayoutFrame {
+    state.stack[state.stack.len() - 1]
+}
+
+priv fn Layout.push(mut state: Layout, token: Token, delimiter: Delimiter) {
+    state.stack.push(LayoutFrame { delimiter, line: token.line, column: token.column })
+}
+
+priv fn Layout.pop(mut state: Layout) {
+    let length = state.stack.len() - 1
+    state.stack.truncate(length)
+}
+
+priv fn Layout.pop_if(mut state: Layout, delimiter: Delimiter) -> bool {
+    if state.top().delimiter != delimiter { return false }
+    state.pop()
+    true
+}
+
+priv fn Layout.top_declaration(state: Layout, token: Token) -> bool {
+    state.stack.len() == 2 && state.stack[1].delimiter is .Where && state.stack[1].column == token.column
+}
+
+@derive(Copy)
+priv enum Collapse {
+    Indented, Offside, OffsideEnd, Where, In, Arrow, Equals,
+}
+
+priv fn Layout.preview(state: Layout, rule: Collapse, column: u32) -> u64 {
+    let index = state.stack.len() - 1
+    while index > 0 {
+        let frame = state.stack[index]
+        let delimiter = frame.delimiter
+        if !delimiter.indented() { break }
+        let close = match rule {
+            .Indented => true,
+            .Offside => column < frame.column,
+            .OffsideEnd => column <= frame.column,
+            .Where => delimiter is .Do || column <= frame.column,
+            .In => !(delimiter is .Let | .Ado),
+            .Arrow => delimiter is .Do || (delimiter != .Of && column <= frame.column),
+            .Equals => delimiter is .Where | .Let | .LetStmt,
+        }
+        if !close { break }
+        index -= 1
+    }
+    index
+}
+
+priv fn Layout.commit(mut state: Layout, index: u64) {
+    let length = index + 1
+    let previous = state.stack.len()
+    if length == previous { return }
+    state.stack.truncate(length)
+    for i in length..previous {
+        state.output.push(.LAYOUT_END)
+    }
+}
+
+priv fn Layout.collapse(mut state: Layout, rule: Collapse, column: u32) {
+    let index = state.preview(rule, column)
+    state.commit(index)
+}
+
+priv fn Layout.start(mut state: Layout, next: Token, delimiter: Delimiter) {
+    let index = state.stack.len() - 1
+    while index > 0 {
+        let frame = state.stack[index]
+        if frame.delimiter.indented() {
+            if next.column <= frame.column { return }
+            break
+        }
+        index -= 1
+    }
+    state.push(next, delimiter)
+    state.output.push(.LAYOUT_START)
+}
+
+priv fn Layout.separate(mut state: Layout, token: Token) {
+    let frame = state.top()
+    if frame.column != token.column || frame.line == token.line { return }
+    if frame.delimiter is .TopDecl | .TopDeclHead {
+        state.pop()
+    } else if !frame.delimiter.indented() {
+        return
+    }
+    state.output.push(.LAYOUT_SEPARATOR)
+    if frame.delimiter is .Of { state.push(token, .CaseBinders) }
+}
+
+priv fn Layout.insert_default(mut state: Layout, token: Token) {
+    state.collapse(.Offside, token.column)
+    state.separate(token)
+    state.output.push(token.kind)
+}
+
+priv fn Layout.insert_property(mut state: Layout, token: Token) {
+    state.insert_default(token)
+    let _ = state.pop_if(.Property)
+}
+
+priv fn Layout.insert_keyword(mut state: Layout, token: Token, next: Token) {
+    state.insert_default(token)
+    if state.pop_if(.Property) { return }
+    match token.kind {
+        .LET => {
+            let frame = state.top()
+            if (frame.delimiter is .Do | .Ado) && frame.column == token.column {
+                state.start(next, .LetStmt)
+            } else {
+                state.start(next, .Let)
+            }
+        },
+        .DO => state.start(next, .Do),
+        .ADO => state.start(next, .Ado),
+        .CASE => state.push(token, .Case),
+        .IF => state.push(token, .If),
+        .FORALL => state.push(token, .Forall),
+        _ => (),
+    }
+}
+
+priv fn Layout.insert(mut state: Layout, token: Token, next: Token) {
+    let qualified = token.annotation < token.qualifier
+    let kind = token.kind
+    match kind {
+        .DATA | .CLASS if !qualified => {
+            state.insert_default(token)
+            if state.top_declaration(token) {
+                state.push(token, if kind is .DATA { .TopDecl } else { .TopDeclHead })
+            } else {
+                let _ = state.pop_if(.Property)
+            }
+        },
+        .WHERE if !qualified => {
+            if state.pop_if(.Property) {
+                state.output.push(kind)
+                return
+            }
+            if !state.pop_if(.TopDeclHead) { state.collapse(.Where, token.column) }
+            state.output.push(kind)
+            state.start(next, .Where)
+        },
+        .IN if !qualified => {
+            let index = state.preview(.In, token.column)
+            if state.stack[index].delimiter is .Let | .Ado {
+                state.commit(index - 1)
+                state.output.push(kind)
+            } else {
+                state.insert_property(token)
+            }
+        },
+        .LET | .CASE | .IF if !qualified => state.insert_keyword(token, next),
+        .DO | .ADO | .FORALL => state.insert_keyword(token, next),
+        .OF | .THEN | .ELSE if !qualified => {
+            let index = state.preview(.Indented, token.column)
+            let delimiter = state.stack[index].delimiter
+            let expected: Delimiter = if kind is .OF { .Case } else if kind is .THEN { .If } else { .Then }
+            if delimiter == expected {
+                state.commit(index)
+                state.pop()
+                state.output.push(kind)
+                if kind is .OF {
+                    state.start(next, .Of)
+                    state.push(next, .CaseBinders)
+                } else if kind is .THEN {
+                    state.push(token, .Then)
+                }
+            } else if kind is .ELSE {
+                state.collapse(.Offside, token.column)
+                if !state.top_declaration(token) {
+                    state.separate(token)
+                    let _ = state.pop_if(.Property)
+                }
+                state.output.push(kind)
+            } else {
+                state.insert_property(token)
+            }
+        },
+        .BACKSLASH => {
+            state.insert_default(token)
+            state.push(token, .LambdaBinders)
+        },
+        .RIGHT_ARROW => {
+            state.collapse(.Arrow, token.column)
+            if state.top().delimiter is .CaseBinders | .CaseGuard | .LambdaBinders { state.pop() }
+            state.output.push(kind)
+        },
+        .EQUAL => {
+            let index = state.preview(.Equals, token.column)
+            if state.stack[index].delimiter is .DeclGuard {
+                state.commit(index)
+                state.pop()
+                state.output.push(kind)
+            } else {
+                state.insert_default(token)
+            }
+        },
+        .PIPE => {
+            let index = state.preview(.OffsideEnd, token.column)
+            let delimiter = state.stack[index].delimiter
+            if delimiter is .Of | .Let | .LetStmt | .Where {
+                state.commit(index)
+                state.push(token, if delimiter is .Of { .CaseGuard } else { .DeclGuard })
+                state.output.push(kind)
+            } else {
+                state.insert_default(token)
+            }
+        },
+        .TICK => {
+            let index = state.preview(.Indented, token.column)
+            if state.stack[index].delimiter is .Tick {
+                state.commit(index)
+                state.pop()
+            } else {
+                state.collapse(.OffsideEnd, token.column)
+                state.separate(token)
+                state.push(token, .Tick)
+            }
+            state.output.push(kind)
+        },
+        .COMMA => {
+            state.collapse(.Indented, token.column)
+            if state.top().delimiter is .Brace { state.push(token, .Property) }
+            state.output.push(kind)
+        },
+        .PERIOD => {
+            state.insert_default(token)
+            if !state.pop_if(.Forall) { state.push(token, .Property) }
+        },
+        .LEFT_PARENTHESIS | .LEFT_CURLY | .LEFT_SQUARE => {
+            state.insert_default(token)
+            if kind is .LEFT_CURLY {
+                state.push(token, .Brace)
+                state.push(token, .Property)
+            } else {
+                state.push(token, if kind is .LEFT_SQUARE { .Square } else { .Paren })
+            }
+        },
+        .RIGHT_PARENTHESIS | .RIGHT_CURLY | .RIGHT_SQUARE => {
+            state.collapse(.Indented, token.column)
+            if kind is .RIGHT_CURLY {
+                let _ = state.pop_if(.Property)
+                let _ = state.pop_if(.Brace)
+            } else {
+                let _ = state.pop_if(if kind is .RIGHT_SQUARE { .Square } else { .Paren })
+            }
+            state.output.push(kind)
+        },
+        .STRING | .RAW_STRING => state.insert_property(token),
+        .AS | .DERIVE | .FALSE | .FOREIGN | .HIDING | .IMPORT | .INFIX | .INFIXL | .INFIXR
+        | .INSTANCE | .LOWER | .MODULE | .NEWTYPE | .NOMINAL | .PHANTOM | .REPRESENTATIONAL
+        | .ROLE | .TRUE | .TYPE if !qualified => state.insert_property(token),
+        .OPERATOR | .MINUS | .COLON | .DOUBLE_PERIOD | .LEFT_THICK_ARROW => {
+            state.collapse(.OffsideEnd, token.column)
+            state.separate(token)
+            state.output.push(kind)
+        },
+        _ => state.insert_default(token),
+    }
+}
+
+pub fn layout(lexed: Lexed) -> Vec<Kind> {
+    let count = lexed.tokens.len()
+    let state = Layout { stack: Vec.with_capacity(16), output: Vec.with_capacity(count + count / 4) }
+    state.stack.push(LayoutFrame { delimiter: .Root, line: 1, column: 1 })
+    for index in 0..count {
+        let token = lexed.tokens[index]
+        if token.kind is .END_OF_FILE { break }
+        state.insert(token, lexed.tokens[index + 1])
+    }
+    for frame in state.stack {
+        if frame.delimiter.indented() { state.output.push(.LAYOUT_END) }
+    }
+    state.output.push(.END_OF_FILE)
+    state.output
+}

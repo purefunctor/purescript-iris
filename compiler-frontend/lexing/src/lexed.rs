@@ -113,6 +113,7 @@ impl Lexed<'_> {
         self.kinds[index]
     }
 
+    #[inline]
     pub fn info(&self, index: usize) -> SyntaxKindInfo {
         assert!(index < self.infos.len());
         self.infos[index]
@@ -157,6 +158,7 @@ impl Lexed<'_> {
         if low < high { Some(&self.source[low..high]) } else { None }
     }
 
+    #[inline]
     pub fn error(&self, index: usize) -> Option<Arc<str>> {
         assert!(index < self.kinds.len());
         let token_index = index as u32;

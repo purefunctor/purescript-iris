@@ -23,7 +23,7 @@ pub(crate) struct Parser<'t> {
 
 type Rule = fn(&mut Parser);
 
-const EVENTS_PER_TOKEN: usize = 6;
+const EVENTS_PER_TOKEN: usize = 5;
 
 struct Snapshot {
     index: usize,
@@ -41,7 +41,7 @@ impl<'t> Parser<'t> {
     }
 
     pub(crate) fn finish(self) -> Output {
-        Output { events: self.output, errors: self.errors }
+        Output { token_count: self.index, events: self.output, errors: self.errors }
     }
 
     fn nth(&self, index: usize) -> SyntaxKind {
@@ -54,18 +54,26 @@ impl<'t> Parser<'t> {
     }
 
     fn consume(&mut self) {
-        self.fuel.set(u16::MAX);
         let kind = self.tokens[self.index];
+        self.advance(Event::Token { kind });
+    }
+
+    fn advance(&mut self, event: Event) {
+        self.fuel.set(u16::MAX);
         self.index += 1;
-        self.output.push(Event::Token { kind });
+        self.output.push(event);
     }
 
-    fn annotate(&mut self) {
-        self.output.push(Event::Annotate);
-    }
-
-    fn qualify(&mut self) {
-        self.output.push(Event::Qualify);
+    #[inline(always)]
+    fn expect_name(&mut self, set: TokenSet, kind: SyntaxKind, error: ParserError) {
+        if self.at_in(set) {
+            self.advance(Event::QualifiedName { kind });
+        } else {
+            self.output.push(Event::StartName { kind: SyntaxKind::QualifiedName });
+            self.errors.push(error);
+            self.output.push(Event::Error);
+            self.output.push(Event::Finish);
+        }
     }
 
     fn start(&mut self) -> NodeMarker {
@@ -158,9 +166,7 @@ impl<'t> Parser<'t> {
         if !self.at_in(set) {
             return false;
         }
-        self.fuel.set(u16::MAX);
-        self.index += 1;
-        self.output.push(Event::Token { kind });
+        self.advance(Event::Token { kind });
         true
     }
 

@@ -6,6 +6,7 @@ use syntax::{SyntaxKind, TreeBuilder};
 use crate::{ParseError, ParsedModule};
 
 pub(crate) struct Output {
+    pub(crate) token_count: usize,
     pub(crate) events: Vec<Event>,
     pub(crate) errors: Vec<ParserError>,
 }
@@ -13,10 +14,10 @@ pub(crate) struct Output {
 #[derive(Debug, Clone)]
 pub(crate) enum Event {
     Start { kind: SyntaxKind },
-    Annotate,
-    Qualify,
+    StartName { kind: SyntaxKind },
     Token { kind: SyntaxKind },
     Error,
+    QualifiedName { kind: SyntaxKind },
     Finish,
 }
 
@@ -34,8 +35,7 @@ struct Builder<'l, 's> {
     qualifier_end: u32,
     token_end: u32,
     position: Position,
-    annotated: bool,
-    qualified: bool,
+    prefixed: bool,
     builder: TreeBuilder,
     errors: Vec<ParseError>,
 }
@@ -49,8 +49,7 @@ impl<'l, 's> Builder<'l, 's> {
         let qualifier_end = info.qualifier;
         let token_end = info.token;
         let position = info.position;
-        let annotated = false;
-        let qualified = false;
+        let prefixed = false;
         let builder = TreeBuilder::with_capacity(capacity);
         let errors = Vec::new();
         Builder {
@@ -61,8 +60,7 @@ impl<'l, 's> Builder<'l, 's> {
             qualifier_end,
             token_end,
             position,
-            annotated,
-            qualified,
+            prefixed,
             builder,
             errors,
         }
@@ -78,28 +76,35 @@ impl<'l, 's> Builder<'l, 's> {
         }
     }
 
+    #[inline(always)]
+    fn start_name(&mut self, kind: SyntaxKind) {
+        self.annotate();
+        self.start(kind);
+        self.qualify();
+        self.prefixed = true;
+    }
+
+    #[inline(always)]
     fn annotate(&mut self) {
-        if !self.annotated && self.previous_end < self.annotation_end {
+        if !self.prefixed && self.previous_end < self.annotation_end {
             let length = self.annotation_end - self.previous_end;
             self.start(SyntaxKind::Annotation);
             self.builder.token(SyntaxKind::TEXT, length);
             self.finish();
         }
-
-        self.annotated = true;
     }
 
+    #[inline(always)]
     fn qualify(&mut self) {
-        if !self.qualified && self.annotation_end < self.qualifier_end {
+        if !self.prefixed && self.annotation_end < self.qualifier_end {
             let length = self.qualifier_end - self.annotation_end;
             self.start(SyntaxKind::Qualifier);
             self.builder.token(SyntaxKind::TEXT, length);
             self.finish();
         }
-
-        self.qualified = true;
     }
 
+    #[inline(always)]
     fn token(&mut self, kind: SyntaxKind) {
         if kind.is_layout_token() {
             self.builder.token(kind, 0);
@@ -127,8 +132,7 @@ impl<'l, 's> Builder<'l, 's> {
             self.token_end = info.token;
             self.position = info.position;
         }
-        self.annotated = false;
-        self.qualified = false;
+        self.prefixed = false;
     }
 
     fn error(&mut self, message: impl Into<Arc<str>>) {
@@ -144,15 +148,20 @@ impl<'l, 's> Builder<'l, 's> {
     }
 }
 
-fn element_capacity(lexed: &Lexed<'_>, events: &[Event]) -> usize {
-    let elements = events.iter().filter(|event| match event {
-        Event::Start { kind } => *kind != SyntaxKind::Node,
-        Event::Token { .. } | Event::Error => true,
-        Event::Annotate | Event::Qualify | Event::Finish => false,
-    });
-    let annotations = lexed.annotations().flatten();
-    let qualifiers = (0..lexed.len()).filter_map(|index| lexed.qualifier(index));
-    elements.count() + 2 * (annotations.count() + qualifiers.count())
+fn element_capacity(lexed: &Lexed<'_>, output: &Output) -> usize {
+    let nodes = output
+        .events
+        .iter()
+        .filter(|event| matches!(event, Event::Finish | Event::QualifiedName { .. }));
+    let mut previous_end = 0;
+    let mut prefixes = 0;
+    for index in 0..lexed.len() {
+        let info = lexed.info(index);
+        prefixes += usize::from(previous_end < info.annotation);
+        prefixes += usize::from(info.annotation < info.qualifier);
+        previous_end = info.token;
+    }
+    output.token_count + output.errors.len() + nodes.count() + 2 * prefixes
 }
 
 fn expected_syntax_kind(kind: SyntaxKind) -> Option<&'static str> {
@@ -229,15 +238,19 @@ fn expected_syntax_kind(kind: SyntaxKind) -> Option<&'static str> {
 }
 
 pub(crate) fn build(lexed: &Lexed<'_>, output: Output) -> (ParsedModule, Vec<ParseError>) {
-    let capacity = element_capacity(lexed, &output.events);
+    let capacity = element_capacity(lexed, &output);
     let mut builder = Builder::new(lexed, capacity);
     let mut errors = output.errors.into_iter();
 
     for event in output.events {
         match event {
             Event::Start { kind } => builder.start(kind),
-            Event::Annotate => builder.annotate(),
-            Event::Qualify => builder.qualify(),
+            Event::StartName { kind } => builder.start_name(kind),
+            Event::QualifiedName { kind } => {
+                builder.start_name(SyntaxKind::QualifiedName);
+                builder.token(kind);
+                builder.finish();
+            }
             Event::Token { kind } => builder.token(kind),
             Event::Error => {
                 match errors.next().expect("invariant violated: missing parser error") {
