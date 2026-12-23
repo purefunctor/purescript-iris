@@ -294,6 +294,7 @@ where
                             ),
                             continuation_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 } else {
@@ -304,6 +305,7 @@ where
                             &map_function,
                             lambda_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 };
@@ -360,6 +362,7 @@ fn infer_ado_application_core<Q>(
     function: &form_do::DesugaredFunction,
     first_argument_type: TypeId,
     expression: lowering::ExpressionId,
+    binder: tree::BinderId,
 ) -> QueryResult<CheckedAdoApplication>
 where
     Q: ExternalQueries,
@@ -383,7 +386,8 @@ where
         let result = context.unknown("invalid function application");
         return Ok(CheckedAdoApplication::Error { result });
     };
-    let argument = application::subtype_expression(state, context, expression, argument)?;
+    let argument =
+        application::subtype_matched_expression(state, context, expression, argument, binder)?;
     let function = function.allocate_expression(state);
 
     Ok(CheckedAdoApplication::Application {

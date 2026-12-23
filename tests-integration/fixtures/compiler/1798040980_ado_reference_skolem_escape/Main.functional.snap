@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export main = join bindEffect
-  (effect.map
-    (\reference%0:Uniform ->
-      effect.bind (reference.write.unit reference%0:Uniform [1])
-        \$unit%1:Uniform -> effect.bind (reference.read reference%0:Uniform)
-          \text%2:Heap -> log (show (showArray showString) text%2:Heap))
-    (reference.new []))
+Module Main rejected; see Main.diagnostics.snap
