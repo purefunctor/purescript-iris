@@ -30,6 +30,17 @@ impl DecomposedSignature {
             _ => None,
         })
     }
+
+    fn arguments_before_late_forall(&self) -> impl Iterator<Item = &DecomposedAbstraction> {
+        let is_argument = |abstraction: &&DecomposedAbstraction| {
+            matches!(abstraction, DecomposedAbstraction::Argument { .. })
+        };
+
+        self.abstractions
+            .iter()
+            .skip_while(move |abstraction| !is_argument(abstraction))
+            .take_while(is_argument)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +69,12 @@ impl SkolemisedSignature {
 pub enum DecomposeSignatureMode {
     Full,
     Patterns { required: usize },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExpectedParameters {
+    All,
+    BeforeLateForall,
 }
 
 pub fn decompose_signature<Q>(
@@ -110,6 +127,7 @@ pub fn expect_type_signature<Q>(
     context: &CheckContext<Q>,
     (signature_id, signature_type): (lowering::TypeId, TypeId),
     bindings: &[TypeVariableBinding],
+    expected_parameters: ExpectedParameters,
 ) -> QueryResult<DecomposedSignature>
 where
     Q: ExternalQueries,
@@ -118,7 +136,11 @@ where
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
 
     let actual = bindings.len() as u32;
-    let expected = signature.arguments().count() as u32;
+    let expected = match expected_parameters {
+        ExpectedParameters::All => signature.arguments().count(),
+        ExpectedParameters::BeforeLateForall => signature.arguments_before_late_forall().count(),
+    };
+    let expected = expected as u32;
 
     if actual > expected {
         state.insert_error(TypeErrorKind::TypeSignatureVariableMismatch {
@@ -128,16 +150,28 @@ where
         });
     }
 
-    let mut argument_count = expected as usize;
+    let mut argument_count = signature.arguments().count();
     let mut result = signature.result;
     let mut abstractions = Vec::new();
     for abstraction in signature.abstractions.into_iter().rev() {
-        if let DecomposedAbstraction::Argument { argument } = abstraction {
-            argument_count -= 1;
-            if argument_count >= bindings.len() {
-                result = context.intern_function(argument, result);
-                continue;
+        match abstraction {
+            DecomposedAbstraction::Argument { argument } => {
+                argument_count -= 1;
+                if argument_count >= bindings.len() {
+                    result = context.intern_function(argument, result);
+                    continue;
+                }
             }
+            DecomposedAbstraction::Type { binder } => {
+                let substituted_by_expansion = argument_count == 0;
+                let follows_bindings = argument_count >= bindings.len();
+
+                if follows_bindings && !substituted_by_expansion {
+                    result = context.intern_forall(binder, result);
+                    continue;
+                }
+            }
+            DecomposedAbstraction::Constraint { .. } => {}
         }
         abstractions.push(abstraction);
     }

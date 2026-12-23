@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Pair/0
+
+@export ignoreSymbol = Proxy
+
+@export ignoreConstructor = Proxy
+
+@export pairWith = \pair%0:Heap -> pair%0:Heap
+
+@export pairAlias = \pair%1:Heap -> pair%1:Heap
+
+@export ignoreBoth = \both%2:Uniform -> both%2:Uniform

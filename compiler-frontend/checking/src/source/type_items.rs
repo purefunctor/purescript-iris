@@ -370,7 +370,14 @@ fn check_data_equation_check<Q>(
 where
     Q: ExternalQueries,
 {
-    let signature = signature::expect_type_signature(state, context, signature, bindings)?;
+    let signature = signature::expect_type_signature(
+        state,
+        context,
+        signature,
+        bindings,
+        signature::ExpectedParameters::All,
+    )?;
+
     let arguments = signature.arguments().collect_vec();
     check_type_variable_bindings(state, context, bindings, &arguments)
 }
@@ -717,8 +724,14 @@ fn check_synonym_equation_check<Q>(
 where
     Q: ExternalQueries,
 {
-    let signature =
-        signature::expect_type_signature(state, context, (signature_id, signature_kind), bindings)?;
+    let signature = signature::expect_type_signature(
+        state,
+        context,
+        (signature_id, signature_kind),
+        bindings,
+        signature::ExpectedParameters::BeforeLateForall,
+    )?;
+
     let arguments = signature.arguments().collect_vec();
     let parameters = check_type_variable_bindings(state, context, bindings, &arguments)?;
     Ok((parameters, signature.result))
@@ -890,7 +903,14 @@ fn check_class_equation_check<Q>(
 where
     Q: ExternalQueries,
 {
-    let signature = signature::expect_type_signature(state, context, signature, bindings)?;
+    let signature = signature::expect_type_signature(
+        state,
+        context,
+        signature,
+        bindings,
+        signature::ExpectedParameters::BeforeLateForall,
+    )?;
+
     let arguments = signature.arguments().collect_vec();
     check_type_variable_bindings(state, context, bindings, &arguments)
 }

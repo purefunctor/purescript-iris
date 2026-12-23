@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+ignoreResult :: Main.IgnoreResult Prim.Int @Prim.Symbol "x"
+ignoreWhole :: Main.IgnoreWhole Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Polymorphic :: Prim.Type
+IgnoreKind :: Prim.Type
+IgnoreResult :: Prim.Type -> Main.Polymorphic
+IgnoreWhole :: Main.IgnoreKind
+
+Synonyms
+type Polymorphic = forall k. k -> Prim.Type
+type IgnoreKind = Prim.Type -> Main.Polymorphic
+type IgnoreResult a = Main.Proxy
+type IgnoreWhole a = Main.Proxy
+
+Roles
+Proxy = [Phantom]

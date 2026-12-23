@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Pair :: forall j k (@a :: j) (@b :: j -> k). Main.Pair @j @k (a :: j) (b :: j -> k)
+ignoreSymbol :: Main.Ignore Prim.Int @Prim.Symbol "x"
+ignoreConstructor :: Main.Ignore Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+pairWith ::
+  Main.Pair @Prim.Type Prim.Int @Prim.Type Prim.Array ->
+  Main.PairWith @Prim.Type Prim.Int @Prim.Type Prim.Array
+pairAlias ::
+  Main.Pair @Prim.Type Prim.Int @Prim.Type Prim.Array ->
+  Main.PairAlias @Prim.Type Prim.Int @Prim.Type Prim.Array
+ignoreBoth ::
+  Main.IgnoreBoth Prim.Int @Prim.Symbol "x" @(Prim.Type -> Prim.Type) Prim.Array ->
+  Main.Both @Prim.Symbol "x" @(Prim.Type -> Prim.Type) Prim.Array
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Pair :: forall j. j -> (forall k. (j -> k) -> Prim.Type)
+Both :: forall j. j -> (forall k. k -> Prim.Type)
+Ignore :: Prim.Type -> (forall k. k -> Prim.Type)
+PairWith :: forall j. j -> (forall k. (j -> k) -> Prim.Type)
+PairAlias :: forall j. j -> (forall k. (j -> k) -> Prim.Type)
+IgnoreBoth :: Prim.Type -> (forall j. j -> (forall k. k -> Prim.Type))
+
+Synonyms
+type Ignore a = Main.Proxy
+type PairWith a = Main.Pair @j (a :: j)
+type PairAlias = Main.Pair @j
+type IgnoreBoth a = Main.Both
+
+Roles
+Proxy = [Phantom]
+Pair = [Phantom, Phantom]
+Both = [Nominal, Nominal]

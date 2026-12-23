@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [TypeSignatureVariableMismatch] · Main.purs:16:1
+  •
+  │
+  • Expected 1 type parameter to match the kind signature, but found 2
+  │
+  │   class Late :: Type -> forall k. k -> Constraint
+  │   ╰──────────────────────────────────────────────
+  •
+
+Warning! · [MissingInstanceMembers] · Main.purs:20:1
+  •
+  │
+  • Instance is missing a class member
+  │
+  │   instance Late Int "x" where
+  │   ╰──────────────────────────
+  │
+  • Missing member:
+  │   late
+  •

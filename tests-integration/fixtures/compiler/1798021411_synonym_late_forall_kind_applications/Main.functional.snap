@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export imported = Proxy
+
+@export operator = Proxy
+
+@export partial = Proxy

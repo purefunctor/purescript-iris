@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Same :: forall k. k -> k -> Prim.Type
+StopsBefore :: Prim.Type -> Prim.Type -> (forall k. k -> Prim.Type)
+BindsAll :: Prim.Type -> (forall k. k -> Prim.Type)
+BindsSome :: Prim.Type -> (forall k. k -> k -> Prim.Type)
+BindsAfterLeading :: forall j. j -> (forall k. k -> Prim.Type)
+BindsTooMany :: Prim.Type -> (forall k. k -> Prim.Type)
+BindsBetween :: Prim.Type -> (forall j. j -> (forall k. k -> Prim.Type))
+LateKind :: Prim.Type
+BindsKindSynonym :: Main.LateKind
+
+Synonyms
+type StopsBefore a b = Main.Proxy
+type BindsAll a b = a
+type BindsSome a b = Main.Same @k (b :: k)
+type BindsAfterLeading a b = Main.Proxy @j (a :: j)
+type BindsTooMany a b c = a
+type BindsBetween a b = Main.Proxy
+type LateKind = Prim.Type -> (forall k. k -> Prim.Type)
+type BindsKindSynonym a b = a
+
+Roles
+Proxy = [Nominal]
+Same = [Nominal, Nominal]
