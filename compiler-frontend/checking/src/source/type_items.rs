@@ -378,11 +378,11 @@ where
             })?;
         }
 
-        finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
         let depth = state.depth.increment();
         let apply_kinds =
             finalise_type_binding_group(state, context, scc, &items, &mut scc_state, depth)?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
+        finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
 
         let mismatched = mismatched_kind_variables(state, context, &scc_state)?;
         scc_state.reported_kind_variables.extend(mismatched);
