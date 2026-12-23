@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:30:15
+  •
+  │
+  • No type class instance found for 'Endless (T "" Int)'
+  │
+  │   endlessOnly = endless (T :: T "" Int)
+  │                 ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:33:22
+  •
+  │
+  • No type class instance found for 'Endless (T "" Int)'
+  │
+  │   endlessFirst = Pair (endless (T :: T "" Int)) (finite (T :: T "" Int))
+  │                        ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:33:48
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   endlessFirst = Pair (endless (T :: T "" Int)) (finite (T :: T "" Int))
+  │                                                  ╰─────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:36:46
+  •
+  │
+  • No type class instance found for 'Endless (T "" Int)'
+  │
+  │   endlessLast = Pair (finite (T :: T "" Int)) (endless (T :: T "" Int))
+  │                                                ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:36:21
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   endlessLast = Pair (finite (T :: T "" Int)) (endless (T :: T "" Int))
+  │                       ╰─────────────────────
+  •

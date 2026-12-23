@@ -1,0 +1,60 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export encode = \dictionary%0:Heap -> dictionary%0:Heap.encode
+
+@export constructor None/0
+
+@export constructor Some/1
+
+@export instance encodeOption = \encodeADict%1:Heap -> { encode: \$option%2:Heap@(_) -> "option" }
+
+@export instance lastFieldTypeConsTypeNilType = {  }
+
+@export instance lastFieldConsType = \lastFieldTADict%3:Heap -> {  }
+
+@export encodeLast = \dictionary%4:Heap -> dictionary%4:Heap.encodeLast
+
+@export instance last = \rowToListRLDict%5:Heap lastFieldLADict%6:Heap encodeOptionADict%7:Heap ->
+  { encodeLast: \$record%8:Heap@(_) -> encode encodeOptionADict%7:Heap None }
+
+@export labels = \encodeOptionADict%9:Heap ->
+  \record%10:Heap ->
+    [encodeLast
+        (last
+          <trivial evidence>
+          lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+          encodeOptionADict%9:Heap)
+        record%10:Heap,
+      encodeLast
+        (last
+          <trivial evidence>
+          lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+          encodeOptionADict%9:Heap)
+        record%10:Heap]
+
+lastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType lastFieldTypeConsTypeNilType
+
+lastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict
+
+lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict = lastFieldConsType
+  lastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldConsTypeLastFieldTypeConsTypeNilTypeDict

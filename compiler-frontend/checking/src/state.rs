@@ -9,6 +9,7 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
+use crate::core::constraint::derivation::{DerivationKey, DerivationPositions};
 use crate::core::constraint::{Canonicals, ConstraintInScope, Derivations};
 use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
@@ -245,6 +246,8 @@ pub struct CheckState {
     pub implications: Implications,
     pub canonicals: Canonicals,
     pub derivations: Derivations,
+    pub derivation_positions: DerivationPositions,
+    pub endless_derivations: FxHashSet<DerivationKey>,
     pub constraint_errors: FxHashMap<EvidenceVarId, ErrorKind>,
 
     pub defer_expansion: bool,
@@ -274,6 +277,8 @@ impl CheckState {
             implications: Default::default(),
             canonicals: Default::default(),
             derivations: Default::default(),
+            derivation_positions: Default::default(),
+            endless_derivations: Default::default(),
             constraint_errors: Default::default(),
             defer_expansion: Default::default(),
             deferred_synonyms: Default::default(),

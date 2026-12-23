@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · LongConstraint.purs:49:8
+  •
+  │
+  • No type class instance found for 'End'
+  │
+  │   test = both (build (Proxy :: Proxy 300))
+  │          ╰────────────────────────────────
+  •

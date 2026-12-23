@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · WideInstance.purs:25:8
+  •
+  │
+  • No type class instance found for 'C (T Int)'
+  │
+  │   test = c (T :: T Int)
+  │          ╰─────────────
+  •

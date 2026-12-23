@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:29:8
+  •
+  │
+  • No type class instance found for 'Grow ( a :: Int )'
+  │
+  │   test = grow (Proxy :: Proxy (a :: Int))
+  │          ╰───────────────────────────────
+  •

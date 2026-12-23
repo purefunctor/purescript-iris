@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:37:8
+  •
+  │
+  • No type class instance found for 'Endless @Type (T "" Int)'
+  │
+  │   test = run Proxy
+  │          ╰────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:37:8
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   test = run Proxy
+  │          ╰────────
+  •

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:21:11
+  •
+  │
+  • No type class instance found for 'First (T Int)'
+  │
+  │   endless = first (T :: T Int)
+  │             ╰─────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:27:16
+  •
+  │
+  • No type class instance found for 'First (T Int)'
+  │
+  │   endlessAgain = first (T :: T Int)
+  │                  ╰─────────────────
+  •

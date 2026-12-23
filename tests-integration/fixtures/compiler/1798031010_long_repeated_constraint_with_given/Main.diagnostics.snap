@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · LongConstraint.purs:31:12
+  •
+  │
+  • No type class instance found for 'End'
+  │
+  │   test p = [ outer p, outer p ]
+  │              ╰──────
+  │
+  • Constraints in scope:
+  │   Nested @Type (Box a)
+  •

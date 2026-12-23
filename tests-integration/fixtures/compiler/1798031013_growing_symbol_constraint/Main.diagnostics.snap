@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:16:8
+  •
+  │
+  • No type class instance found for 'C ""'
+  │
+  │   test = c (Proxy :: Proxy "")
+  │          ╰────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:26:57
+  •
+  │
+  • No type class instance found for 'C "beside"'
+  │
+  │   besideFinite = Pair (countdown (Number :: Number 100)) (c (Proxy :: Proxy "beside"))
+  │                                                           ╰──────────────────────────
+  •

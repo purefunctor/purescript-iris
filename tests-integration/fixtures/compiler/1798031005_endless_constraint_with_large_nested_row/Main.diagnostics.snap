@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:27:8
+  •
+  │
+  • No type class instance found for 'Countdown 1000'
+  │
+  │   test = countdown (Proxy :: Proxy 1000)
+  │          ╰──────────────────────────────
+  •

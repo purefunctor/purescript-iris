@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:18:8
+  •
+  │
+  • No type class instance found for 'First (T @Type Int)'
+  │
+  │   test = first (T :: T Int)
+  │          ╰─────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:3
+  •
+  │
+  • No type class instance found for 'First
+  │   (T @Type
+  │     { a :: Int
+  │     , b :: Int
+  │     , c :: Int
+  │     , d :: Int
+  │     , e :: Int
+  │     , f :: Int
+  │     , g :: Int
+  │     , h :: Int
+  │     , i :: Int
+  │     , j :: Int
+  │     , k :: Int
+  │     , l :: Int
+  │     , m :: Int
+  │     , n :: Int
+  │     , o :: Int
+  │     , p :: Int
+  │     | ?[...]
+  │     })'
+  │
+  │     first
+  │     ╰────
+  •

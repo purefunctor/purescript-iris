@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:26:17
+  •
+  │
+  • No type class instance found for 'First (T (c :: Constraint) Int)'
+  │
+  │   endless value = first value
+  │                   ╰──────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:29:35
+  •
+  │
+  • No type class instance found for 'First (T (c1 :: Constraint) Int)'
+  │
+  │   missing dict value = [ name dict, first value ]
+  │                                     ╰──────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:29:24
+  •
+  │
+  • No type class instance found for '(c1 :: Constraint)'
+  │
+  │   missing dict value = [ name dict, first value ]
+  │                          ╰────────
+  •

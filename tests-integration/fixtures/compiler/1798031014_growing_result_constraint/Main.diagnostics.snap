@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:15:8
+  •
+  │
+  • No type class instance found for 'First @Type @Type Int (S (S (S (S (S (S (S (S (S (S (S (S (S
+  │ (S (S (S ?[...]))))))))))))))))'
+  │
+  │   test = first 1
+  │          ╰──────
+  •

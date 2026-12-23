@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall (@n :: Prim.Int). Main.Proxy (n :: Prim.Int)
+c :: forall (@n :: Prim.Int). Main.C (n :: Prim.Int) => Main.Proxy (n :: Prim.Int) -> Prim.Int
+test :: Prim.Int
+
+Types
+Proxy :: Prim.Int -> Prim.Type
+C :: Prim.Int -> Prim.Constraint
+
+Classes
+class forall (n :: Prim.Int). Main.C (n :: Prim.Int)
+  c :: forall (@n :: Prim.Int). Main.C (n :: Prim.Int) => Main.Proxy (n :: Prim.Int) -> Prim.Int
+
+Instances
+instance forall (n :: Prim.Int) (m :: Prim.Int).
+  Prim.Int.Mul (n :: Prim.Int) (n :: Prim.Int) (m :: Prim.Int) =>
+  Main.C (m :: Prim.Int) =>
+  Main.C (n :: Prim.Int)
+
+Roles
+Proxy = [Phantom]

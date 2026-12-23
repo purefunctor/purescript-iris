@@ -1,0 +1,64 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Row Prim.Type -> Prim.Type
+data Proxy @r
+  | Proxy :: Main.Proxy r
+
+interface Other :: Prim.Row Prim.Type -> Prim.Constraint
+interface Other r where
+
+emptyRight :: forall t. Prim.Row.Union @Prim.Type ( a :: Prim.Int | t ) () t => Main.Proxy t -> Prim.Int
+emptyRight = \{unionDict} -> \_ -> 0
+
+testEmptyRight :: Prim.Int
+testEmptyRight = emptyRight {error} Proxy
+
+closedRight :: forall r t.
+  Prim.Row.Union @Prim.Type ( a :: Prim.Int | r ) ( b :: Prim.Int ) t =>
+  Main.Proxy r -> Main.Proxy t -> Prim.Int
+closedRight = \{unionDict} -> \_ -> \_ -> 0
+
+testClosedRight :: forall t. Main.Proxy t -> Prim.Int
+testClosedRight = \x -> closedRight {error} x x
+
+missingLabel :: forall t.
+  Prim.Row.Union @Prim.Type ( a :: Prim.Int | t ) () ( b :: Prim.Int | t ) =>
+  Main.Proxy t -> Prim.Int
+missingLabel = \{unionDict} -> \_ -> 0
+
+testMissingLabel :: Prim.Int
+testMissingLabel = missingLabel {error} Proxy
+
+sameLabels :: forall t.
+  Prim.Row.Union @Prim.Type
+    ( a :: Prim.Int | t )
+    ( b :: Prim.Int )
+    ( a :: Prim.Int, b :: Prim.Int | t ) =>
+  Main.Proxy t -> Prim.Int
+sameLabels = \{unionDict} -> \_ -> 0
+
+testSameLabels :: Prim.Int
+testSameLabels = sameLabels {trivial} Proxy
+
+testSameLabelsOpen :: Prim.Int
+testSameLabelsOpen = sameLabels {trivial} Proxy
+
+duplicateLabel :: forall t.
+  Prim.Row.Union @Prim.Type ( a :: Prim.Int, a :: Prim.Int | t ) () ( a :: Prim.Int | t ) =>
+  Main.Proxy t -> Prim.Int
+duplicateLabel = \{unionDict} -> \_ -> 0
+
+testDuplicateLabel :: Prim.Int
+testDuplicateLabel = duplicateLabel {error} Proxy
+
+rightLabel :: forall t.
+  Prim.Row.Union @Prim.Type ( a :: Prim.Int | t ) ( b :: Prim.Int ) ( a :: Prim.Int | t ) =>
+  Main.Proxy t -> Prim.Int
+rightLabel = \{unionDict} -> \_ -> 0
+
+testRightLabel :: Prim.Int
+testRightLabel = rightLabel {error} Proxy
+
+withGiven :: forall t. Main.Other t => Main.Proxy t -> Prim.Int
+withGiven = \{otherDict} -> \proxy -> missingLabel {error} proxy

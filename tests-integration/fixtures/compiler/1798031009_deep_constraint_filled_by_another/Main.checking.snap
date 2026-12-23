@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+S :: forall @a. Main.S a
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+build ::
+  forall k (n :: Prim.Int) (a :: k).
+    Main.Build @k (n :: Prim.Int) (a :: k) =>
+    Main.Proxy @Prim.Int (n :: Prim.Int) -> Main.Proxy @k (a :: k)
+walk ::
+  forall k t0 (n :: Prim.Int) (a :: k) (b :: t0).
+    Main.Walk @k @t0 (n :: Prim.Int) (a :: k) (b :: t0) =>
+    Main.Proxy @Prim.Int (n :: Prim.Int) -> Main.Proxy @k (a :: k) -> Prim.Int
+test :: Prim.Int
+
+Types
+Z :: Prim.Type
+S :: Prim.Type -> Prim.Type
+Proxy :: forall k. k -> Prim.Type
+Build :: forall t0. Prim.Int -> t0 -> Prim.Constraint
+End :: Prim.Constraint
+Walk :: forall t0 t1. Prim.Int -> t0 -> t1 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (n :: Prim.Int) (a :: t0). Main.Build @t0 (n :: Prim.Int) (a :: t0)
+class Main.End
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (n :: Prim.Int) (a :: t0) (b :: t1). Main.Walk @t0 @t1 (n :: Prim.Int) (a :: t0) (b :: t1)
+
+Instances
+instance Main.Build @Prim.Type 0 Main.Z
+instance forall (m :: Prim.Int) (n :: Prim.Int) a.
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Main.Build @Prim.Type (m :: Prim.Int) a =>
+  Main.Build @Prim.Type (n :: Prim.Int) (Main.S a)
+instance Main.End => Main.Walk @Prim.Type @Prim.Type 0 Main.Z Main.Z
+instance forall t0 a (b :: t0).
+  Main.Walk @Prim.Type @t0 0 a (b :: t0) => Main.Walk @Prim.Type @t0 0 (Main.S a) (b :: t0)
+instance forall (m :: Prim.Int) (n :: Prim.Int) t0 t1 (a :: t0) (b :: t1).
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Main.Walk @t0 @t1 (m :: Prim.Int) (a :: t0) (b :: t1) =>
+  Main.Walk @t0 @t1 (n :: Prim.Int) (a :: t0) (b :: t1)
+
+Roles
+Z = []
+S = [Phantom]
+Proxy = [Phantom]

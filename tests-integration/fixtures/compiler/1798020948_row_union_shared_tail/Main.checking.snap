@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall (@r :: Prim.Row Prim.Type). Main.Proxy (r :: Prim.Row Prim.Type)
+emptyRight ::
+  forall (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) )
+      ()
+      (t :: Prim.Row Prim.Type) =>
+    Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testEmptyRight :: Prim.Int
+closedRight ::
+  forall (r :: Prim.Row Prim.Type) (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int | (r :: Prim.Row Prim.Type) )
+      ( b :: Prim.Int )
+      (t :: Prim.Row Prim.Type) =>
+    Main.Proxy (r :: Prim.Row Prim.Type) -> Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testClosedRight ::
+  forall (t :: Prim.Row Prim.Type). Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+missingLabel ::
+  forall (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) )
+      ()
+      ( b :: Prim.Int | (t :: Prim.Row Prim.Type) ) =>
+    Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testMissingLabel :: Prim.Int
+sameLabels ::
+  forall (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) )
+      ( b :: Prim.Int )
+      ( a :: Prim.Int, b :: Prim.Int | (t :: Prim.Row Prim.Type) ) =>
+    Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testSameLabels :: Prim.Int
+testSameLabelsOpen :: Prim.Int
+duplicateLabel ::
+  forall (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int, a :: Prim.Int | (t :: Prim.Row Prim.Type) )
+      ()
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) ) =>
+    Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testDuplicateLabel :: Prim.Int
+rightLabel ::
+  forall (t :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) )
+      ( b :: Prim.Int )
+      ( a :: Prim.Int | (t :: Prim.Row Prim.Type) ) =>
+    Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+testRightLabel :: Prim.Int
+withGiven ::
+  forall (t :: Prim.Row Prim.Type).
+    Main.Other (t :: Prim.Row Prim.Type) => Main.Proxy (t :: Prim.Row Prim.Type) -> Prim.Int
+
+Types
+Proxy :: Prim.Row Prim.Type -> Prim.Type
+Other :: Prim.Row Prim.Type -> Prim.Constraint
+
+Classes
+class forall (r :: Prim.Row Prim.Type). Main.Other (r :: Prim.Row Prim.Type)
+
+Roles
+Proxy = [Phantom]
