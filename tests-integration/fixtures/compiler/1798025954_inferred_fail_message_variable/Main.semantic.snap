@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+forbidden :: forall message. Prim.TypeError.Fail message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+forbidden = \{failDict} -> \_ -> 0
+
+wrapper :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+wrapper = \x -> forbidden {error} x
+
+use :: Prim.Int
+use = wrapper Proxy

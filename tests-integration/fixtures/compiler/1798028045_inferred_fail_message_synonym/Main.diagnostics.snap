@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:14:13
+  •
+  │
+  • No type class instance found for 'Fail (Same (message :: Doc))'
+  │
+  │   wrapper x = forbidden x
+  │               ╰──────────
+  •
