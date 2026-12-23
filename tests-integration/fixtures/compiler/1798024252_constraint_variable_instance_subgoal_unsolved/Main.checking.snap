@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Dict :: forall (@c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint)
+name :: forall @a. Main.Name a => a -> Prim.Int
+unsolved :: forall (c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint) -> Prim.Int
+otherGiven ::
+  forall (c :: Prim.Constraint) (d :: Prim.Constraint).
+    (d :: Prim.Constraint) =>
+    Prim.Array (Main.Dict (c :: Prim.Constraint)) -> Main.Dict (d :: Prim.Constraint) -> Prim.Int
+
+Types
+Dict :: Prim.Constraint -> Prim.Type
+Name :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Name a
+  name :: forall @a. Main.Name a => a -> Prim.Int
+
+Instances
+instance forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Main.Name (Main.Dict (c :: Prim.Constraint))
+instance forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Main.Name (Prim.Array (Main.Dict (c :: Prim.Constraint)))
+
+Roles
+Dict = [Phantom]

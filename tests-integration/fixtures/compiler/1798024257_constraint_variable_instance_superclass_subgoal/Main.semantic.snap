@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: (c => Prim.Int) -> Main.Dict c
+
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+interface Super :: Prim.Constraint -> Prim.Type -> Prim.Constraint
+interface Super c a where
+  super :: Main.Dict c -> a -> Prim.Int
+
+interface Below :: Prim.Constraint -> Prim.Type -> Prim.Constraint
+interface Below c a where
+  superclass evidenceDict :: c
+  superclass superDict :: Main.Super c a
+  below :: Main.Dict c -> a -> Prim.Int
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+make :: forall c. Main.Proxy (c => Prim.Int) -> (c => Prim.Int) -> Main.Dict c
+make = \_ -> \inner -> Dict \{evidenceDict} -> inner {evidenceDict}
+
+dictionary superInt :: forall c. { evidenceDict :: c } => Main.Super c Prim.Int where
+  super :: Main.Dict c -> Prim.Int -> Prim.Int
+  super = \(Dict inner) -> \_ -> inner {evidenceDict}
+
+dictionary belowInt :: forall c. { evidenceDict :: c } => Main.Below c Prim.Int where
+  superclass evidenceDict = evidenceDict
+  superclass superDict = superInt
+  below :: Main.Dict c -> Prim.Int -> Prim.Int
+  below = \_ -> \n -> n
+
+useSuperclass :: forall c a. Main.Below c a => Main.Dict c -> a -> Prim.Int
+useSuperclass = \{belowDict} -> \dict -> \a -> super {belowDict.superDict} dict a
+
+test :: Prim.Int
+test = useSuperclass {belowInt {valueInt}} (make Proxy \{valueDict} -> value {valueDict}) 0

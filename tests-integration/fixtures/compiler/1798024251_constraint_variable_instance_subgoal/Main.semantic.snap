@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: (c => Prim.Int) -> Main.Dict c
+
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+interface Name :: Prim.Type -> Prim.Constraint
+interface Name a where
+  name :: a -> Prim.Int
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+make :: forall c. Main.Proxy (c => Prim.Int) -> (c => Prim.Int) -> Main.Dict c
+make = \_ -> \inner -> Dict \{evidenceDict} -> inner {evidenceDict}
+
+dictionary nameDict :: forall c. { evidenceDict :: c } => Main.Name (Main.Dict c) where
+  name :: Main.Dict c -> Prim.Int
+  name = \(Dict inner) -> inner {evidenceDict}
+
+fromInstance :: Prim.Int
+fromInstance = name {nameDict {valueInt}} (make Proxy \{valueDict} -> value {valueDict})
+
+useGiven :: forall c. c => Main.Dict c -> Prim.Int
+useGiven = \{evidenceDict} -> \dict -> name {nameDict} dict
+
+fromGiven :: Prim.Int
+fromGiven = useGiven {valueInt} (make Proxy \{valueDict} -> value {valueDict})

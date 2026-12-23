@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Dict/0
+
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export instance nameDict = \dictionary%1:Heap -> { name: \$dict%2:Heap@(_) -> 1 }
+
+@export instance nameArrayDict = \dictionary%3:Heap -> { name: \$array%4:Heap@(_) -> 2 }
+
+@export unsolved = \dict%5:Heap -> name nameDict dict%5:Heap
+
+@export otherGiven = \dictionary%8:Heap ->
+  \dicts%6:Heap $dict%7:Heap@(_) -> name nameArrayDict dicts%6:Heap

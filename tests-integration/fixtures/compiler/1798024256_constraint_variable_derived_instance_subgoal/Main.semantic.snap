@@ -1,0 +1,73 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: (c => Prim.Int) -> Main.Dict c
+
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+data Tagged :: Prim.Constraint -> Prim.Type
+data Tagged @c
+  | Tagged :: Main.Dict c -> Main.Tagged c
+
+newtype Wrapped :: Prim.Constraint -> Prim.Type
+newtype Wrapped @c
+  | Wrapped :: Main.Dict c -> Main.Wrapped c
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+make :: forall c. Main.Proxy (c => Prim.Int) -> (c => Prim.Int) -> Main.Dict c
+make = \_ -> \inner -> Dict \{evidenceDict} -> inner {evidenceDict}
+
+dictionary eqDict :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Dict c) where
+  eq :: Main.Dict c -> Main.Dict c -> Prim.Boolean
+  eq = \(Dict left) -> \(Dict right) -> eq {eqInt} (left {evidenceDict}) (right {evidenceDict})
+
+dictionary ordDict :: forall c. { evidenceDict :: c } => Data.Ord.Ord (Main.Dict c) where
+  superclass eqDict = eqDict
+  compare :: Main.Dict c -> Main.Dict c -> Data.Ordering.Ordering
+  compare = \(Dict left) -> \(Dict right) ->
+    compare {ordInt} (left {evidenceDict}) (right {evidenceDict})
+
+dictionary eqTagged :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Tagged c) where
+  eq :: Main.Tagged c -> Main.Tagged c -> Prim.Boolean
+  eq = \left right ->
+    case left, right of
+      (Tagged left0), (Tagged right0) ->
+        if eq {eqDict} left0 right0 then true else false
+
+dictionary ordTagged :: forall c. { evidenceDict :: c } => Data.Ord.Ord (Main.Tagged c) where
+  superclass eqDict = eqTagged
+  compare :: Main.Tagged c -> Main.Tagged c -> Data.Ordering.Ordering
+  compare = \left right ->
+    case left, right of
+      (Tagged left0), (Tagged right0) ->
+        case compare {ordDict} left0 right0 of
+          EQ -> EQ
+          ordering -> ordering
+
+dictionary eqWrapped :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Wrapped c) = eqDict
+
+eqFromOrd :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+eqFromOrd = \{ordDict} -> \left -> \right -> eq {ordDict.eqDict} left right
+
+dict :: Main.Dict (Main.Value Prim.Int)
+dict = make Proxy \{valueDict} -> value {valueDict}
+
+fromDerived :: Prim.Boolean
+fromDerived = eq {eqTagged {valueInt}} (Tagged dict) (Tagged dict)
+
+fromSuperclass :: Prim.Boolean
+fromSuperclass = eqFromOrd {ordTagged {valueInt}} (Tagged dict) (Tagged dict)
+
+fromNewtype :: Prim.Boolean
+fromNewtype = eq {eqWrapped {valueInt}} (Wrapped dict) (Wrapped dict)

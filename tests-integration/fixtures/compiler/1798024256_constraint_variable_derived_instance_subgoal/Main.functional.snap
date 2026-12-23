@@ -1,0 +1,67 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Dict/1
+
+@export value = \dictionary%0:Heap -> dictionary%0:Heap.value
+
+@export instance valueInt = { value: 42 }
+
+@export make = \$proxy%3:Heap@(_) inner%2:Uniform ->
+  Dict (\dictionary%1:Heap -> inner%2:Uniform dictionary%1:Heap)
+
+@export instance eqDict = \dictionary%4:Heap ->
+  {
+    eq:
+      \$dict%7:Heap@(Dict left%5:Uniform) $dict%8:Heap@(Dict right%6:Uniform) ->
+        integer.equal (left%5:Uniform dictionary%4:Heap) (right%6:Uniform dictionary%4:Heap)
+  }
+
+@export instance ordDict = \dictionary%9:Heap ->
+  {
+    "Eq0": \() -> eqDict,
+    compare:
+      \$dict%12:Heap@(Dict left%10:Uniform) $dict%13:Heap@(Dict right%11:Uniform) ->
+        compare ordInt (left%10:Uniform dictionary%9:Heap) (right%11:Uniform dictionary%9:Heap)
+  }
+
+@export constructor Tagged/1
+
+@export instance eqTagged = \dictionary%14:Heap ->
+  {
+    eq:
+      \left%15:Heap right%16:Heap ->
+        case left%15:Heap, right%16:Heap of
+          Tagged left0%17:Heap, Tagged right0%18:Heap ->
+            if eq eqDict left0%17:Heap right0%18:Heap then true else false
+  }
+
+@export instance ordTagged = \dictionary%19:Heap ->
+  {
+    "Eq0": \() -> eqTagged,
+    compare:
+      \left%20:Heap right%21:Heap ->
+        case left%20:Heap, right%21:Heap of
+          Tagged left0%22:Heap, Tagged right0%23:Heap ->
+            case compare ordDict left0%22:Heap right0%23:Heap of
+              EQ ->
+                EQ
+              ordering%24:Heap ->
+                ordering%24:Heap
+  }
+
+@export instance eqWrapped = \dictionary%25:Heap -> eqDict
+
+@export eqFromOrd = \ordADict%26:Heap ->
+  \left%27:Uniform right%28:Uniform ->
+    eq (ordADict%26:Heap."Eq0"()) left%27:Uniform right%28:Uniform
+
+@export dict = make Proxy (\valueIntDict%29:Heap -> value valueIntDict%29:Heap)
+
+@export fromDerived = eq (eqTagged valueInt) (Tagged dict) (Tagged dict)
+
+@export fromSuperclass = eqFromOrd (ordTagged valueInt) (Tagged dict) (Tagged dict)
+
+@export fromNewtype = eq (eqWrapped valueInt) dict dict
