@@ -85,8 +85,17 @@ let file_id = files.insert(uri, content);
 
 ### Preflight checks
 
-- Before shipping, push a temporary remote branch to run cross-platform CI, then delete the remote branch once the change ships.
-- Skip preflight CI when cross-platform behavior cannot be affected (such as documentation or agent-config edits), and tell the user why.
+- Before shipping, push a temporary remote branch to run CI, then delete the remote branch once the change ships. CI runs on Linux only.
+- Skip preflight CI when the change cannot affect a build or a test (such as documentation or agent-config edits), and tell the user why.
+- Test on macOS or Windows only when the change can behave differently there, such as native code generation, linking, paths, processes, or file watching. Start the tests by hand on the pushed branch and select the affected ones with a nextest filterset, or omit `filter` to run every test:
+
+  ```bash
+  gh workflow run tests.yml --ref <branch> -f platform=macos-latest -f filter='package(native) | binary(native)'
+  gh workflow run tests.yml --ref <branch> -f platform=windows-latest -f filter='package(tests-e2e)'
+  ```
+
+- GitHub cancels a macOS job that waits 15 minutes for a machine. When that happens, or when you need to debug on macOS, run the affected tests on a Mac satellite started from the orb.
+- Tell the user which platforms you tested.
 
 ## Commits
 
