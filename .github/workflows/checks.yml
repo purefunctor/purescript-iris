@@ -477,9 +477,3 @@ jobs:
 
       - name: Check WASM compilation
         run: cargo check -p iris-analysis --locked --target wasm32-unknown-unknown
-
-  nix:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/nix.yml
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
