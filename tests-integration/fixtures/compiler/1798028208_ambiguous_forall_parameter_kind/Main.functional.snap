@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Ambiguous/0
+
+@export constructor AmbiguousAnnotated/0
+
+@export constructor AmbiguousNested/0
+
+@export constructor Determined/0
+
+@export constructor WithSignature/0
