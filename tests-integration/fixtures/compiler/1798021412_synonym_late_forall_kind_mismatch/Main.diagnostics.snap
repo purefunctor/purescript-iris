@@ -9,16 +9,16 @@ Error! · [CannotUnify] · Main.purs:10:25
   │   type NotPolymorphic a = Array
   │                           ╰────
   │
-  • While matching 'Type -> Type' with 'k -> Type'
+  • While matching 'Type -> Type' with 'forall k1. k1 -> Type'
   •
 
 Error! · [CannotUnify] · Main.purs:13:17
   •
   │
-  • Could not match 'Proxy' with 'Proxy @k1'
+  • Could not match '"y"' with '"x"'
   │
   │   wrongArgument = Proxy :: Proxy "y"
   │                   ╰─────────────────
   │
-  • While matching 'Proxy @Symbol "y"' with 'Proxy @k1 @Symbol "x"'
+  • While matching 'Proxy @Symbol "y"' with 'Proxy @Symbol "x"'
   •

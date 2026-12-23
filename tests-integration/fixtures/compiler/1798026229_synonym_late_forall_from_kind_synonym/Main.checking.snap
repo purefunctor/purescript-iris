@@ -16,8 +16,8 @@ IgnoreWhole :: Main.IgnoreKind
 Synonyms
 type Polymorphic = forall k. k -> Prim.Type
 type IgnoreKind = Prim.Type -> Main.Polymorphic
-type IgnoreResult a = Main.Proxy @k
-type IgnoreWhole a = Main.Proxy @k
+type IgnoreResult a = Main.Proxy
+type IgnoreWhole a = Main.Proxy
 
 Roles
 Proxy = [Phantom]

@@ -26,10 +26,10 @@ PairAlias :: forall j. j -> (forall k. (j -> k) -> Prim.Type)
 IgnoreBoth :: Prim.Type -> (forall j. j -> (forall k. k -> Prim.Type))
 
 Synonyms
-type Ignore a = Main.Proxy @k
-type PairWith a = Main.Pair @j (a :: j) @k
+type Ignore a = Main.Proxy
+type PairWith a = Main.Pair @j (a :: j)
 type PairAlias = Main.Pair @j
-type IgnoreBoth a = Main.Both @j
+type IgnoreBoth a = Main.Both
 
 Roles
 Proxy = [Phantom]

@@ -1,4 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export ignoreResult = Proxy
+
+@export ignoreWhole = Proxy

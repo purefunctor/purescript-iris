@@ -132,12 +132,24 @@ where
     let mut result = signature.result;
     let mut abstractions = Vec::new();
     for abstraction in signature.abstractions.into_iter().rev() {
-        if let DecomposedAbstraction::Argument { argument } = abstraction {
-            argument_count -= 1;
-            if argument_count >= bindings.len() {
-                result = context.intern_function(argument, result);
-                continue;
+        match abstraction {
+            DecomposedAbstraction::Argument { argument } => {
+                argument_count -= 1;
+                if argument_count >= bindings.len() {
+                    result = context.intern_function(argument, result);
+                    continue;
+                }
             }
+            DecomposedAbstraction::Type { binder } => {
+                let substituted_by_expansion = argument_count == 0;
+                let follows_bindings = argument_count >= bindings.len();
+
+                if follows_bindings && !substituted_by_expansion {
+                    result = context.intern_forall(binder, result);
+                    continue;
+                }
+            }
+            DecomposedAbstraction::Constraint { .. } => {}
         }
         abstractions.push(abstraction);
     }

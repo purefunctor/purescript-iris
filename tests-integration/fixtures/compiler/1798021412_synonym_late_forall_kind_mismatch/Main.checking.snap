@@ -11,7 +11,7 @@ Ignore :: Prim.Type -> (forall k. k -> Prim.Type)
 NotPolymorphic :: Prim.Type -> (forall k. k -> Prim.Type)
 
 Synonyms
-type Ignore a = Main.Proxy @k
+type Ignore a = Main.Proxy
 type NotPolymorphic a = Prim.Array
 
 Roles

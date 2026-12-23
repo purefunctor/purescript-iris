@@ -1,4 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export imported = Proxy
+
+@export operator = Proxy
+
+@export partial = Proxy
