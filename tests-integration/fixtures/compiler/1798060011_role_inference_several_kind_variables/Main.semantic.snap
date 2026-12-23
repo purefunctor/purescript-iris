@@ -7,11 +7,11 @@ data SameKind @a @b
 
 data Prefix :: forall j k. j -> k -> Prim.Type
 data Prefix @a @b
-  | Prefix :: (forall (c :: k). Main.SameKind @k b c -> Main.Indexed @k c) -> Main.Prefix a b
+  | Prefix :: (forall (c :: k1). Main.SameKind @k1 b c -> Main.Indexed @k1 c) -> Main.Prefix a b
 
 data Late :: forall j. j -> (forall k. k -> Prim.Type)
 data Late @a @b
-  | Late :: (forall (c :: k). Main.SameKind @k b c -> Main.Indexed @k c) -> Main.Late a b
+  | Late :: (forall (c :: k1). Main.SameKind @k1 b c -> Main.Indexed @k1 c) -> Main.Late a b
 
 prefixFirst :: Main.Prefix @Prim.Type @Prim.Type Prim.Int Prim.Int ->
 Main.Prefix @(Prim.Type -> Prim.Type) @Prim.Type Prim.Array Prim.Int

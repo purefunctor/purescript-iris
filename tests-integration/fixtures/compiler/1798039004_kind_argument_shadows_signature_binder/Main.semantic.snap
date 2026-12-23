@@ -8,7 +8,7 @@ data Proxy @a
 data Shadowed :: forall k. k -> (forall k. k -> Prim.Type) -> Prim.Type
 data Shadowed @a @f
   | Shadowed ::
-    Main.Proxy @k a ->
+    Main.Proxy @k1 a ->
       Main.Proxy @Prim.Type (f @Prim.Int 1) ->
         Main.Proxy @Prim.Type (f @Prim.Symbol "x") -> Main.Shadowed a f
 

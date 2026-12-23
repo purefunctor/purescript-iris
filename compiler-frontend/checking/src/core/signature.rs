@@ -6,7 +6,9 @@ use lowering::TypeVariableBinding;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::RigidRenaming;
-use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
+use crate::core::{
+    ForallBinder, ForallBinderId, Name, Type, TypeId, normalise, toolkit, unification,
+};
 use crate::error::{ErrorCrumb, TypeErrorKind, UnificationErrorKind};
 use crate::state::CheckState;
 
@@ -41,6 +43,23 @@ impl DecomposedSignature {
             .skip_while(move |abstraction| !is_argument(abstraction))
             .take_while(is_argument)
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct OpenedBinder {
+    original: Name,
+    opened: Name,
+}
+
+#[derive(Debug, Default)]
+pub struct OpenedBinders {
+    binders: Vec<OpenedBinder>,
+    pub renaming: Rc<RigidRenaming>,
+}
+
+pub struct OpenedSignature {
+    pub binders: OpenedBinders,
+    pub signature: DecomposedSignature,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,12 +148,12 @@ pub fn expect_type_signature<Q>(
     (signature_id, signature_type): (lowering::TypeId, TypeId),
     bindings: &[TypeVariableBinding],
     declaration: SignatureDeclaration,
-) -> QueryResult<DecomposedSignature>
+) -> QueryResult<OpenedSignature>
 where
     Q: ExternalQueries,
 {
-    let signature =
-        decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
+    let OpenedSignature { binders, signature } =
+        open_type_signature(state, context, signature_type)?;
 
     let actual = bindings.len() as u32;
     let expected = match declaration {
@@ -203,7 +222,112 @@ where
         }
     }
 
-    Ok(DecomposedSignature { abstractions, result })
+    let signature = DecomposedSignature { abstractions, result };
+    Ok(OpenedSignature { binders, signature })
+}
+
+fn open_type_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature_type: TypeId,
+) -> QueryResult<OpenedSignature>
+where
+    Q: ExternalQueries,
+{
+    let signature =
+        decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
+
+    let mut binders = Vec::new();
+    for abstraction in &signature.abstractions {
+        let DecomposedAbstraction::Type { binder } = *abstraction else {
+            continue;
+        };
+
+        let ForallBinder { name: original, .. } = context.lookup_forall_binder(binder);
+        let opened = state.names.fresh();
+
+        if let Some(text) = toolkit::lookup_name(state, context, original)? {
+            state.checked.names.insert(opened, text);
+        }
+
+        binders.push(OpenedBinder { original, opened });
+    }
+
+    let (renaming, signature) = rename_opened_binders(state, context, signature, &binders)?;
+    let binders = OpenedBinders { binders, renaming: Rc::new(renaming) };
+
+    Ok(OpenedSignature { binders, signature })
+}
+
+pub fn reopen_type_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature_type: TypeId,
+    OpenedBinders { binders, .. }: &OpenedBinders,
+) -> QueryResult<DecomposedSignature>
+where
+    Q: ExternalQueries,
+{
+    let signature =
+        decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
+    let (_, signature) = rename_opened_binders(state, context, signature, binders)?;
+
+    Ok(signature)
+}
+
+fn rename_opened_binders<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: DecomposedSignature,
+    mut binders: &[OpenedBinder],
+) -> QueryResult<(RigidRenaming, DecomposedSignature)>
+where
+    Q: ExternalQueries,
+{
+    let mut renaming = RigidRenaming::default();
+    if binders.is_empty() {
+        return Ok((renaming, signature));
+    }
+
+    let mut abstractions = Vec::with_capacity(signature.abstractions.len());
+
+    for abstraction in signature.abstractions {
+        let abstraction = match abstraction {
+            DecomposedAbstraction::Type { binder } => {
+                let ForallBinder { visible, name, kind } = context.lookup_forall_binder(binder);
+                let kind = renaming.substitute(state, context, kind)?;
+
+                let name = if let [OpenedBinder { original, opened }, remaining @ ..] = binders
+                    && *original == name
+                {
+                    let rigid = context.intern_rigid(*opened, state.depth, kind);
+                    renaming.insert(context, name, rigid);
+                    binders = remaining;
+                    *opened
+                } else {
+                    name
+                };
+
+                let binder = context.intern_forall_binder(ForallBinder { visible, name, kind });
+
+                DecomposedAbstraction::Type { binder }
+            }
+            DecomposedAbstraction::Constraint { constraint } => {
+                let constraint = renaming.substitute(state, context, constraint)?;
+
+                DecomposedAbstraction::Constraint { constraint }
+            }
+            DecomposedAbstraction::Argument { argument } => {
+                let argument = renaming.substitute(state, context, argument)?;
+
+                DecomposedAbstraction::Argument { argument }
+            }
+        };
+        abstractions.push(abstraction);
+    }
+
+    let result = renaming.substitute(state, context, signature.result)?;
+    Ok((renaming, DecomposedSignature { abstractions, result }))
 }
 
 fn check_class_result<Q>(

@@ -1,13 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:8:45
+Error! · [CannotUnify] · Main.purs:11:54
   •
   │
-  • Could not match 'k' with 'j'
+  • Could not match 'j' with 'k'
   │
-  │   data Swapped a b tag = Swapped (Swapped b a (MakeTag b))
-  │                                               ╰──────────
+  │   data Mismatched a b tag = Mismatched (Mismatched b a (MakeTag a))
+  │                                                        ╰──────────
   │
-  • While matching 'Tag k' with 'Tag j'
+  • While matching 'Tag j' with 'Tag k'
   •

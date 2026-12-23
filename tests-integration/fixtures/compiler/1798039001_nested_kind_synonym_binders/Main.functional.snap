@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Same/0
-
-@export constructor DifferentKinds/1
-
-@export constructor SameKinds/2
+Module Main rejected; see Main.diagnostics.snap

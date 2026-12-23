@@ -7,7 +7,7 @@ data Proxy @a
 
 newtype Wrapped :: Prim.Type -> (forall k. k -> Prim.Type)
 newtype Wrapped @a @b
-  | Wrapped :: Main.Proxy @k b -> Main.Wrapped a b
+  | Wrapped :: Main.Proxy @k1 b -> Main.Wrapped a b
 
 dictionary newtypeWrappedProxy ::
   forall a k b.

@@ -15,4 +15,4 @@ newtype DifferentKindsNewtype @a @b
 
 data SameKinds :: Main.K (Main.K Prim.Type)
 data SameKinds @a @b
-  | SameKinds :: Main.Same @k a a -> Main.Same @k b b -> Main.SameKinds a b
+  | SameKinds :: Main.Same @k1 a a -> Main.Same @k b b -> Main.SameKinds a b
