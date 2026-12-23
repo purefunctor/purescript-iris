@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Parameter :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+data Parameter @a
+  | Parameter :: a -> Main.Parameter a
+
+interface Nullary :: Data.Show.Show Prim.Int => Prim.Constraint
+interface Nullary where
+
+newtype Derived :: Prim.Type
+newtype Derived
+  | Derived :: Main.Field -> Main.Derived
+
+dictionary nullary :: Main.Nullary

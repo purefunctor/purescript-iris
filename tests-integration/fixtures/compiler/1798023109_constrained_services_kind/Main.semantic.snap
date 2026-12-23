@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+environment :: Iris.Effect.Environment ?[invalid service] -> Prim.Int
+environment = \_ -> 1
