@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 inferredAlpha :: Prim.Int -> Prim.Int
 inferredAlpha = const (\x -> add {semiringInt} x 1) (inferredBeta 1)
 
-inferredBeta :: forall b. Prim.Int -> b
+inferredBeta :: Prim.Int -> Prim.Int
 inferredBeta = \x -> inferredAlpha x
 
 laterInferredBeta :: Prim.Int -> Prim.Int

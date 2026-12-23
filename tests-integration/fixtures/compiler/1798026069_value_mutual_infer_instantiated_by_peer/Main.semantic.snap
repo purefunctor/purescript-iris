@@ -1,19 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-callee :: forall t0. t0 -> Prim.Boolean
+callee :: Prim.Int -> Prim.Boolean
 callee = \x -> true
   where
   ignored :: Prim.Boolean
   ignored = caller x
 
-caller :: forall t0. t0 -> Prim.Boolean
+caller :: Prim.Int -> Prim.Boolean
 caller = \x -> false
   where
-  ignored :: ?7
+  ignored :: Prim.Boolean
   ignored = callee 1
 
-callerFirst :: forall t0. t0 -> Prim.Boolean
+callerFirst :: Prim.Int -> Prim.Boolean
 callerFirst = \x -> false
   where
   ignored :: Prim.Boolean
@@ -22,5 +22,5 @@ callerFirst = \x -> false
 calleeSecond :: Prim.Int -> Prim.Boolean
 calleeSecond = \x -> true
   where
-  ignored :: ?19
+  ignored :: Prim.Boolean
   ignored = callerFirst x

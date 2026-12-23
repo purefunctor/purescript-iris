@@ -16,7 +16,7 @@ size = \(Node l r) -> add (go l) (go r)
 go :: Main.Tree -> Prim.Int
 go = \t -> size [t]
 
-goFirst :: forall t0. t0 -> Prim.Int
+goFirst :: Main.Tree -> Prim.Int
 goFirst = \t -> sizeSecond [t]
 
 sizeSecond :: Main.Tree -> Prim.Int

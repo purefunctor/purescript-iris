@@ -19,5 +19,5 @@ betaFirst = \x -> pong (alphaSecond x) 0
 alphaSecond :: forall t0. t0 -> Prim.String
 alphaSecond = \x -> "a"
   where
-  ignored :: ?18
+  ignored :: Prim.Int
   ignored = betaFirst x

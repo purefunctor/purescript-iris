@@ -19,5 +19,5 @@ callFirst = \n -> (makeSecond n).render {showInt} 1
 makeSecond :: forall t0. t0 -> { render :: forall a. Data.Show.Show a => a -> Prim.String }
 makeSecond = \n -> renderer
   where
-  ignored :: ?25
+  ignored :: Prim.String
   ignored = callFirst n

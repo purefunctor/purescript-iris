@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-alpha :: forall f a. Data.Functor.Functor f => Data.Show.Show a => f a -> f Prim.String
-alpha = \{functorDict} -> \{showDict} -> const (map {functorDict} (show {showDict})) (beta 1)
+alpha :: Prim.Array Prim.Int -> Prim.Array Prim.String
+alpha = const (map {functorArray} (show {showInt})) (beta 1)
 
-beta :: forall b. Prim.Int -> b
+beta :: Prim.Int -> Prim.Array Prim.String
 beta = \x -> alpha [add {semiringInt} x 1]
 
 laterBeta :: Prim.Int -> Prim.Array Prim.String

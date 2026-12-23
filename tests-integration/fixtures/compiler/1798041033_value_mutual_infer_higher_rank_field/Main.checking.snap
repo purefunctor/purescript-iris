@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 identities :: { run :: forall a. a -> a }
 make :: forall t0. t0 -> { run :: forall a. a -> a }
-call :: forall t0 t1. t0 -> t1
+call :: forall t0. t0 -> Prim.Int
 text :: Prim.String
 
 Types

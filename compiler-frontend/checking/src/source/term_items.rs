@@ -201,7 +201,15 @@ where
     Q: ExternalQueries,
 {
     for scc in &context.grouped.term_scc {
-        let items = scc.as_slice();
+        let recursive = scc.is_recursive();
+        let group_order;
+
+        let items = if recursive {
+            group_order = order_binding_group(context, scc.as_slice());
+            group_order.as_slice()
+        } else {
+            scc.as_slice()
+        };
 
         for &item in items {
             state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
@@ -209,7 +217,6 @@ where
             })?;
         }
 
-        let recursive = scc.is_recursive();
         if recursive {
             prepare_binding_group(state, context, items);
         }
@@ -712,6 +719,18 @@ where
     Ok(Some(field_type))
 }
 
+fn order_binding_group<Q>(context: &CheckContext<Q>, items: &[TermItemId]) -> Vec<TermItemId>
+where
+    Q: ExternalQueries,
+{
+    let items = items.iter().copied().sorted_by_key(|&item_id| {
+        let item = context.lowered.tree.get_term_item_kind(item_id);
+        matches!(item, Some(TermItemKind::Operator { .. }))
+    });
+
+    items.collect()
+}
+
 fn prepare_binding_group<Q>(state: &mut CheckState, context: &CheckContext<Q>, items: &[TermItemId])
 where
     Q: ExternalQueries,
@@ -880,10 +899,17 @@ fn check_value_group_infer<Q>(
 where
     Q: ExternalQueries,
 {
+    let placeholder = state.checked.lookup_term_item_type(item_id);
     let group_type = state.fresh_unification(context.queries, context.prim.t);
     state.checked.term_item_types.insert(item_id, group_type);
+
     let checked_equations =
         equations::infer_value_equations(state, context, group_type, equations)?;
+
+    if let Some(placeholder) = placeholder {
+        unification::subtype(state, context, group_type, placeholder)?;
+    }
+
     let exhaustiveness = exhaustive::check_equation_patterns(
         state,
         context,
@@ -1069,11 +1095,7 @@ where
     let Some((file_id, term_id)) = resolution else { return Ok(()) };
     let operator_type = toolkit::lookup_file_term_operator(state, context, file_id, term_id)?;
 
-    if let Some(item_type) = state.checked.lookup_term_item_type(item_id) {
-        unification::subtype(state, context, operator_type, item_type)?;
-    } else {
-        state.checked.term_item_types.insert(item_id, operator_type);
-    }
+    state.checked.term_item_types.insert(item_id, operator_type);
 
     Ok(())
 }

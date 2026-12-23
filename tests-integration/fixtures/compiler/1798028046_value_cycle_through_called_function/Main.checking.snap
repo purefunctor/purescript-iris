@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 inferredAlpha :: Prim.Int -> Prim.Int
-inferredBeta :: forall b. Prim.Int -> b
+inferredBeta :: Prim.Int -> Prim.Int
 laterInferredBeta :: Prim.Int -> Prim.Int
 laterInferredAlpha :: Prim.Int -> Prim.Int
 checkedAlpha :: Prim.Array Prim.Int -> Prim.Array Prim.String

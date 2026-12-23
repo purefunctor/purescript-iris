@@ -7,6 +7,6 @@ increment :: Prim.Int -> Prim.Int
 alpha :: Prim.Int -> Prim.Int
 beta :: Prim.Int -> Prim.Int
 inferredAlpha :: Prim.Int -> Prim.Int
-inferredBeta :: forall t0. Prim.Int -> t0
+inferredBeta :: Prim.Int -> Prim.Int
 
 Types
