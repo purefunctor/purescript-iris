@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] bound = effect.bind bound
+  \n%0:Unboxed(Int) -> effect.pure (integer.add n%0:Unboxed(Int) 1)
+
+@export recursive[1] discarded = effect.bind discarded \$unit%1:Uniform -> effect.pure unit

@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor A/0
+
+@export constructor B/0
+
+@export walk = \dictionary%0:Heap -> dictionary%0:Heap.walk
+
+@export const = \a%1:Uniform $b%2:Uniform@(_) -> a%1:Uniform
+
+@export instance hasA = \walkADict%3:Heap -> { getService: \$environment%4:Heap@(_) -> A }
+
+@export instance hasB = \walkADict%5:Heap -> { getService: \$environment%6:Heap@(_) -> B }
+
+@export need = \hasBundleABServicesDict%8:Heap -> \$environment%7:Heap@(_) -> 1
+
+@export with = \$function%9:Uniform@(_) -> 1
+
+@export instance walkA = {
+  walk: const (\$a%10:Heap@(_) -> 1) (with (need { service0: hasA walkA, service1: hasB walkA }))
+}

@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export keep = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
+
+@export recursive[1] alpha = keep (\x%4:Unboxed(Int) -> x%4:Unboxed(Int))
+  (\x%3:Unboxed(Int) -> beta x%3:Unboxed(Int))
+
+@export recursive[1] beta = \x%5:Unboxed(Int) -> alpha x%5:Unboxed(Int)

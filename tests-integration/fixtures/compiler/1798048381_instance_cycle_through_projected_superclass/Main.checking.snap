@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+const :: forall a b. a -> b -> a
+Item :: Main.Item
+Other :: Main.Other
+size :: forall @a. Main.Size a => a -> Prim.Int
+walk :: forall @a. Main.Walk a => a -> Prim.Int
+
+Types
+Item :: Prim.Type
+Other :: Prim.Type
+Size :: Prim.Type -> Prim.Constraint
+Walk :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Size a
+  size :: forall @a. Main.Size a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Size a <= Main.Walk a
+  walk :: forall @a. Main.Walk a => a -> Prim.Int
+
+Instances
+instance Main.Size Main.Item
+instance Main.Walk Main.Item
+instance Main.Size Main.Other
+instance Main.Walk Main.Other
+
+Roles
+Item = []
+Other = []

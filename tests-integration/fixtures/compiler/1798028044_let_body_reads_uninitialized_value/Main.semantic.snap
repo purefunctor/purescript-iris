@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+alpha :: Prim.Int
+alpha = beta one
+  where
+  one :: Prim.Int
+  one = 1
+
+beta :: Prim.Int -> Prim.Int
+beta = \_ -> alpha

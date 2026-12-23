@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [JavaScriptInitializerCycle] · Main.purs:3:1
+  •
+  │
+  • Declaration is part of a value initialisation cycle
+  │
+  │   loopA :: Int
+  │   ╰───────────
+  │
+  • Also part of this cycle
+  │
+  │   loopB :: Int
+  │   ╰───────────
+  •

@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data A :: Prim.Type
+data A
+  | A :: Main.A
+
+data B :: Prim.Type
+data B
+  | B :: Main.B
+
+interface Walk :: Prim.Type -> Prim.Constraint
+interface Walk a where
+  walk :: a -> Prim.Int
+
+const :: forall a b. a -> b -> a
+const = \a -> \_ -> a
+
+dictionary hasA ::
+  forall services.
+  { walkDict :: Main.Walk Main.A } =>
+  Iris.Effect.Has Main.A services
+  where
+  getService :: Iris.Effect.Environment services -> Main.A
+  getService = \_ -> A
+
+dictionary hasB ::
+  forall services.
+  { walkDict :: Main.Walk Main.A } =>
+  Iris.Effect.Has Main.B services
+  where
+  getService :: Iris.Effect.Environment services -> Main.B
+  getService = \_ -> B
+
+need :: forall services.
+  Iris.Effect.Has (Main.A & Main.B) services => Iris.Effect.Environment services -> Prim.Int
+need = \{hasDict} -> \_ -> 1
+
+with :: (forall services. Iris.Effect.Environment services -> Prim.Int) -> Prim.Int
+with = \_ -> 1
+
+dictionary walkA :: Main.Walk Main.A where
+  walk :: Main.A -> Prim.Int
+  walk = const (\_ -> 1) (with (need {bundle {hasA {walkA}} {hasB {walkA}}}))

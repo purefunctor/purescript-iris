@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Leaf :: Main.Tree
+Node :: Main.Tree -> Main.Tree -> Main.Tree
+Base :: Main.Base
+
+Types
+Tree :: Prim.Type
+Base :: Prim.Type
+
+Instances
+instance Data.Show.Show Main.Tree
+instance Data.Semigroup.Semigroup Main.Base
+instance Data.Monoid.Monoid Main.Base
+
+Derived
+derive Data.Generic.Rep.Generic
+  Main.Tree
+  (Data.Generic.Rep.Sum
+    (Data.Generic.Rep.Constructor "Leaf" Data.Generic.Rep.NoArguments)
+    (Data.Generic.Rep.Constructor
+      "Node"
+      (Data.Generic.Rep.Product
+        (Data.Generic.Rep.Argument Main.Tree)
+        (Data.Generic.Rep.Argument Main.Tree))))
+
+Roles
+Tree = []
+Base = []

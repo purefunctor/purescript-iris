@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] inferredAlpha = const (\x%0:Unboxed(Int) -> integer.add x%0:Unboxed(Int) 1)
+  (inferredBeta 1)
+
+@export recursive[0] inferredBeta = \x%1:Unboxed(Int) -> inferredAlpha x%1:Unboxed(Int)
+
+@export recursive[1] laterInferredBeta = \x%2:Unboxed(Int) -> laterInferredAlpha x%2:Unboxed(Int)
+
+@export recursive[1] laterInferredAlpha = const
+  (\x%3:Unboxed(Int) -> integer.add x%3:Unboxed(Int) 1)
+  (laterInferredBeta 1)
+
+@export recursive[2] checkedAlpha = const (functorArrayDictMap showIntDictShow) (checkedBeta 1)
+
+@export recursive[2] checkedBeta = \x%4:Unboxed(Int) ->
+  checkedAlpha [integer.add x%4:Unboxed(Int) 1]
+
+@export recursive[3] laterCheckedBeta = \x%5:Unboxed(Int) ->
+  laterCheckedAlpha [integer.add x%5:Unboxed(Int) 1]
+
+@export recursive[3] laterCheckedAlpha = const (functorArrayDictMap showIntDictShow)
+  (laterCheckedBeta 1)
+
+functorArrayDictMap = map functorArray
+
+showIntDictShow = show showInt

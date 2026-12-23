@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] alpha = beta 1
+
+@export recursive[0] beta = \$int%1:Unboxed(Int)@(_) -> alpha

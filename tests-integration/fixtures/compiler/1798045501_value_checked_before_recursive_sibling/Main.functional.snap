@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] total = let
+  start%2:Unboxed(Int) = step 0
+in let
+  rec loop%0:Heap = \n%1:Unboxed(Int) ->
+    if integer.equal n%1:Unboxed(Int) 0
+      then start%2:Unboxed(Int)
+      else loop%0:Heap (integer.subtract n%1:Unboxed(Int) 1)
+in loop%0:Heap 3
+
+@export recursive[0] step = \n%3:Unboxed(Int) ->
+  if integer.equal n%3:Unboxed(Int) 0 then total else n%3:Unboxed(Int)
+
+@export recursive[1] indirectTotal = let
+  start%7:Unboxed(Int) = indirectStep 0
+in let
+  rec loop%4:Heap = \n%5:Unboxed(Int) ->
+    if integer.equal n%5:Unboxed(Int) 0
+      then start%7:Unboxed(Int)
+      else loop%4:Heap (integer.subtract n%5:Unboxed(Int) 1)
+in loop%4:Heap 3
+
+@export recursive[1] indirectStep = \n%8:Unboxed(Int) ->
+  if integer.equal n%8:Unboxed(Int) 0 then indirectTotal else n%8:Unboxed(Int)

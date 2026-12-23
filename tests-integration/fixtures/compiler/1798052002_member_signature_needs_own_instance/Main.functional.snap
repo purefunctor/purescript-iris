@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Item/0
+
+@export size = \dictionary%0:Heap -> dictionary%0:Heap.size
+
+@export instance sizeItem = { size: \$item%1:Heap@(_) -> 1 }
+
+@export result = size sizeItem Item

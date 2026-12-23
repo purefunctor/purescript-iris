@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+bound :: Effect.Effect Prim.Int
+bound = bind {bindEffect} bound \n -> pure {applicativeEffect} (add {semiringInt} n 1)
+
+discarded :: Effect.Effect Data.Unit.Unit
+discarded = discard {discardUnit} {bindEffect} discarded \_ -> pure {applicativeEffect} unit

@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:5:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   alpha = const (map show) (beta 1)
+  │   ╰────────────────────────────────
+  │
+  • Inferred type: 'forall (f :: Type -> Type) a.
+  │   Functor (f :: Type -> Type) => Show a => (f :: Type -> Type) a -> (f :: Type -> Type) String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [NoInstanceFound] · Main.purs:11:21
+  •
+  │
+  • No type class instance found for 'Functor Array'
+  │
+  │   laterAlpha = const (map show) (laterBeta 1)
+  │                       ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:11:25
+  •
+  │
+  • No type class instance found for 'Show Int'
+  │
+  │   laterAlpha = const (map show) (laterBeta 1)
+  │                           ╰───
+  •

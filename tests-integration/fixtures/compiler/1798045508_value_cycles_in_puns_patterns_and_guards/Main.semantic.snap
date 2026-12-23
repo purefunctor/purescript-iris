@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+operations :: { step :: Prim.Int -> Prim.Int }
+operations = { step }
+
+step :: Prim.Int -> Prim.Int
+step = \n ->
+  if greaterThan {ordInt} n 3 then n else operations.step (add {semiringInt} n 1)
+
+patternAlpha :: Prim.Int -> Prim.Int
+patternAlpha =
+  let
+    (Tuple first _) = Tuple patternBeta 1
+  in
+    first
+
+patternBeta :: Prim.Int -> Prim.Int
+patternBeta = \n ->
+  if greaterThan {ordInt} n 3 then n else patternAlpha (add {semiringInt} n 1)
+
+guardAlpha :: Prim.Int -> Prim.Int
+guardAlpha =
+  | const true guardBeta -> \n -> n
+  | otherwise -> \n -> add {semiringInt} n 1
+
+guardBeta :: Prim.Int -> Prim.Int
+guardBeta = \n -> guardAlpha n

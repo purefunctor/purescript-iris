@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+walk :: forall @a. Main.Walk a => a -> Prim.Int
+limit :: Prim.Int
+size :: Prim.Int -> Prim.Int
+
+Types
+Walk :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Walk a
+  walk :: forall @a. Main.Walk a => a -> Prim.Int
+
+Instances
+instance Main.Walk Prim.Int

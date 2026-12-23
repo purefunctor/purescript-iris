@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [JavaScriptInitializerCycle] · Main.purs:15:1
+  •
+  │
+  • Declaration is part of a value initialisation cycle
+  │
+  │   letBeta :: Int
+  │   ╰─────────────
+  │
+  • Also part of this cycle
+  │
+  │   letAlpha :: Int
+  │   ╰──────────────
+  •

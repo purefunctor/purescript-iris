@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+walk :: forall @a. Main.Walk a => a -> Prim.Int
+Self :: Main.Self
+Wrapped :: Main.Wrapped -> Main.Wrapped
+Element :: Main.Element
+
+Types
+Walk :: Prim.Type -> Prim.Constraint
+Self :: Prim.Type
+Wrapped :: Prim.Type
+Element :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Walk a
+  walk :: forall @a. Main.Walk a => a -> Prim.Int
+
+Instances
+instance Main.Walk Main.Self
+instance forall a. Main.Walk a => Main.Walk (Prim.Array a)
+instance Main.Walk Main.Element
+
+Derived
+derive Main.Walk Main.Wrapped
+
+Roles
+Self = []
+Wrapped = []
+Element = []

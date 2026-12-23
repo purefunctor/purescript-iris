@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.Int
+
+constrainedAlpha :: forall a. Main.Render a => a -> Prim.Int
+constrainedAlpha = \{renderDict} -> constrainedBeta {renderDict}
+
+constrainedBeta :: forall a. Main.Render a => a -> Prim.Int
+constrainedBeta = \{renderDict} -> constrainedAlpha {renderDict}
+
+letAlpha :: Prim.Int
+letAlpha =
+  let
+    one :: Prim.Int
+    one = 1
+  in
+    letBeta
+
+letBeta :: Prim.Int
+letBeta =
+  let
+    one :: Prim.Int
+    one = 1
+  in
+    letAlpha

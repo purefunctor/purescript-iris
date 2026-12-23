@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export keep = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
+
+@export letSelf = let
+  rec inner%2:Unboxed(Int) = inner%2:Unboxed(Int)
+in inner%2:Unboxed(Int)
+
+@export whereSelf = \$int%4:Unboxed(Int)@(_) ->
+  let
+    rec inner%3:Unboxed(Int) = inner%3:Unboxed(Int)
+  in inner%3:Unboxed(Int)
+
+@export letGroup = \x%6:Unboxed(Int) ->
+  let
+    rec beta%7:Heap = \y%8:Unboxed(Int) -> alpha%5:Heap y%8:Unboxed(Int)
+    rec alpha%5:Heap = keep (\y%9:Unboxed(Int) -> y%9:Unboxed(Int)) beta%7:Heap
+  in alpha%5:Heap x%6:Unboxed(Int)

@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Item :: Prim.Type
+data Item
+  | Item :: Main.Item
+
+interface Size :: Prim.Type -> Prim.Constraint
+interface Size a where
+  size :: a -> Prim.Int
+
+dictionary sizeItem :: Main.Size Main.Item where
+  size :: Main.Item -> Prim.Int
+  size = \_ -> 1
+
+result :: Prim.Int
+result = size {sizeItem} Item

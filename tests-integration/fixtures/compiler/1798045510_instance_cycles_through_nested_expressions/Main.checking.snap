@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+default :: forall @a. Main.Default a => a
+Local :: Prim.Int -> Main.Local
+size :: Main.Local -> Prim.Int
+Repeated :: Main.Repeated
+second :: forall a b. a -> b -> b
+
+Types
+Default :: Prim.Type -> Prim.Constraint
+Local :: Prim.Type
+Repeated :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Default a
+  default :: forall @a. Main.Default a => a
+
+Instances
+instance Main.Default Main.Local
+instance Main.Default Main.Repeated
+
+Roles
+Local = []
+Repeated = []

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Item :: Main.Item
+other :: forall @a. Main.Other a => a -> Prim.Int
+poly :: forall @a. Main.Poly a => (forall b. Main.Other b => a -> b -> Prim.Int)
+result :: Prim.Int
+
+Types
+Item :: Prim.Type
+Other :: Prim.Type -> Prim.Constraint
+Poly :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Other a
+  other :: forall @a. Main.Other a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Poly a
+  poly :: forall @a. Main.Poly a => (forall b. Main.Other b => a -> b -> Prim.Int)
+
+Instances
+instance Main.Other Prim.Int
+instance Main.Poly Main.Item
+
+Roles
+Item = []

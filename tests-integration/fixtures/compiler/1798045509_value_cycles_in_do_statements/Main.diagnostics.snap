@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [JavaScriptInitializerCycle] · Main.purs:7:1
+  •
+  │
+  • Declaration is part of a value initialisation cycle
+  │
+  │   bound :: Effect Int
+  │   ╰──────────────────
+  │
+  • Also part of this cycle
+  │
+  │   discarded :: Effect Unit
+  │   ╰───────────────────────
+  •

@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+total :: Prim.Int
+total =
+  let
+    zero :: Prim.Int -> Prim.Int
+    zero = \n ->
+      if lessThanOrEq {ordInt} n 0 then 1 else zero (sub {ringInt} n 1)
+    outer :: Prim.Int
+    outer =
+      let
+        one :: Prim.Int
+        one = delayed 1
+        loopOne :: Prim.Int -> Prim.Int
+        loopOne = \n ->
+          if lessThanOrEq {ordInt} n 0 then one else loopOne (sub {ringInt} n 1)
+        two :: Prim.Int
+        two = step 1
+        walkTwo :: Prim.Int -> Prim.Int
+        walkTwo = \n ->
+          if lessThanOrEq {ordInt} n 0 then two else walkTwo (sub {ringInt} n 1)
+      in
+        add {semiringInt} (loopOne 1) (walkTwo 1)
+    delayed :: Prim.Int -> Prim.Int
+    delayed = \n ->
+      if lessThanOrEq {ordInt} n 0 then outer else n
+  in
+    outer
+
+step :: Prim.Int -> Prim.Int
+step = \n ->
+  if lessThanOrEq {ordInt} n 0 then total else n

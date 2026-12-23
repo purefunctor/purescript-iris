@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+keep :: forall a b. a -> b -> a
+keep = \a -> \_ -> a
+
+increment :: Prim.Int -> Prim.Int
+increment = \x -> x
+
+alpha :: Prim.Int -> Prim.Int
+alpha = keep increment beta
+
+beta :: Prim.Int -> Prim.Int
+beta = \x -> alpha (increment x)
+
+inferredAlpha :: Prim.Int -> Prim.Int
+inferredAlpha = keep increment inferredBeta
+
+inferredBeta :: forall t0. Prim.Int -> t0
+inferredBeta = \x -> inferredAlpha (increment x)

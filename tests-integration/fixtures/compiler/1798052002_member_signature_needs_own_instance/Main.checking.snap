@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Item :: Main.Item
+size :: forall @a. Main.Size a => a -> Prim.Int
+result :: Prim.Int
+
+Types
+Item :: Prim.Type
+Size :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Size a
+  size :: forall @a. Main.Size a => a -> Prim.Int
+
+Instances
+instance Main.Size Main.Item
+
+Roles
+Item = []

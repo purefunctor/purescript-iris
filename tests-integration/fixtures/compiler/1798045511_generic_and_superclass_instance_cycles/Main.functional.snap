@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Leaf/0
+
+@export constructor Node/2
+
+@export instance genericTreeSumConstructorNoArgumentsConstructorProductArgumentTreeArgumentTree = {
+  to:
+    \representation%0:Heap ->
+      case representation%0:Heap of
+        Inl NoArguments ->
+          Leaf
+        Inr (Product field0%1:Heap field1%2:Heap) ->
+          Node field0%1:Heap field1%2:Heap,
+  from:
+    \value%3:Heap ->
+      case value%3:Heap of
+        Leaf ->
+          Inl NoArguments
+        Node field0%4:Heap field1%5:Heap ->
+          Inr (Product field0%4:Heap field1%5:Heap)
+}
+
+@export instance showTree = {
+  show:
+    genericShow genericTreeSumConstructorNoArgumentsConstructorProductArgumentTreeArgumentTree
+      (genericShowSum
+        (genericShowConstructor genericShowArgsNoArguments (symbol "Leaf"))
+        (genericShowConstructor
+          (genericShowArgsProduct
+            (genericShowArgsArgument showTree)
+            (genericShowArgsArgument showTree))
+          (symbol "Node")))
+}
+
+@export constructor Base/0
+
+@export instance semigroupBase = {
+  append: const (\$base%6:Heap@(_) value%7:Heap -> value%7:Heap) (mempty monoidBase)
+}
+
+@export instance monoidBase = {
+  "Semigroup0": \() -> semigroupBase,
+  mempty: append semigroupBase Base Base
+}

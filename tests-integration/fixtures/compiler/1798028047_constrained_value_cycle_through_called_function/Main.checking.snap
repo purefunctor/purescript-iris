@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+alpha ::
+  forall (f :: Prim.Type -> Prim.Type) a.
+    Data.Functor.Functor (f :: Prim.Type -> Prim.Type) =>
+    Data.Show.Show a =>
+    (f :: Prim.Type -> Prim.Type) a -> (f :: Prim.Type -> Prim.Type) Prim.String
+beta :: forall b. Prim.Int -> b
+laterBeta :: Prim.Int -> Prim.Array Prim.String
+laterAlpha :: Prim.Array Prim.Int -> Prim.Array Prim.String
+
+Types

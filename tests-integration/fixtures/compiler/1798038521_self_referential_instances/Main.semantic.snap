@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Walk :: Prim.Type -> Prim.Constraint
+interface Walk a where
+  walk :: a -> Prim.Int
+
+data Self :: Prim.Type
+data Self
+  | Self :: Main.Self
+
+newtype Wrapped :: Prim.Type
+newtype Wrapped
+  | Wrapped :: Main.Wrapped -> Main.Wrapped
+
+data Element :: Prim.Type
+data Element
+  | Element :: Main.Element
+
+dictionary walkSelf :: Main.Walk Main.Self where
+  walk :: Main.Self -> Prim.Int
+  walk = walk {walkSelf}
+
+dictionary walkWrapped :: Main.Walk Main.Wrapped = walkWrapped
+
+dictionary walkArray :: forall a. { walkDict :: Main.Walk a } => Main.Walk (Prim.Array a) where
+  walk :: Prim.Array a -> Prim.Int
+  walk = \_ -> 1
+
+dictionary walkElement :: Main.Walk Main.Element where
+  walk :: Main.Element -> Prim.Int
+  walk = const (\_ -> 1) (walk {walkArray {walkElement}} [Element])

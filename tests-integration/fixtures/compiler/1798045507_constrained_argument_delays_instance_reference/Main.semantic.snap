@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Walk :: Prim.Type -> Prim.Constraint
+interface Walk a where
+  walk :: a -> Main.Step
+
+data Item :: Prim.Type
+data Item
+  | Item :: Main.Item
+
+increment :: Main.Step
+increment = \n -> add {semiringInt} n 1
+
+ignore :: (forall a. Data.Show.Show a => a -> Main.Step) -> Main.Step
+ignore = \_ -> increment
+
+dictionary walkItem :: Main.Walk Main.Item where
+  walk :: Main.Item -> Main.Step
+  walk = const (ignore \{showDict} -> const (const (walk {walkItem} Item) (const increment)))
+
+walked :: Prim.Int
+walked = walk {walkItem} Item 1

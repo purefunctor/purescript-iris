@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export recursive[0] gamma = let
+  rec loop%1:Heap = \n%2:Unboxed(Int) ->
+    if integer.greater_than n%2:Unboxed(Int) 2
+      then n%2:Unboxed(Int)
+      else loop%1:Heap (integer.add n%2:Unboxed(Int) 1)
+in let
+  next%0:Heap = const delta (loop%1:Heap 0)
+in next%0:Heap
+
+@export recursive[0] delta = \n%3:Unboxed(Int) ->
+  if integer.greater_than n%3:Unboxed(Int) 3
+    then n%3:Unboxed(Int)
+    else gamma (integer.add n%3:Unboxed(Int) 1)

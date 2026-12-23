@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.Int
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.Int
+  render = \x -> x
+
+keep :: forall a b. a -> b -> a
+keep = \a -> \_ -> a
+
+alpha :: forall a. Main.Render a => a -> Prim.Int
+alpha = \{renderDict} -> keep (render {renderDict}) beta
+
+beta :: Prim.Int -> Prim.Int
+beta = \x -> alpha {renderInt} x
+
+withRender :: (forall a. Main.Render a => a -> Prim.Int) -> Prim.Int
+withRender = \f -> f {renderInt} 1
+
+gamma :: Prim.Int
+gamma = withRender \{renderDict} -> keep (render {renderDict}) delta
+
+delta :: Prim.Int -> Prim.Int
+delta = \_ -> gamma
