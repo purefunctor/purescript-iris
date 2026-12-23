@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:8:1
-  •
-  │
-  • Could not match 'Show ?18 => ?18 -> String' with 'Int -> t0'
-  │
-  │   make n = renderer
-  │   ╰────────────────
-  │
-  • While matching 't1 -> { render :: forall a. Show a => a -> String }' with 't1 -> { render :: Int
-  │ -> t0 | ?11 }'
-  •
+

@@ -5,7 +5,7 @@ Terms
 pong :: Prim.Int -> Prim.Int -> Prim.Int
 alpha :: forall t0. t0 -> Prim.String
 beta :: forall t0. t0 -> Prim.Int
-betaFirst :: forall t0. t0 -> Prim.Int
-alphaSecond :: forall t0. t0 -> Prim.String
+first :: forall t0. t0 -> Prim.Int
+second :: forall t0. t0 -> Prim.String
 
 Types

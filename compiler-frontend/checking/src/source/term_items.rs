@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -727,7 +728,7 @@ where
         let item = context.lowered.tree.get_term_item_kind(item_id);
         let is_operator = matches!(item, Some(TermItemKind::Operator { .. }));
         let is_inferred = matches!(item, Some(TermItemKind::Value { signature: None, .. }));
-        (is_operator, is_inferred)
+        (is_operator, is_inferred, Reverse(&context.indexed.items[item_id].name))
     });
 
     items.collect()

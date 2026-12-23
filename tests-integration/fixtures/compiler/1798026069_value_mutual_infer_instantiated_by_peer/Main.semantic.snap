@@ -13,14 +13,14 @@ caller = \x -> false
   ignored :: Prim.Boolean
   ignored = callee 1
 
-callerFirst :: Prim.Int -> Prim.Boolean
-callerFirst = \x -> false
+first :: Prim.Int -> Prim.Boolean
+first = \x -> false
   where
   ignored :: Prim.Boolean
-  ignored = calleeSecond 1
+  ignored = second 1
 
-calleeSecond :: Prim.Int -> Prim.Boolean
-calleeSecond = \x -> true
+second :: Prim.Int -> Prim.Boolean
+second = \x -> true
   where
   ignored :: Prim.Boolean
-  ignored = callerFirst x
+  ignored = first x

@@ -5,9 +5,9 @@ source: tests-integration/src/fixtures.rs
 
 @export recursive[1] make = \n%2:Uniform ->
   let
-    ignored%1:Unboxed(Int) = call n%2:Uniform
+    ignored%1:Unboxed(Int) = use n%2:Uniform
   in identities
 
-@export recursive[1] call = \n%3:Uniform -> (make n%3:Uniform).run 1
+@export recursive[1] use = \n%3:Uniform -> (make n%3:Uniform).run 1
 
 @export text = (make 1).run "text"

@@ -14,10 +14,10 @@ boxed = Box identities
 make :: forall t0. t0 -> Main.Box { run :: forall a. a -> a }
 make = \n -> boxed
   where
-  ignored :: t1
+  ignored :: Prim.Int
   ignored = call n
 
-call :: forall t0 t1. t0 -> t1
+call :: forall t0. t0 -> Prim.Int
 call = \n ->
   case make n of
     (Box record) -> record.run 1

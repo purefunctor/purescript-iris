@@ -11,12 +11,12 @@ source: tests-integration/src/fixtures.rs
     ignored%2:Unboxed(Boolean) = callee 1
   in false
 
-@export recursive[1] callerFirst = \x%5:Unboxed(Int) ->
+@export recursive[1] first = \x%5:Unboxed(Int) ->
   let
-    ignored%4:Unboxed(Boolean) = calleeSecond 1
+    ignored%4:Unboxed(Boolean) = second 1
   in false
 
-@export recursive[1] calleeSecond = \x%7:Unboxed(Int) ->
+@export recursive[1] second = \x%7:Unboxed(Int) ->
   let
-    ignored%6:Unboxed(Boolean) = callerFirst x%7:Unboxed(Int)
+    ignored%6:Unboxed(Boolean) = first x%7:Unboxed(Int)
   in true

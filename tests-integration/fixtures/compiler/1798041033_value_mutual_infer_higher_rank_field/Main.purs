@@ -5,8 +5,8 @@ identities = { run: \value -> value }
 
 make n = identities
   where
-  ignored = call n
+  ignored = use n
 
-call n = (make n).run 1
+use n = (make n).run 1
 
 text = (make 1).run "text"

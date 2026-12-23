@@ -6,11 +6,11 @@ export function caller(x) {
   const ignored = callee(1 | 0);
   return false;
 }
-export function callerFirst(x) {
-  const ignored = calleeSecond(1 | 0);
+export function first(x) {
+  const ignored = second(1 | 0);
   return false;
 }
-export function calleeSecond(x) {
-  const ignored = callerFirst(x);
+export function second(x) {
+  const ignored = first(x);
   return true;
 }

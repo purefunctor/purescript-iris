@@ -8,10 +8,10 @@ caller x = false
   where
   ignored = callee 1
 
-callerFirst x = false
+first x = false
   where
-  ignored = calleeSecond 1
+  ignored = second 1
 
-calleeSecond x = true
+second x = true
   where
-  ignored = callerFirst x
+  ignored = first x

@@ -11,4 +11,4 @@ laterBeta :: Prim.Int -> Prim.Array Prim.String
 laterBeta = \x -> laterAlpha [add {semiringInt} x 1]
 
 laterAlpha :: Prim.Array Prim.Int -> Prim.Array Prim.String
-laterAlpha = const (map {error} (show {error})) (laterBeta 1)
+laterAlpha = const (map {functorArray} (show {showInt})) (laterBeta 1)

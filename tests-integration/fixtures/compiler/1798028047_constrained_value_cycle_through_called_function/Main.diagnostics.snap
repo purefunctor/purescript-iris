@@ -1,24 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:11:21
-  •
-  │
-  • No type class instance found for 'Functor Array'
-  │
-  │   laterAlpha = const (map show) (laterBeta 1)
-  │                       ╰───────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:11:25
-  •
-  │
-  • No type class instance found for 'Show Int'
-  │
-  │   laterAlpha = const (map show) (laterBeta 1)
-  │                           ╰───
-  •
-
 Error! · [CycleInDeclaration] · Main.purs:5:27
   •
   │

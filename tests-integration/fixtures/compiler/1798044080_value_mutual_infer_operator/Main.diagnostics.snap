@@ -6,8 +6,8 @@ Error! · [CannotUnify] · Main.purs:8:1
   │
   • Could not match 'String' with 'Int'
   │
-  │   text a b = "a"
-  │   ╰─────────────
+  │   label a b = "a"
+  │   ╰──────────────
   │
   • While matching 't0 -> t0 -> String' with 't0 -> t0 -> Int'
   •

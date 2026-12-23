@@ -1,8 +1,8 @@
 export function make(n) {
-  const ignored = call(n);
+  const ignored = use(n);
   return identities;
 }
-export function call(n) {
+export function use(n) {
   return make(n).run(1 | 0);
 }
 export const identities = { run: (value) => value };

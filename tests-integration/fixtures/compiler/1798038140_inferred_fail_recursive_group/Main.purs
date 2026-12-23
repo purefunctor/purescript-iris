@@ -8,6 +8,6 @@ forbiddenTwo _ _ = 0
 pick :: forall a b. a -> b -> b
 pick _ y = y
 
-g y = if true then g y else pick (f y) (g y)
+f y = if true then f y else pick (g y) (f y)
 
-f x = forbiddenTwo x (g x)
+g x = forbiddenTwo x (f x)

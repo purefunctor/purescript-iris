@@ -12,9 +12,9 @@ forbiddenTwo = \{failDict} -> \_ -> \_ -> 0
 pick :: forall a b. a -> b -> b
 pick = \_ -> \y -> y
 
-g :: forall a b. a -> b
-g = \y ->
-  if true then g y else pick (f y) (g y)
+f :: forall a b. a -> b
+f = \y ->
+  if true then f y else pick (g y) (f y)
 
-f :: forall a. a -> Prim.Int
-f = \x -> forbiddenTwo {error} x (g x)
+g :: forall a. a -> Prim.Int
+g = \x -> forbiddenTwo {error} x (f x)

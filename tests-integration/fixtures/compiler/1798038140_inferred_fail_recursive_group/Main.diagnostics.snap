@@ -6,6 +6,6 @@ Error! · [CustomFailure] · Main.purs:13:7
   │
   • a and b
   │
-  │   f x = forbiddenTwo x (g x)
+  │   g x = forbiddenTwo x (f x)
   │         ╰───────────────────
   •

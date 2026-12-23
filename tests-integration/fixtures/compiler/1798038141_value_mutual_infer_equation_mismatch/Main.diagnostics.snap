@@ -1,22 +1,22 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:8:1
+Error! · [CannotUnify] · Main.purs:11:13
   •
   │
   • Could not match 'Array Tree' with 'Tree'
   │
-  │   size Leaf = 0
-  │   ╰────────────
-  │
-  • While matching 'Tree -> Int' with 'Array Tree -> Int'
+  │   go t = size [t]
+  │               ╰──
   •
 
-Error! · [CannotUnify] · Main.purs:13:24
+Error! · [CannotUnify] · Main.purs:15:1
   •
   │
   • Could not match 'Array Tree' with 'Tree'
   │
-  │   goFirst t = sizeSecond [t]
-  │                          ╰──
+  │   measure Leaf = 0
+  │   ╰───────────────
+  │
+  • While matching 'Tree -> Int' with 'Array Tree -> Int'
   •

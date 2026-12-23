@@ -10,7 +10,7 @@ size (Node l r) = add (go l) (go r)
 
 go t = size [t]
 
-goFirst t = sizeSecond [t]
+walk t = measure [t]
 
-sizeSecond Leaf = 0
-sizeSecond (Node l r) = add (goFirst l) (goFirst r)
+measure Leaf = 0
+measure (Node l r) = add (walk l) (walk r)

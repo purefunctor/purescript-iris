@@ -9,8 +9,8 @@ alpha x = "a"
 
 beta x = pong (alpha x) 0
 
-betaFirst x = pong (alphaSecond x) 0
+first x = pong (second x) 0
 
-alphaSecond x = "a"
+second x = "a"
   where
-  ignored = betaFirst x
+  ignored = first x

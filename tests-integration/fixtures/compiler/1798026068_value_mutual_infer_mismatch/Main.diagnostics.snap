@@ -12,11 +12,11 @@ Error! · [CannotUnify] · Main.purs:6:1
   • While matching 't0 -> String' with 't0 -> Int'
   •
 
-Error! · [CannotUnify] · Main.purs:12:21
+Error! · [CannotUnify] · Main.purs:12:17
   •
   │
   • Could not match 'String' with 'Int'
   │
-  │   betaFirst x = pong (alphaSecond x) 0
-  │                       ╰────────────
+  │   first x = pong (second x) 0
+  │                   ╰───────
   •

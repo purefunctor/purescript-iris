@@ -12,7 +12,7 @@ forbiddenTwo ::
           (Prim.TypeError.Quote @Prim.Type b))) =>
     a -> b -> Prim.Int
 pick :: forall a b. a -> b -> b
-g :: forall a b. a -> b
-f :: forall a. a -> Prim.Int
+f :: forall a b. a -> b
+g :: forall a. a -> Prim.Int
 
 Types

@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 renderer :: { render :: forall a. Data.Show.Show a => a -> Prim.String }
 make :: forall t0. t0 -> { render :: forall a. Data.Show.Show a => a -> Prim.String }
-call :: forall t0 t1. t0 -> t1
+call :: forall t0. t0 -> Prim.String
 callFirst :: forall t0. t0 -> Prim.String
 makeSecond :: forall t0. t0 -> { render :: forall a. Data.Show.Show a => a -> Prim.String }
 

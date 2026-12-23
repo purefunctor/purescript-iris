@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 callee :: Prim.Int -> Prim.Boolean
 caller :: Prim.Int -> Prim.Boolean
-callerFirst :: Prim.Int -> Prim.Boolean
-calleeSecond :: Prim.Int -> Prim.Boolean
+first :: Prim.Int -> Prim.Boolean
+second :: Prim.Int -> Prim.Boolean
 
 Types

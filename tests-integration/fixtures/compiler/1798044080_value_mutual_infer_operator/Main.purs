@@ -3,23 +3,23 @@ module Main where
 pong :: Int -> Int -> Int
 pong a _ = a
 
-infixl 6 text as +++
+infixl 6 label as |>
 
-text a b = "a"
+label a b = "a"
   where
-  ignored = call a
+  ignored = number a
 
-call n = pong (n +++ n) 0
+number n = pong (n |> n) 0
 
 identities :: { run :: forall a. a -> a }
 identities = { run: \value -> value }
 
 make a b = identities
   where
-  ignored = apply a
+  ignored = use a
 
-infixl 6 make as <+>
+infixl 6 make as ~>
 
-apply n = (n <+> n).run 1
+use n = (n ~> n).run 1
 
-outside = (1 <+> 2).run "text"
+outside = (1 ~> 2).run "text"
