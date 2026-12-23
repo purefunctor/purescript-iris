@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor T/1
+
+@export constructor Inferred/1
+
+@export constructor Quantified/1

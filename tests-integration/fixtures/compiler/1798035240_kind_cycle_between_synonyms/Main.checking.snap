@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Left :: ?[invalid recursive type]
+Right :: ?[invalid recursive type]

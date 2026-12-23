@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+Data ::
+  forall @a.
+    Main.Inferred Prim.Int -> Main.Proxy @(Prim.Type -> Prim.Type) Main.Inferred -> Main.Data a
+Inferred ::
+  forall @a.
+    (forall (x :: Main.Data Prim.Int). Main.ForeignData (x :: Main.Data Prim.Int)) ->
+    Main.Inferred a
+Uses ::
+  forall @a.
+    Main.Synonym Prim.Int ->
+    (forall x. Main.Synonym x) ->
+    (forall (x1 :: Main.Uses Prim.Int). Main.ForeignSynonym (x1 :: Main.Uses Prim.Int)) ->
+    Main.Uses a
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+ForeignData :: Main.Data Prim.Int -> Prim.Type
+Data :: Prim.Type -> Prim.Type
+Inferred :: Prim.Type -> Prim.Type
+ForeignSynonym :: Main.Uses Prim.Int -> Prim.Type
+Uses :: Prim.Type -> Prim.Type
+Synonym :: Prim.Type -> Prim.Type
+
+Synonyms
+type Synonym a = Main.Pair (Main.Proxy @Prim.Type a) (Main.Uses Prim.Int)
+
+Roles
+Proxy = [Phantom]
+Pair = [Representational, Representational]
+ForeignData = [Nominal]
+Data = [Phantom]
+Inferred = [Phantom]
+ForeignSynonym = [Nominal]
+Uses = [Phantom]

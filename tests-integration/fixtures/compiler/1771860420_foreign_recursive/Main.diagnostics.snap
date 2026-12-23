@@ -10,16 +10,16 @@ Error! · [RecursiveKinds] · Main.purs:3:1
   │   ╰─────────────────────────────────
   •
 
-Error! · [RecursiveKinds] · Main.purs:6:1
+Error! · [RecursiveKinds] · Main.purs:5:1
   •
   │
   • Cycle in kind declarations
   │
-  │   foreign import data B :: A -> Type
+  │   foreign import data A :: B -> Type
   │   ╰─────────────────────────────────
   │
   • Also part of this cycle
   │
-  │   foreign import data A :: B -> Type
+  │   foreign import data B :: A -> Type
   │   ╰─────────────────────────────────
   •

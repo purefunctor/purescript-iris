@@ -1,5 +1,5 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-x :: Library.A
+x :: ?[invalid recursive type]
 x = 1

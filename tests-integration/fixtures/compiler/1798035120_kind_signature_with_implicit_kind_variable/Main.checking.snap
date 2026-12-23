@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Leaf ::
+  forall t0 (f :: t0 -> Prim.Type) (a :: t0) (@x :: (f :: t0 -> Prim.Type) (a :: t0)).
+    Main.Proxy @((f :: t0 -> Prim.Type) (a :: t0)) (x :: (f :: t0 -> Prim.Type) (a :: t0)) ->
+    Main.Tree @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0))
+Node ::
+  forall t0 (f :: t0 -> Prim.Type) (a :: t0) (@x :: (f :: t0 -> Prim.Type) (a :: t0)).
+    Main.Forest @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0)) ->
+    Main.Tree @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0))
+Nil ::
+  forall t0 (f :: t0 -> Prim.Type) (a :: t0) (@x :: (f :: t0 -> Prim.Type) (a :: t0)).
+    Main.Forest @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0))
+Cons ::
+  forall t0 (f :: t0 -> Prim.Type) (a :: t0) (@x :: (f :: t0 -> Prim.Type) (a :: t0)).
+    Main.Tree @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0)) ->
+    Main.Forest @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0)) ->
+    Main.Forest @t0 @(f :: t0 -> Prim.Type) @(a :: t0) (x :: (f :: t0 -> Prim.Type) (a :: t0))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Tree :: forall t0 (f :: t0 -> Prim.Type) (a :: t0). (f :: t0 -> Prim.Type) (a :: t0) -> Prim.Type
+Forest :: forall t0 (f :: t0 -> Prim.Type) (a :: t0). (f :: t0 -> Prim.Type) (a :: t0) -> Prim.Type
+
+Roles
+Proxy = [Phantom]
+Tree = [Phantom]
+Forest = [Phantom]

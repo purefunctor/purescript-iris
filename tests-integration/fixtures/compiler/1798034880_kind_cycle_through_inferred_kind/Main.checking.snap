@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Signed :: ?[invalid recursive type]
+Inferred :: ?[invalid recursive type]

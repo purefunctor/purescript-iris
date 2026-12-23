@@ -12,4 +12,4 @@ data Box @a
 interface Class :: forall k0. k0 -> Prim.Constraint
 interface Class a where
 
-dictionary classTypeGrowInt :: Main.Class @Prim.Type (Main.Grow Prim.Int)
+dictionary class :: Main.Class @?[cannot apply function type] ?[cannot apply function type]

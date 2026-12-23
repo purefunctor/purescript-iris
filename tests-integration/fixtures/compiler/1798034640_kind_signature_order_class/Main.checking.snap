@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+First ::
+  forall @a.
+    (forall (x :: Main.First Prim.Int).
+      Main.Class (x :: Main.First Prim.Int) => Main.Second (x :: Main.First Prim.Int)) ->
+    Main.First a
+Second :: forall (@a :: Main.First Prim.Int). Main.Second (a :: Main.First Prim.Int)
+
+Types
+First :: Prim.Type -> Prim.Type
+Class :: Main.First Prim.Int -> Prim.Constraint
+Second :: Main.First Prim.Int -> Prim.Type
+
+Classes
+class forall (a :: Main.First Prim.Int). Main.Class (a :: Main.First Prim.Int)
+
+Roles
+First = [Phantom]
+Second = [Phantom]

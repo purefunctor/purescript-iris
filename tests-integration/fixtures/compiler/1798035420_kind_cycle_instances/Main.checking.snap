@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Wrapper :: Prim.Int -> Main.Wrapper
+
+Types
+Class :: ?[invalid recursive type]
+Parameter :: ?[invalid recursive type]
+Wrapper :: Prim.Type
+Left :: ?[invalid recursive type]
+Right :: ?[invalid recursive type]
+
+Instances
+instance ?[cannot apply function type]
+
+Derived
+derive ?[cannot apply function type]
+derive Data.Eq.Eq ?[cannot apply function type]
+derive Data.Eq.Eq ?[cannot apply function type]
+
+Roles
+Wrapper = []

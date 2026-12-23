@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveKinds] · Library.purs:3:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   class C :: K Int -> Constraint
+  │   ╰─────────────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   data K a = K (forall (x :: K Int). C x => Int)
+  │   ╰─────────────────────────────────────────────
+  •

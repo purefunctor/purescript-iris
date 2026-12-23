@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Uses ::
+  forall (@x :: Main.Inferred @Prim.Type Prim.Int)
+    (@y :: Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array).
+    Main.Uses
+      (x :: Main.Inferred @Prim.Type Prim.Int)
+      (y :: Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array)
+Inferred ::
+  forall t0 (@a :: t0).
+    Main.Proxy @(Main.Last Prim.Int -> Prim.Type) Main.Middle -> Main.Inferred @t0 (a :: t0)
+Middle :: forall (@a :: Main.Last Prim.Int). Main.Middle (a :: Main.Last Prim.Int)
+Last ::
+  forall @a.
+    (forall (x :: Main.Inferred @Prim.Type Prim.Int)
+      (y :: Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array).
+      Main.Uses
+        (x :: Main.Inferred @Prim.Type Prim.Int)
+        (y :: Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array)) ->
+    Main.Last a
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Uses ::
+  Main.Inferred @Prim.Type Prim.Int ->
+  Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array ->
+  Prim.Type
+Inferred :: forall t0. t0 -> Prim.Type
+Middle :: Main.Last Prim.Int -> Prim.Type
+Last :: Prim.Type -> Prim.Type
+
+Roles
+Proxy = [Phantom]
+Uses = [Phantom, Phantom]
+Inferred = [Phantom]
+Middle = [Phantom]
+Last = [Phantom]

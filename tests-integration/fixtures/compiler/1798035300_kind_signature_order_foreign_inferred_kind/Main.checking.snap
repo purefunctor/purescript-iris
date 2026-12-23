@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T :: forall @a. Main.Inferred Prim.Int -> Main.T a
+Inferred ::
+  forall @a. (forall (x :: Main.T Prim.Int). Main.F (x :: Main.T Prim.Int)) -> Main.Inferred a
+Quantified :: (forall a. Main.Inferred a) -> Main.Quantified
+
+Types
+F :: Main.T Prim.Int -> Prim.Type
+T :: Prim.Type -> Prim.Type
+Inferred :: Prim.Type -> Prim.Type
+Quantified :: Prim.Type
+
+Roles
+F = [Nominal]
+T = [Phantom]
+Inferred = [Phantom]
+Quantified = []

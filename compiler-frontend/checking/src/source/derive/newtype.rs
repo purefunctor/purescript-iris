@@ -26,6 +26,11 @@ where
         return Ok(None);
     };
 
+    if let Type::Unknown(_) = context.lookup_type(*newtype_type) {
+        state.absorb_unknown(*newtype_type);
+        return Ok(None);
+    }
+
     let Some((newtype_file, newtype_id)) =
         toolkit::extract_type_constructor(state, context, *newtype_type)?
     else {

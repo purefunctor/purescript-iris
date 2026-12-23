@@ -370,8 +370,6 @@ impl State {
         if context.file_id == file_id
             && let Some(current_id) = self.current_type
         {
-            self.type_edges.insert((current_id, type_id));
-
             if let Some(synonym_id) = self.current_synonym {
                 match context.indexed.items[type_id].kind {
                     IndexedTypeItemKind::Synonym { .. } => {
@@ -386,6 +384,8 @@ impl State {
 
             if let Some(kind_id) = self.current_kind {
                 self.kind_edges.insert((kind_id, type_id));
+            } else {
+                self.type_edges.insert((current_id, type_id));
             }
         }
 
@@ -417,8 +417,6 @@ impl State {
         if context.file_id == file_id
             && let Some(current_id) = self.current_type
         {
-            self.type_edges.insert((current_id, type_id));
-
             if let Some(synonym_id) = self.current_synonym
                 && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[type_id].kind
             {
@@ -427,6 +425,8 @@ impl State {
 
             if let Some(kind_id) = self.current_kind {
                 self.kind_edges.insert((kind_id, type_id));
+            } else {
+                self.type_edges.insert((current_id, type_id));
             }
         }
 

@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Uses :: Prim.Type
+data Uses
+  | Uses :: ?[cannot apply function type] -> ?[cannot apply function type] -> Main.Uses

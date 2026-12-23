@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Uses ::
+  Main.Inferred @Prim.Type Prim.Int ->
+  Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array ->
+  Prim.Type
+data Uses @x @y
+  | Uses :: Main.Uses x y
+
+data Inferred :: forall k0. k0 -> Prim.Type
+data Inferred @a
+  | Inferred :: Main.Proxy @(Main.Last Prim.Int -> Prim.Type) Main.Middle -> Main.Inferred a
+
+data Middle :: Main.Last Prim.Int -> Prim.Type
+data Middle @a
+  | Middle :: Main.Middle a
+
+data Last :: Prim.Type -> Prim.Type
+data Last @a
+  | Last ::
+    (forall (x :: Main.Inferred @Prim.Type Prim.Int)
+  (y :: Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array).
+  Main.Uses x y) ->
+      Main.Last a

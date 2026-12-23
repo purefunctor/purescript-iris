@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor X/0
+
+@export constructor W/1
+
+@export constructor Z/1
+
+@export constructor User/1

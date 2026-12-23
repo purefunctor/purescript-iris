@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveKinds] · Main.purs:4:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   data Signed a = Signed
+  │   ╰─────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   data Inferred a = Inferred (forall (x :: Inferred Int). Signed x)
+  │   ╰────────────────────────────────────────────────────────────────
+  •

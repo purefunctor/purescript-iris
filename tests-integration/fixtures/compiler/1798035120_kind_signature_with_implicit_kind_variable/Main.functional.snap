@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Leaf/1
+
+@export constructor Node/1
+
+@export constructor Nil/0
+
+@export constructor Cons/2

@@ -2,23 +2,12 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-Data :: Main.Data
-x :: Main.ForeignKind -> Main.DataKind -> Main.SynonymKind -> Prim.Int
+x :: ?[invalid recursive type] -> ?[invalid recursive type] -> ?[invalid recursive type] -> Prim.Int
 
 Types
-ForeignKind :: Main.ForeignKind
-Foreign :: Main.ForeignKind
-DataKind :: Main.DataKind
-Data :: Main.DataKind
-SynonymKind :: Main.SynonymKind
-Synonym :: Main.SynonymKind
-
-Synonyms
-type ForeignKind = Main.Foreign
-type DataKind = Main.Data
-type SynonymKind = Main.Synonym
-type Synonym = Prim.Type
-
-Roles
-Foreign = []
-Data = []
+ForeignKind :: ?[invalid recursive type]
+Foreign :: ?[invalid recursive type]
+DataKind :: ?[invalid recursive type]
+Data :: ?[invalid recursive type]
+SynonymKind :: ?[invalid recursive type]
+Synonym :: ?[invalid recursive type]
