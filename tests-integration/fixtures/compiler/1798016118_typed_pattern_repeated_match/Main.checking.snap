@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+pair :: forall a. Main.Pair (Prim.Array a) Prim.Int
+branch :: Prim.String
+equation :: (forall a. Main.Pair (Prim.Array a) Prim.Int) -> Prim.String
+letName :: Prim.String
+results :: Prim.Array Prim.String
+
+Types
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Pair = [Representational, Representational]

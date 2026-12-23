@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+none :: forall a. Prim.Array a
+none = []
+
+specific :: (forall a. Prim.Array a) -> Prim.String
+specific = \(items@[] :: forall a. Prim.Array a) ->
+  show {showArray {error}} (append {semigroupArray} items [1])
+specific = \_ -> "other"
+
+annotated :: (forall a. Prim.Array a) -> Prim.String
+annotated = \(items@[] :: forall a1. Prim.Array a1) ->
+  let
+    (empty :: forall a. Prim.Array a) = items
+  in
+    show {showArray {showInt}} (append {semigroupArray} empty [1])
+annotated = \_ -> "other"
+
+repeated :: Prim.String
+repeated =
+  | items@[] <- none -> append {semigroupString}
+    (show {showArray {showInt}} (append {semigroupArray} items [1])) case items of
+    (empty :: forall a. Prim.Array a) -> show {showArray {showString}}
+      (append {semigroupArray} empty ["text"])
+  | true -> "other"
+
+results :: Prim.Array Prim.String
+results = [specific [], annotated [], repeated]

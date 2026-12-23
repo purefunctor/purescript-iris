@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:61
+  •
+  │
+  • Could not match 'Int' with 'a'
+  │
+  │   specific (items@[] :: forall a. Array a) = show (items <> [ 1 ])
+  │                                                               ╰
+  •
+
+Error! · [NoInstanceFound] · Main.purs:9:44
+  •
+  │
+  • No type class instance found for 'Show a'
+  │
+  │   specific (items@[] :: forall a. Array a) = show (items <> [ 1 ])
+  │                                              ╰────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:14:7
+  •
+  │
+  • Could not match 'a1' with 'a2'
+  │
+  │     let (empty :: forall a. Array a) = items
+  │         ╰───────────────────────────
+  │
+  • While matching 'Array a1' with 'forall a3. Array a3'
+  •
+
+Error! · [CannotUnify] · Main.purs:21:7
+  •
+  │
+  • Could not match 'Int' with 'a4'
+  │
+  │         (empty :: forall a. Array a) -> show (empty <> [ "text" ])
+  │         ╰───────────────────────────
+  │
+  • While matching 'Array Int' with 'forall a5. Array a5'
+  •

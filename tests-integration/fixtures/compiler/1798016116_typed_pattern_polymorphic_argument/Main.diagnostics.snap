@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:10:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   equation :: (forall a. Pair (Array a) Int) -> String
+  │   ╰───────────────────────────────────────────────────
+  │
+  • Appears in type 'Pair (Array a) Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:15:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   named :: (forall a. Pair (Array a) Int) -> String
+  │   ╰────────────────────────────────────────────────
+  │
+  • Appears in type 'Pair (Array a1) Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:21:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   record :: (forall a. { items :: Array a }) -> String
+  │   ╰───────────────────────────────────────────────────
+  │
+  • Appears in type '{ items :: Array a2 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:25:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   lambda :: (forall a. Array a) -> String
+  │   ╰──────────────────────────────────────
+  │
+  • Appears in type 'Array a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:29:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   guard :: String
+  │   ╰──────────────
+  │
+  • Appears in type 'Array a4'
+  •
