@@ -14,5 +14,5 @@ kept = Box \x _ -> x
 monomorphic :: Prim.Int -> Prim.String -> Prim.Int
 monomorphic = \x -> \_ -> x
 
-accepted :: Prim.Int -> Prim.String -> Prim.Int
+accepted :: forall b. Prim.Int -> b -> Prim.Int
 accepted = wrap kept monomorphic "s"

@@ -13,7 +13,7 @@ use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::{Depth, Name, Type, TypeFlags, TypeId};
 use crate::state::CheckState;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct NameToType {
     bindings: SmallVec<[(Name, TypeId); 4]>,
 }
@@ -192,6 +192,29 @@ impl TypeFold for SubstituteName<'_> {
         }
 
         Ok(FoldAction::Continue)
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        match self.bindings {
+            NameBindings::One(original, _) if original == name => Ok(body),
+            NameBindings::Many(bindings) if bindings.contains_key(&name) => {
+                let mut bindings = NameToType::clone(bindings);
+                bindings.remove(&name);
+                SubstituteName::many(state, context, &bindings, body)
+            }
+            NameBindings::One(_, _) | NameBindings::Many(_) => {
+                fold_type(state, context, body, self)
+            }
+        }
     }
 }
 

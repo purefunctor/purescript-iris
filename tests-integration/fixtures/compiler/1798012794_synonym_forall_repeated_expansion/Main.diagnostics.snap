@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [CannotUnify] · Main.purs:16:22
+  •
+  │
+  • Could not match 'b' with 'String'
+  │
+  │   accepted = wrap kept monomorphic "s"
+  │                        ╰──────────
+  │
+  • While matching 'Int -> String -> Int' with 'Int -> b -> Int'
+  •

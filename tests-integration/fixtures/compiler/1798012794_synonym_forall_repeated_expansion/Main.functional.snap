@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export recursive[1] wrap = \boxed%0:Heap -> wrap boxed%0:Heap
-
-@export kept = Box (\x%1:Unboxed(Int) $b%2:Uniform@(_) -> x%1:Unboxed(Int))
-
-@export monomorphic = \x%3:Unboxed(Int) $string%4:Heap@(_) -> x%3:Unboxed(Int)
-
-@export accepted = wrap kept monomorphic "s"
+Module Main rejected; see Main.diagnostics.snap
