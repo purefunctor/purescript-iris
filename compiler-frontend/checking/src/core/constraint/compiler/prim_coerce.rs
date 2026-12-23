@@ -11,7 +11,7 @@ use crate::core::constraint::canonical;
 use crate::core::constraint::matching::MatchInstance;
 use crate::core::substitute::SubstituteName;
 use crate::core::unification::{CanUnify, can_unify, unify};
-use crate::core::{Role, Type, TypeId, normalise, toolkit};
+use crate::core::{ApplicationArgument, Role, Type, TypeId, normalise, toolkit};
 use crate::error::ConstraintErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
@@ -193,8 +193,8 @@ where
         return Ok(None);
     }
 
-    let (_, left_arguments) = toolkit::extract_type_application(state, context, left)?;
-    let (_, right_arguments) = toolkit::extract_type_application(state, context, right)?;
+    let (_, left_arguments) = toolkit::extract_all_applications(state, context, left)?;
+    let (_, right_arguments) = toolkit::extract_all_applications(state, context, right)?;
 
     if left_arguments.len() != right_arguments.len() {
         return Ok(Some(MatchInstance::Apart));
@@ -204,13 +204,27 @@ where
         return Ok(Some(MatchInstance::Apart));
     };
 
-    let roles = roles.iter().copied().chain(iter::repeat(Role::Nominal));
+    let kind_roles = toolkit::lookup_file_kind_roles(state, context, left_file, left_id)?;
+    let kind_roles = kind_roles.unwrap_or_default();
+
+    let mut kind_roles = kind_roles.iter().copied();
+    let mut roles = roles.iter().copied();
 
     let mut unifications = Vec::new();
     let mut constraints = Vec::new();
 
-    for (role, &left_argument, &right_argument) in izip!(roles, &left_arguments, &right_arguments) {
-        match role {
+    for arguments in iter::zip(left_arguments, right_arguments) {
+        let (role, left_argument, right_argument) = match arguments {
+            (ApplicationArgument::Kind(left), ApplicationArgument::Kind(right)) => {
+                (kind_roles.next(), left, right)
+            }
+            (ApplicationArgument::Type(left), ApplicationArgument::Type(right)) => {
+                (roles.next(), left, right)
+            }
+            _ => return Ok(Some(MatchInstance::Apart)),
+        };
+
+        match role.unwrap_or(Role::Nominal) {
             Role::Phantom => (),
             Role::Representational => {
                 let constraint =

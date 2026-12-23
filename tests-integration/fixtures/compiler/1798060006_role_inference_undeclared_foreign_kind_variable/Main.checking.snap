@@ -15,4 +15,4 @@ Roles
 K1 = []
 K2 = []
 Harmless = [Nominal]
-Holder = [Phantom]
+Holder = [Nominal]

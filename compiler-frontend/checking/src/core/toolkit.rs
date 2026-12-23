@@ -879,6 +879,23 @@ where
     }
 }
 
+pub fn lookup_file_kind_roles<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    item_id: TypeItemId,
+) -> QueryResult<Option<Arc<[Role]>>>
+where
+    Q: ExternalQueries,
+{
+    if file_id == context.id {
+        Ok(state.checked.lookup_kind_roles(item_id))
+    } else {
+        let checked = context.checked_dependency(file_id)?;
+        Ok(checked.lookup_kind_roles(item_id))
+    }
+}
+
 pub fn intern_type_reference<Q>(
     context: &CheckContext<Q>,
     file_id: FileId,

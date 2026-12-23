@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor HoldsAny/1
-
-@export constructor HoldsResult/1
-
-@export holdsAny = coerce <trivial evidence>
-
-@export holdsResult = coerce <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap

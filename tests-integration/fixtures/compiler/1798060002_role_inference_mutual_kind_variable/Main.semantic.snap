@@ -14,7 +14,7 @@ data Second @a
   | Second :: Main.Fields @k a -> Main.Second a
 
 invalid :: Main.First @Prim.Type Prim.Int -> Main.First @(Prim.Type -> Prim.Type) Prim.Array
-invalid = coerce {trivial}
+invalid = coerce {error}
 
 sameKind :: Main.First @Prim.Type Prim.Int -> Main.First @Prim.Type Prim.String
 sameKind = coerce {trivial}

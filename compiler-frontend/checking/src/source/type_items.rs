@@ -1215,15 +1215,34 @@ where
             continue;
         };
 
-        let parameter_count = roles::count_kind_arguments(state, context, kind)?;
+        let mode = signature::DecomposeSignatureMode::Full;
+        let signature = signature::decompose_signature(state, context, kind, mode)?;
+
+        let parameter_count = signature.arguments().count();
         let foreign_roles = roles::declared_roles(parameter_count, &declared_roles, Role::Nominal);
+
+        let kind_roles = roles::declared_kind_roles(state, context, &signature, &foreign_roles)?;
+        insert_kind_roles(state, item_id, kind_roles);
 
         state.checked.roles.insert(item_id, foreign_roles);
     }
 
+    let mut kind_variables = Vec::with_capacity(scc.data.len());
+
     for (item_id, PendingDataType { parameters, declared_roles, .. }) in &scc.data {
         let initial_roles = roles::declared_roles(parameters.len(), declared_roles, Role::Phantom);
+        let mut variables = Vec::new();
+
+        if let Some(kind) = state.checked.lookup_type_item_kind(*item_id) {
+            let mode = signature::DecomposeSignatureMode::Full;
+            let signature = signature::decompose_signature(state, context, kind, mode)?;
+
+            variables = roles::kind_variables(context, &signature);
+            insert_kind_roles(state, *item_id, vec![Role::Phantom; variables.len()]);
+        }
+
         state.checked.roles.insert(*item_id, initial_roles);
+        kind_variables.push(variables);
     }
 
     if is_recursive {
@@ -1231,13 +1250,13 @@ where
             insert_provisional_synonym(state, context, *item_id, pending)?;
         }
 
-        while infer_group_roles(state, context, &scc.data)? {}
+        while infer_group_roles(state, context, &scc.data, &kind_variables)? {}
 
         for (item_id, _) in &scc.synonym {
             state.checked.synonyms.remove(item_id);
         }
     } else {
-        infer_group_roles(state, context, &scc.data)?;
+        infer_group_roles(state, context, &scc.data, &kind_variables)?;
     }
 
     for (item_id, PendingDataType { declared_roles, .. }) in &scc.data {
@@ -1248,23 +1267,50 @@ where
     Ok(())
 }
 
+fn insert_kind_roles(state: &mut CheckState, item_id: TypeItemId, kind_roles: Vec<Role>) {
+    if !kind_roles.is_empty() {
+        state.checked.kind_roles.insert(item_id, Arc::from(kind_roles));
+    }
+}
+
 fn infer_group_roles<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     data: &[(TypeItemId, PendingDataType)],
+    kind_variables: &[Vec<Name>],
 ) -> QueryResult<bool>
 where
     Q: ExternalQueries,
 {
     let mut changed = false;
 
-    for (item_id, PendingDataType { parameters, constructors, .. }) in data {
-        let current_roles = state.checked.lookup_roles(*item_id).unwrap_or_default();
-        let inferred_roles =
-            roles::infer_data_roles(state, context, parameters, constructors, &current_roles)?;
+    for ((item_id, pending), kind_variables) in iter::zip(data, kind_variables) {
+        let PendingDataType { parameters, constructors, .. } = pending;
 
-        if *inferred_roles != *current_roles {
-            state.checked.roles.insert(*item_id, Arc::from(inferred_roles));
+        let current_kind_roles = state.checked.lookup_kind_roles(*item_id).unwrap_or_default();
+        let current_roles = state.checked.lookup_roles(*item_id).unwrap_or_default();
+
+        let current = roles::DataRoles {
+            kind_roles: current_kind_roles.to_vec(),
+            roles: current_roles.to_vec(),
+        };
+
+        let roles::DataRoles { kind_roles, roles } = roles::infer_data_roles(
+            state,
+            context,
+            kind_variables,
+            parameters,
+            constructors,
+            current,
+        )?;
+
+        if *kind_roles != *current_kind_roles {
+            insert_kind_roles(state, *item_id, kind_roles);
+            changed = true;
+        }
+
+        if *roles != *current_roles {
+            state.checked.roles.insert(*item_id, Arc::from(roles));
             changed = true;
         }
     }

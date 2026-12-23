@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [InvalidRoleDeclaration] · Main.purs:5:1
+  •
+  │
+  • Role for parameter 1 cannot be 'phantom' because it was inferred as 'nominal'
+  │
+  │   data Explicit k = Explicit (forall (a :: k). Indexed a)
+  │   ╰──────────────────────────────────────────────────────
+  •

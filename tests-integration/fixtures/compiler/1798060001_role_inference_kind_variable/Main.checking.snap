@@ -24,6 +24,6 @@ Roles
 K1 = []
 K2 = []
 Indexed = [Nominal]
-Explicit = [Phantom]
+Explicit = [Nominal]
 SameKind = [Phantom, Phantom]
 Inferred = [Phantom]

@@ -9,24 +9,30 @@ use indexing::{TermItemId, TypeItemId};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{
-    ApplicationArgument, ForallBinder, Role, Type, TypeId, normalise, signature, toolkit,
+    ApplicationArgument, ForallBinder, Name, Role, Type, TypeId, normalise, signature, toolkit,
 };
 use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::source::synonym;
 use crate::source::type_items::PendingType;
 use crate::state::CheckState;
 
+pub(super) struct DataRoles {
+    pub(super) kind_roles: Vec<Role>,
+    pub(super) roles: Vec<Role>,
+}
+
 pub(super) fn infer_data_roles<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    kind_variables: &[Name],
     parameters: &[ForallBinder],
     constructors: &[(TermItemId, Vec<PendingType>)],
-    roles: &[Role],
-) -> QueryResult<Vec<Role>>
+    roles: DataRoles,
+) -> QueryResult<DataRoles>
 where
     Q: ExternalQueries,
 {
-    let mut inference = RoleInference { state, context, parameters, roles: roles.to_vec() };
+    let mut inference = RoleInference { state, context, kind_variables, parameters, roles };
 
     for (_, arguments) in constructors {
         for &PendingType { type_id, .. } in arguments {
@@ -37,21 +43,52 @@ where
     Ok(inference.roles)
 }
 
-pub fn count_kind_arguments<Q>(
-    state: &mut CheckState,
+pub fn kind_variables<Q>(
     context: &CheckContext<Q>,
-    kind: TypeId,
-) -> QueryResult<usize>
+    signature: &signature::DecomposedSignature,
+) -> Vec<Name>
 where
     Q: ExternalQueries,
 {
-    let signature = signature::decompose_signature(
-        state,
-        context,
-        kind,
-        signature::DecomposeSignatureMode::Full,
-    )?;
-    Ok(signature.arguments().count())
+    let names = signature.abstractions.iter().filter_map(|abstraction| {
+        let signature::DecomposedAbstraction::Type { binder } = *abstraction else {
+            return None;
+        };
+
+        let ForallBinder { name, .. } = context.lookup_forall_binder(binder);
+        Some(name)
+    });
+
+    names.collect()
+}
+
+pub fn declared_kind_roles<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: &signature::DecomposedSignature,
+    roles: &[Role],
+) -> QueryResult<Vec<Role>>
+where
+    Q: ExternalQueries,
+{
+    let kind_variables = kind_variables(context, signature);
+    let mut kind_roles = vec![Role::Phantom; kind_variables.len()];
+
+    for (name, kind_role) in iter::zip(kind_variables, &mut kind_roles) {
+        if toolkit::contains_rigid(state, context, signature.result, name)? {
+            *kind_role = Role::Nominal;
+            continue;
+        }
+
+        for (argument, &role) in iter::zip(signature.arguments(), roles) {
+            if role == Role::Nominal && toolkit::contains_rigid(state, context, argument, name)? {
+                *kind_role = Role::Nominal;
+                break;
+            }
+        }
+    }
+
+    Ok(kind_roles)
 }
 
 pub fn declared_roles(
@@ -105,8 +142,9 @@ where
 {
     state: &'a mut CheckState,
     context: &'a CheckContext<'q, Q>,
+    kind_variables: &'a [Name],
     parameters: &'a [ForallBinder],
-    roles: Vec<Role>,
+    roles: DataRoles,
 }
 
 fn infer_roles<Q>(
@@ -126,10 +164,18 @@ where
 
     match *inference.context.lookup_type(type_id) {
         Type::Rigid(name, _, _) => {
-            let index = inference.parameters.iter().position(|parameter| parameter.name == name);
+            let DataRoles { kind_roles, roles } = &mut inference.roles;
 
-            if let Some(index) = index {
-                inference.roles[index] = inference.roles[index].max(position);
+            let parameters = inference.parameters.iter().map(|parameter| parameter.name);
+            let parameters = iter::zip(parameters, roles);
+
+            let kind_variables = inference.kind_variables.iter().copied();
+            let kind_variables = iter::zip(kind_variables, kind_roles);
+
+            let mut variables = parameters.chain(kind_variables);
+
+            if let Some((_, role)) = variables.find(|(variable, _)| *variable == name) {
+                *role = position.max(*role);
             }
         }
 
@@ -218,18 +264,30 @@ where
 
     infer_roles(inference, head, position)?;
 
-    let roles = if let Type::Constructor(file_id, item_id) = *inference.context.lookup_type(head) {
-        toolkit::lookup_file_roles(inference.state, inference.context, file_id, item_id)?
-    } else {
-        None
+    let constructor = match *inference.context.lookup_type(head) {
+        Type::Constructor(file_id, item_id) => Some((file_id, item_id)),
+        _ => None,
     };
 
-    let roles = roles.unwrap_or_default();
+    let (kind_roles, roles) = if let Some((file_id, item_id)) = constructor {
+        let RoleInference { state, context, .. } = inference;
+        let kind_roles = toolkit::lookup_file_kind_roles(state, context, file_id, item_id)?;
+        let roles = toolkit::lookup_file_roles(state, context, file_id, item_id)?;
+        (kind_roles.unwrap_or_default(), roles.unwrap_or_default())
+    } else {
+        Default::default()
+    };
+
+    let excess_kind = if constructor.is_some() { Role::Nominal } else { Role::Phantom };
+
+    let mut kind_roles = kind_roles.iter().copied();
     let mut roles = roles.iter().copied();
 
     for argument in arguments {
         let (argument, role) = match argument {
-            ApplicationArgument::Kind(argument) => (argument, Role::Phantom),
+            ApplicationArgument::Kind(argument) => {
+                (argument, kind_roles.next().unwrap_or(excess_kind))
+            }
             ApplicationArgument::Type(argument) => {
                 (argument, roles.next().unwrap_or(Role::Nominal))
             }

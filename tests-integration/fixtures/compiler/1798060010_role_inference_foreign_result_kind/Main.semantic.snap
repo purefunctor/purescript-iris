@@ -16,7 +16,7 @@ data HoldsResult @k
   | HoldsResult :: (forall (a :: k). Main.Result @(k -> Prim.Type) Prim.Int a) -> Main.HoldsResult k
 
 holdsAny :: Main.HoldsAny Main.K1 -> Main.HoldsAny Main.K2
-holdsAny = coerce {trivial}
+holdsAny = coerce {error}
 
 holdsResult :: Main.HoldsResult Main.K1 -> Main.HoldsResult Main.K2
-holdsResult = coerce {trivial}
+holdsResult = coerce {error}

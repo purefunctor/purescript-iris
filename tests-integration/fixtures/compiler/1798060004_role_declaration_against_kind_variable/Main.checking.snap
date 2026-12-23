@@ -10,4 +10,4 @@ Explicit :: Prim.Type -> Prim.Type
 
 Roles
 Indexed = [Nominal]
-Explicit = [Phantom]
+Explicit = [Nominal]

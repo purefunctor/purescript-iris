@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor SameKind/0
-
-@export constructor First/1
-
-@export constructor Second/1
-
-@export invalid = coerce <trivial evidence>
-
-@export sameKind = coerce <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap

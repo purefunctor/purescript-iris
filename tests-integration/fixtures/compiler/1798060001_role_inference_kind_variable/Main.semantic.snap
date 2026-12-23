@@ -20,10 +20,10 @@ data Inferred @a
   | Inferred :: (forall (b :: k). Main.SameKind @k a b -> Main.Indexed @k b) -> Main.Inferred a
 
 explicit :: Main.Explicit Main.K1 -> Main.Explicit Main.K2
-explicit = coerce {trivial}
+explicit = coerce {error}
 
 inferred :: Main.Inferred @Prim.Type Prim.Int -> Main.Inferred @(Prim.Type -> Prim.Type) Prim.Array
-inferred = coerce {trivial}
+inferred = coerce {error}
 
 sameKind :: Main.Inferred @Prim.Type Prim.Int -> Main.Inferred @Prim.Type Prim.String
 sameKind = coerce {trivial}

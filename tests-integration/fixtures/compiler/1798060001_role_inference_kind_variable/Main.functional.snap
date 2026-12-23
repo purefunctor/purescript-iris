@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Explicit/1
-
-@export constructor SameKind/0
-
-@export constructor Inferred/1
-
-@export explicit = coerce <trivial evidence>
-
-@export inferred = coerce <trivial evidence>
-
-@export sameKind = coerce <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap

@@ -12,4 +12,4 @@ data Holder @k
   | Holder :: (forall (a :: k). Main.Harmless @k a -> Prim.Int) -> Main.Holder k
 
 holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
-holder = coerce {trivial}
+holder = coerce {error}

@@ -19,7 +19,7 @@ prefixFirst = coerce {trivial}
 
 prefixSecond :: Main.Prefix @Prim.Type @Prim.Type Prim.Int Prim.Int ->
 Main.Prefix @Prim.Type @(Prim.Type -> Prim.Type) Prim.Int Prim.Array
-prefixSecond = coerce {trivial}
+prefixSecond = coerce {error}
 
 lateFirst :: Main.Late @Prim.Type Prim.Int @Prim.Type Prim.Int ->
 Main.Late @(Prim.Type -> Prim.Type) Prim.Array @Prim.Type Prim.Int
@@ -27,4 +27,4 @@ lateFirst = coerce {trivial}
 
 lateSecond :: Main.Late @Prim.Type Prim.Int @Prim.Type Prim.Int ->
 Main.Late @Prim.Type Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
-lateSecond = coerce {trivial}
+lateSecond = coerce {error}
