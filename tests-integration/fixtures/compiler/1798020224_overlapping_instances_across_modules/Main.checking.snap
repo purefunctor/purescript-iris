@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-test :: Prim.Int
+test :: ?[overlapping instances]
 annotated :: Prim.Int
 
 Types

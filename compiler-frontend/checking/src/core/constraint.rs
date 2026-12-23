@@ -25,6 +25,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use indexmap::{IndexMap, IndexSet};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
@@ -249,8 +250,23 @@ where
     let wanted = state.canonicals.type_id(context, constraint.key.wanted);
     state.absorb_unknown(wanted);
     state.checked.evidence.mark_error(constraint.evidence.wanted);
+    replace_determined_arguments(state, context, work, constraint, "ignored constraint")?;
 
-    let unknown = context.unknown("ignored constraint");
+    Ok(true)
+}
+
+fn replace_determined_arguments<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    work: &mut Work,
+    constraint: &ConstraintInScope,
+    reason: &str,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let unknown = context.unknown(reason);
+
     for argument in determined_arguments(state, context, constraint.key.wanted)? {
         for id in generalise::unsolved_unifications(state, context, argument)? {
             let unification = context.queries.intern_type(Type::Unification(id));
@@ -258,7 +274,22 @@ where
         }
     }
 
-    Ok(true)
+    Ok(())
+}
+
+fn report_constraint_error(
+    state: &mut CheckState,
+    constraint: &ConstraintInScope,
+    kind: ErrorKind,
+) {
+    let crumbs = Arc::clone(&constraint.evidence.crumbs);
+    let error = CheckingError { kind, crumbs };
+
+    if !state.checked.errors.contains(&error) {
+        state.checked.errors.push(error);
+    }
+
+    state.checked.evidence.mark_error(constraint.evidence.wanted);
 }
 
 fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) {
@@ -404,12 +435,7 @@ where
                         solve_with_evidence(state, Evidence::Trivial);
                     }
                     compiler::CompilerResolution::Failure(kind) => {
-                        let crumbs = Arc::clone(&constraint.evidence.crumbs);
-                        let error = CheckingError { kind, crumbs };
-                        if !state.checked.errors.contains(&error) {
-                            state.checked.errors.push(error);
-                        }
-                        state.checked.evidence.mark_error(constraint.evidence.wanted);
+                        report_constraint_error(state, &constraint, kind);
                     }
                 }
 
@@ -425,26 +451,14 @@ where
         }
 
         let search = instances::collect_instance_chains(state, context, constraint.key.wanted)?;
+        let mut matches = SmallVec::<[_; 1]>::new();
+
         'chain: for chain in search.chains() {
             for candidate in chain {
                 match matching::match_declared(state, context, &wanted, candidate)? {
                     matching::MatchInstance::Match { unifications, constraints } => {
-                        let subgoals = fresh_scoped_subgoals(
-                            state,
-                            context,
-                            &constraint,
-                            constraints,
-                            classless,
-                        )?;
-                        let ScopedSubgoals { constraints, evidence: subgoals } = subgoals;
-
-                        let evidence = state
-                            .checked
-                            .evidence
-                            .allocate(Evidence::Instance { origin: candidate.origin, subgoals });
-                        state.checked.evidence.solve(constraint.evidence.wanted, evidence);
-                        work.extend_from_parts(unifications, constraints);
-                        continue 'work;
+                        matches.push((candidate, unifications, constraints));
+                        continue 'chain;
                     }
                     matching::MatchInstance::Stuck { stuck, skolem } => {
                         blocked.extend(stuck);
@@ -456,9 +470,43 @@ where
             }
         }
 
+        if matches.len() > 1 {
+            let instances = matches.iter().map(|(candidate, _, _)| candidate.instance.signature);
+            let instances = instances.collect();
+
+            let kind = ConstraintErrorKind::OverlappingInstances {
+                constraint: constraint.canonical(state, context),
+                instances,
+            };
+
+            report_constraint_error(state, &constraint, kind.into());
+            replace_determined_arguments(
+                state,
+                context,
+                &mut work,
+                &constraint,
+                "overlapping instances",
+            )?;
+
+            continue 'work;
+        }
+
+        if let Some((candidate, unifications, constraints)) = matches.pop() {
+            let subgoals =
+                fresh_scoped_subgoals(state, context, &constraint, constraints, classless)?;
+            let ScopedSubgoals { constraints, evidence: subgoals } = subgoals;
+
+            let evidence = Evidence::Instance { origin: candidate.origin, subgoals };
+            let evidence = state.checked.evidence.allocate(evidence);
+            state.checked.evidence.solve(constraint.evidence.wanted, evidence);
+
+            work.extend_from_parts(unifications, constraints);
+            continue 'work;
+        }
+
         // If no candidate matched, the candidate search itself may also be incomplete
         // due to unsolved unification variables; we will wait for them to be solved.
-        blocked.extend(search.blocking);
+        blocked.extend(&search.blocking);
 
         if blocked.is_empty() {
             if blocked_on_skolem {

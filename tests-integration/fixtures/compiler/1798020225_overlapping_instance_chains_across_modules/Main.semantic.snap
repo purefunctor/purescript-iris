@@ -11,4 +11,4 @@ onlySecond :: Prim.Int
 onlySecond = k {kIntB} 1 B
 
 both :: Prim.Int
-both = k {kA} A B
+both = k {error} A B

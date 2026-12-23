@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export test = k kAInt A B (d dStringInt "")
+Module Main rejected; see Main.diagnostics.snap

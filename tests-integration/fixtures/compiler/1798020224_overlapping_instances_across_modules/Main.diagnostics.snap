@@ -1,4 +1,28 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [OverlappingInstances] · Main.purs:7:8
+  •
+  │
+  • Overlapping type class instances found for 'C A B ?[overlapping instances]'
+  │
+  │   test = c A B
+  │          ╰────
+  │
+  • Matching instances:
+  │   forall t0. C A t0 Int
+  │   forall t1. C t1 B String
+  •
 
+Error! · [OverlappingInstances] · Main.purs:10:13
+  •
+  │
+  • Overlapping type class instances found for 'C A B Int'
+  │
+  │   annotated = c A B
+  │               ╰────
+  │
+  • Matching instances:
+  │   forall t0. C A t0 Int
+  │   forall t1. C t1 B String
+  •

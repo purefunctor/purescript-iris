@@ -14,6 +14,19 @@ Error! · [OverlappingInstances] · Main.purs:7:1
   │   C X Y
   •
 
+Error! · [OverlappingInstances] · Main.purs:10:9
+  •
+  │
+  • Overlapping type class instances found for 'C X Y'
+  │
+  │   value = test X Y
+  │           ╰───────
+  │
+  • Matching instances:
+  │   forall t0. C X t0
+  │   C X Y
+  •
+
 Warning! · [MissingInstanceMembers] · Main.purs:7:1
   •
   │
