@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Unit :: Prim.Type
+data Unit
+  | Unit :: Main.Unit
+
+newtype Wrapper :: Prim.Type
+newtype Wrapper
+  | Wrapper :: Prim.Int -> Main.Wrapper

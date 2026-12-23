@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Opaque :: Prim.Type
+data Opaque
+  | Opaque :: Main.Opaque
+
+data Box :: Prim.Type
+data Box
+  | Box :: Main.Opaque -> Main.Box

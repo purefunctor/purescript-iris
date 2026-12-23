@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DeriveInvalidArity] · Main.purs:9:1
+  •
+  │
+  • Deriving 'Eq' requires 1 type argument, but found 2
+  │
+  │   derive instance Eq Box Int
+  │   ╰─────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:9:1
+  •
+  │
+  • Cannot apply type 'Eq Box' to 'Int'
+  │
+  │   derive instance Eq Box Int
+  │   ╰─────────────────────────
+  │
+  • 'Eq Box' has kind 'Constraint' and does not take type arguments
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:10:1
+  •
+  │
+  • Deriving 'Show' requires 1 type argument, but found 2
+  │
+  │   derive instance Show Box Int
+  │   ╰───────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:10:1
+  •
+  │
+  • Cannot apply type 'Show Box' to 'Int'
+  │
+  │   derive instance Show Box Int
+  │   ╰───────────────────────────
+  │
+  • 'Show Box' has kind 'Constraint' and does not take type arguments
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:11:1
+  •
+  │
+  • Deriving 'Eq' requires 1 type argument, but found 2
+  │
+  │   derive newtype instance Eq Box Int
+  │   ╰─────────────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:11:1
+  •
+  │
+  • Cannot apply type 'Eq Box' to 'Int'
+  │
+  │   derive newtype instance Eq Box Int
+  │   ╰─────────────────────────────────
+  │
+  • 'Eq Box' has kind 'Constraint' and does not take type arguments
+  •

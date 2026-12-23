@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Wrapper :: forall @a. a -> Main.Wrapper a
+
+Types
+Wrapper :: Prim.Type -> Prim.Type
+
+Derived
+derive ?[cannot apply function type]
+
+Roles
+Wrapper = [Representational]

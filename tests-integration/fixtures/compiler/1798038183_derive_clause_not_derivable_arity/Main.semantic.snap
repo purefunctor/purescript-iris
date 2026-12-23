@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Binary :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Binary a b where
+
+data Constant :: Prim.Type
+data Constant
+  | Constant :: Main.Constant
+
+data Box :: Prim.Type
+data Box
+  | Box :: Prim.Int -> Main.Box
+
+newtype Wrapper :: Prim.Type
+newtype Wrapper
+  | Wrapper :: Prim.Int -> Main.Wrapper

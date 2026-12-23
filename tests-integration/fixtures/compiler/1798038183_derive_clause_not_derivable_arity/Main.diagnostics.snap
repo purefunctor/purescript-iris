@@ -1,0 +1,85 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [DeriveInvalidArity] · Main.purs:6:11
+  •
+  │
+  • Deriving 'Partial' requires 0 type arguments, but found 1
+  │
+  │     derive (Partial)
+  │             ╰──────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:6:11
+  •
+  │
+  • Cannot apply type 'Partial' to 'Constant'
+  │
+  │     derive (Partial)
+  │             ╰──────
+  │
+  • 'Partial' has kind 'Constraint' and does not take type arguments
+  •
+
+Error! · [CannotDeriveClass] · Main.purs:6:11
+  •
+  │
+  • Cannot derive instances for class 'Partial'
+  │
+  │     derive (Partial)
+  │             ╰──────
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:9:11
+  •
+  │
+  • Deriving 'Binary' requires 2 type arguments, but found 1
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •
+
+Error! · [CannotUnify] · Main.purs:9:11
+  •
+  │
+  • Could not match 't0 -> Constraint' with 'Constraint'
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •
+
+Error! · [CannotDeriveClass] · Main.purs:9:11
+  •
+  │
+  • Cannot derive instances for class 'Binary'
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:12:11
+  •
+  │
+  • Deriving 'Binary' requires 2 type arguments, but found 1
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •
+
+Error! · [CannotUnify] · Main.purs:12:11
+  •
+  │
+  • Could not match 't1 -> Constraint' with 'Constraint'
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •
+
+Error! · [CannotDeriveClass] · Main.purs:12:11
+  •
+  │
+  • Cannot derive instances for class 'Binary'
+  │
+  │     derive (Binary)
+  │             ╰─────
+  •

@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Wrapper :: Prim.Int -> Main.Wrapper
+
+Types
+Wrapper :: Prim.Type
+
+Derived
+derive ?[cannot apply function type]
+
+Roles
+Wrapper = []
