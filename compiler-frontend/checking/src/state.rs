@@ -257,7 +257,19 @@ pub(crate) enum SkolemOwner {
 pub(crate) struct OwnedSkolems {
     pub(crate) introduced: Vec<SkolemScope>,
     pub(crate) matched: bool,
-    pub(crate) variables: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum PatternVariable {
+    Binder(lowering::BinderId),
+    RecordPun(lowering::RecordPunId),
+}
+
+#[derive(Debug)]
+pub(crate) struct PatternPart {
+    pub(crate) pattern: tree::BinderId,
+    pub(crate) type_id: TypeId,
+    pub(crate) variables: Vec<PatternVariable>,
 }
 
 /// The core state structure threaded through the algorithm.
@@ -272,6 +284,7 @@ pub struct CheckState {
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
     introduced_skolems: Vec<SkolemScope>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
+    pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -303,6 +316,7 @@ impl CheckState {
             judgments: Default::default(),
             introduced_skolems: Default::default(),
             owned_skolems: Default::default(),
+            pattern_parts: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -470,10 +484,6 @@ impl CheckState {
 
     pub(crate) fn own_matched_binder(&mut self, binder: tree::BinderId) {
         self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = true;
-    }
-
-    pub(crate) fn own_variable_skolems(&mut self, lambda: tree::ExpressionId) {
-        self.owned_skolems.entry(SkolemOwner::Expression(lambda)).or_default().variables = true;
     }
 
     pub(crate) fn own_matched_expression(&mut self, mut expression: tree::ExpressionId) {

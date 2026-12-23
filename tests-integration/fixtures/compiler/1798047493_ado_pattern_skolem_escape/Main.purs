@@ -19,9 +19,6 @@ apply _ _ = Effect
 newBox :: forall a. Effect (Box (a -> a))
 newBox = Effect
 
-newCell :: forall a. Effect (Cell a)
-newCell = Effect
-
 newSized :: forall a. Effect (Tuple Int (Box (a -> a)))
 newSized = Effect
 
@@ -36,12 +33,6 @@ newRecord = Effect
 
 useIdentity :: Box (forall a. a -> a) -> Int
 useIdentity _ = 0
-
-swapper :: forall a. Cell a -> Box (a -> a)
-swapper _ = Box (\x -> x)
-
-same :: forall a. a -> a -> Int
-same _ _ = 0
 
 validConstructor = ado
   Tuple size box <- newSized
@@ -86,8 +77,3 @@ escapingRecordPun = ado
 escapingMissingField = ado
   { box: box } <- newRecord
   in useIdentity box
-
-escapingStatements = ado
-  box <- newBox
-  cell <- newCell
-  in Tuple (same box (swapper cell)) (useIdentity box)

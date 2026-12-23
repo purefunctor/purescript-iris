@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:62:1
+Error! · [EscapedSkolem] · Main.purs:53:1
   •
   │
   • Rigid type variable 'a' escaped its scope
@@ -12,7 +12,7 @@ Error! · [EscapedSkolem] · Main.purs:62:1
   • Appears in type 'Cell @Type a'
   •
 
-Error! · [EscapedSkolem] · Main.purs:66:1
+Error! · [EscapedSkolem] · Main.purs:57:1
   •
   │
   • Rigid type variable 'a1' escaped its scope
@@ -23,7 +23,7 @@ Error! · [EscapedSkolem] · Main.purs:66:1
   • Appears in type 'Cell @Type a1'
   •
 
-Error! · [EscapedSkolem] · Main.purs:70:1
+Error! · [EscapedSkolem] · Main.purs:61:1
   •
   │
   • Rigid type variable 'a2' escaped its scope
@@ -34,7 +34,7 @@ Error! · [EscapedSkolem] · Main.purs:70:1
   • Appears in type 'Cell @Type a2'
   •
 
-Error! · [EscapedSkolem] · Main.purs:74:1
+Error! · [EscapedSkolem] · Main.purs:65:1
   •
   │
   • Rigid type variable 'a3' escaped its scope
@@ -42,10 +42,10 @@ Error! · [EscapedSkolem] · Main.purs:74:1
   │   escapingNamed = ado
   │   ╰──────────────────
   │
-  • Appears in type 'Cell @Type a3'
+  • Appears in type 'a3'
   •
 
-Error! · [EscapedSkolem] · Main.purs:78:1
+Error! · [EscapedSkolem] · Main.purs:69:1
   •
   │
   • Rigid type variable 'a4' escaped its scope
@@ -56,7 +56,7 @@ Error! · [EscapedSkolem] · Main.purs:78:1
   • Appears in type 'Cell @Type a4'
   •
 
-Error! · [EscapedSkolem] · Main.purs:82:1
+Error! · [EscapedSkolem] · Main.purs:73:1
   •
   │
   • Rigid type variable 'a5' escaped its scope
@@ -67,7 +67,7 @@ Error! · [EscapedSkolem] · Main.purs:82:1
   • Appears in type 'Cell @Type a5'
   •
 
-Error! · [EscapedSkolem] · Main.purs:86:1
+Error! · [EscapedSkolem] · Main.purs:77:1
   •
   │
   • Rigid type variable 'a6' escaped its scope
@@ -75,16 +75,5 @@ Error! · [EscapedSkolem] · Main.purs:86:1
   │   escapingMissingField = ado
   │   ╰─────────────────────────
   │
-  • Appears in type 'Cell @Type a6'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:90:1
-  •
-  │
-  • Rigid type variable 'a7' escaped its scope
-  │
-  │   escapingStatements = ado
-  │   ╰───────────────────────
-  │
-  • Appears in type 'Cell @Type a7'
+  • Appears in type '( cell :: Cell @Type a6 )'
   •

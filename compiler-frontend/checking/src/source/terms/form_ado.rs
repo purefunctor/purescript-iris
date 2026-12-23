@@ -2,7 +2,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, unification};
+use crate::core::{TypeId, skolem, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_do, form_let};
@@ -162,6 +162,12 @@ where
         AdoStep::Let { .. } => None,
     });
     let binders = binders.collect::<Vec<_>>();
+
+    let mut pattern_parts = Vec::new();
+    for &binder in &binders {
+        let parts = skolem::pattern_parts(state, context, binder)?;
+        pattern_parts.extend(parts);
+    }
 
     // For ado blocks with no bindings, we check let statements and then
     // apply pure to the expression.
@@ -377,7 +383,7 @@ where
     let kind =
         tree::ExpressionKind::Lambda { binders: binders.into(), expression: body.expression };
     let lambda = super::allocate_expression(state, lambda_type, kind);
-    state.own_variable_skolems(lambda.expression);
+    state.pattern_parts.insert(lambda.expression, pattern_parts);
 
     let mut expression = lambda;
     for (position, (statement, action)) in checked_actions.into_iter().with_position() {

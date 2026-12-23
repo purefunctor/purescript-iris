@@ -1,101 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:43:1
+Error! · [EscapedSkolem] · Main.purs:75:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │   validRepeatedParameter = ado
-  │   ╰───────────────────────────
-  │
-  • Appears in type 'Array (Box (a -> a))'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:47:1
-  •
-  │
-  • Rigid type variable 'a1' escaped its scope
-  │
-  │   validArray = ado
-  │   ╰───────────────
-  │
-  • Appears in type 'Box (a1 -> a1)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:51:1
-  •
-  │
-  • Rigid type variable 'a2' escaped its scope
-  │
-  │   validNamed = ado
-  │   ╰───────────────
-  │
-  • Appears in type 'a2 -> a2'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:55:1
-  •
-  │
-  • Rigid type variable 'a3' escaped its scope
-  │
-  │   validNamedField = ado
-  │   ╰────────────────────
-  │
-  • Appears in type 'a3 -> a3'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:59:1
-  •
-  │
-  • Rigid type variable 'a4' escaped its scope
-  │
-  │   validStatements = ado
-  │   ╰────────────────────
-  │
-  • Appears in type 'Box (a4 -> a4)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:64:1
-  •
-  │
-  • Rigid type variable 'a5' escaped its scope
-  │
-  │   validStatementParts = ado
-  │   ╰────────────────────────
-  │
-  • Appears in type 'a5 -> a5'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:70:1
-  •
-  │
-  • Rigid type variable 'a6' escaped its scope
-  │
-  │   validStatementArray = ado
-  │   ╰────────────────────────
-  │
-  • Appears in type 'Array (Box (a6 -> a6))'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:75:1
-  •
-  │
-  • Rigid type variable 'a7' escaped its scope
-  │
   │   escapingNamed = ado
   │   ╰──────────────────
   │
-  • Appears in type 'a7 -> a7'
+  • Appears in type 'Cell @Type a'
   •
 
 Error! · [EscapedSkolem] · Main.purs:79:1
   •
   │
-  • Rigid type variable 'a8' escaped its scope
+  • Rigid type variable 'a1' escaped its scope
   │
   │   escapingSameType = ado
   │   ╰─────────────────────
   │
-  • Appears in type 'Box (a8 -> a8)'
+  • Appears in type 'Box (a1 -> a1)'
   •

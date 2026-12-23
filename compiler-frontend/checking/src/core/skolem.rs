@@ -26,7 +26,9 @@
 //!
 //! Using a variable bound by a `case` or `ado` pattern can also introduce
 //! skolems. These may appear throughout the `case` alternative or the body of
-//! the `ado`, but in an `ado` pattern only in the type of that variable.
+//! the `ado`, and in the patterns of its other statements. In the pattern that
+//! binds the variable, they may appear only in the parts that the type of the
+//! variable mentions.
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
 //! by that declaration, while constraints are checked for every skolem.
@@ -34,16 +36,17 @@
 use std::iter;
 use std::sync::Arc;
 
+use building_types::QueryResult;
 use itertools::Itertools;
 use lowering::TermVariableResolution;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
-use crate::core::{SkolemScope, Type, TypeId};
+use crate::core::{SkolemScope, Type, TypeId, generalise};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
-use crate::state::{CheckState, OwnedSkolems, SkolemOwner};
+use crate::state::{CheckState, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner};
 use crate::tree::{
-    Binder, BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
+    BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
     ExpressionId, ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation,
     InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard,
     RecordBinderField, RecordExpressionField, RecordExpressionUpdate, TermDeclaration,
@@ -75,17 +78,6 @@ enum Pass {
     Precise,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum PatternVariable {
-    Binder(lowering::BinderId),
-    RecordPun(lowering::RecordPunId),
-}
-
-struct PatternLeaf {
-    variable: Option<PatternVariable>,
-    type_id: Option<TypeId>,
-}
-
 struct SkolemChecker<'c, 'context, 'queries, Q>
 where
     Q: ExternalQueries,
@@ -94,6 +86,7 @@ where
     context: &'context CheckContext<'queries, Q>,
     judgments: &'c FxHashSet<ExpressionId>,
     owned_skolems: &'c FxHashMap<SkolemOwner, OwnedSkolems>,
+    pattern_parts: &'c FxHashMap<ExpressionId, Vec<PatternPart>>,
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
     enclosing: Arc<[ErrorCrumb]>,
@@ -150,7 +143,7 @@ fn new_checker<'c, 'context, 'queries, Q>(
 where
     Q: ExternalQueries,
 {
-    let CheckState { checked, judgments, owned_skolems, .. } = state;
+    let CheckState { checked, judgments, owned_skolems, pattern_parts, .. } = state;
 
     let reported = checked.errors.iter().filter_map(|error| {
         let ErrorKind::Unification(UnificationErrorKind::EscapedSkolem { skolem, .. }) = error.kind
@@ -178,6 +171,7 @@ where
         context,
         judgments,
         owned_skolems,
+        pattern_parts,
         enclosing: Arc::from([]),
         pass,
         expected_skolems,
@@ -535,9 +529,8 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
         ExpressionKind::Lambda { binders, expression } => {
-            let owner = SkolemOwner::Expression(expression_id);
-            if checker.owned_skolems.get(&owner).is_some_and(|owned| owned.variables) {
-                inspect_pattern_leaves(checker, binders, crumb);
+            if let Some(parts) = checker.pattern_parts.get(&expression_id) {
+                inspect_pattern_parts(checker, parts, crumb);
                 enter_variable_skolems(checker, binders);
             }
 
@@ -603,104 +596,94 @@ where
     *matched
 }
 
-fn pattern_leaves<Q>(
-    checker: &SkolemChecker<'_, '_, '_, Q>,
-    binders: &[BinderId],
-) -> Vec<PatternLeaf>
+pub(crate) fn pattern_parts<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    pattern: BinderId,
+) -> QueryResult<Vec<PatternPart>>
 where
     Q: ExternalQueries,
 {
-    let checked = checker.checked;
+    let pattern_type = state.checked.tree[pattern].type_id;
+    let unsolved = generalise::unsolved_unifications(state, context, pattern_type)?;
+
+    let mut variables = vec![];
+    for (variable, type_id) in pattern_variables(&state.checked, context, &[pattern]) {
+        let mentioned = generalise::unsolved_unifications(state, context, type_id)?;
+        variables.push((variable, mentioned));
+    }
+
+    let parts = unsolved.into_iter().map(|id| {
+        let type_id = context.queries.intern_type(Type::Unification(id));
+        let variables = variables.iter().filter_map(|(variable, mentioned)| {
+            let is_mentioned = mentioned.contains(&id);
+            is_mentioned.then_some(*variable)
+        });
+        let variables = variables.collect();
+        PatternPart { pattern, type_id, variables }
+    });
+
+    Ok(parts.collect())
+}
+
+fn pattern_variables<Q>(
+    checked: &CheckedModule,
+    context: &CheckContext<Q>,
+    binders: &[BinderId],
+) -> Vec<(PatternVariable, TypeId)>
+where
+    Q: ExternalQueries,
+{
     let mut pending = binders.to_vec();
-    let mut leaves = vec![];
+    let mut variables = vec![];
 
     while let Some(binder_id) = pending.pop() {
         let binder = &checked.tree[binder_id];
-        let type_id = Some(binder.type_id);
 
-        let variable = if let BinderSource::Binder(source) = binder.source {
-            Some(PatternVariable::Binder(source))
-        } else {
-            None
-        };
+        if let BinderSource::Binder(source) = binder.source {
+            variables.push((PatternVariable::Binder(source), binder.type_id));
+
+            if let Some(lowering::BinderKind::Record { record }) =
+                context.lowered.tree.get_binder_kind(source)
+            {
+                let puns = record.iter().filter_map(|item| {
+                    let lowering::BinderRecordItem::RecordPun { id, .. } = item else {
+                        return None;
+                    };
+                    let type_id = checked.node_types.lookup_pun(*id)?;
+                    Some((PatternVariable::RecordPun(*id), type_id))
+                });
+                variables.extend(puns);
+            }
+        }
 
         match &binder.kind {
-            BinderKind::Typed { binder, .. } => pending.push(*binder),
-            BinderKind::Named { binder, .. } => {
-                leaves.push(PatternLeaf { variable, type_id: None });
+            BinderKind::Typed { binder, .. } | BinderKind::Named { binder, .. } => {
                 pending.push(*binder);
             }
             BinderKind::Array { elements: children }
-            | BinderKind::Constructor { arguments: children, .. }
-                if !children.is_empty() =>
-            {
+            | BinderKind::Constructor { arguments: children, .. } => {
                 pending.extend(children.iter());
             }
             BinderKind::Record { fields } => {
-                record_leaves(checker, binder, fields, &mut pending, &mut leaves);
+                let binders = fields.iter().filter_map(|field| match field {
+                    RecordBinderField::Field { binder, .. } => Some(*binder),
+                    RecordBinderField::Pun { .. } => None,
+                });
+                pending.extend(binders);
             }
-            BinderKind::Array { .. }
-            | BinderKind::Constructor { .. }
-            | BinderKind::Error
+            BinderKind::Error
             | BinderKind::Integer { .. }
             | BinderKind::Number { .. }
             | BinderKind::Variable
             | BinderKind::Wildcard
             | BinderKind::String { .. }
             | BinderKind::Char { .. }
-            | BinderKind::Boolean { .. } => leaves.push(PatternLeaf { variable, type_id }),
+            | BinderKind::Boolean { .. } => {}
         }
     }
 
-    leaves
-}
-
-fn record_leaves<Q>(
-    checker: &SkolemChecker<'_, '_, '_, Q>,
-    binder: &Binder,
-    fields: &[RecordBinderField],
-    pending: &mut Vec<BinderId>,
-    leaves: &mut Vec<PatternLeaf>,
-) where
-    Q: ExternalQueries,
-{
-    let context = checker.context;
-
-    let binders = fields.iter().filter_map(|field| match field {
-        RecordBinderField::Field { binder, .. } => Some(*binder),
-        RecordBinderField::Pun { .. } => None,
-    });
-    pending.extend(binders);
-
-    if let BinderSource::Binder(source) = binder.source
-        && let Some(lowering::BinderKind::Record { record }) =
-            context.lowered.tree.get_binder_kind(source)
-    {
-        let puns = record.iter().filter_map(|item| match item {
-            lowering::BinderRecordItem::RecordPun { id, .. } => Some(PatternLeaf {
-                variable: Some(PatternVariable::RecordPun(*id)),
-                type_id: checker.checked.node_types.lookup_pun(*id),
-            }),
-            lowering::BinderRecordItem::RecordField { .. } => None,
-        });
-        leaves.extend(puns);
-    }
-
-    if let Type::Application(_, row) = *context.lookup_type(binder.type_id)
-        && let Type::Row(row) = *context.lookup_type(row)
-    {
-        let row = context.lookup_row_type(row);
-        let unmatched = row.fields.iter().filter(|row_field| {
-            !fields.iter().any(|field| match field {
-                RecordBinderField::Field { label, .. } | RecordBinderField::Pun { label } => {
-                    *label == row_field.label
-                }
-            })
-        });
-        let unmatched =
-            unmatched.map(|field| PatternLeaf { variable: None, type_id: Some(field.id) });
-        leaves.extend(unmatched);
-    }
+    variables
 }
 
 fn enter_variable_skolems<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
@@ -711,45 +694,39 @@ where
         return;
     }
 
-    for PatternLeaf { variable, .. } in pattern_leaves(checker, binders) {
-        for scope in variable_scopes(checker, variable) {
-            enter_scope(checker, scope);
-        }
+    let variables = pattern_variables(checker.checked, checker.context, binders);
+    let scopes =
+        variables.iter().filter_map(|(variable, _)| checker.variable_skolems.get(variable));
+    let scopes = scopes.flatten().copied().collect_vec();
+
+    for scope in scopes {
+        enter_scope(checker, scope);
     }
 }
 
-fn inspect_pattern_leaves<Q>(
+fn inspect_pattern_parts<Q>(
     checker: &mut SkolemChecker<'_, '_, '_, Q>,
-    binders: &[BinderId],
+    parts: &[PatternPart],
     crumb: ErrorCrumb,
 ) where
     Q: ExternalQueries,
 {
-    for PatternLeaf { variable, type_id } in pattern_leaves(checker, binders) {
-        let Some(type_id) = type_id else { continue };
-        let scopes = variable_scopes(checker, variable);
+    for part in parts {
+        let other_statements = parts.iter().filter(|other| other.pattern != part.pattern);
+        let variables = iter::once(part).chain(other_statements).flat_map(|part| &part.variables);
+        let scopes = variables.filter_map(|variable| checker.variable_skolems.get(variable));
+        let scopes = scopes.flatten().copied().collect_vec();
 
         for &scope in &scopes {
             *checker.active.entry(scope).or_default() += 1;
         }
 
-        inspect_type(checker, type_id, crumb);
+        inspect_type(checker, part.type_id, crumb);
 
         for &scope in &scopes {
             exit_scope(checker, scope);
         }
     }
-}
-
-fn variable_scopes<Q>(
-    checker: &SkolemChecker<'_, '_, '_, Q>,
-    variable: Option<PatternVariable>,
-) -> Vec<SkolemScope>
-where
-    Q: ExternalQueries,
-{
-    let scopes = variable.and_then(|variable| checker.variable_skolems.get(&variable));
-    scopes.cloned().unwrap_or_default()
 }
 
 fn enter_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)

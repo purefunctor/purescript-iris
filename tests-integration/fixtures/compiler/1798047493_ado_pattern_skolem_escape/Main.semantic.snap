@@ -26,9 +26,6 @@ apply = \_ -> \_ -> Effect
 newBox :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
 newBox = Effect
 
-newCell :: forall t0 a. Main.Effect @Prim.Type (Main.Cell @t0 a)
-newCell = Effect
-
 newSized :: forall a. Main.Effect @Prim.Type (Main.Tuple Prim.Int (Main.Box (a -> a)))
 newSized = Effect
 
@@ -43,12 +40,6 @@ newRecord = Effect
 
 useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 useIdentity = \_ -> 0
-
-swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
-swapper = \_ -> Box \x -> x
-
-same :: forall a. a -> a -> Prim.Int
-same = \_ -> \_ -> 0
 
 validConstructor :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
 validConstructor = map (\(Tuple size box) -> Tuple size (useIdentity box)) newSized
@@ -83,7 +74,3 @@ escapingRecordPun = map (\{ box, cell } -> useIdentity box) newRecord
 
 escapingMissingField :: Main.Effect @Prim.Type Prim.Int
 escapingMissingField = map (\{ box: box } -> useIdentity box) newRecord
-
-escapingStatements :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
-escapingStatements =
-  apply (map (\box cell -> Tuple (same box (swapper cell)) (useIdentity box)) newBox) newCell

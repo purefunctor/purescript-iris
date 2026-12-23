@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Tuple :: forall @a @b. a -> b -> Main.Tuple a b
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+Effect :: forall t0 (@a :: t0). Main.Effect @t0 (a :: t0)
+map :: forall a b. (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+apply ::
+  forall a b.
+    Main.Effect @Prim.Type (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+newBox :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
+newCell :: forall t0 (a :: t0). Main.Effect @Prim.Type (Main.Cell @t0 (a :: t0))
+newPair ::
+  forall a. Main.Effect @Prim.Type (Main.Tuple (Main.Cell @Prim.Type a) (Main.Box (a -> a)))
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+same :: forall a. a -> a -> Prim.Int
+acceptedStatements :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+acceptedPair :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+rejectedPair :: Main.Effect @Prim.Type (Main.Tuple Prim.Int Prim.Int)
+
+Types
+Box :: Prim.Type -> Prim.Type
+Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+Effect :: forall t0. t0 -> Prim.Type
+
+Roles
+Box = [Representational]
+Tuple = [Representational, Representational]
+Cell = [Phantom]
+Effect = [Phantom]
