@@ -66,6 +66,7 @@ impl PackedDepth {
 
     fn unpack(self) -> Depth {
         let PackedDepth([high, middle, low]) = self;
+
         Depth(u32::from_be_bytes([0, high, middle, low]))
     }
 }
@@ -434,6 +435,7 @@ impl CheckState {
     {
         let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
         self.introduced_skolems.extend(name.scope());
+
         rigid
     }
 

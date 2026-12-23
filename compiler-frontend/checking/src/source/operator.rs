@@ -829,6 +829,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
         expected: TypeId,
     ) -> QueryResult<()> {
         unification::subtype(state, context, result, expected)?;
+
         Ok(())
     }
 
