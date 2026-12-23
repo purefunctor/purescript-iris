@@ -55,7 +55,7 @@ Data ::
     Main.Proxy
       @(forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type)
-      (p :: forall k (a :: k).
+      (p :: forall k (b :: k) (a :: k).
         Main.Proxy @(Main.Proxy @k (a :: k)) (Main.Any @k @(a :: k) @(b :: k)) -> Prim.Type) ->
     Prim.Type
 

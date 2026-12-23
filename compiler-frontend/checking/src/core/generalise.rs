@@ -212,7 +212,7 @@ where
         return generalise_unsolved(state, context, id, &outermost);
     }
 
-    let mut quantify = QuantifyScoped { next_forall: 0, scoped };
+    let mut quantify = QuantifyScoped { next_forall: 0, scoped, introduced: FxHashSet::default() };
     let id = fold_type(state, context, id, &mut quantify)?;
 
     let QuantifyScoped { scoped, .. } = quantify;
@@ -250,6 +250,7 @@ where
 
     if dependencies.iter().all(|(_, _, names)| names.is_empty()) {
         outermost.extend(unsolved);
+
         return Ok(ScopedBinders { scoped, outermost });
     }
 
@@ -257,6 +258,7 @@ where
     fold_type(state, context, id, &mut collect)?;
 
     let CollectScopes { foralls, mut uses, .. } = collect;
+
     for (unification_id, kind, names) in dependencies {
         let scopes = uses.remove(&unification_id).unwrap_or_default();
         let binding = scopes.iter().map(|&scope| binding_forall(&foralls, scope, &names));
@@ -371,20 +373,17 @@ impl TypeFold for CollectScopes {
         &mut self,
         _state: &mut CheckState,
         _context: &CheckContext<Q>,
-        id: TypeId,
+        _id: TypeId,
         t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        match *t {
-            Type::Rigid(_, _, _) => Ok(FoldAction::Replace(id)),
-            Type::Unification(unification_id) => {
-                self.uses.entry(unification_id).or_default().insert(self.current);
-                Ok(FoldAction::Continue)
-            }
-            _ => Ok(FoldAction::Continue),
+        if let Type::Unification(unification_id) = *t {
+            self.uses.entry(unification_id).or_default().insert(self.current);
         }
+
+        Ok(FoldAction::Continue)
     }
 
     fn fold_forall_body<Q>(
@@ -411,6 +410,7 @@ impl TypeFold for CollectScopes {
 struct QuantifyScoped {
     next_forall: usize,
     scoped: FxHashMap<usize, Vec<u32>>,
+    introduced: FxHashSet<TypeId>,
 }
 
 impl TypeFold for QuantifyScoped {
@@ -423,12 +423,12 @@ impl TypeFold for QuantifyScoped {
         _state: &mut CheckState,
         _context: &CheckContext<Q>,
         id: TypeId,
-        t: &Type,
+        _t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        if let Type::Rigid(_, _, _) = *t {
+        if self.introduced.contains(&id) {
             Ok(FoldAction::Replace(id))
         } else {
             Ok(FoldAction::Continue)
@@ -453,7 +453,11 @@ impl TypeFold for QuantifyScoped {
             return Ok(body);
         };
 
-        generalise_unsolved(state, context, body, &unsolved)
+        let GeneralisedType { type_id, parameters } =
+            generalise_unsolved_with_parameters(state, context, body, &unsolved)?;
+        self.introduced.extend(parameters.iter().map(|parameter| parameter.rigid));
+
+        Ok(type_id)
     }
 }
 
