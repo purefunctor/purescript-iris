@@ -1,35 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:10:40
+Error! · [ConstraintInKind] · Main.purs:7:14
   •
   │
-  • Could not match 'Type' with 'Show Int => Type'
+  • Kind 'Show Int => Type' cannot contain a constraint
   │
-  │   value :: forall (p :: Proxy Int). Data p
-  │                                          ╰
-  │
-  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) (a :: Show Int => Type)'
+  │   data Data :: forall (a :: Show Int => Type). Proxy a -> Type
+  │                ╰──────────────────────────────────────────────
   •
 
-Error! · [CannotUnify] · Main.purs:11:9
+Error! · [ConstraintInKind] · Main.purs:13:17
   •
   │
-  • Could not match 'Show Int => Type' with 'Type'
+  • Kind 'Show Int => Type' cannot contain a constraint
   │
-  │   value = Data Proxy
-  │           ╰─────────
-  │
-  • While matching 'Proxy @(Show Int => Type) (a :: Show Int => Type)' with 'Proxy @Type Int'
+  │   type Synonym :: forall (a :: Show Int => Type). Proxy a -> Type
+  │                   ╰──────────────────────────────────────────────
   •
 
-Error! · [CannotUnify] · Main.purs:16:45
+Error! · [ConstraintInKind] · Main.purs:19:19
   •
   │
-  • Could not match 'Type' with 'Show Int => Type'
+  • Kind 'Show Int => Type' cannot contain a constraint
   │
-  │   synonym :: forall (p :: Proxy Int). Synonym p
-  │                                               ╰
-  │
-  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) (a1 :: Show Int => Type)'
+  │   data Annotated :: forall (a :: Show Int => Type). Proxy a -> Type
+  │                     ╰──────────────────────────────────────────────
   •

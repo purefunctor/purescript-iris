@@ -1,46 +1,47 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:20:16
+Error! · [ConstraintInKind] · Main.purs:5:32
   •
   │
-  • Cannot apply type 'Foreign' to 'Int'
+  • Kind 'Show Int => Type -> Type' cannot contain a constraint
   │
-  │     { foreign :: Foreign Int
-  │                  ╰──────────
-  │
-  • 'Foreign' has kind 'Show Int => Type -> Type' and does not take type arguments
+  │   foreign import data Foreign :: Show Int => Type -> Type
+  │                                  ╰───────────────────────
   •
 
-Error! · [InvalidTypeApplication] · Main.purs:21:13
+Error! · [ConstraintInKind] · Main.purs:7:14
   •
   │
-  • Cannot apply type 'Data' to 'Int'
+  • Kind 'Show Int => Type -> Type' cannot contain a constraint
   │
-  │     , data :: Data Int
-  │               ╰───────
-  │
-  • 'Data' has kind 'Show Int => Type -> Type' and does not take type arguments
+  │   data Data :: Show Int => Type -> Type
+  │                ╰───────────────────────
   •
 
-Error! · [InvalidTypeApplication] · Main.purs:22:16
+Error! · [ConstraintInKind] · Main.purs:10:20
   •
   │
-  • Cannot apply type 'Newtype' to 'Int'
+  • Kind 'Show Int => Type -> Type' cannot contain a constraint
   │
-  │     , newtype :: Newtype Int
-  │                  ╰──────────
-  │
-  • 'Newtype' has kind 'Show Int => Type -> Type' and does not take type arguments
+  │   newtype Newtype :: Show Int => Type -> Type
+  │                      ╰───────────────────────
   •
 
-Error! · [InvalidTypeApplication] · Main.purs:23:16
+Error! · [ConstraintInKind] · Main.purs:13:17
   •
   │
-  • Cannot apply type 'Synonym' to 'Int'
+  • Kind 'Show Int => Type -> Type' cannot contain a constraint
   │
-  │     , synonym :: Synonym Int
-  │                  ╰──────────
+  │   type Synonym :: Show Int => Type -> Type
+  │                   ╰───────────────────────
+  •
+
+Error! · [ConstraintInKind] · Main.purs:16:16
+  •
   │
-  • 'Synonym' has kind 'Show Int => Type -> Type' and does not take type arguments
+  • Kind 'Show Int => Type -> Constraint' cannot contain a constraint
+  │
+  │   class Class :: Show Int => Type -> Constraint
+  │                  ╰─────────────────────────────
   •

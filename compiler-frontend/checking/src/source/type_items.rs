@@ -7,7 +7,7 @@ use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
 use itertools::{Itertools, izip};
 use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
-    TermItemKind, TypeGroup, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
+    TermItemKind, TypeGroup, TypeItemKind, TypeKind, TypeSynonymDeclaration, TypeVariableBinding,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
@@ -19,12 +19,12 @@ use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
     CheckedSuperclass, CheckedSynonym, Depth, ForallBinder, Name, Role, Type, TypeFlags, TypeId,
-    fd, fold, generalise, signature, toolkit, unification, zonk,
+    fd, fold, generalise, normalise, signature, toolkit, unification, zonk,
 };
 use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind, UnificationErrorKind};
 use crate::evidence::SuperclassId;
 use crate::source::{roles, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SourceTypeVariableKey};
 use crate::{ExternalQueries, tree};
 
 pub(super) struct PendingType {
@@ -316,6 +316,63 @@ impl fold::TypeFold for ReplaceUnsolved {
         };
 
         Ok(fold::FoldAction::Replace(replacement))
+    }
+}
+
+#[derive(Default)]
+struct RemoveConstraints {
+    removed: bool,
+    constrained: Option<TypeId>,
+    folded: FxHashMap<TypeId, TypeId>,
+}
+
+impl fold::TypeFold for RemoveConstraints {
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        _t: &Type,
+    ) -> QueryResult<fold::FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        if let Some(&folded) = self.folded.get(&id) {
+            return Ok(fold::FoldAction::Replace(folded));
+        }
+
+        let expanded = normalise::expand(state, context, id)?;
+
+        if let Type::Constrained(constraint, inner) = *context.lookup_type(expanded) {
+            self.removed = true;
+
+            let constraint = normalise::expand(state, context, constraint)?;
+            if !matches!(*context.lookup_type(constraint), Type::Unknown(_)) {
+                self.constrained.get_or_insert(expanded);
+            }
+
+            return Ok(fold::FoldAction::ReplaceThen(inner));
+        }
+
+        if expanded == id {
+            Ok(fold::FoldAction::Continue)
+        } else {
+            Ok(fold::FoldAction::ReplaceThen(expanded))
+        }
+    }
+
+    fn complete<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        id: TypeId,
+        result: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        self.folded.insert(id, result);
+        Ok(result)
     }
 }
 
@@ -720,7 +777,65 @@ where
     Q: ExternalQueries,
 {
     let (checked_kind, _) = types::check_kind(state, context, signature, context.prim.t)?;
+    let checked_kind = reject_constraints(state, context, signature, checked_kind)?;
     state.checked.type_item_kinds.insert(item_id, checked_kind);
+    Ok(())
+}
+
+fn reject_constraints<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: lowering::TypeId,
+    kind: TypeId,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    let mut folder = RemoveConstraints::default();
+    let unconstrained = fold::fold_type(state, context, kind, &mut folder)?;
+
+    if !folder.removed {
+        return Ok(kind);
+    }
+
+    if let Some(constrained) = folder.constrained {
+        state.with_error_crumb(ErrorCrumb::CheckingKind(signature), |state| {
+            state.insert_error(TypeErrorKind::ConstraintInKind { constrained });
+        });
+    }
+
+    remove_binder_constraints(state, context, signature, &mut folder)?;
+    Ok(unconstrained)
+}
+
+fn remove_binder_constraints<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: lowering::TypeId,
+    folder: &mut RemoveConstraints,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let mut current = Some(signature);
+
+    while let Some(id) = current
+        && let Some(TypeKind::Forall { bindings, inner }) = context.lowered.tree.get_type_kind(id)
+    {
+        for binding in bindings.iter() {
+            let variable = state
+                .bindings
+                .lookup(SourceTypeVariableKey::Forall(binding.id))
+                .expect("invariant violated: signature binder is not bound");
+
+            let kind = fold::fold_type(state, context, variable.kind, folder)?;
+            state.checked.node_types.forall_bindings.insert(binding.id, kind);
+            state.bindings.bind_forall(binding.id, variable.name, variable.depth, kind);
+        }
+
+        current = *inner;
+    }
+
     Ok(())
 }
 

@@ -1,15 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-data First ::
-  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
-    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a -> Prim.Type
+data First :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
 data First @p
-  | First ::
-    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a ->
-      Main.Second Prim.Int -> Main.First p
+  | First :: Type.Proxy.Proxy @Prim.Type a -> Main.Second Prim.Int -> Main.First p
 
-data Second :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+data Second :: Prim.Type -> Prim.Type
 data Second @b
   | Second ::
-    (forall (p :: Type.Proxy.Proxy @Prim.Type Prim.Int). Main.First @?[unsolved] p) -> Main.Second b
+    (forall (p :: Type.Proxy.Proxy @Prim.Type Prim.Int). Main.First @Prim.Int p) -> Main.Second b

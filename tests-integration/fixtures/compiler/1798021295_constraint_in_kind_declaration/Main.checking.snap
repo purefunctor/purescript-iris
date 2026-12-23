@@ -6,19 +6,19 @@ Data :: forall @a. Main.Data a
 Newtype :: forall @a. a -> Main.Newtype a
 
 Types
-Foreign :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
-Data :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
-Newtype :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
-Synonym :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
-Class :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Constraint
+Foreign :: Prim.Type -> Prim.Type
+Data :: Prim.Type -> Prim.Type
+Newtype :: Prim.Type -> Prim.Type
+Synonym :: Prim.Type -> Prim.Type
+Class :: Prim.Type -> Prim.Constraint
 Uses :: Prim.Type
 
 Synonyms
 type Synonym a = a
-type Uses = { data :: ?[cannot apply function type]
-, foreign :: ?[cannot apply function type]
-, newtype :: ?[cannot apply function type]
-, synonym :: ?[cannot apply synonym type]
+type Uses = { data :: Main.Data Prim.Int
+, foreign :: Main.Foreign Prim.Int
+, newtype :: Main.Newtype Prim.Int
+, synonym :: Main.Synonym Prim.Int
 }
 
 Classes

@@ -1,22 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:8:40
+Error! · [ConstraintInKind] · Main.purs:10:16
   •
   │
-  • Could not match 'Type' with 'Show Int => Type'
+  • Kind 'Show Int => Type' cannot contain a constraint
   │
-  │   data First p = First (Proxy a) (Second Int)
-  │                                          ╰──
+  │   data Second :: (Show Int => Type) -> Type
+  │                  ╰─────────────────────────
   •
 
-Error! · [CannotUnify] · Main.purs:11:56
+Error! · [ConstraintInKind] · Main.purs:7:15
   •
   │
-  • Could not match 'Type' with 'Show Int => Type'
+  • Kind 'Show Int => Type' cannot contain a constraint
   │
-  │   data Second b = Second (forall (p :: Proxy Int). First p)
-  │                                                          ╰
-  │
-  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) ?3'
+  │   data First :: forall (a :: Show Int => Type). Proxy a -> Type
+  │                 ╰──────────────────────────────────────────────
   •

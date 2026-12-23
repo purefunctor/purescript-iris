@@ -4,15 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 
 Types
-Argument :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
-Result :: Prim.Type -> (Data.Show.Show Prim.Int => Prim.Type)
-Applied :: Type.Proxy.Proxy @Prim.Type (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
-Field :: { field :: Data.Show.Show Prim.Int => Prim.Type } -> Prim.Type
-Binder ::
-  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
-    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
-      (a :: Data.Show.Show Prim.Int => Prim.Type) ->
-    Prim.Type
+Argument :: Prim.Type -> Prim.Type
+Result :: Prim.Type -> Prim.Type
+Applied :: Type.Proxy.Proxy @Prim.Type Prim.Type -> Prim.Type
+Field :: { field :: Prim.Type } -> Prim.Type
+Binder :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
 
 Roles
 Argument = [Nominal]

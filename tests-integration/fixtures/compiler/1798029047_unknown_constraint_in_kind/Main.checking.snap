@@ -4,11 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 
 Types
-Constrained :: ?[cannot apply function type] => Prim.Type -> Prim.Type
-Use :: ?[cannot apply function type]
+Constrained :: Prim.Type -> Prim.Type
+Use :: Prim.Type
 
 Synonyms
-type Use = ?[cannot apply function type]
+type Use = Main.Constrained Prim.Int
 
 Roles
 Constrained = [Nominal]

@@ -1,4 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [ConstraintInKind] · Main.purs:12:31
+  •
+  │
+  • Kind 'Show Int => Type' cannot contain a constraint
+  │
+  │   foreign import data Direct :: Constrained
+  │                                 ╰──────────
+  •
 
+Error! · [ConstraintInKind] · Main.purs:14:31
+  •
+  │
+  • Kind 'Show Int => Type' cannot contain a constraint
+  │
+  │   foreign import data Nested :: Constrained -> Type
+  │                                 ╰──────────────────
+  •
+
+Error! · [ConstraintInKind] · Main.purs:16:32
+  •
+  │
+  • Kind 'Show Int => Type' cannot contain a constraint
+  │
+  │   foreign import data Applied :: Returns Type
+  │                                  ╰───────────
+  •

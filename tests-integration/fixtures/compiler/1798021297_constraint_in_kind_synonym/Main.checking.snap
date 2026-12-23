@@ -7,9 +7,9 @@ Types
 Constrained :: Prim.Type
 Returns :: Prim.Type -> Prim.Type
 Ignores :: Prim.Type -> Prim.Type
-Direct :: Main.Constrained
-Nested :: Main.Constrained -> Prim.Type
-Applied :: Main.Returns Prim.Type
+Direct :: Prim.Type
+Nested :: Prim.Type -> Prim.Type
+Applied :: Prim.Type
 Ignored :: Main.Ignores Main.Constrained -> Prim.Type
 
 Synonyms

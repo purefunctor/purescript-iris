@@ -527,6 +527,10 @@ where
     Q: ExternalQueries,
 {
     Ok(match kind {
+        TypeErrorKind::ConstraintInKind { constrained } => {
+            let constrained = zonk(state, context, constrained)?;
+            TypeErrorKind::ConstraintInKind { constrained }
+        }
         TypeErrorKind::InvalidTypeApplication { function_type, function_kind, argument_type } => {
             let function_type = zonk(state, context, function_type)?;
             let function_kind = zonk(state, context, function_kind)?;
