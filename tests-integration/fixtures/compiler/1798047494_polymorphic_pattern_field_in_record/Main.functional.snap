@@ -1,4 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Box/1
+
+@export useField = \$record%1:Heap@({ f: f%0:Uniform }) -> f%0:Uniform 0
+
+@export useMonomorphic = \$record%3:Heap@({ f: f%2:Heap }) -> f%2:Heap 0
+
+@export applyFlipped = \a%5:Uniform f%4:Heap -> f%4:Heap a%5:Uniform
+
+@export recordField = \$box%7:Heap@(Box f%6:Uniform) -> applyFlipped { f: f%6:Uniform } useField
+
+@export recordPun = \$record%9:Heap@({ f: f%8:Uniform }) -> applyFlipped { f: f%8:Uniform } useField
+
+@export instantiatedField = \$box%11:Heap@(Box f%10:Uniform) ->
+  applyFlipped { f: f%10:Uniform } useMonomorphic
+
+@export localRecord = \$box%14:Heap@(Box f%13:Uniform) -> f%13:Uniform 0

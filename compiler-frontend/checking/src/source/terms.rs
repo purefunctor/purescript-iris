@@ -188,15 +188,37 @@ where
 }
 
 fn is_pattern_variable(state: &CheckState, expression: tree::ExpressionId) -> bool {
+    let (tree::ExpressionKind::Variable { resolution }
+    | tree::ExpressionKind::RecordPun { resolution, .. }) = &state.checked.tree[expression].kind
+    else {
+        return false;
+    };
+
     matches!(
-        state.checked.tree[expression].kind,
-        tree::ExpressionKind::Variable {
-            resolution: tree::VariableResolution::Source(
-                lowering::TermVariableResolution::Binder(_)
-                    | lowering::TermVariableResolution::RecordPun(_)
-            )
-        }
+        resolution,
+        tree::VariableResolution::Source(
+            lowering::TermVariableResolution::Binder(_)
+                | lowering::TermVariableResolution::RecordPun(_)
+        )
     )
+}
+
+fn is_polymorphic_pattern_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    ElaboratedExpression { type_id, expression }: ElaboratedExpression,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    if let Type::Unification(_) = context.lookup_type(type_id)
+        && is_pattern_variable(state, expression)
+    {
+        let expanded = normalise::expand(state, context, type_id)?;
+        Ok(matches!(context.lookup_type(expanded), Type::Forall(_, _)))
+    } else {
+        Ok(false)
+    }
 }
 
 fn check_elaborated_expression_quiet<Q>(
@@ -208,18 +230,13 @@ fn check_elaborated_expression_quiet<Q>(
 where
     Q: ExternalQueries,
 {
-    if let Type::Unification(_) = context.lookup_type(inferred.type_id)
-        && is_pattern_variable(state, inferred.expression)
-    {
-        let inferred_type = normalise::expand(state, context, inferred.type_id)?;
+    if is_polymorphic_pattern_variable(state, context, inferred)? {
+        let expected_type = normalise::expand(state, context, expected)?;
 
-        if let Type::Forall(_, _) = context.lookup_type(inferred_type) {
-            let expected_type = normalise::expand(state, context, expected)?;
+        if let Type::Unification(_) = context.lookup_type(expected_type) {
+            unification::unify(state, context, inferred.type_id, expected)?;
 
-            if let Type::Unification(_) = context.lookup_type(expected_type) {
-                unification::unify(state, context, inferred.type_id, expected)?;
-                return Ok(inferred);
-            }
+            return Ok(inferred);
         }
     }
 

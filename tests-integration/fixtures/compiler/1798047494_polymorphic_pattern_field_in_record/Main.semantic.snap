@@ -26,7 +26,7 @@ instantiatedField = \(Box f) -> applyFlipped { f: f } useMonomorphic
 localRecord :: Main.Box (forall a. a -> a) -> Prim.Int
 localRecord = \(Box f) ->
   let
-    record :: { f :: Prim.Int -> Prim.Int }
+    record :: { f :: forall a. a -> a }
     record = { f: f }
   in
     record.f 0
