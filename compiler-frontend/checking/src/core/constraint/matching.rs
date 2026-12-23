@@ -8,7 +8,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::instances::InstanceCandidate;
-use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId, canonical};
+use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
 use crate::core::fd::{
     Fd, Positions, compute_closure, get_all_determined, get_functional_dependencies,
     positions_cover_all,
@@ -527,8 +527,8 @@ fn covers(fd: &[Fd], types: &[MatchType]) -> QueryResult<bool> {
     Ok(types.iter().enumerate().all(|(index, _)| determined.contains(index)))
 }
 
-pub enum MatchInstance {
-    Match { unifications: Vec<(TypeId, TypeId)>, constraints: Vec<CanonicalConstraintId> },
+pub enum MatchInstance<Constraint = CanonicalConstraintId> {
+    Match { unifications: Vec<(TypeId, TypeId)>, constraints: Vec<Constraint> },
     Apart,
     Stuck { stuck: Vec<u32>, skolem: bool },
 }
@@ -715,7 +715,7 @@ pub fn match_declared<Q>(
     context: &CheckContext<Q>,
     wanted: &Wanted,
     candidate: &InstanceCandidate,
-) -> QueryResult<MatchInstance>
+) -> QueryResult<MatchInstance<TypeId>>
 where
     Q: ExternalQueries,
 {
@@ -783,13 +783,10 @@ where
                 unifications.push((wanted, declared));
             }
 
-            let mut constraints = Vec::new();
-            for &constraint in &declared.constraints {
-                let constraint = SubstituteName::many(state, context, &substitution, constraint)?;
-                if let Some(constraint) = canonical::canonicalise(state, context, constraint)? {
-                    constraints.push(constraint);
-                }
-            }
+            let constraints = declared.constraints.iter();
+            let constraints = constraints
+                .map(|&constraint| SubstituteName::many(state, context, &substitution, constraint));
+            let constraints = constraints.collect::<QueryResult<Vec<_>>>()?;
 
             Ok(MatchInstance::Match { unifications, constraints })
         }

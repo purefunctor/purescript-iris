@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Dict/0
+
+@export need = \dictionary%1:Heap -> \$dict%0:Heap@(_) -> 0
+
+@export improveGiven = \consIntRowRowDict%4:Heap dictionary%2:Heap ->
+  \dict%3:Heap -> need dictionary%2:Heap dict%3:Heap
+
+@export improveWanted = \consIntRowRowDict%7:Heap dictionary%5:Heap ->
+  \dict%6:Heap -> need dictionary%5:Heap dict%6:Heap

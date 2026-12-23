@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: Main.Dict c
+
+need :: forall c. c => Main.Dict c -> Prim.Int
+need = \{evidenceDict} -> \_ -> 0
+
+improveGiven :: forall c a.
+  Prim.Row.Cons @Prim.Type "x" a () ( x :: Prim.Int ) => c a => Main.Dict (c Prim.Int) -> Prim.Int
+improveGiven = \{consDict} -> \{evidenceDict} -> \dict -> need {evidenceDict} dict
+
+improveWanted :: forall c a.
+  Prim.Row.Cons @Prim.Type "x" a () ( x :: Prim.Int ) => c Prim.Int => Main.Dict (c a) -> Prim.Int
+improveWanted = \{consDict} -> \{evidenceDict} -> \dict -> need {evidenceDict} dict

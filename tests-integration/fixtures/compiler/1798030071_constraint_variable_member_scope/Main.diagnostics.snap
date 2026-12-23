@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:20:16
+  •
+  │
+  • No type class instance found for '(e :: Constraint)'
+  │
+  │     name _ _ k = need k
+  │                  ╰─────
+  │
+  • Constraints in scope:
+  │   Num b
+  │   (c :: Constraint)
+  •

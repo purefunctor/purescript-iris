@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+Dict ::
+  forall (@c :: Prim.Constraint).
+    ((c :: Prim.Constraint) => Prim.Int) -> Main.Dict (c :: Prim.Constraint)
+value :: forall @a. Main.Value a => a
+make ::
+  forall (c :: Prim.Constraint).
+    Main.Proxy ((c :: Prim.Constraint) => Prim.Int) ->
+    ((c :: Prim.Constraint) => Prim.Int) ->
+    Main.Dict (c :: Prim.Constraint)
+name :: forall @a. Main.Name a => a -> Prim.Int
+fromInstance :: Prim.Int
+useGiven ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+fromGiven :: Prim.Int
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Dict :: Prim.Constraint -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Name :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (a :: Prim.Type). Main.Name a
+  name :: forall @a. Main.Name a => a -> Prim.Int
+
+Instances
+instance Main.Value Prim.Int
+instance forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Main.Name (Main.Dict (c :: Prim.Constraint))
+
+Roles
+Proxy = [Phantom]
+Dict = [Nominal]

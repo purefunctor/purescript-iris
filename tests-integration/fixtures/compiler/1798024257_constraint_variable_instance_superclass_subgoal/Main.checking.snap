@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+Dict ::
+  forall (@c :: Prim.Constraint).
+    ((c :: Prim.Constraint) => Prim.Int) -> Main.Dict (c :: Prim.Constraint)
+value :: forall @a. Main.Value a => a
+make ::
+  forall (c :: Prim.Constraint).
+    Main.Proxy ((c :: Prim.Constraint) => Prim.Int) ->
+    ((c :: Prim.Constraint) => Prim.Int) ->
+    Main.Dict (c :: Prim.Constraint)
+super ::
+  forall (@c :: Prim.Constraint) @a.
+    Main.Super (c :: Prim.Constraint) a => Main.Dict (c :: Prim.Constraint) -> a -> Prim.Int
+below ::
+  forall (@c :: Prim.Constraint) @a.
+    Main.Below (c :: Prim.Constraint) a => Main.Dict (c :: Prim.Constraint) -> a -> Prim.Int
+useSuperclass ::
+  forall (c :: Prim.Constraint) a.
+    Main.Below (c :: Prim.Constraint) a => Main.Dict (c :: Prim.Constraint) -> a -> Prim.Int
+test :: Prim.Int
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Dict :: Prim.Constraint -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Super :: Prim.Constraint -> Prim.Type -> Prim.Constraint
+Below :: Prim.Constraint -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (c :: Prim.Constraint) (a :: Prim.Type). Main.Super (c :: Prim.Constraint) a
+  super ::
+  forall (@c :: Prim.Constraint) @a.
+    Main.Super (c :: Prim.Constraint) a => Main.Dict (c :: Prim.Constraint) -> a -> Prim.Int
+class forall (c :: Prim.Constraint) (a :: Prim.Type). (c :: Prim.Constraint), Main.Super (c :: Prim.Constraint) a <= Main.Below (c :: Prim.Constraint) a
+  below ::
+  forall (@c :: Prim.Constraint) @a.
+    Main.Below (c :: Prim.Constraint) a => Main.Dict (c :: Prim.Constraint) -> a -> Prim.Int
+
+Instances
+instance Main.Value Prim.Int
+instance forall (c :: Prim.Constraint). (c :: Prim.Constraint) => Main.Super (c :: Prim.Constraint) Prim.Int
+instance forall (c :: Prim.Constraint). (c :: Prim.Constraint) => Main.Below (c :: Prim.Constraint) Prim.Int
+
+Roles
+Proxy = [Phantom]
+Dict = [Nominal]

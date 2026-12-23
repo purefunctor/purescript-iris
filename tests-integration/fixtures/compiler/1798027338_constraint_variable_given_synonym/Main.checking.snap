@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+K :: forall @a. Main.K a
+num :: forall @a. Main.Num a => Main.K a -> Prim.Int
+need ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) =>
+    Main.K ((c :: Prim.Constraint) => Prim.Int) -> ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int
+useSynonym ::
+  forall (c :: Prim.Type -> Prim.Constraint).
+    (c :: Prim.Type -> Prim.Constraint) Main.Age =>
+    Main.K ((c :: Prim.Type -> Prim.Constraint) Prim.Int => Prim.Int) ->
+    ((c :: Prim.Type -> Prim.Constraint) Prim.Int => Prim.Int) ->
+    Prim.Int
+test :: Prim.Int
+
+Types
+K :: Prim.Type -> Prim.Type
+Num :: Prim.Type -> Prim.Constraint
+Age :: Prim.Type
+
+Synonyms
+type Age = Prim.Int
+
+Classes
+class forall (a :: Prim.Type). Main.Num a
+  num :: forall @a. Main.Num a => Main.K a -> Prim.Int
+
+Instances
+instance Main.Num Prim.Int
+
+Roles
+K = [Phantom]

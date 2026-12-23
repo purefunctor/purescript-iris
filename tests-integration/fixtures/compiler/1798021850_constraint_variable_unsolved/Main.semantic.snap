@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: Main.Dict c
+
+data Captured :: Prim.Constraint -> Prim.Type
+data Captured @c
+  | Captured :: (c => Prim.Int) -> Main.Captured c
+
+need :: forall c. c => Main.Dict c -> Prim.Int
+need = \{evidenceDict} -> \_ -> 0
+
+useFunction :: forall c. Main.Dict c -> Prim.Int
+useFunction = \dict -> need {error} dict
+
+useArgument :: forall c. Main.Dict c -> (c => Prim.Int) -> Prim.Int
+useArgument = \_ -> \value -> value {error}
+
+usePattern :: forall c. Main.Captured c -> Prim.Int
+usePattern = \(Captured value) -> value {error}
+
+needApplied :: forall c a. c a => Main.Dict (c a) -> Prim.Int
+needApplied = \{evidenceDict} -> \_ -> 0
+
+useApplied :: forall c a. Main.Dict (c a) -> Prim.Int
+useApplied = \dict -> needApplied {error} dict
+
+useInferred :: forall c. Main.Dict c -> Prim.Int
+useInferred = \dict -> need {error} dict

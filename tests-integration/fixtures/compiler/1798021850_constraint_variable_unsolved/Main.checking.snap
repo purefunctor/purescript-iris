@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Dict :: forall (@c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint)
+Captured ::
+  forall (@c :: Prim.Constraint).
+    ((c :: Prim.Constraint) => Prim.Int) -> Main.Captured (c :: Prim.Constraint)
+need ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+useFunction :: forall (c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint) -> Prim.Int
+useArgument ::
+  forall (c :: Prim.Constraint).
+    Main.Dict (c :: Prim.Constraint) -> ((c :: Prim.Constraint) => Prim.Int) -> Prim.Int
+usePattern :: forall (c :: Prim.Constraint). Main.Captured (c :: Prim.Constraint) -> Prim.Int
+needApplied ::
+  forall (c :: Prim.Type -> Prim.Constraint) a.
+    (c :: Prim.Type -> Prim.Constraint) a =>
+    Main.Dict ((c :: Prim.Type -> Prim.Constraint) a) -> Prim.Int
+useApplied ::
+  forall (c :: Prim.Type -> Prim.Constraint) a.
+    Main.Dict ((c :: Prim.Type -> Prim.Constraint) a) -> Prim.Int
+useInferred :: forall (c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint) -> Prim.Int
+
+Types
+Dict :: Prim.Constraint -> Prim.Type
+Captured :: Prim.Constraint -> Prim.Type
+
+Roles
+Dict = [Phantom]
+Captured = [Nominal]

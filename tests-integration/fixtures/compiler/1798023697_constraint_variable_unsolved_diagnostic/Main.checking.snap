@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Dict :: forall (@c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint)
+value :: forall @a. Main.Value a => a
+need ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+withGivens ::
+  forall (c :: Prim.Constraint) (d :: Prim.Constraint) a.
+    Main.Value a =>
+    (d :: Prim.Constraint) =>
+    Main.Dict (c :: Prim.Constraint) -> a -> Main.Dict (d :: Prim.Constraint) -> Prim.Int
+needTwice ::
+  forall (c :: Prim.Constraint).
+    (c :: Prim.Constraint) => (c :: Prim.Constraint) => Main.Dict (c :: Prim.Constraint) -> Prim.Int
+reportOnce :: forall (c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint) -> Prim.Int
+needBoth ::
+  forall (c :: Prim.Constraint) (d :: Prim.Constraint).
+    (c :: Prim.Constraint) =>
+    (d :: Prim.Constraint) =>
+    Main.Dict (c :: Prim.Constraint) -> Main.Dict (d :: Prim.Constraint) -> Prim.Int
+reportSolvedOnce :: forall (c :: Prim.Constraint). Main.Dict (c :: Prim.Constraint) -> Prim.Int
+
+Types
+Dict :: Prim.Constraint -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+
+Roles
+Dict = [Phantom]

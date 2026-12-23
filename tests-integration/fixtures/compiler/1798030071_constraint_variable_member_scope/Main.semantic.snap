@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data K :: Prim.Type -> Prim.Type
+data K @a
+  | K :: Main.K a
+
+data Dict :: Prim.Constraint -> Prim.Type
+data Dict @c
+  | Dict :: Main.Dict c
+
+interface Num :: Prim.Type -> Prim.Constraint
+interface Num a where
+  num :: Main.K a -> Prim.Int
+
+interface Name :: Prim.Type -> Prim.Constraint
+interface Name a where
+  name :: forall (e :: Prim.Constraint) b. Main.Num b => a -> Main.K b -> Main.K (e => Prim.Int) -> Prim.Int
+
+need :: forall e. e => Main.K (e => Prim.Int) -> Prim.Int
+need = \{evidenceDict} -> \_ -> 0
+
+dictionary nameDict :: forall c. { evidenceDict :: c } => Main.Name (Main.Dict c) where
+  name :: forall (e :: Prim.Constraint) b.
+  Main.Num b => Main.Dict c -> Main.K b -> Main.K (e => Prim.Int) -> Prim.Int
+  name = \{numDict} -> \_ -> \_ -> \k -> need {error} k

@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: Main.Box a
+
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a
+
+dictionary valueInt :: Main.Value Prim.Int where
+  value :: Prim.Int
+  value = 42
+
+need :: forall c. c => Main.Box (c => Prim.Int) -> Prim.Int
+need = \{evidenceDict} -> \_ -> 0
+
+box :: Main.Box (Main.Value Prim.Int => Prim.Int)
+box = Box
+
+apply :: forall a b. (a -> b) -> a -> b
+apply = \f -> \a -> f a
+
+fromArgument :: Prim.Int
+fromArgument = need {valueInt} box
+
+fromLaterArgument :: Prim.Int
+fromLaterArgument = apply (need {valueInt}) box
+
+fromGiven :: Main.Value Prim.Int => Prim.Int
+fromGiven = \{valueDict} -> need {valueDict} box

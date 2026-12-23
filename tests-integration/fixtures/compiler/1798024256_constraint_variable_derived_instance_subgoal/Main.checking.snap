@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+Dict ::
+  forall (@c :: Prim.Constraint).
+    ((c :: Prim.Constraint) => Prim.Int) -> Main.Dict (c :: Prim.Constraint)
+value :: forall @a. Main.Value a => a
+make ::
+  forall (c :: Prim.Constraint).
+    Main.Proxy ((c :: Prim.Constraint) => Prim.Int) ->
+    ((c :: Prim.Constraint) => Prim.Int) ->
+    Main.Dict (c :: Prim.Constraint)
+Tagged ::
+  forall (@c :: Prim.Constraint).
+    Main.Dict (c :: Prim.Constraint) -> Main.Tagged (c :: Prim.Constraint)
+Wrapped ::
+  forall (@c :: Prim.Constraint).
+    Main.Dict (c :: Prim.Constraint) -> Main.Wrapped (c :: Prim.Constraint)
+eqFromOrd :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
+dict :: Main.Dict (Main.Value Prim.Int)
+fromDerived :: Prim.Boolean
+fromSuperclass :: Prim.Boolean
+fromNewtype :: Prim.Boolean
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Dict :: Prim.Constraint -> Prim.Type
+Value :: Prim.Type -> Prim.Constraint
+Tagged :: Prim.Constraint -> Prim.Type
+Wrapped :: Prim.Constraint -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+
+Instances
+instance Main.Value Prim.Int
+instance forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Data.Eq.Eq (Main.Dict (c :: Prim.Constraint))
+instance forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Data.Ord.Ord (Main.Dict (c :: Prim.Constraint))
+
+Derived
+derive forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Data.Eq.Eq (Main.Tagged (c :: Prim.Constraint))
+derive forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Data.Ord.Ord (Main.Tagged (c :: Prim.Constraint))
+derive forall (c :: Prim.Constraint).
+  (c :: Prim.Constraint) => Data.Eq.Eq (Main.Wrapped (c :: Prim.Constraint))
+
+Roles
+Proxy = [Phantom]
+Dict = [Nominal]
+Tagged = [Representational]
+Wrapped = [Representational]

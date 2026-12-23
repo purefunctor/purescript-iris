@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: Prim.Type -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface First :: Prim.Type -> Prim.Constraint
+interface First a where
+  first :: a
+
+interface Second :: Prim.Type -> Prim.Constraint
+interface Second a where
+  second :: a
+
+interface Third :: Prim.Type -> Prim.Constraint
+interface Third a where
+  third :: a
+
+dictionary firstInt :: Main.First Prim.Int where
+  first :: Prim.Int
+  first = 1
+
+dictionary secondInt :: Main.Second Prim.Int where
+  second :: Prim.Int
+  second = 2
+
+dictionary thirdInt :: Main.Third Prim.Int where
+  third :: Prim.Int
+  third = 3
+
+makePair :: forall c d e.
+  Main.Proxy (c => Prim.Int) ->
+  Main.Proxy (d => Prim.Int) ->
+  Main.Proxy (e => Prim.Int) ->
+  (c => Prim.Int) ->
+  (d => Prim.Int) ->
+  (e => Prim.Int) ->
+  Library.Pair c (Library.Dict d) e
+makePair = \_ -> \_ -> \_ -> \c -> \d -> \e ->
+  Pair (\{evidenceDict} -> c {evidenceDict})
+    (Dict \{evidenceDict1} -> d {evidenceDict1}) \{evidenceDict2} -> e {evidenceDict2}
+
+pair :: Library.Pair (Main.First Prim.Int) (Library.Dict (Main.Second Prim.Int)) (Main.Third Prim.Int)
+pair =
+  makePair Proxy Proxy Proxy (\{firstDict} -> first {firstDict})
+    (\{secondDict} -> second {secondDict}) \{thirdDict} -> third {thirdDict}
+
+fromInstance :: Prim.Array Prim.Int
+fromInstance = names {namesPair {thirdInt} {nameDict {secondInt}} {firstInt}} pair
+
+useGiven :: forall c d e. c => d => e => Library.Pair c (Library.Dict d) e -> Prim.Array Prim.Int
+useGiven = \{evidenceDict} -> \{evidenceDict1} -> \{evidenceDict2} -> \value ->
+  names {namesPair {evidenceDict2} {nameDict {evidenceDict1}} {evidenceDict}} value
+
+fromGiven :: Prim.Array Prim.Int
+fromGiven = useGiven {firstInt} {secondInt} {thirdInt} pair

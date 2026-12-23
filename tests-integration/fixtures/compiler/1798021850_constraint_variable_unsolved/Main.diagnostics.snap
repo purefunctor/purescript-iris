@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:13:20
+  •
+  │
+  • No type class instance found for '(c :: Constraint)'
+  │
+  │   useFunction dict = need dict
+  │                      ╰────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:23
+  •
+  │
+  • No type class instance found for '(c1 :: Constraint)'
+  │
+  │   useArgument _ value = value
+  │                         ╰────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:31
+  •
+  │
+  • No type class instance found for '(c2 :: Constraint)'
+  │
+  │   usePattern (Captured value) = value
+  │                                 ╰────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:25:19
+  •
+  │
+  • No type class instance found for '(c3 :: Type -> Constraint) a'
+  │
+  │   useApplied dict = needApplied dict
+  │                     ╰───────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:27:20
+  •
+  │
+  • No type class instance found for '(c4 :: Constraint)'
+  │
+  │   useInferred dict = need dict
+  │                      ╰────────
+  •
