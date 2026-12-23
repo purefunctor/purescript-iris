@@ -6,10 +6,10 @@ Terms
 Types
 Unresolved :: ?[missing constructor]
 ^ :: ?[missing constructor]
-Operator :: ?[invalid operator kind]
+Operator :: ?[cannot apply operator type]
 
 Synonyms
-type Operator = ?[invalid operator chain]
+type Operator = ?[cannot apply operator type]
 
 Roles
 Unresolved = []

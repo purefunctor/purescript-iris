@@ -14,7 +14,7 @@ Operator :: Prim.Type
 
 Synonyms
 type Prefix = Main.Apply @(forall j. j -> Prim.Type) Main.Polymorphic @Prim.Type Prim.Int
-type Operator = Main.Apply @(j -> Prim.Type) Main.Polymorphic Prim.Int
+type Operator = Main.Apply @(forall j. j -> Prim.Type) Main.Polymorphic @Prim.Type Prim.Int
 
 Roles
 Proxy = [Phantom]

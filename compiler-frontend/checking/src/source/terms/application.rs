@@ -11,8 +11,8 @@ use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
 
-pub struct UnanchoredApplication {
-    pub implicit: Vec<ImplicitApplication>,
+pub struct UnanchoredApplication<Implicit = ImplicitApplication> {
+    pub implicit: Vec<Implicit>,
     pub argument: TypeId,
     pub result: TypeId,
 }

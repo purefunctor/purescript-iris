@@ -8,6 +8,4 @@ data Proxy @a
 interface Consume :: Prim.Type -> Prim.Type -> Prim.Constraint
 interface Consume a b where
 
-dictionary consumeSolveFunctionPairProxy ::
-  forall b.
-  Main.Consume (Main.Solve @Prim.Function Main.PairProxy b) b
+dictionary consume :: forall b. Main.Consume ?[cannot apply operator type] b

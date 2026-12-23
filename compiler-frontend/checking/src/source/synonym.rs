@@ -120,45 +120,27 @@ where
     })
 }
 
-pub fn check_synonym_application<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    synonym: ParsedSynonym,
-    arguments: &[application::FnTypeKind],
-) -> QueryResult<application::FnTypeKind>
-where
-    Q: ExternalQueries,
-{
-    let arguments = arguments
-        .iter()
-        .copied()
-        .map(|(type_id, kind_id)| application::Argument::Core(type_id, kind_id))
-        .collect_vec();
-
-    state.with_defer_expansion(|state| {
-        check_synonym_application_arguments(state, context, synonym, &arguments)
-    })
-}
-
-pub fn try_check_synonym_application<Q>(
+pub fn check_synonym_operator<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     (file_id, type_id): (FileId, TypeItemId),
-    kind: TypeId,
-    arguments: &[application::FnTypeKind],
-) -> QueryResult<Option<application::FnTypeKind>>
+) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
     let Some(CheckedSynonym { parameters, .. }) =
         toolkit::lookup_file_synonym(state, context, file_id, type_id)?
     else {
-        return Ok(None);
+        return Ok(());
     };
 
-    let synonym = ParsedSynonym { file_id, type_id, kind, arity: parameters.len() };
-    let checked = check_synonym_application(state, context, synonym, arguments)?;
-    Ok(Some(checked))
+    assert!(parameters.len() <= 2, "invariant violated: partially applied synonym operator");
+
+    if is_recursive_synonym(context, file_id, type_id)? {
+        state.insert_error(TypeErrorKind::RecursiveSynonymExpansion { file_id, type_id });
+    }
+
+    Ok(())
 }
 
 fn check_synonym_application_arguments<Q>(

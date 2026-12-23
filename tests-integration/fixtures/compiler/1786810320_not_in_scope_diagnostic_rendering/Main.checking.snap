@@ -14,7 +14,7 @@ missingType :: ?[missing constructor]
 missingPun :: {}
 
 Types
-MissingTypeOperator :: ?[invalid operator kind]
+MissingTypeOperator :: ?[missing operator resolution]
 
 Synonyms
-type MissingTypeOperator = ?[invalid operator chain]
+type MissingTypeOperator = ?[missing operator resolution]

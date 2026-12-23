@@ -13,7 +13,7 @@ Operator :: Prim.Type
 
 Synonyms
 type Prefix = Main.Take (Main.Poly Prim.Int Prim.Int @Prim.Type) (Main.Poly Prim.Int Prim.Int @Prim.Symbol)
-type Operator = Main.Take (Main.Poly Prim.Int Prim.Int) (Main.Poly Prim.Int Prim.Int)
+type Operator = Main.Take (Main.Poly Prim.Int Prim.Int @Prim.Type) (Main.Poly Prim.Int Prim.Int @Prim.Symbol)
 
 Roles
 Poly = [Nominal, Nominal, Nominal]

@@ -15,12 +15,11 @@ Same :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function -> Prim.
   forall (f :: Prim.Type -> Prim.Type -> Prim.Type).
     Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) (f :: Prim.Type -> Prim.Type -> Prim.Type) ->
     (f :: Prim.Type -> Prim.Type -> Prim.Type) Prim.Type Prim.Type
-Operator :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function -> Prim.Type
+Operator ::
+  Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function -> ?[cannot apply operator type]
 
 Synonyms
-type Operator p = Main.Solve @Prim.Function
-  (p :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function)
-  (Main.Same (p :: Main.Proxy @(Prim.Type -> Prim.Type -> Prim.Type) Prim.Function))
+type Operator p = ?[cannot apply operator type]
 
 Roles
 Proxy = [Phantom]

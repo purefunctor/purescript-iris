@@ -22,7 +22,7 @@ Classes
 class forall (a :: Prim.Type) (b :: Prim.Type). Main.Consume a b
 
 Instances
-instance forall b. Main.Consume (Main.Solve @Prim.Function Main.PairProxy b) b
+instance forall b. Main.Consume ?[cannot apply operator type] b
 
 Roles
 Proxy = [Phantom]
