@@ -321,11 +321,11 @@ where
 
     if state.next_skolem_scope() != matched_scope {
         for &scrutinee in &scrutinees {
-            state.own_matched_expression(matched_scope, scrutinee);
+            state.own_matched_expression(scrutinee);
         }
 
         for &binder in alternatives.iter().flat_map(|alternative| alternative.binders.iter()) {
-            state.own_matched_binder(matched_scope, binder);
+            state.own_matched_binder(binder);
         }
     }
 

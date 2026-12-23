@@ -251,7 +251,7 @@ pub(crate) enum SkolemOwner {
 #[derive(Debug, Default)]
 pub(crate) struct OwnedSkolems {
     pub(crate) introduced: Vec<SkolemScope>,
-    pub(crate) matched: Option<SkolemScope>,
+    pub(crate) matched: bool,
     pub(crate) variables: bool,
 }
 
@@ -460,21 +460,17 @@ impl CheckState {
         self.names.next_scope()
     }
 
-    pub(crate) fn own_matched_binder(&mut self, scope: SkolemScope, binder: tree::BinderId) {
-        self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = Some(scope);
+    pub(crate) fn own_matched_binder(&mut self, binder: tree::BinderId) {
+        self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = true;
     }
 
     pub(crate) fn own_variable_skolems(&mut self, lambda: tree::ExpressionId) {
         self.owned_skolems.entry(SkolemOwner::Expression(lambda)).or_default().variables = true;
     }
 
-    pub(crate) fn own_matched_expression(
-        &mut self,
-        scope: SkolemScope,
-        mut expression: tree::ExpressionId,
-    ) {
+    pub(crate) fn own_matched_expression(&mut self, mut expression: tree::ExpressionId) {
         let owner = SkolemOwner::Expression(expression);
-        self.owned_skolems.entry(owner).or_default().matched = Some(scope);
+        self.owned_skolems.entry(owner).or_default().matched = true;
 
         loop {
             match self.checked.tree[expression].kind {
@@ -483,7 +479,7 @@ impl CheckState {
                 }
                 tree::ExpressionKind::EvidenceApplication { function, .. } => {
                     let owner = SkolemOwner::Expression(expression);
-                    self.owned_skolems.entry(owner).or_default().matched = Some(scope);
+                    self.owned_skolems.entry(owner).or_default().matched = true;
                     expression = function;
                 }
                 _ => break,

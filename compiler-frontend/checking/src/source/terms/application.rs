@@ -284,13 +284,12 @@ pub fn subtype_matched_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let matched_scope = state.next_skolem_scope();
     let owner = SkolemOwner::Binder(binder);
     let expression = subtype_owned_expression(state, context, expression, expected, owner)?;
 
     let kind = &state.checked.tree[expression.expression].kind;
     if !matches!(kind, tree::ExpressionKind::Variable { .. }) {
-        state.own_matched_expression(matched_scope, expression.expression);
+        state.own_matched_expression(expression.expression);
     }
 
     Ok(expression)

@@ -1,46 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:16:1
+Error! · [EscapedSkolem] · Main.purs:25:1
   •
   │
   • Rigid type variable 'b' escaped its scope
   │
-  │   unusedVariable = case run (\box -> box) of
-  │   ╰─────────────────────────────────────────
-  │
-  • Appears in type 'Box b'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:19:1
-  •
-  │
-  • Rigid type variable 'b1' escaped its scope
-  │
-  │   unusedPattern =
-  │   ╰──────────────
-  │
-  • Appears in type 'Box b1'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:25:1
-  •
-  │
-  • Rigid type variable 'b2' escaped its scope
-  │
   │   escapingVariable = case run (\box -> box) of
   │   ╰───────────────────────────────────────────
   │
-  • Appears in type 'Array b2'
+  • Appears in type 'Array b'
   •
 
 Error! · [EscapedSkolem] · Main.purs:28:1
   •
   │
-  • Rigid type variable 'b3' escaped its scope
+  • Rigid type variable 'b1' escaped its scope
   │
   │   escapingUse = case run (\box -> box) of
   │   ╰──────────────────────────────────────
   │
-  • Appears in type 'Pair b3 Int'
+  • Appears in type 'Pair b1 Int'
   •

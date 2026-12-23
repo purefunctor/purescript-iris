@@ -129,11 +129,10 @@ where
     let where_expression =
         tree::WhereExpression { expression: expression.expression, ..where_expression };
 
-    let matched_scope = state.next_skolem_scope();
     let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
 
-    state.own_matched_expression(matched_scope, expression.expression);
-    state.own_matched_binder(matched_scope, binder.binder);
+    state.own_matched_expression(expression.expression);
+    state.own_matched_binder(binder.binder);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;
