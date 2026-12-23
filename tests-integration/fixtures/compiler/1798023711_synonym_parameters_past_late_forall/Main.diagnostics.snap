@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [TypeSignatureVariableMismatch] · Main.purs:18:1
+  •
+  │
+  • Expected 2 type parameters to match the kind signature, but found 3
+  │
+  │   type BindsTooMany :: Type -> forall k. k -> Type
+  │   ╰───────────────────────────────────────────────
+  •
