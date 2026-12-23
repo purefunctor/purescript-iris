@@ -100,9 +100,14 @@ impl RigidRenaming {
 
 /// Implements [`Name`]-based substitution for [`Type::Rigid`] variables.
 ///
-/// Names are globally unique, removing the need for scope tracking and
-/// removing the need for capture-avoiding substitutions. This property
-/// is extremely useful for for instantiation.
+/// Names are globally unique to the binder that introduced them. This property
+/// is extremely useful for for instantiation, but it does not remove the need
+/// for scope tracking. Instantiation can nest a type inside another copy of
+/// itself, so that two enclosing foralls bind the same name. Substitution
+/// leaves a name alone where a nested forall binds it again.
+///
+/// Substitution does not rename binders to avoid capture. A replacement must
+/// not mention a name that is bound around the variable it replaces.
 pub struct SubstituteName<'a> {
     bindings: NameBindings<'a>,
 }

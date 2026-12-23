@@ -331,16 +331,23 @@ where
         //   (Int -> Int) <: (b' -> b')
         //
         // The rigid variable b' is scoped within the `forall`; this is
-        // enforced through unification and rigid variables carrying
-        // their depth, and promote_type checking that unification
+        // enforced in two ways. Unification and rigid variables carry
+        // their depth, and promote_type checks that unification
         // variables cannot be shallower than rigid variable depths.
+        // This catches b' in the solution of a variable from a
+        // shallower scope, but b' has the depth of the scope that
+        // compares the types, so variables of that scope can be
+        // solved to it. The ownership check in the skolem module
+        // catches those, by rejecting b' in judgments outside of the
+        // expression or pattern that owns it.
         //
         // The classic example is `runST`
         //
         //   runST :: forall a. (forall h. ST h a) -> a
         //
-        // If `?a` is solved to a type containing `h`, the skolem escape
-        // check is triggered because `h` was defined in a deeper scope.
+        // If `?a` is solved to a type containing `h`, the ownership
+        // check is triggered because `h` appears in the type of the
+        // application, outside of the argument that owns it.
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;

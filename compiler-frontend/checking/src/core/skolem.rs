@@ -1,5 +1,27 @@
 //! Checks that each skolem introduced by an expected forall appears only in
 //! judgments structurally dominated by that forall's typed expression.
+//!
+//! Checking that a type is a subtype of a forall, or unifying a forall with a
+//! type that is not one, also introduces a skolem. It is owned by the innermost
+//! expression or pattern being checked, and may appear only in judgments
+//! structurally dominated by an owner. Unifying two foralls also introduces a
+//! skolem, but depth alone keeps it in scope, so it is not checked here.
+//!
+//! Some comparisons choose their owners explicitly:
+//! - the pattern of a `do` statement owns the skolems from comparing the
+//!   statement's continuation with the argument that `bind` expects;
+//! - the patterns of an equation own the skolems from comparing the equation
+//!   with the type of its group;
+//! - the bodies of a recursive local without arguments or a signature own the
+//!   skolems from comparing its inferred type with the type of its uses.
+//!
+//! A pattern in a `case` or `let` can introduce skolems into the type of the
+//! expression it matches. These may also appear in the type of the matched
+//! expression, in the constraints of its evidence applications, and in the
+//! patterns matched with it, but not in the expressions inside of it.
+//!
+//! Inside a local declaration, types are checked only for skolems introduced
+//! by that declaration, while constraints are checked for every skolem.
 
 use std::iter;
 use std::sync::Arc;
