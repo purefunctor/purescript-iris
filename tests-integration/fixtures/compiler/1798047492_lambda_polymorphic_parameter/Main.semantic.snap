@@ -42,7 +42,7 @@ local :: Main.Box (forall a. a -> a) -> Prim.Int
 local = \box ->
   with box \f ->
     let
-      wrapped :: Main.Box (forall a. a -> a)
+      wrapped :: Main.Box (Prim.Int -> Prim.Int)
       wrapped = Box f
     in
       useMonomorphic wrapped

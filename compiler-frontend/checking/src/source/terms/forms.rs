@@ -167,7 +167,7 @@ where
             let argument = if binder::requires_instantiation(context, binder_id) {
                 toolkit::instantiate_unifications(state, context, argument)?
             } else {
-                argument
+                normalise::normalise(state, context, argument)
             };
             remaining = result;
             argument
