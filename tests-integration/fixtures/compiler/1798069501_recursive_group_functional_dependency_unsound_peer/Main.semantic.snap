@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Conv :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Conv a b where
+  conv :: a -> b
+
+dictionary convStringBoolean :: Main.Conv Prim.String Prim.Boolean where
+  conv :: Prim.String -> Prim.Boolean
+  conv = \s -> eq {eqString} s "1"
+
+rho :: Prim.Int -> Prim.Boolean -> Prim.String
+rho = \n -> \p ->
+  if eq {eqInt} n 0 then "end" else kappa (sub {ringInt} n 1) p
+
+kappa :: Prim.Int -> Prim.Boolean -> Prim.String
+kappa = \n -> \p ->
+  if eq {eqInt} n 0 then
+    show {showArray {showBoolean}} [p, conv {convStringBoolean} "1"]
+  else
+    rho (sub {ringInt} n 1) p
+
+result :: Prim.Array Prim.String
+result = [rho 1 "not a boolean"]

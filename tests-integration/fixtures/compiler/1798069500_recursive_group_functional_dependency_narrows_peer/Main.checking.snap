@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+visit :: Prim.Int -> Prim.Int -> Prim.Int
+count :: Prim.Int -> Prim.Int
+result :: Prim.Int
+
+Types
