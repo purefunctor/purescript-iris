@@ -60,6 +60,13 @@ enum Task<'c> {
     ExitLocal,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pass {
+    Conservative,
+    Discovery,
+    Precise,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum PatternVariable {
     Binder(lowering::BinderId),
@@ -82,8 +89,8 @@ where
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
     enclosing: Arc<[ErrorCrumb]>,
-    discovering: bool,
-    expected_skolems: FxHashSet<SkolemScope>,
+    pass: Pass,
+    expected_skolems: &'c FxHashSet<SkolemScope>,
     local_skolems: FxHashSet<(LocalDeclarationId, SkolemScope)>,
     tasks: Vec<Task<'c>>,
     locals: Vec<LocalDeclarationId>,
@@ -110,17 +117,17 @@ where
         return;
     }
 
-    let mut checker = new_checker(state, context, expected_skolems);
+    let mut checker = new_checker(state, context, &expected_skolems, Pass::Conservative);
+    run_checker(&mut checker);
 
-    if !state.checked.tree.arena.lets.is_empty() {
-        checker.discovering = true;
-        checker.tasks = declaration_tasks(&state.checked);
+    if !checker.errors.is_empty() && !state.checked.tree.arena.lets.is_empty() {
+        let mut discovery = new_checker(state, context, &expected_skolems, Pass::Discovery);
+        run_checker(&mut discovery);
+
+        checker = new_checker(state, context, &expected_skolems, Pass::Precise);
+        checker.local_skolems = discovery.local_skolems;
         run_checker(&mut checker);
     }
-
-    checker.discovering = false;
-    checker.tasks = declaration_tasks(&state.checked);
-    run_checker(&mut checker);
 
     let SkolemChecker { errors, .. } = checker;
     state.checked.errors.extend(errors);
@@ -129,7 +136,8 @@ where
 fn new_checker<'c, 'context, 'queries, Q>(
     state: &'c CheckState,
     context: &'context CheckContext<'queries, Q>,
-    expected_skolems: FxHashSet<SkolemScope>,
+    expected_skolems: &'c FxHashSet<SkolemScope>,
+    pass: Pass,
 ) -> SkolemChecker<'c, 'context, 'queries, Q>
 where
     Q: ExternalQueries,
@@ -163,10 +171,10 @@ where
         judgments,
         owned_skolems,
         enclosing: Arc::from([]),
-        discovering: false,
+        pass,
         expected_skolems,
         local_skolems: FxHashSet::default(),
-        tasks: Vec::new(),
+        tasks: declaration_tasks(checked),
         locals: Vec::new(),
         active: FxHashMap::default(),
         matched_binders: 0,
@@ -740,7 +748,7 @@ fn enter_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope
 where
     Q: ExternalQueries,
 {
-    if checker.discovering {
+    if checker.pass == Pass::Discovery {
         let locals = checker.locals.iter().map(|&local| (local, scope));
         checker.local_skolems.extend(locals);
     }
@@ -836,7 +844,7 @@ fn inspect_type_within<Q>(
 ) where
     Q: ExternalQueries,
 {
-    if checker.discovering || !has_scoped_rigid(checker, annotation) {
+    if checker.pass == Pass::Discovery || !has_scoped_rigid(checker, annotation) {
         return;
     }
 
@@ -877,7 +885,10 @@ fn inspect_type_within<Q>(
             Type::Rigid(name, _, kind) => {
                 if let Some(scope) = name.scope()
                     && checker.expected_skolems.contains(&scope)
-                    && local.is_none_or(|local| checker.local_skolems.contains(&(local, scope)))
+                    && local.is_none_or(|local| {
+                        checker.pass == Pass::Conservative
+                            || checker.local_skolems.contains(&(local, scope))
+                    })
                     && !checker.active.contains_key(&scope)
                     && checker.reported.insert(scope)
                 {
