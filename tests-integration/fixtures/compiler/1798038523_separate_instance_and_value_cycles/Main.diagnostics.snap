@@ -1,26 +1,38 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptInitializerCycle] · Main.purs:11:1
+Error! · [CycleInDeclaration] · Main.purs:9:10
   •
   │
-  • Declaration is part of a value initialisation cycle
+  • The value of 'stepFirst' is undefined here
   │
-  │   stepFirst :: First -> Int
-  │   ╰────────────────────────
+  │     walk = stepFirst
+  │            ╰────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:12:13
+  •
   │
-  • Also part of this cycle
+  • The instance 'Walk First' is undefined here
   │
-  │   instance Walk First where
-  │   ╰────────────────────────
+  │   stepFirst = walk
+  │               ╰───
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:17:10
+  •
   │
-  • Also part of this cycle
+  • The value of 'stepSecond' is undefined here
   │
-  │   stepSecond :: Second -> Int
-  │   ╰──────────────────────────
+  │     walk = stepSecond
+  │            ╰─────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:20:14
+  •
   │
-  • Also part of this cycle
+  • The instance 'Walk Second' is undefined here
   │
-  │   instance Walk Second where
-  │   ╰─────────────────────────
+  │   stepSecond = walk
+  │                ╰───
   •

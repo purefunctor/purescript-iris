@@ -201,6 +201,7 @@ pub enum TypeErrorKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TermErrorKind {
     CycleInDeclaration { name: SmolStr },
+    CycleInInstance { instance: TypeId },
     EmptyAdoBlock,
     EmptyDoBlock,
     InvalidFinalBind,

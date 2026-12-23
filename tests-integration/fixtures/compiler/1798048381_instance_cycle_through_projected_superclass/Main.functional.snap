@@ -1,26 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export const = \a%0:Uniform $b%1:Uniform@(_) -> a%0:Uniform
-
-@export constructor Item/0
-
-@export constructor Other/0
-
-@export size = \dictionary%2:Heap -> dictionary%2:Heap.size
-
-@export walk = \dictionary%3:Heap -> dictionary%3:Heap.walk
-
-@export instance sizeItem = { size: \$item%4:Heap@(_) -> 1 }
-
-@export instance walkItem = {
-  "Size0": \() -> sizeItem,
-  walk: const (\$item%5:Heap@(_) -> 1) (walk walkOther Other)
-}
-
-@export instance sizeOther = { size: \$other%6:Heap@(_) -> 1 }
-
-@export instance walkOther = {
-  "Size0": \() -> sizeOther,
-  walk: const (\$other%7:Heap@(_) -> 1) (size (walkItem."Size0"()) Item)
-}
+Module Main rejected; see Main.diagnostics.snap

@@ -1820,6 +1820,11 @@ where
             let message = format!("The value of '{name}' is undefined here");
             checking_diagnostic(context, error, span, "CycleInDeclaration", message)
         }
+        TermErrorKind::CycleInInstance { instance } => {
+            let instance = context.render_type(*instance)?;
+            let message = format!("The instance '{instance}' is undefined here");
+            checking_diagnostic(context, error, span, "CycleInDeclaration", message)
+        }
         TermErrorKind::EmptyAdoBlock => {
             let message = "An 'ado' block cannot be empty";
             checking_diagnostic(context, error, span, "EmptyAdoBlock", message)

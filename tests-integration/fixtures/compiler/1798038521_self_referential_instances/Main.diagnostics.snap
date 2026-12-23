@@ -1,4 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CycleInDeclaration] · Main.purs:11:10
+  •
+  │
+  • The instance 'Walk Self' is undefined here
+  │
+  │     walk = walk
+  │            ╰───
+  •
 
+Error! · [CycleInDeclaration] · Main.purs:15:1
+  •
+  │
+  • The instance 'Walk Wrapped' is undefined here
+  │
+  │   derive newtype instance Walk Wrapped
+  │   ╰───────────────────────────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:23:27
+  •
+  │
+  • The instance 'Walk Element' is undefined here
+  │
+  │     walk = const (\_ -> 1) (walk [ Element ])
+  │                             ╰───
+  •

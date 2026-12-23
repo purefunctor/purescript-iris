@@ -247,6 +247,7 @@ fn check_source(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<
     source::check_type_items(&mut state, &context)?;
     source::check_term_items(&mut state, &context)?;
     core::initialisation::check_terms(&mut state, &context);
+    core::initialisation::check_instances(&mut state, &context);
     state.with_zonk_cache(|state| {
         core::zonk::zonk_nodes(state, &context)?;
         core::zonk::zonk_tree(state, &context)?;

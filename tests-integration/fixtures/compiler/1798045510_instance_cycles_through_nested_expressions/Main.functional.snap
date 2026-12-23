@@ -1,23 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export default = \dictionary%0:Heap -> dictionary%0:Heap.default
-
-@export constructor Local/1
-
-@export size = \$local%2:Heap@(Local n%1:Unboxed(Int)) -> n%1:Unboxed(Int)
-
-@export instance defaultLocal = {
-  default:
-    let
-      inner%3:Unboxed(Int) = size (default defaultLocal)
-    in Local inner%3:Unboxed(Int)
-}
-
-@export constructor Repeated/0
-
-@export second = \$a%5:Uniform@(_) b%4:Uniform -> b%4:Uniform
-
-@export instance defaultRepeated = {
-  default: second (\$argument0%6:Uniform@(_) -> default defaultRepeated) (default defaultRepeated)
-}
+Module Main rejected; see Main.diagnostics.snap

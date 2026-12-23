@@ -1,16 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export walk = \dictionary%0:Heap -> dictionary%0:Heap.walk
-
-@export constructor First/0
-
-@export instance walkFirst = { walk: stepFirst }
-
-@export stepFirst = walk walkFirst
-
-@export constructor Second/0
-
-@export instance walkSecond = { walk: stepSecond }
-
-@export stepSecond = walk walkSecond
+Module Main rejected; see Main.diagnostics.snap

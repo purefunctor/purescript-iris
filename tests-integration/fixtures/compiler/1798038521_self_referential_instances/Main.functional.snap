@@ -1,18 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export walk = \dictionary%0:Heap -> dictionary%0:Heap.walk
-
-@export constructor Self/0
-
-@export instance walkSelf = { walk: walk walkSelf }
-
-@export instance walkWrapped = walkWrapped
-
-@export instance walkArray = \walkADict%1:Heap -> { walk: \$array%2:Heap@(_) -> 1 }
-
-@export constructor Element/0
-
-@export instance walkElement = {
-  walk: const (\$element%3:Heap@(_) -> 1) (walk (walkArray walkElement) [Element])
-}
+Module Main rejected; see Main.diagnostics.snap

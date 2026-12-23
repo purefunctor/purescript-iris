@@ -458,7 +458,7 @@ where
             &[],
         )?;
 
-        return Ok(record_instance_member(member, class_member_type, checked_equations));
+        return Ok(record_instance_member(member, class_member_type, checked_equations, vec![]));
     };
 
     let origin = equations::EquationTypeOrigin::Explicit(signature_id);
@@ -475,7 +475,12 @@ where
             &[],
         )?;
 
-        return Ok(record_instance_member(member, signature_member_type, checked_equations));
+        return Ok(record_instance_member(
+            member,
+            signature_member_type,
+            checked_equations,
+            vec![],
+        ));
     };
 
     let signature::SkolemisedSignature { abstractions, result, .. } =
@@ -512,7 +517,7 @@ where
     })?;
     checked_equations.abstractions.splice(..0, class_abstractions);
 
-    Ok(record_instance_member(member, class_member_type, checked_equations))
+    Ok(record_instance_member(member, class_member_type, checked_equations, evidence))
 }
 
 fn check_instance_member_equations<Q>(
@@ -549,6 +554,7 @@ fn record_instance_member(
     member: &lowering::InstanceMemberGroup,
     implementation_type: TypeId,
     checked: equations::CheckedValueEquations,
+    evidences: Vec<EvidenceVarId>,
 ) -> Option<tree::InstanceMember> {
     let resolution = member.resolution?;
     let equations = checked.equations.into_iter().map(equations::ElaboratedEquation::into_tree);
@@ -566,6 +572,7 @@ fn record_instance_member(
     Some(tree::InstanceMember {
         resolution,
         implementation_type,
+        evidences,
         abstractions: Arc::from(checked.abstractions),
         equations: Arc::from(equations),
     })

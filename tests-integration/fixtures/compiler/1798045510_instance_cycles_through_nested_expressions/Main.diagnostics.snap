@@ -1,4 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CycleInDeclaration] · Main.purs:16:18
+  •
+  │
+  • The instance 'Default Local' is undefined here
+  │
+  │       inner = size default
+  │                    ╰──────
+  •
 
+Error! · [CycleInDeclaration] · Main.purs:24:51
+  •
+  │
+  • The instance 'Default Repeated' is undefined here
+  │
+  │     default = second (\_ -> (default :: Repeated)) (default :: Repeated)
+  │                                                     ╰──────
+  •
