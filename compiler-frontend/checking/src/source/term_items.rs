@@ -1002,6 +1002,8 @@ where
         pending.push((item_id, pending_group));
     }
 
+    let mut pending_errors = Vec::new();
+
     for (
         item_id,
         Pending { marker, unsolved, errors, abstractions, equations, inferred_constraints },
@@ -1030,6 +1032,12 @@ where
 
         record_value_declaration(state, context, item_id, marker, abstractions, equations);
 
+        if !errors.ambiguous.is_empty() || !errors.unsatisfied.is_empty() {
+            pending_errors.push((item_id, errors));
+        }
+    }
+
+    for (item_id, errors) in pending_errors {
         for error in errors.ambiguous {
             let constraint = state.canonicals.type_id(context, error);
             state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {

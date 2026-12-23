@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [CustomFailure] · Main.purs:13:7
   •
   │
-  • a and ?12
+  • a and b
   │
   │   f x = forbiddenTwo x (g x)
   │         ╰───────────────────
