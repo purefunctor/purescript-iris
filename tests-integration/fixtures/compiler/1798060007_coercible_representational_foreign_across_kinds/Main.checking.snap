@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+Holder ::
+  forall @k.
+    (forall (f :: k -> Prim.Type). Main.Exists @k (f :: k -> Prim.Type) -> Prim.Int) ->
+    Main.Holder k
+Same ::
+  forall @a @k.
+    a ->
+    (forall (f :: k -> Prim.Type). Main.Exists @k (f :: k -> Prim.Type) -> Prim.Int) ->
+    Main.Same a k
+holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
+sameKind :: Main.Same Prim.Int Main.K1 -> Main.Same Main.Age Main.K1
+
+Types
+K1 :: Prim.Type
+K2 :: Prim.Type
+Age :: Prim.Type
+Exists :: forall k. (k -> Prim.Type) -> Prim.Type
+Holder :: Prim.Type -> Prim.Type
+Same :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+K1 = []
+K2 = []
+Age = []
+Exists = [Representational]
+Holder = [Nominal]
+Same = [Representational, Nominal]

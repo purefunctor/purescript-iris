@@ -81,7 +81,7 @@ where
         }
 
         for (argument, &role) in iter::zip(signature.arguments(), roles) {
-            if role == Role::Nominal && toolkit::contains_rigid(state, context, argument, name)? {
+            if role != Role::Phantom && toolkit::contains_rigid(state, context, argument, name)? {
                 *kind_role = Role::Nominal;
                 break;
             }
