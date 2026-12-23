@@ -48,13 +48,13 @@ export function letRecursive(condition) {
 export function strictCycle($boolean) {
   let $lazy_value;
   $lazy_value = $runtime.binding("value", () => {
-    return wrap($lazy_value());
+    return force(($boolean$1) => $lazy_value());
   });
   const value = $lazy_value();
   return value;
 }
-export function wrap(value) {
-  return value;
+export function force(thunk) {
+  return thunk(true);
 }
 export const same = $foreign["same"];
 export const observe = $foreign["observe"];
@@ -63,7 +63,7 @@ export const recordRecursive = /* @__PURE__ */ (() => {
   let $lazy_first;
   let $lazy_second;
   $lazy_first = $runtime.binding("first", () => {
-    return { value: $lazy_second() };
+    return { value: observe("second")($lazy_second()) };
   });
   $lazy_second = $runtime.binding("second", () => {
     return (condition) => condition ? $lazy_first().value(false) : 20 | 0;

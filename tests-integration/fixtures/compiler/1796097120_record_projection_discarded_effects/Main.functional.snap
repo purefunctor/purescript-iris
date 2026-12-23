@@ -13,7 +13,12 @@ source: tests-integration/src/fixtures.rs
     then 0
     else countdown (integer.subtract n%3:Unboxed(Int) 1)
 
-@export strictCycle = \$boolean%5:Unboxed(Boolean)@(_) ->
+@export strictCycle = \$boolean%6:Unboxed(Boolean)@(_) ->
   let
-    rec value%4:Unboxed(Int) = { first: value%4:Unboxed(Int), second: 1 }.second
+    rec value%4:Unboxed(Int) = {
+      first: force (\$boolean%5:Unboxed(Boolean)@(_) -> value%4:Unboxed(Int)),
+      second: 1
+    }.second
   in value%4:Unboxed(Int)
+
+@export force = \thunk%7:Heap -> thunk%7:Heap true
