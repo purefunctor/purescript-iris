@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Nullary :: Main.Nullary
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+skipped :: ?[partial synonym application]
+unresolved :: Main.Proxy @?[invalid operator chain] ?[invalid operator chain]
+partial :: Main.Proxy @?[partial synonym application] ?[partial synonym application]
+
+Types
+Nullary :: Prim.Type
++++ :: Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+*** :: Prim.Type -> Prim.Type -> Prim.Type
+First :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+<#> :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+Proxy :: forall t0. t0 -> Prim.Type
+Consume :: forall t0. t0 -> Prim.Constraint
+
+Synonyms
+type First a b c = (a :: t0)
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Consume @t0 (a :: t0)
+
+Instances
+instance Main.Consume @?[invalid operator chain] ?[invalid operator chain]
+instance Main.Consume @?[partial synonym application] ?[partial synonym application]
+
+Roles
+Nullary = []
+Pair = [Representational, Representational]
+Proxy = [Phantom]

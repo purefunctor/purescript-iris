@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:26:26
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   unresolved :: Proxy (Int ??? (Int <#> Int))
+  │                            ╰──
+  •
+
+Error! · [NotInScope] · Main.purs:19:23
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   instance Consume (Int ??? (a +++ Int *** a))
+  │                         ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:21:19
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   instance Consume (First Int (a +++ Int *** a))
+  │                     ╰──────────────────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:23:12
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   skipped :: First Int (Int Int)
+  │              ╰──────────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:29:19
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   partial :: Proxy (First Int (Int <#> Int))
+  │                     ╰──────────────────────
+  •
