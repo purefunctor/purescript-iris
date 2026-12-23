@@ -264,21 +264,15 @@ where
 
     infer_roles(inference, head, position)?;
 
-    let constructor = match *inference.context.lookup_type(head) {
-        Type::Constructor(file_id, item_id) => Some((file_id, item_id)),
-        _ => None,
-    };
-
-    let (kind_roles, roles) = if let Some((file_id, item_id)) = constructor {
-        let RoleInference { state, context, .. } = inference;
-        let kind_roles = toolkit::lookup_file_kind_roles(state, context, file_id, item_id)?;
-        let roles = toolkit::lookup_file_roles(state, context, file_id, item_id)?;
-        (kind_roles.unwrap_or_default(), roles.unwrap_or_default())
-    } else {
-        Default::default()
-    };
-
-    let excess_kind = if constructor.is_some() { Role::Nominal } else { Role::Phantom };
+    let (kind_roles, roles) =
+        if let Type::Constructor(file_id, item_id) = *inference.context.lookup_type(head) {
+            let RoleInference { state, context, .. } = inference;
+            let kind_roles = toolkit::lookup_file_kind_roles(state, context, file_id, item_id)?;
+            let roles = toolkit::lookup_file_roles(state, context, file_id, item_id)?;
+            (kind_roles.unwrap_or_default(), roles.unwrap_or_default())
+        } else {
+            Default::default()
+        };
 
     let mut kind_roles = kind_roles.iter().copied();
     let mut roles = roles.iter().copied();
@@ -286,7 +280,7 @@ where
     for argument in arguments {
         let (argument, role) = match argument {
             ApplicationArgument::Kind(argument) => {
-                (argument, kind_roles.next().unwrap_or(excess_kind))
+                (argument, kind_roles.next().unwrap_or(Role::Nominal))
             }
             ApplicationArgument::Type(argument) => {
                 (argument, roles.next().unwrap_or(Role::Nominal))

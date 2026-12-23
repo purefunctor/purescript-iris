@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:16:10
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Unsafe K1) (Unsafe K2)'
+  │
+  │   unsafe = coerce
+  │            ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Harmless K1) (Harmless K2)'
+  │
+  │   harmless = coerce
+  │              ╰─────
+  •
