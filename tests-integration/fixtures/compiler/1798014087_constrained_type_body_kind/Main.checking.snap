@@ -7,7 +7,7 @@ Just :: forall @a. a -> Main.Maybe a
 constrainedConstructor :: Main.Show @Prim.Type Prim.Int => Main.Maybe
 constrainedSymbol :: Main.Show @Prim.Type Prim.Int => "text"
 Holder :: (Main.Show @Prim.Type Prim.Int => Main.Maybe) -> Main.Holder
-constrainedVariable :: forall t0 (a :: t0). Main.Show @Prim.Type Prim.Int => (a :: t0)
+constrainedVariable :: forall a. Main.Show @Prim.Type Prim.Int => a
 constrainedType :: Main.Show @Prim.Type Prim.Int => Main.Maybe Prim.Int
 
 Types

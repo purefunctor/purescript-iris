@@ -1,18 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Nothing/0
-
-@export constructor Just/1
-
-@export recursive[2] constrainedConstructor = \showIntDict%0:Heap ->
-  constrainedConstructor showIntDict%0:Heap
-
-@export recursive[3] constrainedSymbol = \showIntDict%1:Heap -> constrainedSymbol showIntDict%1:Heap
-
-@export constructor Holder/1
-
-@export recursive[5] constrainedVariable = \showIntDict%2:Heap ->
-  constrainedVariable showIntDict%2:Heap
-
-@export recursive[6] constrainedType = \showIntDict%3:Heap -> constrainedType showIntDict%3:Heap
+Module Main rejected; see Main.diagnostics.snap

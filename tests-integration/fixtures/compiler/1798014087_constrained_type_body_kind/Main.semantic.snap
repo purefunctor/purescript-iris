@@ -19,7 +19,7 @@ constrainedConstructor = \{showDict} -> constrainedConstructor {showDict}
 constrainedSymbol :: Main.Show @Prim.Type Prim.Int => "text"
 constrainedSymbol = \{showDict} -> constrainedSymbol {showDict}
 
-constrainedVariable :: forall t0 a. Main.Show @Prim.Type Prim.Int => a
+constrainedVariable :: forall a. Main.Show @Prim.Type Prim.Int => a
 constrainedVariable = \{showDict} -> constrainedVariable {showDict}
 
 constrainedType :: Main.Show @Prim.Type Prim.Int => Main.Maybe Prim.Int
