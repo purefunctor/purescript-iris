@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:20
+  •
+  │
+  • Could not match 't0' with 't1'
+  │
+  │   identity applied = applied
+  │                      ╰──────
+  │
+  • While matching 'Applied' with 'Fix @t0 (Proxy @t0)'
+  •

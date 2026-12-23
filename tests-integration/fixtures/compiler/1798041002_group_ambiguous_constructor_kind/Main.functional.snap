@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Data/1
+
+@export constructor InData/1
+
+@export constructor InNewtype/1
+
+@export constructor Record/1
+
+@export constructor InRecord/1

@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+superclass :: forall @a. Main.Superclass a => a
+First :: forall t0 (@a :: t0). (forall b. Main.Superclass b => b) -> Main.First @t0 (a :: t0)
+member :: forall @a. Main.Member a => a -> Main.Proxy @(t0 -> Prim.Type) (Main.Second @t0)
+Second :: forall t0 (@a :: t0). (forall b. Main.Member b => b) -> Main.Second @t0 (a :: t0)
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Super :: forall t0. t0 -> Prim.Constraint
+Superclass :: Prim.Type -> Prim.Constraint
+First :: forall t0. t0 -> Prim.Type
+Member :: Prim.Type -> Prim.Constraint
+Second :: forall t0. t0 -> Prim.Type
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Super @t0 (a :: t0)
+class forall (a :: Prim.Type). Main.Super @Prim.Type (Main.Proxy @(t0 -> Prim.Type) (Main.First @t0)) <= Main.Superclass a
+  superclass :: forall @a. Main.Superclass a => a
+class forall (a :: Prim.Type). Main.Member a
+  member :: forall @a. Main.Member a => a -> Main.Proxy @(t0 -> Prim.Type) (Main.Second @t0)
+
+Roles
+Proxy = [Phantom]
+First = [Phantom]
+Second = [Phantom]

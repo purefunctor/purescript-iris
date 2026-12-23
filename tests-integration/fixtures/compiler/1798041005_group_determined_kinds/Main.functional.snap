@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Bound/2
+
+@export constructor Shared/1
+
+@export constructor Annotated/1
+
+@export constructor Parameter/1
+
+@export constructor Applied/2
+
+@export constructor Argument/1
+
+@export member = \dictionary%0:Heap -> dictionary%0:Heap.member
+
+@export constructor Constrained/1

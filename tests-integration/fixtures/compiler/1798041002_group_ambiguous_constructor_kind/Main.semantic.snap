@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Data :: Prim.Type
+data Data
+  | Data :: Main.Proxy @(t0 -> Prim.Type) (Main.InData @t0) -> Main.Data
+
+data InData :: forall k0. k0 -> Prim.Type
+data InData @a
+  | InData :: Main.Data -> Main.InData a
+
+newtype Newtype :: Prim.Type
+newtype Newtype
+  | Newtype :: Main.Proxy @(t0 -> Prim.Type) (Main.InNewtype @t0) -> Main.Newtype
+
+data InNewtype :: forall k0. k0 -> Prim.Type
+data InNewtype @a
+  | InNewtype :: Main.Newtype -> Main.InNewtype a
+
+data Record :: Prim.Type
+data Record
+  | Record ::
+    { proxy :: Main.Proxy @(t0 -> Prim.Type) (Main.InRecord @t0), value :: Prim.Int } -> Main.Record
+
+data InRecord :: forall k0. k0 -> Prim.Type
+data InRecord @a
+  | InRecord :: Main.Record -> Main.InRecord a

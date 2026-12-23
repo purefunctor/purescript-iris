@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:5:1
+  •
+  │
+  • Could not match 't0 -> Type' with 'Type'
+  │
+  │   data Data (a :: Type) = Data Mismatch
+  │   ╰────────────────────────────────────
+  │
+  • While matching 'Type -> Type' with '(t0 -> Type) -> Type'
+  •

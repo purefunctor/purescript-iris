@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:11:22
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   data Parameter (a :: Missing) = Parameter InParameter
+  │                        ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:17:19
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   data Signature :: Missing
+  │                     ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:22:57
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   data Annotation = Annotation (OfType (WithAnnotation :: Missing)) (Proxy WithAnnotation)
+  │                                                           ╰──────
+  •
+
+Error! · [NotInScope] · Main.purs:30:20
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   type MissingKind = Missing
+  │                      ╰──────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:26:48
+  •
+  │
+  • Type synonym 'Pair' is partially applied
+  │
+  │   data Partial = Partial (OfType (WithPartial :: Pair Type)) (Proxy WithPartial)
+  │                                                  ╰────────
+  •

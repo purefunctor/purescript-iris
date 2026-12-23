@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Super :: forall k0. k0 -> Prim.Constraint
+interface Super a where
+
+interface Superclass :: Prim.Type -> Prim.Constraint
+interface Superclass a where
+  superclass superDict :: Main.Super @Prim.Type (Main.Proxy @(t0 -> Prim.Type) (Main.First @t0))
+  superclass :: a
+
+data First :: forall k0. k0 -> Prim.Type
+data First @a
+  | First :: (forall b. Main.Superclass b => b) -> Main.First a
+
+interface Member :: Prim.Type -> Prim.Constraint
+interface Member a where
+  member :: a -> Main.Proxy @(t0 -> Prim.Type) (Main.Second @t0)
+
+data Second :: forall k0. k0 -> Prim.Type
+data Second @a
+  | Second :: (forall b. Main.Member b => b) -> Main.Second a

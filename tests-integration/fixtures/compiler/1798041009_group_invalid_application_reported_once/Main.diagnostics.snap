@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:7:32
+  •
+  │
+  • Cannot apply type 'Array Int' to '(a :: t0)'
+  │
+  │   data Phantom a = Phantom Data (Array Int a)
+  │                                  ╰──────────
+  │
+  • 'Array Int' has kind 'Type' and does not take type arguments
+  •

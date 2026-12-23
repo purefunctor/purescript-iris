@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+Apply ::
+  forall t0 (@f :: t0 -> Prim.Type) (@a :: t0).
+    (f :: t0 -> Prim.Type) (a :: t0) -> Main.Apply @t0 (f :: t0 -> Prim.Type) (a :: t0)
+OfType :: forall (@f :: Prim.Type -> Prim.Type). Main.OfType (f :: Prim.Type -> Prim.Type)
+Parameter ::
+  forall t0 (@a :: t0 -> Prim.Type). Main.InParameter -> Main.Parameter @t0 (a :: t0 -> Prim.Type)
+InParameter ::
+  Main.Parameter @t0 (Main.WithParameter @t0) ->
+  Main.Proxy @(t0 -> Prim.Type) (Main.WithParameter @t0) ->
+  Main.InParameter
+WithParameter :: forall t0 (@a :: t0). Main.InParameter -> Main.WithParameter @t0 (a :: t0)
+Signature ::
+  Main.Apply @(t0 -> Prim.Type) Main.Signature (Main.WithSignature @t0) ->
+  Main.Proxy @(t0 -> Prim.Type) (Main.WithSignature @t0) ->
+  Main.Signature
+WithSignature :: forall t0 (@a :: t0). Main.Signature -> Main.WithSignature @t0 (a :: t0)
+Annotation ::
+  Main.OfType (Main.WithAnnotation @t0) ->
+  Main.Proxy @(t0 -> Prim.Type) (Main.WithAnnotation @t0) ->
+  Main.Annotation
+WithAnnotation :: forall t0 (@a :: t0). Main.Annotation -> Main.WithAnnotation @t0 (a :: t0)
+Partial ::
+  Main.OfType (Main.WithPartial @t0) ->
+  Main.Proxy @(t0 -> Prim.Type) (Main.WithPartial @t0) ->
+  Main.Partial
+WithPartial :: forall t0 (@a :: t0). Main.Partial -> Main.WithPartial @t0 (a :: t0)
+Synonym ::
+  Main.OfType (Main.WithSynonym @t0) ->
+  Main.Proxy @(t0 -> Prim.Type) (Main.WithSynonym @t0) ->
+  Main.Synonym
+WithSynonym :: forall t0 (@a :: t0). Main.Synonym -> Main.WithSynonym @t0 (a :: t0)
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Apply :: forall t0. (t0 -> Prim.Type) -> t0 -> Prim.Type
+OfType :: (Prim.Type -> Prim.Type) -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Parameter :: forall t0. (t0 -> Prim.Type) -> Prim.Type
+InParameter :: Prim.Type
+WithParameter :: forall t0. t0 -> Prim.Type
+Signature :: ?[missing constructor]
+WithSignature :: forall t0. t0 -> Prim.Type
+Annotation :: Prim.Type
+WithAnnotation :: forall t0. t0 -> Prim.Type
+Partial :: Prim.Type
+WithPartial :: forall t0. t0 -> Prim.Type
+MissingKind :: ?[missing constructor]
+Synonym :: Prim.Type
+WithSynonym :: forall t0. t0 -> Prim.Type
+
+Synonyms
+type Pair a b = a -> b
+type MissingKind = ?[missing constructor]
+
+Roles
+Proxy = [Phantom]
+Apply = [Representational, Nominal]
+OfType = [Phantom]
+Parameter = [Phantom]
+InParameter = []
+WithParameter = [Phantom]
+Signature = []
+WithSignature = [Phantom]
+Annotation = []
+WithAnnotation = [Phantom]
+Partial = []
+WithPartial = [Phantom]
+Synonym = []
+WithSynonym = [Phantom]

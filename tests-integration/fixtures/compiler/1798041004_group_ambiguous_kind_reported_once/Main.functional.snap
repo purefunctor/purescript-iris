@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor First/2
+
+@export constructor Second/2
+
+@export constructor Phantom/1

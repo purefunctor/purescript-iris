@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data OfType :: (Prim.Type -> Prim.Type) -> Prim.Type
+data OfType @f
+  | OfType :: Main.OfType f
+
+data Phantom :: forall k0. k0 -> Prim.Type
+data Phantom @a
+  | Phantom :: Main.Phantom a
+
+data Outside :: Prim.Type
+data Outside
+  | Outside :: Main.OfType (Main.Phantom @?[unsolved]) -> Main.Outside
+
+data Separate :: Prim.Type
+data Separate
+  | Separate :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.Separate
+
+interface Describe :: Prim.Type -> Prim.Constraint
+interface Describe a where
+  describe :: a -> Prim.Int
+
+data Box :: Prim.Type
+data Box
+  | Box :: Main.Box
+
+data Number :: Prim.Type
+data Number
+  | Number :: Prim.Int -> Main.Number
+
+dictionary describeBox :: Main.Describe Main.Box where
+  describe :: Main.Box -> Prim.Int
+  describe = \_ -> 1
+
+described :: Prim.Int
+described = describe {describeBox} Box
+
+mismatched :: Main.Number
+mismatched = Number "text"
