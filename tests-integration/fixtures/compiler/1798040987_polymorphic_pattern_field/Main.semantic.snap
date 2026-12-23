@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \(Box f) -> f 0
+
+empty :: forall a. Main.Box a
+empty = empty
+
+choose :: forall a. a -> a -> a
+choose = \a -> \_ -> a
+
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+applyFlipped :: forall a b. a -> (a -> b) -> b
+applyFlipped = \a -> \f -> f a
+
+constructorField :: Main.Box (forall a. a -> a) -> Prim.Int
+constructorField = \(Box f) -> applyFlipped (Box f) useIdentity
+
+constructorGuard :: Main.Box (forall a. a -> a) -> Prim.Int
+constructorGuard = \(Box f) ->
+  | box <- Box f -> useIdentity box
+  | true -> 0
+
+recordPun :: { f :: forall a. a -> a } -> Prim.Int
+recordPun = \{ f } -> applyFlipped (Box f) useIdentity
+
+recordField :: forall r. { f :: forall a. a -> a | r } -> Prim.Int
+recordField = \{ f: g } -> applyFlipped (Box g) useIdentity
+
+nestedField :: Main.Box { f :: forall a. a -> a } -> Prim.Int
+nestedField = \(Box { f }) -> applyFlipped (Box f) useIdentity
+
+instantiatedField :: Main.Box (forall a. a -> a) -> Prim.Int
+instantiatedField = \(Box f) -> f 1
+
+localName :: Main.Box Prim.Int
+localName = choose polymorphic (Box 1)
+  where
+  polymorphic :: forall a. Main.Box a
+  polymorphic = empty
+
+escapingField :: Main.Cell @Prim.Type a -> Prim.Int
+escapingField = \cell ->
+  case swapper cell of
+    (Box f) -> applyFlipped (Box f) useIdentity
