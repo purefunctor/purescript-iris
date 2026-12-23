@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Exact :: forall @a. a -> Main.Exact a
+Late :: forall k @a (@b :: k). a -> Main.Late @k a (b :: k)
+Fewer :: forall @a. a -> Main.Fewer a
+FewerNewtype :: forall @a. a -> Main.FewerNewtype a
+
+Types
+UnaryKind :: Prim.Type
+Exact :: Main.UnaryKind
+Late :: Prim.Type -> (forall k. k -> Prim.Type)
+None :: Prim.Type -> Prim.Type
+Fewer :: Prim.Type -> Prim.Type -> Prim.Type
+FewerNewtype :: Prim.Type -> Prim.Type -> Prim.Type
+FewerKindSynonym :: Prim.Type -> Main.UnaryKind
+FewerLate :: Prim.Type -> (forall k. k -> Prim.Type)
+
+Synonyms
+type UnaryKind = Prim.Type -> Prim.Type
+
+Roles
+Exact = [Representational]
+Late = [Representational, Phantom]
+None = []
+Fewer = [Representational]
+FewerNewtype = [Representational]
+FewerKindSynonym = [Phantom]
+FewerLate = [Phantom]
