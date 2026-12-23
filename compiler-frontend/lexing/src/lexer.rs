@@ -125,6 +125,7 @@ impl<'s> Lexer<'s> {
         self.chars.as_str().is_empty()
     }
 
+    #[inline(always)]
     pub(super) fn take_token(&mut self) {
         loop {
             let first = self.first();
@@ -184,6 +185,7 @@ impl Lexer<'_> {
         self.current_position.column += length as u32;
     }
 
+    #[inline(always)]
     fn take_name(&mut self) {
         let remaining = self.chars.as_str();
         let length = remaining.bytes().take_while(|&byte| is_ascii_name(byte)).count();
@@ -203,6 +205,7 @@ impl Lexer<'_> {
         }
     }
 
+    #[inline(always)]
     fn take_annotation(&mut self) {
         loop {
             match self.chars.as_str().as_bytes() {
@@ -264,6 +267,7 @@ impl Lexer<'_> {
         self.lexed.push(kind, info, error);
     }
 
+    #[inline(always)]
     fn take_token_impl(&mut self, first: char) {
         if self.qualifier != self.annotation
             && (first.is_whitespace() || matches!(first, '-' | '{') && self.second() == '-')
@@ -304,11 +308,13 @@ impl Lexer<'_> {
         }
     }
 
+    #[inline(always)]
     fn take_kind(&mut self, kind: SyntaxKind) {
         self.take();
         self.push(kind, None);
     }
 
+    #[inline(always)]
     fn take_operator_kind(&mut self) -> SyntaxKind {
         let start = self.consumed();
         self.take_while(char::is_operator);
@@ -367,6 +373,7 @@ impl Lexer<'_> {
         self.lexed.push(op_name_kind, rp_info, None);
     }
 
+    #[inline(always)]
     fn take_operator(&mut self) {
         let kind = self.take_operator_kind();
         self.push(kind, None);
