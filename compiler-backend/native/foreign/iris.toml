@@ -149,6 +149,9 @@ sources = ["Foreign.Object.c"]
 [foreign."Partial"]
 sources = ["Partial.c"]
 
+[foreign."Partial.Unsafe"]
+sources = ["Partial.Unsafe.c"]
+
 [foreign."Record.Builder"]
 sources = ["Record.Builder.c"]
 
