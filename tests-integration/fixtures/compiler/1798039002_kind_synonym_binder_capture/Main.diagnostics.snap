@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:31
+  •
+  │
+  • Could not match 'Type' with 'k'
+  │
+  │   data Data a = Data (Matches a (Tagged a Int))
+  │                                 ╰─────────────
+  │
+  • While matching 'Tag Type' with 'Tag k'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:28
+  •
+  │
+  • Could not match 'Type' with 'k'
+  │
+  │   type Synonym a = Matches a (Tagged a Int)
+  │                              ╰─────────────
+  │
+  • While matching 'Tag Type' with 'Tag k'
+  •
+
+Error! · [CannotUnify] · Main.purs:20:23
+  •
+  │
+  • Could not match 'Type' with 'k'
+  │
+  │     member :: Matches a (Tagged a Int)
+  │                         ╰─────────────
+  │
+  • While matching 'Tag Type' with 'Tag k'
+  •

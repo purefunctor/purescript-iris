@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Swapped :: forall j. j -> (forall k. k -> Main.Tag j -> Prim.Type)
+data Swapped @a @b @tag
+  | Swapped :: Main.Swapped @k b @j a (Main.MakeTag @k b) -> Main.Swapped a b tag
+
+data Mismatched :: forall j. j -> (forall k. k -> Main.Tag j -> Prim.Type)
+data Mismatched @a @b @tag
+  | Mismatched :: Main.Mismatched @k b @j a (Main.MakeTag @j a) -> Main.Mismatched a b tag

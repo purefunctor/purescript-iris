@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Matches :: forall j. j -> Main.Tag j -> Prim.Type
+data Matches @a @tag
+  | Matches :: Main.Matches a tag
+
+data Data :: Main.K Prim.Type
+data Data @a
+  | Data :: Main.Matches @k a (Main.Tagged @k a @Prim.Type Prim.Int) -> Main.Data a
+
+interface Class :: Main.K Prim.Constraint
+interface Class a where
+  member :: Main.Matches @k a (Main.Tagged @k a @Prim.Type Prim.Int)
+
+data Mismatched :: Main.K Prim.Type
+data Mismatched @a
+  | Mismatched :: Main.Matches @Prim.Int 1 (Main.Tagged @k a @Prim.Int 2) -> Main.Mismatched a

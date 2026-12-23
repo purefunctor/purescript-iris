@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Same :: forall k (@a :: k) (@b :: k). Main.Same @k (a :: k) (b :: k)
+DifferentKinds ::
+  forall k (@a :: k) k (@b :: k).
+    Main.Same @k (a :: k) (b :: k) -> Main.DifferentKinds @k (a :: k) @k (b :: k)
+DifferentKindsNewtype ::
+  forall k (@a :: k) k (@b :: k).
+    Main.Same @k (a :: k) (b :: k) -> Main.DifferentKindsNewtype @k (a :: k) @k (b :: k)
+SameKinds ::
+  forall k (@a :: k) k (@b :: k).
+    Main.Same @k (a :: k) (a :: k) ->
+    Main.Same @k (b :: k) (b :: k) ->
+    Main.SameKinds @k (a :: k) @k (b :: k)
+
+Types
+K :: Prim.Type -> Prim.Type
+Same :: forall k. k -> k -> Prim.Type
+DifferentKinds :: Main.K (Main.K Prim.Type)
+DifferentKindsNewtype :: Main.K (Main.K Prim.Type)
+SameKinds :: Main.K (Main.K Prim.Type)
+
+Synonyms
+type K r = forall k. k -> r
+
+Roles
+Same = [Phantom, Phantom]
+DifferentKinds = [Phantom, Phantom]
+DifferentKindsNewtype = [Phantom, Phantom]
+SameKinds = [Phantom, Phantom]
