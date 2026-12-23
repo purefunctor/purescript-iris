@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export main = let
+  rec second%1:Heap = \$maybe%2:Heap ->
+    case $maybe%2:Heap of
+      Nothing ->
+        effect.bind (reference.new []) \cell%3:Uniform -> first%0:Heap (Just cell%3:Uniform)
+      Just r%4:Uniform ->
+        reference.write.unit r%4:Uniform [1]
+  rec first%0:Heap = \m%5:Heap -> second%1:Heap m%5:Heap
+in first%0:Heap Nothing
