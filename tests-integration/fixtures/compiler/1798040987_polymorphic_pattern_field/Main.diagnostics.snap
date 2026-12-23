@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:49:1
+Error! · [EscapedSkolem] · Main.purs:52:1
   •
   │
   • Rigid type variable 'a' escaped its scope

@@ -7,8 +7,11 @@ data Cell a = Cell
 useIdentity :: Box (forall a. a -> a) -> Int
 useIdentity (Box f) = f 0
 
-empty :: forall a. Box a
-empty = empty
+empty :: forall a. Cell a
+empty = Cell
+
+integer :: Cell Int
+integer = Cell
 
 choose :: forall a. a -> a -> a
 choose a _ = a
@@ -41,8 +44,8 @@ nestedField (Box { f }) = Box f # useIdentity
 instantiatedField :: Box (forall a. a -> a) -> Int
 instantiatedField (Box f) = f 1
 
-localName :: Box Int
-localName = choose polymorphic (Box 1)
+localName :: Cell Int
+localName = choose polymorphic integer
   where
   polymorphic = empty
 

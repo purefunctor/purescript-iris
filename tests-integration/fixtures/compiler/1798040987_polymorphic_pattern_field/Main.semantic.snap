@@ -12,8 +12,11 @@ data Cell @a
 useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
 useIdentity = \(Box f) -> f 0
 
-empty :: forall a. Main.Box a
-empty = empty
+empty :: forall t0 a. Main.Cell @t0 a
+empty = Cell
+
+integer :: Main.Cell @Prim.Type Prim.Int
+integer = Cell
 
 choose :: forall a. a -> a -> a
 choose = \a -> \_ -> a
@@ -44,10 +47,10 @@ nestedField = \(Box { f }) -> applyFlipped (Box f) useIdentity
 instantiatedField :: Main.Box (forall a. a -> a) -> Prim.Int
 instantiatedField = \(Box f) -> f 1
 
-localName :: Main.Box Prim.Int
-localName = choose polymorphic (Box 1)
+localName :: Main.Cell @Prim.Type Prim.Int
+localName = choose polymorphic integer
   where
-  polymorphic :: forall a. Main.Box a
+  polymorphic :: forall t0 (a :: t0). Main.Cell @t0 a
   polymorphic = empty
 
 escapingField :: Main.Cell @Prim.Type a -> Prim.Int
