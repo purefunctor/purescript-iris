@@ -2,6 +2,7 @@
   "package_set": "80.8.1",
   "roots": [
     "aff",
+    "assert",
     "bifunctors",
     "console",
     "contravariant",
@@ -12,6 +13,8 @@
     "prelude",
     "profunctor",
     "profunctor-lenses",
+    "quickcheck",
+    "random",
     "safe-coerce",
     "strings",
     "tailrec"

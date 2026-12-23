@@ -128,6 +128,9 @@ sources = ["Effect.Console.c"]
 [foreign."Effect.Exception"]
 sources = ["Effect.Exception.c"]
 
+[foreign."Effect.Random"]
+sources = ["Effect.Random.c"]
+
 [foreign."Effect.Ref"]
 sources = ["Effect.Ref.c"]
 
@@ -149,6 +152,9 @@ sources = ["Foreign.Object.c"]
 [foreign."Partial"]
 sources = ["Partial.c"]
 
+[foreign."Partial.Unsafe"]
+sources = ["Partial.Unsafe.c"]
+
 [foreign."Record.Builder"]
 sources = ["Record.Builder.c"]
 
@@ -163,3 +169,9 @@ sources = ["Record.Unsafe.c"]
 
 [foreign."Record.Unsafe.Union"]
 sources = ["Record.Unsafe.Union.c"]
+
+[foreign."Test.Assert"]
+sources = ["Test.Assert.c"]
+
+[foreign."Test.QuickCheck.Gen"]
+sources = ["Test.QuickCheck.Gen.c"]
