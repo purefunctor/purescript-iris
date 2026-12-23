@@ -106,3 +106,7 @@ native-case-tables:
       "https://www.unicode.org/Public/17.0.0/ucd/$file"
   done
   cargo run -q -p native --example export-case-tables -- "$directory"
+
+[doc("Check the native backend's number printing arithmetic for every finite double")]
+@native-number-check:
+  python3 compiler-backend/native/verification/check-number-printing.py
