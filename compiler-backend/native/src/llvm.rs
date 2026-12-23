@@ -9,6 +9,7 @@ use crate::ir::{
     Block, BlockId, Cleanup, Comparison, Constant, Function, FunctionKind, Instruction, Operand,
     Primitive, Program, ShapeId, Terminator, Type, Value, Variable, Word,
 };
+use crate::ownership::field_sources;
 
 pub(crate) const INTEGER_TAG: u64 = 0xFFFE_0000_0000_0000;
 pub(crate) const NUMBER_OFFSET: u64 = 0x0002_0000_0000_0000;
@@ -178,17 +179,6 @@ object:
   br label %done
 done:
   ret void
-}}
-
-define internal ptr @iris.reuse(ptr %token, i64 %size) alwaysinline {{
-  %empty = icmp eq ptr %token, null
-  br i1 %empty, label %allocate, label %reuse
-allocate:
-  %fresh = call ptr @iris_alloc(i64 %size)
-  ret ptr %fresh
-reuse:
-  call void @iris_count_reuse()
-  ret ptr %token
 }}
 
 define internal void @iris.free.token(ptr %token) alwaysinline {{
@@ -658,7 +648,21 @@ returned:
     }
 
     fn function(&mut self, function: &Function) {
-        let mut writer = FunctionWriter { emitter: self, function, text: String::new(), next: 0 };
+        let mut tokens = FxHashMap::default();
+        for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
+            if let Instruction::Unpack { object, token: Some(token), .. } = instruction {
+                tokens.insert(*token, *object);
+            }
+        }
+        let fields = if tokens.is_empty() { FxHashMap::default() } else { field_sources(function) };
+        let mut writer = FunctionWriter {
+            emitter: self,
+            function,
+            tokens,
+            fields,
+            text: String::new(),
+            next: 0,
+        };
         writer.write();
         let text = writer.text;
         self.output.push_str(&text);
@@ -771,10 +775,17 @@ fn protected_call(instruction: &Instruction) -> Option<(Variable, &Cleanup)> {
 }
 
 fn exit_label(block_id: BlockId, block: &Block) -> String {
-    match block.instructions.iter().rev().find_map(protected_call) {
-        Some((target, _)) => format!("returned{}", target.index()),
-        None => block_id.to_string(),
+    for instruction in block.instructions.iter().rev() {
+        if let Instruction::Let { target, value: Value::Construct { token: Some(_), .. } } =
+            instruction
+        {
+            return format!("constructed{}", target.index());
+        }
+        if let Some((target, _)) = protected_call(instruction) {
+            return format!("returned{}", target.index());
+        }
     }
+    block_id.to_string()
 }
 
 fn foreign_type(variable_type: Type) -> &'static str {
@@ -794,6 +805,8 @@ fn foreign_parameter(variable_type: Type) -> &'static str {
 struct FunctionWriter<'e, 'p> {
     emitter: &'e mut Emitter<'p>,
     function: &'e Function,
+    tokens: FxHashMap<Variable, Variable>,
+    fields: FxHashMap<Variable, (Variable, u32)>,
     text: String,
     next: u32,
 }
@@ -941,15 +954,60 @@ impl FunctionWriter<'_, '_> {
 
     fn header(&mut self, object: &str, meta: u32) {
         self.line(format!("store i32 1, ptr {object}"));
+        self.store_metadata(object, meta);
+    }
+
+    fn store_metadata(&mut self, object: &str, meta: u32) {
         let address = self.address(object, 4);
         self.line(format!("store i32 {meta}, ptr {address}"));
     }
 
+    fn store_word(&mut self, object: &str, offset: u64, word: Variable) {
+        let value = self.uniform(word);
+        let address = self.address(object, offset);
+        self.line(format!("store i64 {value}, ptr {address}"));
+    }
+
     fn store_words(&mut self, object: &str, offset: u64, words: &[Variable]) {
         for (index, &word) in words.iter().enumerate() {
-            let value = self.uniform(word);
-            let address = self.address(object, offset + 8 * index as u64);
-            self.line(format!("store i64 {value}, ptr {address}"));
+            self.store_word(object, offset + 8 * index as u64, word);
+        }
+    }
+
+    fn reuse(&mut self, target: Variable, token: Variable, tag: u32, fields: &[Variable]) {
+        let site = target.index();
+        let name = self.variable(target);
+        let &object = self.tokens.get(&token).expect("invariant violated: missing reuse donor");
+        let token = self.variable(token);
+        let size = 8 + 8 * fields.len() as u64;
+        let metadata = meta(KIND_DATA, fields.len() as u32, tag);
+        let empty = self.temporary();
+        self.line(format!("{empty} = icmp eq ptr {token}, null"));
+        self.line(format!("br i1 {empty}, label %allocate{site}, label %reuse{site}"));
+        let _ = writeln!(self.text, "reuse{site}:");
+        self.line("call void @iris_count_reuse()");
+        self.store_metadata(&token, metadata);
+        self.line(format!("br label %constructed{site}"));
+        let _ = writeln!(self.text, "allocate{site}:");
+        let fresh = self.temporary();
+        self.line(format!("{fresh} = call ptr @iris_alloc(i64 {size})"));
+        self.header(&fresh, metadata);
+        let mut changed = Vec::new();
+        for (index, &field) in fields.iter().enumerate() {
+            let offset = 8 + 8 * index as u64;
+            if self.fields.get(&field) == Some(&(object, index as u32)) {
+                self.store_word(&fresh, offset, field);
+            } else {
+                changed.push((offset, field));
+            }
+        }
+        self.line(format!("br label %constructed{site}"));
+        let _ = writeln!(self.text, "constructed{site}:");
+        self.line(format!(
+            "{name} = phi ptr [ {fresh}, %allocate{site} ], [ {token}, %reuse{site} ]"
+        ));
+        for (offset, field) in changed {
+            self.store_word(&name, offset, field);
         }
     }
 
@@ -1054,15 +1112,12 @@ impl FunctionWriter<'_, '_> {
             Value::Primitive { operator, arguments } => {
                 self.primitive(target, *operator, arguments)
             }
-            Value::Construct { tag, fields, token } => {
+            Value::Construct { tag, fields, token: Some(token) } => {
+                self.reuse(target, *token, *tag, fields);
+            }
+            Value::Construct { tag, fields, token: None } => {
                 let size = 8 + 8 * fields.len() as u64;
-                let allocation = match token {
-                    Some(token) => {
-                        format!("call ptr @iris.reuse(ptr %v{}, i64 {size})", token.index())
-                    }
-                    None => format!("call ptr @iris_alloc(i64 {size})"),
-                };
-                self.line(format!("{name} = {allocation}"));
+                self.line(format!("{name} = call ptr @iris_alloc(i64 {size})"));
                 self.header(&name, meta(KIND_DATA, fields.len() as u32, *tag));
                 self.store_words(&name, 8, fields);
             }
@@ -1390,5 +1445,51 @@ impl FunctionWriter<'_, '_> {
             }
             Terminator::Pending => self.line("unreachable"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_fresh_constructors_store_retained_fields() {
+        let [object, replacement, retained, token, result] = [0, 1, 2, 3, 4].map(Variable);
+        let mut function = Function::new("update".into(), FunctionKind::Worker);
+        function.parameters = vec![object, replacement];
+        function.borrowed = vec![false, false];
+        function.variables = vec![Type::Heap, Type::Uniform, Type::Uniform, Type::Heap, Type::Heap];
+        function.result = Type::Heap;
+        function.blocks.push(Block {
+            parameters: vec![],
+            instructions: vec![
+                Instruction::Let {
+                    target: retained,
+                    value: Value::Field { object, index: 1, fields: 2 },
+                },
+                Instruction::Unpack { object, fields: 2, taken: vec![1], token: Some(token) },
+                Instruction::Let {
+                    target: result,
+                    value: Value::Construct {
+                        tag: 1,
+                        fields: vec![replacement, retained],
+                        token: Some(token),
+                    },
+                },
+            ],
+            terminator: Terminator::Return { value: result },
+        });
+        let mut program = Program::default();
+        program.functions.push(function);
+        let llvm = emit_program(&program);
+        let (_, update) = llvm.split_once("@\"update\"").unwrap();
+        let (update, _) = update.split_once('}').unwrap();
+        let (_, reuse) = update.split_once("reuse4:").unwrap();
+        let (reuse, allocate) = reuse.split_once("allocate4:").unwrap();
+        let (allocate, joined) = allocate.split_once("constructed4:").unwrap();
+        assert!(!reuse.contains("store i64"));
+        assert!(allocate.contains("store i64 %v2,"));
+        assert!(!joined.contains("store i64 %v2,"));
+        assert!(joined.contains("store i64 %v1,"));
     }
 }
