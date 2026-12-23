@@ -1,0 +1,101 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:27:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   inCase :: Effect String
+  │   ╰──────────────────────
+  │
+  • Appears in type 'Array a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:33:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   inLet :: Effect String
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Array a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:42:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   inGuard :: Effect String
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Array a2'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:48:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   nested :: Effect String
+  │   ╰──────────────────────
+  │
+  • Appears in type 'Array (Array a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:54:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   recordField :: Effect String
+  │   ╰───────────────────────────
+  │
+  • Appears in type 'Array a4'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:60:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   wholeRecord :: Effect String
+  │   ╰───────────────────────────
+  │
+  • Appears in type '{ count :: Int, items :: Array a5 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:66:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   functionResult :: Effect String
+  │   ╰──────────────────────────────
+  │
+  • Appears in type 'Unit -> Array a6'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:72:1
+  •
+  │
+  • Rigid type variable 'a7' escaped its scope
+  │
+  │   synonym :: Effect String
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Items a7'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:78:1
+  •
+  │
+  • Rigid type variable 'a8' escaped its scope
+  │
+  │   otherStatement :: Effect String
+  │   ╰──────────────────────────────
+  │
+  • Appears in type 'Array a8'
+  •
