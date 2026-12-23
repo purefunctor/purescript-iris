@@ -13,5 +13,5 @@ Age :: Prim.Type
 
 Roles
 Id = [Nominal]
-Excess = [Phantom]
+Excess = [Nominal]
 Age = []

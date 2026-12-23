@@ -224,8 +224,6 @@ where
         None
     };
 
-    let undeclared_role = if roles.is_some() { Role::Phantom } else { Role::Nominal };
-
     let roles = roles.unwrap_or_default();
     let mut roles = roles.iter().copied();
 
@@ -233,7 +231,7 @@ where
         let (argument, role) = match argument {
             ApplicationArgument::Kind(argument) => (argument, Role::Phantom),
             ApplicationArgument::Type(argument) => {
-                (argument, roles.next().unwrap_or(undeclared_role))
+                (argument, roles.next().unwrap_or(Role::Nominal))
             }
         };
 

@@ -10,4 +10,4 @@ newtype Age
   | Age :: Prim.Int -> Main.Age
 
 rejected :: Main.Excess Prim.Int -> Main.Excess Main.Age
-rejected = coerce {trivial}
+rejected = coerce {error}

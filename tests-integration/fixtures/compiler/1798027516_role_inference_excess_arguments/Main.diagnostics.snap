@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [NoInstanceFound] · Main.purs:12:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Excess Int) (Excess Age)'
+  │
+  │   rejected = coerce
+  │              ╰─────
+  •

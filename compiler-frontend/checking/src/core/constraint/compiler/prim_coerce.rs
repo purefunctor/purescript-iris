@@ -195,11 +195,12 @@ where
         return Ok(Some(MatchInstance::Apart));
     };
 
+    let roles = roles.iter().copied().chain(iter::repeat(Role::Nominal));
+
     let mut unifications = Vec::new();
     let mut constraints = Vec::new();
 
-    for (role, &left_argument, &right_argument) in izip!(&*roles, &left_arguments, &right_arguments)
-    {
+    for (role, &left_argument, &right_argument) in izip!(roles, &left_arguments, &right_arguments) {
         match role {
             Role::Phantom => (),
             Role::Representational => {

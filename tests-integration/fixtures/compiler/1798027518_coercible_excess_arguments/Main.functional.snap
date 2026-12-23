@@ -1,4 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export rejected = coerce <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap

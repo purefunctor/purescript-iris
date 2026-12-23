@@ -7,4 +7,4 @@ newtype Age
 
 rejected :: Main.Id @(Prim.Type -> Prim.Type) Prim.Array Prim.Int ->
 Main.Id @(Prim.Type -> Prim.Type) Prim.Array Main.Age
-rejected = coerce {trivial}
+rejected = coerce {error}
