@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:10:11
-  •
-  │
-  • Could not match 'A @?13' with 'A'
-  │
-  │     Stop -> Stop
-  │             ╰───
-  │
-  • While matching 'A @?13 @?14 ?15' with 'A @(a :: t0) (x :: Proxy @t0 (a :: t0))'
-  •
+

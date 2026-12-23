@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 data Tree :: forall k0. Prim.Type -> Prim.Type -> k0 -> Prim.Type
 data Tree @a @b @c
-  | Tree :: Main.Fields a b c -> Main.Tree a b c
+  | Tree :: Main.Fields @k0 a b c -> Main.Tree a b c
 
 data Poly :: forall k0. k0 -> Prim.Type
 data Poly @a
-  | Poly :: Main.PolyFields a -> Main.Poly a
+  | Poly :: Main.PolyFields @k0 a -> Main.Poly a

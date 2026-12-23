@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:8:34
-  •
-  │
-  • Could not match 'D @t0' with 'D'
-  │
-  │   stop :: forall (x :: D Proxy). Q x -> D Proxy
-  │                                    ╰
-  │
-  • While matching 'D @t0 (Proxy @t0)' with 'D (Proxy @t1)'
-  •
+

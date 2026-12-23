@@ -3,12 +3,12 @@ source: tests-integration/src/fixtures.rs
 ---
 data A :: forall k0. k0 -> Prim.Type -> Prim.Type
 data A @x @a
-  | A :: Main.B x a -> Main.A x a
+  | A :: Main.B @k0 x a -> Main.A x a
   | Stop :: a -> Main.A x a
 
 newtype B :: forall k0. k0 -> Prim.Type -> Prim.Type
 newtype B @x @a
-  | B :: Main.A x a -> Main.B x a
+  | B :: Main.A @k0 x a -> Main.B x a
 
 newtype Age :: Prim.Type
 newtype Age

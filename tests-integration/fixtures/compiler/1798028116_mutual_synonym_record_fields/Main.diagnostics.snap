@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:6:26
-  •
-  │
-  • Could not match 'Record' with 'Fields a'
-  │
-  │   build child value = Tree { child, value }
-  │                            ╰───────────────
-  │
-  • While matching '{ child :: t0, value :: t1 }' with 'Fields a (c :: t2)'
-  •
 
-Error! · [CannotUnify] · Main.purs:9:18
-  •
-  │
-  • Could not match 'Fields a1' with 'Record'
-  │
-  │     Tree fields -> fields.child
-  │                    ╰───────────
-  │
-  • While matching 'Fields a1 (c1 :: t3)' with '{ child :: Tree @t4 a2 (c2 :: t4) | ?26 }'
-  •

@@ -9,5 +9,5 @@ Left :: forall t0. t0
 Right :: forall t0. t0
 
 Synonyms
-type Left = Main.Right
-type Right = Main.Left
+type Left = Main.Right @t0
+type Right = Main.Left @t0

@@ -6,8 +6,8 @@ SourceLast1 :: forall @a @b. Main.SourceLast2 b a -> Main.SourceLast1 a b
 SourceLast2 :: forall @a @b. Main.SourceLast1 a b -> Main.Nominal a -> Main.SourceLast2 a b
 SourceFirst2 :: forall @a @b. Main.SourceFirst1 a b -> Main.Nominal a -> Main.SourceFirst2 a b
 SourceFirst1 :: forall @a @b. Main.SourceFirst2 b a -> Main.SourceFirst1 a b
-Phantom1 :: forall t0 (@a :: t0). Main.Phantom2 (a :: t0) -> Main.Phantom1 @t0 (a :: t0)
-Phantom2 :: forall t0 (@a :: t0). Main.Phantom1 (a :: t0) -> Main.Phantom2 @t0 (a :: t0)
+Phantom1 :: forall t0 (@a :: t0). Main.Phantom2 @t0 (a :: t0) -> Main.Phantom1 @t0 (a :: t0)
+Phantom2 :: forall t0 (@a :: t0). Main.Phantom1 @t0 (a :: t0) -> Main.Phantom2 @t0 (a :: t0)
 
 Types
 Nominal :: Prim.Type -> Prim.Type

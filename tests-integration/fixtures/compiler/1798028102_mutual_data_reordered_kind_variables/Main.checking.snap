@@ -5,7 +5,7 @@ Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 A ::
   forall t0 t1 t2 t3 (@f :: t0 -> t1) (@g :: t2 -> t3) (@a :: t0) (@b :: t2).
-    Main.B (g :: t2 -> t3) (f :: t0 -> t1) (b :: t2) (a :: t0) ->
+    Main.B @t2 @t3 @t0 @t1 (g :: t2 -> t3) (f :: t0 -> t1) (b :: t2) (a :: t0) ->
     Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) ->
     Main.Proxy @t3 ((g :: t2 -> t3) (b :: t2)) ->
     Main.A @t0 @t1 @t2 @t3 (f :: t0 -> t1) (g :: t2 -> t3) (a :: t0) (b :: t2)
@@ -14,7 +14,7 @@ Stop ::
     Main.A @t0 @t1 @t2 @t3 (f :: t0 -> t1) (g :: t2 -> t3) (a :: t0) (b :: t2)
 B ::
   forall t0 t1 t2 t3 (@g :: t0 -> t1) (@f :: t2 -> t3) (@b :: t0) (@a :: t2).
-    Main.A (f :: t2 -> t3) (g :: t0 -> t1) (a :: t2) (b :: t0) ->
+    Main.A @t2 @t3 @t0 @t1 (f :: t2 -> t3) (g :: t0 -> t1) (a :: t2) (b :: t0) ->
     Main.B @t0 @t1 @t2 @t3 (g :: t0 -> t1) (f :: t2 -> t3) (b :: t0) (a :: t2)
 unwrap ::
   Main.A @Prim.Symbol @Prim.Type @Prim.Int @(Prim.Row Prim.Type) Main.F Main.G "a" 1 ->

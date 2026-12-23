@@ -6,12 +6,13 @@ Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 same ::
   forall t0 (@a :: t0).
     Main.Same @t0 (a :: t0) =>
-    Main.Same (a :: t0) =>
+    Main.Same @t0 (a :: t0) =>
     Main.Proxy @t0 (a :: t0) -> Main.Proxy @t0 (a :: t0)
 other ::
   forall t0 (@a :: t0).
     Main.Other @t0 (a :: t0) =>
-    (forall (b :: t0). Main.Other (b :: t0) => Main.Proxy @t0 (b :: t0) -> Main.Proxy @t0 (a :: t0))
+    (forall (b :: t0).
+      Main.Other @t0 (b :: t0) => Main.Proxy @t0 (b :: t0) -> Main.Proxy @t0 (a :: t0))
 useSame ::
   forall t0 (a :: t0).
     Main.Same @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Main.Proxy @t0 (a :: t0)
@@ -29,13 +30,14 @@ class forall (t0 :: Prim.Type) (a :: t0). Main.Same @t0 (a :: t0)
   same ::
   forall t0 (@a :: t0).
     Main.Same @t0 (a :: t0) =>
-    Main.Same (a :: t0) =>
+    Main.Same @t0 (a :: t0) =>
     Main.Proxy @t0 (a :: t0) -> Main.Proxy @t0 (a :: t0)
 class forall (t0 :: Prim.Type) (a :: t0). Main.Other @t0 (a :: t0)
   other ::
   forall t0 (@a :: t0).
     Main.Other @t0 (a :: t0) =>
-    (forall (b :: t0). Main.Other (b :: t0) => Main.Proxy @t0 (b :: t0) -> Main.Proxy @t0 (a :: t0))
+    (forall (b :: t0).
+      Main.Other @t0 (b :: t0) => Main.Proxy @t0 (b :: t0) -> Main.Proxy @t0 (a :: t0))
 
 Roles
 Proxy = [Phantom]

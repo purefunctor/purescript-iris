@@ -4,12 +4,12 @@ source: tests-integration/src/fixtures.rs
 data Tree :: forall k0. Prim.Type -> k0 -> Prim.Type
 data Tree @a @c
   | Leaf :: Main.Tree a c
-  | Tree :: Main.Fields a c -> Main.Tree a c
+  | Tree :: Main.Fields @k0 a c -> Main.Tree a c
 
-build :: forall t0 t1 t2 a c. t0 -> t1 -> Main.Tree @t2 a c
+build :: forall t0 a c. Main.Tree @t0 a c -> a -> Main.Tree @t0 a c
 build = \child -> \value -> Tree { child, value }
 
-match :: forall t0 a c t1 a1 c1. Main.Tree @t0 a c -> Main.Tree @t1 a1 c1
+match :: forall t0 a c. Main.Tree @t0 a c -> Main.Tree @t0 a c
 match = \tree ->
   case tree of
     (Tree fields) -> fields.child

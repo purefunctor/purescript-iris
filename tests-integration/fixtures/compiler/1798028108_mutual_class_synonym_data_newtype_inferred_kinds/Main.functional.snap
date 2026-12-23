@@ -1,4 +1,28 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export c = \dictionary%0:Heap -> dictionary%0:Heap.c
+
+@export constructor D/1
+
+@export constructor Stop/0
+
+@export instance cFunctionTypeTypeArray = { c: \$proxy%1:Heap@(_) -> { d: Stop, n: Stop } }
+
+@export checked = \cADict%2:Heap ->
+  \proxy%3:Heap ->
+    case (c cADict%2:Heap proxy%3:Heap).d of
+      D constrained%4:Uniform ->
+        case constrained%4:Uniform cADict%2:Heap of
+          inner%5:Heap ->
+            inner%5:Heap
+      Stop ->
+        Stop
+
+@export inferred = \cADict%6:Heap -> \proxy%7:Heap -> (c cADict%6:Heap proxy%7:Heap).n
+
+@export useChecked = checked cFunctionTypeTypeArray Proxy
+
+@export useInferred = inferred cFunctionTypeTypeArray Proxy

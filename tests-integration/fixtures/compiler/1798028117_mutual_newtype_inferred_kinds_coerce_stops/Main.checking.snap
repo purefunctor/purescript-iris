@@ -4,10 +4,10 @@ source: tests-integration/src/fixtures.rs
 Terms
 A ::
   forall t0 t1 (@x :: t0) (@a :: t1).
-    Main.B (x :: t0) (a :: t1) -> Main.A @t0 @t1 (x :: t0) (a :: t1)
+    Main.B @t0 @t1 (x :: t0) (a :: t1) -> Main.A @t0 @t1 (x :: t0) (a :: t1)
 B ::
   forall t0 t1 (@x :: t0) (@a :: t1).
-    Main.A (x :: t0) (a :: t1) -> Main.B @t0 @t1 (x :: t0) (a :: t1)
+    Main.A @t0 @t1 (x :: t0) (a :: t1) -> Main.B @t0 @t1 (x :: t0) (a :: t1)
 Age :: Prim.Int -> Main.Age
 convert ::
   Main.A @Prim.Type @Prim.Type Prim.String Prim.Int ->

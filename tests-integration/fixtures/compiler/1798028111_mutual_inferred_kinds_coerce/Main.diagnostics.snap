@@ -1,13 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [UnreportedUnknownType] · Main.purs:10:1
+Error! · [NoInstanceFound] · Main.purs:17:11
   •
   │
-  • Unknown type '?[invalid kind]' remained unresolved without a reported error
+  • No type class instance found for 'Coercible @Type Int String'
   │
-  │   unwrap :: forall x a. B x a -> A x a
-  │   ╰───────────────────────────────────
-  │
-  • This is an internal compiler error.
+  │   invalid = coerce
+  │             ╰─────
   •

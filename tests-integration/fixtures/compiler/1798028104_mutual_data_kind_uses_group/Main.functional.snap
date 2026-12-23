@@ -1,4 +1,12 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor D/1
+
+@export constructor Stop/0
+
+@export constructor Q/0
+
+@export stop = \$q%0:Heap@(_) -> Stop

@@ -1,26 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:12:17
-  •
-  │
-  • No type class instance found for 'Same (a :: t0)'
-  │
-  │   useSame proxy = same proxy
-  │                   ╰─────────
-  │
-  • Constraints in scope:
-  │   Same @t0 (a :: t0)
-  •
 
-Error! · [NoInstanceFound] · Main.purs:15:18
-  •
-  │
-  • No type class instance found for 'Other (a1 :: t1)'
-  │
-  │   useOther proxy = other proxy
-  │                    ╰──────────
-  │
-  • Constraints in scope:
-  │   Other @t1 (a1 :: t1)
-  •

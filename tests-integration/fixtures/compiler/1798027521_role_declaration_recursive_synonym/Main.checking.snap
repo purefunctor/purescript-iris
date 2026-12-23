@@ -9,7 +9,7 @@ Recursive :: forall t0. t0 -> Prim.Type
 Wrapper :: forall t0. t0 -> Prim.Type
 
 Synonyms
-type Recursive a = Prim.Array (Main.Recursive (a :: t0))
+type Recursive a = Prim.Array (Main.Recursive @t0 (a :: t0))
 
 Roles
 Wrapper = [Representational]

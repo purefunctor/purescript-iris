@@ -1,4 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export super = \dictionary%0:Heap -> dictionary%0:Heap.super
+
+@export sub = \dictionary%1:Heap -> dictionary%1:Heap.sub
+
+@export constructor D/1
+
+@export constructor Stop/0
+
+@export instance superTypeTypeIntArray = { super: \$proxy%2:Heap@(_) -> Stop }
+
+@export instance subTypeTypeArrayInt = {
+  "Super0": \() -> superTypeTypeIntArray,
+  sub: \$proxy%3:Heap@(_) -> 1
+}
+
+@export useSuper = \subFADict%4:Heap ->
+  \proxy%5:Heap -> super (subFADict%4:Heap."Super0"()) proxy%5:Heap
+
+@export useInstance = useSuper subTypeTypeArrayInt Proxy

@@ -7,12 +7,13 @@ data Proxy @a
 
 data A :: forall k0 k1 k2 k3. (k0 -> k1) -> (k2 -> k3) -> k0 -> k2 -> Prim.Type
 data A @f @g @a @b
-  | A :: Main.B g f b a -> Main.Proxy @k1 (f a) -> Main.Proxy @k3 (g b) -> Main.A f g a b
+  | A ::
+    Main.B @k2 @k3 @k0 @k1 g f b a -> Main.Proxy @k1 (f a) -> Main.Proxy @k3 (g b) -> Main.A f g a b
   | Stop :: Main.A f g a b
 
 data B :: forall k0 k1 k2 k3. (k0 -> k1) -> (k2 -> k3) -> k0 -> k2 -> Prim.Type
 data B @g @f @b @a
-  | B :: Main.A f g a b -> Main.B g f b a
+  | B :: Main.A @k2 @k3 @k0 @k1 f g a b -> Main.B g f b a
 
 unwrap :: Main.A @Prim.Symbol @Prim.Type @Prim.Int @(Prim.Row Prim.Type) Main.F Main.G "a" 1 ->
 Main.A @Prim.Symbol @Prim.Type @Prim.Int @(Prim.Row Prim.Type) Main.F Main.G "a" 1

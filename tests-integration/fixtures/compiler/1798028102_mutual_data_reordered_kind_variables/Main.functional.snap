@@ -1,4 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Proxy/0
+
+@export constructor A/3
+
+@export constructor Stop/0
+
+@export constructor B/1
+
+@export unwrap = \value%0:Heap ->
+  case value%0:Heap of
+    A (B inner%1:Heap) _ _ ->
+      inner%1:Heap
+    Stop ->
+      Stop
+
+@export wrap = \value%2:Heap -> B value%2:Heap

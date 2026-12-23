@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 data F :: forall k0. k0 -> Prim.Type
 data F @a
-  | F :: Main.G a -> Main.F a
+  | F :: Main.G @k0 a -> Main.F a
 
 data G :: forall k0. k0 -> Prim.Type
 data G @a
-  | G :: Main.F a -> Main.G a
+  | G :: Main.F @k0 a -> Main.G a

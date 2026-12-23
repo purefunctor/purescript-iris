@@ -9,5 +9,5 @@ Rec :: forall t0 t1. t0 -> t0 -> t1
 Operator :: forall t0. t0
 
 Synonyms
-type Rec a b = Main.Rec (b :: t0) (a :: t0)
+type Rec a b = Main.Rec @t0 @t1 (b :: t0) (a :: t0)
 type Operator = Main.Rec @Prim.Type @t0 Prim.Int Prim.Int
