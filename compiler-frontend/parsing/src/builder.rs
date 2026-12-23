@@ -145,11 +145,9 @@ impl<'l, 's> Builder<'l, 's> {
 }
 
 fn element_capacity(lexed: &Lexed<'_>, events: &[Event]) -> usize {
-    let elements = events.iter().filter(|event| match event {
-        Event::Start { kind } => *kind != SyntaxKind::Node,
-        Event::Token { .. } | Event::Error => true,
-        Event::Annotate | Event::Qualify | Event::Finish => false,
-    });
+    let elements = events
+        .iter()
+        .filter(|event| matches!(event, Event::Finish | Event::Token { .. } | Event::Error));
     let mut previous_end = 0;
     let mut prefixes = 0;
     for index in 0..lexed.len() {
