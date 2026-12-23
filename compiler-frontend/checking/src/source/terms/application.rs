@@ -287,12 +287,33 @@ where
     let owner = SkolemOwner::Binder(binder);
     let expression = subtype_owned_expression(state, context, expression, expected, owner)?;
 
-    let kind = &state.checked.tree[expression.expression].kind;
-    if !matches!(kind, tree::ExpressionKind::Variable { .. }) {
-        state.own_matched_expression(expression.expression);
-    }
+    own_matched_results(state, expression.expression);
 
     Ok(expression)
+}
+
+fn own_matched_results(state: &mut CheckState, expression: tree::ExpressionId) {
+    let mut pending = vec![expression];
+
+    while let Some(expression) = pending.pop() {
+        match &state.checked.tree[expression].kind {
+            tree::ExpressionKind::Variable { .. } => continue,
+            tree::ExpressionKind::IfThenElse { then, else_, .. } => {
+                pending.extend([*then, *else_]);
+            }
+            tree::ExpressionKind::Let { expression, .. } => pending.push(*expression),
+            tree::ExpressionKind::Case { alternatives, .. } => {
+                let guarded = alternatives
+                    .iter()
+                    .flat_map(|alternative| alternative.guarded_expression.alternatives.iter());
+                let results = guarded.map(|guarded| guarded.where_expression.expression);
+                pending.extend(results);
+            }
+            _ => {}
+        }
+
+        state.own_matched_expression(expression);
+    }
 }
 
 fn subtype_owned_expression<Q>(
