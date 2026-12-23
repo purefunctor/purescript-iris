@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:37:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validLet :: Box (forall a. a -> a) -> Int
+  │   ╰────────────────────────────────────────
+  │
+  • Appears in type 'Box (a -> a)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:40:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   validWhere :: Box (forall a. a -> a) -> Int
+  │   ╰──────────────────────────────────────────
+  │
+  • Appears in type 'Box (a1 -> a1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:45:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   validChain :: Box (forall a. a -> a) -> Int
+  │   ╰──────────────────────────────────────────
+  │
+  • Appears in type 'Box (a2 -> a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:53:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   validDo = do
+  │   ╰───────────
+  │
+  • Appears in type 'Box (a3 -> a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:61:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   escapingDo = do
+  │   ╰──────────────
+  │
+  • Appears in type 'Tuple (Cell @Type a4) (Box (a4 -> a4))'
+  •
