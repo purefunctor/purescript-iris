@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:25:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   result :: Effect String
+  │   ╰──────────────────────
+  │
+  • Appears in type 'Effect (Box (a -> Effect a))'
+  •

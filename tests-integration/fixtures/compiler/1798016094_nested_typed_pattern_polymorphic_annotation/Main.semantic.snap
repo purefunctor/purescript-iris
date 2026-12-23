@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+constructor :: Main.Pair (Prim.Int -> Prim.Int) Prim.Int -> Prim.String
+constructor = \(Pair (function :: forall a. a -> a) _) -> function "text"
+
+operator :: Main.Pair (Prim.Int -> Prim.Int) Prim.Int -> Prim.String
+operator = \(Pair (function :: forall a. a -> a) _) -> function "text"
+
+record :: { field :: Prim.Int -> Prim.Int } -> Prim.String
+record = \{ field: (function :: forall a. a -> a) } -> function "text"
+
+array :: Prim.Array (Prim.Int -> Prim.Int) -> Prim.String
+array = \[(function :: forall a. a -> a)] -> function "text"
+array = \_ -> "empty"

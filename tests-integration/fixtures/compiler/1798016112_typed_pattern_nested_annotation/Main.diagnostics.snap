@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:23:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   array :: (forall a. Array (Pair (Maybe a) Int)) -> Int
+  │   ╰─────────────────────────────────────────────────────
+  │
+  • Appears in type 'Array (Pair (Maybe a) Int)'
+  •

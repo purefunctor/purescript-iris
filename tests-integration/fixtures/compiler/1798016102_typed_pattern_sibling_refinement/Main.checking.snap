@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+casePattern :: Prim.Int -> Prim.String
+equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.String
+wildcard :: Prim.Int -> Prim.String
+
+Types

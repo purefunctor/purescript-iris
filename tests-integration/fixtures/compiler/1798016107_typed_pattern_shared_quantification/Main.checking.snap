@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+showFirst :: forall a b. Data.Show.Show a => a -> b -> Prim.String
+emptyArray :: Prim.Array Prim.Int
+wildcard :: Prim.Int -> Prim.Int
+fallback :: Prim.Int -> Prim.String
+equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
+equations :: Prim.Array Prim.Int
+letPattern :: Prim.Array Prim.Int
+namedEquation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
+namedEquations :: Prim.Array Prim.Int
+laterColumn :: Prim.Int -> (forall a. Data.Maybe.Maybe a) -> Prim.Int
+laterColumns :: Prim.Array Prim.Int
+polymorphicSibling :: (forall a. Prim.Array a) -> Prim.Int -> Prim.Array Prim.Int
+polymorphicSiblings :: Prim.Array (Prim.Array Prim.Int)
+
+Types
+Specialised :: Prim.Type
+
+Synonyms
+type Specialised = forall b. Prim.Int -> b -> Prim.String

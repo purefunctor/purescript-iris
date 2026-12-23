@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+empty :: forall a. Main.Pair (Data.Maybe.Maybe a) (Prim.Array a)
+empty = Pair Nothing []
+
+equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.String
+equation = \(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> "zero"
+equation = \(value :: Data.Maybe.Maybe ?8) -> \_ ->
+  case value of
+    Nothing -> "nothing"
+    (Just _) -> "just"
+
+equations :: Prim.Array Prim.String
+equations = [equation Nothing 0, equation Nothing 1]
+
+branch :: Prim.Int -> Prim.String
+branch = \count ->
+  case [], count of
+    (_ :: forall a. Prim.Array a), 0 -> "zero"
+    values, _ ->
+      case values of
+        [] -> "empty"
+        _ -> "values"
+
+equationSibling :: (forall a. Main.Pair (Data.Maybe.Maybe a) (Prim.Array a)) -> Prim.String
+equationSibling = \(Pair (value :: forall a. Data.Maybe.Maybe a) values) ->
+  case values of
+    [] -> show {showMaybe {showInt}} value
+    _ -> "values"
+
+lambdaSibling :: (forall a. Main.Pair (Data.Maybe.Maybe a) (Prim.Array a)) -> Prim.String
+lambdaSibling = \(Pair (value :: forall a. Data.Maybe.Maybe a) values) ->
+  case values of
+    [] -> show {showMaybe {showInt}} value
+    _ -> "values"
+
+branchSibling :: Prim.String
+branchSibling =
+  case empty of
+    (Pair (value :: forall a. Data.Maybe.Maybe a) values) ->
+      case values of
+        [] -> show {showMaybe {showInt}} value
+        _ -> "values"
+
+letSibling :: Prim.String
+letSibling =
+  let
+    (Pair (value :: forall a. Data.Maybe.Maybe a) values) = empty
+  in
+    case values of
+      [] -> show {showMaybe {showInt}} value
+      _ -> "values"
+
+whereSibling :: Prim.String
+whereSibling =
+  case values of
+    [] -> show {showMaybe {showInt}} value
+    _ -> "values"
+  where
+  (Pair (value :: forall a. Data.Maybe.Maybe a) values) = empty
+
+siblings :: Prim.Array Prim.String
+siblings = [equationSibling empty, lambdaSibling empty, branchSibling, letSibling, whereSibling]

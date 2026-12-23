@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+identity :: forall a. a -> a
+casePattern :: Prim.String
+guardPattern :: Prim.String
+
+Types

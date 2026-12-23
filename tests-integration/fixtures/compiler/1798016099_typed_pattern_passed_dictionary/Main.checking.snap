@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+equation :: (forall a. Data.Show.Show a => a -> Prim.String) -> Prim.String
+letPattern :: Prim.String
+casePattern :: Prim.String
+guardPattern :: Prim.String
+
+Types

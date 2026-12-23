@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+equation :: Prim.String -> Prim.String
+equation = \(value :: Data.Show.Show Prim.Int => Prim.String) -> value {showInt}
+
+lambda :: Prim.String -> Prim.String
+lambda = \(value :: Data.Show.Show Prim.Int => Prim.String) -> value {showInt}

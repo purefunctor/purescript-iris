@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+emptyCell :: forall a. Effect.Effect (Main.Cell a)
+emptyCell = new Nothing
+
+useCell :: (forall a. Main.Cell a) -> Effect.Effect (Data.Maybe.Maybe Prim.String)
+useCell = \cell -> discard {discardUnit} {bindEffect} (write (Just 1) cell) \_ -> read cell
+
+doStatement :: Effect.Effect (Data.Maybe.Maybe Prim.String)
+doStatement =
+  bind {bindEffect} (map {functorEffect} Box emptyCell) \(Box (cell :: forall a. Main.Cell a)) ->
+    useCell cell
+
+adoStatement :: Effect.Effect (Effect.Effect (Data.Maybe.Maybe Prim.String))
+adoStatement =
+  map {functorEffect} (\(Box (cell :: forall a. Main.Cell a)) -> useCell cell)
+    (map {functorEffect} Box emptyCell)

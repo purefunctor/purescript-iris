@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:10:3
+  •
+  │
+  • No type class instance found for 'Show ?3'
+  │
+  │     let (function :: Shower) = show
+  │     ╰──────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:10:7
+  •
+  │
+  • No type class instance found for 'Show ?3'
+  │
+  │     let (function :: Shower) = show
+  │         ╰───────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:15
+  •
+  │
+  • No type class instance found for 'Show ?8'
+  │
+  │   casePattern = case show of
+  │                 ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:3
+  •
+  │
+  • No type class instance found for 'Show ?8'
+  │
+  │     (function :: Shower) -> function 1 <> function true
+  │     ╰───────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:1
+  •
+  │
+  • No type class instance found for 'Show ?13'
+  │
+  │   guardPattern :: String
+  │   ╰─────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:5
+  •
+  │
+  • No type class instance found for 'Show ?13'
+  │
+  │     | (function :: Shower) <- show = function 1 <> function true
+  │       ╰───────────────────
+  •

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+equation :: (forall a. Data.Show.Show a => a -> Prim.String) -> Prim.String
+equation = \(function :: forall a. Data.Show.Show a => a -> Prim.String) ->
+  append {semigroupString} (function {showInt} 1) (function {showBoolean} true)
+
+letPattern :: Prim.String
+letPattern =
+  let
+    (function :: forall a. Data.Show.Show a => a -> Prim.String) = show
+  in
+    append {semigroupString} (function {showInt} 1) (function {showBoolean} true)
+
+casePattern :: Prim.String
+casePattern =
+  case show {error} of
+    (function :: forall a. Data.Show.Show a => a -> Prim.String) -> append {semigroupString}
+      (function {showInt} 1)
+      (function {showBoolean} true)
+
+guardPattern :: Prim.String
+guardPattern =
+  | (function :: forall a. Data.Show.Show a => a -> Prim.String) <- show {error} -> append {semigroupString}
+    (function {showInt} 1)
+    (function {showBoolean} true)

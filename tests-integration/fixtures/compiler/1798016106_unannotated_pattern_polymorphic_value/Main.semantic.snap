@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+identity :: forall a. a -> a
+identity = \value -> value
+
+casePattern :: Prim.String
+casePattern =
+  case identity of
+    function -> append {semigroupString} (show {showInt} (function 1)) (function "text")
+
+guardPattern :: Prim.String
+guardPattern = | function <- show {showInt} -> append {semigroupString} (function 1) (function true)

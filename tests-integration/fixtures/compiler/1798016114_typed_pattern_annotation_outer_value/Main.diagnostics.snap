@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:30:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   lambda = \cell@(Cell _) ->
+  │   ╰─────────────────────────
+  │
+  • Appears in type 'Cell a -> Int'
+  •

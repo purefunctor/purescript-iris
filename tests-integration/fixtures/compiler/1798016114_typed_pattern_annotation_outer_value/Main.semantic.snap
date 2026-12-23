@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Cell :: Prim.Type -> Prim.Type
+data Cell @a
+  | Cell :: a -> Main.Cell a
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+equation :: forall a. Main.Cell a -> Prim.Int
+equation = \cell@(Cell _) ->
+  let
+    match :: Main.Pair (Main.Cell a) (Main.Cell a) -> Prim.Int
+    match = \(Pair (_ :: forall a1. Main.Cell a1) sibling) ->
+      case sibling of
+        (Cell _) -> 1
+  in
+    match (Pair cell cell)
+
+branch :: forall a. Main.Cell a -> Prim.Int
+branch = \cell@(Cell _) ->
+  case Pair cell cell of
+    (Pair (_ :: forall a1. Main.Cell a1) sibling) ->
+      case sibling of
+        (Cell _) -> 1
+
+letPattern :: forall a. Main.Cell a -> Prim.Int
+letPattern = \cell@(Cell _) ->
+  let
+    (Pair (_ :: forall a1. Main.Cell a1) sibling) = Pair cell cell
+  in
+    case sibling of
+      (Cell _) -> 1
+
+lambda :: Main.Cell a -> Prim.Int
+lambda = \cell@(Cell _) ->
+  (\(Pair (_ :: forall a. Main.Cell a) sibling) ->
+    case sibling of
+      (Cell _) -> 1)
+    (Pair cell cell)
+
+letExpression :: Effect.Effect (Prim.Array Prim.Int)
+letExpression =
+  let
+    (make :: forall a. Data.Unit.Unit -> Effect.Effect (Effect.Ref.Ref (Prim.Array a))) =
+      \_ -> new []
+  in
+    bind {bindEffect} (make unit) \ref ->
+      discard {discardUnit} {bindEffect} (write [1] ref) \_ -> read ref

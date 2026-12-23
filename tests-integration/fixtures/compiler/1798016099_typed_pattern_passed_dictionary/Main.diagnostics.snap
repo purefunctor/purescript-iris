@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:7
+  •
+  │
+  • Could not match '?7 -> String' with 'Show a => a -> String'
+  │
+  │     let (function :: forall a. Show a => a -> String) = show
+  │         ╰────────────────────────────────────────────
+  │
+  • While matching 'forall a1. Show a1 => a1 -> String' with 'forall @t0. Show t0 => t0 -> String'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:11:7
+  •
+  │
+  • No type class instance found for 'Show ?7'
+  │
+  │     let (function :: forall a. Show a => a -> String) = show
+  │         ╰────────────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:15
+  •
+  │
+  • No type class instance found for 'Show ?13'
+  │
+  │   casePattern = case show of
+  │                 ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:3
+  •
+  │
+  • No type class instance found for 'Show ?13'
+  │
+  │     (function :: forall a. Show a => a -> String) -> function 1 <> function true
+  │     ╰────────────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:18:1
+  •
+  │
+  • No type class instance found for 'Show ?19'
+  │
+  │   guardPattern :: String
+  │   ╰─────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:5
+  •
+  │
+  • No type class instance found for 'Show ?19'
+  │
+  │     | (function :: forall a. Show a => a -> String) <- show = function 1 <> function true
+  │       ╰────────────────────────────────────────────
+  •

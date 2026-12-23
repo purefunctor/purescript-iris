@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identity = \value%0:Uniform -> value%0:Uniform
+
+@export equation = \function%1:Uniform -> function%1:Uniform "text"
+
+@export lambda = \function%2:Uniform -> function%2:Uniform "text"
+
+@export letPattern = let
+  function%3:Uniform = identity
+in function%3:Uniform "text"
+
+@export casePattern = case identity of
+  function%4:Uniform ->
+    function%4:Uniform "text"
+
+@export guardPattern = | function%5:Uniform <- identity -> function%5:Uniform "text"

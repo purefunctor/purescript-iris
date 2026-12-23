@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+keepFirst :: forall t. Data.Unit.Unit -> Effect.Effect (Main.Box (t -> Effect.Effect t))
+keepFirst = \_ ->
+  bind {bindEffect} (new Nothing) \reference ->
+    pure {applicativeEffect}
+      (Box \value ->
+        bind {bindEffect} (read reference) \stored ->
+          case stored of
+            Nothing -> applySecond {applyEffect} (write (Just value) reference)
+              (pure {applicativeEffect} value)
+            (Just first) -> pure {applicativeEffect} first)
+
+useBoth :: Main.Box (forall a. a -> Effect.Effect a) -> Effect.Effect Prim.String
+useBoth = \(Box keep) -> bind {bindEffect} (keep 1) \_ -> keep "text"
+
+result :: Effect.Effect Prim.String
+result =
+  | (keeper :: Effect.Effect (Main.Box (forall a. a -> Effect.Effect a))) <- keepFirst
+    unit -> bind {bindEffect} keeper useBoth
+  | otherwise -> pure {applicativeEffect} "otherwise"

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:20
+  •
+  │
+  • Could not match 'a' with 'Int'
+  │
+  │   field (Polymorphic (function :: Int -> Int)) = function 1
+  │                      ╰───────────────────────
+  │
+  • While matching 'Int -> Int' with 'Identity'
+  •
+
+Error! · [CannotUnify] · Main.purs:14:15
+  •
+  │
+  • Could not match 'a1' with 'Int'
+  │
+  │   contravariant (function :: Identity -> Int) = function identity
+  │                 ╰────────────────────────────
+  │
+  • While matching 'Identity -> Int' with '(Int -> Int) -> Int'
+  •

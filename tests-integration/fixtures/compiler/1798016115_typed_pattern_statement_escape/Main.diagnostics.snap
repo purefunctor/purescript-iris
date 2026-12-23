@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:22:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   doStatement :: Effect (Maybe String)
+  │   ╰───────────────────────────────────
+  │
+  • Appears in type '(Box (Cell a) -> Effect (Maybe String)) -> Effect (Maybe String)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:27:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   adoStatement :: Effect (Effect (Maybe String))
+  │   ╰─────────────────────────────────────────────
+  │
+  • Appears in type 'Effect (Cell a1) -> Effect (Box (Cell a1))'
+  •

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export showFirst = \showADict%0:Heap ->
+  \value%1:Uniform $b%2:Uniform@(_) -> show showADict%0:Heap value%1:Uniform
+
+@export synonym = case showFirst showInt of
+  function%3:Uniform ->
+    string.append (function%3:Uniform 1 true) (function%3:Uniform 2 "text")
+
+@export literal = case showFirst showInt of
+  function%4:Uniform ->
+    string.append (function%4:Uniform 1 true) (function%4:Uniform 2 "text")
+
+@export keep = \value%5:Uniform -> value%5:Uniform
+
+@export parameterised = case keep of
+  function%6:Uniform ->
+    function%6:Uniform [1]

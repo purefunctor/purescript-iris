@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Keeper :: (forall t. Effect.Effect (Main.Box (t -> Effect.Effect t))) -> Main.Keeper
+keepFirst :: forall t. Effect.Effect (Main.Box (t -> Effect.Effect t))
+useBoth :: Main.Box (forall a. a -> Effect.Effect a) -> Effect.Effect Prim.String
+result :: Effect.Effect Prim.String
+quantified :: Effect.Effect Prim.String
+
+Types
+Box :: Prim.Type -> Prim.Type
+Keeper :: Prim.Type
+
+Roles
+Box = [Representational]
+Keeper = []

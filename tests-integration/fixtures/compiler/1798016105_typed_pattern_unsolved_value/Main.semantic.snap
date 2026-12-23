@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+unsolved :: forall a. a -> Prim.Int
+unsolved = \value ->
+  case Box value of
+    (box :: forall a1. Main.Box a1) -> 1
+
+letPattern :: forall a. a -> Prim.Int
+letPattern = \value ->
+  let
+    (box :: forall a1. Main.Box a1) = Box value
+  in
+    1
+
+guardPattern :: forall a. a -> Prim.Int
+guardPattern = \value -> | (box :: forall a1. Main.Box a1) <- Box value -> 1

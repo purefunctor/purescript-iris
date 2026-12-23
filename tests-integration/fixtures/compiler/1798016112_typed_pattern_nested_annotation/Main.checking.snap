@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+:| :: forall @a @b. a -> b -> Main.Pair a b
+constructor :: (forall a. Main.Pair (Prim.Array a) Prim.Int) -> Prim.String
+operator :: (forall a. Main.Pair (Prim.Array a) Prim.Int) -> Prim.String
+record :: (forall a. { count :: Prim.Int, items :: Prim.Array a }) -> Prim.String
+array :: (forall a. Prim.Array (Main.Pair (Data.Maybe.Maybe a) Prim.Int)) -> Prim.Int
+lambda :: (forall a. { count :: Prim.Int, items :: Prim.Array a }) -> Prim.String
+laterEquation :: (forall a. Main.Pair (Data.Maybe.Maybe a) Prim.Int) -> Prim.Int -> Prim.Int
+describe ::
+  forall @subject.
+    Main.Describe subject => subject -> (forall a. Main.Pair (Prim.Array a) Prim.Int) -> Prim.String
+results :: Prim.Array Prim.String
+counts :: Prim.Array Prim.Int
+
+Types
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Describe :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (subject :: Prim.Type). Main.Describe subject
+  describe ::
+  forall @subject.
+    Main.Describe subject => subject -> (forall a. Main.Pair (Prim.Array a) Prim.Int) -> Prim.String
+
+Instances
+instance Main.Describe Data.Unit.Unit
+
+Roles
+Pair = [Representational, Representational]

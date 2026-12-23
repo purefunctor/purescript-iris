@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export constructor = \$pair%1:Heap@(Pair function%0:Uniform _) -> function%0:Uniform "text"
+
+@export operator = \$pair%3:Heap@(Pair function%2:Uniform _) -> function%2:Uniform "text"
+
+@export record = \$record%5:Heap@({ field: function%4:Uniform }) -> function%4:Uniform "text"
+
+@export array = \$array%6:Heap ->
+  case $array%6:Heap of
+    [function%7:Uniform] ->
+      function%7:Uniform "text"
+    _ ->
+      "empty"

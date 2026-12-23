@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+withRecord :: (forall a. { function :: a -> a }) -> Prim.String
+withRecord = \(record :: { function :: forall a. a -> a }) -> record.function "ok"
+
+result :: Prim.String
+result = withRecord { function: \value -> value }

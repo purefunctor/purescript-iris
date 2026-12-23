@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:71
+  •
+  │
+  • Could not match 'a' with 'Int'
+  │
+  │   inferredLambda = (\(function :: forall a. a -> a) -> function "text") successor
+  │                                                                         ╰────────
+  │
+  • While matching 'Int -> Int' with 'a -> a'
+  •

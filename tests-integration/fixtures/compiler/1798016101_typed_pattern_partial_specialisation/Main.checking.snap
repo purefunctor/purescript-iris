@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+showFirst :: forall a b. Data.Show.Show a => a -> b -> Prim.String
+synonym :: Prim.String
+literal :: Prim.String
+keep :: forall a. a -> a
+parameterised :: Prim.Array Prim.Int
+
+Types
+Specialised :: Prim.Type
+Transformation :: forall t0. (t0 -> Prim.Type) -> Prim.Type
+
+Synonyms
+type Specialised = forall b. Prim.Int -> b -> Prim.String
+type Transformation f = forall (a :: t0). (f :: t0 -> Prim.Type) (a :: t0) -> (f :: t0 -> Prim.Type) (a :: t0)

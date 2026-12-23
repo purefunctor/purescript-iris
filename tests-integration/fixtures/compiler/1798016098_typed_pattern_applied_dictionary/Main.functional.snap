@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export letPattern = let
+  function%0:Heap = showIntDictShow
+in function%0:Heap 1
+
+@export casePattern = case showIntDictShow of
+  function%1:Heap ->
+    function%1:Heap 1
+
+@export guardPattern = | function%2:Heap <- showIntDictShow -> function%2:Heap 1
+
+@export laterBranch = \value%3:Unboxed(Int) ->
+  case showIntDictShow, value%3:Unboxed(Int) of
+    _, 0 ->
+      "zero"
+    function%4:Heap, _ ->
+      function%4:Heap 1
+
+@export namedPattern = case showIntDictShow of
+  named%5:Heap@(function%6:Heap) ->
+    function%6:Heap 1
+
+showIntDictShow = show showInt

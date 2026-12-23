@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Polymorphic :: Main.Identity -> Main.Polymorphic
+identity :: forall a. a -> a
+field :: Main.Polymorphic -> Prim.Int
+contravariant :: ((Prim.Int -> Prim.Int) -> Prim.Int) -> Prim.Int
+
+Types
+Identity :: Prim.Type
+Polymorphic :: Prim.Type
+
+Synonyms
+type Identity = forall a. a -> a
+
+Roles
+Polymorphic = []
