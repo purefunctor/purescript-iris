@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:11:18
+  •
+  │
+  • ?4
+  │
+  │   unknownMessage = message Proxy
+  │                    ╰────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:14:22
+  •
+  │
+  • (message :: Doc)
+  │
+  │   rigidMessage proxy = message proxy
+  │                        ╰────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:16:35
+  •
+  │
+  • (message :: Doc)
+  │
+  │   inferredRigidMessage = (\proxy -> message proxy) :: forall (message :: Doc). Proxy message -> Int
+  │                                     ╰────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:21:17
+  •
+  │
+  • Beside (Text "symbol ") (Text ?17)
+  │
+  │   unknownSymbol = symbol Proxy
+  │                   ╰───────────
+  •

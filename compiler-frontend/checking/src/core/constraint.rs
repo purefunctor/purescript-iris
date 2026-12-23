@@ -30,9 +30,10 @@ use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 
 use crate::context::CheckContext;
+use crate::core::constraint::compiler::prim_type_error::render_residual_warning;
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{TypeId, generalise, toolkit, unification, zonk};
+use crate::core::{SmolStrId, TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
@@ -176,6 +177,20 @@ where
     Ok(ScopedSubgoals { constraints, evidence })
 }
 
+fn merge_duplicate_constraint(
+    state: &mut CheckState,
+    duplicate: &ConstraintEvidence,
+    representative: &ConstraintEvidence,
+) {
+    if duplicate.wanted == representative.wanted {
+        return;
+    }
+
+    state.derivations.merge_uses(duplicate, representative);
+    state.derivations.merge_duplicate(duplicate.wanted, representative.wanted);
+    state.checked.evidence.merge_duplicate(duplicate.wanted, representative.wanted);
+}
+
 fn insert_unique_constraint(
     state: &mut CheckState,
     constraints: &mut ConstraintSet,
@@ -183,8 +198,7 @@ fn insert_unique_constraint(
 ) {
     let ConstraintInScope { key, evidence } = constraint;
     if let Some(existing) = constraints.get(&key) {
-        state.checked.evidence.merge_duplicate(evidence.wanted, existing.wanted);
-        state.derivations.merge_duplicate(evidence.wanted, existing.wanted);
+        merge_duplicate_constraint(state, &evidence, existing);
     } else {
         constraints.insert(key, evidence);
     }
@@ -294,6 +308,20 @@ fn report_constraint_error(
     state.checked.evidence.mark_error(constraint.evidence.wanted);
 }
 
+fn report_custom_warning(
+    state: &mut CheckState,
+    constraint: &ConstraintInScope,
+    message_id: SmolStrId,
+) {
+    for crumbs in state.derivations.uses(&constraint.evidence).into_values() {
+        let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
+        state.checked.errors.push(CheckingError { kind, crumbs });
+    }
+
+    let evidence = state.checked.evidence.allocate(Evidence::Trivial);
+    state.checked.evidence.solve(constraint.evidence.wanted, evidence);
+}
+
 fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) {
     let mut awake = ConstraintSet::default();
 
@@ -317,8 +345,7 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
         // keep only the constraints that are not awake;
         constraints.retain(|constraint| {
             if let Some(existing) = awake.get(&constraint.key) {
-                state.checked.evidence.merge_duplicate(constraint.evidence.wanted, existing.wanted);
-                state.derivations.merge_duplicate(constraint.evidence.wanted, existing.wanted);
+                merge_duplicate_constraint(state, &constraint.evidence, existing);
                 false
             } else {
                 true
@@ -435,10 +462,7 @@ where
                         solve_with_evidence(state, Evidence::Synthesized(evidence));
                     }
                     compiler::CompilerResolution::Warning { message_id } => {
-                        let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
-                        let crumbs = Arc::clone(&constraint.evidence.crumbs);
-                        state.checked.errors.push(CheckingError { kind, crumbs });
-                        solve_with_evidence(state, Evidence::Trivial);
+                        report_custom_warning(state, &constraint, message_id);
                     }
                     compiler::CompilerResolution::Failure(kind) => {
                         report_constraint_error(state, &constraint, kind);
@@ -723,6 +747,33 @@ impl ConstraintInScope {
         let constraint = zonked.canonical(state, context);
 
         Ok(ConstraintErrorKind::NoInstanceFound { given, constraint }.into())
+    }
+
+    pub fn report<Q>(self, state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
+    where
+        Q: ExternalQueries,
+    {
+        if compiler::is_warn_constraint(state, context, self.key.wanted)
+            && let Some([message]) = state.canonicals[self.key.wanted].expect_type_arguments()
+        {
+            let message_id = render_residual_warning(state, context, message)?;
+            report_custom_warning(state, &self, message_id);
+
+            return Ok(());
+        }
+
+        state.checked.evidence.mark_error(self.evidence.wanted);
+
+        let attached = state.constraint_errors.remove(&self.evidence.wanted);
+        if let Some(kind) = attached {
+            let crumbs = Arc::clone(&self.evidence.crumbs);
+            state.insert_unique_error(kind, crumbs);
+        }
+
+        let kind = self.unsatisfied_error(state, context)?;
+        state.insert_unique_error(kind, self.evidence.crumbs);
+
+        Ok(())
     }
 
     pub fn is_partial<Q>(&self, state: &CheckState, context: &CheckContext<Q>) -> bool

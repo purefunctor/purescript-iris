@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+free :: forall @a. Main.Free a => a -> Prim.Int
+Box :: Main.Box
+Wrapped :: Main.Box -> Main.Wrapped
+used :: Prim.Int
+
+Types
+Free :: Prim.Type -> Prim.Constraint
+Box :: Prim.Type
+Wrapped :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Free a
+  free :: forall @a. Main.Free a => a -> Prim.Int
+
+Instances
+instance forall k (b :: k).
+  Prim.TypeError.Warn
+    (Prim.TypeError.Beside (Prim.TypeError.Text "free ") (Prim.TypeError.Quote @k (b :: k))) =>
+  Main.Free Main.Box
+
+Derived
+derive Main.Free Main.Wrapped
+
+Roles
+Box = []
+Wrapped = []

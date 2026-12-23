@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:11:15
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twice = Pair (warned @message) (warned @message)
+  │                 ╰──────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:11:33
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twice = Pair (warned @message) (warned @message)
+  │                                   ╰──────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:14:24
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twiceWithGiven = Pair (warned @message) (warned @message)
+  │                          ╰──────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:14:42
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twiceWithGiven = Pair (warned @message) (warned @message)
+  │                                            ╰──────────────
+  •

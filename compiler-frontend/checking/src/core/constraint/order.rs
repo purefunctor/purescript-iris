@@ -1,7 +1,11 @@
 use std::cmp::Ordering;
+use std::sync::Arc;
 
-use rustc_hash::FxHashMap;
+use indexmap::IndexMap;
+use rustc_hash::{FxBuildHasher, FxHashMap};
 
+use crate::core::constraint::ConstraintEvidence;
+use crate::error::ErrorCrumb;
 use crate::evidence::EvidenceVarId;
 
 #[derive(Debug, Clone, Copy)]
@@ -11,9 +15,12 @@ struct ConstraintOrder {
     depth: u32,
 }
 
+type ConstraintUses = IndexMap<EvidenceVarId, Arc<[ErrorCrumb]>, FxBuildHasher>;
+
 #[derive(Debug, Default)]
 pub struct Derivations {
     orders: FxHashMap<EvidenceVarId, ConstraintOrder>,
+    uses: FxHashMap<EvidenceVarId, ConstraintUses>,
 }
 
 impl Derivations {
@@ -28,6 +35,37 @@ impl Derivations {
             let order = self.order(duplicate);
             self.orders.insert(representative, order);
         }
+    }
+
+    pub fn merge_uses(
+        &mut self,
+        duplicate: &ConstraintEvidence,
+        representative: &ConstraintEvidence,
+    ) {
+        let duplicate_uses = self.uses(duplicate);
+        if let Some(uses) = self.uses.get_mut(&representative.wanted) {
+            uses.extend(duplicate_uses);
+            return;
+        }
+
+        let mut uses = self.uses(representative);
+        uses.extend(duplicate_uses);
+        self.uses.insert(representative.wanted, uses);
+    }
+
+    pub fn uses(&self, evidence: &ConstraintEvidence) -> ConstraintUses {
+        let mut source = evidence.wanted;
+        while !self.uses.contains_key(&source)
+            && let Some(parent) = self.order(source).parent
+        {
+            source = parent;
+        }
+
+        if let Some(uses) = self.uses.get(&source) {
+            return ConstraintUses::clone(uses);
+        }
+
+        ConstraintUses::from_iter([(source, Arc::clone(&evidence.crumbs))])
     }
 
     pub fn compare(&self, left: EvidenceVarId, right: EvidenceVarId) -> Ordering {

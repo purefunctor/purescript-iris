@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Tell :: Prim.Type -> Prim.Constraint
+interface Tell a where
+  tell :: a -> a -> a
+
+dictionary tellProxy ::
+  forall k a.
+  { warnDict :: Prim.TypeError.Warn
+  (Prim.TypeError.Beside (Prim.TypeError.Text "tell ") (Prim.TypeError.Quote @k a)) } =>
+  Main.Tell (Main.Proxy @k a)
+  where
+  tell :: Main.Proxy @k a -> Main.Proxy @k a -> Main.Proxy @k a
+  tell = \a -> \_ -> a
+
+operators :: forall a. a -> Prim.Int
+operators = \_ ->
+  (\proxy -> (\_ -> 0) (tell {tellProxy {trivial}} (tell {tellProxy {trivial}} proxy proxy) proxy))
+    Proxy

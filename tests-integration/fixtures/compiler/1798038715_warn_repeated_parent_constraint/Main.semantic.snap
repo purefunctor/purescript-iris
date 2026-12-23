@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Box :: Prim.Type
+data Box
+  | Box :: Main.Box
+
+data Pair :: Prim.Type
+data Pair
+  | Pair :: Prim.Int -> Prim.Int -> Main.Pair
+
+interface Tell :: forall k0. k0 -> Prim.Constraint
+interface Tell a where
+  tell :: Main.Proxy @t0 a -> Prim.Int
+
+interface Outer :: Prim.Type -> Prim.Constraint
+interface Outer a where
+  outer :: a -> Prim.Int
+
+interface Fun :: forall k0. Prim.Type -> k0 -> Prim.Constraint
+interface Fun a b where
+  fun :: a -> Main.Proxy @t0 b
+
+interface Give :: forall k0. Prim.Type -> k0 -> Prim.Constraint
+interface Give a b where
+  give :: a -> Main.Proxy @t0 b
+
+interface Later :: forall k0. Prim.Type -> k0 -> Prim.Constraint
+interface Later a b where
+  later :: a -> Main.Proxy @t0 b
+
+dictionary tellTypeBox ::
+  { warnDict :: Prim.TypeError.Warn (Prim.TypeError.Text "tell box") } =>
+  Main.Tell @Prim.Type Main.Box
+  where
+  tell :: Main.Proxy @Prim.Type Main.Box -> Prim.Int
+  tell = \_ -> 1
+
+dictionary outerProxy ::
+  forall t0 a.
+  { tellDict :: Main.Tell @t0 a } =>
+  Main.Outer (Main.Proxy @t0 a)
+  where
+  outer :: Main.Proxy @t0 a -> Prim.Int
+  outer = tell {tellDict}
+
+dictionary funTypeIntBox :: Main.Fun @Prim.Type Prim.Int Main.Box where
+  fun :: Prim.Int -> Main.Proxy @Prim.Type Main.Box
+  fun = \_ -> Proxy
+
+dictionary give1 :: forall t0 a b. { funDict :: Main.Fun @t0 a b } => Main.Give @t0 a b where
+  give :: a -> Main.Proxy @t0 b
+  give = fun {funDict}
+
+dictionary later1 :: forall t0 a b. { giveDict :: Main.Give @t0 a b } => Main.Later @t0 a b where
+  later :: a -> Main.Proxy @t0 b
+  later = give {giveDict}
+
+run1 :: Main.Pair
+run1 =
+  (\proxy ->
+    Pair (outer {outerProxy {tellTypeBox {trivial}}} proxy)
+      (outer {outerProxy {tellTypeBox {trivial}}} proxy))
+    (later {later1 {give1 {funTypeIntBox}}} 1)

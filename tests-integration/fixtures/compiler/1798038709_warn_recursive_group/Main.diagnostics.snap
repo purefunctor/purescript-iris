@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:11:19
+  •
+  │
+  • a and b
+  │
+  │   mutualFirst x y = warnedPair x (mutualSecond x y)
+  │                     ╰──────────────────────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:16:17
+  •
+  │
+  • b and b
+  │
+  │   single x = case warnedPair x x of
+  │                   ╰─────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:20:21
+  •
+  │
+  • Int and String
+  │
+  │   determined x = case warnedPair x "text" of
+  │                       ╰──────────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:27:30
+  •
+  │
+  • (message :: Doc)
+  │
+  │   messageVariable proxy = case message proxy of
+  │                                ╰────────────
+  •

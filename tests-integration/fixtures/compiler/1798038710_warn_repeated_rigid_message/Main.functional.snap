@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export warned = \warnMessageDict%0:Heap -> 0
+
+@export twice = Pair (warned <trivial evidence>) (warned <trivial evidence>)
+
+@export twiceWithGiven = \warnGivenDict%1:Heap ->
+  Pair (warned <trivial evidence>) (warned <trivial evidence>)

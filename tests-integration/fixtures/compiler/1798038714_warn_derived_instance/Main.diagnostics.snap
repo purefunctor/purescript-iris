@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:15:1
+  •
+  │
+  • free ?7
+  │
+  │   derive newtype instance Free Wrapped
+  │   ╰───────────────────────────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:15:1
+  •
+  │
+  • free ?9
+  │
+  │   derive newtype instance Free Wrapped
+  │   ╰───────────────────────────────────
+  •

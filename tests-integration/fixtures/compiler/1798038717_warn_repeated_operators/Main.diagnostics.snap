@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:16:37
+  •
+  │
+  • tell ?11
+  │
+  │   operators _ = (\proxy -> (\_ -> 0) (proxy <+> proxy <+> proxy)) Proxy
+  │                                       ╰────────────────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:16:37
+  •
+  │
+  • tell ?11
+  │
+  │   operators _ = (\proxy -> (\_ -> 0) (proxy <+> proxy <+> proxy)) Proxy
+  │                                       ╰────────────────────────
+  •

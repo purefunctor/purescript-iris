@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export message = \warnMessageDict%1:Heap -> \$proxy%0:Heap@(_) -> 0
+
+@export unknownMessage = message <trivial evidence> Proxy
+
+@export rigidMessage = \proxy%2:Heap -> message <trivial evidence> proxy%2:Heap
+
+@export inferredRigidMessage = \proxy%3:Heap -> message <trivial evidence> proxy%3:Heap
+
+@export symbol = \warnBesideTextTextSymbolDict%5:Heap -> \$proxy%4:Heap@(_) -> 0
+
+@export unknownSymbol = symbol <trivial evidence> Proxy

@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Box/0
+
+@export constructor Pair/2
+
+@export tell = \dictionary%0:Heap -> dictionary%0:Heap.tell
+
+@export instance tellTypeBox = \warnTextDict%1:Heap -> { tell: \$proxy%2:Heap@(_) -> 1 }
+
+@export outer = \dictionary%3:Heap -> dictionary%3:Heap.outer
+
+@export instance outerProxy = \tellADict%4:Heap -> { outer: tell tellADict%4:Heap }
+
+@export fun = \dictionary%5:Heap -> dictionary%5:Heap.fun
+
+@export instance funTypeIntBox = { fun: \$int%6:Unboxed(Int)@(_) -> Proxy }
+
+@export give = \dictionary%7:Heap -> dictionary%7:Heap.give
+
+@export instance give1 = \funABDict%8:Heap -> { give: fun funABDict%8:Heap }
+
+@export later = \dictionary%9:Heap -> dictionary%9:Heap.later
+
+@export instance later1 = \giveABDict%10:Heap -> { later: give giveABDict%10:Heap }
+
+@export run1 = (\proxy%11:Heap ->
+  Pair (outerProxyBoxDictOuter proxy%11:Heap) (outerProxyBoxDictOuter proxy%11:Heap))
+  (later (later1 (give1 funTypeIntBox)) 1)
+
+tellTypeBoxEvidenceDict = tellTypeBox <trivial evidence>
+
+outerProxyBoxDict = outerProxy tellTypeBoxEvidenceDict
+
+outerProxyBoxDictOuter = outer outerProxyBoxDict

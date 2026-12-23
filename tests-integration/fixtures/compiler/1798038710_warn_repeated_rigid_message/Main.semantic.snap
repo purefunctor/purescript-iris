@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type
+data Pair
+  | Pair :: Prim.Int -> Prim.Int -> Main.Pair
+
+warned :: forall @message. Prim.TypeError.Warn message => Prim.Int
+warned = \{warnDict} -> 0
+
+twice :: forall @message. Main.Pair
+twice = Pair (warned {trivial}) (warned {trivial})
+
+twiceWithGiven :: forall @message @given. Prim.TypeError.Warn given => Main.Pair
+twiceWithGiven = \{warnDict} -> Pair (warned {trivial}) (warned {trivial})

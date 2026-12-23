@@ -390,7 +390,6 @@ where
         // A residual without unification variables is unsatisfied.
         // Mark its evidence as an error and queue a diagnostic.
         if unification.is_empty() {
-            state.checked.evidence.mark_error(constraint.evidence.wanted);
             errors.unsatisfied.push(constraint);
         } else {
             residuals.push((constraint, unification));
@@ -432,6 +431,11 @@ where
         // of unreachable constraints errors and queue the diagnostics.
         if reachable.is_empty() {
             for (constraint, _) in unreachable {
+                if compiler::is_warn_constraint(state, context, constraint.key.wanted) {
+                    errors.unsatisfied.push(constraint);
+                    continue;
+                }
+
                 state.checked.evidence.mark_error(constraint.evidence.wanted);
 
                 let kind = constraint.unsatisfied_error(state, context)?;

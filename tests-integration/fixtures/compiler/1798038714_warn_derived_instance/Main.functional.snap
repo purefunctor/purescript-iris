@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export free = \dictionary%0:Heap -> dictionary%0:Heap.free
+
+@export constructor Box/0
+
+@export instance freeBox = \warnBesideTextQuoteBDict%1:Heap -> { free: \$box%2:Heap@(_) -> 1 }
+
+@export instance freeWrapped = freeBox <trivial evidence>
+
+@export used = free freeWrapped Box

@@ -921,7 +921,18 @@ where
                 errors.unsatisfied.extend(residuals);
                 (marker, abstractions, equations, false)
             }
-            Some(PendingValueGroup::Inferred { residuals, equations }) => {
+            Some(PendingValueGroup::Inferred { mut residuals, equations }) => {
+                if recursive {
+                    let warnings = residuals.extract_if(.., |residual| {
+                        constraint::compiler::is_warn_constraint(
+                            state,
+                            context,
+                            residual.key.wanted,
+                        )
+                    });
+                    errors.unsatisfied.extend(warnings);
+                }
+
                 let constrained = generalise::constrain_using_residuals(
                     state,
                     context,
@@ -985,15 +996,7 @@ where
             });
         }
         for error in errors.unsatisfied {
-            state.checked.evidence.mark_error(error.evidence.wanted);
-            let attached = state.constraint_errors.remove(&error.evidence.wanted);
-            if let Some(kind) = attached {
-                let crumbs = Arc::clone(&error.evidence.crumbs);
-                state.insert_unique_error(kind, crumbs);
-            }
-
-            let kind = error.unsatisfied_error(state, context)?;
-            state.insert_unique_error(kind, error.evidence.crumbs);
+            error.report(state, context)?;
         }
     }
 

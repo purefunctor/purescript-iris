@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:13:12
+  •
+  │
+  • careful with ?8
+  │
+  │   inferred = warned Proxy
+  │              ╰───────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:16:12
+  •
+  │
+  • careful with ?12
+  │
+  │   declared = warned Proxy
+  │              ╰───────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:18:26
+  •
+  │
+  • careful with ?21
+  │
+  │   twice = (\proxy -> Pair (warned proxy) (warned proxy)) Proxy
+  │                            ╰───────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:18:41
+  •
+  │
+  • careful with ?21
+  │
+  │   twice = (\proxy -> Pair (warned proxy) (warned proxy)) Proxy
+  │                                           ╰───────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:24:13
+  •
+  │
+  • careful with ?25
+  │
+  │     count _ = warned Proxy
+  │               ╰───────────
+  •
