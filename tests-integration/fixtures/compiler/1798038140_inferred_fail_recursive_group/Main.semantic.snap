@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+forbiddenTwo :: forall a b.
+  Prim.TypeError.Fail
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type a)
+      (Prim.TypeError.Beside (Prim.TypeError.Text " and ") (Prim.TypeError.Quote @Prim.Type b))) =>
+  a -> b -> Prim.Int
+forbiddenTwo = \{failDict} -> \_ -> \_ -> 0
+
+pick :: forall a b. a -> b -> b
+pick = \_ -> \y -> y
+
+g :: forall a b. a -> b
+g = \y ->
+  if true then g y else pick (f y) (g y)
+
+f :: forall a. a -> Prim.Int
+f = \x -> forbiddenTwo {error} x (g x)
