@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [MissingInstanceMembers] · Main.purs:15:1
+  •
+  │
+  • Instance is missing a class member
+  │
+  │   instance Fewer Int Int where
+  │   ╰───────────────────────────
+  │
+  • Missing member:
+  │   fewer
+  •
