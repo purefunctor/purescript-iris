@@ -1,4 +1,32 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export annotatedFirst = \$array%0:Uniform $int%1:Unboxed(Int) ->
+  case $array%0:Uniform, $int%1:Unboxed(Int) of
+    items%2:Uniform, 0 ->
+      showArrayIntDictShow [...items%2:Uniform, 1]
+    rest%3:Uniform, _ ->
+      case rest%3:Uniform of
+        items%4:Uniform ->
+          string.append (showArrayIntDictShow [...items%4:Uniform, 1]) (showArrayStringDictShow
+            [...items%4:Uniform, "text"])
+
+@export annotatedLast = \$array%5:Uniform $int%6:Unboxed(Int) ->
+  case $array%5:Uniform, $int%6:Unboxed(Int) of
+    rest%7:Uniform, 0 ->
+      case rest%7:Uniform of
+        items%8:Uniform ->
+          string.append (showArrayIntDictShow [...items%8:Uniform, 1]) (showArrayStringDictShow
+            [...items%8:Uniform, "text"])
+    items%9:Uniform, _ ->
+      showArrayIntDictShow [...items%9:Uniform, 1]
+
+@export results = [annotatedFirst [] 0, annotatedFirst [] 1, annotatedLast [] 1, annotatedLast [] 0]
+
+showArrayIntDict = showArray showInt
+
+showArrayStringDict = showArray showString
+
+showArrayIntDictShow = show showArrayIntDict
+
+showArrayStringDictShow = show showArrayStringDict

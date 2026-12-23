@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:5:1
-  •
-  │
-  • Rigid type variable 'a' escaped its scope
-  │
-  │   annotatedFirst (items :: forall a. Array a) 0 = show (items <> [ 1 ])
-  │   ╰────────────────────────────────────────────────────────────────────
-  │
-  • Appears in type 'Array a'
-  •
+

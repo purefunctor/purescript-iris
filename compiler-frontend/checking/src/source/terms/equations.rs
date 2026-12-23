@@ -8,7 +8,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, signature, toolkit, unification};
+use crate::core::{Type, TypeId, normalise, signature, toolkit, unification};
 use crate::error::TermErrorKind;
 use crate::evidence::{Evidence, EvidenceVarId};
 use crate::source::binder;
@@ -139,6 +139,17 @@ where
         }
 
         let inferred_argument_types = &inferred_argument_types[..minimum_equation_arity];
+
+        let toolkit::InspectFunction { arguments, .. } =
+            toolkit::inspect_function(state, context, group_type)?;
+
+        for (&inferred, &argument) in inferred_argument_types.iter().zip(&arguments) {
+            let inferred = normalise::expand(state, context, inferred)?;
+            if let Type::Unification(_) = context.lookup_type(inferred) {
+                unification::unify(state, context, inferred, argument)?;
+            }
+        }
+
         let equation_type = context.intern_function_list(inferred_argument_types, result_type);
         state.with_introduced_skolems(
             |state| unification::subtype(state, context, equation_type, group_type),
