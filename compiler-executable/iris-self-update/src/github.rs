@@ -13,6 +13,7 @@ use ureq::tls::{RootCerts, TlsConfig};
 use crate::release::{self, GitHubCommit, GitHubRelease, REPOSITORY, Release, ReleaseError};
 
 const DOWNLOAD_ATTEMPTS: u32 = 3;
+const COMMITS_PER_PAGE: usize = 100;
 
 #[derive(Debug, Error)]
 pub enum GitHubError {
@@ -38,7 +39,7 @@ pub enum GitHubError {
     RateLimited { url: String },
     #[error("GitHub has no stable Iris release")]
     NoStableRelease,
-    #[error("none of the recent commits on main has a published canary")]
+    #[error("no commit on main has a published canary")]
     NoCanaryRelease,
     #[error("GitHub reported an invalid latest release: {source}")]
     InvalidLatestRelease {
@@ -95,9 +96,22 @@ impl GitHub {
     }
 
     pub fn latest_canary(&self) -> Result<Release, GitHubError> {
-        let commits: Vec<GitHubCommit> = self.api("commits?sha=main&per_page=100")?;
         let releases: Vec<GitHubRelease> = self.api("releases?per_page=100")?;
-        release::latest_canary(&commits, &releases).ok_or(GitHubError::NoCanaryRelease)
+        let mut page = 1;
+        loop {
+            let path = format!("commits?sha=main&per_page={COMMITS_PER_PAGE}&page={page}");
+            let commits: Vec<GitHubCommit> = self.api(&path)?;
+
+            if let Some(release) = release::latest_canary(&commits, &releases) {
+                return Ok(release);
+            }
+
+            if commits.len() < COMMITS_PER_PAGE {
+                return Err(GitHubError::NoCanaryRelease);
+            }
+
+            page += 1;
+        }
     }
 
     pub fn download(
