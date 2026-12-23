@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Nullary :: Main.Nullary
+Unary :: forall @a. Main.Unary a
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+consume :: forall @a @b. Main.Consume a b => a -> b -> Prim.Int
+
+Types
+Nullary :: Prim.Type
++++ :: Prim.Type
+Unary :: Prim.Type -> Prim.Type
+?- :: Prim.Type -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+*** :: Prim.Type -> Prim.Type -> Prim.Type
+Consume :: Prim.Type -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Consume a b
+  consume :: forall @a @b. Main.Consume a b => a -> b -> Prim.Int
+
+Instances
+instance forall a b. Main.Consume a b => Main.Consume ?[cannot apply operator type] b
+instance forall b. Main.Consume ?[cannot apply operator type] b
+instance forall a. Main.Consume (Main.Pair ?[cannot apply operator type] a) Prim.Int
+
+Roles
+Nullary = []
+Unary = [Phantom]
+Pair = [Representational, Representational]

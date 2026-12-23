@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:10:21
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   instance Consume (a ??? Int) a where
+  │                       ╰──
+  •
+
+Error! · [NotInScope] · Main.purs:13:21
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   instance Consume (a ??? b ??? a) b where
+  │                       ╰──
+  •
+
+Error! · [NotInScope] · Main.purs:13:27
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   instance Consume (a ??? b ??? a) b where
+  │                             ╰──
+  •
+
+Error! · [NotInScope] · Main.purs:16:21
+  •
+  │
+  • Unknown type operator '???'
+  │
+  │   instance Consume (a ??? Int *** a) Int where
+  │                       ╰──
+  •

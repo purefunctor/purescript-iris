@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Nullary :: Prim.Type
+data Nullary
+  | Nullary :: Main.Nullary
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Consume :: forall k0. k0 -> Prim.Constraint
+interface Consume a where
+
+dictionary consume :: Main.Consume @?[invalid operator chain] ?[invalid operator chain]
+
+dictionary consume1 :: Main.Consume @?[partial synonym application] ?[partial synonym application]
+
+skipped :: ?[partial synonym application]
+skipped = skipped
+
+unresolved :: Main.Proxy @?[invalid operator chain] ?[invalid operator chain]
+unresolved = Proxy
+
+partial :: Main.Proxy @?[partial synonym application] ?[partial synonym application]
+partial = Proxy
