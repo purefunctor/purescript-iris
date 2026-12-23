@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:38:24
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │     pure (Tuple (g 1) (g "text"))
+  │                          ╰─────
+  •
+
+Error! · [EscapedSkolem] · Main.purs:32:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validNested = do
+  │   ╰───────────────
+  │
+  • Appears in type '{ inner :: { f :: a -> a } }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:40:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   validDeeplyNested = do
+  │   ╰─────────────────────
+  │
+  • Appears in type '{ outer :: { inner :: { f :: a1 -> a1 }, size :: Int } }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:44:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   escapingField = do
+  │   ╰─────────────────
+  │
+  • Appears in type '{ inner :: { box :: Box (a2 -> a2), cell :: Cell @Type a2 } }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:48:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   escapingPolymorphicField = do
+  │   ╰────────────────────────────
+  │
+  • Appears in type '{ inner :: { cell :: Cell @Type a3, make :: Int -> Box (a3 -> a3) } }'
+  •
