@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:14:11
+  •
+  │
+  • Could not match 'b' with 'b1'
+  │
+  │   renamed = twice
+  │             ╰────
+  │
+  • While matching 'Box (forall b2. (forall b2. Int -> b2 -> Int) -> b2 -> (forall b2. Int -> b2 ->
+  │ Int))' with 'Box (forall c. (forall d. Int -> d -> Int) -> c -> (forall d1. Int -> d1 -> Int))'
+  •

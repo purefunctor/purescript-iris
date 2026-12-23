@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+wrap :: forall a. Main.Box a -> Main.Keep @Prim.Type a Prim.Int
+wrap = \boxed -> wrap boxed
+
+kept :: Main.Box (Main.Keep @Prim.Type Prim.Int Prim.Int)
+kept = Box \x _ -> x
+
+monomorphic :: Prim.Int -> Prim.String -> Prim.Int
+monomorphic = \x -> \_ -> x
+
+accepted :: Prim.Int -> Prim.String -> Prim.Int
+accepted = wrap kept monomorphic "s"
