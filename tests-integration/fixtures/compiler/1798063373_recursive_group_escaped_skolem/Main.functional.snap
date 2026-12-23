@@ -1,21 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export identities = { run: \value%0:Uniform -> value%0:Uniform }
-
-@export boxed = Box identities
-
-@export unbox = \$box%2:Heap@(Box value%1:Uniform) -> value%1:Uniform
-
-@export keep = \value%3:Uniform $b%4:Uniform@(_) -> value%3:Uniform
-
-@export recursive[5] zeta = \n%5:Uniform -> (unbox (alpha n%5:Uniform)).run n%5:Uniform
-
-@export recursive[5] alpha = \n%7:Uniform -> keep boxed (\$argument0%6:Uniform@(_) -> zeta)
-
-@export outer = let
-  rec alpha%8:Heap = \n%11:Uniform -> keep boxed (\$argument0%9:Uniform@(_) -> zeta%10:Heap)
-  rec zeta%10:Heap = \n%12:Uniform -> (unbox (alpha%8:Heap n%12:Uniform)).run n%12:Uniform
-in 1
+Module Main rejected; see Main.diagnostics.snap

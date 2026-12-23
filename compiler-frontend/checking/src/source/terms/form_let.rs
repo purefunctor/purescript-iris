@@ -357,7 +357,13 @@ where
 
                 let checked_equations =
                     equations::infer_value_equations(state, context, name_type, &name.equations)?;
-                unification::subtype(state, context, name_type, placeholder)?;
+                equations::check_inferred_type(
+                    state,
+                    context,
+                    name_type,
+                    placeholder,
+                    &checked_equations.equations,
+                )?;
 
                 checked_equations
             }

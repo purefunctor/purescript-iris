@@ -989,7 +989,13 @@ where
         equations::infer_value_equations(state, context, group_type, equations)?;
 
     if let Some(placeholder) = placeholder {
-        unification::subtype(state, context, group_type, placeholder)?;
+        equations::check_inferred_type(
+            state,
+            context,
+            group_type,
+            placeholder,
+            &checked_equations.equations,
+        )?;
     }
 
     let exhaustiveness = exhaustive::check_equation_patterns(

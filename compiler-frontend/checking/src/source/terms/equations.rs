@@ -179,6 +179,28 @@ where
     })
 }
 
+pub fn check_inferred_type<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred_type: TypeId,
+    expected_type: TypeId,
+    equations: &[ElaboratedEquation],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let alternatives = equations.iter().flat_map(|equation| equation.guarded.alternatives.iter());
+    let owners = alternatives
+        .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));
+
+    state.with_introduced_skolems(
+        |state| unification::subtype(state, context, inferred_type, expected_type),
+        |_| owners,
+    )?;
+
+    Ok(())
+}
+
 fn supply_leading_evidence(
     state: &mut CheckState,
     mut abstractions: Vec<signature::SkolemisedAbstraction>,
