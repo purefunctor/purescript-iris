@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:29
+  •
+  │
+  • Could not match 'Int' with 'Boolean'
+  │
+  │   start n = zeta true && zeta n == 0
+  │                               ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:11:11
+  •
+  │
+  • Could not match 'Boolean' with 'Int'
+  │
+  │   start n = zeta true && zeta n == 0
+  │             ╰───────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:11:11
+  •
+  │
+  • Could not match 'Int' with 'Boolean'
+  │
+  │   start n = zeta true && zeta n == 0
+  │             ╰───────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:8:1
+  •
+  │
+  • Could not match 'Boolean' with 'Int'
+  │
+  │   zeta = (\x -> keep x (start 0)) :: forall a. a -> a
+  │   ╰──────────────────────────────────────────────────
+  │
+  • While matching 'Boolean -> Boolean' with 'Boolean -> Int'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:11:11
+  •
+  │
+  • No type class instance found for 'HeytingAlgebra Int'
+  │
+  │   start n = zeta true && zeta n == 0
+  │             ╰───────────────────────
+  •

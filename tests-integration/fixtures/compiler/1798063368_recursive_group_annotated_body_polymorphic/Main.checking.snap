@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+keep :: forall a b. a -> b -> a
+zeta :: Prim.Boolean -> Prim.Boolean
+start :: Prim.Int -> Prim.Boolean
+
+Types

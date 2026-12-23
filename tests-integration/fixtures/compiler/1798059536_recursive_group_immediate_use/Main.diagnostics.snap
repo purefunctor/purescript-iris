@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:18:1
+  •
+  │
+  • Could not match 'a' with 'Int'
+  │
+  │   alpha count = if count == 0 then boxed else const boxed (\_ -> zeta)
+  │   ╰───────────────────────────────────────────────────────────────────
+  │
+  • While matching 'Int -> Box { run :: forall a1. a1 -> a1 }' with 'Int -> Box { run :: Int -> Int
+  │ | ?18 }'
+  •
