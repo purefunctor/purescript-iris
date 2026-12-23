@@ -500,11 +500,9 @@ impl CheckState {
     {
         let Some(mut variable) = self.bindings.lookup(key) else { return Ok(None) };
 
-        if self.bindings.renamings.is_empty() {
-            return Ok(Some(variable));
-        }
+        for index in 0..self.bindings.renamings.len() {
+            let renaming = Rc::clone(&self.bindings.renamings[index]);
 
-        for renaming in Vec::clone(&self.bindings.renamings) {
             variable.kind = renaming.substitute(self, context, variable.kind)?;
             if let Some((name, depth)) = renaming.replacement(variable.name) {
                 variable.name = name;
