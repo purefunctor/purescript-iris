@@ -736,7 +736,6 @@ where
         state.checked.evidence.mark_error(evidence);
 
         if toolkit::contains_unknown(state, context, constraint)? {
-            state.absorb_unknown(constraint);
             continue 'classless;
         }
 
