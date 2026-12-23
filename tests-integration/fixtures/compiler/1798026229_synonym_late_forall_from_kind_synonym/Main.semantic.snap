@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+ignoreResult :: Main.IgnoreResult Prim.Int @Prim.Symbol "x"
+ignoreResult = Proxy
+
+ignoreWhole :: Main.IgnoreWhole Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+ignoreWhole = Proxy

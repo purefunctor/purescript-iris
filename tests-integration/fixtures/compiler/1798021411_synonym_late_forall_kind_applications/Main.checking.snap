@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+imported :: Library.Ignore Prim.Int @Prim.Symbol "x"
+operator :: Library.Ignore Prim.Int @Prim.Symbol "x"
+partial :: Main.Apply (Library.Ignore Prim.Int @Prim.Type) Prim.String
+
+Types
+Apply :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
+
+Synonyms
+type Apply f a = (f :: Prim.Type -> Prim.Type) a

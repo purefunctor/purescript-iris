@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:24:16
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @k'
+  │
+  │   ignoreSymbol = Proxy :: Proxy "x"
+  │                  ╰─────────────────
+  │
+  • While matching 'Proxy @Symbol "x"' with 'Proxy @k @Symbol "x"'
+  •
+
+Error! · [CannotUnify] · Main.purs:27:21
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @k'
+  │
+  │   ignoreConstructor = Proxy :: Proxy Array
+  │                       ╰───────────────────
+  │
+  • While matching 'Proxy @(Type -> Type) Array' with 'Proxy @k @(Type -> Type) Array'
+  •
+
+Error! · [CannotUnify] · Main.purs:30:17
+  •
+  │
+  • Could not match 'Pair @Type Int' with 'Pair @Type Int @k1'
+  │
+  │   pairWith pair = pair
+  │                   ╰───
+  │
+  • While matching 'Pair @Type Int @Type Array' with 'Pair @Type Int @k1 @Type Array'
+  •
+
+Error! · [CannotUnify] · Main.purs:36:19
+  •
+  │
+  • Could not match 'Both @j' with 'Both'
+  │
+  │   ignoreBoth both = both
+  │                     ╰───
+  │
+  • While matching 'IgnoreBoth Int @Symbol "x" @(Type -> Type) Array' with 'Both @Symbol "x" @(Type
+  │ -> Type) Array'
+  •

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:25
+  •
+  │
+  • Could not match 'k' with 'Type'
+  │
+  │   type NotPolymorphic a = Array
+  │                           ╰────
+  │
+  • While matching 'Type -> Type' with 'k -> Type'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:17
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @k1'
+  │
+  │   wrongArgument = Proxy :: Proxy "y"
+  │                   ╰─────────────────
+  │
+  • While matching 'Proxy @Symbol "y"' with 'Proxy @k1 @Symbol "x"'
+  •

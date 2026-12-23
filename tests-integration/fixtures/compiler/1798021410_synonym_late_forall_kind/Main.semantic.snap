@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Pair :: forall j. j -> (forall k. (j -> k) -> Prim.Type)
+data Pair @a @b
+  | Pair :: Main.Pair a b
+
+ignoreSymbol :: Main.Ignore Prim.Int @Prim.Symbol "x"
+ignoreSymbol = Proxy
+
+ignoreConstructor :: Main.Ignore Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+ignoreConstructor = Proxy
+
+pairWith :: Main.Pair @Prim.Type Prim.Int @Prim.Type Prim.Array ->
+Main.PairWith @Prim.Type Prim.Int @Prim.Type Prim.Array
+pairWith = \pair -> pair
+
+pairAlias :: Main.Pair @Prim.Type Prim.Int @Prim.Type Prim.Array ->
+Main.PairAlias @Prim.Type Prim.Int @Prim.Type Prim.Array
+pairAlias = \pair -> pair
+
+ignoreBoth :: Main.IgnoreBoth Prim.Int @Prim.Symbol "x" @(Prim.Type -> Prim.Type) Prim.Array ->
+Main.Both @Prim.Symbol "x" @(Prim.Type -> Prim.Type) Prim.Array
+ignoreBoth = \both -> both

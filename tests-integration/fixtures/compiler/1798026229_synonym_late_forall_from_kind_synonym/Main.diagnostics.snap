@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:17:16
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @k'
+  │
+  │   ignoreResult = Proxy :: Proxy "x"
+  │                  ╰─────────────────
+  │
+  • While matching 'Proxy @Symbol "x"' with 'Proxy @k @Symbol "x"'
+  •
+
+Error! · [CannotUnify] · Main.purs:20:15
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @k'
+  │
+  │   ignoreWhole = Proxy :: Proxy Array
+  │                 ╰───────────────────
+  │
+  • While matching 'Proxy @(Type -> Type) Array' with 'Proxy @k @(Type -> Type) Array'
+  •

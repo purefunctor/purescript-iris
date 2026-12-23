@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:12
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @t0'
+  │
+  │   imported = Proxy :: Proxy "x"
+  │              ╰─────────────────
+  │
+  • While matching 'Proxy @Symbol "x"' with 'Proxy @t0 @Symbol "x"'
+  •
+
+Error! · [CannotUnify] · Main.purs:12:12
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @t0'
+  │
+  │   operator = Proxy :: Proxy "x"
+  │              ╰─────────────────
+  │
+  • While matching 'Proxy @Symbol "x"' with 'Proxy @t0 @Symbol "x"'
+  •
+
+Error! · [CannotUnify] · Main.purs:15:11
+  •
+  │
+  • Could not match 'Proxy' with 'Proxy @t0'
+  │
+  │   partial = Proxy :: Proxy String
+  │             ╰────────────────────
+  │
+  • While matching 'Proxy @Type String' with 'Proxy @t0 @Type String'
+  •
