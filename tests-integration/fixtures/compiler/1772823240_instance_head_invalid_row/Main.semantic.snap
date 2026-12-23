@@ -5,7 +5,7 @@ data Proxy :: forall k. k -> Prim.Type
 data Proxy @a
   | Proxy :: Main.Proxy a
 
-interface T :: forall k. k -> Prim.Type
+interface T :: forall k. k -> Prim.Constraint
 interface T a where
 
 dictionary tRowTypeRow :: Main.T @(Prim.Row Prim.Type) ( a :: Prim.Int )

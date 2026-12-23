@@ -6,7 +6,7 @@ Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 
 Types
 Proxy :: forall k. k -> Prim.Type
-T :: forall k. k -> Prim.Type
+T :: forall k. k -> Prim.Constraint
 
 Classes
 class forall (k :: Prim.Type) (a :: k). Main.T @k (a :: k)
