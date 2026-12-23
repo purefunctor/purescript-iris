@@ -1,0 +1,4 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export g = \x%1:Unboxed(Int) -> (\y%2:Unboxed(Int) -> y%2:Unboxed(Int)) x%1:Unboxed(Int)

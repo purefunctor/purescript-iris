@@ -606,8 +606,6 @@ where
             let function_kind = normalise::expand(state, context, function_kind)?;
 
             match *context.lookup_type(function_kind) {
-                Type::Function(_, result_kind) => result_kind,
-
                 Type::Unification(unification_id) => {
                     let depth = state.unifications.get(unification_id).depth();
 
@@ -623,7 +621,14 @@ where
                     result_u
                 }
 
-                _ => unknown(),
+                _ => {
+                    let function_parts = toolkit::function_parts(state, context, function_kind)?;
+                    if let Some((_, result_kind)) = function_parts {
+                        result_kind
+                    } else {
+                        unknown()
+                    }
+                }
             }
         }
 

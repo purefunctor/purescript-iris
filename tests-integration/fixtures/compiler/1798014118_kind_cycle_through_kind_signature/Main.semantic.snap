@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Data :: Main.DataKind
+data Data
+  | Data :: Main.Data
+
+x :: Main.ForeignKind -> Main.DataKind -> Main.SynonymKind -> Prim.Int
+x = \_ -> \_ -> \_ -> 0

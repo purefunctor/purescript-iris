@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+x :: Main.A -> Prim.Int
+
+Types
+A :: Main.B
+S :: Prim.Type -> Prim.Type -> Main.B
+~> :: Prim.Type -> Prim.Type -> Main.B
+B :: Prim.Type
+
+Synonyms
+type A = Prim.Int
+type S a b = Main.A
+type B = Main.S Prim.Int Prim.Int

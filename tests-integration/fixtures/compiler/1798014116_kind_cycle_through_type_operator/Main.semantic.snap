@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+x :: Main.A -> Prim.Int
+x = \a -> a

@@ -169,6 +169,7 @@ pub struct CheckedDataDeclaration {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedSynonym {
     pub kind: TypeId,
+    pub kind_binders: Arc<[ForallBinder]>,
     pub parameters: Vec<ForallBinder>,
     pub expansion: TypeId,
     pub(crate) behaviour: SynonymBehaviour,

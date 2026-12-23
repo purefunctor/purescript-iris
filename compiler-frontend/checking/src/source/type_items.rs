@@ -758,16 +758,20 @@ where
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
+        let quantified = toolkit::inspect_quantified(state, context, kind)?;
+        let kind_binders = Arc::from(quantified.binders);
+
         let expansion = zonk::zonk(state, context, synonym)?;
         let behaviour = crate::source::synonym::classify(
             state,
             context,
             item_id,
-            kind,
+            &kind_binders,
             &parameters,
             expansion,
         )?;
-        let synonym = CheckedSynonym { kind, parameters, expansion, behaviour };
+
+        let synonym = CheckedSynonym { kind, kind_binders, parameters, expansion, behaviour };
         state.checked.synonyms.insert(item_id, synonym);
     }
     Ok(())

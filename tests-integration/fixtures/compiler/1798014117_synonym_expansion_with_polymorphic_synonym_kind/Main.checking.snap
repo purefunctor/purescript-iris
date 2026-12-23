@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+g :: forall k k1. Main.U @k -> Main.U @k1
+
+Types
+K :: Prim.Type
+U :: Main.K
+
+Synonyms
+type K = forall k. Prim.Type
+type U = Prim.Int

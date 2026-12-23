@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Nothing/0
+
+@export constructor Just/1
+
+@export applied = Nothing
