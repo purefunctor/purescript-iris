@@ -29,6 +29,7 @@ use crate::context::CheckContext;
 use crate::core::constraint::{
     CanonicalConstraintId, ConstraintInScope, bundles, compiler, elaborate, matching,
 };
+use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{Depth, ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
 use crate::error::{ConstraintErrorKind, ErrorKind};
@@ -190,8 +191,94 @@ pub fn generalise_unsolved<Q>(
 where
     Q: ExternalQueries,
 {
-    let generalised = generalise_unsolved_with_parameters(state, context, id, unsolved)?;
-    Ok(generalised.type_id)
+    let mut depends_on_rigid = false;
+    for &unification_id in unsolved {
+        let kind = state.unifications.get(unification_id).kind;
+        let kind = zonk::zonk(state, context, kind)?;
+        depends_on_rigid |= context.lookup_type_flags(kind).has_rigid();
+    }
+
+    if !depends_on_rigid {
+        let generalised = generalise_unsolved_with_parameters(state, context, id, unsolved)?;
+        return Ok(generalised.type_id);
+    }
+
+    let mut scoped = GeneraliseScoped { unsolved: unsolved.to_vec() };
+    let id = fold_type(state, context, id, &mut scoped)?;
+
+    let GeneraliseScoped { unsolved } = scoped;
+    let generalised = generalise_unsolved_with_parameters(state, context, id, &unsolved)?;
+
+    zonk::zonk(state, context, generalised.type_id)
+}
+
+struct GeneraliseScoped {
+    unsolved: Vec<u32>,
+}
+
+impl GeneraliseScoped {
+    fn take_dependents<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+    ) -> QueryResult<Vec<u32>>
+    where
+        Q: ExternalQueries,
+    {
+        let mut dependents = Vec::new();
+        for &unification_id in self.unsolved.iter().rev() {
+            let kind = state.unifications.get(unification_id).kind;
+            let dependencies = unsolved_unifications(state, context, kind)?;
+
+            if dependencies.iter().any(|dependency| dependents.contains(dependency))
+                || toolkit::contains_rigid(state, context, kind, name)?
+            {
+                dependents.push(unification_id);
+            }
+        }
+
+        self.unsolved.retain(|unification_id| !dependents.contains(unification_id));
+        dependents.reverse();
+
+        Ok(dependents)
+    }
+}
+
+impl TypeFold for GeneraliseScoped {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _id: TypeId,
+        _t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        Ok(FoldAction::Continue)
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let body = fold_type(state, context, body, self)?;
+        let dependents = self.take_dependents(state, context, name)?;
+        let generalised = generalise_unsolved_with_parameters(state, context, body, &dependents)?;
+
+        Ok(generalised.type_id)
+    }
 }
 
 pub struct GeneralisedType {
