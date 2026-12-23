@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Imported ::
+  forall t0 (@a :: t0) @b @c.
+    Library.Phantom @t0 (a :: t0) ->
+    Library.Declared b ->
+    Library.Synonym c ->
+    Main.Imported @t0 (a :: t0) b c
+
+Types
+Imported :: forall t0. t0 -> Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Imported = [Representational, Representational, Representational]

@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Phantom :: forall t0 (@a :: t0). Main.Phantom @t0 (a :: t0)
+EveryArgument ::
+  forall (@f :: Prim.Type -> Prim.Type -> Prim.Type) @a @b.
+    (f :: Prim.Type -> Prim.Type -> Prim.Type) a b ->
+    Main.EveryArgument (f :: Prim.Type -> Prim.Type -> Prim.Type) a b
+NestedArgument ::
+  forall t0 (@f :: Prim.Type -> Prim.Type) (@a :: t0).
+    (f :: Prim.Type -> Prim.Type) (Main.Phantom @t0 (a :: t0)) ->
+    Main.NestedArgument @t0 (f :: Prim.Type -> Prim.Type) (a :: t0)
+
+Types
+Phantom :: forall t0. t0 -> Prim.Type
+EveryArgument :: (Prim.Type -> Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type -> Prim.Type
+NestedArgument :: forall t0. (Prim.Type -> Prim.Type) -> t0 -> Prim.Type
+
+Roles
+Phantom = [Phantom]
+EveryArgument = [Representational, Nominal, Representational]
+NestedArgument = [Representational, Representational]

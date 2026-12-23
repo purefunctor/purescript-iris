@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Phantom :: forall k0. k0 -> Prim.Type
+data Phantom @a
+  | Phantom :: Main.Phantom a
+
+data PhantomInNominal :: forall k0. k0 -> Prim.Type
+data PhantomInNominal @a
+  | PhantomInNominal :: Main.Nominal (Main.Phantom @k0 a) -> Main.PhantomInNominal a
+
+data NominalInPhantom :: Prim.Type -> Prim.Type
+data NominalInPhantom @a
+  | NominalInPhantom :: Main.Phantom @Prim.Type (Main.Nominal a) -> Main.NominalInPhantom a

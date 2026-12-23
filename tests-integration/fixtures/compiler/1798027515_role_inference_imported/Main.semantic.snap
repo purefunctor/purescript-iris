@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Imported :: forall k0. k0 -> Prim.Type -> Prim.Type -> Prim.Type
+data Imported @a @b @c
+  | Imported ::
+    Library.Phantom @k0 a -> Library.Declared b -> Library.Synonym c -> Main.Imported a b c

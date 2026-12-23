@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+member :: forall @a. Main.Class a => a
+Body :: forall @a. (forall b. Main.Class b => b -> a) -> Main.Body a
+Argument :: forall @a. (Main.Class a => Prim.Int) -> Main.Argument a
+
+Types
+Class :: Prim.Type -> Prim.Constraint
+Body :: Prim.Type -> Prim.Type
+Argument :: Prim.Type -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Class a
+  member :: forall @a. Main.Class a => a
+
+Roles
+Body = [Nominal]
+Argument = [Nominal]

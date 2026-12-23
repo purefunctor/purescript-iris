@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Kind :: Prim.Type -> Prim.Type
+data Kind @k
+  | Kind :: (forall (a :: k). Main.Proxy @k a) -> Main.Kind k
+
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+accepted :: Main.Kind Prim.Int -> Main.Kind Main.Age
+accepted = coerce {trivial}

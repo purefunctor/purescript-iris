@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidRoleDeclaration] · Main.purs:7:1
+  •
+  │
+  • Role for parameter 1 cannot be 'phantom' because it was inferred as 'representational'
+  │
+  │   data Accepted a = Accepted (Phantom a)
+  │   ╰─────────────────────────────────────
+  •

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Phantom/0
+
+@export constructor EveryArgument/1
+
+@export constructor NestedArgument/1

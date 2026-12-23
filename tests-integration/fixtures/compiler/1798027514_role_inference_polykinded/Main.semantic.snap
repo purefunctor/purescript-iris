@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Phantom :: forall k. k -> Prim.Type
+data Phantom @a
+  | Phantom :: Main.Phantom a
+
+data Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+data Apply @f @a
+  | Apply :: f a -> Main.Apply f a
+
+data OverPhantom :: Prim.Type -> (Prim.Type -> Prim.Type) -> Prim.Type
+data OverPhantom @a @f
+  | OverPhantom ::
+    Main.Phantom @Prim.Type a -> Main.Phantom @(Prim.Type -> Prim.Type) f -> Main.OverPhantom a f
+
+data OverNominal :: Prim.Type -> (Prim.Type -> Prim.Type) -> Prim.Type
+data OverNominal @a @f
+  | OverNominal ::
+    Main.Nominal @Prim.Type a -> Main.Nominal @(Prim.Type -> Prim.Type) f -> Main.OverNominal a f
+
+data OverApply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+data OverApply @f @a
+  | OverApply :: Main.Apply @k f a -> Main.OverApply f a

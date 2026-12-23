@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveSynonym] · Main.purs:3:1
+  •
+  │
+  • Cycle in type synonym declarations
+  │
+  │   type Recursive a = Array (Recursive a)
+  │   ╰─────────────────────────────────────
+  •
+
+Error! · [RecursiveSynonymExpansion] · Main.purs:5:30
+  •
+  │
+  • Type synonym 'Recursive' expands recursively
+  │
+  │   newtype Wrapper a = Wrapper (Recursive a)
+  │                                ╰──────────
+  •

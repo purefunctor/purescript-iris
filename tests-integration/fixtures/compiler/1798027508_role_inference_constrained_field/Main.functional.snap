@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export member = \dictionary%0:Heap -> dictionary%0:Heap.member
+
+@export constructor Body/1
+
+@export constructor Argument/1

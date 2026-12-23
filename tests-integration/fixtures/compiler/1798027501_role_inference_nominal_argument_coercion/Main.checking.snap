@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+D :: forall @a. Main.F a -> Main.D a
+Age :: Prim.Int -> Main.Age
+need :: Prim.Coerce.Coercible @Prim.Type (Main.D Prim.Int) (Main.D Main.Age) => Prim.Int
+use :: Prim.Int
+
+Types
+F :: Prim.Type -> Prim.Type
+D :: Prim.Type -> Prim.Type
+Age :: Prim.Type
+
+Roles
+F = [Nominal]
+D = [Representational]
+Age = []

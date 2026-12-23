@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Class :: Prim.Type -> Prim.Constraint
+interface Class a where
+  member :: a
+
+data Body :: Prim.Type -> Prim.Type
+data Body @a
+  | Body :: (forall b. Main.Class b => b -> a) -> Main.Body a
+
+data Argument :: Prim.Type -> Prim.Type
+data Argument @a
+  | Argument :: (Main.Class a => Prim.Int) -> Main.Argument a

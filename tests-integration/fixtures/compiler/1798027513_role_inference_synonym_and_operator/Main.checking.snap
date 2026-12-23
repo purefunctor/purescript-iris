@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Phantom :: forall t0 (@a :: t0). Main.Phantom @t0 (a :: t0)
+Both ::
+  forall t0 (@a :: t0) @b. Main.Phantom @t0 (a :: t0) -> Main.Nominal b -> Main.Both @t0 (a :: t0) b
+OverSynonym ::
+  forall t0 @a (@b :: t0). Main.Swap @t0 a (b :: t0) -> Main.OverSynonym @t0 a (b :: t0)
+OverSaturated ::
+  forall t0 (@a :: t0) @b.
+    Main.Apply @(t0 -> Prim.Type) (Main.Phantom @t0) (a :: t0) ->
+    Main.Apply @(Prim.Type -> Prim.Type) Main.Nominal b ->
+    Main.OverSaturated @t0 (a :: t0) b
+OverOperator ::
+  forall t0 (@a :: t0) @b. Main.Both @t0 (a :: t0) b -> Main.OverOperator @t0 (a :: t0) b
+
+Types
+Phantom :: forall t0. t0 -> Prim.Type
+Nominal :: Prim.Type -> Prim.Type
+Swap :: forall t0. Prim.Type -> t0 -> Prim.Type
+Apply :: forall t0. t0 -> t0
+Both :: forall t0. t0 -> Prim.Type -> Prim.Type
+/\ :: forall t0. t0 -> Prim.Type -> Prim.Type
+OverSynonym :: forall t0. Prim.Type -> t0 -> Prim.Type
+OverSaturated :: forall t0. t0 -> Prim.Type -> Prim.Type
+OverOperator :: forall t0. t0 -> Prim.Type -> Prim.Type
+
+Synonyms
+type Swap a b = Main.Phantom @t0 (b :: t0) -> Main.Nominal a
+type Apply f = (f :: t0)
+
+Roles
+Phantom = [Phantom]
+Nominal = [Nominal]
+Both = [Representational, Representational]
+OverSynonym = [Representational, Representational]
+OverSaturated = [Representational, Representational]
+OverOperator = [Representational, Representational]
