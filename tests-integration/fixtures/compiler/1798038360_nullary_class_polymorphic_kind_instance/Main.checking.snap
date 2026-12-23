@@ -20,5 +20,5 @@ class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (j :: t0) (k :: t1). Main.Paren
   forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1) => Prim.Int -> Prim.Int
 
 Instances
-instance Main.Parent
-instance Main.Child
+instance forall t0 (k :: t0). Main.Parent @t0 @(k :: t0)
+instance forall t0 t1 (j :: t0) (k :: t1). Main.Child @t0 @t1 @(j :: t0) @(k :: t1)

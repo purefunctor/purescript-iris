@@ -151,6 +151,14 @@ where
         }
     }
 
+    let (class_type, class_kind) = types::instantiate_kind_applications(
+        state,
+        context,
+        class_type,
+        class_kind,
+        context.prim.constraint,
+    )?;
+
     unification::subtype(state, context, class_kind, context.prim.constraint)?;
 
     let mut checked_constraints = Vec::with_capacity(constraints.len());

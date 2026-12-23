@@ -1,26 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Warning! · [MissingInstanceMembers] · Main.purs:7:1
-  •
-  │
-  • Instance is missing a class member
-  │
-  │   instance Parent where
-  │   ╰────────────────────
-  │
-  • Missing member:
-  │   parent
-  •
 
-Warning! · [MissingInstanceMembers] · Main.purs:14:1
-  •
-  │
-  • Instance is missing a class member
-  │
-  │   instance Child where
-  │   ╰───────────────────
-  │
-  • Missing member:
-  │   child
-  •

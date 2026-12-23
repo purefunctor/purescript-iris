@@ -3,12 +3,15 @@ source: tests-integration/src/fixtures.rs
 ---
 @export parent = \dictionary%0:Heap -> dictionary%0:Heap.parent
 
-@export instance parent1 = {  }
+@export instance parent1 = { parent: \a%1:Unboxed(Int) -> a%1:Unboxed(Int) }
 
-@export child = \dictionary%1:Heap -> dictionary%1:Heap.child
+@export child = \dictionary%2:Heap -> dictionary%2:Heap.child
 
-@export instance child1 = {  }
+@export instance child1 = {
+  "Parent0": \() -> parent1,
+  child: \a%3:Unboxed(Int) -> parent parent1 a%3:Unboxed(Int)
+}
 
-@export useParent = \childDict%2:Heap -> parent (childDict%2:Heap."Parent0"()) 1
+@export useParent = \childDict%4:Heap -> parent (childDict%4:Heap."Parent0"()) 1
 
 @export main = useParent child1

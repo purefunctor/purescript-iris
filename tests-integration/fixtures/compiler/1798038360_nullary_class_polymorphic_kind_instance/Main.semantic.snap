@@ -10,9 +10,14 @@ interface Child where
   superclass parentDict :: Main.Parent @Prim.Type @Prim.Type
   child :: Prim.Int -> Prim.Int
 
-dictionary parent1 :: Main.Parent
+dictionary parent1 :: forall t0 k. Main.Parent @t0 @k where
+  parent :: Prim.Int -> Prim.Int
+  parent = \a -> a
 
-dictionary child1 :: Main.Child
+dictionary child1 :: forall t0 t1 j k. Main.Child @t0 @t1 @j @k where
+  superclass parentDict = parent1
+  child :: Prim.Int -> Prim.Int
+  child = \a -> parent {parent1} a
 
 useParent :: forall t0 t1 j k. Main.Child @t0 @t1 @j @k => Prim.Int
 useParent = \{childDict} -> parent {childDict.parentDict} 1
