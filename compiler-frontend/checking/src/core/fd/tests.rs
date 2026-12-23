@@ -250,3 +250,43 @@ fn closure_spans_positions_beyond_one_word() {
     low_positions.remove(130);
     assert_eq!(low_positions, Positions::from_iter([0]));
 }
+
+#[test]
+fn covering_positions_match_covering_sets() {
+    let argument_count = 3;
+    let mut possible_dependencies = Vec::new();
+    for determined in 0..argument_count {
+        for determiners in argument_position_subsets(argument_count) {
+            if !determiners.contains(determined) {
+                let determined = Positions::from_iter([determined]);
+                possible_dependencies.push(Fd { determiners, determined });
+            }
+        }
+    }
+
+    for dependency_mask in 0..(1 << possible_dependencies.len()) {
+        let functional_dependencies = possible_dependencies
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| dependency_mask & (1 << index) != 0)
+            .map(|(_, dependency)| dependency.clone());
+        let functional_dependencies = functional_dependencies.collect_vec();
+
+        let mut expected = Positions::default();
+        for covering_set in compute_covering_sets(&functional_dependencies, argument_count) {
+            expected.union_with(&covering_set);
+        }
+
+        let actual = get_covering_positions(&functional_dependencies, argument_count);
+        assert_eq!(actual, expected);
+    }
+}
+
+#[test]
+fn covering_positions_ignore_self_determination() {
+    let dependencies = [Fd::new([0], [0])];
+    assert_eq!(get_covering_positions(&dependencies, 1), Positions::default());
+
+    let dependencies = [Fd::new([0, 1], [0, 2])];
+    assert_eq!(get_covering_positions(&dependencies, 3), Positions::from_iter([1]));
+}

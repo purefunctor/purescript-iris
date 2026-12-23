@@ -14,7 +14,7 @@ use smallvec::{SmallVec, smallvec};
 
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
-use crate::core::fd::{self, Positions, get_all_determined, get_functional_dependencies};
+use crate::core::fd::{self, Positions, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
@@ -533,16 +533,22 @@ pub fn validate_rows<Q>(
 where
     Q: ExternalQueries,
 {
-    let functional_dependencies =
-        get_functional_dependencies(state, context, class_file, class_item)?;
-    let all_determined = get_all_determined(&functional_dependencies);
+    let mut covering_positions = None;
 
     for (position, &argument_type) in arguments.iter().enumerate() {
-        if all_determined.contains(position) {
+        let Some(type_id) = find_labelled_row(state, context, argument_type)? else {
             continue;
+        };
+
+        if covering_positions.is_none() {
+            let class = toolkit::lookup_file_class(state, context, class_file, class_item)?;
+            covering_positions = class.map(|class| {
+                let argument_count = class.type_parameters.len();
+                fd::get_covering_positions(&class.functional_dependencies, argument_count)
+            });
         }
 
-        if let Some(type_id) = find_labelled_row(state, context, argument_type)? {
+        if covering_positions.as_ref().is_some_and(|positions| positions.contains(position)) {
             state.insert_error(InstanceErrorKind::InstanceHeadLabeledRow {
                 class_file,
                 class_item,
