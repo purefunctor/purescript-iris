@@ -447,6 +447,19 @@ pub enum TypeItemKind {
     },
 }
 
+impl TypeItemKind {
+    pub fn signature(&self) -> Option<TypeId> {
+        match self {
+            TypeItemKind::Data { signature, .. }
+            | TypeItemKind::Newtype { signature, .. }
+            | TypeItemKind::Synonym { signature, .. }
+            | TypeItemKind::Class { signature, .. }
+            | TypeItemKind::Foreign { signature, .. } => *signature,
+            TypeItemKind::Operator { .. } => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Domain {
     Term,

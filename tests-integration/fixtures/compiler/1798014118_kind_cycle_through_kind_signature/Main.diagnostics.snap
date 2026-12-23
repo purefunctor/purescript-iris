@@ -1,29 +1,44 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:15:16
+Error! · [RecursiveKinds] · Main.purs:3:1
   •
   │
-  • Could not match 'Type' with 'SynonymKind'
+  • Cycle in kind declarations
+  │
+  │   type ForeignKind = Foreign
+  │   ╰─────────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   foreign import data Foreign :: ForeignKind
+  │   ╰─────────────────────────────────────────
+  •
+
+Error! · [RecursiveKinds] · Main.purs:7:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   type DataKind = Data
+  │   ╰───────────────────
+  │
+  • Also part of this cycle
+  │
+  │   data Data = Data
+  │   ╰───────────────
+  •
+
+Error! · [RecursiveKinds] · Main.purs:12:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   type SynonymKind = Synonym
+  │   ╰─────────────────────────
+  │
+  • Also part of this cycle
   │
   │   type Synonym = Type
-  │                  ╰───
-  •
-
-Error! · [CannotUnify] · Main.purs:17:6
-  •
-  │
-  • Could not match 'Foreign' with 'Type'
-  │
-  │   x :: ForeignKind -> DataKind -> SynonymKind -> Int
-  │        ╰──────────
-  •
-
-Error! · [CannotUnify] · Main.purs:17:21
-  •
-  │
-  • Could not match 'Data' with 'Type'
-  │
-  │   x :: ForeignKind -> DataKind -> SynonymKind -> Int
-  │                       ╰───────
+  │   ╰──────────────────
   •

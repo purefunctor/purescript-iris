@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:6:16
-  •
-  │
-  • Cannot apply type 'First' to 'Int'
-  │
-  │   data Second :: First Int -> Type
-  │                  ╰────────
-  │
-  • 'First' has kind '?[invalid type item]' and does not take type arguments
-  •
 
-Error! · [InvalidTypeApplication] · Main.purs:12:18
-  •
-  │
-  • Cannot apply type 'Outer' to 'Int'
-  │
-  │   newtype Inner :: Outer Int -> Type
-  │                    ╰────────
-  │
-  • 'Outer' has kind '?[invalid type item]' and does not take type arguments
-  •

@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-data Signed :: ?[cannot apply function type] -> Prim.Type
-data Signed @a
-  | Signed :: Main.Signed a
 
-data Inferred :: Prim.Type -> Prim.Type
-data Inferred @a
-  | Inferred :: (forall (x :: Main.Inferred Prim.Int). Main.Signed x) -> Main.Inferred a

@@ -30,7 +30,7 @@ use crate::core::constraint::{
     CanonicalConstraintId, ConstraintInScope, bundles, compiler, elaborate, matching,
 };
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
+use crate::core::{Depth, ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
 use crate::error::{ConstraintErrorKind, ErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
@@ -213,13 +213,6 @@ pub fn generalise_unsolved_with_parameters<Q>(
 where
     Q: ExternalQueries,
 {
-    if unsolved.is_empty() {
-        return Ok(GeneralisedType { type_id: id, parameters: Vec::new() });
-    }
-
-    let mut quantified = id;
-    let mut parameters = Vec::with_capacity(unsolved.len());
-
     // All rigid type variables in a single generalisation share the same
     // depth, one level deeper than the ambient scope. Note that the depth
     // refers to the nesting level of forall scopes with respect to higher
@@ -241,6 +234,25 @@ where
     //
     // See also: https://wiki.haskell.org/Rank-N_types
     let depth = state.depth.increment();
+    generalise_unsolved_at_depth(state, context, id, unsolved, depth)
+}
+
+pub fn generalise_unsolved_at_depth<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    unsolved: &[u32],
+    depth: Depth,
+) -> QueryResult<GeneralisedType>
+where
+    Q: ExternalQueries,
+{
+    if unsolved.is_empty() {
+        return Ok(GeneralisedType { type_id: id, parameters: Vec::new() });
+    }
+
+    let mut quantified = id;
+    let mut parameters = Vec::with_capacity(unsolved.len());
 
     for &unification_id in unsolved.iter() {
         let entry = *state.unifications.get(unification_id);

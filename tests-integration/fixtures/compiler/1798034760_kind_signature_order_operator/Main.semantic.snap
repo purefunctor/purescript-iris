@@ -5,7 +5,7 @@ data First :: Prim.Type -> Prim.Type
 data First @a
   | First :: (forall (x :: Main.Pair Prim.Int (Main.First Prim.Int)). Main.Second x) -> Main.First a
 
-data Second :: ?[cannot apply operator type] -> Prim.Type
+data Second :: Main.Pair Prim.Int (Main.First Prim.Int) -> Prim.Type
 data Second @a
   | Second :: Main.Second a
 

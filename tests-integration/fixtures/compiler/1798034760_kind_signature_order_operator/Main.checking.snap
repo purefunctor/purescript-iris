@@ -8,12 +8,13 @@ First ::
       Main.Second (x :: Main.Pair Prim.Int (Main.First Prim.Int))) ->
     Main.First a
 Second ::
-  forall (@a :: ?[cannot apply operator type]). Main.Second (a :: ?[cannot apply operator type])
+  forall (@a :: Main.Pair Prim.Int (Main.First Prim.Int)).
+    Main.Second (a :: Main.Pair Prim.Int (Main.First Prim.Int))
 Pair :: forall @a @b. Main.First a -> Main.First b -> Main.Pair a b
 
 Types
 First :: Prim.Type -> Prim.Type
-Second :: ?[cannot apply operator type] -> Prim.Type
+Second :: Main.Pair Prim.Int (Main.First Prim.Int) -> Prim.Type
 Pair :: Prim.Type -> Prim.Type -> Prim.Type
 * :: Prim.Type -> Prim.Type -> Prim.Type
 

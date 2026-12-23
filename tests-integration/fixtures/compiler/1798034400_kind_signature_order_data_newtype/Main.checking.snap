@@ -5,20 +5,17 @@ Terms
 First ::
   forall @a.
     (forall (x :: Main.First Prim.Int). Main.Second (x :: Main.First Prim.Int)) -> Main.First a
-Second ::
-  forall (@a :: ?[cannot apply function type]). Main.Second (a :: ?[cannot apply function type])
+Second :: forall (@a :: Main.First Prim.Int). Main.Second (a :: Main.First Prim.Int)
 Outer ::
   forall @a.
     (forall (x :: Main.Outer Prim.Int). Main.Inner (x :: Main.Outer Prim.Int)) -> Main.Outer a
-Inner ::
-  forall (@a :: ?[cannot apply function type]).
-    Prim.Int -> Main.Inner (a :: ?[cannot apply function type])
+Inner :: forall (@a :: Main.Outer Prim.Int). Prim.Int -> Main.Inner (a :: Main.Outer Prim.Int)
 
 Types
 First :: Prim.Type -> Prim.Type
-Second :: ?[cannot apply function type] -> Prim.Type
+Second :: Main.First Prim.Int -> Prim.Type
 Outer :: Prim.Type -> Prim.Type
-Inner :: ?[cannot apply function type] -> Prim.Type
+Inner :: Main.Outer Prim.Int -> Prim.Type
 
 Roles
 First = [Phantom]

@@ -1,4 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor First/1
+
+@export constructor Second/0

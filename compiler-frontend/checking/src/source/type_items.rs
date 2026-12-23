@@ -7,7 +7,7 @@ use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
 use itertools::{Itertools, izip};
 use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
-    TermItemKind, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
+    TermItemKind, TypeGroup, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
@@ -18,8 +18,8 @@ use crate::core::substitute::SubstituteName;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
-    CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
-    generalise, signature, toolkit, unification, zonk,
+    CheckedSuperclass, CheckedSynonym, Depth, ForallBinder, Name, Role, Type, TypeFlags, TypeId,
+    fd, fold, generalise, signature, toolkit, unification, zonk,
 };
 use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind, UnificationErrorKind};
 use crate::evidence::SuperclassId;
@@ -321,25 +321,46 @@ impl fold::TypeFold for ReplaceUnsolved {
 
 /// Checks all type items in topological order.
 ///
-/// The order is determined by [`GroupedModule::type_scc`] in [`lowering`].
+/// The order is determined by [`GroupedModule::type_groups`] in [`lowering`].
 /// The algorithm accounts for items that appear in [`RecursiveKinds`] by
 /// filtering and populating these items with [`Type::Unknown`]. This
 /// enables checking of other binding groups, which may be unaffected.
 ///
-/// [`GroupedModule::type_scc`]: lowering::GroupedModule::type_scc
+/// [`GroupedModule::type_groups`]: lowering::GroupedModule::type_groups
 /// [`RecursiveKinds`]: LoweringError::RecursiveKinds
 /// [`Type::Unknown`]: crate::core::Type::Unknown
 pub fn check_type_items<Q>(state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
-    for scc in &context.grouped.type_scc {
+    for group in &context.grouped.type_groups {
         state.invalid_kind_annotation = false;
+
+        let scc = match group {
+            TypeGroup::Signature(item) => {
+                state.with_error_crumb(ErrorCrumb::TypeDeclaration(*item), |state| {
+                    check_type_signature(state, context, *item)
+                })?;
+
+                let scc = Scc::Base(*item);
+                let items = scc.as_slice();
+                let mut scc_state = TypeSccState::default();
+                let depth = state.depth;
+
+                finalise_type_binding_group(state, context, &scc, items, &mut scc_state, depth)?;
+                continue;
+            }
+            TypeGroup::Declarations(scc) => scc,
+        };
 
         let (items, skipped) = partition_type_items(context, scc);
         populate_skipped_items(state, context, &skipped);
 
         for &item in &items {
+            if state.checked.type_item_kinds.contains_key(&item) {
+                continue;
+            }
+
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
                 check_type_signature(state, context, item)
             })?;
@@ -358,7 +379,9 @@ where
         }
 
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
-        let apply_kinds = finalise_type_binding_group(state, context, scc, &items, &mut scc_state)?;
+        let depth = state.depth.increment();
+        let apply_kinds =
+            finalise_type_binding_group(state, context, scc, &items, &mut scc_state, depth)?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
 
         let mismatched = mismatched_kind_variables(state, context, &scc_state)?;
@@ -408,6 +431,7 @@ fn finalise_type_binding_group<Q>(
     scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
     scc_state: &mut TypeSccState,
+    depth: Depth,
 ) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
@@ -442,7 +466,7 @@ where
 
     for (item_id, kind, unsolved) in pending {
         let generalise::GeneralisedType { type_id: kind, parameters } =
-            generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?;
+            generalise::generalise_unsolved_at_depth(state, context, kind, &unsolved, depth)?;
 
         state.checked.type_item_kinds.insert(item_id, kind);
 

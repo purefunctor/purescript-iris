@@ -1,29 +1,35 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:10:10
+Error! · [RecursiveKinds] · Main.purs:4:1
   •
   │
-  • Could not match 'B' with 'Type'
-  │
-  │   type B = Int ~> Int
-  │            ╰─────────
-  •
-
-Error! · [CannotUnify] · Main.purs:4:10
-  •
-  │
-  • Could not match 'Type' with 'B'
+  • Cycle in kind declarations
   │
   │   type A = Int
-  │            ╰──
+  │   ╰───────────
+  │
+  • Also part of this cycle
+  │
+  │   type S a b = A
+  │   ╰─────────────
+  │
+  • Also part of this cycle
+  │
+  │   infixr 5 type S as ~>
+  │   ╰────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   type B = Int ~> Int
+  │   ╰──────────────────
   •
 
-Error! · [CannotUnify] · Main.purs:12:6
+Error! · [CannotUnify] · Main.purs:13:7
   •
   │
-  • Could not match 'Int' with 'Type'
+  • Could not match 'A' with 'Int'
   │
-  │   x :: A -> Int
-  │        ╰
+  │   x a = a
+  │         ╰
   •

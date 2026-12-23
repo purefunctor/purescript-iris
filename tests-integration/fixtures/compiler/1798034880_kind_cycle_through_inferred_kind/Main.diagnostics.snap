@@ -1,13 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:3:16
+Error! · [RecursiveKinds] · Main.purs:4:1
   •
   │
-  • Cannot apply type 'Inferred' to 'Int'
+  • Cycle in kind declarations
   │
-  │   data Signed :: Inferred Int -> Type
-  │                  ╰───────────
+  │   data Signed a = Signed
+  │   ╰─────────────────────
   │
-  • 'Inferred' has kind '?[invalid type item]' and does not take type arguments
+  • Also part of this cycle
+  │
+  │   data Inferred a = Inferred (forall (x :: Inferred Int). Signed x)
+  │   ╰────────────────────────────────────────────────────────────────
   •

@@ -2,31 +2,22 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-Parameter ::
-  forall @a.
-    (forall (x :: Main.Parameter Prim.Int).
-      Main.Class (x :: Main.Parameter Prim.Int) => Prim.Int) ->
-    Main.Parameter a
 Wrapper :: Prim.Int -> Main.Wrapper
 
 Types
-Class :: ?[cannot apply function type] -> Prim.Constraint
-Parameter :: Prim.Type -> Prim.Type
+Class :: ?[invalid recursive type]
+Parameter :: ?[invalid recursive type]
 Wrapper :: Prim.Type
 Left :: ?[invalid recursive type]
 Right :: ?[invalid recursive type]
 
-Classes
-class forall (a :: ?[cannot apply function type]). Main.Class (a :: ?[cannot apply function type])
-
 Instances
-instance forall (a :: ?[cannot apply function type]). Main.Class (a :: ?[cannot apply function type])
+instance ?[cannot apply function type]
 
 Derived
-derive Main.Class Main.Wrapper
-derive forall a. Data.Eq.Eq (Main.Parameter a)
+derive ?[cannot apply function type]
+derive Data.Eq.Eq ?[cannot apply function type]
 derive Data.Eq.Eq ?[cannot apply function type]
 
 Roles
-Parameter = [Phantom]
 Wrapper = []

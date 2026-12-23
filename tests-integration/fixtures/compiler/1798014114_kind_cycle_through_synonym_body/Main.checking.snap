@@ -4,9 +4,5 @@ source: tests-integration/src/fixtures.rs
 Terms
 
 Types
-A :: Main.B
-B :: Main.B
-
-Synonyms
-type A = Prim.Int
-type B = Main.A
+A :: ?[invalid recursive type]
+B :: ?[invalid recursive type]

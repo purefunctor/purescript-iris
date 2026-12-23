@@ -2,24 +2,13 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-First ::
-  forall (@a :: Main.Result).
-    (forall (x :: Main.First Prim.Int). ?[cannot apply function type]) ->
-    Main.First (a :: Main.Result)
-Second :: forall (@a :: ?[invalid kind]). Main.Second (a :: ?[invalid kind])
 
 Types
-First :: Main.Result -> Prim.Type
-Function :: Prim.Type
+First :: ?[invalid recursive type]
+Function :: ?[invalid recursive type]
 Result :: Prim.Type
-Second :: Main.Function
-Argument :: Prim.Type
+Second :: ?[invalid recursive type]
+Argument :: ?[invalid recursive type]
 
 Synonyms
-type Function = Main.Argument -> Main.Result
 type Result = Prim.Type
-type Argument = Main.First Prim.Int
-
-Roles
-First = [Phantom]
-Second = [Phantom]

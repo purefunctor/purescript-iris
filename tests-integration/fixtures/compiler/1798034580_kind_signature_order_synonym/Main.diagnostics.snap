@@ -1,22 +1,26 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [TypeSignatureVariableMismatch] · Main.purs:10:1
+Error! · [RecursiveKinds] · Main.purs:4:1
   •
   │
-  • Expected 0 type parameters to match the kind signature, but found 1
-  │
-  │   data Second :: Function
-  │   ╰──────────────────────
-  •
-
-Error! · [InvalidTypeApplication] · Main.purs:4:48
-  •
-  │
-  • Cannot apply type 'Second' to '(x :: First Int)'
+  • Cycle in kind declarations
   │
   │   data First a = First (forall (x :: First Int). Second x)
-  │                                                  ╰───────
+  │   ╰───────────────────────────────────────────────────────
   │
-  • 'Second' has kind 'Function' and does not take type arguments
+  • Also part of this cycle
+  │
+  │   type Function = Argument -> Result
+  │   ╰─────────────────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   data Second a = Second
+  │   ╰─────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   type Argument = First Int
+  │   ╰────────────────────────
   •

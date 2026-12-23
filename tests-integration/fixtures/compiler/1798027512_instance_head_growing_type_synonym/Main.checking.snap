@@ -8,24 +8,22 @@ Box :: forall @a. a -> Main.Box a
 Types
 Proxy :: forall k. k -> Prim.Type
 Box :: Prim.Type -> Prim.Type
-Value :: forall a. Main.Proxy @Prim.Type a -> Main.Grow (Main.Box a)
+Value :: ?[invalid recursive type]
 Index :: forall a. Main.Proxy @Prim.Type a
 KindOf :: forall k. k -> Prim.Type
-Grow :: Prim.Type -> Prim.Type
+Grow :: ?[invalid recursive type]
 Class :: forall t0. t0 -> Prim.Constraint
 
 Synonyms
 type KindOf a = Main.Box k
-type Grow a = Main.KindOf @(Main.Grow (Main.Box a)) (Main.Value @a (Main.Index @a))
 
 Classes
 class forall (t0 :: Prim.Type) (a :: t0). Main.Class @t0 (a :: t0)
 
 Instances
-instance Main.Class @Prim.Type (Main.Grow Prim.Int)
+instance Main.Class @?[cannot apply function type] ?[cannot apply function type]
 
 Roles
 Proxy = [Phantom]
 Box = [Representational]
-Value = [Nominal]
 Index = []

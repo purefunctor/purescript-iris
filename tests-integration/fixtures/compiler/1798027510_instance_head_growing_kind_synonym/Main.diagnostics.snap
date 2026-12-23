@@ -1,4 +1,27 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [RecursiveKinds] · Main.purs:8:1
+  •
+  │
+  • Cycle in kind declarations
+  │
+  │   foreign import data Value :: forall (a :: Type). Proxy a -> Grow (Box a)
+  │   ╰───────────────────────────────────────────────────────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   type Grow a = Proxy (Value (Index :: Proxy a))
+  │   ╰─────────────────────────────────────────────
+  •
 
+Error! · [InvalidTypeApplication] · Main.purs:16:17
+  •
+  │
+  • Cannot apply type 'Grow' to 'Int'
+  │
+  │   instance Class (Grow Int)
+  │                   ╰───────
+  │
+  • 'Grow' has kind '?[invalid recursive type]' and does not take type arguments
+  •

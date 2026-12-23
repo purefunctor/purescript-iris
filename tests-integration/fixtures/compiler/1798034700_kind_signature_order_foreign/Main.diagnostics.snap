@@ -1,13 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:6:31
+Error! · [RecursiveKinds] · Main.purs:4:1
   •
   │
-  • Cannot apply type 'First' to 'Int'
+  • Cycle in kind declarations
+  │
+  │   data First a = First (forall (x :: First Int). Second x)
+  │   ╰───────────────────────────────────────────────────────
+  │
+  • Also part of this cycle
   │
   │   foreign import data Second :: First Int -> Type
-  │                                 ╰────────
-  │
-  • 'First' has kind '?[invalid type item]' and does not take type arguments
+  │   ╰──────────────────────────────────────────────
   •

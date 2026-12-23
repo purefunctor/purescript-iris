@@ -1,16 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-interface Class :: ?[cannot apply function type] -> Prim.Constraint
-interface Class a where
-
-data Parameter :: Prim.Type -> Prim.Type
-data Parameter @a
-  | Parameter ::
-    (forall (x :: Main.Parameter Prim.Int). Main.Class x => Prim.Int) -> Main.Parameter a
-
 newtype Wrapper :: Prim.Type
 newtype Wrapper
   | Wrapper :: Prim.Int -> Main.Wrapper
-
-dictionary class :: forall a. Main.Class a

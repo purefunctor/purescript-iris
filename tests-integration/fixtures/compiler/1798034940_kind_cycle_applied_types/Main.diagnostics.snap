@@ -1,18 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [RecursiveKinds] · Main.purs:7:1
+Error! · [RecursiveKinds] · Main.purs:4:1
   •
   │
   • Cycle in kind declarations
   │
-  │   data Right a = Right
-  │   ╰───────────────────
+  │   data Left a = Left
+  │   ╰─────────────────
   │
   • Also part of this cycle
   │
-  │   data Left a = Left
-  │   ╰─────────────────
+  │   data Right a = Right
+  │   ╰───────────────────
   •
 
 Error! · [InvalidTypeApplication] · Main.purs:9:19

@@ -1,35 +1,98 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [RecursiveKinds] · Main.purs:21:1
+Error! · [RecursiveKinds] · Main.purs:5:1
   •
   │
   • Cycle in kind declarations
   │
-  │   data Right a = Right
-  │   ╰───────────────────
+  │   class Class :: Parameter Int -> Constraint
+  │   ╰─────────────────────────────────────────
   │
   • Also part of this cycle
   │
-  │   newtype Left a = Left Int
-  │   ╰────────────────────────
+  │   data Parameter a = Parameter (forall (x :: Parameter Int). Class x => Int)
+  │   ╰─────────────────────────────────────────────────────────────────────────
   •
 
-Error! · [InvalidTypeApplication] · Main.purs:5:16
+Error! · [RecursiveKinds] · Main.purs:18:1
   •
   │
-  • Cannot apply type 'Parameter' to 'Int'
+  • Cycle in kind declarations
   │
-  │   class Class :: Parameter Int -> Constraint
-  │                  ╰────────────
+  │   newtype Left a = Left Int
+  │   ╰────────────────────────
   │
-  • 'Parameter' has kind '?[invalid type item]' and does not take type arguments
+  • Also part of this cycle
+  │
+  │   data Right a = Right
+  │   ╰───────────────────
+  •
+
+Error! · [InstanceHeadMismatch] · Main.purs:12:1
+  •
+  │
+  • Class 'Class' expects 0 type arguments, but this instance provides 1
+  │
+  │   instance Class a
+  │   ╰───────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:12:1
+  •
+  │
+  • Cannot apply type 'Class' to '(a :: ?0)'
+  │
+  │   instance Class a
+  │   ╰───────────────
+  │
+  • 'Class' has kind '?[invalid recursive type]' and does not take type arguments
+  •
+
+Error! · [DeriveInvalidArity] · Main.purs:13:1
+  •
+  │
+  • Deriving 'Class' requires 0 type arguments, but found 1
+  │
+  │   derive newtype instance Class Wrapper
+  │   ╰────────────────────────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:13:1
+  •
+  │
+  • Cannot apply type 'Class' to 'Wrapper'
+  │
+  │   derive newtype instance Class Wrapper
+  │   ╰────────────────────────────────────
+  │
+  • 'Class' has kind '?[invalid recursive type]' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:15:21
+  •
+  │
+  • Cannot apply type 'Parameter' to '(a1 :: ?1)'
+  │
+  │   derive instance Eq (Parameter a)
+  │                       ╰──────────
+  │
+  • 'Parameter' has kind '?[invalid recursive type]' and does not take type arguments
+  •
+
+Error! · [CannotDeriveForType] · Main.purs:15:1
+  •
+  │
+  • Cannot derive an instance for type '?[cannot apply function type]'
+  │
+  │   derive instance Eq (Parameter a)
+  │   ╰───────────────────────────────
   •
 
 Error! · [InvalidTypeApplication] · Main.purs:23:29
   •
   │
-  • Cannot apply type 'Left' to '(a :: ?4)'
+  • Cannot apply type 'Left' to '(a2 :: ?2)'
   │
   │   derive newtype instance Eq (Left a)
   │                               ╰─────
@@ -44,23 +107,4 @@ Error! · [CannotDeriveForType] · Main.purs:23:1
   │
   │   derive newtype instance Eq (Left a)
   │   ╰──────────────────────────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:13:1
-  •
-  │
-  • No type class instance found for 'Class Int'
-  │
-  │   derive newtype instance Class Wrapper
-  │   ╰────────────────────────────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:15:1
-  •
-  │
-  • No type class instance found for 'Eq (forall (x :: Parameter Int). Class (x :: Parameter Int)
-  │ => Int)'
-  │
-  │   derive instance Eq (Parameter a)
-  │   ╰───────────────────────────────
   •

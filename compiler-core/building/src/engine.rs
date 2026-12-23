@@ -3364,6 +3364,6 @@ mod tests {
         let groups_b = engine.grouped(id).unwrap();
 
         assert_eq!(groups_a.term_scc, groups_b.term_scc);
-        assert_eq!(groups_a.type_scc, groups_b.type_scc);
+        assert_eq!(groups_a.type_groups, groups_b.type_groups);
     }
 }
