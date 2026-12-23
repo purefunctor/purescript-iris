@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export defaults = { step: \n%0:Unboxed(Int) -> n%0:Unboxed(Int), limit: 3 }
+
+@export recursive[1] operations = defaults { step = step }
+
+@export recursive[1] step = \n%1:Unboxed(Int) ->
+  if integer.greater_than n%1:Unboxed(Int) operations.limit
+    then n%1:Unboxed(Int)
+    else operations.step (integer.add n%1:Unboxed(Int) 1)

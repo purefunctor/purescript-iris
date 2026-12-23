@@ -21,7 +21,11 @@ recordRecursive :: Boolean
 recordRecursive =
   let
     first :: { value :: Boolean -> Int }
-    first = { value: second }
+    first =
+      let
+        label = "second"
+      in
+        { value: observe label second }
 
     second :: Boolean -> Int
     second condition = if condition then first.value false else 20
@@ -50,7 +54,7 @@ strictCycle :: Boolean -> Int
 strictCycle _ = value
   where
   value :: Int
-  value = wrap value
+  value = force \_ -> value
 
-wrap :: forall value. value -> value
-wrap value = value
+force :: forall value. (Boolean -> value) -> value
+force thunk = thunk true

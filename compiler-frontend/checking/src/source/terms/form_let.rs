@@ -3,7 +3,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::{Type, TypeId, exhaustive, normalise, skolem, unification};
+use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, skolem, unification};
 use crate::error::ErrorCrumb;
 use crate::source::terms::{ElaboratedExpression, application, equations, guarded};
 use crate::source::{binder, types};
@@ -165,20 +165,15 @@ where
         }
     }
 
-    for item in scc {
-        match item {
-            lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
-                let declaration = check_let_name_binding(state, context, *id)?;
-                let declaration = state.checked.tree.insert_let(declaration);
-                skolem::check_local(state, context, declaration)?;
-            }
-            lowering::Scc::Mutual(mutual) => {
-                for &id in mutual {
-                    let declaration = check_let_name_binding(state, context, id)?;
-                    let declaration = state.checked.tree.insert_let(declaration);
-                    skolem::check_local(state, context, declaration)?;
-                }
-            }
+    for group in scc {
+        for &id in group.as_slice() {
+            let declaration = check_let_name_binding(state, context, id)?;
+            let declaration = state.checked.tree.insert_let(declaration);
+            skolem::check_local(state, context, declaration)?;
+        }
+
+        if group.is_recursive() {
+            initialisation::check_local(state, context, group.as_slice());
         }
     }
 

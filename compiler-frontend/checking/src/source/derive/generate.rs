@@ -364,6 +364,7 @@ pub(super) fn generated_member(
     tree::InstanceMember {
         resolution,
         implementation_type,
+        evidences: Vec::new(),
         abstractions: Arc::from(abstractions),
         equations: Arc::from([equation]),
     }

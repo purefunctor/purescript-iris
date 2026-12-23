@@ -146,6 +146,7 @@ pub struct InstanceSuperclass {
 pub struct InstanceMember {
     pub resolution: (FileId, TermItemId),
     pub implementation_type: TypeId,
+    pub evidences: Vec<EvidenceVarId>,
     pub abstractions: Arc<[DeclarationAbstraction]>,
     pub equations: Arc<[Equation]>,
 }

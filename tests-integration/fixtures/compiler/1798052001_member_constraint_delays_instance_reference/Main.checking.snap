@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Leaf :: Main.Tree
+Node :: Main.Tree -> Main.Tree -> Main.Tree
+render :: forall @a. Main.Render a => a -> Prim.Int
+other :: forall @a. Main.Other a => a -> Prim.Int
+debug :: Prim.Boolean
+trace :: (Main.Tree -> Prim.Int) -> Main.Tree -> Prim.Int
+result :: Prim.Int
+
+Types
+Tree :: Prim.Type
+Render :: Prim.Type -> Prim.Constraint
+Other :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Other a
+  other :: forall @a. Main.Other a => a -> Prim.Int
+
+Instances
+instance Main.Other Prim.Int
+instance Main.Render Main.Tree
+
+Roles
+Tree = []

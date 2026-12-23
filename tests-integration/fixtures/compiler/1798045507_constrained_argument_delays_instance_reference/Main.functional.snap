@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export increment = \n%0:Unboxed(Int) -> integer.add n%0:Unboxed(Int) 1
+
+@export ignore = \$function%1:Uniform@(_) -> increment
+
+@export walk = \dictionary%2:Heap -> dictionary%2:Heap.walk
+
+@export constructor Item/0
+
+@export instance walkItem = {
+  walk: const (ignore (\showADict%3:Heap -> const (const (walk walkItem Item) (const increment))))
+}
+
+@export walked = walk walkItem Item 1

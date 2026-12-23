@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+keep :: forall a b. a -> b -> a
+increment :: Prim.Int -> Prim.Int
+alpha :: Prim.Int -> Prim.Int
+beta :: Prim.Int -> Prim.Int
+inferredAlpha :: Prim.Int -> Prim.Int
+inferredBeta :: forall t0. Prim.Int -> t0
+
+Types

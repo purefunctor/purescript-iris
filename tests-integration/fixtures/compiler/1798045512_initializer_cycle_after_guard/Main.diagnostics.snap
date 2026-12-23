@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [JavaScriptInitializerCycle] · Main.purs:12:1
+  •
+  │
+  • Declaration is part of a value initialisation cycle
+  │
+  │   size :: Int -> Int
+  │   ╰─────────────────
+  │
+  • Also part of this cycle
+  │
+  │   instance Walk Int where
+  │   ╰──────────────────────
+  •

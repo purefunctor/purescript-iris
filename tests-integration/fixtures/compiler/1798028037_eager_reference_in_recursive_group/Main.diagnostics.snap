@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CycleInDeclaration] · Main.purs:10:24
+  •
+  │
+  • The value of 'beta' is undefined here
+  │
+  │   alpha = keep increment beta
+  │                          ╰───
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:15:32
+  •
+  │
+  • The value of 'inferredBeta' is undefined here
+  │
+  │   inferredAlpha = keep increment inferredBeta
+  │                                  ╰───────────
+  •

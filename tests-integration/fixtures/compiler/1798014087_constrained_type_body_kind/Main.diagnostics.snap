@@ -27,3 +27,39 @@ Error! · [CannotUnify] · Main.purs:10:34
   │   constrainedSymbol :: Show Int => "text"
   │                                    ╰─────
   •
+
+Error! · [CycleInDeclaration] · Main.purs:8:26
+  •
+  │
+  • The value of 'constrainedConstructor' is undefined here
+  │
+  │   constrainedConstructor = constrainedConstructor
+  │                            ╰─────────────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:11:21
+  •
+  │
+  • The value of 'constrainedSymbol' is undefined here
+  │
+  │   constrainedSymbol = constrainedSymbol
+  │                       ╰────────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:16:23
+  •
+  │
+  • The value of 'constrainedVariable' is undefined here
+  │
+  │   constrainedVariable = constrainedVariable
+  │                         ╰──────────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:19:19
+  •
+  │
+  • The value of 'constrainedType' is undefined here
+  │
+  │   constrainedType = constrainedType
+  │                     ╰──────────────
+  •

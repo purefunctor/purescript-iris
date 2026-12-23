@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CycleInDeclaration] · Main.purs:19:27
+  •
+  │
+  • The instance 'Walk Other' is undefined here
+  │
+  │     walk = const (\_ -> 1) (walk Other)
+  │                             ╰───
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:24:1
+  •
+  │
+  • The instance 'Walk Item' is undefined here
+  │
+  │   instance Walk Other where
+  │   ╰────────────────────────
+  •

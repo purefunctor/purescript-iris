@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tree :: Prim.Type
+data Tree
+  | Leaf :: Main.Tree
+  | Node :: Main.Tree -> Main.Tree -> Main.Tree
+
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.Int
+
+interface Other :: Prim.Type -> Prim.Constraint
+interface Other a where
+  other :: a -> Prim.Int
+
+dictionary otherInt :: Main.Other Prim.Int where
+  other :: Prim.Int -> Prim.Int
+  other = \_ -> 1
+
+debug :: Prim.Boolean
+debug = false
+
+trace :: (Main.Tree -> Prim.Int) -> Main.Tree -> Prim.Int
+trace = \f -> f
+
+dictionary renderTree :: Main.Render Main.Tree where
+  render :: Main.Tree -> Prim.Int
+  render =
+    if debug then trace (render {renderTree}) else \_ -> 1
+
+result :: Prim.Int
+result = render {renderTree} Leaf

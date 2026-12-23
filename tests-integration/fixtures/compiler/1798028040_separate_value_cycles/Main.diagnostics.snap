@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CycleInDeclaration] · Main.purs:4:9
+  •
+  │
+  • The value of 'loopA' is undefined here
+  │
+  │   loopA = loopA
+  │           ╰────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:7:9
+  •
+  │
+  • The value of 'loopB' is undefined here
+  │
+  │   loopB = loopB
+  │           ╰────
+  •

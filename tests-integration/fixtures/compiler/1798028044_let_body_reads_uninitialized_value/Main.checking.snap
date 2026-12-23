@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+alpha :: Prim.Int
+beta :: Prim.Int -> Prim.Int
+
+Types

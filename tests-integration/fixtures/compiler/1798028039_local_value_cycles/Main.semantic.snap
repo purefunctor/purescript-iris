@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+keep :: forall a b. a -> b -> a
+keep = \a -> \_ -> a
+
+letSelf :: Prim.Int
+letSelf =
+  let
+    inner :: Prim.Int
+    inner = inner
+  in
+    inner
+
+whereSelf :: Prim.Int -> Prim.Int
+whereSelf = \_ -> inner
+  where
+  inner :: Prim.Int
+  inner = inner
+
+letGroup :: Prim.Int -> Prim.Int
+letGroup = \x ->
+  let
+    alpha :: Prim.Int -> Prim.Int
+    alpha = keep (\y -> y) beta
+    beta :: Prim.Int -> Prim.Int
+    beta = \y -> alpha y
+  in
+    alpha x

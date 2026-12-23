@@ -562,7 +562,7 @@ mod tests {
         let main = dir.path().join("src/Main.purs");
         fs::write(
             &main,
-            "module Main where\n\nfirst :: Int\nfirst = second\n\nsecond :: Int\nsecond = first\n",
+            "module Main where\n\nclass Measure a where\n  measure :: a -> Int\n\ninstance Measure Int where\n  measure = size\n\nlimit :: Int\nlimit = 1\n\nsize :: Int -> Int\nsize\n  | 1 <- limit = \\_ -> 1\n  | true = measure\n",
         )
         .unwrap();
 
@@ -585,7 +585,7 @@ mod tests {
         let broken = dir.path().join("src/Broken.purs");
         fs::write(
             &warned,
-            "module Warned where\n\npick :: Boolean -> Int\npick true = 1\npick true = 2\npick false = 3\n\nfirst :: Int\nfirst = second\n\nsecond :: Int\nsecond = first\n",
+            "module Warned where\n\npick :: Boolean -> Int\npick true = 1\npick true = 2\npick false = 3\n\nclass Measure a where\n  measure :: a -> Int\n\ninstance Measure Int where\n  measure = size\n\nlimit :: Int\nlimit = 1\n\nsize :: Int -> Int\nsize\n  | 1 <- limit = \\_ -> 1\n  | true = measure\n",
         )
         .unwrap();
         fs::write(&broken, "module Broken where\n\nimport Missing\n\nvalue :: Int\nvalue = 1\n")

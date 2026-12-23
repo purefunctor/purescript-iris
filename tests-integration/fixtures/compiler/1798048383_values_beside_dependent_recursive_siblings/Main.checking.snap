@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+loops :: Prim.Int
+loopsStep :: Prim.Int -> Prim.Int
+records :: Prim.Int
+recordsStep :: Prim.Int -> Prim.Int
+levels :: Prim.Int
+levelsStep :: Prim.Int -> Prim.Int
+
+Types

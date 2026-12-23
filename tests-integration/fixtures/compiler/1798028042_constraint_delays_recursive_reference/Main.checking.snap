@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+render :: forall @a. Main.Render a => a -> Prim.Int
+keep :: forall a b. a -> b -> a
+alpha :: forall a. Main.Render a => a -> Prim.Int
+beta :: Prim.Int -> Prim.Int
+withRender :: (forall a. Main.Render a => a -> Prim.Int) -> Prim.Int
+gamma :: Prim.Int
+delta :: Prim.Int -> Prim.Int
+
+Types
+Render :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.Int
+
+Instances
+instance Main.Render Prim.Int

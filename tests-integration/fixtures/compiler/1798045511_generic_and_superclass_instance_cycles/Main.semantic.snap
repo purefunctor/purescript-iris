@@ -1,0 +1,61 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tree :: Prim.Type
+data Tree
+  | Leaf :: Main.Tree
+  | Node :: Main.Tree -> Main.Tree -> Main.Tree
+
+data Base :: Prim.Type
+data Base
+  | Base :: Main.Base
+
+dictionary genericTreeSumConstructorNoArgumentsConstructorProductArgumentTreeArgumentTree ::
+  Data.Generic.Rep.Generic
+  Main.Tree
+  (Data.Generic.Rep.Sum
+    (Data.Generic.Rep.Constructor "Leaf" Data.Generic.Rep.NoArguments)
+    (Data.Generic.Rep.Constructor
+      "Node"
+      (Data.Generic.Rep.Product
+        (Data.Generic.Rep.Argument Main.Tree)
+        (Data.Generic.Rep.Argument Main.Tree))))
+  where
+  to :: Data.Generic.Rep.Sum
+  (Data.Generic.Rep.Constructor "Leaf" Data.Generic.Rep.NoArguments)
+  (Data.Generic.Rep.Constructor
+    "Node"
+    (Data.Generic.Rep.Product
+      (Data.Generic.Rep.Argument Main.Tree)
+      (Data.Generic.Rep.Argument Main.Tree))) ->
+Main.Tree
+  to = \representation ->
+    case representation of
+      (Inl (Constructor NoArguments)) -> Leaf
+      (Inr (Constructor (Product (Argument field0) (Argument field1)))) -> Node field0 field1
+  from :: Main.Tree ->
+Data.Generic.Rep.Sum
+  (Data.Generic.Rep.Constructor "Leaf" Data.Generic.Rep.NoArguments)
+  (Data.Generic.Rep.Constructor
+    "Node"
+    (Data.Generic.Rep.Product
+      (Data.Generic.Rep.Argument Main.Tree)
+      (Data.Generic.Rep.Argument Main.Tree)))
+  from = \value ->
+    case value of
+      Leaf -> Inl (Constructor NoArguments)
+      (Node field0 field1) -> Inr (Constructor (Product (Argument field0) (Argument field1)))
+
+dictionary showTree :: Data.Show.Show Main.Tree where
+  show :: Main.Tree -> Prim.String
+  show =
+    genericShow {genericTreeSumConstructorNoArgumentsConstructorProductArgumentTreeArgumentTree} {genericShowSum {genericShowConstructor {genericShowArgsNoArguments} {isSymbol("Leaf")}} {genericShowConstructor {genericShowArgsProduct {genericShowArgsArgument {showTree}} {genericShowArgsArgument {showTree}}} {isSymbol("Node")}}}
+
+dictionary semigroupBase :: Data.Semigroup.Semigroup Main.Base where
+  append :: Main.Base -> Main.Base -> Main.Base
+  append = const (\_ value -> value) (mempty {monoidBase})
+
+dictionary monoidBase :: Data.Monoid.Monoid Main.Base where
+  superclass semigroupDict = semigroupBase
+  mempty :: Main.Base
+  mempty = append {semigroupBase} Base Base

@@ -1,0 +1,70 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Zero/0
+
+@export constructor Succ/1
+
+@export even = \dictionary%0:Heap -> dictionary%0:Heap.even
+
+@export recursive[3] equationEven = \$nat%1:Heap ->
+  case $nat%1:Heap of
+    Zero ->
+      true
+    Succ n%2:Heap ->
+      lambdaOdd n%2:Heap
+
+@export recursive[3] lambdaOdd = \n%3:Heap ->
+  case n%3:Heap of
+    Zero ->
+      false
+    Succ m%4:Heap ->
+      equationEven m%4:Heap
+
+@export whereEven = \n%6:Heap ->
+  let
+    rec isOdd%7:Heap = \m%8:Heap ->
+      case m%8:Heap of
+        Zero ->
+          false
+        Succ k%9:Heap ->
+          isEven%5:Heap k%9:Heap
+    rec isEven%5:Heap = \section87%10:Heap ->
+      case section87%10:Heap of
+        Zero ->
+          true
+        Succ m%11:Heap ->
+          isOdd%7:Heap m%11:Heap
+  in isEven%5:Heap n%6:Heap
+
+@export letEven = let
+  rec isOdd%13:Heap = \$nat%14:Heap ->
+    case $nat%14:Heap of
+      Zero ->
+        false
+      Succ m%15:Heap ->
+        isEven%12:Heap m%15:Heap
+  rec isEven%12:Heap = \$nat%16:Heap ->
+    case $nat%16:Heap of
+      Zero ->
+        true
+      Succ m%17:Heap ->
+        isOdd%13:Heap m%17:Heap
+in isEven%12:Heap
+
+@export instance evenNat = {
+  even:
+    \n%18:Heap ->
+      case n%18:Heap of
+        Zero ->
+          true
+        Succ m%19:Heap ->
+          instanceOdd m%19:Heap
+}
+
+@export instanceOdd = \n%20:Heap ->
+  case n%20:Heap of
+    Zero ->
+      false
+    Succ m%21:Heap ->
+      even evenNat m%21:Heap

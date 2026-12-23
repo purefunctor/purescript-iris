@@ -16,15 +16,15 @@ traced label value = unsafePerformEffect (log label $> value)
 ordered :: Int -> Int
 ordered seed = later + earlier
   where
-  later = traced "later" (seed + helper 0)
-  earlier = traced "earlier" (seed * 2 + helper 1)
+  later = let offset = 0 in traced "later" (seed + helper offset)
+  earlier = let offset = 1 in traced "earlier" (seed * 2 + helper offset)
   helper value = if value > 5 then later + earlier else value
 
 mutual :: Int -> Int
 mutual seed = first
   where
-  first = traced "first" (seed + second)
-  second = traced "second" (seed + first)
+  first = (\offset -> traced "first" (offset + second)) seed
+  second = (\offset -> traced "second" (offset + first)) seed
 
 type Parity = { even :: Int -> Boolean, odd :: Int -> Boolean, nested :: { zero :: Boolean } }
 

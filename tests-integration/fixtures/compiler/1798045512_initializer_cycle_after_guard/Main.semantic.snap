@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Walk :: Prim.Type -> Prim.Constraint
+interface Walk a where
+  walk :: a -> Prim.Int
+
+dictionary walkInt :: Main.Walk Prim.Int where
+  walk :: Prim.Int -> Prim.Int
+  walk = size
+
+limit :: Prim.Int
+limit = 1
+
+size :: Prim.Int -> Prim.Int
+size =
+  | 1 <- limit -> \_ -> 1
+  | true -> walk {walkInt}

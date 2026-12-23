@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+defaults :: Main.Operations
+operations :: Main.Operations
+step :: Prim.Int -> Prim.Int
+
+Types
+Operations :: Prim.Type
+
+Synonyms
+type Operations = { limit :: Prim.Int, step :: Prim.Int -> Prim.Int }

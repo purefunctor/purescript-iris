@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CycleInDeclaration] · Main.purs:7:20
+  •
+  │
+  • The value of 'constrainedBeta' is undefined here
+  │
+  │   constrainedAlpha = constrainedBeta
+  │                      ╰──────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:10:19
+  •
+  │
+  • The value of 'constrainedAlpha' is undefined here
+  │
+  │   constrainedBeta = constrainedAlpha
+  │                     ╰───────────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:13:27
+  •
+  │
+  • The value of 'letBeta' is undefined here
+  │
+  │   letAlpha = let one = 1 in letBeta
+  │                             ╰──────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:16:26
+  •
+  │
+  • The value of 'letAlpha' is undefined here
+  │
+  │   letBeta = let one = 1 in letAlpha
+  │                            ╰───────
+  •

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+loopA :: Prim.Int
+loopA = loopA
+
+loopB :: Prim.Int
+loopB = loopB

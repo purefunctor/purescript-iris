@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CycleInDeclaration] · Main.purs:8:16
+  •
+  │
+  • The value of 'step' is undefined here
+  │
+  │   operations = { step }
+  │                  ╰───
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:16:27
+  •
+  │
+  • The value of 'patternBeta' is undefined here
+  │
+  │       Tuple first _ = Tuple patternBeta 1
+  │                             ╰──────────
+  •
+
+Error! · [CycleInDeclaration] · Main.purs:25:16
+  •
+  │
+  • The value of 'guardBeta' is undefined here
+  │
+  │     | const true guardBeta = \n -> n
+  │                  ╰────────
+  •

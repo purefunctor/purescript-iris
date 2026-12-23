@@ -78,3 +78,12 @@ Error! · [PartialSynonymApplication] · Main.purs:29:19
   │   partial :: Proxy (First Int (Int <#> Int))
   │                     ╰──────────────────────
   •
+
+Error! · [CycleInDeclaration] · Main.purs:24:11
+  •
+  │
+  • The value of 'skipped' is undefined here
+  │
+  │   skipped = skipped
+  │             ╰──────
+  •

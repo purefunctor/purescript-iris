@@ -7,5 +7,6 @@ computed :: Prim.Int -> Prim.Int
 recursive :: Prim.Int -> Prim.Int
 countdown :: Prim.Int -> Prim.Int
 strictCycle :: Prim.Boolean -> Prim.Int
+force :: (Prim.Boolean -> Prim.Int) -> Prim.Int
 
 Types

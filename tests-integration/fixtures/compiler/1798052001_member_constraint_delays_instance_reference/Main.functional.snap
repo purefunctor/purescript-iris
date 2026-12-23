@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Leaf/0
+
+@export constructor Node/2
+
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
+
+@export other = \dictionary%1:Heap -> dictionary%1:Heap.other
+
+@export instance otherInt = { other: \$int%2:Unboxed(Int)@(_) -> 1 }
+
+@export debug = false
+
+@export trace = \f%3:Heap -> f%3:Heap
+
+@export instance renderTree = {
+  render: if debug then trace (render renderTree) else \$tree%4:Heap@(_) -> 1
+}
+
+@export result = render renderTree Leaf

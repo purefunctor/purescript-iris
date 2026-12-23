@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+walk :: forall @a. Main.Walk a => a -> Prim.Int
+First :: Main.First
+stepFirst :: Main.First -> Prim.Int
+Second :: Main.Second
+stepSecond :: Main.Second -> Prim.Int
+
+Types
+Walk :: Prim.Type -> Prim.Constraint
+First :: Prim.Type
+Second :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Walk a
+  walk :: forall @a. Main.Walk a => a -> Prim.Int
+
+Instances
+instance Main.Walk Main.First
+instance Main.Walk Main.Second
+
+Roles
+First = []
+Second = []

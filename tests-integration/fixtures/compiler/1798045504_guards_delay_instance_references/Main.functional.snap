@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export walk = \dictionary%0:Heap -> dictionary%0:Heap.walk
+
+@export limit = 2
+
+@export constructor Pattern/0
+
+@export instance walkPattern = {
+  walk:
+    | 2 <- limit -> \$pattern%1:Heap@(_) -> 1
+    | true -> walk walkPattern
+}
+
+@export constructor Several/0
+
+@export instance walkSeveral = {
+  walk:
+    | integer.greater_than limit 0, integer.greater_than limit 1 -> \$several%2:Heap@(_) -> 2
+    | true -> walk walkSeveral
+}
+
+@export constructor Alternative/0
+
+@export instance walkAlternative = {
+  walk:
+    case limit of
+      n%3:Unboxed(Int) ->
+        | integer.greater_than n%3:Unboxed(Int) 0, integer.greater_than n%3:Unboxed(Int) 1 ->
+          \$alternative%4:Heap@(_) -> 3
+      _ ->
+        walk walkAlternative
+}
+
+@export walked = [walk walkPattern Pattern,
+  walk walkSeveral Several,
+  walk walkAlternative Alternative]

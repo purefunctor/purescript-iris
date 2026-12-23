@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+keep :: forall a b. a -> b -> a
+letSelf :: Prim.Int
+whereSelf :: Prim.Int -> Prim.Int
+letGroup :: Prim.Int -> Prim.Int
+
+Types

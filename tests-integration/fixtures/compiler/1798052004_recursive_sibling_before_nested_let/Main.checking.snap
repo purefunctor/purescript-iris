@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+total :: Prim.Int
+step :: Prim.Int -> Prim.Int
+
+Types
