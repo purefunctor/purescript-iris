@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Needs :: Prim.Type -> Prim.Type -> Prim.Type
+data Needs @a @b
+  | Needs :: (Main.Show a => a -> Prim.String) -> b -> Main.Needs a b
+
+interface Show :: Prim.Type -> Prim.Constraint
+interface Show a where
+  show :: a -> Prim.String
+
+dictionary showInt :: Main.Show Prim.Int where
+  show :: Prim.Int -> Prim.String
+  show = \_ -> "int"
+
+concrete :: Main.Needs Prim.Int Prim.Int -> Prim.Int -> Prim.String
+concrete = \(Needs function _) -> function
+
+given :: forall a. Main.Show a => Main.Needs a Prim.Int -> a -> Prim.String
+given = \{showDict} -> \(Needs function _) -> function
+
+described :: Prim.String
+described = concrete (Needs (\{showDict} -> show {showDict}) 0) 1
+
+annotated :: forall a. Main.Show a => Main.Needs a a -> Prim.String
+annotated = \{showDict} -> \(Needs (function :: Main.Show a => a -> Prim.String) value) ->
+  function {showDict} value
+
+printed :: Prim.String
+printed = annotated {showInt} (Needs (\{showDict} -> show {showDict}) 1)

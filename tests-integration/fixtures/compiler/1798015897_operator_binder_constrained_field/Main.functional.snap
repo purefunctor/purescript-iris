@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Opaque/0
+
+@export constructor Needs/2
+
+@export show = \dictionary%0:Heap -> dictionary%0:Heap.show
+
+@export unwrap = \$needs%2:Heap@(Needs function%1:Heap _) -> function%1:Heap
+
+@export invent = \$needs%4:Heap@(Needs _ _) -> show showOpaqueDict%3:Heap
