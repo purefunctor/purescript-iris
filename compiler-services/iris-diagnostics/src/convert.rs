@@ -1755,6 +1755,18 @@ where
     Q: ExternalQueries,
 {
     match kind {
+        TypeErrorKind::AmbiguousTypeOrKind { type_id } => {
+            let type_id = context.render_type(*type_id)?;
+            let message = format!("Ambiguous type or kind in '{type_id}'");
+            let diagnostic =
+                checking_diagnostic(context, error, span, "AmbiguousTypeOrKind", message)?;
+            Ok(diagnostic
+                .with_context("Iris could not determine the parts marked '?[unsolved]'")
+                .with_hint(
+                    "Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', \
+                     add a kind signature, or replace '_' with a type.",
+                ))
+        }
         TypeErrorKind::InvalidTypeApplication { function_type, function_kind, argument_type } => {
             let function_type = context.render_type(*function_type)?;
             let argument_type = context.render_type(*argument_type)?;

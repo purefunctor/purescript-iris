@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Member :: Prim.Type -> Prim.Constraint
+interface Member a where
+  member :: a -> ?[unsolved]

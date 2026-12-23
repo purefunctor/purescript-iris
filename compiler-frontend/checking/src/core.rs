@@ -400,6 +400,10 @@ impl TypeFlags {
         self.0 & TypeFlags::HAS_SYNONYM != 0
     }
 
+    pub(crate) fn has_unknown(self) -> bool {
+        self.0 & TypeFlags::HAS_UNKNOWN != 0
+    }
+
     pub fn may_contain_unknown(self) -> bool {
         self.0 & (TypeFlags::HAS_UNKNOWN | TypeFlags::HAS_SYNONYM | TypeFlags::HAS_UNIFICATION) != 0
     }

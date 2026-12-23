@@ -164,6 +164,9 @@ pub enum UnificationErrorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeErrorKind {
+    AmbiguousTypeOrKind {
+        type_id: TypeId,
+    },
     InvalidTypeApplication {
         function_type: TypeId,
         function_kind: TypeId,

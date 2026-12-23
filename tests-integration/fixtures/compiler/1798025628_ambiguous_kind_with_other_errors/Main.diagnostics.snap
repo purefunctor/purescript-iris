@@ -1,0 +1,93 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:14
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved])'
+  │
+  │   type First = Proxy Proxy
+  │                ╰──────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:15
+  •
+  │
+  • Ambiguous type or kind in 'forall (z :: ?[unsolved]). First -> Proxy @?[unsolved] (z :: ?
+  │ [unsolved])'
+  │
+  │   type Second = forall z. First -> Proxy z
+  │                 ╰─────────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:14:16
+  •
+  │
+  • Cannot apply type 'Int' to 'Int'
+  │
+  │     unrelated :: Int Int -> a
+  │                  ╰──────
+  │
+  • 'Int' has kind 'Type' and does not take type arguments
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:11:7
+  •
+  │
+  • Ambiguous type or kind in 'Super @(?[unsolved] -> Type) (Proxy @?[unsolved])'
+  │
+  │   class Super Proxy <= Members a where
+  │         ╰──────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:12:12
+  •
+  │
+  • Ambiguous type or kind in 'forall (z1 :: ?[unsolved]). a -> Int'
+  │
+  │     first :: forall z. a -> Int
+  │              ╰─────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:13:13
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Proxy @?[unsolved]) -> a'
+  │
+  │     second :: Proxy Proxy -> a
+  │               ╰───────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [CannotUnify] · Main.purs:17:12
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   mismatch = "text"
+  │              ╰─────
+  •

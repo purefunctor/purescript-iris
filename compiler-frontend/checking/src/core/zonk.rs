@@ -527,7 +527,8 @@ where
             let function_type = zonk(state, context, function_type)?;
             TypeErrorKind::NoVisibleTypeVariable { function_type }
         }
-        kind @ (TypeErrorKind::PartialSynonymApplication { .. }
+        kind @ (TypeErrorKind::AmbiguousTypeOrKind { .. }
+        | TypeErrorKind::PartialSynonymApplication { .. }
         | TypeErrorKind::RecursiveSynonymExpansion { .. }
         | TypeErrorKind::TypeSignatureVariableMismatch { .. }
         | TypeErrorKind::InvalidRoleDeclaration { .. }) => kind,

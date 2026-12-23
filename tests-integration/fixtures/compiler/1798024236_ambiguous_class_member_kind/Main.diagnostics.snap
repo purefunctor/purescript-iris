@@ -1,13 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [UnreportedUnknownType] · Library.purs:3:1
+Error! · [AmbiguousTypeOrKind] · Library.purs:4:14
   •
   │
-  • Unknown type 'forall (z :: ?[unsolved]). a -> Int' remained unresolved without a reported error
+  • Ambiguous type or kind in 'forall (z :: ?[unsolved]). a -> Int'
   │
-  │   class Measure a where
-  │   ╰────────────────────
+  │     measure :: forall z. a -> Int
+  │                ╰─────────────────
   │
-  • This is an internal compiler error.
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
   •

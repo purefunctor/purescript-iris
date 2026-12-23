@@ -19,11 +19,16 @@ use crate::core::{
     CheckedSuperclass, CheckedSynonym, ForallBinder, Role, Type, TypeFlags, TypeId, fd, fold,
     generalise, signature, toolkit, unification, zonk,
 };
-use crate::error::ErrorCrumb;
+use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::evidence::SuperclassId;
 use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
+
+struct PendingType {
+    source_id: lowering::TypeId,
+    type_id: TypeId,
+}
 
 struct PendingDataType {
     parameters: Vec<ForallBinder>,
@@ -33,14 +38,14 @@ struct PendingDataType {
 
 struct PendingSynonymType {
     parameters: Vec<ForallBinder>,
-    synonym: TypeId,
+    synonym: Option<PendingType>,
 }
 
 struct PendingClassType {
     parameters: Vec<ForallBinder>,
     superclasses: Vec<CheckedSuperclass>,
     functional_dependencies: Arc<[fd::Fd]>,
-    members: Vec<(TermItemId, TypeId)>,
+    members: Vec<(TermItemId, PendingType)>,
 }
 
 #[derive(Default)]
@@ -116,14 +121,15 @@ impl ReplaceUnsolved {
         state: &mut CheckState,
         context: &CheckContext<Q>,
         item_id: TypeItemId,
-        type_id: TypeId,
+        PendingType { source_id, type_id }: PendingType,
     ) -> QueryResult<TypeId>
     where
         Q: ExternalQueries,
     {
         let type_id = zonk::zonk(state, context, type_id)?;
+        let flags = context.lookup_type_flags(type_id);
 
-        if !context.lookup_type_flags(type_id).has_unification() {
+        if !flags.has_unification() {
             return Ok(type_id);
         }
 
@@ -131,11 +137,23 @@ impl ReplaceUnsolved {
         let mut folder = ReplaceUnsolved { unknown, has_unsolved: false };
         let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
 
-        if folder.has_unsolved {
-            state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
-                state.absorb_unknown(type_id);
-            });
+        if !folder.has_unsolved {
+            return Ok(type_id);
         }
+
+        let source_crumb = ErrorCrumb::CheckingKind(source_id);
+        let mut errors = state.checked.errors.iter();
+        let has_source_error = errors.any(|error| error.crumbs.contains(&source_crumb));
+
+        state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+            state.with_error_crumb(source_crumb, |state| {
+                if flags.has_unknown() || has_source_error {
+                    state.absorb_unknown(type_id);
+                } else {
+                    state.insert_error(TypeErrorKind::AmbiguousTypeOrKind { type_id });
+                }
+            });
+        });
 
         Ok(type_id)
     }
@@ -802,14 +820,14 @@ where
         check_synonym_equation_infer(state, context, item_id, bindings)?
     };
 
-    let synonym = if let Some(synonym) = synonym {
+    let synonym = if let Some(source_id) = synonym {
         let allow_bundle = mem::replace(&mut state.allow_bundle_synonym, true);
-        let checked = types::check_kind(state, context, synonym, result);
+        let checked = types::check_kind(state, context, source_id, result);
         state.allow_bundle_synonym = allow_bundle;
-        let (synonym, _) = checked?;
-        synonym
+        let (type_id, _) = checked?;
+        Some(PendingType { source_id, type_id })
     } else {
-        context.unknown("invalid synonym type")
+        None
     };
 
     scc.synonym.push((item_id, PendingSynonymType { parameters, synonym }));
@@ -893,7 +911,12 @@ where
         });
         let parameters = parameters.collect_vec();
 
-        let expansion = ReplaceUnsolved::on(state, context, item_id, synonym)?;
+        let expansion = if let Some(synonym) = synonym {
+            ReplaceUnsolved::on(state, context, item_id, synonym)?
+        } else {
+            context.unknown("invalid synonym type")
+        };
+
         let behaviour = crate::source::synonym::classify(
             state,
             context,
@@ -1059,7 +1082,7 @@ fn check_class_members<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item_id: TypeItemId,
-) -> QueryResult<Vec<(TermItemId, TypeId)>>
+) -> QueryResult<Vec<(TermItemId, PendingType)>>
 where
     Q: ExternalQueries,
 {
@@ -1072,10 +1095,10 @@ where
             continue;
         };
 
-        let Some(signature_id) = signature else { continue };
+        let Some(source_id) = *signature else { continue };
 
-        let (member_type, _) = types::check_kind(state, context, *signature_id, context.prim.t)?;
-        members.push((member_id, member_type));
+        let (type_id, _) = types::check_kind(state, context, source_id, context.prim.t)?;
+        members.push((member_id, PendingType { source_id, type_id }));
     }
 
     Ok(members)
@@ -1193,11 +1216,11 @@ where
 
         let superclasses = superclasses
             .into_iter()
-            .map(|superclass| {
-                default_unused_kinds(state, context, superclass.constraint)?;
-                let constraint =
-                    ReplaceUnsolved::on(state, context, item_id, superclass.constraint)?;
-                Ok(CheckedSuperclass { constraint, ..superclass })
+            .map(|CheckedSuperclass { source_id, constraint }| {
+                default_unused_kinds(state, context, constraint)?;
+                let superclass = PendingType { source_id, type_id: constraint };
+                let constraint = ReplaceUnsolved::on(state, context, item_id, superclass)?;
+                Ok(CheckedSuperclass { source_id, constraint })
             })
             .collect::<QueryResult<Vec<_>>>()?;
 
