@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Never :: Prim.Type -> Prim.Constraint
+interface Never a where
+  superclass failDict :: Prim.TypeError.Fail
+  (Prim.TypeError.Beside
+    (Prim.TypeError.Text "never use this at ")
+    (Prim.TypeError.Quote @Prim.Type a))
+  never :: a -> Prim.Int
+
+data Pair :: Prim.Type
+data Pair
+  | Pair :: Prim.Int -> Prim.Int -> Main.Pair
+
+forbidden :: forall a.
+  Prim.TypeError.Fail
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Text "never use this at ")
+      (Prim.TypeError.Quote @Prim.Type a)) =>
+  a -> Prim.Int
+forbidden = \{failDict} -> \_ -> 0
+
+wrapper :: forall a. Main.Never a => a -> Main.Pair
+wrapper = \{neverDict} -> \x -> Pair (never {neverDict} x) (forbidden {error} x)

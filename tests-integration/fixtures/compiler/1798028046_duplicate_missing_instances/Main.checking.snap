@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+shown :: forall @a. Main.Shown a => a -> Prim.Int
+Unit :: Main.Unit
+pair :: forall a b. Main.Shown a => Main.Shown b => a -> b -> Prim.Int
+declared :: Prim.Int
+inferred :: Prim.Int
+sized :: forall @a. Main.Sized a => a -> Prim.Int
+
+Types
+Shown :: Prim.Type -> Prim.Constraint
+Unit :: Prim.Type
+Sized :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Shown a
+  shown :: forall @a. Main.Shown a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Sized a
+  sized :: forall @a. Main.Sized a => a -> Prim.Int
+
+Instances
+instance Main.Sized Main.Unit
+
+Roles
+Unit = []

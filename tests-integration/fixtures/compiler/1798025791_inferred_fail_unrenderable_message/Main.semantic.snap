@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+stuck :: forall a s.
+  Prim.TypeError.Fail
+    (Prim.TypeError.Beside (Prim.TypeError.Text s) (Prim.TypeError.Quote @Prim.Type a)) =>
+  Main.Proxy @Prim.Symbol s -> a -> Prim.Int
+stuck = \{failDict} -> \_ -> \_ -> 0
+
+wrapperStuck :: forall s a. Main.Proxy @Prim.Symbol s -> a -> Prim.Int
+wrapperStuck = \p -> \x -> stuck {error} p x

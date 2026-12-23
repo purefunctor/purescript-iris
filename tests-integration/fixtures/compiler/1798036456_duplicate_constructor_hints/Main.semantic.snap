@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Sized :: Prim.Type -> Prim.Constraint
+interface Sized a where
+  sized :: a -> Prim.Int
+
+pair :: forall a b.
+  Prim.Coerce.Coercible @Prim.Type a Prim.Int =>
+  Prim.Coerce.Coercible @Prim.Type b Prim.Int =>
+  a -> b -> Prim.Int
+pair = \{coercibleDict} -> \{coercibleDict1} -> \_ -> \_ -> 0
+
+declared :: Hidden.Hidden -> Prim.Int
+declared = \x -> pair {error} {error} x x
+
+inferred :: Hidden.Hidden -> Prim.Int
+inferred = \x -> pair {error} {error} x x
+
+dictionary sizedHidden :: Main.Sized Hidden.Hidden where
+  sized :: Hidden.Hidden -> Prim.Int
+  sized = \x -> pair {error} {error} x x
