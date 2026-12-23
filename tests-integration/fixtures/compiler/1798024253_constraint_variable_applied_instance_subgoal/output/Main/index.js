@@ -39,7 +39,7 @@ export function nameSome(orderADict) {
   };
 }
 export function useGiven(dictionary) {
-  return (some) => /* @__PURE__ */ name(/* @__PURE__ */ nameSome(orderInt)(valueInt))(some);
+  return (some) => /* @__PURE__ */ name(/* @__PURE__ */ nameSome(orderInt)(dictionary)(valueInt))(some);
 }
 export const valueInt = { value: (n) => n };
 export const orderInt = { order: ($int) => 5 | 0 };

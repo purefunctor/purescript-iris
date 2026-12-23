@@ -36,7 +36,7 @@ dictionary superInt :: forall c. { evidenceDict :: c } => Main.Super c Prim.Int 
 
 dictionary belowInt :: forall c. { evidenceDict :: c } => Main.Below c Prim.Int where
   superclass evidenceDict = evidenceDict
-  superclass superDict = superInt
+  superclass superDict = superInt {evidenceDict}
   below :: Main.Dict c -> Prim.Int -> Prim.Int
   below = \_ -> \n -> n
 

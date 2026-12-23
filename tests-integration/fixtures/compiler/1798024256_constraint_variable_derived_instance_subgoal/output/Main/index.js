@@ -39,7 +39,7 @@ export function eqDict(dictionary) {
 }
 export function ordDict(dictionary) {
   return {
-    Eq0: () => eqDict,
+    Eq0: () => /* @__PURE__ */ eqDict(dictionary),
     compare: ($dict) => {
       if ($dict.tag === "Dict") {
         const { _1: left } = $dict;
@@ -63,7 +63,7 @@ export function eqTagged(dictionary) {
       if (left.tag === "Tagged" && right.tag === "Tagged") {
         const { _1: left0 } = left;
         const { _1: right0 } = right;
-        if (/* @__PURE__ */ Data_Eq.eq(eqDict)(left0)(right0)) {
+        if (/* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ eqDict(dictionary))(left0)(right0)) {
           return true;
         } else {
           return false;
@@ -75,13 +75,13 @@ export function eqTagged(dictionary) {
 }
 export function ordTagged(dictionary) {
   return {
-    Eq0: () => eqTagged,
+    Eq0: () => /* @__PURE__ */ eqTagged(dictionary),
     compare: (left) => {
       return (right) => {
         if (left.tag === "Tagged" && right.tag === "Tagged") {
           const { _1: left0 } = left;
           const { _1: right0 } = right;
-          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(ordDict)(left0)(right0);
+          const $scrutinee = /* @__PURE__ */ Data_Ord.compare(/* @__PURE__ */ ordDict(dictionary))(left0)(right0);
           if ($scrutinee === "EQ") {
             return "EQ";
           }
@@ -94,7 +94,7 @@ export function ordTagged(dictionary) {
   };
 }
 export function eqWrapped(dictionary) {
-  return eqDict;
+  return /* @__PURE__ */ eqDict(dictionary);
 }
 export function eqFromOrd(ordADict) {
   return (left) => (right) => /* @__PURE__ */ Data_Eq.eq(/* @__PURE__ */ ordADict.Eq0())(left)(right);

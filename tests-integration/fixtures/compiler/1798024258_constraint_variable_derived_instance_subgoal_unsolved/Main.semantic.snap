@@ -21,28 +21,9 @@ dictionary eqDict :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Dict c)
   eq :: Main.Dict c -> Main.Dict c -> Prim.Boolean
   eq = \(Dict a) -> \(Dict b) -> eq {eqInt} a b
 
-dictionary eqField :: forall c. Data.Eq.Eq (Main.Field c) where
-  eq :: Main.Field c -> Main.Field c -> Prim.Boolean
-  eq = \left right ->
-    case left, right of
-      (Field left0), (Field right0) ->
-        if eq {eqDict} left0 right0 then true else false
-
-dictionary eqWrap :: forall c. Data.Eq.Eq (Main.Wrap c) = eqDict
-
 dictionary eqTagged :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Tagged c) where
   eq :: Main.Tagged c -> Main.Tagged c -> Prim.Boolean
   eq = \left right ->
     case left, right of
       (Tagged left0), (Tagged right0) ->
         if eq {eqInt} left0 right0 then true else false
-
-dictionary ordTagged :: forall c. Data.Ord.Ord (Main.Tagged c) where
-  superclass eqDict = eqTagged
-  compare :: Main.Tagged c -> Main.Tagged c -> Data.Ordering.Ordering
-  compare = \left right ->
-    case left, right of
-      (Tagged left0), (Tagged right0) ->
-        case compare {ordInt} left0 right0 of
-          EQ -> EQ
-          ordering -> ordering

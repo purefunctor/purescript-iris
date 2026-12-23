@@ -36,12 +36,12 @@ source: tests-integration/src/fixtures.rs
 @export supplyTwice = \supplier%22:Heap key%20:Heap ->
   withLookup lookupKeyDict key%20:Heap
     (\dict%21:Heap ->
-      [supply supplier%22:Heap (\dictionary%23:Heap -> nameDictCDictName dict%21:Heap),
-        supply supplier%22:Heap (\dictionary%24:Heap -> nameDictCDictName dict%21:Heap)])
+      [supply supplier%22:Heap
+          (\dictionary%23:Heap -> name (nameDict dictionary%23:Heap) dict%21:Heap),
+        supply supplier%22:Heap
+          (\dictionary%24:Heap -> name (nameDict dictionary%24:Heap) dict%21:Heap)])
 
 @export supplyValue = \inner%25:Uniform -> inner%25:Uniform valueInt
 
 @export test = supplyTwice (makeSupplier Proxy supplyValue)
   (Key (make Proxy (\valueIntDict%26:Heap -> value valueIntDict%26:Heap)))
-
-nameDictCDictName = name nameDict

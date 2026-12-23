@@ -32,7 +32,7 @@ fromInstance :: Prim.Int
 fromInstance = name {nameDict {valueInt}} (make Proxy \{valueDict} -> value {valueDict})
 
 useGiven :: forall c. c => Main.Dict c -> Prim.Int
-useGiven = \{evidenceDict} -> \dict -> name {nameDict} dict
+useGiven = \{evidenceDict} -> \dict -> name {nameDict {evidenceDict}} dict
 
 fromGiven :: Prim.Int
 fromGiven = useGiven {valueInt} (make Proxy \{valueDict} -> value {valueDict})

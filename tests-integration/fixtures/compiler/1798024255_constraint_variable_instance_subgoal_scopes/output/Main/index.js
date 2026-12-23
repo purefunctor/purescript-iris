@@ -61,13 +61,12 @@ export function withLookup(lookupABDict) {
 }
 export function supplyTwice(supplier) {
   return (key) => {
-    return /* @__PURE__ */ withLookup(lookupKeyDict)(key)((dict) => [supply(supplier)((dictionary) => /* @__PURE__ */ nameDictCDictName(dict)), supply(supplier)((dictionary$1) => /* @__PURE__ */ nameDictCDictName(dict))]);
+    return /* @__PURE__ */ withLookup(lookupKeyDict)(key)((dict) => [supply(supplier)((dictionary) => /* @__PURE__ */ name(/* @__PURE__ */ nameDict(dictionary))(dict)), supply(supplier)((dictionary$1) => /* @__PURE__ */ name(/* @__PURE__ */ nameDict(dictionary$1))(dict))]);
   };
 }
 export function supplyValue(inner) {
   return /* @__PURE__ */ inner(valueInt);
 }
-const nameDictCDictName = /* @__PURE__ */ name(nameDict);
 export const valueInt = { value: 42 | 0 };
 export const lookupKeyDict = /* @__PURE__ */ (() => {
   return { lookup: ($key) => {

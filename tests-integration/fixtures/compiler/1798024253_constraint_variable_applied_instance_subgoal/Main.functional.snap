@@ -28,8 +28,8 @@ source: tests-integration/src/fixtures.rs
 @export fromInstance = name (nameSome orderInt valueInt valueInt)
   (make Proxy (\valueIntDict%15:Heap -> value valueIntDict%15:Heap) 7)
 
-@export useGiven = \dictionary%17:Heap ->
-  \some%16:Heap -> name (nameSome orderInt valueInt) some%16:Heap
+@export useGiven = \dictionary%16:Heap ->
+  \some%17:Heap -> name (nameSome orderInt dictionary%16:Heap valueInt) some%17:Heap
 
 @export fromGiven = useGiven valueInt
   (make Proxy (\valueIntDict%18:Heap -> value valueIntDict%18:Heap) 8)

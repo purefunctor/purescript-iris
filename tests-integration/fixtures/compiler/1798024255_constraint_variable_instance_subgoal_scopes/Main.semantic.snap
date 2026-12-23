@@ -56,8 +56,8 @@ withLookup = \{lookupDict} -> \key -> \use -> use (lookup {lookupDict} key)
 supplyTwice :: forall c. Main.Supplier c -> Main.Key c -> Prim.Array Prim.Int
 supplyTwice = \supplier -> \key ->
   withLookup {lookupKeyDict} key \dict ->
-    [supply supplier \{evidenceDict} -> name {nameDict} dict, supply supplier \{evidenceDict1} ->
-      name {nameDict} dict]
+    [supply supplier \{evidenceDict} -> name {nameDict {evidenceDict}} dict, supply
+      supplier \{evidenceDict1} -> name {nameDict {evidenceDict1}} dict]
 
 supplyValue :: (Main.Value Prim.Int => Prim.Int) -> Prim.Int
 supplyValue = \inner -> inner {valueInt}

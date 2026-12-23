@@ -19,7 +19,7 @@ dictionary nameArrayDict :: forall c. { evidenceDict :: c } => Main.Name (Prim.A
   name = \_ -> 2
 
 unsolved :: forall c. Main.Dict c -> Prim.Int
-unsolved = \dict -> name {nameDict} dict
+unsolved = \dict -> name {nameDict {error}} dict
 
 otherGiven :: forall c d. d => Prim.Array (Main.Dict c) -> Main.Dict d -> Prim.Int
-otherGiven = \{evidenceDict} -> \dicts -> \_ -> name {nameArrayDict} dicts
+otherGiven = \{evidenceDict} -> \dicts -> \_ -> name {nameArrayDict {error}} dicts

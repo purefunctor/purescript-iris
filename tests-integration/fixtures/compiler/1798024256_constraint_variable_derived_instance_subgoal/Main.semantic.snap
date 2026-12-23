@@ -33,7 +33,7 @@ dictionary eqDict :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Dict c)
   eq = \(Dict left) -> \(Dict right) -> eq {eqInt} (left {evidenceDict}) (right {evidenceDict})
 
 dictionary ordDict :: forall c. { evidenceDict :: c } => Data.Ord.Ord (Main.Dict c) where
-  superclass eqDict = eqDict
+  superclass eqDict = eqDict {evidenceDict}
   compare :: Main.Dict c -> Main.Dict c -> Data.Ordering.Ordering
   compare = \(Dict left) -> \(Dict right) ->
     compare {ordInt} (left {evidenceDict}) (right {evidenceDict})
@@ -43,19 +43,22 @@ dictionary eqTagged :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Tagge
   eq = \left right ->
     case left, right of
       (Tagged left0), (Tagged right0) ->
-        if eq {eqDict} left0 right0 then true else false
+        if eq {eqDict {evidenceDict}} left0 right0 then true else false
 
 dictionary ordTagged :: forall c. { evidenceDict :: c } => Data.Ord.Ord (Main.Tagged c) where
-  superclass eqDict = eqTagged
+  superclass eqDict = eqTagged {evidenceDict}
   compare :: Main.Tagged c -> Main.Tagged c -> Data.Ordering.Ordering
   compare = \left right ->
     case left, right of
       (Tagged left0), (Tagged right0) ->
-        case compare {ordDict} left0 right0 of
+        case compare {ordDict {evidenceDict}} left0 right0 of
           EQ -> EQ
           ordering -> ordering
 
-dictionary eqWrapped :: forall c. { evidenceDict :: c } => Data.Eq.Eq (Main.Wrapped c) = eqDict
+dictionary eqWrapped ::
+  forall c.
+  { evidenceDict :: c } =>
+  Data.Eq.Eq (Main.Wrapped c) = eqDict {evidenceDict}
 
 eqFromOrd :: forall a. Data.Ord.Ord a => a -> a -> Prim.Boolean
 eqFromOrd = \{ordDict} -> \left -> \right -> eq {ordDict.eqDict} left right

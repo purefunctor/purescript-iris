@@ -25,7 +25,8 @@ source: tests-integration/src/fixtures.rs
   name (nameDict valueInt) (make Proxy (\valueIntDict%10:Heap -> value valueIntDict%10:Heap)),
   name name1 "other"]
 
-@export useGiven = \dictionary%12:Heap -> \dict%11:Heap -> name nameDict dict%11:Heap
+@export useGiven = \dictionary%11:Heap ->
+  \dict%12:Heap -> name (nameDict dictionary%11:Heap) dict%12:Heap
 
 @export fromGiven = useGiven valueInt
   (make Proxy (\valueIntDict%13:Heap -> value valueIntDict%13:Heap))

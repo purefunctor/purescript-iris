@@ -35,7 +35,7 @@ export function below(dictionary) {
 export function belowInt(dictionary) {
   return {
     Superclass0: () => dictionary,
-    Super1: () => superInt,
+    Super1: () => /* @__PURE__ */ superInt(dictionary),
     below: ($dict) => (n) => n
   };
 }

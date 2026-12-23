@@ -28,7 +28,7 @@ export function nameDict(dictionary) {
   } };
 }
 export function useGiven(dictionary) {
-  return (dict) => /* @__PURE__ */ name(nameDict)(dict);
+  return (dict) => /* @__PURE__ */ name(/* @__PURE__ */ nameDict(dictionary))(dict);
 }
 export const valueInt = { value: 42 | 0 };
 export const nameInt = { name: (n) => n };

@@ -48,7 +48,7 @@ fromInstance =
     (make Proxy (\{valueDict} -> value {valueDict}) 7)
 
 useGiven :: forall c. c Prim.Int => Main.Some c Prim.Int -> Prim.Int
-useGiven = \{evidenceDict} -> \some -> name {nameSome {orderInt} {valueInt}} some
+useGiven = \{evidenceDict} -> \some -> name {nameSome {orderInt} {evidenceDict} {valueInt}} some
 
 fromGiven :: Prim.Int
 fromGiven = useGiven {valueInt} (make Proxy (\{valueDict} -> value {valueDict}) 8)

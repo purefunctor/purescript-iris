@@ -133,9 +133,18 @@ pub fn solve_and_report_constraints<Q>(
 where
     Q: ExternalQueries,
 {
+    let previous_errors = state.checked.errors.len();
     let residuals = state.solve_constraints(context)?;
-    let report =
-        if residuals.is_empty() { ConstraintReport::Solved } else { ConstraintReport::Unsolved };
+
+    let mut solver_errors = state.checked.errors[previous_errors..].iter();
+    let has_solver_error = solver_errors.any(|error| error.severity().is_error());
+
+    let report = if residuals.is_empty() && !has_solver_error {
+        ConstraintReport::Solved
+    } else {
+        ConstraintReport::Unsolved
+    };
+
     for residual in residuals {
         state.checked.evidence.mark_error(residual.evidence.wanted);
         let attached = state.constraint_errors.remove(&residual.evidence.wanted);
