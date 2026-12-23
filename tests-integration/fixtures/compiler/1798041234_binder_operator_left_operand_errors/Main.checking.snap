@@ -6,8 +6,8 @@ Box :: forall @a. a -> Main.Box a
 Count :: Prim.Int -> Main.Count
 :+: :: forall @a. a -> Main.Box a
 :-: :: Prim.Int -> Main.Count
-solvedLeft :: ?[invalid operator kind] -> ?[unresolved binder]
-invalidLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+solvedLeft :: ?[invalid operator kind] -> ?[invalid operator kind]
+invalidLeft :: ?[invalid operator kind] -> ?[invalid operator kind]
 
 Types
 Box :: Prim.Type -> Prim.Type

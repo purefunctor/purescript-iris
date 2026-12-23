@@ -8,4 +8,8 @@ tooManyArguments = 1 <-> (\value -> plus value 1)
 --                                         $
 ```
 
-<empty>
+Range: "value"
+
+```purescript
+Int
+```

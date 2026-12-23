@@ -9,8 +9,8 @@ data Count :: Prim.Type
 data Count
   | Count :: Prim.Int -> Main.Count
 
-solvedLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+solvedLeft :: ?[invalid operator kind] -> ?[invalid operator kind]
 solvedLeft = \<error> -> right
 
-invalidLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+invalidLeft :: ?[invalid operator kind] -> ?[invalid operator kind]
 invalidLeft = \<error> -> right

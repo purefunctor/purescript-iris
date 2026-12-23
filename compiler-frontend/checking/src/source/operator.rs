@@ -140,6 +140,10 @@ where
             mode: OperatorKindMode,
             defer_expansion: bool,
         },
+        Discard {
+            mode: OperatorKindMode,
+            defer_expansion: bool,
+        },
         Abstract(ImplicationId, EvidenceBinderId, TypeId),
     }
 
@@ -168,9 +172,11 @@ where
             }
             Step::VisitRight { operator_id, operator, left, right_tree, mode, defer_expansion } => {
                 let Some(right) = E::check_application(state, context, left.result)? else {
-                    state.defer_expansion = defer_expansion;
-                    results.pop().expect("invariant violated: missing left operator argument");
-                    results.push(unknown(mode, "invalid operator kind"));
+                    let expected_type = context.unknown("invalid operator kind");
+                    let right_mode = OperatorKindMode::Check { expected_type };
+
+                    pending.push(Step::Discard { mode, defer_expansion });
+                    pending.push(Step::Visit(right_tree, right_mode));
                     continue;
                 };
 
@@ -192,6 +198,15 @@ where
                     defer_expansion,
                 });
                 pending.push(Step::Visit(right_tree, right_mode));
+                continue;
+            }
+            Step::Discard { mode, defer_expansion } => {
+                state.defer_expansion = defer_expansion;
+
+                results.pop().expect("invariant violated: missing right operator argument");
+                results.pop().expect("invariant violated: missing left operator argument");
+
+                results.push(unknown(mode, "invalid operator kind"));
                 continue;
             }
             Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {

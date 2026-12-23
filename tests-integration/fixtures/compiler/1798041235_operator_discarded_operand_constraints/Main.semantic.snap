@@ -22,7 +22,7 @@ unary = \a -> a
 expression :: forall t0. t0
 expression = <error>
 
-pattern :: ?[invalid operator kind] -> ?[unresolved binder]
+pattern :: ?[invalid operator kind] -> ?[invalid operator kind]
 pattern = \<error> -> right
 
 use :: Prim.Int

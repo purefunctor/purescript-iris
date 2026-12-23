@@ -9,7 +9,7 @@ unary :: Prim.Int -> Prim.Int
 :+: :: forall @a. a -> Main.Box a
 <-> :: Prim.Int -> Prim.Int
 expression :: forall t0. t0
-pattern :: ?[invalid operator kind] -> ?[unresolved binder]
+pattern :: ?[invalid operator kind] -> ?[invalid operator kind]
 use :: Prim.Int
 
 Types
