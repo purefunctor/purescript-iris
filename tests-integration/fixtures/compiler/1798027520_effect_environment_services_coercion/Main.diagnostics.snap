@@ -1,6 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:9:1
+  •
+  │
+  • Could not match 'None' with 'Console'
+  │
+  │   environment :: Environment None -> Environment Console
+  │   ╰─────────────────────────────────────────────────────
+  •
+
 Error! · [NoInstanceFound] · Main.purs:13:10
   •
   │

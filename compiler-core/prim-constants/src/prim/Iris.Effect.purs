@@ -9,6 +9,8 @@ data None
 data Environment :: Services -> Type
 data Environment services
 
+type role Environment nominal
+
 class Has :: Type -> Services -> Constraint
 class Has service services where
   getService :: Environment services -> service
