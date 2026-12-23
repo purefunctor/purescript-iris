@@ -88,6 +88,7 @@ pub(crate) struct Lowerer<'m> {
     adapters: FxHashMap<(Key, u32), FunctionId>,
     constants: FxHashMap<(Key, Option<u32>), ConstantId>,
     variants: FxHashMap<Code, u32>,
+    recursive: FxHashSet<Code>,
     foreigns: FxHashMap<GlobalIndex, ForeignId>,
     names: FxHashMap<Code, SmolStr>,
     function_names: FxHashSet<String>,
@@ -241,11 +242,16 @@ impl<'m> Lowerer<'m> {
         let mut globals = Vec::new();
         let mut global_indices = FxHashMap::default();
         let mut names = FxHashMap::default();
+        let mut recursive = FxHashSet::default();
         for (position, module) in modules.iter().enumerate() {
             for declaration in module.declarations.iter() {
                 let name = SmolStr::clone(&declaration.global.item_name);
                 let kind = match &declaration.kind {
                     DeclarationKind::Value(expression) => {
+                        if declaration.recursive_group.is_some() {
+                            recursive
+                                .insert(Code { module: position as u32, expression: *expression });
+                        }
                         let mut current = *expression;
                         loop {
                             let code = Code { module: position as u32, expression: current };
@@ -299,6 +305,7 @@ impl<'m> Lowerer<'m> {
             adapters: FxHashMap::default(),
             constants: FxHashMap::default(),
             variants: FxHashMap::default(),
+            recursive,
             foreigns: FxHashMap::default(),
             names,
             function_names: FxHashSet::default(),
@@ -862,6 +869,7 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
         }
         Key::Foreign { bound, .. }
         | Key::Constructor { bound, .. }
+        | Key::Product { fields: bound, .. }
         | Key::Intrinsic { bound, .. }
         | Key::ForeignEffect { arguments: bound, .. } => {
             for key in bound {
@@ -1006,6 +1014,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             Static::Constructor { global, bound } => {
                 Key::Constructor { global: *global, bound: self.keys(bound, deeper, captures)? }
+            }
+            Static::Product { global, fields } => {
+                Key::Product { global: *global, fields: self.keys(fields, deeper, captures)? }
             }
             Static::Intrinsic { intrinsic, bound } => {
                 Key::Intrinsic { intrinsic: *intrinsic, bound: self.keys(bound, deeper, captures)? }
@@ -1167,6 +1178,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             Key::Constructor { global, bound } => {
                 Static::Constructor { global: *global, bound: self.rebuild_all(bound, slots) }
+            }
+            Key::Product { global, fields } => {
+                Static::Product { global: *global, fields: self.rebuild_all(fields, slots) }
             }
             Key::Intrinsic { intrinsic, bound } => {
                 Static::Intrinsic { intrinsic: *intrinsic, bound: self.rebuild_all(bound, slots) }

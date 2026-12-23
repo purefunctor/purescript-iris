@@ -130,6 +130,17 @@ impl FunctionLowering<'_, '_> {
             PatternKind::Constructor { global, arguments } => {
                 let arguments = std::sync::Arc::clone(arguments);
                 let index = self.lowerer.global_index(&global.id).ok();
+                if let Value::Static(inner) = &value
+                    && let Static::Product { global, fields } = &**inner
+                    && Some(*global) == index
+                {
+                    let mut scope = Rc::clone(environment);
+                    for (&argument, field) in arguments.iter().zip(fields) {
+                        scope =
+                            self.match_pattern(module, argument, field.clone(), &scope, failure)?;
+                    }
+                    return Ok(scope);
+                }
                 let constructor = index.and_then(|index| match self.lowerer.global(index).kind {
                     GlobalKind::Constructor { arity, tag } => Some((arity, tag)),
                     _ => None,

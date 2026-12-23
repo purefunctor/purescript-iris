@@ -421,6 +421,7 @@ impl Lowerer<'_> {
             Static::Cell(_) => false,
             Static::Foreign { bound, .. }
             | Static::Constructor { bound, .. }
+            | Static::Product { fields: bound, .. }
             | Static::Intrinsic { bound, .. }
             | Static::ForeignEffect { arguments: bound, .. } => {
                 bound.iter().all(|value| self.is_closed(value, visited))

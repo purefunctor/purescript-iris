@@ -1,10 +1,11 @@
 use std::rc::Rc;
 
 use bitvec::prelude::{Lsb0, bitvec};
+use functional::optimize::local_uses;
 use functional::tree::{
     ArrayElement, BinaryOperator, Comparison as FunctionalComparison, EffectExpression, EffectLoop,
-    EffectStatement, ExpressionId, ExpressionKind, PrimitiveType, RecordUpdate, Representation,
-    UnaryOperator,
+    EffectStatement, ExpressionId, ExpressionKind, GlobalId, PatternKind, PrimitiveType,
+    RecordUpdate, Representation, UnaryOperator,
 };
 use smol_str::SmolStr;
 
@@ -172,6 +173,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             ExpressionKind::Let { recursive: true, bindings, body } => {
                 for binding in bindings.iter() {
                     self.lowerer.name_code(at(binding.expression), &binding.parameter.name);
+                    self.lowerer.recursive.insert(at(binding.expression));
                 }
 
                 let environment = self.recursive_group(code, bindings, environment)?;
@@ -207,12 +209,10 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     head = *function;
                 }
                 let function = self.value(at(head), environment)?;
-                let mut values = Vec::new();
-                for arguments in spine.into_iter().rev() {
-                    for &argument in arguments.iter() {
-                        values.push(self.value(at(argument), environment)?);
-                    }
-                }
+                let count = spine.iter().map(|arguments| arguments.len()).sum();
+                let arguments = spine.into_iter().rev().flat_map(|part| part.iter().copied());
+                let arguments = arguments.map(at);
+                let values = self.call_arguments(&function, arguments, count, environment)?;
                 self.apply(&function, values, mode, destination)
             }
             ExpressionKind::UncurriedApplication { function, arguments, .. } => {
@@ -228,10 +228,9 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     return self.run(&result, destination);
                 }
 
-                let mut values = Vec::with_capacity(arguments.len());
-                for &argument in arguments.iter() {
-                    values.push(self.value(at(argument), environment)?);
-                }
+                let count = arguments.len();
+                let arguments = arguments.iter().copied().map(at);
+                let values = self.call_arguments(&function, arguments, count, environment)?;
                 self.apply(&function, values, mode, destination)
             }
             ExpressionKind::Effect { effect } => match mode {
@@ -250,6 +249,113 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 }
             }
         }
+    }
+
+    fn call_arguments(
+        &mut self,
+        function: &Value,
+        arguments: impl Iterator<Item = Code>,
+        count: usize,
+        environment: &Environment,
+    ) -> NativeResult<Vec<Value>> {
+        let mut values = Vec::with_capacity(count);
+        let mut split = false;
+        for (position, code) in arguments.enumerate() {
+            let storage = &self.lowerer.module(code.module).storage;
+            if !split
+                && let ExpressionKind::Construct { constructor, arguments } =
+                    &storage[code.expression].kind
+                && (1..=2).contains(&arguments.len())
+            {
+                let global = storage.constructor_global(*constructor).id;
+                split = self.splits_product(function, count, position, global);
+                values.push(self.constructor_value(
+                    code.module,
+                    global,
+                    arguments,
+                    environment,
+                    split,
+                )?);
+            } else {
+                values.push(self.value(code, environment)?);
+            }
+        }
+        Ok(values)
+    }
+
+    fn splits_product(
+        &self,
+        function: &Value,
+        count: usize,
+        position: usize,
+        expected: GlobalId,
+    ) -> bool {
+        let Value::Static(inner) = function else { return false };
+        let Static::Function { code, bound, .. } = &**inner else { return false };
+        if !self.lowerer.recursive.contains(code) {
+            return false;
+        }
+        let (parameters, body) = self.lowerer.abstraction(*code);
+        if parameters.len() != count + bound.len() {
+            return false;
+        }
+        let storage = &self.lowerer.module(code.module).storage;
+        let pattern = parameters[bound.len() + position];
+        let parameter = match &storage[pattern].kind {
+            PatternKind::Constructor { global, .. } => return global.id == expected,
+            PatternKind::Named { parameter, pattern } => {
+                return matches!(&storage[*pattern].kind, PatternKind::Constructor { global, .. } if global.id == expected)
+                    && local_uses(storage, body, parameter.id) == 0;
+            }
+            PatternKind::Variable(parameter) => parameter,
+            _ => return false,
+        };
+        let ExpressionKind::Case { scrutinees, alternatives } = &storage[body].kind else {
+            return false;
+        };
+        let index = scrutinees.iter().position(|&expression| {
+            matches!(&storage[expression].kind, ExpressionKind::Local { parameter: local } if local.id == parameter.id)
+        });
+        let Some(index) = index else { return false };
+        let mut matched = false;
+        for alternative in alternatives.iter() {
+            match &storage[alternative.patterns[index]].kind {
+                PatternKind::Constructor { global, .. } if global.id == expected => matched = true,
+                PatternKind::Wildcard => {}
+                _ => return false,
+            }
+        }
+        matched && local_uses(storage, body, parameter.id) == 1
+    }
+
+    fn constructor_value(
+        &mut self,
+        module: u32,
+        id: GlobalId,
+        arguments: &[ExpressionId],
+        environment: &Environment,
+        split: bool,
+    ) -> NativeResult<Value> {
+        let global = self.lowerer.global_index(&id)?;
+        let constructor = self.lowerer.global_value(global);
+        if arguments.is_empty() {
+            return Ok(constructor);
+        }
+        let mut fields = Vec::with_capacity(arguments.len());
+        for &expression in arguments {
+            fields.push(self.value(Code { module, expression }, environment)?);
+        }
+        let lossless = |field: &Value| {
+            matches!(self.natural_type(field), Type::Int | Type::Boolean | Type::Char)
+        };
+        if split
+            && matches!(self.lowerer.global(global).kind, GlobalKind::Constructor { .. })
+            && fields.iter().all(lossless)
+        {
+            return Ok(Value::from_static(Static::Product { global, fields }));
+        }
+        let value = self.apply(&constructor, fields, Mode::Value, Destination::Continue)?;
+        Ok(value.unwrap_or_else(|| Value::from_static(Static::Unit)))
     }
 
     fn simple(&mut self, code: Code, environment: &Environment) -> NativeResult<Value> {
@@ -289,17 +395,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
             ExpressionKind::Construct { constructor, arguments } => {
                 let global = module.storage.constructor_global(*constructor);
-                let index = self.lowerer.global_index(&global.id)?;
-                let constructor = self.lowerer.global_value(index);
-                if arguments.is_empty() {
-                    return Ok(constructor);
-                }
-                let mut values = Vec::with_capacity(arguments.len());
-                for &argument in arguments.iter() {
-                    values.push(self.value(at(argument), environment)?);
-                }
-                let value = self.apply(&constructor, values, Mode::Value, Destination::Continue)?;
-                value.unwrap_or_else(|| Value::from_static(Static::Unit))
+                self.constructor_value(code.module, global.id, arguments, environment, false)?
             }
             ExpressionKind::Record { fields } => {
                 let mut fuel = EVALUATION_FUEL;
@@ -794,10 +890,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                     };
                 }
                 let rest = all.split_off(arity);
-                let fields = all.iter().map(|field| self.materialize(field, Type::Uniform));
-                let fields = fields.collect();
-                let construct = Instruction_Value::Construct { tag, fields, token: None };
-                let object = Value::Dynamic(self.builder.emit(construct, Type::Heap), Type::Heap);
+                let object = Value::Dynamic(self.construct(tag, &all), Type::Heap);
                 self.apply(&object, rest, mode, destination)
             }
             Static::Intrinsic { intrinsic, bound } => {
