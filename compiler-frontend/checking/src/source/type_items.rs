@@ -306,14 +306,11 @@ where
     }
 
     for &item_id in items {
-        let Some(TypeItemKind::Operator { resolution: Some((file_id, type_id)), .. }) =
+        if let Some(TypeItemKind::Operator { resolution, .. }) =
             context.lowered.tree.get_type_item_kind(item_id)
-        else {
-            continue;
-        };
-
-        let operator_kind = toolkit::lookup_file_type_operator(state, context, *file_id, *type_id)?;
-        state.checked.type_item_kinds.insert(item_id, operator_kind);
+        {
+            check_type_operator(state, context, item_id, *resolution)?;
+        }
     }
 
     Ok(())
@@ -1465,12 +1462,7 @@ where
 {
     let Some((file_id, type_id)) = resolution else { return Ok(()) };
     let operator_kind = toolkit::lookup_file_type_operator(state, context, file_id, type_id)?;
-
-    if let Some(item_kind) = state.checked.lookup_type_item_kind(item_id) {
-        unification::subtype(state, context, operator_kind, item_kind)?;
-    } else {
-        state.checked.type_item_kinds.insert(item_id, operator_kind);
-    }
+    state.checked.type_item_kinds.insert(item_id, operator_kind);
 
     Ok(())
 }
