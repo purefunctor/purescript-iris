@@ -196,6 +196,28 @@ fn check_elaborated_expression_quiet<Q>(
 where
     Q: ExternalQueries,
 {
+    let is_pattern_variable = matches!(
+        state.checked.tree[inferred.expression].kind,
+        tree::ExpressionKind::Variable {
+            resolution: tree::VariableResolution::Source(
+                lowering::TermVariableResolution::Binder(_)
+                    | lowering::TermVariableResolution::RecordPun(_)
+            )
+        }
+    );
+
+    if is_pattern_variable && let Type::Unification(_) = context.lookup_type(inferred.type_id) {
+        let inferred_type = normalise::expand(state, context, inferred.type_id)?;
+        let expected_type = normalise::expand(state, context, expected)?;
+
+        if matches!(context.lookup_type(inferred_type), Type::Forall(_, _))
+            && matches!(context.lookup_type(expected_type), Type::Unification(_))
+        {
+            unification::unify(state, context, inferred.type_id, expected)?;
+            return Ok(inferred);
+        }
+    }
+
     let inferred = application::instantiate_expression(state, context, inferred)?;
     unification::subtype(state, context, inferred.type_id, expected)?;
     Ok(inferred)

@@ -1,68 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:24:1
+Error! · [EscapedSkolem] · Main.purs:49:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │   constructorField :: Box (forall a. a -> a) -> Int
-  │   ╰────────────────────────────────────────────────
-  │
-  • Appears in type 'Box (a -> a)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:27:1
-  •
-  │
-  • Rigid type variable 'a1' escaped its scope
-  │
-  │   constructorGuard :: Box (forall a. a -> a) -> Int
-  │   ╰────────────────────────────────────────────────
-  │
-  • Appears in type 'Box (a1 -> a1)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:32:1
-  •
-  │
-  • Rigid type variable 'a2' escaped its scope
-  │
-  │   recordPun :: { f :: forall a. a -> a } -> Int
-  │   ╰────────────────────────────────────────────
-  │
-  • Appears in type 'Box (a2 -> a2)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:35:1
-  •
-  │
-  • Rigid type variable 'a3' escaped its scope
-  │
-  │   recordField :: forall r. { f :: forall a. a -> a | r } -> Int
-  │   ╰────────────────────────────────────────────────────────────
-  │
-  • Appears in type 'Box (a3 -> a3)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:38:1
-  •
-  │
-  • Rigid type variable 'a4' escaped its scope
-  │
-  │   nestedField :: Box { f :: forall a. a -> a } -> Int
-  │   ╰──────────────────────────────────────────────────
-  │
-  • Appears in type 'Box (a4 -> a4)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:49:1
-  •
-  │
-  • Rigid type variable 'a5' escaped its scope
-  │
   │   escapingField cell = case swapper cell of
   │   ╰────────────────────────────────────────
   │
-  • Appears in type 'Cell @Type a5 -> Int'
+  • Appears in type 'Cell @Type a -> Int'
   •
