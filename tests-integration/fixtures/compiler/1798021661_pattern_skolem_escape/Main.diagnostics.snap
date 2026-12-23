@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [RedundantPattern] · Main.purs:16:1
+  •
+  │
+  • Pattern match contains an unreachable pattern
+  │
+  │   escapingEquations (Box f) y = f y
+  │   ╰────────────────────────────────
+  │
+  • Redundant pattern:
+  │   _, _
+  •

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:21:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingNested _ = outer Cell
+  │   ╰────────────────────────────
+  │
+  • Appears in type 'Cell @Type a -> Int'
+  •

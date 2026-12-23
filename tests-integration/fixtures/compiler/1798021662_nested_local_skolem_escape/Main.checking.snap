@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Cell :: forall t0 (@a :: t0). Main.Cell @t0 (a :: t0)
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+run :: forall a. (forall b. Main.Box b -> a) -> a
+discard :: forall a. a -> Prim.Int
+escapingNested :: forall t0. t0 -> Prim.Int
+escapingNestedRun :: Prim.Int
+validOuterSkolem :: Prim.Int
+validNestedRun :: Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Cell :: forall t0. t0 -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Box = [Representational]
+Cell = [Phantom]
+Pair = [Representational, Representational]
