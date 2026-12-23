@@ -5,8 +5,8 @@ data Declared :: Prim.Type -> Prim.Type
 data Declared @a
   | Declared :: Main.Declared a
 
-prefix :: ?[cannot apply function type] -> Prim.Int
+prefix :: Main.Prefix Prim.Int -> Prim.Int
 prefix = \_ -> 0
 
-declared :: ?[cannot apply function type] -> Prim.Int
+declared :: Main.Declared Prim.Int -> Prim.Int
 declared = \_ -> 0

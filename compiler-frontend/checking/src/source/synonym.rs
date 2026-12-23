@@ -229,7 +229,7 @@ pub(super) fn classify<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item: TypeItemId,
-    mut kind: TypeId,
+    kind_binders: &[ForallBinder],
     parameters: &[ForallBinder],
     expansion: TypeId,
 ) -> QueryResult<SynonymBehaviour>
@@ -240,12 +240,8 @@ where
         return Ok(SynonymBehaviour::Recursive);
     }
 
-    let names = parameters.iter().map(|parameter| parameter.name);
-    let mut binders = names.collect::<SmallVec<[_; 4]>>();
-    while let Type::Forall(binder, inner) = *context.lookup_type(kind) {
-        binders.push(context.lookup_forall_binder(binder).name);
-        kind = inner;
-    }
+    let names = parameters.iter().chain(kind_binders).map(|binder| binder.name);
+    let binders = names.collect::<SmallVec<[_; 4]>>();
     if binders.is_empty() {
         return Ok(SynonymBehaviour::Preserving);
     }

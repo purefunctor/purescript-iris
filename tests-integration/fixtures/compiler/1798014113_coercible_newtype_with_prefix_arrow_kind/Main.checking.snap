@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Wrap :: forall @a. a -> Main.Wrap a
-unwrap :: ?[cannot apply function type] -> Prim.Int
+unwrap :: Main.Wrap Prim.Int -> Prim.Int
 
 Types
 Wrap :: Prim.Type -> Prim.Type

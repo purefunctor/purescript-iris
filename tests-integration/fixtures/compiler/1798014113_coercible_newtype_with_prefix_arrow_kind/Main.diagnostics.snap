@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:8:11
-  •
-  │
-  • Cannot apply type 'Wrap' to 'Int'
-  │
-  │   unwrap :: Wrap Int -> Int
-  │             ╰───────
-  │
-  • 'Wrap' has kind 'Type -> Type' and does not take type arguments
-  •
+

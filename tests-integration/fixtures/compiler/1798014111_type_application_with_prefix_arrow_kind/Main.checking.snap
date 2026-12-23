@@ -3,8 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Declared :: forall @a. Main.Declared a
-prefix :: ?[cannot apply function type] -> Prim.Int
-declared :: ?[cannot apply function type] -> Prim.Int
+prefix :: Main.Prefix Prim.Int -> Prim.Int
+declared :: Main.Declared Prim.Int -> Prim.Int
 
 Types
 Prefix :: Prim.Type -> Prim.Type

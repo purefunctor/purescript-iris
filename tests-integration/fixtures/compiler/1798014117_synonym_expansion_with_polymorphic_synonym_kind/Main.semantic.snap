@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-g :: forall k. Main.U @k -> Main.U @k
+g :: forall k k1. Main.U @k -> Main.U @k1
 g = \x ->
   let
-    h :: Prim.Int @k -> Prim.Int @k
+    h :: Prim.Int -> Prim.Int
     h = \y -> y
   in
     h x

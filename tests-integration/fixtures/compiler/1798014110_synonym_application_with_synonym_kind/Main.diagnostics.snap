@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:10:12
-  •
-  │
-  • Cannot apply type 'Apply' to 'Int'
-  │
-  │   applied :: Apply Int
-  │              ╰────────
-  │
-  • 'Apply' has kind 'Constructor' and does not take type arguments
-  •
+

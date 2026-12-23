@@ -5,11 +5,11 @@ data Proxy :: forall k. k -> Prim.Type
 data Proxy @a
   | Proxy :: Main.Proxy a
 
-unsaturated :: ?[cannot apply synonym type]
+unsaturated :: Main.Unsaturated @Prim.Type Prim.Int
 unsaturated = Proxy
 
-saturated :: ?[cannot apply synonym type]
+saturated :: Main.Saturated @Prim.Type Prim.Int
 saturated = Proxy
 
-higher :: ?[cannot apply synonym type]
+higher :: Main.Saturated @(Prim.Type -> Prim.Type) Prim.Array
 higher = Proxy

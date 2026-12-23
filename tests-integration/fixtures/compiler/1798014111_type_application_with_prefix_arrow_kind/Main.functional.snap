@@ -1,4 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Declared/0
+
+@export prefix = \$prefix%0:Uniform@(_) -> 0
+
+@export declared = \$declared%1:Heap@(_) -> 0

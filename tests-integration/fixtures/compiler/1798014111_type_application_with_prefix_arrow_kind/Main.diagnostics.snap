@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Main.purs:8:11
-  •
-  │
-  • Cannot apply type 'Prefix' to 'Int'
-  │
-  │   prefix :: Prefix Int -> Int
-  │             ╰─────────
-  │
-  • 'Prefix' has kind 'Type -> Type' and does not take type arguments
-  •
 
-Error! · [InvalidTypeApplication] · Main.purs:11:13
-  •
-  │
-  • Cannot apply type 'Declared' to 'Int'
-  │
-  │   declared :: Declared Int -> Int
-  │               ╰───────────
-  │
-  • 'Declared' has kind 'Type -> Type' and does not take type arguments
-  •

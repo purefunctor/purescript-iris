@@ -6,5 +6,5 @@ data Maybe @a
   | Nothing :: Main.Maybe a
   | Just :: a -> Main.Maybe a
 
-applied :: ?[cannot apply synonym type]
+applied :: Main.Apply Prim.Int
 applied = Nothing
