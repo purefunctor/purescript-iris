@@ -378,22 +378,7 @@ impl<'m> Lowerer<'m> {
             return Rc::clone(free);
         }
         let module = self.module(code.module);
-        let free = match &module.storage[code.expression].kind {
-            ExpressionKind::Let { bindings, .. } => {
-                let mut free = FxHashSet::default();
-                for binding in bindings.iter() {
-                    free.extend(free::free_locals(module, binding.expression, &[]));
-                }
-                for binding in bindings.iter() {
-                    free.remove(&binding.parameter.id);
-                }
-                let mut free = free.into_iter().collect::<Vec<_>>();
-                free.sort();
-                free
-            }
-            _ => free::free_locals(module, code.expression, &[]),
-        };
-        let free: Rc<[LocalId]> = free.into();
+        let free: Rc<[LocalId]> = free::free_locals(module, code.expression, &[]).into();
         self.free.insert(code, Rc::clone(&free));
         free
     }
