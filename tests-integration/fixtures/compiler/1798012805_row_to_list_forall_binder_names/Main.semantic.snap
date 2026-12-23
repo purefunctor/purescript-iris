@@ -13,7 +13,7 @@ rowToList = \{rowToListDict} -> \_ -> Proxy
 same :: Main.Proxy @(Prim.Row Prim.Type) ( identity :: forall a. a -> a ) ->
 Main.Proxy @(Prim.RowList.RowList Prim.Type)
   (Prim.RowList.Cons @Prim.Type "identity" (forall b. b -> b) (Prim.RowList.Nil @Prim.Type))
-same = \row -> rowToList {error} row
+same = \row -> rowToList {trivial} row
 
 different :: Main.Proxy @(Prim.Row Prim.Type) ( constant :: forall a b. a -> b -> a ) ->
 Main.Proxy @(Prim.RowList.RowList Prim.Type)

@@ -1,4 +1,36 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:28:1
+  •
+  │
+  • Could not match 't' with 'a'
+  │
+  │   escapingNominal = \t -> (coerce (makeBox t) :: Box (forall b. b -> b))
+  │   ╰─────────────────────────────────────────────────────────────────────
+  │
+  • While matching 'forall a1. a1 -> t' with 'forall b. b -> b'
+  •
 
+Error! · [CannotUnify] · Main.purs:30:1
+  •
+  │
+  • Could not match 't1' with 'a2'
+  │
+  │   escapingRepresentational = \t -> (coerce (makeWrap t) :: Wrap (forall b. b -> b))
+  │   ╰────────────────────────────────────────────────────────────────────────────────
+  │
+  • While matching 'forall a3. a3 -> t1' with 'forall b1. b1 -> b1'
+  •
+
+Error! · [CannotUnify] · Main.purs:32:1
+  •
+  │
+  • Could not match 't2' with 'b2'
+  │
+  │   escapingRowToList = \t -> (rowToList (makeRow t) :: Proxy (Cons "field" (forall b. b -> b) Nil))
+  │   ╰───────────────────────────────────────────────────────────────────────────────────────────────
+  │
+  • While matching 'Cons @Type "field" (forall b3. b3 -> b3) (Nil @Type)' with 'Cons @Type "field"
+  │ (forall a4. a4 -> t2) (Nil @Type)'
+  •

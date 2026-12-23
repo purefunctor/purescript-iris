@@ -17,6 +17,8 @@ use crate::evidence::EvidenceVarId;
 use crate::source::types;
 use crate::state::CheckState;
 
+use super::match_equality;
+
 enum NewtypeCoercionResult {
     Success(MatchInstance),
     ConstructorNotInScope { file_id: FileId, item_id: TypeItemId },
@@ -49,6 +51,13 @@ where
 
     if let Some(stuck) = unification_head(state, context, right)? {
         return Ok(Some(MatchInstance::Stuck { stuck: vec![stuck], skolem: false }));
+    }
+
+    let left_core = context.lookup_type(left);
+    let right_core = context.lookup_type(right);
+
+    if let (Type::Forall(_, _), Type::Forall(_, _)) = (left_core, right_core) {
+        return match_equality(state, context, left, right).map(Some);
     }
 
     if try_refl(state, context, left, right)? {
@@ -437,8 +446,16 @@ where
         (Type::Forall(t1_binder_id, t1_inner), Type::Forall(t2_binder_id, t2_inner)) => {
             let t1_binder = context.lookup_forall_binder(*t1_binder_id);
             let t2_binder = context.lookup_forall_binder(*t2_binder_id);
-            Ok(try_refl(state, context, t1_binder.kind, t2_binder.kind)?
-                && try_refl(state, context, *t1_inner, *t2_inner)?)
+
+            if !try_refl(state, context, t1_binder.kind, t2_binder.kind)? {
+                return Ok(false);
+            }
+
+            let skolem = state.fresh_rigid(context.queries, t1_binder.kind);
+            let t1_inner = SubstituteName::one(state, context, t1_binder.name, skolem, *t1_inner)?;
+            let t2_inner = SubstituteName::one(state, context, t2_binder.name, skolem, *t2_inner)?;
+
+            try_refl(state, context, t1_inner, t2_inner)
         }
 
         (Type::Row(t1_row_id), Type::Row(t2_row_id)) => {

@@ -20,7 +20,7 @@ newtype Right
 coerceAppliedFunction :: Main.Wrap (forall a. a -> a) -> Main.Wrap (forall b. b -> b)
 coerceAppliedFunction = \x -> coerce {trivial} x
 
-coerceOpenKind :: forall k k1. Main.Wrap (forall a. Main.Proxy @k a) -> Main.Wrap (forall b. Main.Proxy @k1 b)
+coerceOpenKind :: forall k. Main.Wrap (forall a. Main.Proxy @k a) -> Main.Wrap (forall b. Main.Proxy @k b)
 coerceOpenKind = \x -> coerce {trivial} x
 
 coerceBetweenNewtypes :: Main.Left -> Main.Right

@@ -6,9 +6,9 @@ Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 Wrap :: forall @a. a -> Main.Wrap a
 coerceAppliedFunction :: Main.Wrap (forall a. a -> a) -> Main.Wrap (forall b. b -> b)
 coerceOpenKind ::
-  forall k k1.
+  forall k.
     Main.Wrap (forall (a :: k). Main.Proxy @k (a :: k)) ->
-    Main.Wrap (forall (b :: k1). Main.Proxy @k1 (b :: k1))
+    Main.Wrap (forall (b :: k). Main.Proxy @k (b :: k))
 Left :: Main.Identity -> Main.Left
 Right :: Main.Identity -> Main.Right
 coerceBetweenNewtypes :: Main.Left -> Main.Right

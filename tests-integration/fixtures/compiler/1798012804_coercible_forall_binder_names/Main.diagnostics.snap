@@ -1,41 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:10:19
-  •
-  │
-  • No type class instance found for 'Coercible @Type (Box (forall a. a -> a)) (Box (forall b. b
-  │ -> b))'
-  │
-  │   coerceNominal x = coerce x
-  │                     ╰───────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:17:28
-  •
-  │
-  • No type class instance found for 'Coercible @Type (forall a1. a1 -> a1) (forall b1. b1 -> b1)'
-  │
-  │   coerceRepresentational x = coerce x
-  │                              ╰───────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:20:24
-  •
-  │
-  • No type class instance found for 'Coercible @Type
-  │   ((f :: Type -> Type) (forall a2. a2 -> a2))
-  │   ((f :: Type -> Type) (forall b2. b2 -> b2))'
-  │
-  │   coerceVariableHead x = coerce x
-  │                          ╰───────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:23:21
   •
   │
-  • No type class instance found for 'Coercible @Type (Box (forall a3 b3. a3 -> b3 -> a3)) (Box
-  │ (forall c d. c -> d -> d))'
+  • No type class instance found for 'Coercible @Type (Box (forall a b. a -> b -> a)) (Box (forall c
+  │ d. c -> d -> d))'
   │
   │   coerceDifferent x = coerce x
   │                       ╰───────
@@ -44,8 +14,8 @@ Error! · [NoInstanceFound] · Main.purs:23:21
 Error! · [NoInstanceFound] · Main.purs:26:23
   •
   │
-  • No type class instance found for 'Coercible @Type (forall (a4 :: Type -> Type). Int) (forall
-  │ b4. Int)'
+  • No type class instance found for 'Coercible @Type (forall (a1 :: Type -> Type). Int) (forall
+  │ b1. Int)'
   │
   │   coerceBinderKinds x = coerce x
   │                         ╰───────

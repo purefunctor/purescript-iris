@@ -1,28 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export constructor Box/1
-
-@export constructor Wrap/1
-
-@export makeBox = \t%1:Uniform -> Box (\$a%0:Uniform@(_) -> t%1:Uniform)
-
-@export makeWrap = \t%3:Uniform -> Wrap (\$a%2:Uniform@(_) -> t%3:Uniform)
-
-@export makeRow = \$t%4:Uniform@(_) -> Proxy
-
-@export rowToList = \rowToListRowListDict%6:Heap -> \$proxy%5:Heap@(_) -> Proxy
-
-@export escapingNominal = \coercibleBoxFunctionBoxFunctionDict%8:Heap ->
-  \t%7:Uniform -> makeBox t%7:Uniform
-
-@export escapingRepresentational = \coercibleFunctionFunctionDict%10:Heap ->
-  \t%9:Uniform -> makeWrap t%9:Uniform
-
-@export escapingRowToList = \rowToListRowConsFunctionNilDict%12:Heap ->
-  \t%11:Uniform -> rowToList rowToListRowConsFunctionNilDict%12:Heap (makeRow t%11:Uniform)
-
-@export solvable = \coercibleBoxFunctionBoxFunctionDict%14:Heap ->
-  \t%13:Uniform -> makeBox t%13:Uniform
+Module Main rejected; see Main.diagnostics.snap

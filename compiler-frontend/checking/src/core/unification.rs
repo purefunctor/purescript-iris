@@ -676,10 +676,11 @@ where
 
 /// Determines if two types [`CanUnify`].
 ///
-/// This is a pure, speculative version of [`unify`] that does not perform
-/// any side effects. It is used in instance matching to check whether two
-/// types bound to the same rigid variable can actually unify before
-/// generating an equality.
+/// This is a speculative version of [`unify`] that does not solve any
+/// unification variables or report any errors. It may intern types, and
+/// creates a fresh name to compare two [`Type::Forall`]. It is used in
+/// instance matching to check whether two types bound to the same rigid
+/// variable can actually unify before generating an equality.
 pub fn can_unify<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -764,8 +765,18 @@ where
         (Type::Forall(t1_binder, t1_inner), Type::Forall(t2_binder, t2_inner)) => {
             let t1_binder = context.lookup_forall_binder(*t1_binder);
             let t2_binder = context.lookup_forall_binder(*t2_binder);
-            can_unify(state, context, t1_binder.kind, t2_binder.kind)?
-                .and_then(|| can_unify(state, context, *t1_inner, *t2_inner))
+
+            can_unify(state, context, t1_binder.kind, t2_binder.kind)?.and_then(|| {
+                let skolem = state.fresh_rigid(context.queries, t1_binder.kind);
+
+                let t1_name = t1_binder.name;
+                let t1_inner = SubstituteName::one(state, context, t1_name, skolem, *t1_inner)?;
+
+                let t2_name = t2_binder.name;
+                let t2_inner = SubstituteName::one(state, context, t2_name, skolem, *t2_inner)?;
+
+                can_unify(state, context, t1_inner, t2_inner)
+            })
         }
 
         _ => Ok(CanUnify::Apart),
