@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:8:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'Coercible @Type (Rec @Type Int) (Rec @Type
+  │ String)' because it may never finish
+  │
+  │   test = coerce
+  │          ╰─────
+  •

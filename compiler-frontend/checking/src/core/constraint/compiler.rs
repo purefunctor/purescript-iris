@@ -33,6 +33,7 @@ pub enum CompilerResolution {
     Delegated(CanonicalConstraintId),
     Warning { message_id: SmolStrId },
     Failure(ErrorKind),
+    Unsatisfiable,
 }
 
 pub enum CompilerMatch {
@@ -354,7 +355,8 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_row::match_union(state, context, &arguments)?
+
+            return prim_row::match_union(state, context, &arguments);
         } else if item_id == context.prim_row.cons {
             let Some(arguments) = canonical.expect_type_arguments::<4>() else {
                 return Ok(None);

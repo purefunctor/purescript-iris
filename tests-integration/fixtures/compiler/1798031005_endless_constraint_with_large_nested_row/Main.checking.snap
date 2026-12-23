@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall (@n :: Prim.Int). Main.Proxy (n :: Prim.Int)
+countdown ::
+  forall (@n :: Prim.Int). Main.Countdown (n :: Prim.Int) => Main.Proxy (n :: Prim.Int) -> Prim.Int
+test :: Prim.Int
+
+Types
+Proxy :: Prim.Int -> Prim.Type
+Loop :: forall t0. t0 -> Prim.Constraint
+Double :: Prim.Int -> Prim.Row Prim.Type -> Prim.Constraint
+Countdown :: Prim.Int -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Loop @t0 (a :: t0)
+class forall (n :: Prim.Int) (r :: Prim.Row Prim.Type). Main.Double (n :: Prim.Int) (r :: Prim.Row Prim.Type)
+class forall (n :: Prim.Int). Main.Countdown (n :: Prim.Int)
+  countdown ::
+  forall (@n :: Prim.Int). Main.Countdown (n :: Prim.Int) => Main.Proxy (n :: Prim.Int) -> Prim.Int
+
+Instances
+instance forall t0 (a :: t0). Main.Loop @t0 (a :: t0) => Main.Loop @t0 (a :: t0)
+instance forall (r :: Prim.Row Prim.Type).
+  Main.Loop @Prim.Type {| (r :: Prim.Row Prim.Type) } => Main.Double 0 (r :: Prim.Row Prim.Type)
+instance forall (m :: Prim.Int) (n :: Prim.Int) (r :: Prim.Row Prim.Type) (s :: Prim.Row Prim.Type).
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Prim.Row.Union @Prim.Type
+    (r :: Prim.Row Prim.Type)
+    (r :: Prim.Row Prim.Type)
+    (s :: Prim.Row Prim.Type) =>
+  Main.Double (m :: Prim.Int) (s :: Prim.Row Prim.Type) =>
+  Main.Double (n :: Prim.Int) (r :: Prim.Row Prim.Type)
+instance Main.Double 14 ( a :: Prim.Int ) => Main.Countdown 0
+instance forall (m :: Prim.Int) (n :: Prim.Int).
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Main.Countdown (m :: Prim.Int) =>
+  Main.Countdown (n :: Prim.Int)
+
+Roles
+Proxy = [Phantom]

@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+T :: forall (@s :: Prim.Symbol) @a. Main.T (s :: Prim.Symbol) a
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+endless :: forall @a. Main.Endless a => a -> Prim.Int
+finite :: forall @a. Main.Finite a => a -> Prim.Int
+endlessOnly :: Prim.Int
+endlessFirst :: Main.Pair Prim.Int Prim.Int
+endlessLast :: Main.Pair Prim.Int Prim.Int
+
+Types
+T :: Prim.Symbol -> Prim.Type -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Missing :: forall t0. t0 -> Prim.Constraint
+Endless :: Prim.Type -> Prim.Constraint
+Finite :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Missing @t0 (a :: t0)
+class forall (a :: Prim.Type). Main.Endless a
+  endless :: forall @a. Main.Endless a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Finite a
+  finite :: forall @a. Main.Finite a => a -> Prim.Int
+
+Instances
+instance forall a (s :: Prim.Symbol) (t :: Prim.Symbol).
+  Main.Missing @Prim.Type a =>
+  Prim.Symbol.Append
+    (s :: Prim.Symbol)
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+    (t :: Prim.Symbol) =>
+  Main.Endless (Main.T (t :: Prim.Symbol) a) =>
+  Main.Endless (Main.T (s :: Prim.Symbol) a)
+instance forall a (s :: Prim.Symbol). Main.Missing @Prim.Type a => Main.Finite (Main.T (s :: Prim.Symbol) a)
+
+Roles
+T = [Phantom, Phantom]
+Pair = [Representational, Representational]

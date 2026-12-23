@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:15:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'First @Type @Type Int (S (S (S (S (S (S (S (S (S
+  │ (S (S (S (S (S (S (S ?[...]))))))))))))))))' because it may never finish
+  │
+  │   test = first 1
+  │          ╰──────
+  •

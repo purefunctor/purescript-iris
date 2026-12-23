@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:16:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'C ""' because it may never finish
+  │
+  │   test = c (Proxy :: Proxy "")
+  │          ╰────────────────────
+  •
+
+Error! · [PossiblyInfiniteConstraint] · Main.purs:26:57
+  •
+  │
+  • Iris stopped solving the type class constraint 'C "beside"' because it may never finish
+  │
+  │   besideFinite = Pair (countdown (Number :: Number 100)) (c (Proxy :: Proxy "beside"))
+  │                                                           ╰──────────────────────────
+  •

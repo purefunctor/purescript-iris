@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Rec :: forall t0 (@a :: t0). Prim.Array (Main.Rec @t0 (a :: t0)) -> Main.Rec @t0 (a :: t0)
+test :: Main.Rec @Prim.Type Prim.Int -> Main.Rec @Prim.Type Prim.String
+
+Types
+Rec :: forall t0. t0 -> Prim.Type
+
+Roles
+Rec = [Phantom]

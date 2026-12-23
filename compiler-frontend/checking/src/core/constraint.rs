@@ -10,6 +10,7 @@
 pub mod bundles;
 pub mod canonical;
 pub mod compiler;
+pub mod derivation;
 pub mod elaborate;
 pub mod instances;
 pub mod matching;
@@ -18,6 +19,7 @@ pub mod order;
 pub use canonical::{CanonicalConstraint, CanonicalConstraintId, Canonicals};
 pub use order::Derivations;
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, VecDeque};
 use std::mem;
 use std::num::NonZeroU32;
@@ -31,6 +33,7 @@ use smallvec::SmallVec;
 
 use crate::context::CheckContext;
 use crate::core::constraint::compiler::prim_type_error::render_residual_warning;
+use crate::core::constraint::derivation::{Derivation, DerivationKey, MAXIMUM_EQUAL_CONSTRAINTS};
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{SmolStrId, TypeId, generalise, toolkit, unification, zonk};
@@ -63,11 +66,19 @@ pub struct Work {
     unifications: Vec<(TypeId, TypeId)>,
     unclassified: VecDeque<ConstraintInScope>,
     constraints: VecDeque<ConstraintInScope>,
+    derivations: FxHashMap<EvidenceVarId, Derivation>,
+    equal_constraints: FxHashMap<DerivationKey, u32>,
 }
 
 impl Work {
     fn new(unclassified: VecDeque<ConstraintInScope>) -> Work {
-        Work { unifications: Vec::new(), unclassified, constraints: VecDeque::default() }
+        Work {
+            unifications: Vec::new(),
+            unclassified,
+            constraints: VecDeque::default(),
+            derivations: FxHashMap::default(),
+            equal_constraints: FxHashMap::default(),
+        }
     }
 
     fn extend_from_parts<Unifications, Constraints>(
@@ -130,6 +141,7 @@ fn fresh_scoped_constraint(
     let evidence = ConstraintEvidence { given: given_evidence, wanted: wanted_evidence, crumbs };
 
     state.derivations.derive(parent.evidence.wanted, wanted_evidence);
+    state.derivation_positions.derive(parent, wanted_evidence);
 
     ConstraintInScope::new(parent.key.scope, given, wanted, evidence)
 }
@@ -170,6 +182,7 @@ where
             let given = Rc::clone(&parent.key.given);
             let given_evidence = Rc::clone(&parent.evidence.given);
             evidence.push(wanted_evidence);
+            state.derivation_positions.derive(parent, wanted_evidence);
             classless.push(ClasslessConstraint { scope, given, given_evidence, wanted });
         }
     }
@@ -322,6 +335,70 @@ fn report_custom_warning(
     state.checked.evidence.solve(constraint.evidence.wanted, evidence);
 }
 
+fn is_endless(state: &CheckState, work: &Work, wanted: EvidenceVarId) -> bool {
+    let root = state.derivation_positions.root(wanted);
+    work.derivations.get(&root).is_some_and(|derivation| derivation.endless)
+}
+
+fn stop_endless_derivation<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    work: &mut Work,
+    constraint: &ConstraintInScope,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let ConstraintInScope { key, evidence } = constraint;
+
+    let position = state.derivation_positions.position(constraint);
+    let created = state.derivation_positions.created(position);
+
+    if !position.is_tracked(created) {
+        return Ok(false);
+    }
+
+    if is_endless(state, work, evidence.wanted) {
+        state.checked.evidence.mark_error(evidence.wanted);
+
+        return Ok(true);
+    }
+
+    let derivation = match work.derivations.entry(position.root) {
+        Entry::Occupied(entry) => entry.into_mut(),
+        Entry::Vacant(entry) => {
+            entry.insert(Derivation::new(state, context, &key.given, position)?)
+        }
+    };
+
+    if !derivation.endless {
+        let shared = derivation.advance(state, context, position, key.wanted, created)?;
+
+        let key = DerivationKey::clone(&derivation.key);
+
+        if derivation.endless {
+            state.endless_derivations.insert(key);
+        } else if shared > 0 {
+            let equal_constraints = work.equal_constraints.entry(key).or_default();
+
+            *equal_constraints += shared;
+            derivation.endless = *equal_constraints > MAXIMUM_EQUAL_CONSTRAINTS;
+        }
+
+        if !derivation.endless {
+            return Ok(false);
+        }
+    }
+
+    let root = derivation.abbreviated_root(state, context)?;
+    let root = state.canonicals.type_id(context, root);
+
+    let kind = ConstraintErrorKind::PossiblyInfiniteConstraint { constraint: root }.into();
+    report_constraint_error(state, constraint, kind);
+
+    Ok(true)
+}
+
 fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) {
     let mut awake = ConstraintSet::default();
 
@@ -391,6 +468,10 @@ where
         let Some(mut constraint) = work.pop_next(state, context)? else {
             break 'work;
         };
+
+        if stop_endless_derivation(state, context, &mut work, &constraint)? {
+            continue 'work;
+        }
 
         bundles::collect_origins(state, context, &mut constraint);
         if ignore_unknown_wanted(state, context, &mut work, &constraint)? {
@@ -465,6 +546,10 @@ where
                         report_custom_warning(state, &constraint, message_id);
                     }
                     compiler::CompilerResolution::Failure(kind) => {
+                        report_constraint_error(state, &constraint, kind);
+                    }
+                    compiler::CompilerResolution::Unsatisfiable => {
+                        let kind = constraint.unsatisfied_error(state, context)?;
                         report_constraint_error(state, &constraint, kind);
                     }
                 }
@@ -552,18 +637,27 @@ where
         }
     }
 
+    classless.retain(|constraint| {
+        let ClasslessConstraint { wanted, .. } = constraint;
+        let endless = is_endless(state, &work, wanted.evidence);
+
+        if endless {
+            state.checked.evidence.mark_error(wanted.evidence);
+        }
+
+        !endless
+    });
+
+    let stuck = stuck.into_values().flatten();
+    let residuals = residuals.into_iter().chain(stuck).chain(skolem);
+
     let mut unique_residuals = ConstraintSet::default();
     for residual in residuals {
-        insert_unique_constraint(state, &mut unique_residuals, residual);
-    }
-
-    for (_, constraints) in stuck {
-        for constraint in constraints {
-            insert_unique_constraint(state, &mut unique_residuals, constraint);
+        if is_endless(state, &work, residual.evidence.wanted) {
+            state.checked.evidence.mark_error(residual.evidence.wanted);
+        } else {
+            insert_unique_constraint(state, &mut unique_residuals, residual);
         }
-    }
-    for constraint in skolem {
-        insert_unique_constraint(state, &mut unique_residuals, constraint);
     }
 
     let mut reported_residuals = Vec::with_capacity(unique_residuals.len());

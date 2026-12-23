@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:30:15
+  •
+  │
+  • Iris stopped solving the type class constraint 'Endless (T "" Int)' because it may never finish
+  │
+  │   endlessOnly = endless (T :: T "" Int)
+  │                 ╰──────────────────────
+  •
+
+Error! · [PossiblyInfiniteConstraint] · Main.purs:33:22
+  •
+  │
+  • Iris stopped solving the type class constraint 'Endless (T "" Int)' because it may never finish
+  │
+  │   endlessFirst = Pair (endless (T :: T "" Int)) (finite (T :: T "" Int))
+  │                        ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:33:48
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   endlessFirst = Pair (endless (T :: T "" Int)) (finite (T :: T "" Int))
+  │                                                  ╰─────────────────────
+  •
+
+Error! · [PossiblyInfiniteConstraint] · Main.purs:36:46
+  •
+  │
+  • Iris stopped solving the type class constraint 'Endless (T "" Int)' because it may never finish
+  │
+  │   endlessLast = Pair (finite (T :: T "" Int)) (endless (T :: T "" Int))
+  │                                                ╰──────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:36:21
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   endlessLast = Pair (finite (T :: T "" Int)) (endless (T :: T "" Int))
+  │                       ╰─────────────────────
+  •

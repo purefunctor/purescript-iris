@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+T :: forall (@s :: Prim.Symbol) @a. Main.T (s :: Prim.Symbol) a
+run ::
+  forall a.
+    Main.Endless @Prim.Type (Main.T "" a) =>
+    Main.Missing @Prim.Type a =>
+    Main.SolveLater @Prim.Type a =>
+    Main.Proxy a -> Prim.Int
+test :: Prim.Int
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+T :: Prim.Symbol -> Prim.Type -> Prim.Type
+Missing :: forall t0. t0 -> Prim.Constraint
+Endless :: forall t0. t0 -> Prim.Constraint
+Same :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+SolveLater :: forall t0. t0 -> Prim.Constraint
+SolveLast :: forall t0. t0 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Missing @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (a :: t0). Main.Endless @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.Same @t0 @t1 (a :: t0) (b :: t1)
+class forall (t0 :: Prim.Type) (a :: t0). Main.SolveLater @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (a :: t0). Main.SolveLast @t0 (a :: t0)
+
+Instances
+instance forall a (s :: Prim.Symbol) (t :: Prim.Symbol).
+  Main.Missing @Prim.Type a =>
+  Prim.Symbol.Append
+    (s :: Prim.Symbol)
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+    (t :: Prim.Symbol) =>
+  Main.Endless @Prim.Type (Main.T (t :: Prim.Symbol) a) =>
+  Main.Endless @Prim.Type (Main.T (s :: Prim.Symbol) a)
+instance forall t0 (a :: t0). Main.Same @t0 @t0 (a :: t0) (a :: t0)
+instance forall t0 (a :: t0). Main.SolveLast @t0 (a :: t0) => Main.SolveLater @t0 (a :: t0)
+instance forall t0 (a :: t0). Main.Same @t0 @Prim.Type (a :: t0) Prim.Int => Main.SolveLast @t0 (a :: t0)
+
+Roles
+Proxy = [Phantom]
+T = [Phantom, Phantom]

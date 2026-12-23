@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+N :: Main.N -> Main.N
+P :: forall @a @b. Main.P a b
+need :: forall a b. Prim.Coerce.Coercible @Prim.Type a b => Main.P a b -> Prim.Int
+test :: Prim.Int
+
+Types
+N :: Prim.Type
+P :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+N = []
+P = [Phantom, Phantom]

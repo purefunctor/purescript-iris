@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:37:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'Endless @Type (T "" Int)' because it may never
+  │ finish
+  │
+  │   test = run Proxy
+  │          ╰────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:37:8
+  •
+  │
+  • No type class instance found for 'Missing @Type Int'
+  │
+  │   test = run Proxy
+  │          ╰────────
+  •

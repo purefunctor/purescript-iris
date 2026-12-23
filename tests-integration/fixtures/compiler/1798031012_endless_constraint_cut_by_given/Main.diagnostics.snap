@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:21:11
+  •
+  │
+  • Iris stopped solving the type class constraint 'First (T Int)' because it may never finish
+  │
+  │   endless = first (T :: T Int)
+  │             ╰─────────────────
+  •
+
+Error! · [PossiblyInfiniteConstraint] · Main.purs:27:16
+  •
+  │
+  • Iris stopped solving the type class constraint 'First (T Int)' because it may never finish
+  │
+  │   endlessAgain = first (T :: T Int)
+  │                  ╰─────────────────
+  •

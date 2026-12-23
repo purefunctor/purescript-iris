@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall (@s :: Prim.Symbol). Main.Proxy (s :: Prim.Symbol)
+c ::
+  forall (@s :: Prim.Symbol). Main.C (s :: Prim.Symbol) => Main.Proxy (s :: Prim.Symbol) -> Prim.Int
+test :: Prim.Int
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+besideFinite :: Main.Pair Prim.Int Prim.Int
+Number :: forall (@n :: Prim.Int). Main.Number (n :: Prim.Int)
+
+Types
+Proxy :: Prim.Symbol -> Prim.Type
+C :: Prim.Symbol -> Prim.Constraint
+Countdown :: Prim.Int -> Prim.Constraint
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Number :: Prim.Int -> Prim.Type
+
+Classes
+class forall (s :: Prim.Symbol). Main.C (s :: Prim.Symbol)
+  c ::
+  forall (@s :: Prim.Symbol). Main.C (s :: Prim.Symbol) => Main.Proxy (s :: Prim.Symbol) -> Prim.Int
+class forall (n :: Prim.Int). Main.Countdown (n :: Prim.Int)
+
+Instances
+instance forall (s :: Prim.Symbol) (t :: Prim.Symbol).
+  Prim.Symbol.Append
+    (s :: Prim.Symbol)
+    "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+    (t :: Prim.Symbol) =>
+  Main.C (t :: Prim.Symbol) =>
+  Main.C (s :: Prim.Symbol)
+instance Main.Countdown 0
+instance forall (m :: Prim.Int) (n :: Prim.Int).
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Main.Countdown (m :: Prim.Int) =>
+  Main.Countdown (n :: Prim.Int)
+
+Roles
+Proxy = [Phantom]
+Pair = [Representational, Representational]
+Number = [Phantom]

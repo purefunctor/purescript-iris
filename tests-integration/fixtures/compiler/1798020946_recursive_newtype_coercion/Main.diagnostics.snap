@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:14:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'Coercible @Type N Int' because it may never
+  │ finish
+  │
+  │   test = need (P :: P N Int)
+  │          ╰──────────────────
+  •

@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+result :: Prim.Int
+result = test

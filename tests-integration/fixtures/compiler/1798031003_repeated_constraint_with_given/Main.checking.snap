@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+encode :: forall @a. Main.Encode a => a -> Prim.String
+None :: forall @a. Main.Option a
+Some :: forall @a. a -> Main.Option a
+encodeLast ::
+  forall (@r :: Prim.Row Prim.Type).
+    Main.Last (r :: Prim.Row Prim.Type) => {| (r :: Prim.Row Prim.Type) } -> Prim.String
+labels ::
+  forall a.
+    Main.Encode (Main.Option a) =>
+    { f0 :: Prim.String
+    , f1 :: Prim.String
+    , f2 :: Prim.String
+    , f3 :: Prim.String
+    , f4 :: Prim.String
+    , f5 :: Prim.String
+    , f6 :: Prim.String
+    , f7 :: Prim.String
+    , f8 :: Prim.String
+    , z :: a
+    } ->
+    Prim.Array Prim.String
+
+Types
+Encode :: Prim.Type -> Prim.Constraint
+Option :: Prim.Type -> Prim.Type
+LastField :: forall t0. Prim.RowList.RowList Prim.Type -> t0 -> Prim.Constraint
+Last :: Prim.Row Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Encode a
+  encode :: forall @a. Main.Encode a => a -> Prim.String
+class forall (t0 :: Prim.Type) (l :: Prim.RowList.RowList Prim.Type) (a :: t0). Main.LastField @t0 (l :: Prim.RowList.RowList Prim.Type) (a :: t0)
+class forall (r :: Prim.Row Prim.Type). Main.Last (r :: Prim.Row Prim.Type)
+  encodeLast ::
+  forall (@r :: Prim.Row Prim.Type).
+    Main.Last (r :: Prim.Row Prim.Type) => {| (r :: Prim.Row Prim.Type) } -> Prim.String
+
+Instances
+instance forall a. Main.Encode a => Main.Encode (Main.Option a)
+instance forall (s :: Prim.Symbol) a.
+  Main.LastField @Prim.Type
+    (Prim.RowList.Cons @Prim.Type (s :: Prim.Symbol) a (Prim.RowList.Nil @Prim.Type))
+    a
+instance forall t0 (t :: Prim.RowList.RowList Prim.Type) (a :: t0) (s :: Prim.Symbol) b.
+  Main.LastField @t0 (t :: Prim.RowList.RowList Prim.Type) (a :: t0) =>
+  Main.LastField @t0
+    (Prim.RowList.Cons @Prim.Type (s :: Prim.Symbol) b (t :: Prim.RowList.RowList Prim.Type))
+    (a :: t0)
+instance forall (r :: Prim.Row Prim.Type) (l :: Prim.RowList.RowList Prim.Type) a.
+  Prim.RowList.RowToList @Prim.Type
+    (r :: Prim.Row Prim.Type)
+    (l :: Prim.RowList.RowList Prim.Type) =>
+  Main.LastField @Prim.Type (l :: Prim.RowList.RowList Prim.Type) a =>
+  Main.Encode (Main.Option a) =>
+  Main.Last (r :: Prim.Row Prim.Type)
+
+Roles
+Option = [Representational]

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:15:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'C 2' because it may never finish
+  │
+  │   test = c (Proxy :: Proxy 2)
+  │          ╰───────────────────
+  •

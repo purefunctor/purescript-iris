@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+S :: forall @a. Main.S a
+Proxy :: forall @a. Main.Proxy a
+move :: forall a. Main.Move @Prim.Type @Prim.Type a Main.Z => Main.Proxy a -> Prim.Int
+test :: Prim.Int
+
+Types
+Z :: Prim.Type
+S :: Prim.Type -> Prim.Type
+Proxy :: Prim.Type -> Prim.Type
+Ten :: Prim.Type -> Prim.Type
+Hundred :: Prim.Type -> Prim.Type
+Deep :: Prim.Type
+End :: Prim.Constraint
+Countdown :: forall t0. Prim.Int -> t0 -> Prim.Constraint
+Move :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+
+Synonyms
+type Ten a = Main.S (Main.S (Main.S (Main.S (Main.S (Main.S (Main.S (Main.S (Main.S (Main.S a)))))))))
+type Hundred a = Main.Ten
+  (Main.Ten
+    (Main.Ten (Main.Ten (Main.Ten (Main.Ten (Main.Ten (Main.Ten (Main.Ten (Main.Ten a)))))))))
+type Deep = Main.Hundred (Main.Hundred (Main.Hundred Main.Z))
+
+Classes
+class Main.End
+class forall (t0 :: Prim.Type) (n :: Prim.Int) (a :: t0). Main.Countdown @t0 (n :: Prim.Int) (a :: t0)
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.Move @t0 @t1 (a :: t0) (b :: t1)
+
+Instances
+instance forall t0 (a :: t0). Main.End => Main.Countdown @t0 0 (a :: t0)
+instance forall (m :: Prim.Int) (n :: Prim.Int) t0 (a :: t0).
+  Prim.Int.Add (m :: Prim.Int) 1 (n :: Prim.Int) =>
+  Main.Countdown @t0 (m :: Prim.Int) (a :: t0) =>
+  Main.Countdown @t0 (n :: Prim.Int) (a :: t0)
+instance forall t0 (b :: t0). Main.Countdown @t0 1100 (b :: t0) => Main.Move @Prim.Type @t0 Main.Z (b :: t0)
+instance forall a b.
+  Main.Move @Prim.Type @Prim.Type a (Main.S b) => Main.Move @Prim.Type @Prim.Type (Main.S a) b
+
+Roles
+Z = []
+S = [Phantom]
+Proxy = [Phantom]

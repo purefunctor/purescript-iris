@@ -2,6 +2,7 @@ use std::iter;
 
 use building_types::QueryResult;
 use indexing::TypeItemId;
+use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
@@ -13,7 +14,9 @@ use crate::core::{RowField, Type, TypeId, normalise};
 use crate::source::types;
 use crate::state::CheckState;
 
-use super::{RowView, extract_row, extract_symbol, match_equality};
+use super::{
+    CompilerMatch, CompilerResolution, RowView, extract_row, extract_symbol, match_equality,
+};
 
 fn make_prim_row_constraint<Q>(
     state: &mut CheckState,
@@ -117,11 +120,16 @@ fn partition_union_output(
     Some((left_fields, right_fields))
 }
 
+fn contains_labels(output: &[RowField], left: &[RowField], right: &[RowField]) -> bool {
+    let fields = iter::chain(left, right).cloned().collect_vec();
+    partition_union_output(output, &fields).is_some()
+}
+
 pub fn match_union<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     arguments: &[TypeId],
-) -> QueryResult<Option<MatchInstance>>
+) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
@@ -133,7 +141,7 @@ where
     let right_row = extract_row(state, context, right)?;
     let union_row = extract_row(state, context, union)?;
 
-    match (&left_row, &right_row, &union_row) {
+    let instance = match (&left_row, &right_row, &union_row) {
         // Matches when the left row is closed and the right row is known.
         // The known fields from both sides are merged, and the right tail,
         // if any, stays as the tail of the union output.
@@ -148,7 +156,7 @@ where
             let fields = iter::chain(left, right).cloned();
             let result = context.intern_row(fields, right_row.tail());
 
-            Ok(Some(MatchInstance::from_unifications(vec![(union, result)])))
+            MatchInstance::from_unifications(vec![(union, result)])
         }
 
         // Matches when the left row has a tail and both the right row and output
@@ -166,16 +174,20 @@ where
             let Some((left_fields, right_fields)) =
                 partition_union_output(union_fields, right_fields)
             else {
-                return Ok(Some(MatchInstance::Apart));
+                return Ok(Some(CompilerMatch::Apart));
             };
 
             let left_result = context.intern_row(left_fields, None);
             let right_result = context.intern_row(right_fields, None);
 
-            Ok(Some(MatchInstance::from_unifications(vec![
-                (left, left_result),
-                (right, right_result),
-            ])))
+            MatchInstance::from_unifications(vec![(left, left_result), (right, right_result)])
+        }
+
+        (Some(RowView::Open { fields: left_fields, tail }), Some(right_row), Some(union_row))
+            if union_row.tail() == Some(*tail)
+                && !contains_labels(union_row.fields(), left_fields, right_row.fields()) =>
+        {
+            return Ok(Some(CompilerMatch::resolved(CompilerResolution::Unsatisfiable)));
         }
 
         // Matches when the left row has a tail and at least one known field.
@@ -205,11 +217,13 @@ where
             let constraints =
                 canonical::canonicalise(state, context, constraint)?.into_iter().collect();
 
-            Ok(Some(MatchInstance::from_parts(vec![(union, result)], constraints)))
+            MatchInstance::from_parts(vec![(union, result)], constraints)
         }
 
-        _ => Ok(Some(matching::blocking_constraint(state, context, &[left, right, union])?)),
-    }
+        _ => matching::blocking_constraint(state, context, &[left, right, union])?,
+    };
+
+    Ok(Some(CompilerMatch::from_instance(instance, CompilerResolution::Trivial)))
 }
 
 pub fn match_cons<Q>(

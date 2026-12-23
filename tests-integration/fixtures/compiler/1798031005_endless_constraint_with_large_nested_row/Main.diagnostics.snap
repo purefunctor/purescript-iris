@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PossiblyInfiniteConstraint] · Main.purs:27:8
+  •
+  │
+  • Iris stopped solving the type class constraint 'Countdown 1000' because it may never finish
+  │
+  │   test = countdown (Proxy :: Proxy 1000)
+  │          ╰──────────────────────────────
+  •
