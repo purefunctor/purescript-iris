@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance plainExported = {  }
+
+@export instance appliedFieldTypeInt = {  }

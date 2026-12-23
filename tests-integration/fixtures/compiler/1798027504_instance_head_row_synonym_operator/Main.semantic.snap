@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Labelled :: Prim.Row Prim.Type -> Prim.Constraint
+interface Labelled r where
+
+interface Variable :: Prim.Row Prim.Type -> Prim.Constraint
+interface Variable r where
+
+dictionary labelledApplyFieldRow :: Main.Labelled (Main.Apply Main.Field ())
+
+dictionary variableApplySameRowType ::
+  forall r.
+  Main.Variable (Main.Apply (Main.Same @(Prim.Row Prim.Type)) r)

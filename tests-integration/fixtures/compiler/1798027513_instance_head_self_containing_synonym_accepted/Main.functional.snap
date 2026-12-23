@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor D/0
+
+@export constructor Pair/2
+
+@export c = \dictionary%0:Heap -> dictionary%0:Heap.c
+
+@export instance cALabelled = { c: \$a%1:Heap@(_) -> 0 }
+
+@export instance cPairARowALabelled = { c: \$pair%2:Heap@(_) -> 1 }
+
+@export test = \value%3:Heap -> c cALabelled value%3:Heap

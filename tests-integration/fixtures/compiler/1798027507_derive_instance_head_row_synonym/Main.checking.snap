@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Phantom :: forall (@r :: Prim.Row Prim.Type). Main.Phantom (r :: Prim.Row Prim.Type)
+Wrapper :: {| Main.Labelled } -> Main.Wrapper
+Count :: Prim.Int -> Main.Count
+
+Types
+Labelled :: Prim.Row Prim.Type
+Phantom :: Prim.Row Prim.Type -> Prim.Type
+Aliased :: Prim.Type
+Wrapper :: Prim.Type
+Tagged :: forall t0. Prim.Row Prim.Type -> t0 -> Prim.Constraint
+Count :: Prim.Type
+
+Synonyms
+type Labelled = ( x :: Prim.Int )
+type Aliased = Main.Phantom Main.Labelled
+
+Classes
+class forall (t0 :: Prim.Type) (r :: Prim.Row Prim.Type) (a :: t0). Main.Tagged @t0 (r :: Prim.Row Prim.Type) (a :: t0)
+
+Instances
+instance forall (r :: Prim.Row Prim.Type). Main.Tagged @Prim.Type (r :: Prim.Row Prim.Type) Prim.Int
+
+Derived
+derive Data.Eq.Eq Main.Aliased
+derive Data.Newtype.Newtype Main.Wrapper {| Main.Labelled }
+derive Main.Tagged @Prim.Type Main.Labelled Main.Count
+
+Roles
+Phantom = [Phantom]
+Wrapper = []
+Count = []

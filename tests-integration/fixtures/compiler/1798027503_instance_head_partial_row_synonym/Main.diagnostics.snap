@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:17:18
+  •
+  │
+  • Type synonym 'Field' is partially applied
+  │
+  │   instance Partial Field
+  │                    ╰────
+  •

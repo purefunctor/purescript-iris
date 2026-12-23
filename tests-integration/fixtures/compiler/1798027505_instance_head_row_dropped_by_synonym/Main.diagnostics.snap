@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceHeadLabeledRow] · Main.purs:19:1
+  •
+  │
+  • Instance argument 1 of 'Direct' cannot contain labelled row 'Drop ( x :: Int )'
+  │
+  │   instance Direct (Drop (x :: Int)) where
+  │   ╰──────────────────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:25:1
+  •
+  │
+  • Instance argument 1 of 'Inside' cannot contain labelled row 'Box (Drop ( x :: Int ))'
+  │
+  │   instance Inside (Box (Drop (x :: Int))) where
+  │   ╰────────────────────────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •

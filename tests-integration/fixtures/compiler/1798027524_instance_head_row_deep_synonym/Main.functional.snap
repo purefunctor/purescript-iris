@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export determined = \dictionary%0:Heap -> dictionary%0:Heap.determined
+
+@export instance determinedIntS30TypeTypeIntInt = {
+  determined: \value%1:Unboxed(Int) $record%2:Heap@(_) -> value%1:Unboxed(Int)
+}
+
+@export instance rejectedS30TypeTypeIntInt = {  }
+
+@export test = determined determinedIntS30TypeTypeIntInt 1 { x: 1 }

@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Applied :: Prim.Row Prim.Type -> Prim.Constraint
+interface Applied r where
+
+interface Ignored :: forall k0. k0 -> Prim.Constraint
+interface Ignored a where
+
+interface Partial :: (Prim.Type -> Prim.Row Prim.Type) -> Prim.Constraint
+interface Partial f where
+
+dictionary appliedApplyFieldTypeInt :: Main.Applied (Main.Apply (Main.Field @Prim.Type) Prim.Int)
+
+dictionary ignoredTypeIgnoreFieldType ::
+  Main.Ignored @Prim.Type (Main.Ignore (Main.Field @Prim.Type))
+
+dictionary partial :: Main.Partial ?[partial synonym application]

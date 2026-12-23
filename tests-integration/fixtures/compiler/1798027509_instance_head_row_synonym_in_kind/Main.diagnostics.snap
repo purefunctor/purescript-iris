@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceHeadLabeledRow] · Main.purs:24:1
+  •
+  │
+  • Instance argument 1 of 'Variable' cannot contain labelled row '(a :: Indexed ( x :: Int ))'
+  │
+  │   instance Variable a
+  │   ╰──────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •

@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+direct :: forall @a. Main.Direct a => a -> Prim.Int
+aliased :: forall @a. Main.Aliased a => a -> Prim.Int
+inside :: forall @a. Main.Inside a => a -> Prim.Int
+test :: Prim.Array Prim.Int
+
+Types
+Labelled :: Prim.Row Prim.Type
+Drop :: Prim.Row Prim.Type -> Prim.Type
+Box :: Prim.Type -> Prim.Type
+Direct :: Prim.Type -> Prim.Constraint
+Aliased :: Prim.Type -> Prim.Constraint
+Inside :: Prim.Type -> Prim.Constraint
+
+Synonyms
+type Labelled = ( x :: Prim.Int )
+type Drop r = Prim.Int
+
+Classes
+class forall (a :: Prim.Type). Main.Direct a
+  direct :: forall @a. Main.Direct a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Aliased a
+  aliased :: forall @a. Main.Aliased a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Inside a
+  inside :: forall @a. Main.Inside a => a -> Prim.Int
+
+Instances
+instance Main.Direct (Main.Drop ( x :: Prim.Int ))
+instance Main.Aliased (Main.Drop Main.Labelled)
+instance Main.Inside (Main.Box (Main.Drop ( x :: Prim.Int )))
+
+Roles
+Box = [Representational]

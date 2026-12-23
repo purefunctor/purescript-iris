@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Phantom/0
+
+@export instance taggedTypeInt = {  }
+
+@export instance eqAliased = {
+  eq:
+    \left%0:Heap right%1:Heap ->
+      case left%0:Heap, right%1:Heap of
+        Phantom, Phantom ->
+          true
+}
+
+@export instance newtypeWrapperRecordLabelled = { "Coercible0": \() -> <trivial evidence> }
+
+@export instance taggedTypeLabelledCount = taggedTypeInt

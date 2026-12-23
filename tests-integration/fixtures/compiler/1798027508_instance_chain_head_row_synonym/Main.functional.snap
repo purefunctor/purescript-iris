@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance chainTypeInt = {  }
+
+@export instance chainTypePerson = {  }
+
+@export instance chain = {  }

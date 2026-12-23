@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Determined :: forall k0. k0 -> Prim.Row Prim.Type -> Prim.Constraint
+interface Determined a r where
+
+interface Determiner :: forall k0. Prim.Row Prim.Type -> k0 -> Prim.Constraint
+interface Determiner r a where
+
+dictionary determinedTypeIntLabelled :: Main.Determined @Prim.Type Prim.Int Main.Labelled
+
+dictionary determinerTypeLabelledInt :: Main.Determiner @Prim.Type Main.Labelled Prim.Int

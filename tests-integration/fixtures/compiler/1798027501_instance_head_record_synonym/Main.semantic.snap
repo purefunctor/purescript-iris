@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Applied :: forall k0. k0 -> Prim.Constraint
+interface Applied a where
+
+interface Aliased :: forall k0. k0 -> Prim.Constraint
+interface Aliased a where
+
+interface Inside :: forall k0. k0 -> Prim.Constraint
+interface Inside a where
+
+interface Argument :: forall k0. k0 -> Prim.Constraint
+interface Argument a where
+
+dictionary appliedTypeRecordLabelled :: Main.Applied @Prim.Type {| Main.Labelled }
+
+dictionary aliasedTypePerson :: Main.Aliased @Prim.Type Main.Person
+
+dictionary insideTypeBoxPerson :: Main.Inside @Prim.Type (Main.Box Main.Person)
+
+dictionary argumentTypeFunctionPersonInt :: Main.Argument @Prim.Type (Main.Person -> Prim.Int)
