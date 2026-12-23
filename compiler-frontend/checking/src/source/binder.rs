@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use itertools::{EitherOrBoth, Itertools};
+use smallvec::SmallVec;
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
@@ -237,12 +238,12 @@ where
         }
 
         lowering::BinderKind::OperatorChain { .. } => {
-            let (elaborated, inferred_type) =
-                operator::infer_operator_chain(state, context, binder_id)?;
-
-            if let BinderMode::Check { expected_type, elaborating } = mode {
-                subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
-            }
+            let (elaborated, inferred_type) = match mode {
+                BinderMode::Infer => operator::infer_operator_chain(state, context, binder_id)?,
+                BinderMode::Check { expected_type, .. } => {
+                    operator::check_operator_chain(state, context, binder_id, expected_type)?
+                }
+            };
 
             let Some(elaborated) = elaborated else {
                 return Ok(allocate_checked_binder(
@@ -292,21 +293,22 @@ where
             };
 
             let mut constructor_t = toolkit::lookup_file_term(state, context, *file_id, *term_id)?;
-            let mut checked_arguments = Vec::new();
+            let mut argument_types = SmallVec::<[_; 4]>::new();
 
             let inferred_type = if arguments.is_empty() {
                 constructor_t = toolkit::instantiate_unifications(state, context, constructor_t)?;
                 toolkit::without_constraints(state, context, constructor_t)?
             } else {
-                for &argument in arguments.iter() {
-                    let (result, checked_argument) = check_constructor_binder_application(
-                        state,
-                        context,
-                        constructor_t,
-                        argument,
-                    )?;
+                for _ in arguments.iter() {
+                    let callable =
+                        application::resolve_callable(state, context, constructor_t, |_, _| {})?;
+                    let (argument_type, result) = if let Some((argument, result)) = callable {
+                        (Some(argument), result)
+                    } else {
+                        (None, unknown("invalid function application"))
+                    };
                     constructor_t = result;
-                    checked_arguments.push(checked_argument.binder);
+                    argument_types.push(argument_type);
                 }
                 constructor_t
             };
@@ -317,9 +319,21 @@ where
             } else {
                 inferred_type
             };
+
+            let mut checked_arguments = SmallVec::<[_; 4]>::new();
+            for (&argument, &argument_type) in arguments.iter().zip(&argument_types) {
+                let checked_argument = if let Some(argument_type) = argument_type {
+                    check_binder(state, context, argument, argument_type)?
+                } else {
+                    let unknown = unknown("invalid function application");
+                    allocate_checked_binder(state, argument, unknown, tree::BinderKind::Error)
+                };
+                checked_arguments.push(checked_argument.binder);
+            }
+
             let binder_kind = tree::BinderKind::Constructor {
                 resolution: (*file_id, *term_id),
-                arguments: Arc::from(checked_arguments),
+                arguments: Arc::from(checked_arguments.as_slice()),
             };
             (binder_type, binder_kind)
         }
@@ -506,27 +520,6 @@ where
         unification::subtype(state, context, t1, t2)
     } else {
         unification::subtype_with::<unification::NonElaborating, Q>(state, context, t1, t2)
-    }
-}
-
-fn check_constructor_binder_application<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    constructor: TypeId,
-    binder_id: lowering::BinderId,
-) -> QueryResult<(TypeId, ElaboratedBinder)>
-where
-    Q: ExternalQueries,
-{
-    if let Some((argument, result)) =
-        application::resolve_callable(state, context, constructor, |_, _| {})?
-    {
-        let binder = check_binder(state, context, binder_id, argument)?;
-        Ok((result, binder))
-    } else {
-        let unknown = context.unknown("invalid function application");
-        let binder = allocate_checked_binder(state, binder_id, unknown, tree::BinderKind::Error);
-        Ok((unknown, binder))
     }
 }
 

@@ -77,25 +77,3 @@ Error! · [EscapedSkolem] · Main.purs:46:1
   │
   • Appears in type 'Box (a6 -> a6)'
   •
-
-Error! · [EscapedSkolem] · Main.purs:51:1
-  •
-  │
-  • Rigid type variable 'a7' escaped its scope
-  │
-  │   namedField :: Box (forall a. Maybe a) -> Int
-  │   ╰───────────────────────────────────────────
-  │
-  • Appears in type 'Array (Maybe a7)'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:55:1
-  •
-  │
-  • Rigid type variable 'a8' escaped its scope
-  │
-  │   namedOperand :: Pair (forall a. Maybe a) Int -> Int
-  │   ╰──────────────────────────────────────────────────
-  │
-  • Appears in type 'Array (Maybe a8)'
-  •

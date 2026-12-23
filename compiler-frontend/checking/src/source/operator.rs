@@ -282,6 +282,12 @@ where
                     Some(right)
                 };
 
+                if let OperatorKindMode::Check { expected_type } = mode
+                    && let Some(right) = &right
+                {
+                    E::enter_result(state, context, right.result, expected_type)?;
+                }
+
                 let left_mode = OperatorKindMode::Check { expected_type: left.argument };
                 pending.push(Step::VisitRight {
                     operator_id: *operator_id,
@@ -344,6 +350,15 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
         id: Self,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)>;
+
+    fn enter_result(
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _result: TypeId,
+        _expected: TypeId,
+    ) -> QueryResult<()> {
+        Ok(())
+    }
 
     fn check_result(
         state: &mut CheckState,
@@ -805,6 +820,25 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let checked = binder::check_binder(state, context, id, expected)?;
         Ok((Some(checked), checked.type_id))
+    }
+
+    fn enter_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        result: TypeId,
+        expected: TypeId,
+    ) -> QueryResult<()> {
+        unification::subtype(state, context, result, expected)?;
+        Ok(())
+    }
+
+    fn check_result(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
+        _expected: TypeId,
+    ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        Self::build(state, context, branch)
     }
 
     fn build(
