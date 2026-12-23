@@ -21,7 +21,7 @@ use crate::core::{
     CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
     generalise, signature, toolkit, unification, zonk,
 };
-use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind};
+use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind, UnificationErrorKind};
 use crate::evidence::SuperclassId;
 use crate::source::{roles, types};
 use crate::state::CheckState;
@@ -358,6 +358,10 @@ where
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
         let apply_kinds = finalise_type_binding_group(state, context, scc, &items, &mut scc_state)?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
+
+        let mismatched = mismatched_kind_variables(state, context, &scc_state)?;
+        scc_state.reported_kind_variables.extend(mismatched);
+
         finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
         finalise_classes(state, context, &mut scc_state)?;
@@ -505,6 +509,40 @@ where
     }
 
     Ok(())
+}
+
+fn mismatched_kind_variables<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    scc: &TypeSccState,
+) -> QueryResult<Vec<Name>>
+where
+    Q: ExternalQueries,
+{
+    if scc.kind_variables.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let mismatched = state.checked.errors.iter().filter_map(|error| match error.kind {
+        ErrorKind::Unification(UnificationErrorKind::CannotUnify { outer: (t1, t2), .. }) => {
+            Some([t1, t2])
+        }
+        ErrorKind::Type(TypeErrorKind::InvalidTypeApplication {
+            function_type,
+            argument_type,
+            ..
+        }) => Some([function_type, argument_type]),
+        _ => None,
+    });
+
+    let mismatched = mismatched.flatten().collect_vec();
+    let mut walker = MentionedVariables { variables: &scc.kind_variables, mentioned: Vec::new() };
+
+    for type_id in mismatched {
+        walk_type(state, context, type_id, &mut walker)?;
+    }
+
+    Ok(walker.mentioned)
 }
 
 fn partition_type_items<Q>(
