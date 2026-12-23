@@ -3,7 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::ir::{
     BlockId, Function, FunctionKind, Instruction, Program, Terminator, Type, Value, Variable,
 };
-use crate::ownership::{Class, Use, classes, instruction_uses, terminator_uses};
+use crate::ownership::{Class, Use, classes, field_sources, instruction_uses, terminator_uses};
 
 pub(crate) fn insert_counting(program: &mut Program) {
     for index in 0..program.functions.len() {
@@ -42,16 +42,7 @@ fn count_function(program: &Program, function: &Function) -> Function {
             live.insert(closure);
         }
     }
-    let mut fields = FxHashMap::default();
-    for block in &function.blocks {
-        for instruction in &block.instructions {
-            if let Instruction::Let { target, value } = instruction
-                && let Value::Field { object, index, .. } = value
-            {
-                fields.insert(*target, (*object, *index));
-            }
-        }
-    }
+    let fields = field_sources(function);
     let types = function.variables.clone();
     let mut counter = Counter { program, classes, live_in, fields, types, closure };
 
@@ -320,23 +311,22 @@ impl Counter<'_> {
             return;
         }
 
+        let layout = state.layouts.get(&variable).copied();
         let mut taken = Vec::new();
         for dependent in dependents {
-            let field = self.fields.get(&dependent).copied();
-            let direct = field.filter(|&(object, _)| self.is_alias_of(state, object, variable));
-            match direct {
-                Some((_, index)) if !taken.iter().any(|&(taken_index, _)| taken_index == index) => {
-                    taken.push((index, dependent));
-                }
-                _ => output.push(Instruction::Dup { variable: dependent }),
+            if let Some(&(object, index)) = self.fields.get(&dependent)
+                && layout.is_some_and(|fields| index < fields)
+                && self.is_alias_of(state, object, variable)
+                && !taken.contains(&index)
+            {
+                taken.push(index);
+            } else {
+                output.push(Instruction::Dup { variable: dependent });
             }
             state.owned.insert(dependent);
         }
 
-        let Some(&layout) = state.layouts.get(&variable) else {
-            for &(_, field) in &taken {
-                output.push(Instruction::Dup { variable: field });
-            }
+        let Some(layout) = layout else {
             output.push(Instruction::Drop { variable });
             return;
         };
@@ -362,7 +352,6 @@ impl Counter<'_> {
             output.push(Instruction::Drop { variable });
             return;
         }
-        let mut taken = taken.into_iter().map(|(index, _)| index).collect::<Vec<_>>();
         taken.sort();
         output.push(Instruction::Unpack { object: variable, fields: layout, taken, token });
     }

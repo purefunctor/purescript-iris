@@ -1554,8 +1554,7 @@ function Main.lambda$closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
     v7: Uniform = field v3.0
     v8: Heap = convert v7
     v9: Uniform = field v3.1
-    dup v8
-    unpack v3/2 keep [1]
+    unpack v3/2 keep [0, 1]
     v10: Int = convert v9
     drop v9
     v11: Heap = foreign Data_Show__showIntImpl(v10) unwind [v0, v8]

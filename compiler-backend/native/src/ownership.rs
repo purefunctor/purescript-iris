@@ -1,3 +1,5 @@
+use rustc_hash::FxHashMap;
+
 use crate::ir::{Cleanup, Function, Instruction, Program, Terminator, Value, Variable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -13,6 +15,25 @@ pub(crate) enum Class {
 pub(crate) enum Use {
     Consume,
     Borrow,
+}
+
+pub(crate) fn field_sources(function: &Function) -> FxHashMap<Variable, (Variable, u32)> {
+    let mut fields = FxHashMap::default();
+    for instruction in function.blocks.iter().flat_map(|block| &block.instructions) {
+        let Instruction::Let { target, value } = instruction else { continue };
+        match value {
+            Value::Field { object, index, .. } => {
+                fields.insert(*target, (*object, *index));
+            }
+            Value::Convert { value } if function.variable_type(*target).is_counted() => {
+                if let Some(&source) = fields.get(value) {
+                    fields.insert(*target, source);
+                }
+            }
+            _ => {}
+        }
+    }
+    fields
 }
 
 pub(crate) fn classes(function: &Function) -> Vec<Class> {

@@ -48,8 +48,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v9: Uniform = field v5.0
     v10: Heap = convert v9
     v11: Uniform = field v5.1
-    dup v10
-    unpack v5/2 keep [1]
+    unpack v5/2 keep [0, 1]
     v12: Heap = convert v11
     v13: Heap = constant 5
     v14: Uniform = call Main.length(v12) unwind [v0, v10, v12]
@@ -86,8 +85,7 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v32: Uniform = field v28.0
     v33: Heap = convert v32
     v34: Uniform = field v28.1
-    dup v33
-    unpack v28/2 keep [1]
+    unpack v28/2 keep [0, 1]
     v35: Heap = convert v34
     v36: Heap = constant 5
     v37: Uniform = call Main.length(v35) unwind [v0, v33, v35]

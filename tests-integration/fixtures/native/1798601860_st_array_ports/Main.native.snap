@@ -710,8 +710,7 @@ function Control.Monad.Rec.Class.lambda$4(v0: Heap, v1: Heap, v2: &Heap, v3: &He
     v18: Boolean = integer.equal v16, v17
     branch v18 b5 b11
   b5():
-    dup v15
-    unpack v0/1 keep [] reuse v38
+    unpack v0/1 keep [0] reuse v38
     v19: Uniform = field v15.0
     unpack v15/1 keep [0]
     v20: Heap = convert v19
@@ -941,8 +940,7 @@ function Control.Monad.Rec.Class.lambda$8(v0: Heap, v1: Heap) -> Uniform
     v16: Boolean = integer.equal v14, v15
     branch v16 b5 b11
   b5():
-    dup v13
-    unpack v0/1 keep [] reuse v35
+    unpack v0/1 keep [0] reuse v35
     v17: Uniform = field v13.0
     unpack v13/1 keep [0]
     v18: Uniform = apply v1(v17) unwind [token v35]
