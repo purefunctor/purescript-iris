@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:5:18
+  •
+  │
+  • Could not match 'Symbol' with 'Type'
+  │
+  │   apply :: Proxy ? "a" -> Apply Proxy "a"
+  │                    ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:6:11
+  •
+  │
+  • Could not match 'Apply' with 'Apply @Symbol'
+  │
+  │   apply a = a
+  │             ╰
+  │
+  • While matching 'Apply (Proxy @Type) "a"' with 'Apply @Symbol (Proxy @Symbol) "a"'
+  •

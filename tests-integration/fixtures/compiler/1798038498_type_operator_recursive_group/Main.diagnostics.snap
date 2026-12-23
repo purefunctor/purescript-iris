@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:33
+  •
+  │
+  • Could not match 'k' with 'Type'
+  │
+  │   data Apply f a = Apply (f ? a) (Box ? Int) (Proxy ? "a")
+  │                                   ╰──
+  │
+  • While matching 'Type -> Type' with 'k -> Type'
+  •
+
+Error! · [CannotUnify] · Main.purs:9:39
+  •
+  │
+  • Could not match 'Type' with 'k'
+  │
+  │   data Apply f a = Apply (f ? a) (Box ? Int) (Proxy ? "a")
+  │                                         ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:9:53
+  •
+  │
+  • Could not match 'Symbol' with 'k'
+  │
+  │   data Apply f a = Apply (f ? a) (Box ? Int) (Proxy ? "a")
+  │                                                       ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:13:18
+  •
+  │
+  • Could not match 'Symbol' with 'k'
+  │
+  │   apply :: Proxy ? "a" -> Apply Proxy "a"
+  │                    ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:14:7
+  •
+  │
+  • Could not match 'Apply @Symbol' with 'Apply'
+  │
+  │   apply (Apply a _ _) = a
+  │         ╰────────────
+  │
+  • While matching 'Apply @Symbol (Proxy @Symbol) "a"' with 'Apply (Proxy @k) "a"'
+  •
