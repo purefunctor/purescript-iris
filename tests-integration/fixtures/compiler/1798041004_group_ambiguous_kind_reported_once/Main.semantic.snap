@@ -8,12 +8,13 @@ data Proxy @a
 data First :: Prim.Type
 data First
   | First ::
-    Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.First
+    Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.First
 
 data Second :: Prim.Type
 data Second
-  | Second :: Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.First -> Main.Second
+  | Second ::
+    Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.First -> Main.Second
 
 data Phantom :: forall k0. k0 -> Prim.Type
 data Phantom @a

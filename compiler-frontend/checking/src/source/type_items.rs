@@ -9,7 +9,7 @@ use lowering::{
     ClassDeclaration, DataDeclaration, LoweringError, NewtypeDeclaration, RecursiveGroup, Scc,
     TermItemKind, TypeItemKind, TypeSynonymDeclaration, TypeVariableBinding,
 };
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
@@ -57,6 +57,7 @@ struct TypeSccState {
     synonym: Vec<(TypeItemId, PendingSynonymType)>,
     class: Vec<(TypeItemId, PendingClassType)>,
     foreign: Vec<(TypeItemId, Arc<[lowering::Role]>)>,
+    kind_variables: FxHashSet<Name>,
 }
 
 #[derive(Default)]
@@ -105,6 +106,8 @@ impl fold::TypeFold for ApplyKinds {
 
 struct ReplaceUnsolved {
     unknown: TypeId,
+    unbound: Vec<Name>,
+    replaced: Vec<Name>,
     has_unsolved: bool,
     has_unknown_kind: bool,
 }
@@ -113,6 +116,7 @@ impl ReplaceUnsolved {
     fn on<Q>(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        scc: &TypeSccState,
         item_id: TypeItemId,
         PendingType { source_id, type_id }: PendingType,
     ) -> QueryResult<TypeId>
@@ -121,18 +125,25 @@ impl ReplaceUnsolved {
     {
         let type_id = zonk::zonk(state, context, type_id)?;
         let flags = context.lookup_type_flags(type_id);
+        let unbound = unbound_kind_variables(state, context, scc, item_id, type_id)?;
 
-        if !flags.has_unification() {
+        if !flags.has_unification() && unbound.is_empty() {
             return Ok(type_id);
         }
 
         let declaration_crumb = ErrorCrumb::TypeDeclaration(item_id);
         let has_free = toolkit::contains_free(state, context, type_id)?;
         let unknown = context.unknown("unsolved");
-        let mut folder = ReplaceUnsolved { unknown, has_unsolved: false, has_unknown_kind: false };
+        let mut folder = ReplaceUnsolved {
+            unknown,
+            unbound,
+            replaced: Vec::new(),
+            has_unsolved: false,
+            has_unknown_kind: false,
+        };
         let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
 
-        if !folder.has_unsolved {
+        if !folder.has_unsolved && folder.replaced.is_empty() {
             return Ok(type_id);
         }
 
@@ -170,13 +181,73 @@ impl ReplaceUnsolved {
     where
         Q: ExternalQueries,
     {
-        if !context.lookup_type_flags(kind).has_unification() {
+        if !fold::TypeFold::may_change(self, context.lookup_type_flags(kind)) {
             return Ok(kind);
         }
 
         let kind = compiler::recursively_normalise(state, context, kind)?;
         fold::fold_type(state, context, kind, self)
     }
+}
+
+struct MentionedVariables<'v> {
+    variables: &'v FxHashSet<Name>,
+    mentioned: Vec<Name>,
+}
+
+impl TypeWalker for MentionedVariables<'_> {
+    fn visit<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<WalkAction>
+    where
+        Q: ExternalQueries,
+    {
+        if let Type::Rigid(name, _, _) = t
+            && self.variables.contains(name)
+            && !self.mentioned.contains(name)
+        {
+            self.mentioned.push(*name);
+        }
+
+        Ok(WalkAction::Continue)
+    }
+
+    fn may_visit(&self, flags: TypeFlags) -> bool {
+        flags.has_variables()
+    }
+}
+
+fn unbound_kind_variables<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    scc: &TypeSccState,
+    item_id: TypeItemId,
+    type_id: TypeId,
+) -> QueryResult<Vec<Name>>
+where
+    Q: ExternalQueries,
+{
+    if scc.kind_variables.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let mut walker = MentionedVariables { variables: &scc.kind_variables, mentioned: Vec::new() };
+    walk_type(state, context, type_id, &mut walker)?;
+
+    let MentionedVariables { mentioned: mut unbound, .. } = walker;
+
+    if !unbound.is_empty()
+        && let Some(kind) = state.checked.lookup_type_item_kind(item_id)
+    {
+        let quantified = toolkit::inspect_quantified(state, context, kind)?;
+        unbound.retain(|&name| quantified.binders.iter().all(|binder| binder.name != name));
+    }
+
+    Ok(unbound)
 }
 
 fn report_ambiguous(
@@ -194,7 +265,7 @@ fn report_ambiguous(
 
 impl fold::TypeFold for ReplaceUnsolved {
     fn may_change(&self, flags: TypeFlags) -> bool {
-        flags.has_unification()
+        flags.has_unification() || (flags.has_rigid() && !self.unbound.is_empty())
     }
 
     fn transform<Q>(
@@ -213,6 +284,14 @@ impl fold::TypeFold for ReplaceUnsolved {
                 let kind = zonk::zonk(state, context, kind)?;
 
                 self.has_unsolved = true;
+                self.has_unknown_kind |= context.lookup_type_flags(kind).has_unknown();
+                self.unknown
+            }
+            Type::Rigid(name, _, kind) if self.unbound.contains(&name) => {
+                if !self.replaced.contains(&name) {
+                    self.replaced.push(name);
+                }
+
                 self.has_unknown_kind |= context.lookup_type_flags(kind).has_unknown();
                 self.unknown
             }
@@ -271,7 +350,7 @@ where
         }
 
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
-        let apply_kinds = finalise_type_binding_group(state, context, scc, &items)?;
+        let apply_kinds = finalise_type_binding_group(state, context, scc, &items, &mut scc_state)?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
         finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
@@ -312,6 +391,7 @@ fn finalise_type_binding_group<Q>(
     context: &CheckContext<Q>,
     scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
+    scc_state: &mut TypeSccState,
 ) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
@@ -358,6 +438,13 @@ where
 
             let reference = zonk::zonk(state, context, reference)?;
             apply_kinds.references.insert(item_id, reference);
+
+            let variables = parameters.iter().map(|parameter| {
+                let ForallBinder { name, .. } = context.lookup_forall_binder(parameter.binder);
+                name
+            });
+
+            scc_state.kind_variables.extend(variables);
         }
     }
 
@@ -939,7 +1026,7 @@ where
         for (constructor_id, checked_arguments) in constructors {
             let mut arguments = Vec::with_capacity(checked_arguments.len());
             for argument in checked_arguments {
-                let argument = ReplaceUnsolved::on(state, context, item_id, argument)?;
+                let argument = ReplaceUnsolved::on(state, context, scc, item_id, argument)?;
                 arguments.push(argument);
             }
 
@@ -1210,7 +1297,7 @@ where
         let parameters = parameters.collect_vec();
 
         let expansion = if let Some(synonym) = synonym {
-            ReplaceUnsolved::on(state, context, item_id, synonym)?
+            ReplaceUnsolved::on(state, context, scc, item_id, synonym)?
         } else {
             context.unknown("invalid synonym type")
         };
@@ -1517,7 +1604,7 @@ where
             .map(|CheckedSuperclass { source_id, constraint }| {
                 default_unused_kinds(state, context, constraint)?;
                 let superclass = PendingType { source_id, type_id: constraint };
-                let constraint = ReplaceUnsolved::on(state, context, item_id, superclass)?;
+                let constraint = ReplaceUnsolved::on(state, context, scc, item_id, superclass)?;
                 Ok(CheckedSuperclass { source_id, constraint })
             })
             .collect::<QueryResult<Vec<_>>>()?;
@@ -1535,7 +1622,7 @@ where
         let mut checked_members = Vec::with_capacity(members.len());
         let mut semantic_members = Vec::with_capacity(members.len());
         for (member_id, member_type) in members {
-            let field_type = ReplaceUnsolved::on(state, context, item_id, member_type)?;
+            let field_type = ReplaceUnsolved::on(state, context, scc, item_id, member_type)?;
             let mut selector_type = context.intern_constrained(class_head, field_type);
 
             for type_parameter in type_parameters.iter().rev() {

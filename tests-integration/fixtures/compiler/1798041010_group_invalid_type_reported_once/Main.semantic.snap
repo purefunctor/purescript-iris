@@ -11,7 +11,8 @@ data Apply @f @a
 
 data Misspelt :: Prim.Type
 data Misspelt
-  | Misspelt :: Main.Proxy @(t0 -> Prim.Type) (Main.WithMissing @t0) -> Main.Misspelt
+  | Misspelt ::
+    Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithMissing @?[unsolved]) -> Main.Misspelt
 
 data WithMissing :: forall k0. k0 -> Prim.Type
 data WithMissing @a
@@ -20,7 +21,7 @@ data WithMissing @a
 data Partial :: Prim.Type
 data Partial
   | Partial ::
-    Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) ->
+    Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
       ?[partial synonym application] -> Main.Partial
 
 data Phantom :: forall k0. k0 -> Prim.Type
@@ -33,7 +34,7 @@ interface Super a where
 interface Class :: Prim.Type -> Prim.Constraint
 interface Class a where
   superclass superDict :: Main.Super @?[partial synonym application] ?[partial synonym application]
-  member :: a -> Main.Proxy @(t0 -> Prim.Type) (Main.WithClass @t0)
+  member :: a -> Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithClass @?[unsolved])
 
 data WithClass :: forall k0. k0 -> Prim.Type
 data WithClass @a
@@ -41,7 +42,7 @@ data WithClass @a
 
 data Unscoped :: Prim.Type
 data Unscoped
-  | Unscoped :: Main.Proxy @(t0 -> Prim.Type) (Main.WithFree @t0) -> Main.Unscoped
+  | Unscoped :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithFree @?[unsolved]) -> Main.Unscoped
 
 data WithFree :: forall k0. k0 -> Prim.Type
 data WithFree @a
@@ -49,7 +50,7 @@ data WithFree @a
 
 data Outer :: Prim.Type
 data Outer
-  | Outer :: Main.Proxy @(t0 -> Prim.Type) (Main.WithHidden @t0) -> Main.Outer
+  | Outer :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithHidden @?[unsolved]) -> Main.Outer
 
 data WithHidden :: forall k0. k0 -> Prim.Type
 data WithHidden @a

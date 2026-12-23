@@ -4,9 +4,8 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 Data ::
-  (forall (a :: Main.Const @Prim.Type @(t0 -> Prim.Type) Prim.Type (Main.Erased @t0)).
-    Main.Proxy @(t1 -> Prim.Type) (Main.Phantom @t1)) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.Erased @t0) ->
+  (forall a. Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved])) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Erased @?[unsolved]) ->
   Main.Data
 Phantom :: forall t0 (@a :: t0). Main.Data -> Main.Phantom @t0 (a :: t0)
 Erased :: forall t0 (@a :: t0). Main.Data -> Main.Erased @t0 (a :: t0)

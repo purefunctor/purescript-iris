@@ -6,21 +6,25 @@ Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 Apply ::
   forall t0 (@f :: t0 -> Prim.Type) (@a :: t0).
     (f :: t0 -> Prim.Type) (a :: t0) -> Main.Apply @t0 (f :: t0 -> Prim.Type) (a :: t0)
-Misspelt :: Main.Proxy @(t0 -> Prim.Type) (Main.WithMissing @t0) -> Main.Misspelt
+Misspelt :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithMissing @?[unsolved]) -> Main.Misspelt
 WithMissing ::
   forall t0 (@a :: t0).
     Main.Misspelt ->
     Main.Apply @t0 ?[missing constructor] (a :: t0) ->
     Main.WithMissing @t0 (a :: t0)
 Partial ::
-  Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> ?[partial synonym application] -> Main.Partial
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
+  ?[partial synonym application] ->
+  Main.Partial
 Phantom :: forall t0 (@a :: t0). Main.Partial -> Main.Phantom @t0 (a :: t0)
-member :: forall @a. Main.Class a => a -> Main.Proxy @(t0 -> Prim.Type) (Main.WithClass @t0)
+member ::
+  forall @a.
+    Main.Class a => a -> Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithClass @?[unsolved])
 WithClass :: forall t0 (@a :: t0). (forall b. Main.Class b => b) -> Main.WithClass @t0 (a :: t0)
-Unscoped :: Main.Proxy @(t0 -> Prim.Type) (Main.WithFree @t0) -> Main.Unscoped
+Unscoped :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithFree @?[unsolved]) -> Main.Unscoped
 WithFree ::
   forall t0 (@a :: t0). Main.Unscoped -> Main.Apply @t0 f (a :: t0) -> Main.WithFree @t0 (a :: t0)
-Outer :: Main.Proxy @(t0 -> Prim.Type) (Main.WithHidden @t0) -> Main.Outer
+Outer :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithHidden @?[unsolved]) -> Main.Outer
 WithHidden ::
   forall t0 (@a :: t0). Main.Outer -> Main.Hidden @t0 (a :: t0) -> Main.WithHidden @t0 (a :: t0)
 
@@ -48,7 +52,9 @@ type Hidden a = Main.Apply @t0 ?[missing constructor] (a :: t0)
 Classes
 class forall (t0 :: Prim.Type) (a :: t0). Main.Super @t0 (a :: t0)
 class forall (a :: Prim.Type). Main.Super @?[partial synonym application] ?[partial synonym application] <= Main.Class a
-  member :: forall @a. Main.Class a => a -> Main.Proxy @(t0 -> Prim.Type) (Main.WithClass @t0)
+  member ::
+  forall @a.
+    Main.Class a => a -> Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithClass @?[unsolved])
 
 Roles
 Proxy = [Phantom]

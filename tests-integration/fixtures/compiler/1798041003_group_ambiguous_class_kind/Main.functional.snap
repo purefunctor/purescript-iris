@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export superclass = \dictionary%0:Heap -> dictionary%0:Heap.superclass
-
-@export constructor First/1
-
-@export member = \dictionary%1:Heap -> dictionary%1:Heap.member
-
-@export constructor Second/1
+Module Main rejected; see Main.diagnostics.snap

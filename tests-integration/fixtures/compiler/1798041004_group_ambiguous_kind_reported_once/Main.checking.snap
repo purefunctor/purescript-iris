@@ -4,10 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 First ::
-  Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
   Main.First
-Second :: Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.First -> Main.Second
+Second ::
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.First -> Main.Second
 Phantom :: forall t0 (@a :: t0). Main.Second -> Main.Phantom @t0 (a :: t0)
 
 Types

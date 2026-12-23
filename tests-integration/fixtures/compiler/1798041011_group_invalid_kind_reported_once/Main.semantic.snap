@@ -20,8 +20,8 @@ data Parameter @a
 data InParameter :: Prim.Type
 data InParameter
   | InParameter ::
-    Main.Parameter @t0 (Main.WithParameter @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.WithParameter @t0) -> Main.InParameter
+    Main.Parameter @?[unsolved] (Main.WithParameter @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithParameter @?[unsolved]) -> Main.InParameter
 
 data WithParameter :: forall k0. k0 -> Prim.Type
 data WithParameter @a
@@ -30,8 +30,8 @@ data WithParameter @a
 data Signature :: ?[missing constructor]
 data Signature
   | Signature ::
-    Main.Apply @(t0 -> Prim.Type) Main.Signature (Main.WithSignature @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.WithSignature @t0) -> Main.Signature
+    Main.Apply @(?[unsolved] -> Prim.Type) Main.Signature (Main.WithSignature @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithSignature @?[unsolved]) -> Main.Signature
 
 data WithSignature :: forall k0. k0 -> Prim.Type
 data WithSignature @a
@@ -40,8 +40,8 @@ data WithSignature @a
 data Annotation :: Prim.Type
 data Annotation
   | Annotation ::
-    Main.OfType (Main.WithAnnotation @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.WithAnnotation @t0) -> Main.Annotation
+    Main.OfType (Main.WithAnnotation @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithAnnotation @?[unsolved]) -> Main.Annotation
 
 data WithAnnotation :: forall k0. k0 -> Prim.Type
 data WithAnnotation @a
@@ -50,8 +50,8 @@ data WithAnnotation @a
 data Partial :: Prim.Type
 data Partial
   | Partial ::
-    Main.OfType (Main.WithPartial @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.WithPartial @t0) -> Main.Partial
+    Main.OfType (Main.WithPartial @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithPartial @?[unsolved]) -> Main.Partial
 
 data WithPartial :: forall k0. k0 -> Prim.Type
 data WithPartial @a
@@ -60,8 +60,8 @@ data WithPartial @a
 data Synonym :: Prim.Type
 data Synonym
   | Synonym ::
-    Main.OfType (Main.WithSynonym @t0) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.WithSynonym @t0) -> Main.Synonym
+    Main.OfType (Main.WithSynonym @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithSynonym @?[unsolved]) -> Main.Synonym
 
 data WithSynonym :: forall k0. k0 -> Prim.Type
 data WithSynonym @a

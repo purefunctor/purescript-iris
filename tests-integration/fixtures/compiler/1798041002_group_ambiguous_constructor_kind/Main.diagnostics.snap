@@ -1,4 +1,45 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:18
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (InData @?[unsolved])'
+  │
+  │   data Data = Data (Proxy InData)
+  │                    ╰─────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
 
+Error! · [AmbiguousTypeOrKind] · Main.purs:9:27
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (InNewtype @?[unsolved])'
+  │
+  │   newtype Newtype = Newtype (Proxy InNewtype)
+  │                             ╰────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:13:22
+  •
+  │
+  • Ambiguous type or kind in '{ proxy :: Proxy @(?[unsolved] -> Type) (InRecord @?[unsolved]),
+  │ value :: Int }'
+  │
+  │   data Record = Record { proxy :: Proxy InRecord, value :: Int }
+  │                        ╰────────────────────────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •

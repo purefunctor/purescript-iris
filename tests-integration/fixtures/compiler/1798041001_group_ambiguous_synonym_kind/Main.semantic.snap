@@ -9,5 +9,5 @@ data Fix :: forall k0. (k0 -> Prim.Type) -> Prim.Type
 data Fix @a
   | Fix :: Main.Applied -> Main.Fix a
 
-identity :: forall t0. Main.Applied -> Main.Fix @t0 (Main.Proxy @t0)
+identity :: Main.Applied -> Main.Fix @?[unsolved] (Main.Proxy @?[unsolved])
 identity = \applied -> applied

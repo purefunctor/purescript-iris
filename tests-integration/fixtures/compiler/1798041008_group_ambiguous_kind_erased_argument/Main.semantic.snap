@@ -8,9 +8,8 @@ data Proxy @a
 data Data :: Prim.Type
 data Data
   | Data ::
-    (forall (a :: Main.Const @Prim.Type @(t0 -> Prim.Type) Prim.Type (Main.Erased @t0)).
-  Main.Proxy @(t1 -> Prim.Type) (Main.Phantom @t1)) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.Erased @t0) -> Main.Data
+    (forall a. Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved])) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Erased @?[unsolved]) -> Main.Data
 
 data Phantom :: forall k0. k0 -> Prim.Type
 data Phantom @a

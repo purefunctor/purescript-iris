@@ -1,4 +1,44 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:22
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Phantom @?[unsolved])'
+  │
+  │   data Second = Second (Proxy Phantom) First
+  │                        ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
 
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:20
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Phantom @?[unsolved])'
+  │
+  │   data First = First (Proxy Phantom) (Proxy Phantom)
+  │                      ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:5:36
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Phantom @?[unsolved])'
+  │
+  │   data First = First (Proxy Phantom) (Proxy Phantom)
+  │                                      ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •

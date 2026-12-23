@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
-Data :: Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.Data
+Data :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.Data
 Phantom ::
   forall t0 (@a :: t0). Main.Data -> ?[cannot apply function type] -> Main.Phantom @t0 (a :: t0)
 

@@ -10,28 +10,28 @@ OfType :: forall (@f :: Prim.Type -> Prim.Type). Main.OfType (f :: Prim.Type -> 
 Parameter ::
   forall t0 (@a :: t0 -> Prim.Type). Main.InParameter -> Main.Parameter @t0 (a :: t0 -> Prim.Type)
 InParameter ::
-  Main.Parameter @t0 (Main.WithParameter @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.WithParameter @t0) ->
+  Main.Parameter @?[unsolved] (Main.WithParameter @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithParameter @?[unsolved]) ->
   Main.InParameter
 WithParameter :: forall t0 (@a :: t0). Main.InParameter -> Main.WithParameter @t0 (a :: t0)
 Signature ::
-  Main.Apply @(t0 -> Prim.Type) Main.Signature (Main.WithSignature @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.WithSignature @t0) ->
+  Main.Apply @(?[unsolved] -> Prim.Type) Main.Signature (Main.WithSignature @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithSignature @?[unsolved]) ->
   Main.Signature
 WithSignature :: forall t0 (@a :: t0). Main.Signature -> Main.WithSignature @t0 (a :: t0)
 Annotation ::
-  Main.OfType (Main.WithAnnotation @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.WithAnnotation @t0) ->
+  Main.OfType (Main.WithAnnotation @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithAnnotation @?[unsolved]) ->
   Main.Annotation
 WithAnnotation :: forall t0 (@a :: t0). Main.Annotation -> Main.WithAnnotation @t0 (a :: t0)
 Partial ::
-  Main.OfType (Main.WithPartial @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.WithPartial @t0) ->
+  Main.OfType (Main.WithPartial @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithPartial @?[unsolved]) ->
   Main.Partial
 WithPartial :: forall t0 (@a :: t0). Main.Partial -> Main.WithPartial @t0 (a :: t0)
 Synonym ::
-  Main.OfType (Main.WithSynonym @t0) ->
-  Main.Proxy @(t0 -> Prim.Type) (Main.WithSynonym @t0) ->
+  Main.OfType (Main.WithSynonym @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.WithSynonym @?[unsolved]) ->
   Main.Synonym
 WithSynonym :: forall t0 (@a :: t0). Main.Synonym -> Main.WithSynonym @t0 (a :: t0)
 

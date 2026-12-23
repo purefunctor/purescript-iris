@@ -12,8 +12,8 @@ data Data @a
 data Mismatch :: Prim.Type
 data Mismatch
   | Mismatch ::
-    Main.Data @t1 (Main.Proxy @t1) ->
-      Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.Mismatch
+    Main.Data @?[unsolved] (Main.Proxy @?[unsolved]) ->
+      Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.Mismatch
 
 data Phantom :: forall k0. k0 -> Prim.Type
 data Phantom @a

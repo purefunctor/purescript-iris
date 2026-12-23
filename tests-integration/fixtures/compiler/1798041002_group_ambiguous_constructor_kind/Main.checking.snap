@@ -3,12 +3,15 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
-Data :: Main.Proxy @(t0 -> Prim.Type) (Main.InData @t0) -> Main.Data
+Data :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.InData @?[unsolved]) -> Main.Data
 InData :: forall t0 (@a :: t0). Main.Data -> Main.InData @t0 (a :: t0)
-Newtype :: Main.Proxy @(t0 -> Prim.Type) (Main.InNewtype @t0) -> Main.Newtype
+Newtype :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.InNewtype @?[unsolved]) -> Main.Newtype
 InNewtype :: forall t0 (@a :: t0). Main.Newtype -> Main.InNewtype @t0 (a :: t0)
 Record ::
-  { proxy :: Main.Proxy @(t0 -> Prim.Type) (Main.InRecord @t0), value :: Prim.Int } -> Main.Record
+  { proxy :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.InRecord @?[unsolved])
+  , value :: Prim.Int
+  } ->
+  Main.Record
 InRecord :: forall t0 (@a :: t0). Main.Record -> Main.InRecord @t0 (a :: t0)
 
 Types

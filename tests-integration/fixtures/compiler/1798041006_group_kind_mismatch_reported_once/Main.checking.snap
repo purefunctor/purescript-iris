@@ -5,8 +5,8 @@ Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
 Data :: forall t0 (@a :: t0 -> Prim.Type). Main.Mismatch -> Main.Data @t0 (a :: t0 -> Prim.Type)
 Mismatch ::
-  Main.Data @t0 (Main.Proxy @t0) ->
-  Main.Proxy @(t1 -> Prim.Type) (Main.Phantom @t1) ->
+  Main.Data @?[unsolved] (Main.Proxy @?[unsolved]) ->
+  Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) ->
   Main.Mismatch
 Phantom :: forall t0 (@a :: t0). Main.Mismatch -> Main.Phantom @t0 (a :: t0)
 

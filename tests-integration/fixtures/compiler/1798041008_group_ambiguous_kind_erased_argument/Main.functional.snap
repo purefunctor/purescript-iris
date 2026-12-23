@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export constructor Data/2
-
-@export constructor Phantom/1
-
-@export constructor Erased/1
+Module Main rejected; see Main.diagnostics.snap

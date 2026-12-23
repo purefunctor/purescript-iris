@@ -28,6 +28,20 @@ Error! · [NotInScope] · Main.purs:28:23
   │                         ╰──────
   •
 
+Error! · [AmbiguousTypeOrKind] · Main.purs:9:26
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithMissing @?[unsolved])'
+  │
+  │   data Misspelt = Misspelt (Proxy WithMissing)
+  │                            ╰──────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
 Error! · [PartialSynonymApplication] · Main.purs:13:41
   •
   │
@@ -37,6 +51,20 @@ Error! · [PartialSynonymApplication] · Main.purs:13:41
   │                                           ╰───────────
   •
 
+Error! · [AmbiguousTypeOrKind] · Main.purs:13:24
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (Phantom @?[unsolved])'
+  │
+  │   data Partial = Partial (Proxy Phantom) (Pair Phantom)
+  │                          ╰──────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
 Error! · [PartialSynonymApplication] · Main.purs:19:14
   •
   │
@@ -44,4 +72,46 @@ Error! · [PartialSynonymApplication] · Main.purs:19:14
   │
   │   class Super (Pair WithClass) <= Class a where
   │                ╰─────────────
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:20:13
+  •
+  │
+  • Ambiguous type or kind in 'a -> Proxy @(?[unsolved] -> Type) (WithClass @?[unsolved])'
+  │
+  │     member :: a -> Proxy WithClass
+  │               ╰───────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:24:26
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithFree @?[unsolved])'
+  │
+  │   data Unscoped = Unscoped (Proxy WithFree)
+  │                            ╰───────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
+  •
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:30:20
+  •
+  │
+  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithHidden @?[unsolved])'
+  │
+  │   data Outer = Outer (Proxy WithHidden)
+  │                      ╰─────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
+  │ signature, or replace '_' with a type.
   •

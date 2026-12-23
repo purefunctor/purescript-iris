@@ -7,7 +7,7 @@ data Proxy @a
 
 data Data :: Prim.Type
 data Data
-  | Data :: Main.Proxy @(t0 -> Prim.Type) (Main.Phantom @t0) -> Main.Data
+  | Data :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Phantom @?[unsolved]) -> Main.Data
 
 data Phantom :: forall k0. k0 -> Prim.Type
 data Phantom @a
