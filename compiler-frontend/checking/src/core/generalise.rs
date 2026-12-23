@@ -508,6 +508,23 @@ where
     Ok(residuals)
 }
 
+fn is_message_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: &ConstraintInScope,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let arguments = state.canonicals[constraint.key.wanted].expect_type_arguments();
+    let Some([message]) = arguments else {
+        return Ok(false);
+    };
+
+    let message = normalise::expand(state, context, message)?;
+    Ok(matches!(context.lookup_type(message), Type::Unification(_)))
+}
+
 fn finalise_generalised_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -520,11 +537,17 @@ where
     let MinimisedBySuperclasses { retained, dropped } =
         minimise_by_superclasses(state, context, constraints)?;
 
-    let (failures, retained): (Vec<_>, Vec<_>) = retained.into_iter().partition(|constraint| {
-        compiler::is_fail_constraint(state, context, constraint.key.wanted)
-    });
+    let mut generalisable = Vec::new();
 
-    errors.unsatisfied.extend(failures);
+    for constraint in retained {
+        if compiler::is_fail_constraint(state, context, constraint.key.wanted)
+            && !is_message_variable(state, context, &constraint)?
+        {
+            errors.unsatisfied.push(constraint);
+        } else {
+            generalisable.push(constraint);
+        }
+    }
 
     let mut evidences = Vec::new();
     let mut generalised = Vec::new();
@@ -541,7 +564,7 @@ where
         proof
     };
 
-    for residual in group_services(state, context, retained)? {
+    for residual in group_services(state, context, generalisable)? {
         match residual {
             Residual::Single(constraint, wanted) => {
                 let proof = bind(state, constraint);

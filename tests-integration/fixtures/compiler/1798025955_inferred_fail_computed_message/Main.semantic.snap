@@ -9,8 +9,8 @@ dictionary messageIntText :: Main.Message Prim.Int (Prim.TypeError.Text "integer
 explained :: forall a message. Main.Message a message => Prim.TypeError.Fail message => a -> Prim.Int
 explained = \{messageDict} -> \{failDict} -> \_ -> 0
 
-wrapper :: forall a message. Main.Message a message => a -> Prim.Int
-wrapper = \{messageDict} -> \x -> explained {messageDict} {error} x
+wrapper :: forall a message. Main.Message a message => Prim.TypeError.Fail message => a -> Prim.Int
+wrapper = \{messageDict} -> \{failDict} -> \x -> explained {messageDict} {failDict} x
 
 use :: Prim.Int
-use = wrapper {messageIntText} 1
+use = wrapper {messageIntText} {error} 1

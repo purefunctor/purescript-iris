@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:14:13
+Error! · [CustomFailure] · Main.purs:17:7
   •
   │
-  • No type class instance found for 'Fail (Same (message :: Doc))'
+  • chosen by the caller
   │
-  │   wrapper x = forbidden x
-  │               ╰──────────
+  │   use = wrapper (Proxy :: Proxy (Text "chosen by the caller"))
+  │         ╰─────────────────────────────────────────────────────
   •

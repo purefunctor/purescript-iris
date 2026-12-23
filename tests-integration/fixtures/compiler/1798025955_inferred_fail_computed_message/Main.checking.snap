@@ -9,7 +9,9 @@ explained ::
     a -> Prim.Int
 wrapper ::
   forall a (message :: Prim.TypeError.Doc).
-    Main.Message a (message :: Prim.TypeError.Doc) => a -> Prim.Int
+    Main.Message a (message :: Prim.TypeError.Doc) =>
+    Prim.TypeError.Fail (message :: Prim.TypeError.Doc) =>
+    a -> Prim.Int
 use :: Prim.Int
 
 Types

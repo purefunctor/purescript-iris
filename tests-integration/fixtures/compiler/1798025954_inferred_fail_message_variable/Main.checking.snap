@@ -9,6 +9,7 @@ forbidden ::
     Main.Proxy @Prim.TypeError.Doc (message :: Prim.TypeError.Doc) -> Prim.Int
 wrapper ::
   forall (message :: Prim.TypeError.Doc).
+    Prim.TypeError.Fail (message :: Prim.TypeError.Doc) =>
     Main.Proxy @Prim.TypeError.Doc (message :: Prim.TypeError.Doc) -> Prim.Int
 use :: Prim.Int
 

@@ -8,8 +8,8 @@ data Proxy @a
 forbidden :: forall message. Prim.TypeError.Fail message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
 forbidden = \{failDict} -> \_ -> 0
 
-wrapper :: forall message. Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
-wrapper = \x -> forbidden {error} x
+wrapper :: forall message. Prim.TypeError.Fail message => Main.Proxy @Prim.TypeError.Doc message -> Prim.Int
+wrapper = \{failDict} -> \x -> forbidden {failDict} x
 
 use :: Prim.Int
-use = wrapper Proxy
+use = wrapper {error} Proxy

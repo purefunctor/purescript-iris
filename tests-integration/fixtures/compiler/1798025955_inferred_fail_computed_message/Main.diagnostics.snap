@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:13:13
+Error! · [CustomFailure] · Main.purs:16:7
   •
   │
-  • No type class instance found for 'Fail (message :: Doc)'
+  • integers are forbidden
   │
-  │   wrapper x = explained x
-  │               ╰──────────
+  │   use = wrapper 1
+  │         ╰────────
   •
