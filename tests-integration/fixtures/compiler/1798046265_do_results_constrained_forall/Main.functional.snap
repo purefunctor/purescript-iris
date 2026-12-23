@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export bind = \value%3:Unboxed(Int) next%2:Heap ->
+  \offsetDict%4:Heap -> \argument%1:Uniform -> next%2:Heap value%3:Unboxed(Int) argument%1:Uniform
+
+@export discard = \value%7:Unboxed(Int) next%6:Heap ->
+  \offsetDict%8:Heap -> \argument%5:Uniform -> next%6:Heap value%7:Unboxed(Int) argument%5:Uniform
+
+@export constant = \$a%9:Uniform@(_) -> 4
+
+@export bound = bind 1 (\first%10:Unboxed(Int) -> bind 2 (\second%11:Unboxed(Int) -> constant))
+  offset1
+
+@export discarded = discard 1
+  (\$int%12:Unboxed(Int)@(_) -> discard 2 (\$int%13:Unboxed(Int)@(_) -> constant))
+  offset1

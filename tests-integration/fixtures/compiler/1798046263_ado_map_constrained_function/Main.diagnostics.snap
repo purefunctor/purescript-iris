@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:19:3
+  •
+  │
+  • Could not match 'Int -> Array Int' with 'Offset => Int -> Array Int'
+  │
+  │     value <- Box 1
+  │     ╰─────────────
+  •
