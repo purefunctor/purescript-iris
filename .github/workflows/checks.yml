@@ -42,7 +42,7 @@ jobs:
 
   compatibility:
     name: Package compatibility
-    if: github.event_name == 'pull_request'
+    if: ${{ !github.event.deleted }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -52,12 +52,21 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Resolve first parent on main
+        if: github.ref == 'refs/heads/main'
+        id: parent
+        run: echo "sha=$(git -C candidate rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout base revision
+        id: base
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || steps.parent.outputs.sha || 'refs/heads/main' }}
           path: base
+          persist-credentials: false
 
       - name: Install Rust toolchain
         working-directory: candidate
@@ -70,14 +79,14 @@ jobs:
           prefix-key: "v1-compatibility"
           shared-key: "verifiers"
           workspaces: candidate -> ../compatibility-target/candidate
-          save-if: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Restore base compatibility verifier
         id: base-verifier-cache
         uses: actions/cache/restore@v6
         with:
           path: compatibility-binaries/base
-          key: v1-compatibility-verifier-${{ runner.os }}-${{ runner.arch }}-${{ github.event.pull_request.base.sha }}
+          key: v1-compatibility-verifier-${{ runner.os }}-${{ runner.arch }}-${{ steps.base.outputs.commit }}
 
       - name: Restore compatibility packages
         id: compatibility-package-cache
@@ -87,9 +96,9 @@ jobs:
             compatibility-cache/downloads
             compatibility-cache/sources
           key: >-
-            v2-compatibility-packages-pr-${{ github.event.pull_request.number }}-${{ hashFiles('base/tests-compatibility/purescript-*.txt', 'candidate/tests-compatibility/purescript-*.txt') }}
+            v3-compatibility-packages-${{ hashFiles('base/tests-compatibility/purescript-*.txt', 'candidate/tests-compatibility/purescript-*.txt') }}
           restore-keys: |
-            v2-compatibility-packages-pr-${{ github.event.pull_request.number }}-
+            v3-compatibility-packages-
 
       - name: Build base compatibility verifier
         if: steps.base-verifier-cache.outputs.cache-hit != 'true'
@@ -199,6 +208,17 @@ jobs:
             compatibility-cache/downloads
             compatibility-cache/sources
           key: ${{ steps.compatibility-package-cache.outputs.cache-primary-key }}
+
+      - name: Keep candidate as the next base verifier
+        if: github.ref == 'refs/heads/main'
+        run: cp compatibility-binaries/candidate compatibility-binaries/base
+
+      - name: Save next base verifier
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: compatibility-binaries/base
+          key: v1-compatibility-verifier-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
 
       - name: Enforce compatibility result
         if: always()
@@ -428,45 +448,6 @@ jobs:
             echo "::error::A gated performance metric regressed; see the job summary"
           fi
           exit "$COMPARISON_STATUS"
-
-  compatibility_cache:
-    name: Package compatibility verifier cache
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          path: candidate
-          persist-credentials: false
-
-      - name: Install Rust toolchain
-        working-directory: candidate
-        run: rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
-
-      - name: Cache build artifacts
-        uses: Swatinem/rust-cache@v2.9.3
-        with:
-          cache-bin: "false"
-          prefix-key: "v1-compatibility"
-          shared-key: "verifiers"
-          workspaces: candidate -> ../compatibility-target/candidate
-
-      - name: Build compatibility verifier
-        run: |
-          mkdir -p compatibility-binaries
-          cargo build --release --manifest-path candidate/Cargo.toml \
-            --target-dir compatibility-target/candidate -p tests-compatibility
-          cp compatibility-target/candidate/release/tests-compatibility compatibility-binaries/base
-
-      - name: Save compatibility verifier
-        uses: actions/cache/save@v6
-        with:
-          path: compatibility-binaries/base
-          key: v1-compatibility-verifier-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
 
   static_checks:
     name: Static checks (rustfmt, licenses, clippy, wasm)
