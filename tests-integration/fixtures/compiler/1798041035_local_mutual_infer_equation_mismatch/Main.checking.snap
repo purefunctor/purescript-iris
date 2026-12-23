@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Leaf :: Main.Tree
+Node :: Main.Tree -> Main.Tree -> Main.Tree
+declaredFirst :: forall t0. t0 -> Prim.Array Main.Tree -> Prim.Int
+usedFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
+variableFirst :: forall t0. t0 -> Prim.Array Main.Tree -> Prim.Int
+
+Types
+Tree :: Prim.Type
+
+Roles
+Tree = []
