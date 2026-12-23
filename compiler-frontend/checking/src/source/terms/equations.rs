@@ -46,6 +46,11 @@ pub struct ElaboratedEquation {
 }
 
 impl ElaboratedEquation {
+    fn skolem_owners(&self) -> impl Iterator<Item = SkolemOwner> {
+        let binders = self.binders.iter().copied().map(SkolemOwner::Binder);
+        binders.chain(guarded::guarded_results(&self.guarded))
+    }
+
     pub fn into_tree(self) -> Option<tree::Equation> {
         let source = self.source?;
         Some(tree::Equation::item(source, self.binders, self.guarded))
@@ -189,11 +194,9 @@ pub fn check_inferred_type<Q>(
 where
     Q: ExternalQueries,
 {
-    let alternatives = equations.iter().flat_map(|equation| equation.guarded.alternatives.iter());
-    let owners = alternatives
-        .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));
+    let owners = equations.iter().flat_map(ElaboratedEquation::skolem_owners);
 
-    state.with_introduced_skolems(
+    state.with_peer_skolems(
         |state| unification::subtype(state, context, inferred_type, expected_type),
         |_| owners,
     )?;

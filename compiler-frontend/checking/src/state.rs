@@ -305,6 +305,7 @@ pub struct CheckState {
     introduced_skolems: Vec<SkolemScope>,
     pub(crate) introducing_foralls: Vec<IntroducingForall>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
+    pub(crate) peer_skolems: FxHashSet<SkolemScope>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
 
@@ -344,6 +345,7 @@ impl CheckState {
             introduced_skolems: Default::default(),
             introducing_foralls: Default::default(),
             owned_skolems: Default::default(),
+            peer_skolems: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
             unifications: Default::default(),
@@ -543,6 +545,24 @@ impl CheckState {
         }
 
         Ok(result)
+    }
+
+    pub(crate) fn with_peer_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
+    where
+        F: FnOnce(&mut CheckState) -> QueryResult<T>,
+        O: FnOnce(&T) -> I,
+        I: IntoIterator<Item = SkolemOwner>,
+    {
+        self.with_introduced_skolems(
+            |state| {
+                let start = state.introduced_skolems.len();
+                let result = f(state)?;
+                state.peer_skolems.extend(&state.introduced_skolems[start..]);
+
+                Ok(result)
+            },
+            owners,
+        )
     }
 
     pub(crate) fn next_skolem_scope(&self) -> SkolemScope {

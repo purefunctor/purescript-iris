@@ -85,13 +85,13 @@ where
 {
     let results = guarded_results(&inferred.guarded_expression);
 
-    state.with_introduced_skolems(
+    state.with_peer_skolems(
         |state| subsume_guarded_alternatives(state, context, inferred, expected),
         |guarded_expression| results.into_iter().chain(guarded_results(guarded_expression)),
     )
 }
 
-fn guarded_results(guarded_expression: &tree::GuardedExpression) -> Vec<SkolemOwner> {
+pub(crate) fn guarded_results(guarded_expression: &tree::GuardedExpression) -> Vec<SkolemOwner> {
     let alternatives = guarded_expression.alternatives.iter();
     let results = alternatives
         .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));

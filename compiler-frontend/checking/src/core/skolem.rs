@@ -107,6 +107,7 @@ where
     pass: Pass,
     expected_skolems: &'c FxHashSet<SkolemScope>,
     local_skolems: FxHashSet<(LocalDeclarationId, SkolemScope)>,
+    peer_skolems: &'c FxHashSet<SkolemScope>,
     tasks: Vec<Task<'c>>,
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
@@ -165,7 +166,7 @@ fn new_checker<'c, 'context, 'queries, Q>(
 where
     Q: ExternalQueries,
 {
-    let CheckState { checked, judgments, owned_skolems, pattern_parts, .. } = state;
+    let CheckState { checked, judgments, owned_skolems, peer_skolems, pattern_parts, .. } = state;
 
     let reported = checked.errors.iter().filter_map(|error| {
         let ErrorKind::Unification(UnificationErrorKind::EscapedSkolem { skolem, .. }) = error.kind
@@ -198,6 +199,7 @@ where
         pass,
         expected_skolems,
         local_skolems: FxHashSet::default(),
+        peer_skolems,
         tasks: declaration_tasks(checked),
         locals: Vec::new(),
         active: FxHashMap::default(),
@@ -1040,6 +1042,7 @@ fn inspect_type_within<Q>(
                     && local.is_none_or(|local| {
                         checker.pass == Pass::Conservative
                             || checker.local_skolems.contains(&(local, scope))
+                            || checker.peer_skolems.contains(&scope)
                     })
                     && !checker.active.contains_key(&scope)
                     && !(checker.ado_depth > 0 && checker.covariant_scopes.contains(&scope))
