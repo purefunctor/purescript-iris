@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Number :: Prim.Type -> Prim.Constraint
+interface Number a where
+  number :: a -> Prim.Int
+
+interface Picker :: Prim.Type -> Prim.Constraint
+interface Picker f where
+  pick :: forall a b. Main.Number a => Main.Number b => f -> a -> b -> Prim.Array Prim.Int
+
+data Swapped :: Prim.Type
+data Swapped
+  | Swapped :: Main.Swapped
+
+dictionary numberInt :: Main.Number Prim.Int where
+  number :: Prim.Int -> Prim.Int
+  number = \_ -> 1
+
+dictionary numberBoolean :: Main.Number Prim.Boolean where
+  number :: Prim.Boolean -> Prim.Int
+  number = \_ -> 2
+
+dictionary pickerSwapped :: Main.Picker Main.Swapped where
+  pick :: forall a b. Main.Number b => Main.Number a => Main.Swapped -> a -> b -> Prim.Array Prim.Int
+  pick = \{numberDict} -> \{numberDict1} -> \_ -> \a -> \b ->
+    [number {numberDict1} a, number {numberDict} b]
+
+swapped :: Prim.Array Prim.Int
+swapped = pick {pickerSwapped} {numberInt} {numberBoolean} Swapped 0 true

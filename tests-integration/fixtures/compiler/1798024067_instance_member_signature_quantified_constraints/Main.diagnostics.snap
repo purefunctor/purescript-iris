@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceMemberTypeMismatch] · Main.purs:20:1
+  •
+  │
+  • Instance member has type 'forall c. Child c => Parent Int => Reordered -> c -> c', but the class
+  │ requires 'Parent Int => (forall b. Child b => Reordered -> b -> b)'
+  │
+  │   instance Handler Reordered where
+  │   ╰───────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:1
+  •
+  │
+  • No type class instance found for 'Child ?9'
+  │
+  │   instance Handler Reordered where
+  │   ╰───────────────────────────────
+  │
+  • Constraints in scope:
+  │   Child c1
+  │   Parent Int
+  │   Parent c1
+  •
+
+Error! · [InstanceMemberTypeMismatch] · Main.purs:26:1
+  •
+  │
+  • Instance member has type 'forall c2. Parent c2 => Superclass -> c2 -> c2', but the class
+  │ requires 'Parent Int => (forall b. Child b => Superclass -> b -> b)'
+  │
+  │   instance Handler Superclass where
+  │   ╰────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:26:1
+  •
+  │
+  • No type class instance found for 'Parent ?12'
+  │
+  │   instance Handler Superclass where
+  │   ╰────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Parent c3
+  │   Parent Int
+  •
