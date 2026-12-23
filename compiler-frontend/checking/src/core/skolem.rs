@@ -4,8 +4,12 @@
 //! Checking that a type is a subtype of a forall, or unifying a forall with a
 //! type that is not one, also introduces a skolem. It is owned by the innermost
 //! expression or pattern being checked, and may appear only in judgments
-//! structurally dominated by an owner. Unifying two foralls also introduces a
-//! skolem, but depth alone keeps it in scope, so it is not checked here.
+//! structurally dominated by an owner. If the owner is an outermost pattern of
+//! an equation, `case` alternative, lambda, or guard, the skolem may also
+//! appear in the body and in the guards that follow; if it is a `let` pattern,
+//! in the bindings after it and in the body of the `let`. Unifying two foralls
+//! also introduces a skolem, but depth alone keeps it in scope, so it is not
+//! checked here.
 //!
 //! Some comparisons choose their owners explicitly:
 //! - the pattern of a `do` statement owns the skolems from comparing the
@@ -17,12 +21,13 @@
 //! - the bodies of a recursive local without arguments or a signature own the
 //!   skolems from comparing its inferred type with the type of its uses.
 //!
-//! A pattern in a `case` or `let` can introduce skolems into the type of the
-//! expression it matches. These may also appear in the type of the matched
-//! expression, in the constraints of its evidence applications, and in the
-//! patterns matched with it, but not in the expressions inside of it. The action
-//! of an `ado` statement is matched in the same way, as are the results of its
-//! conditional and `let` expressions.
+//! A pattern in a `case` or `let`, or one that instantiates a polymorphic
+//! argument or guard, can introduce skolems into the type of the expression it
+//! matches. These may also appear in the type of the matched expression, in the
+//! constraints of its evidence applications, and in the patterns matched with
+//! it, but not in the expressions inside of it. The action of an `ado`
+//! statement is matched in the same way, as are the results of its conditional
+//! and `let` expressions.
 //!
 //! Using a variable bound by a `case` or `ado` pattern can also introduce
 //! skolems. These may appear throughout the `case` alternative or the body of
