@@ -14,11 +14,14 @@ make :: Int -> Int
 make seed = first.run 3
   where
   first =
-    { before: traced "first before" seed
-    , shared: second.run
-    , after: traced "first after" seed
-    , run: \value -> if value == 0 then first.before + first.after else second.run (value - 1)
-    }
+    let
+      start = seed
+    in
+      { before: traced "first before" start
+      , shared: second.run
+      , after: traced "first after" start
+      , run: \value -> if value == 0 then first.before + first.after else second.run (value - 1)
+      }
   second =
     { offset: traced "second" (seed * 2)
     , run: \value -> if value == 0 then second.offset else first.shared (value - 1) + first.run 0

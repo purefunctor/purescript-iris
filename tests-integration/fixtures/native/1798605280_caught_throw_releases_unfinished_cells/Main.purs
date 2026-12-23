@@ -18,7 +18,7 @@ counter seed = self
   where
   self =
     { step: \value -> if value >= self.limit then value else self.step (value + 1)
-    , limit: fromMaybe 0 (Array.head (map check [ seed ]))
+    , limit: fromMaybe 0 (Array.head (let values = [ seed ] in map check values))
     }
 
   check value
