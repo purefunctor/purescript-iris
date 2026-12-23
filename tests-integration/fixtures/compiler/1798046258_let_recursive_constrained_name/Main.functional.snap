@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
+
+@export instance renderInt = { render: \$int%1:Unboxed(Int)@(_) -> "int" }
+
+@export rendered = let
+  rec choose%2:Heap = \continue%3:Unboxed(Boolean) ->
+    if continue%3:Unboxed(Boolean) then renderer%4:Heap 1 else "end"
+  rec renderer%4:Heap = let
+    unused%5:Heap = \value%6:Unboxed(Boolean) -> choose%2:Heap value%6:Unboxed(Boolean)
+  in render
+in choose%2:Heap true
