@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tagged :: forall @a. Main.Tagged a
+
+Types
+Tagged :: Prim.Type -> Prim.Type
+Tag :: forall t. t -> Main.Tagged t
+Example :: forall t. Main.Tagged t -> Prim.Constraint
+
+Classes
+class forall (t :: Prim.Type) (a :: Main.Tagged t). Main.Example @t (a :: Main.Tagged t)
+
+Instances
+instance forall t (x :: t). Main.Example @t (Main.Tag @t (x :: t))
+
+Roles
+Tagged = [Phantom]
+Tag = [Nominal]

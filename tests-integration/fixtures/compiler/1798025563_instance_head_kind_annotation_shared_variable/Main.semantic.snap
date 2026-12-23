@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tagged :: Prim.Type -> Prim.Type
+data Tagged @a
+  | Tagged :: Main.Tagged a
+
+interface Example :: forall t. Main.Tagged t -> Prim.Constraint
+interface Example a where
+
+dictionary exampleTag :: forall t x. Main.Example @t (Main.Tag @t x)

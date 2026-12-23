@@ -1,0 +1,7 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface K :: forall k0. k0 -> Prim.Constraint
+interface K a where
+
+dictionary k :: forall a. Main.K @a a

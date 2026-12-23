@@ -1121,9 +1121,10 @@ fn lower_type_kind(
             TypeKind::Integer { value }
         }
         cst::Type::TypeKinded(cst) => {
-            let mut children = cst.children().map(|cst| lower_type(state, context, &cst));
+            let mut children = cst.children();
             let type_ = children.next();
-            let kind = children.next();
+            let kind = children.next().map(|cst| lower_type(state, context, &cst));
+            let type_ = type_.map(|cst| lower_type(state, context, &cst));
             TypeKind::Kinded { type_, kind }
         }
         cst::Type::TypeOperatorName(cst) => {
