@@ -15,7 +15,7 @@ use crate::core::{
     CheckedSynonym, ForallBinder, Name, SynonymBehaviour, Type, TypeId, normalise, toolkit,
 };
 use crate::error::{ErrorCrumb, TypeErrorKind};
-use crate::source::types::application;
+use crate::source::types::{self, application};
 use crate::state::CheckState;
 
 #[derive(Debug, Clone, Copy)]
@@ -107,6 +107,8 @@ where
         }
 
         state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
+        types::infer_unvisited_types(state, context, arguments.iter().copied())?;
+
         let unknown = context.unknown("partial synonym application");
         return Ok((unknown, unknown));
     }

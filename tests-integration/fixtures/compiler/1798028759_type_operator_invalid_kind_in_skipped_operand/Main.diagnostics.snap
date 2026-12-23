@@ -19,6 +19,17 @@ Error! · [NotInScope] · Main.purs:19:23
   │                         ╰──
   •
 
+Error! · [InvalidTypeApplication] · Main.purs:19:28
+  •
+  │
+  • Cannot apply type 'Nullary' to 'a'
+  │
+  │   instance Consume (Int ??? (a +++ Int *** a))
+  │                              ╰──────────────
+  │
+  • 'Nullary' has kind 'Type' and does not take type arguments
+  •
+
 Error! · [PartialSynonymApplication] · Main.purs:21:19
   •
   │
@@ -28,6 +39,17 @@ Error! · [PartialSynonymApplication] · Main.purs:21:19
   │                     ╰──────────────────────────
   •
 
+Error! · [InvalidTypeApplication] · Main.purs:21:30
+  •
+  │
+  • Cannot apply type 'Nullary' to 'a1'
+  │
+  │   instance Consume (First Int (a +++ Int *** a))
+  │                                ╰──────────────
+  │
+  • 'Nullary' has kind 'Type' and does not take type arguments
+  •
+
 Error! · [PartialSynonymApplication] · Main.purs:23:12
   •
   │
@@ -35,6 +57,17 @@ Error! · [PartialSynonymApplication] · Main.purs:23:12
   │
   │   skipped :: First Int (Int Int)
   │              ╰──────────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:23:23
+  •
+  │
+  • Cannot apply type 'Int' to 'Int'
+  │
+  │   skipped :: First Int (Int Int)
+  │                         ╰──────
+  │
+  • 'Int' has kind 'Type' and does not take type arguments
   •
 
 Error! · [PartialSynonymApplication] · Main.purs:29:19

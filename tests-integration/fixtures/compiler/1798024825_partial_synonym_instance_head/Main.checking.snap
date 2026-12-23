@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+consume :: forall @a @b. Main.Consume a b => a -> b -> Prim.Int
+
+Types
+First :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+Second :: forall t0 t1. t0 -> t1 -> t1
+Consume :: Prim.Type -> Prim.Type -> Prim.Constraint
+
+Synonyms
+type First a b c = (a :: t0)
+type Second a b = (b :: t0)
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Consume a b
+  consume :: forall @a @b. Main.Consume a b => a -> b -> Prim.Int
+
+Instances
+instance forall a. Main.Consume ?[partial synonym application] a
+instance forall a. Main.Consume ?[partial synonym application] a

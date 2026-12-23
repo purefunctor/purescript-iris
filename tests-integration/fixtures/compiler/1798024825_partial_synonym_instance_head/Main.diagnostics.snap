@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:9:19
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   instance Consume (First a Int) a where
+  │                     ╰──────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:12:19
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   instance Consume (First (Second a) a) a where
+  │                     ╰─────────────────
+  •

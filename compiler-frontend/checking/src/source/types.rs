@@ -262,8 +262,13 @@ where
             Ok((t, k))
         }
 
-        lowering::TypeKind::OperatorChain { .. } => {
-            operator::infer_operator_chain(state, context, id)
+        lowering::TypeKind::OperatorChain { head, tail } => {
+            let inferred = operator::infer_operator_chain(state, context, id)?;
+
+            let operands = tail.iter().filter_map(|pair| pair.element);
+            infer_unvisited_types(state, context, head.iter().copied().chain(operands))?;
+
+            Ok(inferred)
         }
 
         lowering::TypeKind::String { kind, value } => {
@@ -360,6 +365,26 @@ where
             }
         }
     }
+}
+
+pub fn infer_unvisited_types<Q, I>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    source_types: I,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+    I: IntoIterator<Item = lowering::TypeId>,
+{
+    state.with_defer_expansion(|state| {
+        for source_type in source_types {
+            if state.checked.node_types.types.get(source_type).is_none() {
+                infer_kind(state, context, source_type)?;
+            }
+        }
+
+        Ok(())
+    })
 }
 
 fn type_hole_bindings<Q>(
