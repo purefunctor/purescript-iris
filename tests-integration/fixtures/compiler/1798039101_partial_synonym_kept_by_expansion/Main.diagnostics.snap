@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:16:17
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Kept = Id (Three Int Int)
+  │                   ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:18:29
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptOperator = Id (Int +++ Int)
+  │                               ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:24
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptTwice = Both (Three Int Int) (Three Int String)
+  │                          ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:40
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptTwice = Both (Three Int Int) (Three Int String)
+  │                                          ╰───────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:22:25
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type KeptArgument = Id (Three (Three Int) Int)
+  │                           ╰────────────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:24:26
+  •
+  │
+  • Type synonym 'Four' is partially applied
+  │
+  │   type StillShort = Apply (Four Int Int) String
+  │                            ╰───────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:26:18
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   signature :: Id (Three Int Int) -> Int
+  │                    ╰────────────
+  •

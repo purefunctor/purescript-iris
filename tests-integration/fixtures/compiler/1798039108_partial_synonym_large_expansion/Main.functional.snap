@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/0
+
+@export identity = \$box%0:Heap@(_) -> 1
+
+@export handler = \$box%1:Heap@(_) -> 1
+
+@export wrapped = \$box%2:Heap@(_) -> 1

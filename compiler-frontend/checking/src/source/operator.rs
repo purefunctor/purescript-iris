@@ -12,11 +12,12 @@ use sugar::bracketing::BracketingResult;
 
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
-use crate::error::TypeErrorKind;
+use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::evidence::EvidenceBinderId;
 use crate::implication::ImplicationId;
+use crate::source::synonym::{self, OperatorSaturation};
 use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
-use crate::source::{binder, synonym, terms, types};
+use crate::source::{binder, terms, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, OperatorBranchTypes, tree};
 
@@ -37,6 +38,7 @@ pub struct OperatorBranch<OperatorId, Item, Implicit, Elaborated> {
     operator: ((FileId, Item), TypeId),
     left: OperatorApplication<Implicit, Elaborated>,
     right: OperatorApplication<Implicit, Elaborated>,
+    deferred_start: usize,
 }
 
 pub enum KindApplication {
@@ -131,6 +133,7 @@ where
             right_tree: &'a OperatorTree<E>,
             mode: OperatorKindMode,
             defer_expansion: bool,
+            deferred_start: usize,
         },
         Apply {
             operator_id: E::OperatorId,
@@ -139,6 +142,7 @@ where
             right: UnanchoredApplication<Implicit>,
             mode: OperatorKindMode,
             defer_expansion: bool,
+            deferred_start: usize,
         },
         Discard {
             mode: OperatorKindMode,
@@ -170,7 +174,19 @@ where
                 results.push((value, expected));
                 continue;
             }
-            Step::VisitRight { operator_id, operator, left, right_tree, mode, defer_expansion } => {
+            Step::VisitRight {
+                operator_id,
+                operator,
+                left,
+                right_tree,
+                mode,
+                defer_expansion,
+                deferred_start,
+            } => {
+                let (operator_item, _) = operator;
+                state.defer_expansion =
+                    E::should_defer_expansion(state, context, operator_item, left.result)?;
+
                 let Some(right) = E::check_application(state, context, left.result)? else {
                     let expected_type = context.unknown("invalid operator kind");
                     let right_mode = OperatorKindMode::Check { expected_type };
@@ -196,6 +212,7 @@ where
                     right,
                     mode,
                     defer_expansion,
+                    deferred_start,
                 });
                 pending.push(Step::Visit(right_tree, right_mode));
                 continue;
@@ -209,7 +226,15 @@ where
                 results.push(unknown(mode, "invalid operator kind"));
                 continue;
             }
-            Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
+            Step::Apply {
+                operator_id,
+                operator,
+                left,
+                right,
+                mode,
+                defer_expansion,
+                deferred_start,
+            } => {
                 state.defer_expansion = defer_expansion;
                 let (right_value, _) =
                     results.pop().expect("invariant violated: missing right operator argument");
@@ -228,6 +253,7 @@ where
                         argument: (right_value, right.argument),
                         result_type: right.result,
                     },
+                    deferred_start,
                 };
                 let result = match mode {
                     OperatorKindMode::Infer => E::build(state, context, branch)?,
@@ -268,6 +294,9 @@ where
                     continue;
                 };
                 let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
+                let left_defers =
+                    E::should_defer_expansion(state, context, operator, operator_type)?;
+
                 let Some(left) = E::check_application(state, context, operator_type)? else {
                     results.push(unknown(mode, "invalid operator kind"));
                     continue;
@@ -280,8 +309,9 @@ where
                     right_tree: &children[1],
                     mode,
                     defer_expansion: state.defer_expansion,
+                    deferred_start: state.deferred_synonyms.len(),
                 });
-                state.defer_expansion |= E::should_defer_expansion(state, context, operator)?;
+                state.defer_expansion = left_defers;
                 pending.push(Step::Visit(&children[0], left_mode));
             }
         }
@@ -361,9 +391,10 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     }
 
     fn should_defer_expansion(
-        _state: &CheckState,
+        _state: &mut CheckState,
         _context: &CheckContext<Q>,
         _operator: (FileId, Self::ItemId),
+        _function_type: TypeId,
     ) -> QueryResult<bool> {
         Ok(false)
     }
@@ -651,22 +682,30 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     }
 
     fn should_defer_expansion(
-        state: &CheckState,
+        state: &mut CheckState,
         context: &CheckContext<Q>,
         (file_id, item_id): (FileId, Self::ItemId),
+        function_type: TypeId,
     ) -> QueryResult<bool> {
         let Some((target_file_id, target_item_id)) =
             toolkit::resolve_type_operator_target(context, file_id, item_id)?
         else {
             return Ok(false);
         };
+
+        if synonym::is_unsolved_kind(state, context, function_type)?
+            || synonym::has_unsolved_kind(state, context, target_file_id, target_item_id)
+        {
+            return Ok(true);
+        }
+
         Ok(toolkit::lookup_file_synonym(state, context, target_file_id, target_item_id)?.is_some())
     }
 
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
+        OperatorBranch { operator_id, operator: (operator, _), left, right, deferred_start }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
             Self::Implicit,
@@ -682,7 +721,9 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
         };
 
         let target = (target_file_id, target_item_id);
-        if !synonym::check_synonym_operator(state, context, operator_id, target)? {
+        let saturation = synonym::check_synonym_operator(state, context, operator_id, target)?;
+
+        if let OperatorSaturation::Partial = saturation {
             let unknown = context.unknown("partial synonym application");
             return Ok((unknown, unknown));
         }
@@ -718,8 +759,18 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             elaborated_type = context.intern_application(elaborated_type, argument_type);
         }
 
+        if let OperatorSaturation::Deferred = saturation {
+            let error = TypeErrorKind::PartialSynonymApplication {
+                file_id: target_file_id,
+                type_id: target_item_id,
+            };
+            state.with_error_crumb(ErrorCrumb::TypeOperator(operator_id), |state| {
+                state.defer_partial_synonym(elaborated_type, error);
+            });
+        }
+
         let result_kind = normalise::normalise(state, context, right.result_type);
-        Ok((elaborated_type, result_kind))
+        synonym::check_saturation(state, context, deferred_start, (elaborated_type, result_kind))
     }
 
     fn record_branch_types(
@@ -799,7 +850,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
+        OperatorBranch { operator_id, operator: (operator, _), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
             Self::Implicit,

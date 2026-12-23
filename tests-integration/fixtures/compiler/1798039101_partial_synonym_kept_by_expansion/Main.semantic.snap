@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: forall k0 k1. k0 -> k1 -> Prim.Type
+data Pair @a @b
+  | Pair :: Main.Pair a b
+
+signature :: ?[partial synonym application] -> Prim.Int
+signature = \_ -> 1

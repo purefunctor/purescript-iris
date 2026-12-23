@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: Main.Box a
+
+identity :: Main.Box
+  (Main.Twice @Prim.Type
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type
+                        (Main.Twice @Prim.Type (Main.Identity @Prim.Type))))))))))))
+    Prim.Int) ->
+Prim.Int
+identity = \_ -> 1
+
+handler :: Main.Box
+  (Main.Twice @Prim.Type
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type (Main.Twice @Prim.Type Main.Handler)))))))))))
+    Prim.Int) ->
+Prim.Int
+handler = \_ -> 1
+
+wrapped :: Main.Box
+  (Main.Twice @Prim.Type
+    (Main.Twice @Prim.Type
+      (Main.Twice @Prim.Type
+        (Main.Twice @Prim.Type
+          (Main.Twice @Prim.Type
+            (Main.Twice @Prim.Type
+              (Main.Twice @Prim.Type
+                (Main.Twice @Prim.Type
+                  (Main.Twice @Prim.Type
+                    (Main.Twice @Prim.Type
+                      (Main.Twice @Prim.Type (Main.Twice @Prim.Type Main.Wrapped)))))))))))
+    Prim.Int) ->
+Prim.Int
+wrapped = \_ -> 1

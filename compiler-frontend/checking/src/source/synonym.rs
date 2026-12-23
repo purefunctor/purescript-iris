@@ -1,4 +1,5 @@
 //! Implements syntax-driven checking rules for synonym detection.
+use std::mem;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -12,7 +13,8 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::{
-    CheckedSynonym, ForallBinder, Name, SynonymBehaviour, Type, TypeId, normalise, toolkit,
+    ApplicationArgument, CheckedSynonym, ForallBinder, Name, SynonymBehaviour, Type, TypeFlags,
+    TypeId, normalise, toolkit,
 };
 use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::source::types::{self, application};
@@ -34,13 +36,15 @@ pub fn parse_synonym<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(lowering::TypeKind::Constructor { resolution }) =
-        context.lowered.tree.get_type_kind(function)
-    else {
-        return Ok(None);
+    let resolution = match context.lowered.tree.get_type_kind(function) {
+        Some(lowering::TypeKind::Constructor { resolution }) => *resolution,
+        Some(lowering::TypeKind::Operator { resolution: Some((file_id, type_id)) }) => {
+            toolkit::resolve_type_operator_target(context, *file_id, *type_id)?
+        }
+        _ => None,
     };
 
-    let Some((file_id, type_id)) = *resolution else {
+    let Some((file_id, type_id)) = resolution else {
         return Ok(None);
     };
 
@@ -65,13 +69,18 @@ where
     let ParsedSynonym { file_id, type_id, kind, arity } = synonym;
 
     if arity > 0 {
+        let error = TypeErrorKind::PartialSynonymApplication { file_id, type_id };
+
         if state.defer_expansion {
             let synonym_type = context.queries.intern_type(Type::Synonym(file_id, type_id));
+            state.defer_partial_synonym(synonym_type, error);
+
             return Ok((synonym_type, kind));
         }
 
-        state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
+        state.insert_error(error);
         let unknown = context.unknown("partial synonym application");
+
         return Ok((unknown, unknown));
     }
 
@@ -115,9 +124,232 @@ where
 
     let arguments = arguments.iter().copied().map(application::Argument::Syntax).collect_vec();
 
-    state.with_defer_expansion(|state| {
-        check_synonym_application_arguments(state, context, synonym, &arguments)
+    let deferred_start = state.deferred_synonyms.len();
+    let defer_expansion = mem::replace(&mut state.defer_expansion, true);
+    let inferred = check_synonym_application_arguments(state, context, synonym, &arguments);
+    state.defer_expansion = defer_expansion;
+
+    check_saturation(state, context, deferred_start, inferred?)
+}
+
+pub fn check_saturation<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    deferred_start: usize,
+    (inferred_type, inferred_kind): application::FnTypeKind,
+) -> QueryResult<application::FnTypeKind>
+where
+    Q: ExternalQueries,
+{
+    if state.defer_expansion || state.deferred_synonyms.len() == deferred_start {
+        return Ok((inferred_type, inferred_kind));
+    }
+
+    report_unsaturated(state, context, deferred_start, (inferred_type, inferred_kind))
+}
+
+#[inline(never)]
+fn report_unsaturated<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    deferred_start: usize,
+    (inferred_type, inferred_kind): application::FnTypeKind,
+) -> QueryResult<application::FnTypeKind>
+where
+    Q: ExternalQueries,
+{
+    let deferred = state.deferred_synonyms.split_off(deferred_start);
+
+    let mut unsaturated = UnsaturatedSynonyms::default();
+    unsaturated.pending.push(inferred_type);
+
+    while let Some(pending) = unsaturated.pending.pop() {
+        unsaturated.inside = false;
+        fold_type(state, context, pending, &mut unsaturated)?;
+    }
+
+    let UnsaturatedSynonyms { partial, .. } = unsaturated;
+    if partial.is_empty() {
+        return Ok((inferred_type, inferred_kind));
+    }
+
+    let deferred = deferred.into_iter().filter(|deferred| partial.contains(&deferred.partial));
+    let errors = deferred.map(|deferred| deferred.error).collect_vec();
+
+    if errors.is_empty() {
+        return Ok((inferred_type, inferred_kind));
+    }
+
+    state.checked.errors.extend(errors);
+
+    let unknown = context.unknown("partial synonym application");
+    Ok((unknown, unknown))
+}
+
+#[derive(Default)]
+struct UnsaturatedSynonyms {
+    partial: FxHashSet<TypeId>,
+    visited: FxHashSet<TypeId>,
+    pending: Vec<TypeId>,
+    inside: bool,
+}
+
+impl UnsaturatedSynonyms {
+    #[inline(never)]
+    fn visit_application<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+    ) -> QueryResult<()>
+    where
+        Q: ExternalQueries,
+    {
+        let mut prefixes = SmallVec::<[TypeId; 4]>::new();
+        let mut arguments = SmallVec::<[TypeId; 4]>::new();
+        let mut arity = 0;
+        let mut head = id;
+
+        while let Some((function, argument)) = context.lookup_type(head).application() {
+            if let ApplicationArgument::Type(_) = argument {
+                arity += 1;
+            }
+
+            arguments.push(argument.type_id());
+            prefixes.push(head);
+            head = normalise::normalise(state, context, function);
+        }
+
+        if let Type::Synonym(file_id, type_id) = *context.lookup_type(head) {
+            let synonym = toolkit::lookup_file_synonym(state, context, file_id, type_id)?;
+
+            if synonym.is_some_and(|synonym| arity < synonym.parameters.len()) {
+                self.partial.extend(prefixes);
+                self.partial.insert(head);
+
+                return Ok(());
+            }
+        } else {
+            self.pending.push(head);
+        }
+
+        self.pending.extend(arguments);
+
+        Ok(())
+    }
+}
+
+impl TypeFold for UnsaturatedSynonyms {
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        if self.inside {
+            self.pending.push(id);
+
+            return Ok(FoldAction::Replace(id));
+        }
+
+        if !self.visited.insert(id) {
+            return Ok(FoldAction::Replace(id));
+        }
+
+        let expanded = normalise::expand_for_promotion(state, context, id, t)?;
+        if expanded != id {
+            return Ok(FoldAction::ReplaceThen(expanded));
+        }
+
+        match t {
+            Type::Synonym(..) | Type::Application(..) | Type::KindApplication(..) => {
+                self.visit_application(state, context, id)?;
+
+                Ok(FoldAction::Replace(id))
+            }
+            _ => {
+                self.inside = true;
+
+                Ok(FoldAction::Continue)
+            }
+        }
+    }
+
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_synonym() || flags.has_unification()
+    }
+}
+
+pub fn is_deferring_head<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut id: TypeId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    while let Some((function, _)) = context.lookup_type(id).application() {
+        id = normalise::normalise(state, context, function);
+    }
+
+    match *context.lookup_type(id) {
+        Type::Synonym(_, _) => true,
+        Type::Constructor(file_id, type_id) => has_unsolved_kind(state, context, file_id, type_id),
+        _ => false,
+    }
+}
+
+pub fn has_unsolved_kind<Q>(
+    state: &CheckState,
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    type_id: TypeItemId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    if file_id != context.id {
+        return false;
+    }
+
+    let kind = state.checked.lookup_type_item_kind(type_id);
+
+    kind.is_some_and(|kind| context.lookup_type_flags(kind).has_unification())
+}
+
+#[inline(never)]
+pub fn is_unsolved_kind<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    kind: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut binders = SmallVec::<[Name; 4]>::new();
+    let mut kind = normalise::expand(state, context, kind)?;
+
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(kind) {
+        let binder = context.lookup_forall_binder(binder_id);
+        binders.push(binder.name);
+        kind = normalise::expand(state, context, inner)?;
+    }
+
+    Ok(match *context.lookup_type(kind) {
+        Type::Unification(_) => true,
+        Type::Rigid(name, _, _) => binders.contains(&name),
+        _ => false,
     })
+}
+
+pub enum OperatorSaturation {
+    Saturated,
+    Deferred,
+    Partial,
 }
 
 pub fn check_synonym_operator<Q>(
@@ -125,26 +357,26 @@ pub fn check_synonym_operator<Q>(
     context: &CheckContext<Q>,
     operator_id: lowering::TypeOperatorId,
     (file_id, type_id): (FileId, TypeItemId),
-) -> QueryResult<bool>
+) -> QueryResult<OperatorSaturation>
 where
     Q: ExternalQueries,
 {
     let Some(CheckedSynonym { parameters, .. }) =
         toolkit::lookup_file_synonym(state, context, file_id, type_id)?
     else {
-        return Ok(true);
+        return Ok(OperatorSaturation::Saturated);
     };
 
     if parameters.len() > 2 {
         if state.defer_expansion {
-            return Ok(true);
+            return Ok(OperatorSaturation::Deferred);
         }
 
         state.with_error_crumb(ErrorCrumb::TypeOperator(operator_id), |state| {
             state.insert_error(TypeErrorKind::PartialSynonymApplication { file_id, type_id });
         });
 
-        return Ok(false);
+        return Ok(OperatorSaturation::Partial);
     }
 
     if is_recursive_synonym(context, file_id, type_id)? {
@@ -153,7 +385,7 @@ where
         });
     }
 
-    Ok(true)
+    Ok(OperatorSaturation::Saturated)
 }
 
 fn check_synonym_application_arguments<Q>(
@@ -216,6 +448,9 @@ where
         &arguments,
         application::Options::SYNONYM,
     )?;
+
+    let error = TypeErrorKind::PartialSynonymApplication { file_id, type_id };
+    state.defer_partial_synonym(synonym_type, error);
 
     Ok((synonym_type, synonym_kind))
 }

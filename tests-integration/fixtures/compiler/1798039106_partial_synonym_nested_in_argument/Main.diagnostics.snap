@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:12:32
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InData = Const Int (Pair (Three Int Int) String)
+  │                                  ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:14:34
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InOperator = Const Int (Int +++ Int \/ String)
+  │                                    ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:16:38
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InRecord = Const Int { field :: Three Int Int }
+  │                                        ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:18:37
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InFunction = Const Int (Int -> Three Int Int)
+  │                                       ╰────────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:38
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InForall = Const Int (forall a. Three a a)
+  │                                        ╰────────
+  •

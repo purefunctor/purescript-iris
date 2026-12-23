@@ -301,6 +301,7 @@ where
     Ok(Some([service, row]))
 }
 
+#[inline(never)]
 pub fn validate<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

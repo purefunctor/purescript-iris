@@ -3,6 +3,7 @@
 pub mod application;
 pub mod services;
 
+use std::mem;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -65,6 +66,22 @@ where
     Ok((inferred_type, inferred_kind))
 }
 
+fn check_saturated_kind<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    source_type: lowering::TypeId,
+    expected_kind: TypeId,
+) -> QueryResult<(TypeId, TypeId)>
+where
+    Q: ExternalQueries,
+{
+    let defer_expansion = mem::replace(&mut state.defer_expansion, false);
+    let checked = check_kind(state, context, source_type, expected_kind);
+    state.defer_expansion = defer_expansion;
+
+    checked
+}
+
 pub fn infer_kind<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -111,29 +128,20 @@ where
                 return Ok(unknown("missing application function"));
             };
 
-            if let Some(synonym) = synonym::parse_synonym(state, context, *function)? {
-                return synonym::infer_synonym_application(state, context, synonym, arguments);
-            }
-
-            let (mut t, mut k) = infer_kind(state, context, *function)?;
-
-            for argument in arguments.iter() {
-                (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
-            }
-
-            Ok((t, k))
+            infer_application_chain(state, context, *function, arguments)
         }
 
         lowering::TypeKind::Arrow { argument, result } => {
             let argument = if let Some(argument) = argument {
-                let (argument, _) = check_kind(state, context, *argument, context.prim.t)?;
+                let (argument, _) =
+                    check_saturated_kind(state, context, *argument, context.prim.t)?;
                 argument
             } else {
                 context.unknown("missing function argument")
             };
 
             let result = if let Some(result) = result {
-                let (result, _) = check_kind(state, context, *result, context.prim.t)?;
+                let (result, _) = check_saturated_kind(state, context, *result, context.prim.t)?;
                 result
             } else {
                 context.unknown("missing function result")
@@ -155,7 +163,8 @@ where
             };
 
             let constrained = if let Some(constrained) = constrained {
-                let (constrained, _) = check_kind(state, context, *constrained, context.prim.t)?;
+                let (constrained, _) =
+                    check_saturated_kind(state, context, *constrained, context.prim.t)?;
                 constrained
             } else {
                 context.unknown("missing constrained")
@@ -194,7 +203,7 @@ where
                 .collect::<QueryResult<Vec<_>>>()?;
 
             let inner = if let Some(inner) = inner {
-                let (inner, _) = check_kind(state, context, *inner, context.prim.t)?;
+                let (inner, _) = check_saturated_kind(state, context, *inner, context.prim.t)?;
                 inner
             } else {
                 context.unknown("missing forall inner")
@@ -231,7 +240,8 @@ where
 
         lowering::TypeKind::Kinded { type_, kind } => {
             let k = if let Some(kind) = kind {
-                let (k, _) = infer_kind(state, context, *kind)?;
+                let (k, _) =
+                    state.with_defer_expansion(false, |state| infer_kind(state, context, *kind))?;
                 k
             } else {
                 context.unknown("missing kinded kind")
@@ -249,6 +259,10 @@ where
             let Some((file_id, type_id)) = *resolution else {
                 return Ok(unknown("missing operator"));
             };
+
+            if let Some(synonym) = synonym::parse_synonym(state, context, id)? {
+                return synonym::infer_synonym_constructor(state, context, synonym);
+            }
 
             let Some((file_id, type_id)) =
                 toolkit::resolve_type_operator_target(context, file_id, type_id)?
@@ -343,8 +357,9 @@ where
         }
 
         lowering::TypeKind::Record { items, tail } => {
-            let (row_type, row_kind) =
-                infer_row_kind(state, context, items, tail, EmptyRowTail::Check)?;
+            let (row_type, row_kind) = state.with_defer_expansion(false, |state| {
+                infer_row_kind(state, context, items, tail, EmptyRowTail::Check)
+            })?;
             unification::subtype(state, context, row_kind, context.prim.row_type)?;
 
             let t = context.intern_application(context.prim.record, row_type);
@@ -367,6 +382,38 @@ where
     }
 }
 
+#[inline(never)]
+fn infer_application_chain<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    function: lowering::TypeId,
+    arguments: &[lowering::TypeId],
+) -> QueryResult<(TypeId, TypeId)>
+where
+    Q: ExternalQueries,
+{
+    if let Some(synonym) = synonym::parse_synonym(state, context, function)? {
+        return synonym::infer_synonym_application(state, context, synonym, arguments);
+    }
+
+    let deferred_start = state.deferred_synonyms.len();
+    let defer_expansion = mem::replace(&mut state.defer_expansion, true);
+
+    let (mut t, mut k) = infer_kind(state, context, function)?;
+    let deferring_head = synonym::is_deferring_head(state, context, t);
+
+    for argument in arguments {
+        state.defer_expansion =
+            deferring_head || (defer_expansion && synonym::is_unsolved_kind(state, context, k)?);
+
+        (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
+    }
+
+    state.defer_expansion = defer_expansion;
+
+    synonym::check_saturation(state, context, deferred_start, (t, k))
+}
+
 pub fn infer_unvisited_types<Q, I>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -376,7 +423,9 @@ where
     Q: ExternalQueries,
     I: IntoIterator<Item = lowering::TypeId>,
 {
-    state.with_defer_expansion(|state| {
+    let deferred_start = state.deferred_synonyms.len();
+
+    state.with_defer_expansion(true, |state| {
         for source_type in source_types {
             if state.checked.node_types.types.get(source_type).is_none() {
                 infer_kind(state, context, source_type)?;
@@ -384,7 +433,11 @@ where
         }
 
         Ok(())
-    })
+    })?;
+
+    state.deferred_synonyms.truncate(deferred_start);
+
+    Ok(())
 }
 
 fn type_hole_bindings<Q>(
@@ -540,7 +593,7 @@ where
     Q: ExternalQueries,
 {
     let kind = if let Some(kind_id) = binding.kind {
-        let (kind, _) = check_kind(state, context, kind_id, context.prim.t)?;
+        let (kind, _) = check_saturated_kind(state, context, kind_id, context.prim.t)?;
         kind
     } else {
         state.fresh_unification(context.queries, context.prim.t)

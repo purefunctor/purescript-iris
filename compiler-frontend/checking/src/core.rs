@@ -148,7 +148,7 @@ impl ApplicationArgument {
 }
 
 impl Type {
-    fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
+    pub(crate) fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
         match *self {
             Type::Application(function, argument) => {
                 Some((function, ApplicationArgument::Type(argument)))

@@ -15,7 +15,9 @@ use crate::core::exhaustive::{
 };
 use crate::core::substitute::RigidRenaming;
 use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
-use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
+use crate::error::{
+    CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, TypeErrorKind, UnificationErrorKind,
+};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
 use crate::{CheckedModule, ExternalQueries, tree};
@@ -223,6 +225,11 @@ impl Bindings {
     }
 }
 
+pub struct DeferredSynonym {
+    pub partial: TypeId,
+    pub error: CheckingError,
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -241,6 +248,7 @@ pub struct CheckState {
     pub constraint_errors: FxHashMap<EvidenceVarId, ErrorKind>,
 
     pub defer_expansion: bool,
+    pub deferred_synonyms: Vec<DeferredSynonym>,
     pub type_nesting: usize,
     pub allow_bundle_synonym: bool,
     pub depth: Depth,
@@ -268,6 +276,7 @@ impl CheckState {
             derivations: Default::default(),
             constraint_errors: Default::default(),
             defer_expansion: Default::default(),
+            deferred_synonyms: Default::default(),
             type_nesting: Default::default(),
             allow_bundle_synonym: Default::default(),
             depth: Depth(0),
@@ -313,10 +322,14 @@ impl CheckState {
         result
     }
 
-    pub fn with_defer_expansion<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {
-        let previous = mem::replace(&mut self.defer_expansion, true);
+    pub fn with_defer_expansion<F, T>(&mut self, defer_expansion: bool, f: F) -> T
+    where
+        F: FnOnce(&mut CheckState) -> T,
+    {
+        let previous = mem::replace(&mut self.defer_expansion, defer_expansion);
         let result = f(self);
         self.defer_expansion = previous;
+
         result
     }
 
@@ -380,6 +393,12 @@ impl CheckState {
         let kind = kind.into();
         let crumbs = self.crumbs.iter().copied().collect();
         self.checked.errors.push(CheckingError { kind, crumbs });
+    }
+
+    pub fn defer_partial_synonym(&mut self, partial: TypeId, kind: TypeErrorKind) {
+        let crumbs = self.crumbs.iter().copied().collect();
+        let error = CheckingError { kind: kind.into(), crumbs };
+        self.deferred_synonyms.push(DeferredSynonym { partial, error });
     }
 
     pub fn insert_unique_error(&mut self, kind: ErrorKind, crumbs: Arc<[ErrorCrumb]>) {

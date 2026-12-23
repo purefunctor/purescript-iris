@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+prefix ::
+  forall k.
+    Main.Const @k
+      Prim.Int
+      (Main.Any @((Prim.Type -> Prim.Type) -> k) (Main.Three Prim.Int Prim.Int))
+variable ::
+  forall k (f :: forall k1. k1).
+    Main.Const @k
+      Prim.Int
+      ((f :: forall k1. k1) @((Prim.Type -> Prim.Type) -> k) (Main.Three Prim.Int Prim.Int))
+right ::
+  forall k.
+    Main.Const @k
+      Prim.Int
+      (Main.Result @((Prim.Type -> Prim.Type) -> k) Prim.Array (Main.Three Prim.Int Prim.Int))
+left ::
+  forall k.
+    Main.Const @k Prim.Int (Main.Result @(Prim.Type -> k) ?[partial synonym application] Prim.Int)
+
+Types
+Three :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+Const :: forall k. Prim.Type -> k -> Prim.Type
+Any :: forall k. k
+Result :: forall k. (Prim.Type -> Prim.Type) -> k
+?? :: forall k. (Prim.Type -> Prim.Type) -> k
+
+Synonyms
+type Three a b c = a
+type Const a b = a
+
+Roles
+Any = []
+Result = [Nominal]
