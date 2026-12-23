@@ -17,7 +17,7 @@ type role Holder representational
 newtype Constant :: forall j. j -> (forall k. Type -> Type)
 newtype Constant p a = Constant (Proxy (Any :: j))
 
-newtype Varying :: forall k. Type -> Type
+newtype Varying :: forall (k :: Type). Type -> Type
 newtype Varying a = Varying (Proxy (Any :: k))
 
 newtype Same :: forall j. j -> (forall k. Type -> Type)

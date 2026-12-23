@@ -7,30 +7,30 @@ Same ::
   forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
     Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
 Data ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) ->
-    Main.Data @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Main.Same @k1 @?[unsolved] (a :: k1) (p :: Main.Proxy @k (q :: k)) ->
+    Main.Data @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k))
 member ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) =>
-    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Main.Class @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k)) =>
+    Main.Same @k1 @?[unsolved] (a :: k1) (p :: Main.Proxy @k (q :: k))
 
 Types
 Proxy :: forall k. k -> Prim.Type
 Same :: forall k (q :: k). k -> Main.Proxy @k (q :: k) -> Prim.Type
-Data :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
-Synonym :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
-Class :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Constraint
+Data :: forall k k1 (q :: k). k1 -> Main.Proxy @k (q :: k) -> Prim.Type
+Synonym :: forall k k1 (q :: k). k1 -> Main.Proxy @k (q :: k) -> Prim.Type
+Class :: forall k k1 (q :: k). k1 -> Main.Proxy @k (q :: k) -> Prim.Constraint
 
 Synonyms
-type Synonym a p = Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+type Synonym a p = Main.Same @k @?[unsolved] (a :: k) (p :: Main.Proxy @k1 (q :: k1))
 
 Classes
-class forall (k :: Prim.Type) (q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)). Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+class forall (k :: Prim.Type) (k1 :: Prim.Type) (q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k)). Main.Class @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k))
   member ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) =>
-    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Main.Class @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k)) =>
+    Main.Same @k1 @?[unsolved] (a :: k1) (p :: Main.Proxy @k (q :: k))
 
 Roles
 Proxy = [Phantom]

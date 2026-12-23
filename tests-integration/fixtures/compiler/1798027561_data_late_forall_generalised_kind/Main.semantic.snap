@@ -7,7 +7,7 @@ data Proxy @a
 
 data Stream :: forall k0. Prim.Type -> (forall (a :: k0). Main.Proxy @k0 a -> Prim.Type)
 data Stream @t @x
-  | Next :: t -> Main.Stream @k0 t @a1 x -> Main.Stream t x
+  | Next :: t -> Main.Stream @t0 t @a1 x -> Main.Stream t x
   | Stop :: Main.Stream t x
 
 next :: forall t0 t a x. Main.Stream @t0 t @a x -> Main.Stream @t0 t @a x

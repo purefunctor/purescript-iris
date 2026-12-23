@@ -4,18 +4,18 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 Nil ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Main.Data @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Main.Data @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k))
 Data ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Main.Data @k @(a :: k) (a :: k) (Main.MakeProxy @k @(a :: k)) ->
-    Main.Data @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
-data_ :: Main.Data @Prim.Type @Prim.Int Prim.String Main.IntProxy
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Main.Data @k1 @k1 @(a :: k1) (a :: k1) (Main.MakeProxy @k1 @(a :: k1)) ->
+    Main.Data @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k))
+data_ :: Main.Data @Prim.Type @Prim.Type @Prim.Int Prim.String Main.IntProxy
 Newtype ::
-  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
-    Prim.Array (Main.Newtype @k @(a :: k) (a :: k) (Main.MakeProxy @k @(a :: k))) ->
-    Main.Newtype @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
-newtype_ :: Main.Newtype @Prim.Type @Prim.Int Prim.String Main.IntProxy
+  forall k k1 (q :: k) (@a :: k1) (@p :: Main.Proxy @k (q :: k)).
+    Prim.Array (Main.Newtype @k1 @k1 @(a :: k1) (a :: k1) (Main.MakeProxy @k1 @(a :: k1))) ->
+    Main.Newtype @k @k1 @(q :: k) (a :: k1) (p :: Main.Proxy @k (q :: k))
+newtype_ :: Main.Newtype @Prim.Type @Prim.Type @Prim.Int Prim.String Main.IntProxy
 End ::
   forall k (q :: k) (@p :: Main.Proxy @k (q :: k)).
     Main.Recursive @k @(q :: k) (p :: Main.Proxy @k (q :: k))
@@ -29,8 +29,8 @@ Types
 Proxy :: forall k. k -> Prim.Type
 MakeProxy :: forall k (a :: k). Main.Proxy @k (a :: k)
 IntProxy :: Main.Proxy @Prim.Type Prim.Int
-Data :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
-Newtype :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
+Data :: forall k k1 (q :: k). k1 -> Main.Proxy @k (q :: k) -> Prim.Type
+Newtype :: forall k k1 (q :: k). k1 -> Main.Proxy @k (q :: k) -> Prim.Type
 Recursive :: forall k (q :: k). Main.Proxy @k (q :: k) -> Prim.Type
 
 Roles

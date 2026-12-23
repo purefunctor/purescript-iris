@@ -18,8 +18,8 @@ use crate::core::substitute::SubstituteName;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
-    CheckedSuperclass, CheckedSynonym, Depth, ForallBinder, Name, Role, Type, TypeFlags, TypeId,
-    fd, fold, generalise, normalise, signature, toolkit, unification, zonk,
+    CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
+    generalise, normalise, signature, toolkit, unification, zonk,
 };
 use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind, UnificationErrorKind};
 use crate::evidence::SuperclassId;
@@ -405,9 +405,8 @@ where
                 let scc = Scc::Base(*item);
                 let items = scc.as_slice();
                 let mut scc_state = TypeSccState::default();
-                let depth = state.depth;
 
-                finalise_type_binding_group(state, context, &scc, items, &mut scc_state, depth)?;
+                finalise_type_binding_group(state, context, &scc, items, &mut scc_state)?;
                 continue;
             }
             TypeGroup::Declarations(scc) => scc,
@@ -415,6 +414,8 @@ where
 
         let (items, skipped) = partition_type_items(context, scc);
         populate_skipped_items(state, context, &skipped);
+
+        let mut scc_state = TypeSccState::default();
 
         for &item in &items {
             if state.checked.type_item_kinds.contains_key(&item) {
@@ -424,13 +425,12 @@ where
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
                 check_type_signature(state, context, item)
             })?;
+            finalise_type_binding_group(state, context, scc, &[item], &mut scc_state)?;
         }
 
         if scc.is_recursive() {
             prepare_binding_group(state, context, &items)?;
         }
-
-        let mut scc_state = TypeSccState::default();
 
         for &item in &items {
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
@@ -438,9 +438,7 @@ where
             })?;
         }
 
-        let depth = state.depth.increment();
-        let apply_kinds =
-            finalise_type_binding_group(state, context, scc, &items, &mut scc_state, depth)?;
+        let apply_kinds = finalise_type_binding_group(state, context, scc, &items, &mut scc_state)?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
 
@@ -491,7 +489,6 @@ fn finalise_type_binding_group<Q>(
     scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
     scc_state: &mut TypeSccState,
-    depth: Depth,
 ) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
@@ -526,7 +523,7 @@ where
 
     for (item_id, kind, unsolved) in pending {
         let generalise::GeneralisedType { type_id: kind, parameters } =
-            generalise::generalise_unsolved_at_depth(state, context, kind, &unsolved, depth)?;
+            generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?;
 
         state.checked.type_item_kinds.insert(item_id, kind);
 
@@ -1669,6 +1666,7 @@ where
         state.with_source_type_renaming(&signature_binders.renaming, |state| {
             let superclasses = check_superclasses(state, context, item_id, constraints)?;
             let members = check_class_members(state, context, item_id)?;
+
             Ok((superclasses, members))
         })?;
 
