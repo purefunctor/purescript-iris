@@ -30,7 +30,7 @@ nested = 1
 operator :: ?[cannot apply function type]
 operator = 1
 
-section :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+section :: ?[cannot apply function type]
 section = 1
 
 oversaturated :: Main.Three @(Prim.Type -> Prim.Type -> Prim.Type) @Prim.Type @Prim.Type

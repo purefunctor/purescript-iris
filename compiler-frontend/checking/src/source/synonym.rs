@@ -34,13 +34,15 @@ pub fn parse_synonym<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(lowering::TypeKind::Constructor { resolution }) =
-        context.lowered.tree.get_type_kind(function)
-    else {
-        return Ok(None);
+    let resolution = match context.lowered.tree.get_type_kind(function) {
+        Some(lowering::TypeKind::Constructor { resolution }) => *resolution,
+        Some(lowering::TypeKind::Operator { resolution: Some((file_id, type_id)) }) => {
+            toolkit::resolve_type_operator_target(context, *file_id, *type_id)?
+        }
+        _ => None,
     };
 
-    let Some((file_id, type_id)) = *resolution else {
+    let Some((file_id, type_id)) = resolution else {
         return Ok(None);
     };
 

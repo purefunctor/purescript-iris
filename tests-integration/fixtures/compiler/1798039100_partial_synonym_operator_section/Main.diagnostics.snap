@@ -1,65 +1,56 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousTypeOrKind] · Main.purs:17:16
+Error! · [PartialSynonymApplication] · Main.purs:13:13
   •
   │
-  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> ?[unsolved] -> ?[unsolved] -> ?[unsolved])
-  │   (Three @?[unsolved] @?[unsolved] @?[unsolved])'
+  • Type synonym 'Three' is partially applied
   │
-  │   type InProxy = Proxy (+++)
-  │                  ╰──────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
+  │   type Bare = (+++)
+  │               ╰────
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:19:15
+Error! · [PartialSynonymApplication] · Main.purs:15:14
   •
   │
-  • Ambiguous type or kind in 'Pair @(?[unsolved] -> ?[unsolved] -> Type) @Type (Three @Type @?
-  │ [unsolved] @?[unsolved] Int) String'
+  • Type synonym 'Three' is partially applied
   │
-  │   type InPair = Pair ((+++) Int) String
-  │                 ╰──────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
-Error! · [AmbiguousTypeOrKind] · Main.purs:21:19
-  •
-  │
-  • Ambiguous type or kind in 'Pair @(?[unsolved] -> ?[unsolved] -> Type) @Type (Three @Type @?
-  │ [unsolved] @?[unsolved] Int) String'
-  │
-  │   type InOperator = (+++) Int \/ String
-  │                     ╰──────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
-Error! · [CannotUnify] · Main.purs:23:14
-  •
-  │
-  • Could not match 't0 -> Type' with 'Type'
-  │
-  │   signature :: (+++) Int Int
+  │   type Short = (+++) Int Int
   │                ╰────────────
   •
 
-Error! · [CannotUnify] · Main.purs:24:13
+Error! · [PartialSynonymApplication] · Main.purs:17:22
   •
   │
-  • Could not match 'Int' with 'Three @Type @Type @t0 Int Int'
+  • Type synonym 'Three' is partially applied
   │
-  │   signature = 1
-  │               ╰
+  │   type InProxy = Proxy (+++)
+  │                        ╰────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:19:21
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InPair = Pair ((+++) Int) String
+  │                       ╰────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:21:19
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type InOperator = (+++) Int \/ String
+  │                     ╰────────
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:23:14
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   signature :: (+++) Int Int
+  │                ╰────────────
   •

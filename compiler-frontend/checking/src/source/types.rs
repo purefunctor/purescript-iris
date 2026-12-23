@@ -250,6 +250,10 @@ where
                 return Ok(unknown("missing operator"));
             };
 
+            if let Some(synonym) = synonym::parse_synonym(state, context, id)? {
+                return synonym::infer_synonym_constructor(state, context, synonym);
+            }
+
             let Some((file_id, type_id)) =
                 toolkit::resolve_type_operator_target(context, file_id, type_id)?
             else {

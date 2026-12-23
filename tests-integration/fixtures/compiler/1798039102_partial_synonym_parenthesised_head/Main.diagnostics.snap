@@ -169,6 +169,27 @@ Error! · [InvalidTypeApplication] · Main.purs:21:13
   │ type arguments
   •
 
+Error! · [PartialSynonymApplication] · Main.purs:24:13
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   section :: ((+++) Int String) Boolean
+  │               ╰───────────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:24:12
+  •
+  │
+  • Cannot apply type '?[partial synonym application]' to 'Boolean'
+  │
+  │   section :: ((+++) Int String) Boolean
+  │              ╰─────────────────────────
+  │
+  • '?[partial synonym application]' has kind '?[partial synonym application]' and does not take
+  │ type arguments
+  •
+
 Error! · [NoInstanceFound] · Main.purs:39:12
   •
   │

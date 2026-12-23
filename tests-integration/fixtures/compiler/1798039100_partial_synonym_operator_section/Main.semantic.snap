@@ -9,7 +9,7 @@ data Proxy :: forall k0. k0 -> Prim.Type
 data Proxy @a
   | Proxy :: Main.Proxy a
 
-signature :: forall t0. Main.Three @Prim.Type @Prim.Type @t0 Prim.Int Prim.Int
+signature :: ?[partial synonym application]
 signature = 1
 
 full :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean

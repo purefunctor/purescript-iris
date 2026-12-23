@@ -8,7 +8,7 @@ consume :: forall @a. Main.Consume a => a -> Prim.Int
 prefix :: ?[cannot apply function type]
 nested :: ?[cannot apply function type]
 operator :: ?[cannot apply function type]
-section :: Main.Three @Prim.Type @Prim.Type @Prim.Type Prim.Int Prim.String Prim.Boolean
+section :: ?[cannot apply function type]
 oversaturated ::
   Main.Three @(Prim.Type -> Prim.Type -> Prim.Type) @Prim.Type @Prim.Type
     (Main.Pair @Prim.Type @Prim.Type)
