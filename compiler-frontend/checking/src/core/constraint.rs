@@ -283,12 +283,7 @@ fn report_constraint_error(
     kind: ErrorKind,
 ) {
     let crumbs = Arc::clone(&constraint.evidence.crumbs);
-    let error = CheckingError { kind, crumbs };
-
-    if !state.checked.errors.contains(&error) {
-        state.checked.errors.push(error);
-    }
-
+    state.insert_unique_error(kind, crumbs);
     state.checked.evidence.mark_error(constraint.evidence.wanted);
 }
 
@@ -691,23 +686,44 @@ impl ConstraintInScope {
         state.canonicals.type_id(context, self.key.wanted)
     }
 
-    pub fn unsatisfied_error<Q>(&self, state: &CheckState, context: &CheckContext<Q>) -> ErrorKind
+    pub fn unsatisfied_error<Q>(
+        &self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+    ) -> QueryResult<ErrorKind>
     where
         Q: ExternalQueries,
     {
         if let Some([service, services]) = bundles::arguments(state, context, self.key.wanted) {
-            return ServiceErrorKind::UnresolvedService { service, services }.into();
+            return Ok(ServiceErrorKind::UnresolvedService { service, services }.into());
         }
 
-        let given = self.given().map(|(given, evidence)| {
+        if compiler::is_fail_constraint(state, context, self.key.wanted)
+            && let Some(arguments) = state.canonicals[self.key.wanted].expect_type_arguments::<1>()
+            && let Some(compiler::CompilerMatch::Match {
+                resolution: compiler::CompilerResolution::Failure(kind),
+                ..
+            }) = compiler::prim_type_error::match_fail(
+                state,
+                context,
+                &arguments,
+                compiler::prim_type_error::Undetermined::Render,
+            )?
+        {
+            return Ok(kind);
+        }
+
+        let zonked = self.zonk(state, context)?;
+        let given = zonked.given().map(|(given, evidence)| {
             let given = state.canonicals.type_id(context, given);
             (given, evidence)
         });
         let given = given.collect::<Vec<_>>();
         let given = reportable_given(&state.checked.evidence, &given);
 
-        let constraint = self.canonical(state, context);
-        ConstraintErrorKind::NoInstanceFound { given, constraint }.into()
+        let constraint = zonked.canonical(state, context);
+
+        Ok(ConstraintErrorKind::NoInstanceFound { given, constraint }.into())
     }
 
     pub fn is_partial<Q>(&self, state: &CheckState, context: &CheckContext<Q>) -> bool
@@ -820,11 +836,7 @@ where
 
         let constraint = zonk::zonk(state, context, constraint)?;
         let kind = ConstraintErrorKind::NoInstanceFound { given, constraint }.into();
-        let error = CheckingError { kind, crumbs };
-
-        if !state.checked.errors.contains(&error) {
-            state.checked.errors.push(error);
-        }
+        state.insert_unique_error(kind, crumbs);
     }
 
     Ok(())

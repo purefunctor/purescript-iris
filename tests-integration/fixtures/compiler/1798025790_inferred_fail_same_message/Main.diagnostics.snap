@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:13:13
+  •
+  │
+  • a is forbidden
+  │
+  │   wrapper x = forbidden x
+  │               ╰──────────
+  •

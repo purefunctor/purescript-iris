@@ -15,9 +15,7 @@ use crate::core::{
     ApplicationArgument, Type, TypeId, constraint, exhaustive, generalise, normalise, signature,
     toolkit, unification, zonk,
 };
-use crate::error::{
-    CheckingError, ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind,
-};
+use crate::error::{ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
 use crate::source::terms::equations;
 use crate::source::{derive, types};
@@ -983,12 +981,11 @@ where
             let attached = state.constraint_errors.remove(&error.evidence.wanted);
             if let Some(kind) = attached {
                 let crumbs = Arc::clone(&error.evidence.crumbs);
-                state.checked.errors.push(CheckingError { kind, crumbs });
+                state.insert_unique_error(kind, crumbs);
             }
 
-            let kind = error.unsatisfied_error(state, context);
-            let crumbs = error.evidence.crumbs;
-            state.checked.errors.push(CheckingError { kind, crumbs });
+            let kind = error.unsatisfied_error(state, context)?;
+            state.insert_unique_error(kind, error.evidence.crumbs);
         }
     }
 

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [CustomWarning] · Main.purs:14:12
+  •
+  │
+  • This is deprecated
+  │
+  │   inferred = noted Proxy
+  │              ╰──────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:17:12
+  •
+  │
+  • This is deprecated
+  │
+  │   declared = noted Proxy
+  │              ╰──────────
+  •

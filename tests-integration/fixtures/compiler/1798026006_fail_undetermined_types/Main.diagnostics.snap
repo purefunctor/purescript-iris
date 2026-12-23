@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:13:12
+  •
+  │
+  • never use this at ?12
+  │
+  │   inferred = forbidden Proxy
+  │              ╰──────────────
+  •
+
+Error! · [CustomFailure] · Main.purs:16:12
+  •
+  │
+  • never use this at ?16
+  │
+  │   declared = forbidden Proxy
+  │              ╰──────────────
+  •
+
+Error! · [CustomFailure] · Main.purs:18:22
+  •
+  │
+  • a and ?24
+  │
+  │   partlyDetermined x = forbiddenPair x Proxy
+  │                        ╰────────────────────
+  •

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:17:7
+  •
+  │
+  • chosen by the caller
+  │
+  │   use = wrapper (Proxy :: Proxy (Text "chosen by the caller"))
+  │         ╰─────────────────────────────────────────────────────
+  •

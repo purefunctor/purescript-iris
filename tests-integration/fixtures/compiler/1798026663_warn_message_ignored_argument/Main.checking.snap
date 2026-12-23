@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall @a. Main.Proxy a
+noted ::
+  forall a.
+    Prim.TypeError.Warn (Prim.TypeError.Beside (Prim.TypeError.Text "This is ") (Main.Ignore a)) =>
+    Main.Proxy a -> Prim.Int
+inferred :: Prim.Int
+declared :: Prim.Int
+
+Types
+Proxy :: Prim.Type -> Prim.Type
+Ignore :: Prim.Type -> Prim.TypeError.Doc
+
+Synonyms
+type Ignore a = Prim.TypeError.Text "deprecated"
+
+Roles
+Proxy = [Phantom]

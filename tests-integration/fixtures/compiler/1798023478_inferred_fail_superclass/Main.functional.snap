@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export forbidden = \failBesideTextQuoteADict%1:Heap -> \$a%0:Uniform@(_) -> 0
+
+@export never = \dictionary%2:Heap -> dictionary%2:Heap.never
+
+@export constructor Pair/2
+
+@export wrapper = \neverADict%3:Heap ->
+  \x%4:Uniform ->
+    Pair (never neverADict%3:Heap x%4:Uniform) (forbidden (neverADict%3:Heap."Fail0"()) x%4:Uniform)

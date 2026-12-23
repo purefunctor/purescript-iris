@@ -97,6 +97,7 @@ fn render_doc<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     doc: TypeId,
+    undetermined: Undetermined,
 ) -> Result<Option<SmolStr>, RenderStuck>
 where
     Q: ExternalQueries,
@@ -118,7 +119,9 @@ where
         Ok(extract_symbol_text(state, context, symbol)?)
     } else if constructor == prim.quote {
         let &[quoted_type] = arguments.as_slice() else { return Ok(None) };
-        if let Some(u) = first_blocking_unification(state, context, quoted_type)? {
+        if let Undetermined::Wait = undetermined
+            && let Some(u) = first_blocking_unification(state, context, quoted_type)?
+        {
             return Err(RenderStuck::Blocked(u));
         }
         let quoted_type = zonk::zonk(state, context, quoted_type)?;
@@ -133,25 +136,31 @@ where
             .map(|(kind, value)| render_label(kind, &value)))
     } else if constructor == prim.beside {
         let &[left, right] = arguments.as_slice() else { return Ok(None) };
-        let Some(left_rendered) = render_doc(state, context, left)? else {
+        let Some(left_rendered) = render_doc(state, context, left, undetermined)? else {
             return Ok(None);
         };
-        let Some(right_rendered) = render_doc(state, context, right)? else {
+        let Some(right_rendered) = render_doc(state, context, right, undetermined)? else {
             return Ok(None);
         };
         Ok(Some(format_smolstr!("{left_rendered}{right_rendered}")))
     } else if constructor == prim.above {
         let &[upper, lower] = arguments.as_slice() else { return Ok(None) };
-        let Some(upper_rendered) = render_doc(state, context, upper)? else {
+        let Some(upper_rendered) = render_doc(state, context, upper, undetermined)? else {
             return Ok(None);
         };
-        let Some(lower_rendered) = render_doc(state, context, lower)? else {
+        let Some(lower_rendered) = render_doc(state, context, lower, undetermined)? else {
             return Ok(None);
         };
         Ok(Some(format_smolstr!("{upper_rendered}\n{lower_rendered}")))
     } else {
         Ok(None)
     }
+}
+
+#[derive(Clone, Copy)]
+pub enum Undetermined {
+    Wait,
+    Render,
 }
 
 enum RenderStuck {
@@ -175,7 +184,7 @@ where
 {
     let &[doc] = arguments else { return Ok(None) };
 
-    let message = match render_doc(state, context, doc) {
+    let message = match render_doc(state, context, doc, Undetermined::Wait) {
         Ok(Some(message)) => message,
         Ok(None) => return Ok(Some(CompilerMatch::Stuck { stuck: Vec::new(), skolem: false })),
         Err(RenderStuck::Blocked(u)) => {
@@ -193,13 +202,14 @@ pub fn match_fail<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     arguments: &[TypeId],
+    undetermined: Undetermined,
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
     let &[doc] = arguments else { return Ok(None) };
 
-    let message = match render_doc(state, context, doc) {
+    let message = match render_doc(state, context, doc, undetermined) {
         Ok(Some(message)) => message,
         Ok(None) => return Ok(Some(CompilerMatch::Stuck { stuck: Vec::new(), skolem: false })),
         Err(RenderStuck::Blocked(u)) => {

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:23:12
+  •
+  │
+  • never use this at ?10
+  │
+  │     size _ = forbidden Proxy
+  │              ╰──────────────
+  •
+
+Error! · [CustomFailure] · Main.purs:24:13
+  •
+  │
+  • ?14 is forbidden
+  │
+  │     other _ = forbiddenTwice Proxy
+  │               ╰───────────────────
+  •

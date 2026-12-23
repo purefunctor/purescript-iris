@@ -31,6 +31,7 @@ use crate::core::constraint::{
 };
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
+use crate::error::{ConstraintErrorKind, ErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
 
@@ -326,7 +327,7 @@ where
 
     let residuals = partial.into_iter().chain(residuals);
     let generalised = residuals.sorted_by_key(|constraint| constraint.key.wanted).collect_vec();
-    let constraints = finalise_generalised_constraints(state, context, generalised)?;
+    let constraints = finalise_generalised_constraints(state, context, generalised, errors)?;
     let constrained = constraints.iter().rfold(unconstrained, |inner, constraint| {
         context.intern_constrained(constraint.constraint, inner)
     });
@@ -429,7 +430,13 @@ where
         if reachable.is_empty() {
             for (constraint, _) in unreachable {
                 state.checked.evidence.mark_error(constraint.evidence.wanted);
-                errors.ambiguous.push(constraint.key.wanted);
+
+                let kind = constraint.unsatisfied_error(state, context)?;
+                if let ErrorKind::Constraint(ConstraintErrorKind::CustomFailure { .. }) = kind {
+                    errors.unsatisfied.push(constraint);
+                } else {
+                    errors.ambiguous.push(constraint.key.wanted);
+                }
             }
             break;
         }
@@ -508,26 +515,46 @@ where
     Ok(residuals)
 }
 
+fn is_message_variable<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: &ConstraintInScope,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let arguments = state.canonicals[constraint.key.wanted].expect_type_arguments();
+    let Some([message]) = arguments else {
+        return Ok(false);
+    };
+
+    let message = normalise::expand(state, context, message)?;
+    Ok(matches!(context.lookup_type(message), Type::Unification(_)))
+}
+
 fn finalise_generalised_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     constraints: Vec<ConstraintInScope>,
+    errors: &mut ConstraintErrors,
 ) -> QueryResult<Vec<GeneralisedConstraint>>
 where
     Q: ExternalQueries,
 {
+    let MinimisedBySuperclasses { retained, dropped } =
+        minimise_by_superclasses(state, context, constraints)?;
+
     let mut generalisable = Vec::new();
 
-    for constraint in constraints {
-        if compiler::is_fail_constraint(state, context, constraint.key.wanted) {
-            state.checked.evidence.mark_error(constraint.evidence.wanted);
+    for constraint in retained {
+        if compiler::is_fail_constraint(state, context, constraint.key.wanted)
+            && !is_message_variable(state, context, &constraint)?
+        {
+            errors.unsatisfied.push(constraint);
         } else {
-            generalisable.push(constraint)
+            generalisable.push(constraint);
         }
     }
-
-    let MinimisedBySuperclasses { retained, dropped } =
-        minimise_by_superclasses(state, context, generalisable)?;
 
     let mut evidences = Vec::new();
     let mut generalised = Vec::new();
@@ -544,7 +571,7 @@ where
         proof
     };
 
-    for residual in group_services(state, context, retained)? {
+    for residual in group_services(state, context, generalisable)? {
         match residual {
             Residual::Single(constraint, wanted) => {
                 let proof = bind(state, constraint);

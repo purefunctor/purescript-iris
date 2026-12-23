@@ -299,7 +299,8 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<1>() else {
                 return Ok(None);
             };
-            return prim_type_error::match_fail(state, context, &arguments);
+            let undetermined = prim_type_error::Undetermined::Wait;
+            return prim_type_error::match_fail(state, context, &arguments, undetermined);
         } else {
             return Ok(None);
         }

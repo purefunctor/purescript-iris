@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+forbidden :: forall a.
+  Prim.TypeError.Fail
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type a)
+      (Prim.TypeError.Text " is forbidden")) =>
+  Prim.TypeError.Fail
+    (Prim.TypeError.Beside
+      (Prim.TypeError.Quote @Prim.Type a)
+      (Prim.TypeError.Beside (Prim.TypeError.Text " is ") (Prim.TypeError.Text "forbidden"))) =>
+  a -> Prim.Int
+forbidden = \{failDict} -> \{failDict1} -> \_ -> 0
+
+wrapper :: forall a. a -> Prim.Int
+wrapper = \x -> forbidden {error} {error} x
