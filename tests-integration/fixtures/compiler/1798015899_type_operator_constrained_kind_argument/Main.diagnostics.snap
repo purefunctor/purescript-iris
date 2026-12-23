@@ -9,3 +9,12 @@ Error! · [CannotUnify] · Main.purs:10:21
   │   type Prefix = Apply Int String
   │                       ╰──
   •
+
+Error! · [CannotUnify] · Main.purs:12:17
+  •
+  │
+  • Could not match 'Type' with 'Class Int => Type'
+  │
+  │   type Operator = Int :*: String
+  │                   ╰──
+  •

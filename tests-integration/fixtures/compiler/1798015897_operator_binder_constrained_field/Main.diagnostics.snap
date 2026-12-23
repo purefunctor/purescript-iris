@@ -1,13 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [JavaScriptCodegen] · Main.purs:1:1
+Error! · [NoInstanceFound] · Main.purs:12:27
   •
   │
-  • Could not find a JavaScript binding for a referenced local value
+  • No type class instance found for 'Show Opaque'
   │
-  │   module Main where
-  │   ╰────────────────
+  │   unwrap (function :*: _) = function
+  │                             ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:20
+  •
   │
-  • This is an internal compiler error.
+  • No type class instance found for 'Show Opaque'
+  │
+  │   invent (_ :*: _) = show
+  │                      ╰───
   •

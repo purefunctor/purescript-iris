@@ -14,7 +14,7 @@ interface Show a where
   show :: a -> Prim.String
 
 unwrap :: Main.Needs Main.Opaque Prim.Int -> Main.Opaque -> Prim.String
-unwrap = \(Needs function _) -> function
+unwrap = \(Needs function _) -> function {error}
 
 invent :: Main.Needs Main.Opaque Prim.Int -> Main.Opaque -> Prim.String
-invent = \(Needs _ _) -> show {showDict}
+invent = \(Needs _ _) -> show {error}

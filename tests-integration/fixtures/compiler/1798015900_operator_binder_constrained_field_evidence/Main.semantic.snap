@@ -14,10 +14,10 @@ dictionary showInt :: Main.Show Prim.Int where
   show = \_ -> "int"
 
 concrete :: Main.Needs Prim.Int Prim.Int -> Prim.Int -> Prim.String
-concrete = \(Needs function _) -> function
+concrete = \(Needs function _) -> function {showInt}
 
 given :: forall a. Main.Show a => Main.Needs a Prim.Int -> a -> Prim.String
-given = \{showDict} -> \(Needs function _) -> function
+given = \{showDict} -> \(Needs function _) -> function {showDict}
 
 described :: Prim.String
 described = concrete (Needs (\{showDict} -> show {showDict}) 0) 1

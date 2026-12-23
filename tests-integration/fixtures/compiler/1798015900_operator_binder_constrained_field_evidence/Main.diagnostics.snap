@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:23:12
-  •
-  │
-  • Could not match 'a -> String' with 'Show a => a -> String'
-  │
-  │   annotated ((function :: Show a => a -> String) :*: value) = function value
-  │              ╰──────────────────────────────────
-  •
+
