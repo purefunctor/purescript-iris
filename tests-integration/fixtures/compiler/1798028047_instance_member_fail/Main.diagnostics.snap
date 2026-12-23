@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:23:12
+  •
+  │
+  • No type class instance found for 'Fail (Beside (Text "never use this at ") (Quote @?9 ?10))'
+  │
+  │     size _ = forbidden Proxy
+  │              ╰──────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:24:13
+  •
+  │
+  • No type class instance found for 'Fail (Beside (Quote @?13 ?14) (Text " is forbidden"))'
+  │
+  │     other _ = forbiddenTwice Proxy
+  │               ╰───────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:24:13
+  •
+  │
+  • No type class instance found for 'Fail (Beside (Quote @?13 ?14) (Beside (Text " is ") (Text
+  │ "forbidden")))'
+  │
+  │     other _ = forbiddenTwice Proxy
+  │               ╰───────────────────
+  •

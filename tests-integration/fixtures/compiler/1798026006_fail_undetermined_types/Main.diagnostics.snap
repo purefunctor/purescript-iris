@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousConstraint] · Main.purs:13:1
+  •
+  │
+  • Ambiguous type class constraint 'Fail (Beside (Text "never use this at ") (Quote @?11 ?12))'
+  │
+  │   inferred = forbidden Proxy
+  │   ╰─────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:12
+  •
+  │
+  • No type class instance found for 'Fail (Beside (Text "never use this at ") (Quote @?15 ?16))'
+  │
+  │   declared = forbidden Proxy
+  │              ╰──────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:18:22
+  •
+  │
+  • No type class instance found for 'Fail (Beside (Quote @Type a) (Beside (Text " and ") (Quote @?
+  │ 22 ?24)))'
+  │
+  │   partlyDetermined x = forbiddenPair x Proxy
+  │                        ╰────────────────────
+  •
