@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export letPattern = let
+  function%0:Uniform = show
+in string.append (function%0:Uniform showInt 1) (function%0:Uniform showBoolean true)
+
+@export casePattern = case show of
+  function%1:Uniform ->
+    string.append (function%1:Uniform showInt 1) (function%1:Uniform showBoolean true)
+
+@export guardPattern = | function%2:Uniform <- show ->
+  string.append (function%2:Uniform showInt 1) (function%2:Uniform showBoolean true)

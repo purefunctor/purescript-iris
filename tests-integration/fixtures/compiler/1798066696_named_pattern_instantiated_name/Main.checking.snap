@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+none :: forall a. Prim.Array a
+constructor :: Prim.String
+annotation :: Prim.String
+equation :: (forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int) -> Prim.String
+lambda :: (forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int) -> Prim.String
+binding :: Prim.String
+results :: Prim.Array Prim.String
+
+Types

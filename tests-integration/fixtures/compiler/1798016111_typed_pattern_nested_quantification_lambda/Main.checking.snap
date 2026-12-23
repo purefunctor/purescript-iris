@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+withRecord :: (forall a. { function :: a -> a }) -> Prim.String
+result :: Prim.String
+
+Types

@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+identity :: forall a. a -> a
+identity = \value -> value
+
+casePattern :: Prim.Int -> Prim.String
+casePattern = \value ->
+  case identity, value of
+    (function :: Prim.Int -> Prim.Int), 0 -> show {showInt} (function 1)
+    (function :: forall a. a -> a), _ -> function "text"
+
+equation :: (forall a. a -> a) -> Prim.Int -> Prim.String
+equation = \(function :: Prim.Int -> Prim.Int) -> \0 -> show {showInt} (function 1)
+equation = \(function :: forall a. a -> a) -> \_ -> function "text"

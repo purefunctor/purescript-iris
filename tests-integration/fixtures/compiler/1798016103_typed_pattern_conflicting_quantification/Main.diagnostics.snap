@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:3
+  •
+  │
+  • Could not match 'Int' with 'a'
+  │
+  │     (function :: forall a. a -> a), _ -> function "text"
+  │     ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a1. a1 -> a1'
+  •
+
+Error! · [CannotUnify] · Main.purs:15:10
+  •
+  │
+  • Could not match 'Int' with 'a2'
+  │
+  │   equation (function :: forall a. a -> a) _ = function "text"
+  │            ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a3. a3 -> a3'
+  •

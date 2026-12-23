@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+nothing :: forall a. Data.Maybe.Maybe a
+nothing = Nothing
+
+annotatedFirst :: Prim.Boolean -> Effect.Effect Data.Unit.Unit
+annotatedFirst = \flag ->
+  let
+    cell :: Effect.Ref.Ref (Prim.Array a)
+    cell = unsafePerformEffect (new [])
+  in
+    case unit of
+      _
+        | ((Just value) :: forall a. Data.Maybe.Maybe a) <- nothing, flag -> write [value] cell
+        | true -> modify_ (identity {categoryFn}) cell
+
+annotatedLast :: Prim.Boolean -> Effect.Effect Data.Unit.Unit
+annotatedLast = \flag ->
+  let
+    cell :: Effect.Ref.Ref (Prim.Array a)
+    cell = unsafePerformEffect (new [])
+  in
+    case unit of
+      _
+        | flag -> modify_ (identity {categoryFn}) cell
+        | ((Just value) :: forall a. Data.Maybe.Maybe a) <- nothing -> write [value] cell
+        | true -> pure {applicativeEffect} unit

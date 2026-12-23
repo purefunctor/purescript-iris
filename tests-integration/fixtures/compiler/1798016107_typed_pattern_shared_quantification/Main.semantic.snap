@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+showFirst :: forall a b. Data.Show.Show a => a -> b -> Prim.String
+showFirst = \{showDict} -> \value -> \_ -> show {showDict} value
+
+emptyArray :: Prim.Array Prim.Int
+emptyArray =
+  case [] of
+    (values :: forall a. Prim.Array a) -> values
+
+wildcard :: Prim.Int -> Prim.Int
+wildcard = \value ->
+  case Nothing, value of
+    (_ :: forall a. Data.Maybe.Maybe a), 0 -> 1
+    (_ :: Data.Maybe.Maybe a1), _ -> 2
+
+fallback :: Prim.Int -> Prim.String
+fallback = \value ->
+  case showFirst {showInt}, value of
+    (function :: Main.Specialised), 0 -> function 1 true
+    _, _ -> "fallback"
+
+equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
+equation = \(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> 1
+equation = \(_ :: Data.Maybe.Maybe a1) -> \_ -> 2
+
+equations :: Prim.Array Prim.Int
+equations = [equation Nothing 0, equation Nothing 1]
+
+letPattern :: Prim.Array Prim.Int
+letPattern =
+  let
+    (values :: forall a. Prim.Array a) = []
+  in
+    values
+
+namedEquation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.Int
+namedEquation = \named@(_ :: forall a. Data.Maybe.Maybe a) -> \0 -> 1
+namedEquation = \(_ :: Data.Maybe.Maybe a1) -> \_ -> 2
+
+namedEquations :: Prim.Array Prim.Int
+namedEquations = [namedEquation Nothing 0, namedEquation Nothing 1]
+
+laterColumn :: Prim.Int -> (forall a. Data.Maybe.Maybe a) -> Prim.Int
+laterColumn = \0 -> \(_ :: forall a. Data.Maybe.Maybe a) -> 1
+laterColumn = \_ -> \(_ :: Data.Maybe.Maybe a1) -> 2
+
+laterColumns :: Prim.Array Prim.Int
+laterColumns = [laterColumn 0 Nothing, laterColumn 1 Nothing]
+
+polymorphicSibling :: (forall a. Prim.Array a) -> Prim.Int -> Prim.Array Prim.Int
+polymorphicSibling = \(values :: forall a. Prim.Array a) -> \0 -> values
+polymorphicSibling = \values -> \_ -> values
+
+polymorphicSiblings :: Prim.Array (Prim.Array Prim.Int)
+polymorphicSiblings = [polymorphicSibling [] 0, polymorphicSibling [] 1]

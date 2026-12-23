@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:10
+  •
+  │
+  • Could not match 'Int' with 'a'
+  │
+  │   equation (function :: forall a. a -> a) = function "text"
+  │            ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a1. a1 -> a1'
+  •
+
+Error! · [CannotUnify] · Main.purs:10:11
+  •
+  │
+  • Could not match 'Int' with 'a2'
+  │
+  │   lambda = \(function :: forall a. a -> a) -> function "text"
+  │             ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a3. a3 -> a3'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:71
+  •
+  │
+  • Could not match 'a4' with 'Int'
+  │
+  │   inferredLambda = (\(function :: forall a. a -> a) -> function "text") successor
+  │                                                                         ╰────────
+  │
+  • While matching 'Int -> Int' with 'a4 -> a4'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:7
+  •
+  │
+  • Could not match 'Int' with 'a5'
+  │
+  │     let (function :: forall a. a -> a) = successor
+  │         ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a6. a6 -> a6'
+  •
+
+Error! · [CannotUnify] · Main.purs:22:3
+  •
+  │
+  • Could not match 'Int' with 'a7'
+  │
+  │     (function :: forall a. a -> a) -> function "text"
+  │     ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a8. a8 -> a8'
+  •
+
+Error! · [CannotUnify] · Main.purs:26:5
+  •
+  │
+  • Could not match 'Int' with 'a9'
+  │
+  │     | (function :: forall a. a -> a) <- successor = function "text"
+  │       ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a10. a10 -> a10'
+  •

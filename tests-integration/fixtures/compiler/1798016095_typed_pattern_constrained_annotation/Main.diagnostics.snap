@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:6:10
+  •
+  │
+  • Could not match 'String' with 'Show Int => String'
+  │
+  │   equation (value :: Show Int => String) = value
+  │            ╰────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:9:11
+  •
+  │
+  • Could not match 'String' with 'Show Int => String'
+  │
+  │   lambda = \(value :: Show Int => String) -> value
+  │             ╰────────────────────────────
+  •

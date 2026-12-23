@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export none = []
+
+@export specific = \$array%0:Uniform ->
+  case $array%0:Uniform of
+    items%1:Uniform@([]) ->
+      showArrayIntDictShow [...items%1:Uniform, 1]
+    _ ->
+      "other"
+
+@export annotated = \$array%2:Uniform ->
+  case $array%2:Uniform of
+    items%3:Uniform@([]) ->
+      let
+        empty%4:Uniform = items%3:Uniform
+      in showArrayIntDictShow [...empty%4:Uniform, 1]
+    _ ->
+      "other"
+
+@export repeated = | items%5:Uniform@([]) <- none ->
+  string.append (showArrayIntDictShow [...items%5:Uniform, 1]) (case items%5:Uniform of
+    empty%6:Uniform ->
+      show (showArray showString) [...empty%6:Uniform, "text"])
+| true -> "other"
+
+@export results = [specific [], annotated [], repeated]
+
+showArrayIntDict = showArray showInt
+
+showArrayIntDictShow = show showArrayIntDict

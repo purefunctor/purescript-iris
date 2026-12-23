@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:5:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   unsolved value = case Box value of
+  │   ╰─────────────────────────────────
+  │
+  • Appears in type 'a -> Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:8:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   letPattern value =
+  │   ╰─────────────────
+  │
+  • Appears in type 'a1 -> Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:12:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   guardPattern value
+  │   ╰─────────────────
+  │
+  • Appears in type 'a2 -> Int'
+  •

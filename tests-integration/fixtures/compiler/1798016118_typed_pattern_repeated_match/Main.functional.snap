@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export pair = Pair [] 1
+
+@export branch = case pair of
+  Pair items%0:Heap count%1:Unboxed(Int) ->
+    string.append (let
+      empty%2:Uniform = items%0:Heap
+    in showArrayIntDictShow [...empty%2:Uniform, count%1:Unboxed(Int)]) (case items%0:Heap of
+      [] ->
+        "empty"
+      _ ->
+        "full")
+
+@export equation = \$pair%6:Heap@(Pair items%3:Heap count%5:Unboxed(Int)) ->
+  string.append (case items%3:Heap of
+    empty%4:Uniform ->
+      showArrayIntDictShow [...empty%4:Uniform, count%5:Unboxed(Int)]) (case items%3:Heap of
+    [] ->
+      "empty"
+    _ ->
+      "full")
+
+@export letName = let
+  items%8:Heap = []
+in string.append (let
+  empty%7:Uniform = items%8:Heap
+in showArrayIntDictShow [...empty%7:Uniform, 1]) (case items%8:Heap of
+  [] ->
+    "empty"
+  _ ->
+    "full")
+
+@export results = [branch, equation (Pair [] 1), letName]
+
+showArrayIntDict = showArray showInt
+
+showArrayIntDictShow = show showArrayIntDict

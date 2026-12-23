@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+letPattern :: Prim.String
+letPattern =
+  let
+    (function :: Main.Shower) = show
+  in
+    append {semigroupString} (function {showInt} 1) (function {showBoolean} true)
+
+casePattern :: Prim.String
+casePattern =
+  case show of
+    (function :: Main.Shower) -> append {semigroupString} (function {showInt} 1)
+      (function {showBoolean} true)
+
+guardPattern :: Prim.String
+guardPattern =
+  | (function :: Main.Shower) <- show -> append {semigroupString} (function {showInt} 1)
+    (function {showBoolean} true)

@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export casePattern = case Nothing of
+  Just _ ->
+    1
+  _ ->
+    2
+
+@export equation = \$maybe%0:Uniform ->
+  case $maybe%0:Uniform of
+    Just _ ->
+      1
+    _ ->
+      2
+
+@export mixed = case Nothing of
+  Just _ ->
+    1
+  Just _ ->
+    2
+  Nothing ->
+    3

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Cell :: forall @a. a -> Main.Cell a
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+equation :: Main.Cell a -> Prim.Int
+branch :: Main.Cell a -> Prim.Int
+letPattern :: Main.Cell a -> Prim.Int
+lambda :: Main.Cell a -> Prim.Int
+letExpression :: Effect.Effect (Prim.Array Prim.Int)
+
+Types
+Cell :: Prim.Type -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Roles
+Cell = [Representational]
+Pair = [Representational, Representational]

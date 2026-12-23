@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+casePattern :: Prim.Int -> Prim.String
+casePattern = \value ->
+  case Nothing, value of
+    (first :: Data.Maybe.Maybe Prim.Int), 0 -> show {showMaybe {showInt}} first
+    second, _ -> show {showMaybe {showInt}} second
+
+equation :: (forall a. Data.Maybe.Maybe a) -> Prim.Int -> Prim.String
+equation = \(first :: Data.Maybe.Maybe Prim.Int) -> \0 -> show {showMaybe {showInt}} first
+equation = \second -> \_ -> show {showMaybe {showInt}} second
+
+wildcard :: Prim.Int -> Prim.String
+wildcard = \value ->
+  case Nothing, value of
+    (first :: Data.Maybe.Maybe Prim.Int), 0 -> show {showMaybe {showInt}} first
+    (second :: Data.Maybe.Maybe Prim.Int), _ -> show {showMaybe {showInt}} second

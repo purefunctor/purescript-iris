@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+letPattern :: Prim.String
+letPattern =
+  let
+    (function :: Prim.Int -> Prim.String) = show {showInt}
+  in
+    function 1
+
+casePattern :: Prim.String
+casePattern =
+  case show {showInt} of
+    (function :: Prim.Int -> Prim.String) -> function 1
+
+guardPattern :: Prim.String
+guardPattern = | (function :: Prim.Int -> Prim.String) <- show {showInt} -> function 1
+
+laterBranch :: Prim.Int -> Prim.String
+laterBranch = \value ->
+  case show {showInt}, value of
+    _, 0 -> "zero"
+    (function :: Prim.Int -> Prim.String), _ -> function 1
+
+namedPattern :: Prim.String
+namedPattern =
+  case show {showInt} of
+    named@(function :: Prim.Int -> Prim.String) -> function 1

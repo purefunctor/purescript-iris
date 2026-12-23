@@ -4,8 +4,12 @@
 //! Checking that a type is a subtype of a forall, or unifying a forall with a
 //! type that is not one, also introduces a skolem. It is owned by the innermost
 //! expression or pattern being checked, and may appear only in judgments
-//! structurally dominated by an owner. Unifying two foralls also introduces a
-//! skolem, but depth alone keeps it in scope, so it is not checked here.
+//! structurally dominated by an owner. If the owner is an outermost pattern of
+//! an equation, `case` alternative, lambda, or guard, the skolem may also
+//! appear in the body and in the guards that follow; if it is a `let` pattern,
+//! in the bindings after it and in the body of the `let`. Unifying two foralls
+//! also introduces a skolem, but depth alone keeps it in scope, so it is not
+//! checked here.
 //!
 //! Some comparisons choose their owners explicitly:
 //! - the pattern of a `do` statement owns the skolems from comparing the
@@ -17,12 +21,13 @@
 //! - the bodies of a recursive local without arguments or a signature own the
 //!   skolems from comparing its inferred type with the type of its uses.
 //!
-//! A pattern in a `case` or `let` can introduce skolems into the type of the
-//! expression it matches. These may also appear in the type of the matched
-//! expression, in the constraints of its evidence applications, and in the
-//! patterns matched with it, but not in the expressions inside of it. The action
-//! of an `ado` statement is matched in the same way, as are the results of its
-//! conditional and `let` expressions.
+//! A pattern in a `case` or `let`, or one that instantiates a polymorphic
+//! argument or guard, can introduce skolems into the type of the expression it
+//! matches. These may also appear in the type of the matched expression, in the
+//! constraints of its evidence applications, and in the patterns matched with
+//! it, but not in the expressions inside of it. The action of an `ado`
+//! statement is matched in the same way, as are the results of its conditional
+//! and `let` expressions.
 //!
 //! Using a variable bound by a `case` or `ado` pattern can also introduce
 //! skolems. These may appear throughout the `case` alternative or the body of
@@ -47,10 +52,10 @@ use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
 use crate::state::{CheckState, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner};
 use crate::tree::{
     BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
-    ExpressionId, ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation,
-    InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard,
-    RecordBinderField, RecordExpressionField, RecordExpressionUpdate, TermDeclaration,
-    TermDeclarationKind, VariableResolution, WhereExpression,
+    ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
+    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId,
+    PatternGuard, RecordBinderField, RecordExpressionField, RecordExpressionUpdate,
+    TermDeclaration, TermDeclarationKind, VariableResolution, WhereExpression,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -60,8 +65,8 @@ enum Task<'c> {
     Local(LocalDeclarationId),
     Equation(&'c Equation, ErrorCrumb),
     Guarded(&'c GuardedExpression, ErrorCrumb),
+    GuardedAlternative(&'c GuardedAlternative, ErrorCrumb),
     Where(&'c WhereExpression, ErrorCrumb),
-    Bindings(&'c LetBindings, ErrorCrumb),
     Alternative(&'c CaseAlternative, ErrorCrumb),
     Updates(&'c [RecordExpressionUpdate], ErrorCrumb),
     Binder(BinderId, ErrorCrumb),
@@ -308,6 +313,8 @@ fn check_equation<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
+    enter_binders(checker, &equation.binders);
+
     checker.tasks.push(Task::Guarded(&equation.guarded_expression, crumb));
     let binders = equation.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
@@ -320,20 +327,32 @@ fn check_guarded<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
-    for alternative in guarded.alternatives.iter() {
-        checker.tasks.push(Task::Where(&alternative.where_expression, crumb));
-        for guard in alternative.pattern_guards.iter() {
-            match guard {
-                PatternGuard::Boolean { expression } => {
-                    checker.tasks.push(Task::Expression(*expression, crumb));
-                }
-                PatternGuard::Pattern { binder, expression, .. } => {
-                    checker.tasks.push(Task::Binder(*binder, crumb));
-                    checker.tasks.push(Task::Expression(*expression, crumb));
-                }
+    let alternatives = guarded.alternatives.iter();
+    let alternatives = alternatives.map(|alternative| Task::GuardedAlternative(alternative, crumb));
+    checker.tasks.extend(alternatives);
+}
+
+fn check_guarded_alternative<'c, Q>(
+    checker: &mut SkolemChecker<'c, '_, '_, Q>,
+    alternative: &'c GuardedAlternative,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    for guard in alternative.pattern_guards.iter() {
+        match guard {
+            PatternGuard::Boolean { expression } => {
+                checker.tasks.push(Task::Expression(*expression, crumb));
+            }
+            PatternGuard::Pattern { binder, expression, .. } => {
+                checker.tasks.push(Task::Binder(*binder, crumb));
+                checker.tasks.push(Task::Expression(*expression, crumb));
+                enter_owner(checker, SkolemOwner::Binder(*binder));
             }
         }
     }
+
+    checker.tasks.push(Task::Where(&alternative.where_expression, crumb));
 }
 
 fn check_where<'c, Q>(
@@ -343,7 +362,7 @@ fn check_where<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
-    checker.tasks.push(Task::Bindings(&where_expression.bindings, crumb));
+    check_bindings(checker, &where_expression.bindings, crumb);
     checker.tasks.push(Task::Expression(where_expression.expression, crumb));
 }
 
@@ -359,6 +378,7 @@ fn check_bindings<'c, Q>(
             LetBindingChunk::Pattern { binder, where_expression, .. } => {
                 checker.tasks.push(Task::Binder(*binder, crumb));
                 checker.tasks.push(Task::Where(where_expression, crumb));
+                enter_owner(checker, SkolemOwner::Binder(*binder));
             }
             LetBindingChunk::PatternError { where_expression, .. } => {
                 if let Some(where_expression) = where_expression {
@@ -381,8 +401,12 @@ fn check_alternative<'c, Q>(
     Q: ExternalQueries,
 {
     enter_variable_skolems(checker, &alternative.binders);
+    enter_binders(checker, &alternative.binders);
 
     checker.tasks.push(Task::Guarded(&alternative.guarded_expression, crumb));
+
+    checker.matched_binders += 1;
+    checker.tasks.push(Task::ExitMatched);
     let binders = alternative.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
 }
@@ -533,6 +557,7 @@ fn check_expression<Q>(
                 inspect_pattern_parts(checker, parts, crumb);
                 enter_variable_skolems(checker, binders);
             }
+            enter_binders(checker, binders);
 
             checker.tasks.push(Task::Expression(*expression, crumb));
             let binders = binders.iter().map(|&binder| Task::Binder(binder, crumb));
@@ -544,14 +569,17 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*else_, crumb));
         }
         ExpressionKind::Case { scrutinees, alternatives } => {
-            let scrutinees = scrutinees.iter().map(|&scrutinee| Task::Expression(scrutinee, crumb));
+            let scrutinees = scrutinees.iter().copied().filter(|&scrutinee| {
+                !matches!(checked.tree[scrutinee].kind, ExpressionKind::Variable { .. })
+            });
+            let scrutinees = scrutinees.map(|scrutinee| Task::Expression(scrutinee, crumb));
             checker.tasks.extend(scrutinees);
             let alternatives =
                 alternatives.iter().map(|alternative| Task::Alternative(alternative, crumb));
             checker.tasks.extend(alternatives);
         }
         ExpressionKind::Let { bindings, expression } => {
-            checker.tasks.push(Task::Bindings(bindings, crumb));
+            check_bindings(checker, bindings, crumb);
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
     }
@@ -726,6 +754,15 @@ fn inspect_pattern_parts<Q>(
         for &scope in &scopes {
             exit_scope(checker, scope);
         }
+    }
+}
+
+fn enter_binders<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
+where
+    Q: ExternalQueries,
+{
+    for &binder in binders {
+        enter_owner(checker, SkolemOwner::Binder(binder));
     }
 }
 
@@ -983,10 +1020,12 @@ where
             Task::Local(declaration) => check_local_declaration(checker, declaration),
             Task::Equation(equation, crumb) => check_equation(checker, equation, crumb),
             Task::Guarded(guarded, crumb) => check_guarded(checker, guarded, crumb),
+            Task::GuardedAlternative(alternative, crumb) => {
+                check_guarded_alternative(checker, alternative, crumb);
+            }
             Task::Where(where_expression, crumb) => {
                 check_where(checker, where_expression, crumb);
             }
-            Task::Bindings(bindings, crumb) => check_bindings(checker, bindings, crumb),
             Task::Alternative(alternative, crumb) => {
                 check_alternative(checker, alternative, crumb);
             }

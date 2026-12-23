@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identity = \value%0:Uniform -> value%0:Uniform
+
+@export casePattern = case identity of
+  function%1:Uniform ->
+    string.append (show showInt (function%1:Uniform 1)) (function%1:Uniform "text")
+
+@export guardPattern = | function%2:Uniform <- show ->
+  string.append (function%2:Uniform showInt 1) (function%2:Uniform showBoolean true)

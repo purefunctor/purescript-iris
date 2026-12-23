@@ -1,0 +1,66 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Pair/2
+
+@export constructor = \$pair%2:Heap@(Pair items%0:Uniform count%1:Unboxed(Int)) ->
+  string.append (showArrayIntDictShow
+    [...items%0:Uniform, count%1:Unboxed(Int)]) (showArrayStringDictShow
+    [...items%0:Uniform, "text"])
+
+@export operator = \$pair%5:Heap@(Pair items%3:Uniform count%4:Unboxed(Int)) ->
+  string.append (showArrayIntDictShow
+    [...items%3:Uniform, count%4:Unboxed(Int)]) (showArrayStringDictShow
+    [...items%3:Uniform, "text"])
+
+@export record = \$record%8:Heap@({ count: count%7:Unboxed(Int), items: items%6:Uniform }) ->
+  string.append (showArrayIntDictShow
+    [...items%6:Uniform, count%7:Unboxed(Int)]) (showArrayStringDictShow
+    [...items%6:Uniform, "text"])
+
+@export array = \$array%9:Heap ->
+  case $array%9:Heap of
+    [Pair Nothing _, Pair _ count%10:Unboxed(Int)] ->
+      count%10:Unboxed(Int)
+    _ ->
+      0
+
+@export lambda = \$record%13:Heap@({ count: count%11:Unboxed(Int), items: items%12:Uniform }) ->
+  string.append (showArrayIntDictShow
+    [...items%12:Uniform, count%11:Unboxed(Int)]) (showArrayStringDictShow
+    [...items%12:Uniform, "text"])
+
+@export laterEquation = \$pair%14:Heap $int%15:Unboxed(Int) ->
+  case $pair%14:Heap, $int%15:Unboxed(Int) of
+    Pair _ count%16:Unboxed(Int), 0 ->
+      count%16:Unboxed(Int)
+    Pair _ _, value%17:Unboxed(Int) ->
+      value%17:Unboxed(Int)
+
+@export describe = \dictionary%18:Heap -> dictionary%18:Heap.describe
+
+@export instance describeUnit = {
+  describe:
+    \$unit%21:Uniform@(_) $pair%22:Heap@(Pair items%19:Uniform count%20:Unboxed(Int)) ->
+      string.append (showArrayIntDictShow
+        [...items%19:Uniform, count%20:Unboxed(Int)]) (showArrayStringDictShow
+        [...items%19:Uniform, "text"])
+}
+
+@export results = [constructor (Pair [] 5),
+  operator (Pair [] 5),
+  record { items: [], count: 5 },
+  lambda { items: [], count: 5 },
+  describe describeUnit unit (Pair [] 5)]
+
+@export counts = [array [Pair Nothing 4, Pair Nothing 5],
+  laterEquation (Pair Nothing 5) 0,
+  laterEquation (Pair Nothing 5) 1]
+
+showArrayIntDict = showArray showInt
+
+showArrayStringDict = showArray showString
+
+showArrayIntDictShow = show showArrayIntDict
+
+showArrayStringDictShow = show showArrayStringDict

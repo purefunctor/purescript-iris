@@ -8,7 +8,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, signature, toolkit, unification};
+use crate::core::{Type, TypeId, normalise, signature, toolkit, unification};
 use crate::error::TermErrorKind;
 use crate::evidence::{Evidence, EvidenceVarId};
 use crate::source::binder;
@@ -97,9 +97,9 @@ where
     let signature = ValueEquationSignature { signature, arguments, result };
 
     let mut arguments = ValueEquationPatterns::clone(&signature.arguments);
-    instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
 
     let equations = state.with_source_type_renaming(&renaming, |state| {
+        instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
         check_equations(state, context, origin, &signature, &arguments, equations)
     })?;
 
@@ -132,12 +132,24 @@ where
         let mut inferred_argument_types = Vec::new();
         let mut elaborated_binders = Vec::new();
         for &binder_id in equation.binders.iter() {
-            let binder = binder::infer_binder(state, context, binder_id)?;
-            inferred_argument_types.push(binder.type_id);
-            elaborated_binders.push(binder.binder);
+            let checked_binder = binder::infer_binder(state, context, binder_id)?;
+            binder::share_column_skolems(state, [checked_binder.binder]);
+            inferred_argument_types.push(checked_binder.type_id);
+            elaborated_binders.push(checked_binder.binder);
         }
 
         let inferred_argument_types = &inferred_argument_types[..minimum_equation_arity];
+
+        let toolkit::InspectFunction { arguments, .. } =
+            toolkit::inspect_function(state, context, group_type)?;
+
+        for (&inferred, &argument) in inferred_argument_types.iter().zip(&arguments) {
+            let inferred = normalise::expand(state, context, inferred)?;
+            if let Type::Unification(_) = context.lookup_type(inferred) {
+                unification::unify(state, context, inferred, argument)?;
+            }
+        }
+
         let equation_type = context.intern_function_list(inferred_argument_types, result_type);
         state.with_introduced_skolems(
             |state| unification::subtype(state, context, equation_type, group_type),
@@ -233,7 +245,7 @@ where
     Q: ExternalQueries,
 {
     let expected_arity = signature.arguments.len();
-    let mut elaborated_equations = Vec::new();
+    let mut elaborated_equations: Vec<ElaboratedEquation> = Vec::new();
 
     for equation in equations {
         let equation_arity = equation.binders.len();
@@ -251,12 +263,20 @@ where
 
         let mut elaborated_binders = Vec::new();
         for (position, &binder_id) in equation.binders.iter().enumerate() {
-            let binder = if let Some(&argument_type) = arguments.get(position) {
+            let checked_binder = if let Some(&argument_type) = arguments.get(position) {
                 binder::check_argument_binder(state, context, binder_id, argument_type)?
             } else {
                 binder::infer_binder(state, context, binder_id)?
             };
-            elaborated_binders.push(binder.binder);
+
+            let checked = checked_binder.binder;
+            if let Some(&value_type) = signature.arguments.get(position)
+                && let Some(&pattern_type) = arguments.get(position)
+            {
+                binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
+            }
+
+            elaborated_binders.push(checked);
         }
 
         let expected_type = expected_guarded_type(context, signature, equation_arity);
@@ -271,6 +291,12 @@ where
             binders: elaborated_binders.into(),
             guarded,
         });
+    }
+
+    for position in 0..expected_arity {
+        let binders = elaborated_equations.iter();
+        let binders = binders.filter_map(|equation| equation.binders.get(position).copied());
+        binder::share_column_skolems(state, binders);
     }
 
     Ok(elaborated_equations)

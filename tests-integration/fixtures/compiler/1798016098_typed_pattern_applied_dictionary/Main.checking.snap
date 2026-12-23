@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+letPattern :: Prim.String
+casePattern :: Prim.String
+guardPattern :: Prim.String
+laterBranch :: Prim.Int -> Prim.String
+namedPattern :: Prim.String
+
+Types

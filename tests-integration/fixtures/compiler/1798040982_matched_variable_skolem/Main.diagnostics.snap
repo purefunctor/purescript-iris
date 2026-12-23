@@ -42,5 +42,5 @@ Error! · [EscapedSkolem] · Main.purs:67:1
   │   escapingLambda = case emptyCell of
   │   ╰─────────────────────────────────
   │
-  • Appears in type 'Cell @Type a3'
+  • Appears in type 'Cell @Type a3 -> Int'
   •

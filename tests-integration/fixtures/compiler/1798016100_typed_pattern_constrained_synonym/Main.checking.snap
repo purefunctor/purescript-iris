@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+letPattern :: Prim.String
+casePattern :: Prim.String
+guardPattern :: Prim.String
+
+Types
+Shower :: Prim.Type
+
+Synonyms
+type Shower = forall a. Data.Show.Show a => a -> Prim.String

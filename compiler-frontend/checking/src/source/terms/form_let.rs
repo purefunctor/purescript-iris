@@ -5,7 +5,7 @@ use building_types::QueryResult;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
 use crate::error::ErrorCrumb;
-use crate::source::terms::{ElaboratedExpression, application, equations, guarded};
+use crate::source::terms::{ElaboratedExpression, equations, guarded};
 use crate::source::{binder, types};
 use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
@@ -121,11 +121,7 @@ where
     };
 
     let expression = ElaboratedExpression { type_id, expression: where_expression.expression };
-    let expression = if binder::requires_instantiation(context, binder_id) {
-        application::instantiate_expression(state, context, expression)?
-    } else {
-        application::collect_expression_wanteds(state, context, expression)?
-    };
+    let expression = binder::instantiate_scrutinee(state, context, expression, [binder_id])?;
     let where_expression =
         tree::WhereExpression { expression: expression.expression, ..where_expression };
 
@@ -133,6 +129,7 @@ where
 
     state.own_matched_expression(expression.expression);
     state.own_matched_binder(binder.binder);
+    binder::share_column_skolems(state, [binder.binder]);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;

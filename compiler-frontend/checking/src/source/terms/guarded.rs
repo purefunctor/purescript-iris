@@ -162,9 +162,15 @@ where
     if let Some(binder_id) = guard.binder {
         if let Some(expression) = expression {
             let expression = terms::infer_expression(state, context, expression)?;
-            let expression =
-                super::application::instantiate_expression(state, context, expression)?;
-            let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
+            let value_type = expression.type_id;
+            let expression = binder::instantiate_guard(state, context, expression, binder_id)?;
+
+            let pattern_type = expression.type_id;
+            let binder = binder::check_binder(state, context, binder_id, pattern_type)?;
+            let checked = binder.binder;
+            binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
+            binder::share_column_skolems(state, [checked]);
+
             Ok(tree::PatternGuard::Pattern {
                 source: guard.source,
                 binder: binder.binder,

@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:8:19
+  •
+  │
+  • Could not match 'Int' with 'a'
+  │
+  │   constructor (Pair (function :: forall a. a -> a) _) = function "text"
+  │                     ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a1. a1 -> a1'
+  •
+
+Error! · [CannotUnify] · Main.purs:11:11
+  •
+  │
+  • Could not match 'Int' with 'a2'
+  │
+  │   operator ((function :: forall a. a -> a) :| _) = function "text"
+  │             ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a3. a3 -> a3'
+  •
+
+Error! · [CannotUnify] · Main.purs:14:17
+  •
+  │
+  • Could not match 'Int' with 'a4'
+  │
+  │   record { field: (function :: forall a. a -> a) } = function "text"
+  │                   ╰─────────────────────────────
+  │
+  • While matching 'Int -> Int' with 'forall a5. a5 -> a5'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:7
+  •
+  │
+  • Could not match 'a6' with 'Int'
+  │
+  │   array [ (function :: forall a. a -> a) ] = function "text"
+  │         ╰─────────────────────────────────
+  │
+  • While matching 'Array (forall a7. a7 -> a7)' with 'Array (Int -> Int)'
+  •

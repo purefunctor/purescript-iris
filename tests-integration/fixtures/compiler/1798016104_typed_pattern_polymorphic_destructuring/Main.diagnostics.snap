@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [RedundantPattern] · Main.purs:15:9
+  •
+  │
+  • Pattern match contains an unreachable pattern
+  │
+  │   mixed = case Nothing of
+  │           ╰──────────────
+  │
+  • Redundant pattern:
+  │   Just _
+  •
