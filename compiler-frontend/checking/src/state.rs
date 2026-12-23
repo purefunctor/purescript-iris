@@ -285,6 +285,7 @@ pub struct CheckState {
     introduced_skolems: Vec<SkolemScope>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
+    pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -317,6 +318,7 @@ impl CheckState {
             introduced_skolems: Default::default(),
             owned_skolems: Default::default(),
             pattern_parts: Default::default(),
+            pattern_aliases: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),

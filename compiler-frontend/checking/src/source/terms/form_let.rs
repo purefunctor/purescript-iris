@@ -266,6 +266,13 @@ where
                 )?;
             }
 
+            if let [alternative] = inferred.guarded_expression.alternatives.as_ref()
+                && alternative.pattern_guards.is_empty()
+                && super::is_pattern_variable(state, alternative.where_expression.expression)
+            {
+                state.pattern_aliases.insert(id);
+            }
+
             let exhaustiveness =
                 exhaustive::check_equation_patterns(state, context, &[], &name.equations)?;
             state.report_exhaustiveness(exhaustiveness);

@@ -196,13 +196,16 @@ fn is_pattern_variable(state: &CheckState, expression: tree::ExpressionId) -> bo
         return false;
     };
 
-    matches!(
-        resolution,
-        tree::VariableResolution::Source(
-            lowering::TermVariableResolution::Binder(_)
-                | lowering::TermVariableResolution::RecordPun(_)
-        )
-    )
+    let tree::VariableResolution::Source(resolution) = resolution else {
+        return false;
+    };
+
+    match resolution {
+        lowering::TermVariableResolution::Binder(_)
+        | lowering::TermVariableResolution::RecordPun(_) => true,
+        lowering::TermVariableResolution::Let(id) => state.pattern_aliases.contains(id),
+        lowering::TermVariableResolution::Reference(_, _) => false,
+    }
 }
 
 fn is_polymorphic_pattern_variable<Q>(
