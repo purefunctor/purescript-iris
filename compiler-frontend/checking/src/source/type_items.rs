@@ -1238,7 +1238,17 @@ where
             let signature = signature::decompose_signature(state, context, kind, mode)?;
 
             variables = roles::kind_variables(context, &signature);
-            insert_kind_roles(state, *item_id, vec![Role::Phantom; variables.len()]);
+
+            let nominal_roles = initial_roles.iter().map(|&role| match role {
+                Role::Nominal => Role::Nominal,
+                Role::Representational | Role::Phantom => Role::Phantom,
+            });
+
+            let nominal_roles = nominal_roles.collect_vec();
+            let kind_roles =
+                roles::declared_kind_roles(state, context, &signature, &nominal_roles)?;
+
+            insert_kind_roles(state, *item_id, kind_roles);
         }
 
         state.checked.roles.insert(*item_id, initial_roles);

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:17:10
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Holder K1) (Holder K2)'
+  │
+  │   holder = coerce
+  │            ╰─────
+  •
