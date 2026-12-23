@@ -18,7 +18,7 @@
 //! [universally quantified]: crate::core::Type::Forall
 //! [rigid type variables]: crate::core::Type::Rigid
 
-use std::iter;
+use std::{iter, mem};
 
 use building_types::QueryResult;
 use itertools::Itertools;
@@ -264,6 +264,10 @@ where
         let binding = scopes.iter().map(|&scope| binding_forall(&foralls, scope, &names));
         let binding = binding.collect::<Option<FxHashSet<usize>>>().unwrap_or_default();
 
+        let is_repeated = binding.iter().map(|&forall| foralls[forall].name).all_equal();
+        let in_kind = binding.iter().any(|&forall| foralls[forall].in_kind);
+        let binding = if is_repeated || !in_kind { binding } else { FxHashSet::default() };
+
         for &forall in &binding {
             scoped.entry(forall).or_default().push(unification_id);
         }
@@ -289,19 +293,15 @@ fn binding_forall(
     scope: Option<usize>,
     names: &FxHashSet<Name>,
 ) -> Option<usize> {
-    let enclosing = iter::successors(scope, |&forall| foralls[forall].parent);
-    let mut enclosing = enclosing.filter(|&forall| names.contains(&foralls[forall].name));
+    let mut enclosing = iter::successors(scope, |&forall| foralls[forall].parent);
 
-    let innermost = enclosing.next()?;
-    let mut found = FxHashSet::from_iter([foralls[innermost].name]);
-    found.extend(enclosing.map(|forall| foralls[forall].name));
-
-    if found.len() == names.len() { Some(innermost) } else { None }
+    enclosing.find(|&forall| names.contains(&foralls[forall].name))
 }
 
 struct ForallScope {
     name: Name,
     parent: Option<usize>,
+    in_kind: bool,
 }
 
 #[derive(Default)]
@@ -361,7 +361,26 @@ impl TypeFold for FreeRigids {
 struct CollectScopes {
     foralls: Vec<ForallScope>,
     current: Option<usize>,
+    in_kind: bool,
     uses: FxHashMap<u32, FxHashSet<Option<usize>>>,
+}
+
+impl CollectScopes {
+    fn collect_kind<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        kind: TypeId,
+    ) -> QueryResult<()>
+    where
+        Q: ExternalQueries,
+    {
+        let in_kind = mem::replace(&mut self.in_kind, true);
+        fold_type(state, context, kind, self)?;
+        self.in_kind = in_kind;
+
+        Ok(())
+    }
 }
 
 impl TypeFold for CollectScopes {
@@ -371,19 +390,34 @@ impl TypeFold for CollectScopes {
 
     fn transform<Q>(
         &mut self,
-        _state: &mut CheckState,
-        _context: &CheckContext<Q>,
-        _id: TypeId,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
         t: &Type,
     ) -> QueryResult<FoldAction>
     where
         Q: ExternalQueries,
     {
-        if let Type::Unification(unification_id) = *t {
-            self.uses.entry(unification_id).or_default().insert(self.current);
-        }
+        match *t {
+            Type::Unification(unification_id) => {
+                self.uses.entry(unification_id).or_default().insert(self.current);
 
-        Ok(FoldAction::Continue)
+                Ok(FoldAction::Continue)
+            }
+            Type::Forall(binder_id, inner) => {
+                let ForallBinder { name, kind, .. } = context.lookup_forall_binder(binder_id);
+                self.collect_kind(state, context, kind)?;
+                self.fold_forall_body(state, context, name, inner)?;
+
+                Ok(FoldAction::Replace(id))
+            }
+            Type::Rigid(_, _, kind) => {
+                self.collect_kind(state, context, kind)?;
+
+                Ok(FoldAction::Replace(id))
+            }
+            _ => Ok(FoldAction::Continue),
+        }
     }
 
     fn fold_forall_body<Q>(
@@ -398,7 +432,7 @@ impl TypeFold for CollectScopes {
     {
         let parent = self.current;
         self.current = Some(self.foralls.len());
-        self.foralls.push(ForallScope { name, parent });
+        self.foralls.push(ForallScope { name, parent, in_kind: self.in_kind });
 
         let body = fold_type(state, context, body, self)?;
         self.current = parent;
