@@ -681,6 +681,7 @@ where
                 let field_type = if let Type::Forall(_, _) = context.lookup_type(field_type) {
                     let unification = state.fresh_unification(context.queries, context.prim.t);
                     unification::unify(state, context, unification, expected.id)?;
+
                     unification
                 } else {
                     expected.id
