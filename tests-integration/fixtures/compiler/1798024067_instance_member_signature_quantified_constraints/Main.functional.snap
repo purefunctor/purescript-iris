@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export parent = \dictionary%0:Heap -> dictionary%0:Heap.parent
+
+@export child = \dictionary%1:Heap -> dictionary%1:Heap.child
+
+@export instance parentInt = { parent: 5 }
+
+@export instance childInt = { "Parent0": \() -> parentInt, child: 6 }
+
+@export handle = \dictionary%2:Heap -> dictionary%2:Heap.handle
+
+@export constructor Reordered/0
+
+@export instance handlerReordered = {
+  handle:
+    \parentIntDict%6:Heap childBDict%3:Heap ->
+      \$reordered%4:Heap@(_) $c%5:Uniform@(_) -> child childBDict%3:Heap
+}
+
+@export constructor Superclass/0
+
+@export instance handlerSuperclass = {
+  handle:
+    \parentIntDict%10:Heap childBDict%7:Heap ->
+      \$superclass%8:Heap@(_) $c%9:Uniform@(_) -> parent (childBDict%7:Heap."Parent0"())
+}
+
+@export reordered = handle handlerReordered parentInt childInt Reordered 0
+
+@export superclass = handle handlerSuperclass parentInt childInt Superclass 0

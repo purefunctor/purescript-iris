@@ -223,6 +223,19 @@ where
     Ok(signature)
 }
 
+pub fn skolemise_leading_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature_type: TypeId,
+) -> QueryResult<SkolemisedSignature>
+where
+    Q: ExternalQueries,
+{
+    let mode = DecomposeSignatureMode::Patterns { required: 0 };
+    let signature = decompose_signature(state, context, signature_type, mode)?;
+    skolemise_decomposed_signature(state, context, signature)
+}
+
 fn synthesise_functions<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

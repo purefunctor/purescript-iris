@@ -18,7 +18,7 @@ use crate::core::{
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind,
 };
-use crate::evidence::{Evidence, SuperclassId};
+use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
 use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
@@ -437,64 +437,106 @@ where
         None
     };
 
-    if let Some(signature_id) = member.signature {
-        let (signature_member_type, _) =
-            types::check_kind(state, context, signature_id, context.prim.t)?;
+    let Some(signature_id) = member.signature else {
+        let Some(class_member_type) = class_member_type else {
+            return Ok(None);
+        };
 
-        if let Some(class_member_type) = class_member_type {
-            let unified = state.with_implication(|state| {
-                let class_member_type = normalise::normalise(state, context, class_member_type);
-                let class_member_type =
-                    toolkit::skolemise_forall(state, context, class_member_type)?;
-                let class_member_type = toolkit::collect_givens(state, context, class_member_type)?;
-                unification::subtype_quiet(state, context, signature_member_type, class_member_type)
-            })?;
-            if !unified {
-                let expected = class_member_type;
-                let actual = signature_member_type;
-                state.insert_error(InstanceErrorKind::InstanceMemberTypeMismatch {
-                    expected,
-                    actual,
-                });
-            }
-        }
-
-        let checked_equations = equations::check_value_equations(
+        let origin = equations::EquationTypeOrigin::Implicit;
+        let checked_equations = check_instance_member_equations(
             state,
             context,
-            equations::EquationTypeOrigin::Explicit(signature_id),
+            origin,
+            class_member_type,
+            member,
+            &[],
+        )?;
+
+        return Ok(record_instance_member(member, class_member_type, checked_equations));
+    };
+
+    let origin = equations::EquationTypeOrigin::Explicit(signature_id);
+    let (signature_member_type, _) =
+        types::check_kind(state, context, signature_id, context.prim.t)?;
+
+    let Some(class_member_type) = class_member_type else {
+        let checked_equations = check_instance_member_equations(
+            state,
+            context,
+            origin,
             signature_member_type,
-            &member.equations,
-        )?;
-        let exhaustiveness = exhaustive::check_equation_patterns(
-            state,
-            context,
-            &checked_equations.patterns,
-            &member.equations,
+            member,
+            &[],
         )?;
 
-        state.report_exhaustiveness(exhaustiveness);
-        Ok(record_instance_member(member, signature_member_type, checked_equations))
-    } else if let Some(expected_type) = class_member_type {
-        let checked_equations = equations::check_value_equations(
-            state,
-            context,
-            equations::EquationTypeOrigin::Implicit,
-            expected_type,
-            &member.equations,
-        )?;
-        let exhaustiveness = exhaustive::check_equation_patterns(
-            state,
-            context,
-            &checked_equations.patterns,
-            &member.equations,
-        )?;
+        return Ok(record_instance_member(member, signature_member_type, checked_equations));
+    };
 
-        state.report_exhaustiveness(exhaustiveness);
-        Ok(record_instance_member(member, expected_type, checked_equations))
-    } else {
-        Ok(None)
+    let signature::SkolemisedSignature { abstractions, result, .. } =
+        signature::skolemise_leading_signature(state, context, class_member_type)?;
+    let class_abstractions = equations::bind_signature_abstractions(state, &abstractions);
+
+    let (unified, applications) = unification::subtype_with_applications_quiet(
+        state,
+        context,
+        signature_member_type,
+        result,
+    )?;
+    if !unified {
+        let expected = class_member_type;
+        let actual = signature_member_type;
+        state.insert_error(InstanceErrorKind::InstanceMemberTypeMismatch { expected, actual });
     }
+
+    let evidence = applications.into_iter().filter_map(|application| match application {
+        unification::SubtypeApplication::Type { .. } => None,
+        unification::SubtypeApplication::Evidence { evidence, .. } => Some(evidence),
+    });
+    let evidence = evidence.collect_vec();
+
+    let mut checked_equations = state.with_implication(|state| {
+        check_instance_member_equations(
+            state,
+            context,
+            origin,
+            signature_member_type,
+            member,
+            &evidence,
+        )
+    })?;
+    checked_equations.abstractions.splice(..0, class_abstractions);
+
+    Ok(record_instance_member(member, class_member_type, checked_equations))
+}
+
+fn check_instance_member_equations<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    origin: equations::EquationTypeOrigin,
+    expected_type: TypeId,
+    member: &lowering::InstanceMemberGroup,
+    evidence: &[EvidenceVarId],
+) -> QueryResult<equations::CheckedValueEquations>
+where
+    Q: ExternalQueries,
+{
+    let checked_equations = equations::check_value_equations_with_evidence(
+        state,
+        context,
+        origin,
+        expected_type,
+        &member.equations,
+        evidence,
+    )?;
+    let exhaustiveness = exhaustive::check_equation_patterns(
+        state,
+        context,
+        &checked_equations.patterns,
+        &member.equations,
+    )?;
+
+    state.report_exhaustiveness(exhaustiveness);
+    Ok(checked_equations)
 }
 
 fn record_instance_member(

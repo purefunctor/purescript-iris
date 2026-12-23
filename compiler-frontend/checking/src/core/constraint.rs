@@ -32,7 +32,7 @@ use crate::core::{TypeId, generalise, toolkit, unification};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
-use crate::evidence::{Evidence, EvidenceId, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceId, EvidenceState, EvidenceVarId};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, Type};
@@ -600,8 +600,24 @@ impl ConstraintInScope {
             return ServiceErrorKind::UnresolvedService { service, services }.into();
         }
 
-        let given = self.key.given.iter().map(|&given| state.canonicals.type_id(context, given));
+        let evidences = &state.checked.evidence;
+        let supplied = self.evidence.given.iter().filter_map(|&evidence| {
+            let Evidence::Variable(variable) = evidences[evidence] else {
+                return None;
+            };
+
+            let EvidenceState::Solved(proof) = evidences[variable].state else {
+                return None;
+            };
+
+            Some(&evidences[proof])
+        });
+        let supplied = supplied.collect::<Vec<_>>();
+
+        let given = self.given().filter(|&(_, evidence)| !supplied.contains(&&evidences[evidence]));
+        let given = given.map(|(given, _)| state.canonicals.type_id(context, given));
         let given = given.collect();
+
         let constraint = self.canonical(state, context);
         ConstraintErrorKind::NoInstanceFound { given, constraint }.into()
     }
@@ -617,6 +633,20 @@ impl ConstraintInScope {
         constraint.file_id == file_id
             && constraint.type_id == type_id
             && constraint.arguments.is_empty()
+    }
+}
+
+fn bind_given_evidence<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: CanonicalConstraintId,
+    evidence: EvidenceId,
+) where
+    Q: ExternalQueries,
+{
+    if let Evidence::Given(binder) = state.checked.evidence[evidence] {
+        let canonical = state.canonicals.type_id(context, constraint);
+        state.checked.evidence.bind_binder(binder, canonical);
     }
 }
 
@@ -644,25 +674,24 @@ where
             )
         };
 
-        let mut introduced_binders = Vec::new();
+        let mut introduced_givens = Vec::new();
         for GivenConstraint { constraint, evidence } in given {
             if let Some(given) = canonical::canonicalise(state, context, constraint)? {
                 let canonical = state.canonicals.type_id(context, given);
-                state.checked.evidence.bind_binder(evidence, canonical);
+                let proof = state.checked.evidence.allocate(evidence);
+                bind_given_evidence(state, context, given, proof);
 
                 if toolkit::contains_unknown(state, context, canonical)? {
                     state.absorb_unknown(canonical);
                     continue;
                 }
 
-                introduced_binders.push((given, evidence));
-
-                let proof = state.checked.evidence.allocate(Evidence::Given(evidence));
+                introduced_givens.push((given, proof));
                 evidence_in_scope.insert(given, proof);
             }
         }
 
-        if !introduced_binders.is_empty() {
+        if !introduced_givens.is_empty() {
             evidence_in_scope.assign_scope(implication_id);
         }
 
@@ -680,22 +709,14 @@ where
             let elaborate::ElaboratedGiven { given, substitution } =
                 elaborate::elaborate_given(state, context, &evidence_in_scope.constraints)?;
 
-            for (constraint, binder) in introduced_binders {
+            for (constraint, evidence) in introduced_givens {
                 let constraint =
                     canonical::substitute_canonical(state, context, &substitution, constraint)?;
-                let canonical = state.canonicals.type_id(context, constraint);
-                state.checked.evidence.bind_binder(binder, canonical);
+                bind_given_evidence(state, context, constraint, evidence);
             }
 
             for &(constraint, evidence) in &given {
-                let binder = match &state.checked.evidence[evidence] {
-                    Evidence::Given(binder) => Some(*binder),
-                    _ => None,
-                };
-                if let Some(binder) = binder {
-                    let canonical = state.canonicals.type_id(context, constraint);
-                    state.checked.evidence.bind_binder(binder, canonical);
-                }
+                bind_given_evidence(state, context, constraint, evidence);
             }
 
             let (given, given_evidence): (Vec<_>, Vec<_>) = given.into_iter().unzip();

@@ -16,7 +16,7 @@ use crate::core::exhaustive::{
 use crate::core::substitute::RigidRenaming;
 use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
-use crate::evidence::{EvidenceBinderId, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
 use crate::{CheckedModule, ExternalQueries, tree};
 
@@ -397,9 +397,13 @@ impl CheckState {
     }
 
     pub fn push_given(&mut self, constraint: TypeId) -> EvidenceBinderId {
-        let evidence = self.checked.evidence.fresh_binder(constraint);
+        let binder = self.checked.evidence.fresh_binder(constraint);
+        self.push_given_evidence(constraint, Evidence::Given(binder));
+        binder
+    }
+
+    pub fn push_given_evidence(&mut self, constraint: TypeId, evidence: Evidence) {
         self.implications.current_mut().given.push(GivenConstraint { constraint, evidence });
-        evidence
     }
 
     pub fn allocate_expression(

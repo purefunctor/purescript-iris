@@ -149,54 +149,73 @@ pub fn subtype_with_applications<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut applications = Vec::new();
-    subtype_with_applications_core(state, context, t1, t2, &mut applications)?;
+    let (t1, applications) = instantiate_applications(state, context, t1, t2)?;
+    subtype(state, context, t1, t2)?;
     Ok(applications)
 }
 
-fn subtype_with_applications_core<Q>(
+pub fn subtype_with_applications_quiet<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     t1: TypeId,
     t2: TypeId,
-    applications: &mut Vec<SubtypeApplication>,
-) -> QueryResult<bool>
+) -> QueryResult<(bool, Vec<SubtypeApplication>)>
 where
     Q: ExternalQueries,
 {
-    let t1_expanded = normalise::expand(state, context, t1)?;
-    let t2_expanded = normalise::expand(state, context, t2)?;
+    let (t1, applications) = instantiate_applications(state, context, t1, t2)?;
+    let unified = subtype_quiet(state, context, t1, t2)?;
+    Ok((unified, applications))
+}
 
-    if t1_expanded == t2_expanded {
-        return Ok(true);
+fn instantiate_applications<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut t1: TypeId,
+    t2: TypeId,
+) -> QueryResult<(TypeId, Vec<SubtypeApplication>)>
+where
+    Q: ExternalQueries,
+{
+    let mut applications = Vec::new();
+
+    loop {
+        let t1_expanded = normalise::expand(state, context, t1)?;
+        let t2_expanded = normalise::expand(state, context, t2)?;
+
+        if t1_expanded == t2_expanded {
+            break;
+        }
+
+        match (context.lookup_type(t1_expanded), context.lookup_type(t2_expanded)) {
+            // Instantiating against an unknown type would leave constraints
+            // that nothing solves, and the unknown type is already an error.
+            (_, Type::Unknown(_)) => break,
+            // The inferred expression remains polymorphic at this boundary, so
+            // ordinary subtyping handles it without collecting applications.
+            (_, Type::Forall(_, _)) => break,
+            (Type::Forall(binder_id, inner), _) => {
+                let binder = context.lookup_forall_binder(*binder_id);
+                let argument =
+                    state.fresh_unification_from_binder(context.queries, binder.kind, *binder_id);
+                let result = SubstituteName::one(state, context, binder.name, argument, *inner)?;
+                applications.push(SubtypeApplication::Type { result });
+                t1 = result;
+            }
+            (Type::Constrained(constraint, result), _) => {
+                let evidence = state.push_wanted(*constraint);
+                applications.push(SubtypeApplication::Evidence {
+                    evidence,
+                    constraint: *constraint,
+                    result: *result,
+                });
+                t1 = *result;
+            }
+            (_, _) => break,
+        }
     }
 
-    match (context.lookup_type(t1_expanded), context.lookup_type(t2_expanded)) {
-        // Instantiating against an unknown type would leave constraints
-        // that nothing solves, and the unknown type is already an error.
-        (_, Type::Unknown(_)) => subtype(state, context, t1_expanded, t2_expanded),
-        // The inferred expression remains polymorphic at this boundary, so
-        // ordinary subtyping handles it without collecting applications.
-        (_, Type::Forall(_, _)) => subtype(state, context, t1, t2),
-        (Type::Forall(binder_id, inner), _) => {
-            let binder = context.lookup_forall_binder(*binder_id);
-            let argument =
-                state.fresh_unification_from_binder(context.queries, binder.kind, *binder_id);
-            let result = SubstituteName::one(state, context, binder.name, argument, *inner)?;
-            applications.push(SubtypeApplication::Type { result });
-            subtype_with_applications_core(state, context, result, t2, applications)
-        }
-        (Type::Constrained(constraint, result), _) => {
-            let evidence = state.push_wanted(*constraint);
-            applications.push(SubtypeApplication::Evidence {
-                evidence,
-                constraint: *constraint,
-                result: *result,
-            });
-            subtype_with_applications_core(state, context, *result, t2, applications)
-        }
-        (_, _) => subtype(state, context, t1, t2),
-    }
+    Ok((t1, applications))
 }
 
 pub fn subtype_with<P, Q>(
