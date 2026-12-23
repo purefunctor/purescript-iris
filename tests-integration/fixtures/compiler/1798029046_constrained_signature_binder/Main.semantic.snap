@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Data ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a -> Prim.Type
+data Data @p
+  | Data :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a -> Main.Data p
+
+data Annotated ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a -> Prim.Type
+data Annotated @p
+  | Annotated :: Main.Annotated p
+
+value :: forall a p. Main.Data @a p
+value = Data Proxy
+
+synonym :: forall a p. Main.Synonym @a p
+synonym = Proxy

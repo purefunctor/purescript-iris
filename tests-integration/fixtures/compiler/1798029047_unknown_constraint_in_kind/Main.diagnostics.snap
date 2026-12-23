@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NotInScope] · Main.purs:3:36
+  •
+  │
+  • Unknown type 'Missing'
+  │
+  │   foreign import data Constrained :: Missing Int => Type -> Type
+  │                                      ╰──────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:5:12
+  •
+  │
+  • Cannot apply type 'Constrained' to 'Int'
+  │
+  │   type Use = Constrained Int
+  │              ╰──────────────
+  │
+  • 'Constrained' has kind '?[cannot apply function type] => Type -> Type' and does not take type
+  │ arguments
+  •

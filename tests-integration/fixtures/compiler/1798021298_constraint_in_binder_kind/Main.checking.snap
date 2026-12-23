@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Data ::
+  forall (@a :: Data.Show.Show Prim.Int => Prim.Type).
+    Main.Data (a :: Data.Show.Show Prim.Int => Prim.Type)
+member ::
+  forall (@a :: Data.Show.Show Prim.Int => Prim.Type).
+    Main.Class (a :: Data.Show.Show Prim.Int => Prim.Type) =>
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type)
+value ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type)
+
+Types
+Data :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+Class :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Constraint
+
+Classes
+class forall (a :: Data.Show.Show Prim.Int => Prim.Type). Main.Class (a :: Data.Show.Show Prim.Int => Prim.Type)
+  member ::
+  forall (@a :: Data.Show.Show Prim.Int => Prim.Type).
+    Main.Class (a :: Data.Show.Show Prim.Int => Prim.Type) =>
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type)
+
+Roles
+Data = [Phantom]

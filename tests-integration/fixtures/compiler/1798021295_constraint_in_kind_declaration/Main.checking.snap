@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Data :: forall @a. Main.Data a
+Newtype :: forall @a. a -> Main.Newtype a
+
+Types
+Foreign :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+Data :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+Newtype :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+Synonym :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+Class :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Constraint
+Uses :: Prim.Type
+
+Synonyms
+type Synonym a = a
+type Uses = { data :: ?[cannot apply function type]
+, foreign :: ?[cannot apply function type]
+, newtype :: ?[cannot apply function type]
+, synonym :: ?[cannot apply synonym type]
+}
+
+Classes
+class forall (a :: Prim.Type). Main.Class a
+
+Roles
+Foreign = [Nominal]
+Data = [Phantom]
+Newtype = [Representational]

@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:8:40
+  •
+  │
+  • Could not match 'Type' with 'Show Int => Type'
+  │
+  │   data First p = First (Proxy a) (Second Int)
+  │                                          ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:11:56
+  •
+  │
+  • Could not match 'Type' with 'Show Int => Type'
+  │
+  │   data Second b = Second (forall (p :: Proxy Int). First p)
+  │                                                          ╰
+  │
+  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) ?3'
+  •

@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:40
+  •
+  │
+  • Could not match 'Type' with 'Show Int => Type'
+  │
+  │   value :: forall (p :: Proxy Int). Data p
+  │                                          ╰
+  │
+  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) (a :: Show Int => Type)'
+  •
+
+Error! · [CannotUnify] · Main.purs:11:9
+  •
+  │
+  • Could not match 'Show Int => Type' with 'Type'
+  │
+  │   value = Data Proxy
+  │           ╰─────────
+  │
+  • While matching 'Proxy @(Show Int => Type) (a :: Show Int => Type)' with 'Proxy @Type Int'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:45
+  •
+  │
+  • Could not match 'Type' with 'Show Int => Type'
+  │
+  │   synonym :: forall (p :: Proxy Int). Synonym p
+  │                                               ╰
+  │
+  • While matching 'Proxy @Type Int' with 'Proxy @(Show Int => Type) (a1 :: Show Int => Type)'
+  •

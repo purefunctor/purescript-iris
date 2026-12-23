@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:20:16
+  •
+  │
+  • Cannot apply type 'Foreign' to 'Int'
+  │
+  │     { foreign :: Foreign Int
+  │                  ╰──────────
+  │
+  • 'Foreign' has kind 'Show Int => Type -> Type' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:21:13
+  •
+  │
+  • Cannot apply type 'Data' to 'Int'
+  │
+  │     , data :: Data Int
+  │               ╰───────
+  │
+  • 'Data' has kind 'Show Int => Type -> Type' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:22:16
+  •
+  │
+  • Cannot apply type 'Newtype' to 'Int'
+  │
+  │     , newtype :: Newtype Int
+  │                  ╰──────────
+  │
+  • 'Newtype' has kind 'Show Int => Type -> Type' and does not take type arguments
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:23:16
+  •
+  │
+  • Cannot apply type 'Synonym' to 'Int'
+  │
+  │     , synonym :: Synonym Int
+  │                  ╰──────────
+  │
+  • 'Synonym' has kind 'Show Int => Type -> Type' and does not take type arguments
+  •

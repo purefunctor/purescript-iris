@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Constrained :: ?[cannot apply function type] => Prim.Type -> Prim.Type
+Use :: ?[cannot apply function type]
+
+Synonyms
+type Use = ?[cannot apply function type]
+
+Roles
+Constrained = [Nominal]

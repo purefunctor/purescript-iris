@@ -1,0 +1,52 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Data ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type)
+    (@p :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type)).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type) ->
+    Main.Data @(a :: Data.Show.Show Prim.Int => Prim.Type)
+      (p :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+        (a :: Data.Show.Show Prim.Int => Prim.Type))
+value ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type) (p :: Type.Proxy.Proxy @Prim.Type Prim.Int).
+    Main.Data @(a :: Data.Show.Show Prim.Int => Prim.Type)
+      (p :: Type.Proxy.Proxy @Prim.Type Prim.Int)
+synonym ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type) (p :: Type.Proxy.Proxy @Prim.Type Prim.Int).
+    Main.Synonym @(a :: Data.Show.Show Prim.Int => Prim.Type)
+      (p :: Type.Proxy.Proxy @Prim.Type Prim.Int)
+Annotated ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type)
+    (@p :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type)).
+    Main.Annotated @(a :: Data.Show.Show Prim.Int => Prim.Type)
+      (p :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+        (a :: Data.Show.Show Prim.Int => Prim.Type))
+
+Types
+Data ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type) ->
+    Prim.Type
+Synonym ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type) ->
+    Prim.Type
+Annotated ::
+  forall (a :: Data.Show.Show Prim.Int => Prim.Type).
+    Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type)
+      (a :: Data.Show.Show Prim.Int => Prim.Type) ->
+    Prim.Type
+
+Synonyms
+type Synonym p = Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) (a :: Data.Show.Show Prim.Int => Prim.Type)
+
+Roles
+Data = [Phantom]
+Annotated = [Phantom]

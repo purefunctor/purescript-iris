@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Constrained :: Prim.Type
+Returns :: Prim.Type -> Prim.Type
+Ignores :: Prim.Type -> Prim.Type
+Direct :: Main.Constrained
+Nested :: Main.Constrained -> Prim.Type
+Applied :: Main.Returns Prim.Type
+Ignored :: Main.Ignores Main.Constrained -> Prim.Type
+
+Synonyms
+type Constrained = Data.Show.Show Prim.Int => Prim.Type
+type Returns a = Data.Show.Show Prim.Int => a
+type Ignores a = Prim.Type
+
+Roles
+Direct = []
+Nested = [Nominal]
+Applied = []
+Ignored = [Nominal]
