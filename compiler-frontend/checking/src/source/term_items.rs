@@ -938,8 +938,8 @@ where
         }
         for error in errors.unsatisfied {
             state.checked.evidence.mark_error(error.evidence.wanted);
-            let attached = state.canonical_errors.remove(&error.key.wanted);
-            for kind in attached.into_iter().flatten() {
+            let attached = state.constraint_errors.remove(&error.evidence.wanted);
+            if let Some(kind) = attached {
                 let crumbs = Arc::clone(&error.evidence.crumbs);
                 state.checked.errors.push(CheckingError { kind, crumbs });
             }

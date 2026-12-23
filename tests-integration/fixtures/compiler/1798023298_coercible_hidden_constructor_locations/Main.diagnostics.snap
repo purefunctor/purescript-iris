@@ -10,15 +10,6 @@ Error! · [CoercibleConstructorNotInScope] · Main.purs:10:13
   │               ╰──────
   •
 
-Error! · [CoercibleConstructorNotInScope] · Main.purs:10:13
-  •
-  │
-  • Constructor for 'Age' must be in scope to derive 'Coercible'
-  │
-  │     first _ = needAge
-  │               ╰──────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:10:13
   •
   │
@@ -29,6 +20,15 @@ Error! · [NoInstanceFound] · Main.purs:10:13
   │
   • Constraints in scope:
   │   Scope @Type a
+  •
+
+Error! · [CoercibleConstructorNotInScope] · Main.purs:13:14
+  •
+  │
+  • Constructor for 'Age' must be in scope to derive 'Coercible'
+  │
+  │     second _ = needAge
+  │                ╰──────
   •
 
 Error! · [NoInstanceFound] · Main.purs:13:14
@@ -52,15 +52,6 @@ Error! · [CoercibleConstructorNotInScope] · Main.purs:19:13
   │               ╰──────
   •
 
-Error! · [CoercibleConstructorNotInScope] · Main.purs:19:13
-  •
-  │
-  • Constructor for 'Age' must be in scope to derive 'Coercible'
-  │
-  │     first _ = needAge
-  │               ╰──────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:19:13
   •
   │
@@ -71,6 +62,15 @@ Error! · [NoInstanceFound] · Main.purs:19:13
   │
   • Constraints in scope:
   │   Scope @Type a2
+  •
+
+Error! · [CoercibleConstructorNotInScope] · Main.purs:22:14
+  •
+  │
+  • Constructor for 'Age' must be in scope to derive 'Coercible'
+  │
+  │     second _ = needAge
+  │                ╰──────
   •
 
 Error! · [NoInstanceFound] · Main.purs:22:14
@@ -94,15 +94,6 @@ Error! · [CoercibleConstructorNotInScope] · Main.purs:29:15
   │                 ╰──────
   •
 
-Error! · [CoercibleConstructorNotInScope] · Main.purs:29:15
-  •
-  │
-  • Constructor for 'Age' must be in scope to derive 'Coercible'
-  │
-  │     first _ _ = needAge
-  │                 ╰──────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:29:15
   •
   │
@@ -113,6 +104,15 @@ Error! · [NoInstanceFound] · Main.purs:29:15
   │
   • Constraints in scope:
   │   Scope @Type b
+  •
+
+Error! · [CoercibleConstructorNotInScope] · Main.purs:30:16
+  •
+  │
+  • Constructor for 'Age' must be in scope to derive 'Coercible'
+  │
+  │     second _ _ = needAge
+  │                  ╰──────
   •
 
 Error! · [NoInstanceFound] · Main.purs:30:16

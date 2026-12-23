@@ -9,7 +9,7 @@ use files::FileId;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
-use crate::core::constraint::{CanonicalConstraintId, Canonicals, ConstraintInScope};
+use crate::core::constraint::{Canonicals, ConstraintInScope};
 use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
 };
@@ -233,7 +233,7 @@ pub struct CheckState {
     pub unifications: Unifications,
     pub implications: Implications,
     pub canonicals: Canonicals,
-    pub canonical_errors: FxHashMap<CanonicalConstraintId, Vec<ErrorKind>>,
+    pub constraint_errors: FxHashMap<EvidenceVarId, ErrorKind>,
 
     pub defer_expansion: bool,
     pub type_nesting: usize,
@@ -260,7 +260,7 @@ impl CheckState {
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
-            canonical_errors: Default::default(),
+            constraint_errors: Default::default(),
             defer_expansion: Default::default(),
             type_nesting: Default::default(),
             allow_bundle_synonym: Default::default(),

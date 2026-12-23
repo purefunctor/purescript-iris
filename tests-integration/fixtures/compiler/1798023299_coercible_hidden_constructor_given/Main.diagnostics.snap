@@ -10,15 +10,6 @@ Error! · [CoercibleConstructorNotInScope] · Main.purs:10:10
   │            ╰──────
   •
 
-Error! · [CoercibleConstructorNotInScope] · Main.purs:10:10
-  •
-  │
-  • Constructor for 'Age' must be in scope to derive 'Coercible'
-  │
-  │   wanted = needAge
-  │            ╰──────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:10:10
   •
   │

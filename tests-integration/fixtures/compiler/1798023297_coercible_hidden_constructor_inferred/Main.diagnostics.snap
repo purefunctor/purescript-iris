@@ -1,6 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CoercibleConstructorNotInScope] · Main.purs:9:7
+  •
+  │
+  • Constructor for 'Age' must be in scope to derive 'Coercible'
+  │
+  │   age = coerceInt (makeAge 0)
+  │         ╰────────────────────
+  •
+
 Error! · [NoInstanceFound] · Main.purs:9:7
   •
   │
