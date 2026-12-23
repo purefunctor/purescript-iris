@@ -81,8 +81,8 @@ jobs:
             for changed crates, and `just t <category>` for affected
             integration categories. Use these runs to confirm or refute
             suspected problems, not to repeat CI. The Cargo Build & Test
-            workflow already builds and tests the whole workspace on every
-            platform; do not run the entire workspace test suite.
+            workflow already builds and tests the whole workspace on Linux;
+            do not run the entire workspace test suite.
 
             CI does not check formatting, third-party licenses, or pending
             snapshots, so always check these:
