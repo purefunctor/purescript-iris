@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Same ::
+  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
+    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+Data ::
+  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
+    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) ->
+    Main.Data @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+member ::
+  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
+    Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) =>
+    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Same :: forall k (q :: k). k -> Main.Proxy @k (q :: k) -> Prim.Type
+Data :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
+Synonym :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Type
+Class :: forall k (q :: k1). k -> Main.Proxy @k1 (q :: k1) -> Prim.Constraint
+
+Synonyms
+type Synonym a p = Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+
+Classes
+class forall (k :: Prim.Type) (q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)). Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+  member ::
+  forall k (q :: k) (@a :: k) (@p :: Main.Proxy @k (q :: k)).
+    Main.Class @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k)) =>
+    Main.Same @k @(q :: k) (a :: k) (p :: Main.Proxy @k (q :: k))
+
+Roles
+Proxy = [Phantom]
+Same = [Phantom, Phantom]
+Data = [Phantom, Phantom]

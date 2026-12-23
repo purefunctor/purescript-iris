@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Data :: forall k (q :: k1). k -> Main.Proxy @k1 q -> Prim.Type
+data Data @a @p
+  | Nil :: Main.Data a p
+  | Data :: Main.Data @k1 @a a (Main.MakeProxy @k1 @a) -> Main.Data a p
+
+newtype Newtype :: forall k (q :: k1). k -> Main.Proxy @k1 q -> Prim.Type
+newtype Newtype @a @p
+  | Newtype :: Prim.Array (Main.Newtype @k1 @a a (Main.MakeProxy @k1 @a)) -> Main.Newtype a p
+
+data Recursive :: forall k (q :: k). Main.Proxy @k q -> Prim.Type
+data Recursive @p
+  | End :: Main.Recursive p
+  | Recursive :: Main.Recursive @k @q1 p -> Main.Recursive p
+
+data_ :: Main.Data @Prim.Type @Prim.Int Prim.String Main.IntProxy
+data_ = Data Nil
+
+newtype_ :: Main.Newtype @Prim.Type @Prim.Int Prim.String Main.IntProxy
+newtype_ = Newtype []
+
+recursive :: Main.Recursive @Prim.Type @Prim.Int Main.IntProxy
+recursive = Recursive End

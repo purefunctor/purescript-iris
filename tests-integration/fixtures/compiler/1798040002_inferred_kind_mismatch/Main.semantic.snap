@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Same :: forall k (q :: k). k -> Main.Proxy @k q -> Prim.Type
+data Same @a @p
+  | Same :: Main.Same a p
+
+data Data :: forall k (q :: k1). k -> Main.Proxy @k1 q -> Prim.Type
+data Data @a @p
+  | Data :: Main.Same @k1 @q1 a p -> Main.Data a p
+
+interface Class :: forall k (q :: k1). k -> Main.Proxy @k1 q -> Prim.Constraint
+interface Class a p where
+  member :: Main.Same @k @q a p
