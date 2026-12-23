@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:15:16
+  •
+  │
+  • Could not match 'Type' with 'SynonymKind'
+  │
+  │   type Synonym = Type
+  │                  ╰───
+  •
+
+Error! · [CannotUnify] · Main.purs:17:6
+  •
+  │
+  • Could not match 'Foreign' with 'Type'
+  │
+  │   x :: ForeignKind -> DataKind -> SynonymKind -> Int
+  │        ╰──────────
+  •
+
+Error! · [CannotUnify] · Main.purs:17:21
+  •
+  │
+  • Could not match 'Data' with 'Type'
+  │
+  │   x :: ForeignKind -> DataKind -> SynonymKind -> Int
+  │                       ╰───────
+  •

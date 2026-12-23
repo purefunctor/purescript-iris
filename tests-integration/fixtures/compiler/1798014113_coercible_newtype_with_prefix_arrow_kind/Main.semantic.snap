@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Wrap :: Prim.Type -> Prim.Type
+newtype Wrap @a
+  | Wrap :: a -> Main.Wrap a
+
+unwrap :: ?[cannot apply function type] -> Prim.Int
+unwrap = coerce {error}

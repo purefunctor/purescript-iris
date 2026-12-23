@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:4:10
+  •
+  │
+  • Could not match 'Type' with 'B'
+  │
+  │   type A = Int
+  │            ╰──
+  •

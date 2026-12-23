@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+unsaturated :: ?[cannot apply synonym type]
+unsaturated = Proxy
+
+saturated :: ?[cannot apply synonym type]
+saturated = Proxy
+
+higher :: ?[cannot apply synonym type]
+higher = Proxy

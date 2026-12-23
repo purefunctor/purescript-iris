@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Library.purs:4:10
+  •
+  │
+  • Could not match 'Type' with 'B'
+  │
+  │   type A = Int
+  │            ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:5:6
+  •
+  │
+  • Could not match 'Int' with 'Type'
+  │
+  │   x :: A
+  │        ╰
+  •

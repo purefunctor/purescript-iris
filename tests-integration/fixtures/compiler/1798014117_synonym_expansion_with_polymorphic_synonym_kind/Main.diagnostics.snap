@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnreportedUnknownType] · Main.purs:9:30
+  •
+  │
+  • Unknown type '?[invalid kind]' remained unresolved without a reported error
+  │
+  │   g x = let h = (\y -> y) in h x
+  │                                ╰
+  │
+  • This is an internal compiler error.
+  •

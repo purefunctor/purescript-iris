@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Declared :: Prim.Type -> Prim.Type
+data Declared @a
+  | Declared :: Main.Declared a
+
+prefix :: ?[cannot apply function type] -> Prim.Int
+prefix = \_ -> 0
+
+declared :: ?[cannot apply function type] -> Prim.Int
+declared = \_ -> 0

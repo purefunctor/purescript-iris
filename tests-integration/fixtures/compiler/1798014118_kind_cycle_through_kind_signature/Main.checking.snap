@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Data :: Main.Data
+x :: Main.ForeignKind -> Main.DataKind -> Main.SynonymKind -> Prim.Int
+
+Types
+ForeignKind :: Main.ForeignKind
+Foreign :: Main.ForeignKind
+DataKind :: Main.DataKind
+Data :: Main.DataKind
+SynonymKind :: Main.SynonymKind
+Synonym :: Main.SynonymKind
+
+Synonyms
+type ForeignKind = Main.Foreign
+type DataKind = Main.Data
+type SynonymKind = Main.Synonym
+type Synonym = Prim.Type
+
+Roles
+Foreign = []
+Data = []
