@@ -33,7 +33,7 @@ use crate::core::{TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
-use crate::evidence::{Evidence, EvidenceId, EvidenceState, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceId, EvidenceState, EvidenceVarId, Evidences};
 use crate::implication::{GivenConstraint, ImplicationId, Patterns, WantedConstraint};
 use crate::state::{CheckState, UnificationState};
 use crate::{ExternalQueries, Type};
@@ -158,9 +158,11 @@ where
             let wanted_evidence = state.checked.evidence.fresh_variable();
             let crumbs = Arc::clone(&parent.evidence.crumbs);
             let wanted = WantedConstraint { constraint, evidence: wanted_evidence, crumbs };
+            let scope = parent.key.scope;
             let given = Rc::clone(&parent.key.given);
+            let given_evidence = Rc::clone(&parent.evidence.given);
             evidence.push(wanted_evidence);
-            classless.push(ClasslessConstraint { scope: parent.key.scope, given, wanted });
+            classless.push(ClasslessConstraint { scope, given, given_evidence, wanted });
         }
     }
 
@@ -649,23 +651,12 @@ impl ConstraintInScope {
             return ServiceErrorKind::UnresolvedService { service, services }.into();
         }
 
-        let evidences = &state.checked.evidence;
-        let supplied = self.evidence.given.iter().filter_map(|&evidence| {
-            let Evidence::Variable(variable) = evidences[evidence] else {
-                return None;
-            };
-
-            let EvidenceState::Solved(proof) = evidences[variable].state else {
-                return None;
-            };
-
-            Some(&evidences[proof])
+        let given = self.given().map(|(given, evidence)| {
+            let given = state.canonicals.type_id(context, given);
+            (given, evidence)
         });
-        let supplied = supplied.collect::<Vec<_>>();
-
-        let given = self.given().filter(|&(_, evidence)| !supplied.contains(&&evidences[evidence]));
-        let given = given.map(|(given, _)| state.canonicals.type_id(context, given));
-        let given = given.collect();
+        let given = given.collect::<Vec<_>>();
+        let given = reportable_given(&state.checked.evidence, &given);
 
         let constraint = self.canonical(state, context);
         ConstraintErrorKind::NoInstanceFound { given, constraint }.into()
@@ -683,6 +674,24 @@ impl ConstraintInScope {
             && constraint.type_id == type_id
             && constraint.arguments.is_empty()
     }
+}
+
+fn reportable_given(evidences: &Evidences, given: &[(TypeId, EvidenceId)]) -> Arc<[TypeId]> {
+    let supplied = given.iter().filter_map(|&(_, evidence)| {
+        let Evidence::Variable(variable) = evidences[evidence] else {
+            return None;
+        };
+
+        let EvidenceState::Solved(proof) = evidences[variable].state else {
+            return None;
+        };
+
+        Some(&evidences[proof])
+    });
+    let supplied = supplied.collect::<Vec<_>>();
+
+    let given = given.iter().filter(|&&(_, evidence)| !supplied.contains(&&evidences[evidence]));
+    given.map(|&(given, _)| given).collect()
 }
 
 fn bind_given_evidence<Q>(
@@ -710,6 +719,7 @@ struct CollectedConstraints {
 struct ClasslessConstraint {
     scope: ImplicationId,
     given: Rc<[CanonicalConstraintId]>,
+    given_evidence: Rc<[EvidenceId]>,
     wanted: WantedConstraint,
 }
 
@@ -737,7 +747,7 @@ fn solve_classless<Q>(
 where
     Q: ExternalQueries,
 {
-    'classless: for ClasslessConstraint { scope, given, wanted } in classless {
+    'classless: for ClasslessConstraint { scope, given, given_evidence, wanted } in classless {
         let WantedConstraint { constraint, evidence, crumbs } = wanted;
         let given_in_scope = given_classless.get(&scope).map_or(&[][..], Vec::as_slice);
 
@@ -755,8 +765,10 @@ where
         }
 
         let given = given.iter().map(|&given| state.canonicals.type_id(context, given));
-        let given_types = given_in_scope.iter().map(|&(given, _)| given);
-        let given = given.chain(given_types).collect();
+        let given = std::iter::zip(given, given_evidence.iter().copied());
+        let given = given.chain(given_in_scope.iter().copied());
+        let given = given.collect::<Vec<_>>();
+        let given = reportable_given(&state.checked.evidence, &given);
 
         let constraint = zonk::zonk(state, context, constraint)?;
         let kind = ConstraintErrorKind::NoInstanceFound { given, constraint }.into();
@@ -879,7 +891,8 @@ where
                     let given = Rc::clone(&given);
                     let wanted = WantedConstraint { constraint, evidence: wanted_evidence, crumbs };
                     let wanted = substitute_wanted(state, context, &substitution, wanted)?;
-                    classless.push(ClasslessConstraint { scope, given, wanted });
+                    let given_evidence = Rc::clone(&given_evidence);
+                    classless.push(ClasslessConstraint { scope, given, given_evidence, wanted });
                 }
             }
         }

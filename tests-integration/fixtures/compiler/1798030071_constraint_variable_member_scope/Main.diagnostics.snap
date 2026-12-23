@@ -11,7 +11,5 @@ Error! · [NoInstanceFound] · Main.purs:20:16
   │
   • Constraints in scope:
   │   Num b
-  │   Num b1
-  │   (c :: Constraint)
   │   (c :: Constraint)
   •
