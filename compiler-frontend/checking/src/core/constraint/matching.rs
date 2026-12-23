@@ -680,6 +680,62 @@ impl Wanted {
 
         Ok(Wanted { id, functional_dependencies, determined, type_arguments, expanded_arguments })
     }
+
+    #[inline]
+    fn constructors_apart<Q>(
+        &self,
+        context: &CheckContext<Q>,
+        declared_arguments: &[TypeId],
+    ) -> bool
+    where
+        Q: ExternalQueries,
+    {
+        let mut arguments = iter::zip(&self.expanded_arguments, declared_arguments).enumerate();
+        arguments.any(|(index, (&wanted, &declared))| {
+            constructors_apart(context, wanted, declared) && !self.determined.contains(index)
+        })
+    }
+}
+
+fn constructors_apart<Q>(context: &CheckContext<Q>, wanted: TypeId, declared: TypeId) -> bool
+where
+    Q: ExternalQueries,
+{
+    if wanted == declared {
+        return false;
+    }
+
+    match context.lookup_type(declared) {
+        Type::Constructor(_, _) => matches!(
+            context.lookup_type(wanted),
+            Type::Constructor(_, _) | Type::Application(_, _) | Type::Function(_, _)
+        ),
+        Type::Application(_, _) | Type::KindApplication(_, _) => {
+            let Some(declared_head) = spine_constructor(context, declared) else {
+                return false;
+            };
+
+            let Some(wanted_head) = spine_constructor(context, wanted) else {
+                return false;
+            };
+
+            wanted_head != declared_head
+        }
+        _ => false,
+    }
+}
+
+fn spine_constructor<Q>(context: &CheckContext<Q>, mut id: TypeId) -> Option<TypeId>
+where
+    Q: ExternalQueries,
+{
+    loop {
+        match context.lookup_type(id) {
+            Type::Application(function, _) | Type::KindApplication(function, _) => id = *function,
+            Type::Constructor(_, _) => return Some(id),
+            _ => return None,
+        }
+    }
 }
 
 pub fn match_provided<Q>(
@@ -738,6 +794,20 @@ where
     };
 
     let declared_arguments = &declared.type_arguments;
+
+    if wanted.constructors_apart(context, declared_arguments) {
+        #[cfg(debug_assertions)]
+        {
+            let patterns = &declared.pattern_variables;
+            let matched = match_instance(state, context, patterns, wanted, declared_arguments)?;
+            debug_assert!(
+                matched.is_apart(),
+                "invariant violated: constructors are apart but the instance is not",
+            );
+        }
+
+        return Ok(MatchInstance::Apart);
+    }
 
     match match_instance(state, context, &declared.pattern_variables, wanted, declared_arguments)? {
         MatchType::Match { bindings } => {
