@@ -6,6 +6,7 @@ CONSTANTS MaxDepth, Mutant
 Mutants == {
     "none",
     "in_skip_end",
+    "collapse_skips_end",
     "start_without_token",
     "paren_pops_unconditionally",
     "else_drops_token",
@@ -180,8 +181,14 @@ Commit(machine, collapse) ==
     [machine EXCEPT !.stack = SubSeq(@, 1, collapse.length),
                     !.output = @ \o [index \in 1..collapse.ends |-> "End"]]
 
+RECURSIVE CollapseAndCommit(_, _, _)
 CollapseAndCommit(machine, predicate, step) ==
-    Commit(machine, Collapse(machine, predicate, step))
+    IF Len(machine.stack) > 0 /\ Holds(predicate, step, Top(machine))
+    THEN LET popped == PopStack(machine)
+             next == IF Top(machine).delimiter \in Indented /\ Mutant # "collapse_skips_end"
+                     THEN InsertEnd(popped) ELSE popped
+         IN CollapseAndCommit(next, predicate, step)
+    ELSE machine
 
 ----------------------------------------------------------------------------
 

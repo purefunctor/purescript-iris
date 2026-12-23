@@ -62,6 +62,7 @@ impl<'s> Layout<'s> {
         self.lexed.kind(self.index) == SyntaxKind::END_OF_FILE
     }
 
+    #[inline(always)]
     pub(super) fn take_token(&mut self) {
         let token = self.lexed.kind(self.index);
         let info = self.lexed.info(self.index);
@@ -84,6 +85,7 @@ impl<'s> Layout<'s> {
 }
 
 impl<'s> Layout<'s> {
+    #[inline(always)]
     fn insert(&mut self, token: SyntaxKind, qualified: bool, position: Position, next: Position) {
         Insert::new(self, token, qualified, position, next).invoke();
     }
@@ -108,6 +110,7 @@ impl<'l, 's> Insert<'l, 's> {
         Insert { layout, token, qualified, position, next }
     }
 
+    #[inline(always)]
     fn invoke(&mut self) {
         match self.token {
             SyntaxKind::DATA if !self.qualified => {
@@ -416,6 +419,7 @@ impl<'l, 's> Insert<'l, 's> {
         )
     }
 
+    #[inline(always)]
     fn insert_default(&mut self) {
         self.collapse_and_commit(Self::offside_p);
         self.insert_sep();
@@ -434,6 +438,7 @@ impl<'l, 's> Insert<'l, 's> {
         self.insert_token(SyntaxKind::LAYOUT_START);
     }
 
+    #[inline(always)]
     fn insert_sep(&mut self) {
         match &self.layout.stack[..] {
             [.., (position, Delimiter::TopDecl)] if self.sep_p(*position) => {
@@ -516,7 +521,14 @@ impl<'l, 's> Insert<'l, 's> {
     }
 
     fn collapse_and_commit(&mut self, predicate: impl Fn(&Self, Position, Delimiter) -> bool) {
-        self.collapse(predicate).commit(self.layout);
+        while let Some(&(position, delimiter)) = self.layout.stack.last()
+            && predicate(self, position, delimiter)
+        {
+            self.pop_stack();
+            if delimiter.is_indented() {
+                self.insert_end();
+            }
+        }
     }
 
     fn indented_p(&self, _: Position, delimiter: Delimiter) -> bool {
