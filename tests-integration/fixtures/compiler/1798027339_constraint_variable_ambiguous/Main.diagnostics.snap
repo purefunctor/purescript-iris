@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:10:15
+  •
+  │
+  • No type class instance found for '?0'
+  │
+  │   ambiguous _ = needAny
+  │                 ╰──────
+  │
+  • Constraints in scope:
+  │   (d :: Constraint)
+  •

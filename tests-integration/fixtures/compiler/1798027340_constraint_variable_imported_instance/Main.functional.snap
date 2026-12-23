@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export first = \dictionary%0:Heap -> dictionary%0:Heap.first
+
+@export instance firstInt = { first: 1 }
+
+@export second = \dictionary%1:Heap -> dictionary%1:Heap.second
+
+@export instance secondInt = { second: 2 }
+
+@export third = \dictionary%2:Heap -> dictionary%2:Heap.third
+
+@export instance thirdInt = { third: 3 }
+
+@export makePair = \$proxy%9:Heap@(_) $proxy%10:Heap@(_) $proxy%11:Heap@(_) c%4:Uniform d%6:Uniform e%8:Uniform ->
+  Pair (\dictionary%3:Heap -> c%4:Uniform dictionary%3:Heap) (Dict (\dictionary%5:Heap ->
+    d%6:Uniform dictionary%5:Heap)) (\dictionary%7:Heap -> e%8:Uniform dictionary%7:Heap)
+
+@export pair = makePair Proxy Proxy Proxy (\firstIntDict%12:Heap -> first firstIntDict%12:Heap)
+  (\secondIntDict%13:Heap -> second secondIntDict%13:Heap)
+  (\thirdIntDict%14:Heap -> third thirdIntDict%14:Heap)
+
+@export fromInstance = names (namesPair thirdInt (nameDict secondInt) firstInt) pair
+
+@export useGiven = \dictionary%17:Heap dictionary%16:Heap dictionary%15:Heap ->
+  \value%18:Heap ->
+    names (namesPair dictionary%15:Heap (nameDict dictionary%16:Heap) dictionary%17:Heap)
+      value%18:Heap
+
+@export fromGiven = useGiven firstInt secondInt thirdInt pair
