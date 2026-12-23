@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+determined ::
+  forall t0 t1 (a :: t0) (b :: t1).
+    Main.Determines @t0 @t1 (a :: t0) (b :: t1) =>
+    Main.Proxy @t0 (a :: t0) -> Main.Proxy @t1 (b :: t1)
+solved ::
+  Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) Prim.Int =>
+  Main.Proxy @Prim.Type Prim.Int
+mismatched ::
+  Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) Prim.Int =>
+  Main.Proxy @Prim.Type Prim.String
+result ::
+  forall t0 (a :: t0) b.
+    Main.Determines @t0 @Prim.Type (a :: t0) (forall c. c -> b) => Main.Proxy @t0 (a :: t0) -> b
+escaping :: Main.Determines @Prim.Type @Prim.Type Prim.Int (forall a. a -> a) => Prim.String
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Determines :: forall t0 t1. t0 -> t1 -> Prim.Constraint
+
+Classes
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (b :: t1). Main.Determines @t0 @t1 (a :: t0) (b :: t1)
+
+Roles
+Proxy = [Phantom]

@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:13:11
+  •
+  │
+  • No type class instance found for 'C @Type (forall a b. a -> b -> b)'
+  │
+  │   swapped = value (Proxy :: Proxy (forall a b. a -> b -> b))
+  │             ╰───────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a1 b1. a1 -> b1 -> a1)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:12
+  •
+  │
+  • No type class instance found for 'C @Type (forall x. x -> (forall y. y -> x) -> x)'
+  │
+  │   shadowed = value (Proxy :: Proxy (forall x. x -> (forall y. y -> x) -> x))
+  │              ╰──────────────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a2. a2 -> (forall a3. a3 -> a3) -> a2)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:19
+  •
+  │
+  • No type class instance found for 'C @Type (forall a4. a4 -> a4)'
+  │
+  │   outerVariable _ = value (Proxy :: Proxy (forall a. a -> a))
+  │                     ╰────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a5. a5 -> b2)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:15
+  •
+  │
+  • No type class instance found for 'C @Type (forall (a6 :: Type -> Type). Int)'
+  │
+  │   binderKinds = value (Proxy :: Proxy (forall (a :: Type -> Type). Int))
+  │                 ╰───────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a7. Int)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:25:19
+  •
+  │
+  • No type class instance found for 'C @Type (forall a8. Eq @Type a8 => Show @Type a8 => a8)'
+  │
+  │   constraintOrder = value (Proxy :: Proxy (forall a. Eq a => Show a => a))
+  │                     ╰─────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a9. Show @Type a9 => Eq @Type a9 => a9)
+  •

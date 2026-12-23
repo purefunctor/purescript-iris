@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+value :: forall t0 (@a :: t0). Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Prim.Int
+polymorphic :: Prim.Int
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+C :: forall t0. t0 -> Prim.Constraint
+Identity :: Prim.Type
+
+Synonyms
+type Identity = forall a. a -> a
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.C @t0 (a :: t0)
+  value :: forall t0 (@a :: t0). Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Prim.Int
+
+Instances
+instance Main.C @Prim.Type Main.Identity
+
+Roles
+Proxy = [Phantom]

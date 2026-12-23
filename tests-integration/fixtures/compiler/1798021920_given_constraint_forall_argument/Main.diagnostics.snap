@@ -1,0 +1,62 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:13
+  •
+  │
+  • No type class instance found for 'C @Type (forall a. a -> a)'
+  │
+  │   sameNames = value (Proxy :: Proxy (forall a. a -> a))
+  │               ╰────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a1. a1 -> a1)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:11
+  •
+  │
+  • No type class instance found for 'C @Type (forall x y. x -> y -> x)'
+  │
+  │   renamed = value (Proxy :: Proxy (forall x y. x -> y -> x))
+  │             ╰───────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a2 b. a2 -> b -> a2)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:12
+  •
+  │
+  • No type class instance found for 'C @Type (forall x1. x1 -> (forall y1. y1 -> y1) -> x1)'
+  │
+  │   shadowed = value (Proxy :: Proxy (forall x. x -> (forall y. y -> y) -> x))
+  │              ╰──────────────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a3. a3 -> (forall a4. a4 -> a4) -> a3)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:15
+  •
+  │
+  • No type class instance found for 'C @Type (forall b1. Show @Type b1 => b1 -> b1)'
+  │
+  │   constrained = value (Proxy :: Proxy (forall b. Show b => b -> b))
+  │                 ╰──────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a5. Show @Type a5 => a5 -> a5)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:23:18
+  •
+  │
+  • No type class instance found for 'C @Type (forall x2. { f :: forall y2. y2 -> x2 })'
+  │
+  │   nestedInRecord = value (Proxy :: Proxy (forall x. { f :: forall y. y -> x }))
+  │                    ╰───────────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   C @Type (forall a6. { f :: forall b2. b2 -> a6 })
+  •

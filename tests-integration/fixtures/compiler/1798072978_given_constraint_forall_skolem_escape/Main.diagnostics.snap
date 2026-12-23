@@ -1,0 +1,54 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:17:10
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b. b -> b) (forall c. c ->
+  │ Int)'
+  │
+  │   solved = result (Proxy :: Proxy (forall b. b -> b))
+  │            ╰─────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a. a -> a) (forall c1. c1 -> Int)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:15
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b1. b1 -> b1) (forall d. d
+  │ -> d)'
+  │
+  │   solvedWhole = whole (Proxy :: Proxy (forall b. b -> b))
+  │                 ╰────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a1. a1 -> a1) (forall c2. c2 -> c2)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:23:23
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b2. b2 -> b2) (forall c. c
+  │ -> ?60)'
+  │
+  │   escapingResult = case result (Proxy :: Proxy (forall b. b -> b)) of
+  │                         ╰─────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a2. a2 -> a2) (forall c3. c3 -> c3)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:27:22
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b3. b3 -> b3) (forall c4. c4
+  │ -> ?71)'
+  │
+  │   escapingValue = case value (Proxy :: Proxy (forall b. b -> b)) of
+  │                        ╰────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a3. a3 -> a3) (forall c5. c5 -> c5)
+  •

@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface C :: forall k0. k0 -> Prim.Constraint
+interface C a where
+  value :: Main.Proxy @t0 a -> Prim.Int
+
+interface Show :: forall k0. k0 -> Prim.Constraint
+interface Show a where
+
+sameNames :: Main.C @Prim.Type (forall a. a -> a) => Prim.Int
+sameNames = \{cDict} -> value {error} Proxy
+
+renamed :: Main.C @Prim.Type (forall a b. a -> b -> a) => Prim.Int
+renamed = \{cDict} -> value {error} Proxy
+
+shadowed :: Main.C @Prim.Type (forall a. a -> (forall a1. a1 -> a1) -> a) => Prim.Int
+shadowed = \{cDict} -> value {error} Proxy
+
+constrained :: Main.C @Prim.Type (forall a. Main.Show @Prim.Type a => a -> a) => Prim.Int
+constrained = \{cDict} -> value {error} Proxy
+
+nestedInRecord :: Main.C @Prim.Type (forall a. { f :: forall b. b -> a }) => Prim.Int
+nestedInRecord = \{cDict} -> value {error} Proxy

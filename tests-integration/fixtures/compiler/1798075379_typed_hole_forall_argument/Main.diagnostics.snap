@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [TermHole] · Main.purs:6:25
+  •
+  │
+  • Hole '?annotated' has inferred type 'Proxy @Type (forall b. b -> b)'
+  │
+  │   polymorphic candidate = ?annotated
+  │                           ╰─────────
+  │
+  • In scope:
+  │   Proxy :: forall t0 (@a :: t0). Proxy @t0 (a :: t0)
+  •

@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:10
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b. b -> b) Int'
+  │
+  │   solved = determined (Proxy :: Proxy (forall b. b -> b))
+  │            ╰─────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a. a -> a) Int
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:14
+  •
+  │
+  • No type class instance found for 'Determines @Type @Type (forall b1. b1 -> b1) String'
+  │
+  │   mismatched = determined (Proxy :: Proxy (forall b. b -> b))
+  │                ╰─────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Determines @Type @Type (forall a1. a1 -> a1) Int
+  •
+
+Error! · [CannotUnify] · Main.purs:19:1
+  •
+  │
+  • Could not match 'String' with 'c'
+  │
+  │   escaping :: Determines Int (forall a. a -> a) => String
+  │   ╰──────────────────────────────────────────────────────
+  │
+  • While matching 'forall c1. c1 -> String' with 'forall a2. a2 -> a2'
+  •
