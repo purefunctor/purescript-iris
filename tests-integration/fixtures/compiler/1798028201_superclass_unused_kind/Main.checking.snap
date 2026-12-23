@@ -4,5 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 viaSuperclass :: forall a. Library.Sub a => a -> Prim.Int
 result :: Prim.Int
+viaSymbolSuperclass :: forall a. Library.SymbolSub a => a -> Prim.Int
+symbolResult :: Prim.Int
 
 Types

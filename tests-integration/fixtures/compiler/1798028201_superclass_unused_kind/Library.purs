@@ -7,7 +7,18 @@ class Super a where
 class Super a <= Sub a where
   sub :: a -> Int
 
+class SymbolSuper :: forall (k :: Symbol). Type -> Constraint
+class SymbolSuper a where
+  symbolSuper :: a -> Int
+
+class SymbolSuper a <= SymbolSub a
+
 data Box a = Box a
+
+instance SymbolSuper Int where
+  symbolSuper value = value
+
+instance SymbolSub Int
 
 instance Super Int where
   super value = value

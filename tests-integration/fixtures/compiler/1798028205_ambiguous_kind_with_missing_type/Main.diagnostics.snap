@@ -9,3 +9,23 @@ Error! · [NotInScope] · Main.purs:5:37
   │   type Missing = forall a. Proxy a -> NotInScope
   │                                       ╰─────────
   •
+
+Error! · [NotInScope] · Main.purs:7:32
+  •
+  │
+  • Unknown type 'NotInScope'
+  │
+  │   data Parameter (a :: forall z. NotInScope z -> Type) = Parameter
+  │                                  ╰─────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:7:32
+  •
+  │
+  • Cannot apply type '?[missing constructor]' to '(z :: t0)'
+  │
+  │   data Parameter (a :: forall z. NotInScope z -> Type) = Parameter
+  │                                  ╰───────────
+  │
+  • '?[missing constructor]' has kind '?[missing constructor]' and does not take type arguments
+  •

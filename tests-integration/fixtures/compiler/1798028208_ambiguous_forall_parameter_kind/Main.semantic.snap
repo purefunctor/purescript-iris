@@ -17,9 +17,19 @@ data AmbiguousNested :: forall k0. ((forall (z :: k0). Prim.Type) -> Prim.Type) 
 data AmbiguousNested @a
   | AmbiguousNested :: Main.AmbiguousNested a
 
+data AmbiguousErased ::
+  (forall z. Main.Proxy @Prim.Type (Main.Const @Prim.Type @Prim.Type Prim.Type z) -> Prim.Type) ->
+  Prim.Type
+data AmbiguousErased @a
+  | AmbiguousErased :: Main.AmbiguousErased a
+
 data Determined :: forall k0. (forall (z :: k0). Main.Proxy @k0 z -> Prim.Type) -> Prim.Type
 data Determined @a
   | Determined :: Main.Determined a
+
+data DeterminedByResult :: forall k0. (forall (k :: k0). Prim.Type -> Main.Proxy @k0 k) -> Prim.Type
+data DeterminedByResult @a
+  | DeterminedByResult :: Main.DeterminedByResult a
 
 data WithoutConstructors :: forall k0. (forall (z :: k0). Prim.Type) -> Prim.Type
 data WithoutConstructors @a

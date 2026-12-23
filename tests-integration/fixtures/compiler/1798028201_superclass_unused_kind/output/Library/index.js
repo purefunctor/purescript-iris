@@ -8,6 +8,9 @@ function $super(dictionary) {
 export function sub(dictionary) {
   return dictionary.sub;
 }
+export function symbolSuper(dictionary) {
+  return dictionary.symbolSuper;
+}
 export function superBox(superADict) {
   return { super: ($box) => {
     if ($box.tag === "Box") {
@@ -31,5 +34,7 @@ export function subBox(superADict) {
     }
   };
 }
+export const symbolSuperInt = { symbolSuper: (value) => value };
+export const symbolSubInt = { SymbolSuper0: () => symbolSuperInt };
 export const superInt = { super: (value) => value };
 export { $super as "super" };

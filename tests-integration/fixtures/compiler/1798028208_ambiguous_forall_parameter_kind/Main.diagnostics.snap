@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [AmbiguousTypeOrKind] · Main.purs:5:22
+Error! · [AmbiguousTypeOrKind] · Main.purs:7:22
   •
   │
   • Ambiguous type or kind in '(a :: forall (z :: t0). Type) @?[unsolved]'
@@ -13,7 +13,7 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:5:22
   │
   • Hint: Add a kind signature for 'Ambiguous'.
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:7:31
+Error! · [AmbiguousTypeOrKind] · Main.purs:9:31
   •
   │
   • Ambiguous type or kind in '(a1 :: forall z1. Type) @?[unsolved]'
@@ -25,7 +25,7 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:7:31
   │
   • Hint: Add a kind signature for 'AmbiguousAnnotated'.
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:9:28
+Error! · [AmbiguousTypeOrKind] · Main.purs:11:28
   •
   │
   • Ambiguous type or kind in '(forall (z2 :: ?[unsolved]). Type) -> Type'
@@ -36,3 +36,16 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:9:28
   • Iris could not determine the parts marked '?[unsolved]'
   │
   • Hint: Add a kind signature for 'AmbiguousNested'.
+
+Error! · [AmbiguousTypeOrKind] · Main.purs:13:28
+  •
+  │
+  • Ambiguous type or kind in '(a2 :: forall z3. Proxy @Type (Const @Type @Type Type z3) -> Type)
+  │ @?[unsolved]'
+  │
+  │   data AmbiguousErased (a :: forall (z :: Type). Proxy (Const Type z) -> Type) = AmbiguousErased
+  │                              ╰───────────────────────────────────────────────
+  │
+  • Iris could not determine the parts marked '?[unsolved]'
+  │
+  • Hint: Add a kind signature for 'AmbiguousErased'.
