@@ -121,7 +121,7 @@ where
                 argument_kind,
                 expected_kind,
             )?;
-            unification::subtype(state, context, argument_kind, expected_kind)?;
+            unification::subkind(state, context, argument_kind, expected_kind)?;
             Ok(argument_type)
         }
     }

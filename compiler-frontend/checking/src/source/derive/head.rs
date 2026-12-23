@@ -228,7 +228,7 @@ where
         }
     }
 
-    unification::subtype(state, context, class_kind, context.prim.constraint)?;
+    unification::subkind(state, context, class_kind, context.prim.constraint)?;
 
     let mut checked_constraints = Vec::with_capacity(constraints.len());
     for &constraint in constraints {

@@ -62,7 +62,7 @@ where
     let (inferred_type, inferred_kind) =
         instantiate_kind_applications(state, context, inferred_type, inferred_kind, expected_kind)?;
 
-    unification::subtype(state, context, inferred_kind, expected_kind)?;
+    unification::subkind(state, context, inferred_kind, expected_kind)?;
     Ok((inferred_type, inferred_kind))
 }
 
@@ -372,7 +372,7 @@ where
             let (row_type, row_kind) = state.with_defer_expansion(false, |state| {
                 infer_row_kind(state, context, items, tail, EmptyRowTail::Check)
             })?;
-            unification::subtype(state, context, row_kind, context.prim.row_type)?;
+            unification::subkind(state, context, row_kind, context.prim.row_type)?;
 
             let t = context.intern_application(context.prim.record, row_type);
             let k = context.prim.t;

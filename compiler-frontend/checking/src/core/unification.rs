@@ -135,6 +135,18 @@ where
     subtype_with::<Elaborating, Q>(state, context, t1, t2)
 }
 
+pub fn subkind<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    k1: TypeId,
+    k2: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    subtype_with::<NonElaborating, Q>(state, context, k1, k2)
+}
+
 /// Checks subtyping and returns implicit applications introduced by outer
 /// `forall` and constrained types on the inferred side.
 ///

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall (@f :: Prim.Type -> Prim.Type). Main.Box (f :: Prim.Type -> Prim.Type)
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Constrained :: forall @a. Main.Constrained a
+mismatched :: Main.Box Main.Constrained
+polymorphic :: Main.Proxy @(Data.Show.Show Prim.Int => Prim.Type -> Prim.Type) Main.Constrained
+
+Types
+Box :: (Prim.Type -> Prim.Type) -> Prim.Type
+Proxy :: forall k. k -> Prim.Type
+Constrained :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+
+Roles
+Box = [Phantom]
+Proxy = [Phantom]
+Constrained = [Phantom]

@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: Main.Pair a b
+
+data Box :: Prim.Type
+data Box
+  | Box :: ?[cannot apply operator type] -> Main.Box

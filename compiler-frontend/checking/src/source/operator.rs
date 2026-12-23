@@ -690,7 +690,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             expected,
         )?;
 
-        unification::subtype(state, context, result_kind, expected)?;
+        unification::subkind(state, context, result_kind, expected)?;
 
         Ok((elaborated_type, result_kind))
     }

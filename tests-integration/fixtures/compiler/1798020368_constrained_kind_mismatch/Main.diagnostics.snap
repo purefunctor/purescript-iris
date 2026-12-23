@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:14:19
+  •
+  │
+  • Could not match 'Show Int => Type -> Type' with 'Type -> Type'
+  │
+  │   mismatched :: Box Constrained
+  │                     ╰──────────
+  •
+
+Error! · [CannotUnify] · Main.purs:15:14
+  •
+  │
+  • Could not match 'Type -> Type' with 'Show Int => Type -> Type'
+  │
+  │   mismatched = Box
+  │                ╰──
+  •

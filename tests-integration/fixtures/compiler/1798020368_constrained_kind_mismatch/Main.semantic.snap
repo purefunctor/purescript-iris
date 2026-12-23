@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: (Prim.Type -> Prim.Type) -> Prim.Type
+data Box @f
+  | Box :: Main.Box f
+
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Constrained :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type
+data Constrained @a
+  | Constrained :: Main.Constrained a
+
+mismatched :: Main.Box Main.Constrained
+mismatched = Box
+
+polymorphic :: Main.Proxy @(Data.Show.Show Prim.Int => Prim.Type -> Prim.Type) Main.Constrained
+polymorphic = Proxy
