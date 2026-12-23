@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data D :: Main.Drop (Main.A ()) -> Prim.Type
+data D @a
+  | D :: Main.D a
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+interface C :: Prim.Type -> Prim.Constraint
+interface C a where
+  c :: a -> Prim.Int
+
+dictionary cALabelled :: Main.C (Main.A Main.Labelled) where
+  c :: Main.A Main.Labelled -> Prim.Int
+  c = \_ -> 0
+
+dictionary cPairARowALabelled :: Main.C (Main.Pair (Main.A ()) (Main.A Main.Labelled)) where
+  c :: Main.Pair (Main.A ()) (Main.A Main.Labelled) -> Prim.Int
+  c = \_ -> 1
+
+test :: Main.A () -> Prim.Int
+test = \value -> c {cALabelled} value

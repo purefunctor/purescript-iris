@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceHeadLabeledRow] · Main.purs:14:1
+  •
+  │
+  • Instance argument 1 of 'Labelled' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Labelled (Field + ())
+  │   ╰─────────────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •

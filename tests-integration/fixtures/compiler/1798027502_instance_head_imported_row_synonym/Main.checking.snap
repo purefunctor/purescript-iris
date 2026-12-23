@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Plain :: Prim.Row Prim.Type -> Prim.Constraint
+Applied :: Prim.Row Prim.Type -> Prim.Constraint
+
+Classes
+class forall (r :: Prim.Row Prim.Type). Main.Plain (r :: Prim.Row Prim.Type)
+class forall (r :: Prim.Row Prim.Type). Main.Applied (r :: Prim.Row Prim.Type)
+
+Instances
+instance Main.Plain Library.Exported
+instance Main.Applied (Library.Field @Prim.Type Prim.Int)

@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Labelled :: Prim.Row Prim.Type
+Alias :: Prim.Row Prim.Type
+Field :: forall t0. t0 -> Prim.Row t0
+Open :: Prim.Row Prim.Type -> Prim.Row Prim.Type
+Plain :: Prim.Row Prim.Type -> Prim.Constraint
+Nested :: Prim.Row Prim.Type -> Prim.Constraint
+Applied :: Prim.Row Prim.Type -> Prim.Constraint
+Extended :: Prim.Row Prim.Type -> Prim.Constraint
+Tail :: Prim.Row Prim.Type -> Prim.Constraint
+
+Synonyms
+type Labelled = ( x :: Prim.Int )
+type Alias = Main.Labelled
+type Field a = ( x :: (a :: t0) )
+type Open r = ( x :: Prim.Int | (r :: Prim.Row Prim.Type) )
+
+Classes
+class forall (r :: Prim.Row Prim.Type). Main.Plain (r :: Prim.Row Prim.Type)
+class forall (r :: Prim.Row Prim.Type). Main.Nested (r :: Prim.Row Prim.Type)
+class forall (r :: Prim.Row Prim.Type). Main.Applied (r :: Prim.Row Prim.Type)
+class forall (r :: Prim.Row Prim.Type). Main.Extended (r :: Prim.Row Prim.Type)
+class forall (r :: Prim.Row Prim.Type). Main.Tail (r :: Prim.Row Prim.Type)
+
+Instances
+instance Main.Plain Main.Labelled
+instance Main.Nested Main.Alias
+instance Main.Applied (Main.Field @Prim.Type Prim.Int)
+instance forall (r :: Prim.Row Prim.Type). Main.Extended (Main.Open (r :: Prim.Row Prim.Type))
+instance Main.Tail Main.Labelled

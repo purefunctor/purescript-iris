@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Plain :: Prim.Row Prim.Type -> Prim.Constraint
+interface Plain r where
+
+interface Applied :: Prim.Row Prim.Type -> Prim.Constraint
+interface Applied r where
+
+dictionary plainExported :: Main.Plain Library.Exported
+
+dictionary appliedFieldTypeInt :: Main.Applied (Library.Field @Prim.Type Prim.Int)

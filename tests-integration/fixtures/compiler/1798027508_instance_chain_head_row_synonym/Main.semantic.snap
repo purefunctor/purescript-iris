@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Chain :: forall k0. k0 -> Prim.Constraint
+interface Chain a where
+
+dictionary chainTypeInt :: Main.Chain @Prim.Type Prim.Int
+
+dictionary chainTypePerson :: Main.Chain @Prim.Type Main.Person
+
+dictionary chain :: forall t0 a. Main.Chain @t0 a

@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Direct :: Prim.Type -> Prim.Constraint
+interface Direct a where
+  direct :: a -> Prim.Int
+
+interface Aliased :: Prim.Type -> Prim.Constraint
+interface Aliased a where
+  aliased :: a -> Prim.Int
+
+interface Inside :: Prim.Type -> Prim.Constraint
+interface Inside a where
+  inside :: a -> Prim.Int
+
+dictionary directDropRow :: Main.Direct (Main.Drop ( x :: Prim.Int )) where
+  direct :: Main.Drop ( x :: Prim.Int ) -> Prim.Int
+  direct = \value -> value
+
+dictionary aliasedDropLabelled :: Main.Aliased (Main.Drop Main.Labelled) where
+  aliased :: Main.Drop Main.Labelled -> Prim.Int
+  aliased = \value -> value
+
+dictionary insideBoxDropRow :: Main.Inside (Main.Box (Main.Drop ( x :: Prim.Int ))) where
+  inside :: Main.Box (Main.Drop ( x :: Prim.Int )) -> Prim.Int
+  inside = \(Box value) -> value
+
+test :: Prim.Array Prim.Int
+test =
+  [direct {directDropRow} 1, aliased {aliasedDropLabelled} 2, inside {insideBoxDropRow} (Box 3)]

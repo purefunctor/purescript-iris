@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Argument :: forall k0. k0 -> Prim.Constraint
+interface Argument a where
+
+interface Nested :: forall k0. k0 -> Prim.Constraint
+interface Nested a where
+
+interface Variable :: Main.Indexed ( x :: Prim.Int ) -> Prim.Constraint
+interface Variable a where
+
+interface Annotated :: Main.Indexed Main.Labelled -> Prim.Constraint
+interface Annotated a where
+
+dictionary argumentTypeProxyIndexedLabelledItem ::
+  Main.Argument @Prim.Type (Main.Proxy @(Main.Indexed Main.Labelled) Main.Item)
+
+dictionary nestedTypeProxyHolderWrapIndexedLabelledItemHeld ::
+  Main.Nested @Prim.Type
+  (Main.Proxy @(Main.Holder (Main.Wrap @(Main.Indexed Main.Labelled) Main.Item)) Main.Held)
+
+dictionary variable :: forall a. Main.Variable a
+
+dictionary annotatedItem :: Main.Annotated Main.Item

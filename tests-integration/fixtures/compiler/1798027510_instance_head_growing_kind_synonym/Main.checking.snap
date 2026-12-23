@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Box :: forall @a. a -> Main.Box a
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Box :: Prim.Type -> Prim.Type
+Value :: forall a. Main.Proxy @Prim.Type a -> Main.Grow (Main.Box a)
+Index :: forall a. Main.Proxy @Prim.Type a
+Grow :: Prim.Type -> Prim.Type
+Class :: forall t0. t0 -> Prim.Constraint
+
+Synonyms
+type Grow a = Main.Proxy @(Main.Grow (Main.Box a)) (Main.Value @a (Main.Index @a))
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Class @t0 (a :: t0)
+
+Instances
+instance Main.Class @Prim.Type (Main.Grow Prim.Int)
+
+Roles
+Proxy = [Phantom]
+Box = [Representational]
+Value = [Nominal]
+Index = []

@@ -11,7 +11,7 @@ type All =
 defaultOptions :: { | Optional }
 defaultOptions = {}
 
-class ConvertOptions defaults provided all
+class ConvertOptions defaults provided all | defaults provided -> all
 
 instance
   ConvertOptions

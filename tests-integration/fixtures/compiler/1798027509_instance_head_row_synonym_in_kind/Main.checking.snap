@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+
+Types
+Labelled :: Prim.Row Prim.Type
+Proxy :: forall k. k -> Prim.Type
+Indexed :: Prim.Row Prim.Type -> Prim.Type
+Item :: Main.Indexed Main.Labelled
+Wrap :: forall k. k -> Prim.Type
+Holder :: Prim.Type -> Prim.Type
+Held :: Main.Holder (Main.Wrap @(Main.Indexed Main.Labelled) Main.Item)
+Argument :: forall t0. t0 -> Prim.Constraint
+Nested :: forall t0. t0 -> Prim.Constraint
+Variable :: Main.Indexed ( x :: Prim.Int ) -> Prim.Constraint
+Annotated :: Main.Indexed Main.Labelled -> Prim.Constraint
+
+Synonyms
+type Labelled = ( x :: Prim.Int )
+type Wrap a = Main.Proxy @k (a :: k)
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Argument @t0 (a :: t0)
+class forall (t0 :: Prim.Type) (a :: t0). Main.Nested @t0 (a :: t0)
+class forall (a :: Main.Indexed ( x :: Prim.Int )). Main.Variable (a :: Main.Indexed ( x :: Prim.Int ))
+class forall (a :: Main.Indexed Main.Labelled). Main.Annotated (a :: Main.Indexed Main.Labelled)
+
+Instances
+instance Main.Argument @Prim.Type (Main.Proxy @(Main.Indexed Main.Labelled) Main.Item)
+instance Main.Nested @Prim.Type
+  (Main.Proxy @(Main.Holder (Main.Wrap @(Main.Indexed Main.Labelled) Main.Item)) Main.Held)
+instance forall (a :: Main.Indexed ( x :: Prim.Int )). Main.Variable (a :: Main.Indexed ( x :: Prim.Int ))
+instance Main.Annotated Main.Item
+
+Roles
+Proxy = [Phantom]
+Indexed = [Nominal]
+Item = []
+Holder = [Nominal]
+Held = []

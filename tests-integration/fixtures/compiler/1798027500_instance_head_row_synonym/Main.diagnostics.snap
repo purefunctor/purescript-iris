@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceHeadLabeledRow] · Main.purs:14:1
+  •
+  │
+  • Instance argument 1 of 'Plain' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Plain Labelled
+  │   ╰──────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
+  •
+  │
+  • Instance argument 1 of 'Nested' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Nested Alias
+  │   ╰────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:16:1
+  •
+  │
+  • Instance argument 1 of 'Applied' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Applied (Field Int)
+  │   ╰───────────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:17:1
+  •
+  │
+  • Instance argument 1 of 'Extended' cannot contain labelled row '( x :: Int | (r :: Row Type) )'
+  │
+  │   instance Extended (Open r)
+  │   ╰─────────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:18:1
+  •
+  │
+  • Instance argument 1 of 'Tail' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Tail ( | Labelled )
+  │   ╰───────────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •

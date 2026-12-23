@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Class :: forall k0. k0 -> Prim.Constraint
+interface Class a where
+
+dictionary classTypeGrowInt :: Main.Class @Prim.Type (Main.Grow Prim.Int)
