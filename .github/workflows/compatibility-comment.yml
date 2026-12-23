@@ -1,9 +1,9 @@
-name: Compatibility PR comment
+name: Compatibility Comment
 
 on:
   workflow_run:
     workflows:
-      - Cargo Build & Test
+      - CI
     types:
       - completed
 

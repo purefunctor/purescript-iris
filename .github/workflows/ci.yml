@@ -1,4 +1,4 @@
-name: Cargo Build & Test
+name: CI
 
 on:
   push:
@@ -10,11 +10,12 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  tests:
-    name: Tests (${{ matrix.name }})
+  test:
+    name: Test (${{ matrix.name }})
     permissions:
       attestations: read
       contents: read
+    runs-on: boat
     strategy:
       fail-fast: false
       matrix:
@@ -34,11 +35,21 @@ jobs:
           - name: end-to-end
             filter: package(tests-e2e)
             partition: slice:1/1
-    uses: ./.github/workflows/tests.yml
-    with:
-      platform: boat
-      filter: ${{ matrix.filter }}
-      partition: ${{ matrix.partition }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the LLVM linker
+        run: sudo apt-get update && sudo apt-get install --yes lld
+
+      - name: Run tests
+        uses: ./.github/actions/test
+        with:
+          filter: ${{ matrix.filter }}
+          partition: ${{ matrix.partition }}
 
   compatibility:
     name: Package compatibility
@@ -289,8 +300,27 @@ jobs:
           workspaces: candidate -> ../performance-target/candidate
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - name: Identify runner image
+        id: image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Valgrind packages
+        id: valgrind-cache
+        uses: actions/cache@v6
+        with:
+          path: valgrind-packages
+          key: v1-valgrind-${{ runner.arch }}-${{ steps.image.outputs.version }}
+
+      - name: Download Valgrind packages
+        if: steps.valgrind-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --download-only valgrind
+          mkdir -p valgrind-packages
+          cp /var/cache/apt/archives/*.deb valgrind-packages/
+
       - name: Install Valgrind
-        run: sudo apt-get update && sudo apt-get install --yes valgrind
+        run: sudo dpkg --install valgrind-packages/*.deb
 
       # Instruction counts depend on the compiler that built the harness, so the cached base
       # harness is keyed by the toolchain as well as the revision.
@@ -449,8 +479,8 @@ jobs:
           fi
           exit "$COMPARISON_STATUS"
 
-  static_checks:
-    name: Static checks (rustfmt, licenses, clippy, wasm)
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     env:
       IRIS_NIGHTLY_TOOLCHAIN: nightly-2026-11-16
@@ -469,7 +499,7 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
         with:
           cache-bin: "false"
-          prefix-key: "v1-static-checks"
+          prefix-key: "v1-lint"
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install tools

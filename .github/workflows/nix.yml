@@ -1,8 +1,6 @@
-name: Nix package
+name: Nix Packages
 
 on:
-  schedule:
-    - cron: '0 1 * * *'
   workflow_call:
     secrets:
       CACHIX_AUTH_TOKEN:
@@ -13,7 +11,7 @@ permissions:
 
 jobs:
   nix:
-    name: Nix package (${{ matrix.package }}, ${{ matrix.os }})
+    name: ${{ matrix.package }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

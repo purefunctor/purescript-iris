@@ -1,4 +1,4 @@
-name: Cargo Build & Release
+name: Release
 
 on:
   push:
@@ -8,12 +8,13 @@ on:
 
 jobs:
   nix:
+    name: Nix
     uses: ./.github/workflows/nix.yml
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   create-release:
-    name: Create GitHub Release
+    name: Create release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -23,9 +24,9 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-  build-and-release:
+  build:
+    name: Build (${{ matrix.target }})
     needs: create-release
-    name: Build & Release
     runs-on: ${{ matrix.os }}
     permissions:
       attestations: write
@@ -62,7 +63,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
       
-      - name: Build and Release
+      - name: Build and upload archive
         id: release
         uses: taiki-e/upload-rust-binary-action@v1
         with:
@@ -84,7 +85,8 @@ jobs:
           subject-path: ${{ steps.release.outputs.tar || steps.release.outputs.zip }}
 
   test-installers:
-    needs: build-and-release
+    name: Test installers
+    needs: build
     permissions:
       attestations: read
       contents: read
