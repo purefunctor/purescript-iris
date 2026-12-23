@@ -1,4 +1,22 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Box/1
+
+@export direct = \dictionary%0:Heap -> dictionary%0:Heap.direct
+
+@export aliased = \dictionary%1:Heap -> dictionary%1:Heap.aliased
+
+@export inside = \dictionary%2:Heap -> dictionary%2:Heap.inside
+
+@export instance directDropRow = { direct: \value%3:Unboxed(Int) -> value%3:Unboxed(Int) }
+
+@export instance aliasedDropLabelled = { aliased: \value%4:Unboxed(Int) -> value%4:Unboxed(Int) }
+
+@export instance insideBoxDropRow = {
+  inside: \$box%6:Heap@(Box value%5:Unboxed(Int)) -> value%5:Unboxed(Int)
+}
+
+@export test = [direct directDropRow 1,
+  aliased aliasedDropLabelled 2,
+  inside insideBoxDropRow (Box 3)]

@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance plainLabelled = {  }
-
-@export instance nestedAlias = {  }
-
-@export instance appliedFieldTypeInt = {  }
-
-@export instance extendedOpen = {  }
-
-@export instance tailLabelled = {  }
+Module Main rejected; see Main.diagnostics.snap

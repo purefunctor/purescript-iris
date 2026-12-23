@@ -1,4 +1,26 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [InstanceHeadLabeledRow] · Main.purs:8:1
+  •
+  │
+  • Instance argument 1 of 'Plain' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Plain Exported
+  │   ╰──────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
 
+Error! · [InstanceHeadLabeledRow] · Main.purs:9:1
+  •
+  │
+  • Instance argument 1 of 'Applied' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Applied (Field Int)
+  │   ╰───────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •

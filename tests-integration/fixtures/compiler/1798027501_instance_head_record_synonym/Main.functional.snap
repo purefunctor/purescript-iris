@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export instance appliedTypeRecordLabelled = {  }
-
-@export instance aliasedTypePerson = {  }
-
-@export instance insideTypeBoxPerson = {  }
-
-@export instance argumentTypeFunctionPersonInt = {  }
+Module Main rejected; see Main.diagnostics.snap

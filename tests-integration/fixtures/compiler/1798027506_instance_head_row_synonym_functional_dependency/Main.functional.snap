@@ -1,6 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export instance determinedTypeIntLabelled = {  }
-
-@export instance determinerTypeLabelledInt = {  }
+Module Main rejected; see Main.diagnostics.snap

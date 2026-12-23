@@ -1,6 +1,18 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
+  •
+  │
+  • Instance argument 1 of 'Applied' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Applied (Apply Field Int)
+  │   ╰─────────────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
+
 Error! · [PartialSynonymApplication] · Main.purs:17:18
   •
   │

@@ -1,4 +1,50 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [InstanceHeadLabeledRow] · Main.purs:13:1
+  •
+  │
+  • Instance argument 1 of 'Applied' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Applied (Record Labelled)
+  │   ╰─────────────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
 
+Error! · [InstanceHeadLabeledRow] · Main.purs:14:1
+  •
+  │
+  • Instance argument 1 of 'Aliased' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Aliased Person
+  │   ╰──────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
+  •
+  │
+  • Instance argument 1 of 'Inside' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Inside (Box Person)
+  │   ╰───────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:16:1
+  •
+  │
+  • Instance argument 1 of 'Argument' cannot contain labelled row '( x :: Int )'
+  │
+  │   instance Argument (Person -> Int)
+  │   ╰────────────────────────────────
+  │
+  • This parameter is not determined by a functional dependency, so only a row variable like '( |
+  │ r )' is allowed
+  •

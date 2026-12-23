@@ -1,8 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Tagged/0
-
-@export constructor D/0
-
-@export instance cTypeA = {  }
+Module Main rejected; see Main.diagnostics.snap
