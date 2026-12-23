@@ -27,6 +27,7 @@ use std::iter;
 use std::sync::Arc;
 
 use itertools::Itertools;
+use lowering::TermVariableResolution;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
@@ -34,11 +35,11 @@ use crate::core::{SkolemScope, Type, TypeId};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
 use crate::state::{CheckState, OwnedSkolems, SkolemOwner};
 use crate::tree::{
-    BinderId, BinderKind, CaseAlternative, DeclarationAbstraction, Equation, ExpressionId,
-    ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation, InstanceMember,
-    LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard, RecordBinderField,
-    RecordExpressionField, RecordExpressionUpdate, TermDeclaration, TermDeclarationKind,
-    WhereExpression,
+    BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
+    ExpressionId, ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation,
+    InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard,
+    RecordBinderField, RecordExpressionField, RecordExpressionUpdate, TermDeclaration,
+    TermDeclarationKind, VariableResolution, WhereExpression,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -77,6 +78,7 @@ where
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
     matched_binders: Vec<SkolemScope>,
+    variable_skolems: FxHashMap<lowering::BinderId, Vec<SkolemScope>>,
     reported: FxHashSet<SkolemScope>,
     errors: Vec<CheckingError>,
 }
@@ -133,6 +135,16 @@ where
     });
     let reported = reported.collect();
 
+    let mut variable_skolems = FxHashMap::<_, Vec<_>>::default();
+    for (&owner, OwnedSkolems { introduced, .. }) in owned_skolems {
+        if let SkolemOwner::Expression(expression) = owner
+            && let ExpressionKind::Variable { resolution } = &checked.tree[expression].kind
+            && let VariableResolution::Source(TermVariableResolution::Binder(binder)) = *resolution
+        {
+            variable_skolems.entry(binder).or_default().extend(introduced);
+        }
+    }
+
     SkolemChecker {
         checked,
         context,
@@ -146,6 +158,7 @@ where
         locals: Vec::new(),
         active: FxHashMap::default(),
         matched_binders: Vec::new(),
+        variable_skolems,
         reported,
         errors: Vec::new(),
     }
@@ -337,6 +350,8 @@ fn check_alternative<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
+    enter_variable_skolems(checker, &alternative.binders);
+
     checker.tasks.push(Task::Guarded(&alternative.guarded_expression, crumb));
     let binders = alternative.binders.iter().map(|&binder| Task::Binder(binder, crumb));
     checker.tasks.extend(binders);
@@ -545,6 +560,56 @@ where
     }
 
     *matched
+}
+
+fn enter_variable_skolems<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
+where
+    Q: ExternalQueries,
+{
+    if checker.variable_skolems.is_empty() {
+        return;
+    }
+
+    let checked = checker.checked;
+    let mut pending = binders.to_vec();
+    let mut scopes = vec![];
+
+    while let Some(binder_id) = pending.pop() {
+        let binder = &checked.tree[binder_id];
+
+        if let BinderSource::Binder(source) = binder.source
+            && let Some(skolems) = checker.variable_skolems.get(&source)
+        {
+            scopes.extend(skolems);
+        }
+
+        match &binder.kind {
+            BinderKind::Typed { binder, .. } | BinderKind::Named { binder, .. } => {
+                pending.push(*binder);
+            }
+            BinderKind::Array { elements } => pending.extend(elements.iter()),
+            BinderKind::Constructor { arguments, .. } => pending.extend(arguments.iter()),
+            BinderKind::Record { fields } => {
+                let binders = fields.iter().filter_map(|field| match field {
+                    RecordBinderField::Field { binder, .. } => Some(*binder),
+                    RecordBinderField::Pun { .. } => None,
+                });
+                pending.extend(binders);
+            }
+            BinderKind::Error
+            | BinderKind::Integer { .. }
+            | BinderKind::Number { .. }
+            | BinderKind::Variable
+            | BinderKind::Wildcard
+            | BinderKind::String { .. }
+            | BinderKind::Char { .. }
+            | BinderKind::Boolean { .. } => {}
+        }
+    }
+
+    for scope in scopes {
+        enter_scope(checker, scope);
+    }
 }
 
 fn enter_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
