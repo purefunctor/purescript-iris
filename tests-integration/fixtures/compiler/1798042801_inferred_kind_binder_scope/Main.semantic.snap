@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Recursive ::
+  forall (b :: k) k (a :: k).
+    Main.Proxy @(Main.Proxy @k a) (Main.Undetermined @k @a @b) -> Prim.Type
+data Recursive @p
+  | End :: Main.Recursive p
+  | Recursive :: Main.Recursive @b1 @k1 @a1 p -> Main.Recursive p
+
+data Late ::
+  forall (b :: k).
+    Prim.Type ->
+    (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Undetermined @k @a @b) -> Prim.Type)
+data Late @t @p
+  | LateEnd :: Main.Late t p
+  | Late :: Main.Late @b1 t @k1 @a1 p -> Main.Late t p
+
+data Reference ::
+  forall (b :: k) k (a :: k).
+    Main.Proxy @(Main.Proxy @k a) (Main.Undetermined @k @a @b) -> Prim.Type
+data Reference @p
+  | Reference :: Main.Recursive @b1 @k1 @a1 p -> Main.Reference p
+
+interface Class ::
+  forall (b :: k) k (a :: k).
+    Main.Proxy @(Main.Proxy @k a) (Main.Undetermined @k @a @b) -> Prim.Constraint
+interface Class p where
+  member :: Main.Class @b @k @a p => Main.Recursive @b @k @a p

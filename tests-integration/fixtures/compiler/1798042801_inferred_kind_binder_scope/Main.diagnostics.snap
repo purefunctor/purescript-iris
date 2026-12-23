@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:47
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data Recursive p = End | Recursive (Recursive p)
+  │                                                 ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:12:40
+  •
+  │
+  • Could not match 'k2' with 'k3'
+  │
+  │   data Late t p = LateEnd | Late (Late t p)
+  │                                          ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:15:41
+  •
+  │
+  • Could not match 'k' with 'k4'
+  │
+  │   data Reference p = Reference (Recursive p)
+  │                                           ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:19:19
+  •
+  │
+  • Could not match 'k5' with 'k6'
+  │
+  │     member :: Class p => Recursive p
+  │                     ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:19:34
+  •
+  │
+  • Could not match 'k' with 'k6'
+  │
+  │     member :: Class p => Recursive p
+  │                                    ╰
+  •
