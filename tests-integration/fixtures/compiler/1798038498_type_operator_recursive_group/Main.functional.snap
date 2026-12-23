@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Box/1
+
+@export constructor Apply/3
+
+@export apply = \$apply%1:Heap@(Apply a%0:Heap _ _) -> a%0:Heap

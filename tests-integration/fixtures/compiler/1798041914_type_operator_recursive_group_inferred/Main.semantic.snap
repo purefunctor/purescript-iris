@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Apply :: forall k0. (k0 -> Prim.Type) -> k0 -> Prim.Type
+data Apply @f @a
+  | Apply :: Main.Apply @k0 f a -> f a -> Main.Apply f a
+
+apply :: Main.Apply @Prim.Type Main.Box Prim.Int -> Main.Apply @Prim.Type Main.Box Prim.Int
+apply = \(Apply a _) -> a

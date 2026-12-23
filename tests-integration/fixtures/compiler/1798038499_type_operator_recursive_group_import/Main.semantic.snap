@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+apply :: Library.Apply @Prim.Symbol (Library.Proxy @Prim.Symbol) "a" ->
+Library.Apply @Prim.Symbol (Library.Proxy @Prim.Symbol) "a"
+apply = \a -> a

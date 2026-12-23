@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Apply :: forall k. (k -> Prim.Type) -> k -> Prim.Type
+data Apply @f @a
+  | Apply ::
+    Main.Apply @Prim.Type Prim.Int Prim.Int ->
+      Main.Apply @Prim.Symbol (Main.Proxy @Prim.Symbol) "a" -> Main.Apply f a

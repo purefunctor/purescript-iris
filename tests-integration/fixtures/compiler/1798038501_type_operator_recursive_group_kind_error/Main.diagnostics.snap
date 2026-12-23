@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:25
+  •
+  │
+  • Could not match 'Type' with 'Type -> Type'
+  │
+  │   data Apply f a = Apply (Int ? Int) (Proxy ? "a")
+  │                           ╰──
+  •

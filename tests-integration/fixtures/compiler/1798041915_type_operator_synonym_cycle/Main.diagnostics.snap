@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveSynonym] · Main.purs:8:1
+  •
+  │
+  • Cycle in type synonym declarations
+  │
+  │   type Second a b = b ? a
+  │   ╰──────────────────────
+  │
+  • Also part of this cycle
+  │
+  │   type First a b = a ?? b
+  │   ╰──────────────────────
+  •
