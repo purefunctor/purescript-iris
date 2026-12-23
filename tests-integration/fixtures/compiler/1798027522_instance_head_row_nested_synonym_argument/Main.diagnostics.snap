@@ -9,8 +9,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:20:1
   │   instance C (A (A { x :: Int })) where
   │   ╰────────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:23:1
@@ -21,6 +20,5 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:23:1
   │   instance C (A (B { y :: Int })) where
   │   ╰────────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •

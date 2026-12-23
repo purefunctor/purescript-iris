@@ -9,6 +9,5 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:17:1
   │   instance C A
   │   ╰───────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •

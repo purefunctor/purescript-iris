@@ -9,8 +9,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
   │   instance Applied (Apply Field Int)
   │   ╰─────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [PartialSynonymApplication] · Main.purs:17:18

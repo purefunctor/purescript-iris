@@ -9,8 +9,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:9:1
   │   instance Mutual Int Labelled
   │   ╰───────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:10:1
@@ -21,6 +20,5 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:10:1
   │   instance Mutual String (y :: Int)
   │   ╰────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •

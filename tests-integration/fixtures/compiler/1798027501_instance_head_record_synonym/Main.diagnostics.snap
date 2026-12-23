@@ -9,8 +9,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:13:1
   │   instance Applied (Record Labelled)
   │   ╰─────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:14:1
@@ -21,8 +20,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:14:1
   │   instance Aliased Person
   │   ╰──────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
@@ -33,8 +31,7 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:15:1
   │   instance Inside (Box Person)
   │   ╰───────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •
 
 Error! · [InstanceHeadLabeledRow] · Main.purs:16:1
@@ -45,6 +42,5 @@ Error! · [InstanceHeadLabeledRow] · Main.purs:16:1
   │   instance Argument (Person -> Int)
   │   ╰────────────────────────────────
   │
-  • This parameter is not determined by a functional dependency, so only a row variable like '( |
-  │ r )' is allowed
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
   •

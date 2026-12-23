@@ -1538,7 +1538,7 @@ where
             let diagnostic =
                 checking_diagnostic(context, error, span, "InstanceHeadLabeledRow", message)?;
             Ok(diagnostic.with_context(
-                "This parameter is not determined by a functional dependency, so only a row variable like '( | r )' is allowed",
+                "This parameter can select the instance, so only a row variable like '( | r )' is allowed",
             ))
         }
         InstanceErrorKind::InstanceMemberTypeMismatch { expected, actual } => {
