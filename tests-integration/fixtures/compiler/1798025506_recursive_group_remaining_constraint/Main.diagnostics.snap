@@ -12,12 +12,3 @@ Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:10:1
   • Inferred type: 'forall a. Show a => Int -> Int -> a -> String'
   │
   • Hint: Add an explicit type signature.
-
-Error! · [NoInstanceFound] · Main.purs:10:46
-  •
-  │
-  • No type class instance found for 'Show Int'
-  │
-  │   render count left right = if count == 0 then show left <> show right else advance (count - 1) right
-  │                                                ╰────────
-  •

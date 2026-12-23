@@ -18,10 +18,7 @@ widen ::
 same :: forall a. a -> a -> a
 advanceField :: Prim.Int -> Prim.String
 field :: Prim.Int -> { x :: Prim.Int, y :: Prim.Boolean } -> Prim.String
-advanceUnion :: forall t0. Prim.Int -> t0
-union ::
-  forall t0 (t1 :: Prim.Row Prim.Type).
-    Prim.Row.Union @Prim.Type ( x :: Prim.Int ) () ( x :: t0 | (t1 :: Prim.Row Prim.Type) ) =>
-    Prim.Int -> { x :: Prim.Int } -> t0
+advanceUnion :: Prim.Int -> Prim.Int
+union :: Prim.Int -> { x :: Prim.Int } -> Prim.Int
 
 Types

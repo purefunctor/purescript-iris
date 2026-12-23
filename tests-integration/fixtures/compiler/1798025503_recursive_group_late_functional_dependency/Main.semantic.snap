@@ -18,6 +18,6 @@ advance = \count -> render count (same [count] [count])
 render :: Prim.Int -> Prim.Array Prim.Int -> Prim.String
 render = \count -> \value ->
   if eq {eqInt} count 0 then
-    show {error} (element {error} value)
+    show {showInt} (element {elementArrayIntInt} value)
   else
     advance (sub {ringInt} count 1)

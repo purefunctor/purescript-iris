@@ -15,7 +15,7 @@ dictionary describeBox :: forall a. Main.Describe (Main.Box a) where
 
 render :: Main.Describe (Main.Box Prim.Int) => Prim.Int -> Prim.String
 render = \{describeDict} -> \count ->
-  if eq {eqInt} count 0 then describe {describeBox} (Box (next count)) else "done"
+  if eq {eqInt} count 0 then describe {describeDict} (Box (next count)) else "done"
 
 next :: Prim.Int -> Prim.Int
 next = \count ->

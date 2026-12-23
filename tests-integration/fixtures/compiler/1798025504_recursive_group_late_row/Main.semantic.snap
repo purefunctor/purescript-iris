@@ -18,18 +18,16 @@ advanceField = \count -> field count (same { x: count, y: true } { x: 0, y: fals
 field :: Prim.Int -> { x :: Prim.Int, y :: Prim.Boolean } -> Prim.String
 field = \count -> \record ->
   if eq {eqInt} count 0 then
-    show {error} (get {trivial} record)
+    show {showInt} (get {trivial} record)
   else
     advanceField (sub {ringInt} count 1)
 
-advanceUnion :: forall t0. Prim.Int -> t0
+advanceUnion :: Prim.Int -> Prim.Int
 advanceUnion = \count -> union count (same { x: count } { x: 0 })
 
-union :: forall t0 t1.
-  Prim.Row.Union @Prim.Type ( x :: Prim.Int ) () ( x :: t0 | t1 ) =>
-  Prim.Int -> { x :: Prim.Int } -> t0
-union = \{unionDict} -> \count -> \record ->
+union :: Prim.Int -> { x :: Prim.Int } -> Prim.Int
+union = \count -> \record ->
   if eq {eqInt} count 0 then
-    (widen {unionDict} Proxy record).x
+    (widen {trivial} Proxy record).x
   else
     advanceUnion (sub {ringInt} count 1)

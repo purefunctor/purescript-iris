@@ -11,4 +11,4 @@ apply :: Prim.Int -> Prim.Int
 apply = \n -> conv (pong n n)
 
 conv :: Prim.Int -> Prim.Int
-conv = \y -> pong (co {error} y) (apply 0)
+conv = \y -> pong (co {trivial} y) (apply 0)

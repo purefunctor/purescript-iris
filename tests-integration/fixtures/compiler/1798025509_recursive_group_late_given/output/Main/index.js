@@ -6,7 +6,7 @@ export function describe(dictionary) {
   return dictionary.describe;
 }
 export function render(describeBoxIntDict) {
-  return (count) => count === (0 | 0) ? /* @__PURE__ */ describe(describeBox)({
+  return (count) => count === (0 | 0) ? /* @__PURE__ */ describe(describeBoxIntDict)({
     tag: "Box",
     _1: next(count)
   }) : "done";

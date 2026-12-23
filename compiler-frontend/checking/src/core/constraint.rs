@@ -48,11 +48,11 @@ use crate::{ExternalQueries, Type};
 pub fn solve_implication<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    implication: ImplicationId,
 ) -> QueryResult<Vec<ConstraintInScope>>
 where
     Q: ExternalQueries,
 {
-    let implication = state.implications.current();
     let collected = collect_constraints(state, context, implication)?;
     let CollectedConstraints { constraints, mut classless, given_classless } = collected;
 

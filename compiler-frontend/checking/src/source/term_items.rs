@@ -18,6 +18,7 @@ use crate::core::{
 };
 use crate::error::{ConstraintErrorKind, ErrorCrumb, InstanceErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
+use crate::implication::ImplicationId;
 use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
@@ -28,14 +29,32 @@ struct TermSccState {
     value_groups: FxHashMap<TermItemId, PendingValueGroup>,
 }
 
-enum PendingValueGroup {
+struct PendingValueGroup {
+    constraints: PendingConstraints,
+    value: PendingValue,
+}
+
+enum PendingConstraints {
+    Collected(ImplicationId),
+    Solved(Vec<ConstraintInScope>),
+}
+
+impl PendingConstraints {
+    fn into_residuals(self) -> Vec<ConstraintInScope> {
+        let PendingConstraints::Solved(residuals) = self else {
+            unreachable!("invariant violated: pending constraints were not solved");
+        };
+
+        residuals
+    }
+}
+
+enum PendingValue {
     Checked {
-        residuals: Vec<ConstraintInScope>,
         abstractions: Vec<tree::DeclarationAbstraction>,
         equations: Vec<equations::ElaboratedEquation>,
     },
     Inferred {
-        residuals: Vec<ConstraintInScope>,
         equations: Vec<equations::ElaboratedEquation>,
     },
 }
@@ -230,6 +249,7 @@ where
             })?;
         }
 
+        solve_term_binding_group(state, context, &mut term_scc, items)?;
         finalise_term_binding_group(state, context, &mut term_scc, items, recursive)?;
     }
 
@@ -829,9 +849,7 @@ where
             let pending = state.with_implication(|state| {
                 check_value_group(state, context, item_id, *signature, equations)
             })?;
-            if let Some(pending) = pending {
-                scc.value_groups.insert(item_id, pending);
-            }
+            scc.value_groups.insert(item_id, pending);
         }
         _ => (),
     }
@@ -845,20 +863,23 @@ fn check_value_group<Q>(
     item_id: TermItemId,
     signature: Option<lowering::TypeId>,
     equations: &[lowering::Equation],
-) -> QueryResult<Option<PendingValueGroup>>
+) -> QueryResult<PendingValueGroup>
 where
     Q: ExternalQueries,
 {
-    if let Some(signature_id) = signature
+    let value = if let Some(signature_id) = signature
         && let Some(signature_type) = state.checked.lookup_term_item_type(item_id)
     {
-        let (residuals, abstractions, equations) =
+        let (abstractions, equations) =
             check_value_group_check(state, context, signature_id, signature_type, equations)?;
-        Ok(Some(PendingValueGroup::Checked { residuals, abstractions, equations }))
+        PendingValue::Checked { abstractions, equations }
     } else {
-        let (residuals, equations) = check_value_group_infer(state, context, item_id, equations)?;
-        Ok(Some(PendingValueGroup::Inferred { residuals, equations }))
-    }
+        let equations = check_value_group_infer(state, context, item_id, equations)?;
+        PendingValue::Inferred { equations }
+    };
+
+    let constraints = PendingConstraints::Collected(state.implications.current());
+    Ok(PendingValueGroup { constraints, value })
 }
 
 fn check_value_group_check<Q>(
@@ -867,11 +888,7 @@ fn check_value_group_check<Q>(
     signature_id: lowering::TypeId,
     signature_type: TypeId,
     equations: &[lowering::Equation],
-) -> QueryResult<(
-    Vec<ConstraintInScope>,
-    Vec<tree::DeclarationAbstraction>,
-    Vec<equations::ElaboratedEquation>,
-)>
+) -> QueryResult<(Vec<tree::DeclarationAbstraction>, Vec<equations::ElaboratedEquation>)>
 where
     Q: ExternalQueries,
 {
@@ -889,8 +906,7 @@ where
         equations,
     )?;
     state.report_exhaustiveness(exhaustiveness);
-    let residuals = state.solve_constraints(context)?;
-    Ok((residuals, checked_equations.abstractions, checked_equations.equations))
+    Ok((checked_equations.abstractions, checked_equations.equations))
 }
 
 fn check_value_group_infer<Q>(
@@ -898,7 +914,7 @@ fn check_value_group_infer<Q>(
     context: &CheckContext<Q>,
     item_id: TermItemId,
     equations: &[lowering::Equation],
-) -> QueryResult<(Vec<ConstraintInScope>, Vec<equations::ElaboratedEquation>)>
+) -> QueryResult<Vec<equations::ElaboratedEquation>>
 where
     Q: ExternalQueries,
 {
@@ -925,8 +941,30 @@ where
         state.push_wanted(context.prim.partial);
     }
 
-    let residuals = state.solve_constraints(context)?;
-    Ok((residuals, checked_equations.equations))
+    Ok(checked_equations.equations)
+}
+
+fn solve_term_binding_group<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    scc: &mut TermSccState,
+    items: &[TermItemId],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    for &item_id in items {
+        let Some(group) = scc.value_groups.get_mut(&item_id) else { continue };
+        let PendingConstraints::Collected(implication) = group.constraints else { continue };
+
+        let residuals = state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
+            constraint::solve_implication(state, context, implication)
+        })?;
+
+        group.constraints = PendingConstraints::Solved(residuals);
+    }
+
+    Ok(())
 }
 
 fn finalise_term_binding_group<Q>(
@@ -961,11 +999,18 @@ where
         let mut errors = generalise::ConstraintErrors::default();
 
         let (marker, abstractions, equations, inferred_constraints) = match group {
-            Some(PendingValueGroup::Checked { residuals, abstractions, equations }) => {
-                errors.unsatisfied.extend(residuals);
+            Some(PendingValueGroup {
+                constraints,
+                value: PendingValue::Checked { abstractions, equations },
+            }) => {
+                errors.unsatisfied.extend(constraints.into_residuals());
                 (marker, abstractions, equations, false)
             }
-            Some(PendingValueGroup::Inferred { mut residuals, equations }) => {
+            Some(PendingValueGroup {
+                constraints,
+                value: PendingValue::Inferred { equations },
+            }) => {
+                let mut residuals = constraints.into_residuals();
                 if recursive {
                     let warnings = residuals.extract_if(.., |residual| {
                         constraint::compiler::is_warn_constraint(

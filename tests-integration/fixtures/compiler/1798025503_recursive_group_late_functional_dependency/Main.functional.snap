@@ -1,4 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export element = \dictionary%0:Heap -> dictionary%0:Heap.element
+
+@export instance elementArrayIntInt = { element: \$array%1:Heap@(_) -> 42 }
+
+@export same = \value%2:Uniform $a%3:Uniform@(_) -> value%2:Uniform
+
+@export recursive[2] advance = \count%4:Unboxed(Int) ->
+  render count%4:Unboxed(Int) (same [count%4:Unboxed(Int)] [count%4:Unboxed(Int)])
+
+@export recursive[2] render = \count%5:Unboxed(Int) value%6:Heap ->
+  if integer.equal count%5:Unboxed(Int) 0
+    then show showInt (element elementArrayIntInt value%6:Heap)
+    else advance (integer.subtract count%5:Unboxed(Int) 1)

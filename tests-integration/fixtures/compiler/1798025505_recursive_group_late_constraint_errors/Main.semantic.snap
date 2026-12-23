@@ -29,6 +29,6 @@ advanceMismatch = \count -> mismatch count (same [count] [count])
 mismatch :: Prim.Int -> Prim.Array Prim.Int -> Prim.String
 mismatch = \count -> \value ->
   if eq {eqInt} count 0 then
-    append {semigroupString} "a" (element {error} value)
+    append {semigroupString} "a" (element {elementArrayIntInt} value)
   else
     advanceMismatch (sub {ringInt} count 1)

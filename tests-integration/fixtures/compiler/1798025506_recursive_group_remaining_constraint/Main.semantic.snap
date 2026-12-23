@@ -10,6 +10,6 @@ advance = \count -> \right -> render count (same count count) right
 render :: forall a. Data.Show.Show a => Prim.Int -> Prim.Int -> a -> Prim.String
 render = \{showDict} -> \count -> \left -> \right ->
   if eq {eqInt} count 0 then
-    append {semigroupString} (show {error} left) (show {showDict} right)
+    append {semigroupString} (show {showInt} left) (show {showDict} right)
   else
     advance (sub {ringInt} count 1) right
