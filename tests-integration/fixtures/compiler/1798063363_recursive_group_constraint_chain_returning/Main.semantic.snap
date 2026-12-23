@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Next :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Next a b where
+  next :: a -> b
+
+dictionary nextIntBoolean :: Main.Next Prim.Int Prim.Boolean where
+  next :: Prim.Int -> Prim.Boolean
+  next = \value -> greaterThan {ordInt} value 3
+
+dictionary nextBooleanString :: Main.Next Prim.Boolean Prim.String where
+  next :: Prim.Boolean -> Prim.String
+  next = \value ->
+    if value then "yes" else "no"
+
+dictionary nextStringArrayInt :: Main.Next Prim.String (Prim.Array Prim.Int) where
+  next :: Prim.String -> Prim.Array Prim.Int
+  next = \_ -> [3]
+
+dictionary nextArrayIntInt :: Main.Next (Prim.Array Prim.Int) Prim.Int where
+  next :: Prim.Array Prim.Int -> Prim.Int
+  next = \_ -> 4
+
+a :: forall a a1. Main.Next a a1 => Prim.Int -> Prim.Int -> a -> Prim.String
+a = \{nextDict} -> \n -> \x -> \y ->
+  if eq {eqInt} n 0 then
+    "end"
+  else
+    b (sub {ringInt} n 1) (next {nextIntBoolean} x) (next {nextDict} y)
+
+b :: forall a a1. Data.Show.Show a => Main.Next a1 a => Prim.Int -> Prim.Boolean -> a1 -> Prim.String
+b = \{showDict} -> \{nextDict} -> \n -> \x -> \y ->
+  if eq {eqInt} n 0 then
+    show {showDict} (next {nextDict} y)
+  else
+    a (sub {ringInt} n 1) 1 (next {error} x)
+
+result :: Prim.String
+result = a {nextStringArrayInt} 1 0 "s"

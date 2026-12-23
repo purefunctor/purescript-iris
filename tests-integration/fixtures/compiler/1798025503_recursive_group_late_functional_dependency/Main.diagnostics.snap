@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [AmbiguousConstraint] · Main.purs:16:1
+  •
+  │
+  • Ambiguous type class constraint 'Show ?10'
+  │
+  │   render count value = if count == 0 then show (element value) else advance (count - 1)
+  │   ╰────────────────────────────────────────────────────────────────────────────────────
+  •
+
+Error! · [AmbiguousConstraint] · Main.purs:16:1
+  •
+  │
+  • Ambiguous type class constraint 'Element (Array Int) ?10'
+  │
+  │   render count value = if count == 0 then show (element value) else advance (count - 1)
+  │   ╰────────────────────────────────────────────────────────────────────────────────────
+  •

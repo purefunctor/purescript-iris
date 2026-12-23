@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Tuple :: forall @a @b. a -> b -> Main.Tuple a b
+known :: forall @a @b. Main.Known a b => a -> b
+pair :: forall @a @b @c. Main.Pair a b c => a -> b -> c
+describe :: forall @a. Main.Describe a => a -> Prim.String
+keep :: forall a b. a -> b -> a
+same :: forall a. a -> a -> a
+waitsLast :: forall a b. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> Prim.String
+middle :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
+determines :: forall b. Prim.Int -> b -> Prim.Int
+alphaWaits :: Prim.Int -> Prim.Int -> Prim.String
+middleAlpha :: Prim.Int -> Prim.Int -> Prim.Int
+zetaDetermines :: Prim.Int -> Prim.Int -> Prim.Int
+Box :: forall @a. a -> Main.Box a
+wrap :: forall @a @b @c. Main.Wrap a b c => a -> b -> c
+waitsForBox ::
+  forall a b b1. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> b1 -> Prim.String
+middleBox :: forall b b1. Main.Wrap Prim.Int b b1 => Prim.Int -> b1 -> b -> b1
+determinesBox :: forall b b1. Prim.Int -> b -> b1 -> Prim.Int
+Chained :: forall @a @b. a -> b -> Main.Chained a b
+chain :: forall @a @b @c. Main.Chain a b c => a -> b -> c
+waitsForChain ::
+  forall a b. Main.Describe a => Main.Chain Prim.Int b a => Prim.Int -> b -> Prim.String
+middleChain :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
+determinesChain :: forall b. Prim.Int -> b -> Prim.Int
+
+Types
+Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+Known :: Prim.Type -> Prim.Type -> Prim.Constraint
+Pair :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+Describe :: Prim.Type -> Prim.Constraint
+Box :: Prim.Type -> Prim.Type
+Wrap :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+Chained :: Prim.Type -> Prim.Type -> Prim.Type
+Chain :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Known a b
+  known :: forall @a @b. Main.Known a b => a -> b
+class forall (a :: Prim.Type) (b :: Prim.Type) (c :: Prim.Type). Main.Pair a b c
+  pair :: forall @a @b @c. Main.Pair a b c => a -> b -> c
+class forall (a :: Prim.Type). Main.Describe a
+  describe :: forall @a. Main.Describe a => a -> Prim.String
+class forall (a :: Prim.Type) (b :: Prim.Type) (c :: Prim.Type). Main.Wrap a b c
+  wrap :: forall @a @b @c. Main.Wrap a b c => a -> b -> c
+class forall (a :: Prim.Type) (b :: Prim.Type) (c :: Prim.Type). Main.Chain a b c
+  chain :: forall @a @b @c. Main.Chain a b c => a -> b -> c
+
+Instances
+instance Main.Known Prim.Int Prim.Int
+instance forall b. Main.Pair Prim.Int b (Main.Tuple Prim.Int b)
+instance Main.Describe Prim.Int
+instance forall a b. Main.Describe a => Main.Describe b => Main.Describe (Main.Tuple a b)
+instance forall b. Main.Wrap Prim.Int b (Main.Box b)
+instance forall a. Main.Describe (Main.Box a)
+instance forall b. Main.Chain Prim.Int b (Main.Chained Prim.Int b)
+instance forall b c a. Main.Known b c => Main.Describe c => Main.Describe (Main.Chained a b)
+
+Roles
+Tuple = [Representational, Representational]
+Box = [Representational]
+Chained = [Representational, Representational]

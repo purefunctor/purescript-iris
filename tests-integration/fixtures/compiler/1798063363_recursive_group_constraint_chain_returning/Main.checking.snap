@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+next :: forall @a @b. Main.Next a b => a -> b
+a :: forall a a1. Main.Next a a1 => Prim.Int -> Prim.Int -> a -> Prim.String
+b ::
+  forall a a1. Data.Show.Show a => Main.Next a1 a => Prim.Int -> Prim.Boolean -> a1 -> Prim.String
+result :: Prim.String
+
+Types
+Next :: Prim.Type -> Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Next a b
+  next :: forall @a @b. Main.Next a b => a -> b
+
+Instances
+instance Main.Next Prim.Int Prim.Boolean
+instance Main.Next Prim.Boolean Prim.String
+instance Main.Next Prim.String (Prim.Array Prim.Int)
+instance Main.Next (Prim.Array Prim.Int) Prim.Int

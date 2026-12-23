@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+same :: forall a. a -> a -> a
+advance :: Prim.Int -> Prim.String
+render :: Prim.Int -> Prim.Int -> Prim.String
+advanceLocal :: Prim.Int -> Prim.String
+renderLocal :: Prim.Int -> Prim.Int -> Prim.String
+annotated :: Prim.Int -> Prim.String
+inferred :: Prim.Int -> Prim.Int
+
+Types

@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:10:41
+  •
+  │
+  • No type class instance found for 'Show Int'
+  │
+  │   render count value = if count == 0 then show value else advance (count - 1)
+  │                                           ╰─────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:31
+  •
+  │
+  • No type class instance found for 'Show Int'
+  │
+  │     local other = show other <> show [ value ]
+  │                                 ╰─────────────
+  │
+  • Constraints in scope:
+  │   Show b
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:50
+  •
+  │
+  • No type class instance found for 'Show Int'
+  │
+  │   annotated count = if count == 0 then "done" else show (inferred (count - 1))
+  │                                                    ╰──────────────────────────
+  •

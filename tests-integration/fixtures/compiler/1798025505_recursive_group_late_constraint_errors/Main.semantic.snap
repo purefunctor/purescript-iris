@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Element :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Element container element where
+  element :: container -> element
+
+data Opaque :: Prim.Type
+data Opaque
+  | Opaque :: Main.Opaque
+
+dictionary elementArrayIntInt :: Main.Element (Prim.Array Prim.Int) Prim.Int where
+  element :: Prim.Array Prim.Int -> Prim.Int
+  element = \_ -> 42
+
+same :: forall a. a -> a -> a
+same = \value -> \_ -> value
+
+advanceMissing :: Prim.Int -> Prim.String
+advanceMissing = \count -> missing count (same Opaque Opaque)
+
+missing :: Prim.Int -> Main.Opaque -> Prim.String
+missing = \count -> \value ->
+  if eq {eqInt} count 0 then show {error} value else advanceMissing (sub {ringInt} count 1)
+
+advanceMismatch :: Prim.Int -> Prim.String
+advanceMismatch = \count -> mismatch count (same [count] [count])
+
+mismatch :: Prim.Int -> Prim.Array Prim.Int -> Prim.String
+mismatch = \count -> \value ->
+  if eq {eqInt} count 0 then
+    append {semigroupString} "a" (element {error} value)
+  else
+    advanceMismatch (sub {ringInt} count 1)

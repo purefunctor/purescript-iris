@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+element :: forall @container @element. Main.Element container element => container -> element
+Opaque :: Main.Opaque
+same :: forall a. a -> a -> a
+advanceMissing :: Prim.Int -> Prim.String
+missing :: Prim.Int -> Main.Opaque -> Prim.String
+advanceMismatch :: Prim.Int -> Prim.String
+mismatch :: Prim.Int -> Prim.Array Prim.Int -> Prim.String
+
+Types
+Element :: Prim.Type -> Prim.Type -> Prim.Constraint
+Opaque :: Prim.Type
+
+Classes
+class forall (container :: Prim.Type) (element :: Prim.Type). Main.Element container element
+  element :: forall @container @element. Main.Element container element => container -> element
+
+Instances
+instance Main.Element (Prim.Array Prim.Int) Prim.Int
+
+Roles
+Opaque = []

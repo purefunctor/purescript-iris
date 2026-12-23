@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:23:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   third count value = if count == 0 then show value else step (count - 1)
+  │   ╰──────────────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall a. Show a => Int -> a -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [AmbiguousConstraint] · Main.purs:21:1
+  •
+  │
+  • Ambiguous type class constraint 'Next Boolean a'
+  │
+  │   second count value = third count (next value)
+  │   ╰────────────────────────────────────────────
+  •

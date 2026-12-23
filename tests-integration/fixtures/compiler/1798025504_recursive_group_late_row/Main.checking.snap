@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+get ::
+  forall value (tail :: Prim.Row Prim.Type) (row :: Prim.Row Prim.Type).
+    Prim.Row.Cons @Prim.Type "x" value (tail :: Prim.Row Prim.Type) (row :: Prim.Row Prim.Type) =>
+    {| (row :: Prim.Row Prim.Type) } -> value
+widen ::
+  forall (left :: Prim.Row Prim.Type) (right :: Prim.Row Prim.Type) (union :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type
+      (left :: Prim.Row Prim.Type)
+      (right :: Prim.Row Prim.Type)
+      (union :: Prim.Row Prim.Type) =>
+    Type.Proxy.Proxy @(Prim.Row Prim.Type) (right :: Prim.Row Prim.Type) ->
+    {| (left :: Prim.Row Prim.Type) } ->
+    {| (union :: Prim.Row Prim.Type) }
+same :: forall a. a -> a -> a
+advanceField :: Prim.Int -> Prim.String
+field :: Prim.Int -> { x :: Prim.Int, y :: Prim.Boolean } -> Prim.String
+advanceUnion :: forall t0. Prim.Int -> t0
+union ::
+  forall t0 (t1 :: Prim.Row Prim.Type).
+    Prim.Row.Union @Prim.Type ( x :: Prim.Int ) () ( x :: t0 | (t1 :: Prim.Row Prim.Type) ) =>
+    Prim.Int -> { x :: Prim.Int } -> t0
+
+Types

@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+co :: forall a b. Prim.Coerce.Coercible @Prim.Type a b => a -> b
+co = \{coercibleDict} -> \x -> co {coercibleDict} x
+
+pong :: Prim.Int -> Prim.Int -> Prim.Int
+pong = \a -> \_ -> a
+
+apply :: Prim.Int -> Prim.Int
+apply = \n -> conv (pong n n)
+
+conv :: Prim.Int -> Prim.Int
+conv = \y -> pong (co {error} y) (apply 0)

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Describe :: Prim.Type -> Prim.Constraint
+interface Describe a where
+  describe :: a -> Prim.String
+
+dictionary describeBox :: forall a. Main.Describe (Main.Box a) where
+  describe :: Main.Box a -> Prim.String
+  describe = \_ -> "instance"
+
+render :: Main.Describe (Main.Box Prim.Int) => Prim.Int -> Prim.String
+render = \{describeDict} -> \count ->
+  if eq {eqInt} count 0 then describe {describeBox} (Box (next count)) else "done"
+
+next :: Prim.Int -> Prim.Int
+next = \count ->
+  if disj {heytingAlgebraBoolean} (eq {eqInt} count 0)
+    (eq {eqString} (render {describeBox} count) "done") then
+    count
+  else
+    add {semiringInt} count 1

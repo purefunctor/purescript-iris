@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:11:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   b n x y = if n == 0 then show (next y) else a (n - 1) 1 (next x)
+  │   ╰───────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall a a1. Show a => Next a1 a => Int -> Boolean -> a1 -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:10:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   a n x y = if n == 0 then "end" else b (n - 1) (next x) (next y)
+  │   ╰──────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall a2 a1. Next a2 a1 => Int -> Int -> a2 -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [AmbiguousConstraint] · Main.purs:11:1
+  •
+  │
+  • Ambiguous type class constraint 'Next Boolean a2'
+  │
+  │   b n x y = if n == 0 then show (next y) else a (n - 1) 1 (next x)
+  │   ╰───────────────────────────────────────────────────────────────
+  •

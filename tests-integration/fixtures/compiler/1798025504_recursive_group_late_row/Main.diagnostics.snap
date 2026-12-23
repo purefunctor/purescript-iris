@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:20:41
+  •
+  │
+  • No type class instance found for 'Show Int'
+  │
+  │   field count record = if count == 0 then show (get record) else advanceField (count - 1)
+  │                                           ╰────────────────
+  •
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:24:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   union count record = if count == 0 then (widen (Proxy :: Proxy ()) record).x else advanceUnion (count - 1)
+  │   ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall t0 (t1 :: Row Type).
+  │   Union @Type ( x :: Int ) () ( x :: t0 | (t1 :: Row Type) ) => Int -> { x :: Int } -> t0'
+  │
+  • Hint: Add an explicit type signature.

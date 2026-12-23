@@ -1,0 +1,130 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tuple :: Prim.Type -> Prim.Type -> Prim.Type
+data Tuple @a @b
+  | Tuple :: a -> b -> Main.Tuple a b
+
+interface Known :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Known a b where
+  known :: a -> b
+
+interface Pair :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+interface Pair a b c where
+  pair :: a -> b -> c
+
+interface Describe :: Prim.Type -> Prim.Constraint
+interface Describe a where
+  describe :: a -> Prim.String
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Wrap :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+interface Wrap a b c where
+  wrap :: a -> b -> c
+
+data Chained :: Prim.Type -> Prim.Type -> Prim.Type
+data Chained @a @b
+  | Chained :: a -> b -> Main.Chained a b
+
+interface Chain :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Constraint
+interface Chain a b c where
+  chain :: a -> b -> c
+
+dictionary knownIntInt :: Main.Known Prim.Int Prim.Int where
+  known :: Prim.Int -> Prim.Int
+  known = \value -> value
+
+dictionary pairIntTupleInt :: forall b. Main.Pair Prim.Int b (Main.Tuple Prim.Int b) where
+  pair :: Prim.Int -> b -> Main.Tuple Prim.Int b
+  pair = \first -> \second -> Tuple first second
+
+dictionary describeInt :: Main.Describe Prim.Int where
+  describe :: Prim.Int -> Prim.String
+  describe = \_ -> "int"
+
+dictionary describeTuple ::
+  forall a b.
+  { describeDict :: Main.Describe a } =>
+  { describeDict1 :: Main.Describe b } =>
+  Main.Describe (Main.Tuple a b)
+  where
+  describe :: Main.Tuple a b -> Prim.String
+  describe = \(Tuple first _) -> describe {describeDict} first
+
+keep :: forall a b. a -> b -> a
+keep = \value -> \_ -> value
+
+same :: forall a. a -> a -> a
+same = \value -> \_ -> value
+
+waitsLast :: forall a b. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> Prim.String
+waitsLast = \{describeDict} -> \{pairDict} -> \first -> \second ->
+  keep (describe {describeDict} (pair {pairDict} first second)) (middle first second)
+
+middle :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
+middle = \{knownDict} -> \first -> \second ->
+  keep (same second (known {knownDict} first)) (determines first second)
+
+determines :: forall b. Prim.Int -> b -> Prim.Int
+determines = \first -> \second -> keep (same first (known {knownIntInt} 0)) (waitsLast first second)
+
+alphaWaits :: Prim.Int -> Prim.Int -> Prim.String
+alphaWaits = \first -> \second ->
+  keep (describe {describeTuple {describeInt} {describeInt}} (pair {pairIntTupleInt} first second))
+    (middleAlpha first second)
+
+middleAlpha :: Prim.Int -> Prim.Int -> Prim.Int
+middleAlpha = \first -> \second ->
+  keep (same second (known {knownIntInt} first)) (zetaDetermines first second)
+
+zetaDetermines :: Prim.Int -> Prim.Int -> Prim.Int
+zetaDetermines = \first -> \second ->
+  keep (same first (known {knownIntInt} 0)) (alphaWaits first second)
+
+dictionary wrapIntBox :: forall b. Main.Wrap Prim.Int b (Main.Box b) where
+  wrap :: Prim.Int -> b -> Main.Box b
+  wrap = \_ -> \value -> Box value
+
+dictionary describeBox :: forall a. Main.Describe (Main.Box a) where
+  describe :: Main.Box a -> Prim.String
+  describe = \_ -> "box"
+
+waitsForBox :: forall a b b1. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> b1 -> Prim.String
+waitsForBox = \{describeDict} -> \{pairDict} -> \first -> \second -> \third ->
+  keep (describe {describeDict} (pair {pairDict} first second)) (middleBox first second third)
+
+middleBox :: forall b b1. Main.Wrap Prim.Int b b1 => Prim.Int -> b1 -> b -> b1
+middleBox = \{wrapDict} -> \first -> \second -> \third ->
+  keep (same second (wrap {wrapDict} first third)) (determinesBox first second third)
+
+determinesBox :: forall b b1. Prim.Int -> b -> b1 -> Prim.Int
+determinesBox = \first -> \second -> \third ->
+  keep (same first (known {knownIntInt} 0)) (waitsForBox first second third)
+
+dictionary chainIntChainedInt :: forall b. Main.Chain Prim.Int b (Main.Chained Prim.Int b) where
+  chain :: Prim.Int -> b -> Main.Chained Prim.Int b
+  chain = \first -> \second -> Chained first second
+
+dictionary describeChained ::
+  forall b c a.
+  { knownDict :: Main.Known b c } =>
+  { describeDict :: Main.Describe c } =>
+  Main.Describe (Main.Chained a b)
+  where
+  describe :: Main.Chained a b -> Prim.String
+  describe = \(Chained _ second) -> describe {describeDict} (known {knownDict} second)
+
+waitsForChain :: forall a b. Main.Describe a => Main.Chain Prim.Int b a => Prim.Int -> b -> Prim.String
+waitsForChain = \{describeDict} -> \{chainDict} -> \first -> \second ->
+  keep (describe {describeDict} (chain {chainDict} first second)) (middleChain first second)
+
+middleChain :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
+middleChain = \{knownDict} -> \first -> \second ->
+  keep (same second (known {knownDict} first)) (determinesChain first second)
+
+determinesChain :: forall b. Prim.Int -> b -> Prim.Int
+determinesChain = \first -> \second ->
+  keep (same first (known {knownIntInt} 0)) (waitsForChain first second)

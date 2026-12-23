@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:32:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   waitsLast first second = keep (describe (pair first second)) (middle first second)
+  │   ╰─────────────────────────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall a b. Describe a => Pair Int b a => Int -> b -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:34:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   middle first second = keep (same second (known first)) (determines first second)
+  │   ╰───────────────────────────────────────────────────────────────────────────────
+  │
+  • Inferred type: 'forall b. Known Int b => Int -> b -> b'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:55:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   waitsForBox first second third =
+  │   ╰───────────────────────────────
+  │
+  • Inferred type: 'forall a1 b1 b2. Describe a1 => Pair Int b1 a1 => Int -> b1 -> b2 -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:58:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   middleBox first second third =
+  │   ╰─────────────────────────────
+  │
+  • Inferred type: 'forall b2 b1. Wrap Int b2 b1 => Int -> b1 -> b2 -> b1'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:75:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   waitsForChain first second =
+  │   ╰───────────────────────────
+  │
+  • Inferred type: 'forall a2 b3. Describe a2 => Chain Int b3 a2 => Int -> b3 -> String'
+  │
+  • Hint: Add an explicit type signature.
+
+Error! · [CannotGeneraliseRecursiveFunction] · Main.purs:78:1
+  •
+  │
+  • Could not generalise the type of this recursive function
+  │
+  │   middleChain first second =
+  │   ╰─────────────────────────
+  │
+  • Inferred type: 'forall b3. Known Int b3 => Int -> b3 -> b3'
+  │
+  • Hint: Add an explicit type signature.
