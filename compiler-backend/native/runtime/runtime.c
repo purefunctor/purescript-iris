@@ -373,11 +373,13 @@ typedef struct iris_cell {
   size_t index;
 } iris_cell;
 
+enum { IRIS_CELL_LIMIT = 256, IRIS_CELL_LIMIT_BYTES = 1 << 20 };
+
 static iris_cell **iris_cells;
 static size_t iris_cell_count;
 static size_t iris_cell_capacity;
-static size_t iris_cell_threshold = 256;
-static uint64_t iris_cell_byte_threshold = 1 << 20;
+static size_t iris_cell_threshold = IRIS_CELL_LIMIT;
+static uint64_t iris_cell_byte_threshold = IRIS_CELL_LIMIT_BYTES;
 
 enum { IRIS_VISITED = 8 };
 _Static_assert(IRIS_KIND_FOREIGN < IRIS_VISITED, "the visited mark overlaps an object kind");
@@ -470,8 +472,8 @@ static void iris_restore(iris_worklist *worklist, iris_object *object) {
   while (worklist->count > 0) iris_visit_children(worklist, worklist->objects[--worklist->count], false);
 }
 
-static void iris_collect_cells(void) {
-  if (iris_cell_count == 0) return;
+static bool iris_collect_cells(void) {
+  if (iris_cell_count == 0) return false;
   iris_worklist visited = {0};
   for (size_t index = 0; index < iris_cell_count; index++) {
     iris_object *cell = &iris_cells[index]->foreign.header;
@@ -510,14 +512,16 @@ static void iris_collect_cells(void) {
     iris_drop(value);
   }
   for (size_t index = 0; index < garbage.count; index++) iris_drop_object(garbage.objects[index]);
+  bool found = garbage.count != 0;
   free(visited.objects);
   free(pending.objects);
   free(garbage.objects);
 
-  size_t growth = work / 16 > 256 ? work / 16 : 256;
+  size_t growth = work / 16 > IRIS_CELL_LIMIT ? work / 16 : IRIS_CELL_LIMIT;
   iris_cell_threshold = iris_cell_count + (iris_cell_count > growth ? iris_cell_count : growth);
   uint64_t bytes = iris_statistics_live_bytes * 2;
-  iris_cell_byte_threshold = bytes > 1 << 20 ? bytes : 1 << 20;
+  iris_cell_byte_threshold = bytes > IRIS_CELL_LIMIT_BYTES ? bytes : IRIS_CELL_LIMIT_BYTES;
+  return found;
 }
 
 iris_object *iris_cell_new(iris_string *name) {
@@ -1382,7 +1386,7 @@ int main(void) {
   iris_drop(result);
   iris_run_event_loop();
   iris_release_immortal_references();
-  iris_collect_cells();
+  while (iris_collect_cells()) continue;
   fflush(stdout);
   iris_report_statistics();
   return 0;
