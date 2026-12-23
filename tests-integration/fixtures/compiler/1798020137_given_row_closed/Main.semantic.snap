@@ -15,7 +15,7 @@ consHasExtraFields :: forall r.
   Prim.Row.Cons @Prim.Type "x" Prim.Int r ( x :: Prim.Int, y :: Prim.String ) =>
   Main.C ( y :: Prim.String ) =>
   Main.P r -> Prim.Int
-consHasExtraFields = \{consDict} -> \{cDict} -> \p -> need {error} p
+consHasExtraFields = \{consDict} -> \{cDict} -> \p -> need {cDict} p
 
 consMissingExtraFields :: forall r.
   Prim.Row.Cons @Prim.Type "x" Prim.Int r ( x :: Prim.Int, y :: Prim.String ) =>
@@ -27,7 +27,7 @@ unionHasExtraFields :: forall r.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String ) =>
   Main.C ( y :: Prim.String ) =>
   Main.P r -> Prim.Int
-unionHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
+unionHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
 
 unionMissingExtraFields :: forall r.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String ) =>

@@ -1,29 +1,30 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:13:24
+Error! · [NoInstanceFound] · Main.purs:16:28
   •
   │
-  • No type class instance found for 'C (r :: Row Type)'
+  • No type class instance found for 'C ( y :: String, y :: String | (t :: Row Type) )'
   │
-  │   tailHasExtraFields p = need p
-  │                          ╰─────
+  │   tailMissingExtraFields p = need p
+  │                              ╰─────
   │
   • Constraints in scope:
-  │   Cons @Type "x" Int (r :: Row Type) ( x :: Int, y :: String, y :: String | (r :: Row Type) )
-  │   C ( y :: String, y :: String | (r :: Row Type) )
+  │   Cons @Type "x" Int ( y :: String | (t :: Row Type) ) ( x :: Int, y :: String | (t :: Row
+  │   Type) )
+  │   C (t :: Row Type)
   •
 
-Error! · [NoInstanceFound] · Main.purs:19:23
+Error! · [NoInstanceFound] · Main.purs:22:27
   •
   │
-  • No type class instance found for 'C (t :: Row Type)'
+  • No type class instance found for 'C ( y :: String, y :: String | (r :: Row Type) )'
   │
-  │   rowHasExtraFields p = need p
-  │                         ╰─────
+  │   rowMissingExtraFields p = need p
+  │                             ╰─────
   │
   • Constraints in scope:
-  │   Cons @Type "x" Int ( y :: String, y :: String | (t :: Row Type) ) ( x :: Int | (t :: Row
+  │   Cons @Type "x" Int ( y :: String | (r :: Row Type) ) ( x :: Int, y :: String | (r :: Row
   │   Type) )
-  │   C ( y :: String, y :: String | (t :: Row Type) )
+  │   C (r :: Row Type)
   •

@@ -1,54 +1,28 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:13:24
-  •
-  │
-  • No type class instance found for 'C (r :: Row Type)'
-  │
-  │   consHasExtraFields p = need p
-  │                          ╰─────
-  │
-  • Constraints in scope:
-  │   Cons @Type "x" Int (r :: Row Type) ( x :: Int, y :: String )
-  │   C ( y :: String )
-  •
-
 Error! · [NoInstanceFound] · Main.purs:16:28
   •
   │
-  • No type class instance found for 'C (r1 :: Row Type)'
+  • No type class instance found for 'C ( y :: String )'
   │
   │   consMissingExtraFields p = need p
   │                              ╰─────
   │
   • Constraints in scope:
-  │   Cons @Type "x" Int (r1 :: Row Type) ( x :: Int, y :: String )
+  │   Cons @Type "x" Int ( y :: String ) ( x :: Int, y :: String )
   │   C ()
-  •
-
-Error! · [NoInstanceFound] · Main.purs:19:25
-  •
-  │
-  • No type class instance found for 'C (r2 :: Row Type)'
-  │
-  │   unionHasExtraFields p = need p
-  │                           ╰─────
-  │
-  • Constraints in scope:
-  │   Union @Type ( x :: Int ) (r2 :: Row Type) ( x :: Int, y :: String )
-  │   C ( y :: String )
   •
 
 Error! · [NoInstanceFound] · Main.purs:22:29
   •
   │
-  • No type class instance found for 'C (r3 :: Row Type)'
+  • No type class instance found for 'C ( y :: String )'
   │
   │   unionMissingExtraFields p = need p
   │                               ╰─────
   │
   • Constraints in scope:
-  │   Union @Type ( x :: Int ) (r3 :: Row Type) ( x :: Int, y :: String )
+  │   Union @Type ( x :: Int ) ( y :: String ) ( x :: Int, y :: String )
   │   C ()
   •

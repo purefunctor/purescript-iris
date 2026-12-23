@@ -15,22 +15,22 @@ rightHasExtraFields :: forall r t.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String | t ) =>
   Main.C ( y :: Prim.String | t ) =>
   Main.P r -> Prim.Int
-rightHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
+rightHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
 
 rightMissingExtraFields :: forall r t.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) r ( x :: Prim.Int, y :: Prim.String | t ) =>
   Main.C t =>
   Main.P ( y :: Prim.String | r ) -> Prim.Int
-rightMissingExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
+rightMissingExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
 
 unionHasExtraFields :: forall r t.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) ( y :: Prim.String | r ) ( x :: Prim.Int | t ) =>
   Main.C ( y :: Prim.String | r ) =>
   Main.P t -> Prim.Int
-unionHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
+unionHasExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
 
 unionMissingExtraFields :: forall r t.
   Prim.Row.Union @Prim.Type ( x :: Prim.Int ) ( y :: Prim.String | r ) ( x :: Prim.Int | t ) =>
   Main.C r =>
   Main.P ( y :: Prim.String | t ) -> Prim.Int
-unionMissingExtraFields = \{unionDict} -> \{cDict} -> \p -> need {cDict} p
+unionMissingExtraFields = \{unionDict} -> \{cDict} -> \p -> need {error} p
