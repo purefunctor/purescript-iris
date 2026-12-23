@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:12:50
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data DifferentKinds p q = DifferentKinds (Same p q)
+  │                                                    ╰
+  │
+  • While matching 'Proxy @k (a :: k)' with 'Proxy @k1 (a1 :: k1)'
+  •

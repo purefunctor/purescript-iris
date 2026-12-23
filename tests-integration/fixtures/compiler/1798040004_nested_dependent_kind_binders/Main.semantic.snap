@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Same :: forall k (a :: k). Main.Proxy @k a -> Main.Proxy @k a -> Prim.Type
+data Same @p @q
+  | Same :: Main.Same p q
+
+data DifferentKinds :: Main.K (Main.K Prim.Type)
+data DifferentKinds @p @q
+  | DifferentKinds :: Main.Same @k @a p q -> Main.DifferentKinds p q
+
+data SameKinds :: Main.K (Main.K Prim.Type)
+data SameKinds @p @q
+  | SameKinds :: Main.Same @k1 @a1 p p -> Main.Same @k @a q q -> Main.SameKinds p q
