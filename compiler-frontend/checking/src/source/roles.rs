@@ -10,13 +10,14 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{ForallBinder, Name, Role, Type, TypeId, normalise, signature};
 use crate::error::{ErrorCrumb, TypeErrorKind};
+use crate::source::type_items::PendingType;
 use crate::state::CheckState;
 
-pub fn infer_data_roles<Q>(
+pub(super) fn infer_data_roles<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     parameters: &[ForallBinder],
-    constructors: &[(TermItemId, Vec<TypeId>)],
+    constructors: &[(TermItemId, Vec<PendingType>)],
 ) -> QueryResult<Vec<Role>>
 where
     Q: ExternalQueries,
@@ -24,8 +25,8 @@ where
     let mut inference = RoleInference::new(state, context, parameters);
 
     for (_, arguments) in constructors {
-        for &argument in arguments {
-            infer_roles(&mut inference, argument, RoleInferencePosition::ROOT)?;
+        for &PendingType { type_id, .. } in arguments {
+            infer_roles(&mut inference, type_id, RoleInferencePosition::ROOT)?;
         }
     }
 

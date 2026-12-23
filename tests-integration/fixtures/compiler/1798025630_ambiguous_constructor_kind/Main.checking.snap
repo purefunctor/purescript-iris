@@ -3,10 +3,11 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
-First :: forall t0. Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) -> Main.Ambiguous
+First :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) -> Main.Ambiguous
 Second ::
-  forall t0 t1. (forall (z :: t0). Prim.Int) -> Main.Proxy @(Prim.Row t1) () -> Main.Ambiguous
-Wrapped :: forall t0. { field :: Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) } -> Main.Wrapped
+  (forall (z :: ?[unsolved]). Prim.Int) -> Main.Proxy @(Prim.Row ?[unsolved]) () -> Main.Ambiguous
+Wrapped ::
+  { field :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) } -> Main.Wrapped
 Generalised :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0) -> Main.Generalised @t0 (a :: t0)
 Annotated ::
   Main.Proxy @(Prim.Type -> Prim.Type) (Main.Proxy @Prim.Type) ->

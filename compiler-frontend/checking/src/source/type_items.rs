@@ -25,14 +25,14 @@ use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
-struct PendingType {
+pub(super) struct PendingType {
     source_id: lowering::TypeId,
-    type_id: TypeId,
+    pub(super) type_id: TypeId,
 }
 
 struct PendingDataType {
     parameters: Vec<ForallBinder>,
-    constructors: Vec<(TermItemId, Vec<TypeId>)>,
+    constructors: Vec<(TermItemId, Vec<PendingType>)>,
     declared_roles: Arc<[lowering::Role]>,
 }
 
@@ -595,7 +595,7 @@ fn check_data_constructors<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item_id: TypeItemId,
-) -> QueryResult<Vec<(TermItemId, Vec<TypeId>)>>
+) -> QueryResult<Vec<(TermItemId, Vec<PendingType>)>>
 where
     Q: ExternalQueries,
 {
@@ -609,11 +609,10 @@ where
         };
 
         let mut checked_arguments = Vec::new();
-        for &argument in arguments.iter() {
-            state.with_error_crumb(ErrorCrumb::ConstructorArgument(argument), |state| {
-                let (checked_argument, _) =
-                    types::check_kind(state, context, argument, context.prim.t)?;
-                checked_arguments.push(checked_argument);
+        for &source_id in arguments.iter() {
+            state.with_error_crumb(ErrorCrumb::ConstructorArgument(source_id), |state| {
+                let (type_id, _) = types::check_kind(state, context, source_id, context.prim.t)?;
+                checked_arguments.push(PendingType { source_id, type_id });
                 Ok(())
             })?;
         }
@@ -700,7 +699,7 @@ where
 
             let mut arguments = Vec::with_capacity(checked_arguments.len());
             for argument in checked_arguments {
-                let argument = zonk::zonk(state, context, argument)?;
+                let argument = ReplaceUnsolved::on(state, context, item_id, argument)?;
                 let argument = ApplyKinds::on(state, context, item_id, type_reference, argument)?;
                 arguments.push(argument);
             }

@@ -7,12 +7,14 @@ data Proxy @a
 
 data Ambiguous :: Prim.Type
 data Ambiguous
-  | First :: Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) -> Main.Ambiguous
-  | Second :: (forall (z :: t2). Prim.Int) -> Main.Proxy @(Prim.Row t1) () -> Main.Ambiguous
+  | First :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) -> Main.Ambiguous
+  | Second ::
+    (forall (z :: ?[unsolved]). Prim.Int) -> Main.Proxy @(Prim.Row ?[unsolved]) () -> Main.Ambiguous
 
 newtype Wrapped :: Prim.Type
 newtype Wrapped
-  | Wrapped :: { field :: Main.Proxy @(t0 -> Prim.Type) (Main.Proxy @t0) } -> Main.Wrapped
+  | Wrapped ::
+    { field :: Main.Proxy @(?[unsolved] -> Prim.Type) (Main.Proxy @?[unsolved]) } -> Main.Wrapped
 
 data Generalised :: forall k0. k0 -> Prim.Type
 data Generalised @a
