@@ -8,7 +8,7 @@ use smol_str::SmolStr;
 
 use crate::core::TypeId;
 use crate::error::ErrorCrumb;
-use crate::evidence::{EvidenceBinderId, EvidenceVarId};
+use crate::evidence::{Evidence, EvidenceVarId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Patterns {
@@ -19,10 +19,10 @@ pub struct Patterns {
 /// A unique identifier for an implication scope.
 pub type ImplicationId = u32;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct GivenConstraint {
     pub constraint: TypeId,
-    pub evidence: EvidenceBinderId,
+    pub evidence: Evidence,
 }
 
 #[derive(Clone)]

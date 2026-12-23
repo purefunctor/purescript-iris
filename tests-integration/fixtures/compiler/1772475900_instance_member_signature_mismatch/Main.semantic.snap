@@ -6,5 +6,5 @@ interface Show a where
   show :: a -> Prim.String
 
 dictionary showInt :: Main.Show Prim.Int where
-  show :: Prim.Int -> Prim.Int
+  show :: Prim.Int -> Prim.String
   show = \x -> x

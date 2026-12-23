@@ -32,12 +32,12 @@ dictionary childInt :: Main.Child Prim.Int where
   child = 6
 
 dictionary handlerReordered :: Main.Handler Main.Reordered where
-  handle :: forall c. Main.Child c => Main.Parent Prim.Int => Main.Reordered -> c -> c
-  handle = \{childDict} -> \{parentDict} -> \_ -> \_ -> child {childDict}
+  handle :: Main.Parent Prim.Int => (forall b. Main.Child b => Main.Reordered -> b -> b)
+  handle = \{parentDict} -> \{childDict} -> \_ -> \_ -> child {childDict}
 
 dictionary handlerSuperclass :: Main.Handler Main.Superclass where
-  handle :: forall c. Main.Parent c => Main.Superclass -> c -> c
-  handle = \{parentDict} -> \_ -> \_ -> parent {parentDict}
+  handle :: Main.Parent Prim.Int => (forall b. Main.Child b => Main.Superclass -> b -> b)
+  handle = \{parentDict} -> \{childDict} -> \_ -> \_ -> parent {childDict.parentDict}
 
 reordered :: Prim.Int
 reordered = handle {handlerReordered} {parentInt} {childInt} Reordered 0

@@ -34,21 +34,21 @@ dictionary otherInt :: Main.Other Prim.Int where
   other = 1
 
 dictionary handlerAdded :: Main.Handler Main.Added where
-  handle :: Main.Value Prim.Boolean => Main.Value Prim.Int => Main.Other Prim.Int => Main.Added -> Prim.Int
-  handle = \{valueDict} -> \{valueDict1} -> \{otherDict} -> \_ ->
-    if value {valueDict} then value {valueDict1} else other {otherDict}
+  handle :: Main.Value Prim.Int => Main.Other Prim.Int => Main.Added -> Prim.Int
+  handle = \{valueDict} -> \{otherDict} -> \_ ->
+    if value {valueBoolean} then value {valueDict} else other {otherDict}
 
 dictionary valueBoolean :: Main.Value Prim.Boolean where
   value :: Prim.Boolean
   value = true
 
 dictionary handlerReordered :: Main.Handler Main.Reordered where
-  handle :: Main.Other Prim.Int => Main.Value Prim.Int => Main.Reordered -> Prim.Int
-  handle = \{otherDict} -> \{valueDict} -> \_ -> value {valueDict}
+  handle :: Main.Value Prim.Int => Main.Other Prim.Int => Main.Reordered -> Prim.Int
+  handle = \{valueDict} -> \{otherDict} -> \_ -> value {valueDict}
 
 dictionary handlerOmitted :: Main.Handler Main.Omitted where
-  handle :: Main.Omitted -> Prim.Int
-  handle = \_ -> 7
+  handle :: Main.Value Prim.Int => Main.Other Prim.Int => Main.Omitted -> Prim.Int
+  handle = \{valueDict} -> \{otherDict} -> \_ -> 7
 
 added :: Prim.Int
 added = handle {handlerAdded} {valueInt} {otherInt} Added

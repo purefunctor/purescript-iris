@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:11:14
-  •
-  │
-  • No type class instance found for 'Missing Int'
-  │
-  │     handle _ = missing
-  │                ╰──────
-  •
+
