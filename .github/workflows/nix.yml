@@ -1,8 +1,6 @@
 name: Nix Packages
 
 on:
-  schedule:
-    - cron: '0 1 * * *'
   workflow_call:
     secrets:
       CACHIX_AUTH_TOKEN:

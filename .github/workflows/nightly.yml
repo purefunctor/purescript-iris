@@ -214,3 +214,13 @@ jobs:
     with:
       revision: ${{ needs.prepare.outputs.commit }}
       version: ${{ needs.prepare.outputs.tag }}
+
+  nix:
+    name: Nix
+    needs: build
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/nix.yml
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
