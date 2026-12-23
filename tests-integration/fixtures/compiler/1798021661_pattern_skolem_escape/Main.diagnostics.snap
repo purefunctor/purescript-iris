@@ -12,3 +12,58 @@ Warning! · [RedundantPattern] · Main.purs:16:1
   • Redundant pattern:
   │   _, _
   •
+
+Error! · [EscapedSkolem] · Main.purs:14:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingEquation (Linked _ (Box f :: Box (forall a. a -> a))) = let _ = f 1 in f "text"
+  │   ╰──────────────────────────────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Linked a -> String'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:16:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingEquations (Box f) y = f y
+  │   ╰────────────────────────────────
+  │
+  • Appears in type 'Box (a1 -> a1) -> a1 -> a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:19:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   escapingCase :: String
+  │   ╰─────────────────────
+  │
+  • Appears in type 'Linked a2'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:23:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   escapingLet :: String
+  │   ╰────────────────────
+  │
+  • Appears in type 'Linked a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:30:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   escapingGuard :: Int -> String
+  │   ╰─────────────────────────────
+  │
+  • Appears in type 'Linked a4'
+  •

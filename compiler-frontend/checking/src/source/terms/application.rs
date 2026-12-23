@@ -6,7 +6,7 @@ use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
@@ -274,7 +274,7 @@ where
         |state| {
             unification::subtype_with_applications(state, context, expression.type_id, expected)
         },
-        |_| expression.expression,
+        |_| [SkolemOwner::Expression(expression.expression)],
     )?;
     let applications = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },

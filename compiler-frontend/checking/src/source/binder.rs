@@ -11,7 +11,7 @@ use crate::core::{RowField, RowType, Type, TypeId, normalise, toolkit, unificati
 use crate::error::{ErrorCrumb, UnificationErrorKind};
 use crate::source::terms::application;
 use crate::source::{operator, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -166,6 +166,21 @@ where
 }
 
 fn binder_core<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    binder_id: lowering::BinderId,
+    mode: BinderMode,
+) -> QueryResult<ElaboratedBinder>
+where
+    Q: ExternalQueries,
+{
+    state.with_introduced_skolems(
+        |state| elaborate_binder(state, context, binder_id, mode),
+        |elaborated| [SkolemOwner::Binder(elaborated.binder)],
+    )
+}
+
+fn elaborate_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     binder_id: lowering::BinderId,

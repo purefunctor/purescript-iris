@@ -13,7 +13,7 @@ use crate::error::TermErrorKind;
 use crate::evidence::{Evidence, EvidenceVarId};
 use crate::source::binder;
 use crate::source::terms::guarded;
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 /// The syntactic origin of an equation's expected type.
@@ -138,7 +138,10 @@ where
 
         let inferred_argument_types = &inferred_argument_types[..minimum_equation_arity];
         let equation_type = context.intern_function_list(inferred_argument_types, result_type);
-        unification::subtype(state, context, equation_type, group_type)?;
+        state.with_introduced_skolems(
+            |state| unification::subtype(state, context, equation_type, group_type),
+            |_| elaborated_binders.iter().copied().map(SkolemOwner::Binder),
+        )?;
 
         let guarded = if let Some(guarded) = &equation.guarded {
             guarded::check_guarded_expression(state, context, guarded, result_type)?

@@ -11,3 +11,14 @@ Error! · [EscapedSkolem] · Main.purs:21:1
   │
   • Appears in type 'Cell @Type a -> Int'
   •
+
+Error! · [EscapedSkolem] · Main.purs:32:5
+  •
+  │
+  • Rigid type variable 'b' escaped its scope
+  │
+  │       inner _ = discard (run (\box -> box))
+  │       ╰────────────────────────────────────
+  │
+  • Appears in type 'Box b'
+  •

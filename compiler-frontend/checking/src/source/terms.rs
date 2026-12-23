@@ -23,7 +23,7 @@ use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, HoleErrorKind};
 use crate::holes::{HoleBinding, TermHole, constructor_spelling};
 use crate::source::{operator, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -99,7 +99,7 @@ where
     state.with_error_crumb(ErrorCrumb::CheckingExpression(expression), |state| {
         let checked = state.with_introduced_skolems(
             |state| check_expression_quiet(state, context, expression, expected),
-            |checked| checked.expression,
+            |checked| [SkolemOwner::Expression(checked.expression)],
         )?;
         let checked = retain_expression_judgment(state, checked);
         state.checked.node_types.expressions.insert(expression, checked.type_id);
@@ -335,7 +335,7 @@ where
     state.with_error_crumb(ErrorCrumb::InferringExpression(expression), |state| {
         let inferred = state.with_introduced_skolems(
             |state| infer_expression_quiet(state, context, expression),
-            |inferred| inferred.expression,
+            |inferred| [SkolemOwner::Expression(inferred.expression)],
         )?;
         let inferred = retain_expression_judgment(state, inferred);
         state.checked.node_types.expressions.insert(expression, inferred.type_id);

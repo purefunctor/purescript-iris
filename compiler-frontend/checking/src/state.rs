@@ -238,6 +238,12 @@ impl Bindings {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum SkolemOwner {
+    Expression(tree::ExpressionId),
+    Binder(tree::BinderId),
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -249,7 +255,7 @@ pub struct CheckState {
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
     introduced_skolems: Vec<SkolemScope>,
-    pub(crate) expression_skolems: FxHashMap<tree::ExpressionId, Vec<SkolemScope>>,
+    pub(crate) owned_skolems: FxHashMap<SkolemOwner, Vec<SkolemScope>>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -279,7 +285,7 @@ impl CheckState {
             zonk_cache: None,
             judgments: Default::default(),
             introduced_skolems: Default::default(),
-            expression_skolems: Default::default(),
+            owned_skolems: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -420,17 +426,20 @@ impl CheckState {
         rigid
     }
 
-    pub(crate) fn with_introduced_skolems<T, F, E>(&mut self, f: F, expression: E) -> QueryResult<T>
+    pub(crate) fn with_introduced_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
     where
         F: FnOnce(&mut CheckState) -> QueryResult<T>,
-        E: FnOnce(&T) -> tree::ExpressionId,
+        O: FnOnce(&T) -> I,
+        I: IntoIterator<Item = SkolemOwner>,
     {
         let start = self.introduced_skolems.len();
         let result = f(self)?;
 
         if self.introduced_skolems.len() > start {
-            let skolems = self.introduced_skolems.drain(start..);
-            self.expression_skolems.entry(expression(&result)).or_default().extend(skolems);
+            let skolems = self.introduced_skolems.split_off(start);
+            for owner in owners(&result) {
+                self.owned_skolems.entry(owner).or_default().extend(&skolems);
+            }
         }
 
         Ok(result)
