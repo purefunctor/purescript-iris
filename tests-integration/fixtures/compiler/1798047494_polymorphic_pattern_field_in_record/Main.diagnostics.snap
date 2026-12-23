@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:16:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   recordField :: Box (forall a. a -> a) -> Int
+  │   ╰───────────────────────────────────────────
+  │
+  • Appears in type '{ f :: a -> a }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:19:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   recordPun :: { f :: forall a. a -> a } -> Int
+  │   ╰────────────────────────────────────────────
+  │
+  • Appears in type '{ f :: a1 -> a1 }'
+  •

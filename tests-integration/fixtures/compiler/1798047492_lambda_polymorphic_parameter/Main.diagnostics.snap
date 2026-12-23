@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:29:39
+  •
+  │
+  • Could not match 'a' with 'Int'
+  │
+  │   argument box = with box (\f -> same f increment)
+  │                                         ╰────────
+  │
+  • While matching 'Int -> Int' with 'a -> a'
+  •
+
+Error! · [CannotUnify] · Main.purs:32:51
+  •
+  │
+  • Could not match 'a1' with 'Int'
+  │
+  │   laterArgument box = withIndex box (\_ f -> same f increment)
+  │                                                     ╰────────
+  │
+  • While matching 'Int -> Int' with 'a1 -> a1'
+  •
+
+Error! · [CannotUnify] · Main.purs:35:51
+  •
+  │
+  • Could not match 'a2' with 'Int'
+  │
+  │   constructor box = with box (\f -> useMonomorphic (Box f))
+  │                                                     ╰────
+  │
+  • While matching 'Box (forall a3. a3 -> a3)' with 'Box (Int -> Int)'
+  •
+
+Error! · [CannotUnify] · Main.purs:38:56
+  •
+  │
+  • Could not match 'a4' with 'Int'
+  │
+  │   conditional box = with box (\f -> (if true then f else increment) 1)
+  │                                                          ╰────────
+  │
+  • While matching 'Int -> Int' with 'a4 -> a4'
+  •
+
+Error! · [CannotUnify] · Main.purs:41:67
+  •
+  │
+  • Could not match 'a5' with 'Int'
+  │
+  │   local box = with box (\f -> let wrapped = Box f in useMonomorphic wrapped)
+  │                                                                     ╰──────
+  │
+  • While matching 'Box (forall a6. a6 -> a6)' with 'Box (Int -> Int)'
+  •

@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:54:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   validRecordPun = ado
+  │   ╰───────────────────
+  │
+  • Appears in type '{ box :: Box (a -> a), size :: Int }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:82:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingRecordPun = ado
+  │   ╰──────────────────────
+  │
+  • Appears in type '{ box :: Box (a1 -> a1), cell :: Cell @Type a1 }'
+  •

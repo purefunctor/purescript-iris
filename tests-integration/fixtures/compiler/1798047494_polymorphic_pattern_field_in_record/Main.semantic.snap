@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+useField :: { f :: forall a. a -> a } -> Prim.Int
+useField = \{ f } -> f 0
+
+useMonomorphic :: { f :: Prim.Int -> Prim.Int } -> Prim.Int
+useMonomorphic = \{ f } -> f 0
+
+applyFlipped :: forall a b. a -> (a -> b) -> b
+applyFlipped = \a -> \f -> f a
+
+recordField :: Main.Box (forall a. a -> a) -> Prim.Int
+recordField = \(Box f) -> applyFlipped { f: f } useField
+
+recordPun :: { f :: forall a. a -> a } -> Prim.Int
+recordPun = \{ f } -> applyFlipped { f } useField
+
+instantiatedField :: Main.Box (forall a. a -> a) -> Prim.Int
+instantiatedField = \(Box f) -> applyFlipped { f: f } useMonomorphic
+
+localRecord :: Main.Box (forall a. a -> a) -> Prim.Int
+localRecord = \(Box f) ->
+  let
+    record :: { f :: Prim.Int -> Prim.Int }
+    record = { f: f }
+  in
+    record.f 0
