@@ -1,0 +1,233 @@
+namespace iris_blood
+
+@derive(Copy, Eq)
+pub struct Element {
+    pub kind: Kind,
+    pub is_token: bool,
+    pub start: u32,
+    pub end: u32,
+    pub parent: u32,
+    pub subtree_end: u32,
+}
+
+pub struct Diagnostic {
+    pub offset: u32,
+    pub line: u32,
+    pub column: u32,
+    pub message: str,
+}
+
+pub struct Tree {
+    pub elements: Vec<Element>,
+    pub errors: Vec<Diagnostic>,
+}
+
+pub fn Element.text(element: Element, source: str) -> view str {
+    source[element.start.to_u64()..element.end.to_u64()]
+}
+
+pub fn Tree.first_child(tree: Tree, id: u32) -> Option<u32> {
+    if id + 1 < tree.elements[id.to_u64()].subtree_end { .Some(id + 1) } else { .None }
+}
+
+pub fn Tree.next_sibling(tree: Tree, id: u32) -> Option<u32> {
+    let node = tree.elements[id.to_u64()]
+    if node.parent != std.u32.MAX && node.subtree_end < tree.elements[node.parent.to_u64()].subtree_end {
+        return .Some(node.subtree_end)
+    }
+    .None
+}
+
+pub fn Tree.previous_sibling(tree: Tree, id: u32) -> Option<u32> {
+    let parent = tree.elements[id.to_u64()].parent
+    if id == 0 || parent + 1 == id { return .None }
+    let sibling = id - 1
+    while tree.elements[sibling.to_u64()].parent != parent {
+        sibling = tree.elements[sibling.to_u64()].parent
+    }
+    .Some(sibling)
+}
+
+pub fn Tree.select_child<T>(tree: Tree, id: u32, cast: (Kind, u32) -> Option<T>) -> Option<T> {
+    let limit = tree.elements[id.to_u64()].subtree_end
+    let index = id + 1
+    while index < limit {
+        let element = tree.elements[index.to_u64()]
+        if cast(element.kind, index) is .Some(value) { return .Some(move value) }
+        index = element.subtree_end
+    }
+    .None
+}
+
+pub fn Tree.select_children<T>(tree: Tree, id: u32, cast: (Kind, u32) -> Option<T>) -> Vec<T> {
+    let result: Vec<T> = []
+    let limit = tree.elements[id.to_u64()].subtree_end
+    let index = id + 1
+    while index < limit {
+        let element = tree.elements[index.to_u64()]
+        if cast(element.kind, index) is .Some(value) { result.push(move value) }
+        index = element.subtree_end
+    }
+    result
+}
+
+pub fn Tree.cst(tree: Tree) -> Module {
+    assert tree.elements[0].kind == .Module
+    Module { id: 0 }
+}
+
+pub fn Tree.module_name(tree: Tree, source: str) -> Option<str> {
+    let .Some(header) = tree.cst().header(tree) else { return .None }
+    let .Some(name) = header.name(tree) else { return .None }
+    .Some(tree.elements[name.id.to_u64()].text(source).to_owned())
+}
+
+pub fn FunctionalDependencyDetermined.children(node: FunctionalDependencyDetermined, tree: Tree) -> Vec<TypeVariable> {
+    tree.select_children<TypeVariable>(node.id) { kind, id =>
+        if kind == .TypeVariable { .Some(TypeVariable { id }) } else { .None }
+    }
+}
+
+priv fn FunctionalDependencyDetermines.variables(node: FunctionalDependencyDetermines, tree: Tree, right: bool) -> Vec<TypeVariable> {
+    let result: Vec<TypeVariable> = []
+    let after_arrow = false
+    let child = tree.first_child(node.id)
+    while child is .Some(id) {
+        let kind = tree.elements[id.to_u64()].kind
+        if kind == .RIGHT_ARROW { after_arrow = true }
+        if kind == .TypeVariable && after_arrow == right { result.push(TypeVariable { id }) }
+        child = tree.next_sibling(id)
+    }
+    result
+}
+
+pub fn FunctionalDependencyDetermines.determiners(node: FunctionalDependencyDetermines, tree: Tree) -> Vec<TypeVariable> {
+    node.variables(tree, false)
+}
+
+pub fn FunctionalDependencyDetermines.determined(node: FunctionalDependencyDetermines, tree: Tree) -> Vec<TypeVariable> {
+    node.variables(tree, true)
+}
+
+@derive(Copy, Eq)
+pub enum TokenAtOffset { None, Single(u32), Between(u32, u32) }
+
+pub fn Tree.token_at_offset(tree: Tree, id: u32, offset: u32) -> TokenAtOffset {
+    let limit = tree.elements[id.to_u64()].subtree_end
+    let index = id
+    let result = TokenAtOffset.None
+    while index < limit {
+        let element = tree.elements[index.to_u64()]
+        if element.start > offset { break }
+        if element.end < offset || element.start == element.end {
+            index = element.subtree_end
+            continue
+        }
+        if element.is_token {
+            if result is .Single(left) { return .Between(left, index) }
+            result = .Single(index)
+            if element.end > offset { break }
+        }
+        index += 1
+    }
+    result
+}
+
+priv struct Builder {
+    elements: Vec<Element>,
+    errors: Vec<Diagnostic>,
+    offset: u32,
+    parent: u32,
+}
+
+priv fn Builder.push(mut builder: Builder, kind: Kind, is_token: bool, length: u32) {
+    let index = builder.elements.len().to_u32()
+    let end = builder.offset + length
+    builder.elements.push(Element {
+        kind, is_token, start: builder.offset, end, parent: builder.parent, subtree_end: index + 1,
+    })
+    if !is_token { builder.parent = index }
+    builder.offset = end
+}
+
+priv fn Builder.close(mut builder: Builder) {
+    let index = builder.parent.to_u64()
+    let node = builder.elements[index]
+    node.end = builder.offset
+    node.subtree_end = builder.elements.len().to_u32()
+    builder.elements[index] = node
+    builder.parent = node.parent
+}
+
+priv fn Builder.prefix(mut builder: Builder, kind: Kind, length: u32) {
+    if length == 0 { return }
+    let index = builder.elements.len().to_u32()
+    let start = builder.offset
+    let end = start + length
+    let subtree_end = index + 2
+    builder.elements.push(Element {
+        kind, is_token: false, start, end, parent: builder.parent, subtree_end,
+    })
+    builder.elements.push(Element {
+        kind: .TEXT, is_token: true, start, end, parent: index, subtree_end,
+    })
+    builder.offset = end
+}
+
+priv fn Builder.report(mut builder: Builder, token: Token, message: str) {
+    builder.push(.ERROR, true, 0)
+    builder.errors.push(Diagnostic {
+        offset: token.qualifier, line: token.line, column: token.column, message: message.clone(),
+    })
+}
+
+pub fn build_tree(lexed: Lexed, output: Output) -> Tree {
+    let builder = Builder {
+        elements: Vec.with_capacity(output.events.len()), errors: [], offset: 0, parent: std.u32.MAX,
+    }
+    let index: u64 = 0
+    let error_index: u64 = 0
+    let token = lexed.tokens[0]
+    let annotation = token.annotation
+    let qualifier = token.qualifier - token.annotation
+    for event in output.events {
+        match event {
+            .Start(kind) => {
+                if kind != .Node { builder.push(kind, false, 0) }
+            },
+            .Finish => builder.close(),
+            .Annotate => {
+                builder.prefix(.Annotation, annotation)
+                annotation = 0
+            },
+            .Qualify => {
+                builder.prefix(.Qualifier, qualifier)
+                qualifier = 0
+            },
+            .Error => {
+                builder.report(token, output.errors[error_index])
+                error_index += 1
+            },
+            .Token(kind) => {
+                if kind == .LAYOUT_START || kind == .LAYOUT_END || kind == .LAYOUT_SEPARATOR {
+                    builder.push(kind, true, 0)
+                    continue
+                }
+                builder.prefix(.Annotation, annotation)
+                if token.error != 0 { builder.report(token, lexed.errors[token.error.to_u64() - 1]) }
+                builder.prefix(.Qualifier, qualifier)
+                if kind != .ERROR { builder.push(kind, true, token.token - token.qualifier) }
+                index += 1
+                if index < lexed.tokens.len() {
+                    let previous = token.token
+                    token = lexed.tokens[index]
+                    annotation = token.annotation - previous
+                    qualifier = token.qualifier - token.annotation
+                }
+            },
+        }
+    }
+    assert builder.parent == std.u32.MAX && builder.elements[0].subtree_end.to_u64() == builder.elements.len()
+    assert error_index == output.errors.len()
+    Tree { elements: move builder.elements, errors: move builder.errors }
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "iris_blood"
+    version: "0.1.0"
+    entry: "iris_blood.main"
+}

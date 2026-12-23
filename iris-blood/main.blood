@@ -1,0 +1,115 @@
+namespace iris_blood
+
+pub fn parse(source: str) -> Tree {
+    let lexed = lex(source)
+    build_tree(lexed, parse_events(layout(lexed)))
+}
+
+priv fn dump(source: str) -> str {
+    let lexed = lex(source)
+    let kinds = layout(lexed)
+    let tree = build_tree(lexed, parse_events(kinds))
+    let result = ""
+    for token in lexed.tokens {
+        result.push("${token.kind} ${token.annotation} ${token.qualifier} ${token.token} ${token.line} ${token.column}")
+        if token.error != 0 { result.push(" ${lexed.errors[token.error.to_u64() - 1]}") }
+        result.push("\n")
+    }
+    for kind in kinds { result.push("$kind\n") }
+    for element in tree.elements {
+        result.push("${element.kind} ${element.is_token} ${element.start} ${element.end} ${element.parent} ${element.subtree_end}\n")
+    }
+    for error in tree.errors {
+        result.push("${error.offset} ${error.line} ${error.column} ${error.message}\n")
+    }
+    result
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let args = std.os.args()
+    if args.is_empty() || (args.len() == 1 && args[0] == "--bench") {
+        std.sys.Stdio.write_out("Usage: iris_blood [--bench] FILE...\n")?
+        return
+    }
+    if args[0] != "--bench" {
+        for path in args {
+            std.sys.Stdio.write_out(dump(std.sys.Fs.read_text(path)?))?
+        }
+        return
+    }
+    let sources: Vec<str> = []
+    let bytes: u64 = 0
+    for i in 1..args.len() {
+        let source = std.sys.Fs.read_text(args[i])?
+        bytes += source.len()
+        sources.push(move source)
+    }
+    for round in 0..11 {
+        let start = std.perf.now_ns()
+        let errors: u64 = 0
+        for source in sources { errors += parse(source).errors.len() }
+        let elapsed = std.perf.now_ns() - start
+        std.sys.Stdio.write_out("$bytes bytes, $errors errors, $elapsed ns\n")?
+    }
+}
+
+test "qualified module, trivia and zero-width layout" {
+    let source = "-- header\nmodule Foo.Bar where\n  x = A.y\n"
+    let tree = parse(source)
+    assert tree.errors.is_empty()
+    assert tree.module_name(source) == .Some("Foo.Bar")
+    assert tree.elements[0].text(source) == source
+    let .Between(left, right) = tree.token_at_offset(0, 10) else { assert false; return }
+    assert tree.elements[left.to_u64()].text(source) == "-- header\n"
+    assert tree.elements[right.to_u64()].kind == .MODULE
+    for i in 1..tree.elements.len() {
+        let id = i.to_u32()
+        if tree.next_sibling(id) is .Some(next) {
+            assert tree.previous_sibling(next) == .Some(id)
+        }
+    }
+}
+
+test "an incomplete qualifier preserves the following declaration" {
+    let source = "module M where\nx = A.\ny = 2\n"
+    let tree = parse(source)
+    assert tree.errors.len() == 2
+    assert tree.errors[0].offset == 21
+    assert tree.elements[0].text(source) == source
+    let .Some(statements) = tree.cst().statements(tree) else { assert false; return }
+    let children = statements.children(tree)
+    assert children.len() == 2
+    let .ValueEquation(equation) = children[1] else { assert false; return }
+    let .Some(name) = equation.name_token(tree) else { assert false; return }
+    assert tree.elements[name.to_u64()].text(source) == "y"
+}
+
+test "a class dependency splits variables at the arrow" {
+    let tree = parse("module M where\nclass C a b c | a b -> c where\n  f :: a -> b -> c\n")
+    assert tree.errors.is_empty()
+    let .Some(statements) = tree.cst().statements(tree) else { assert false; return }
+    let .ClassDeclaration(declaration) = statements.children(tree)[0] else { assert false; return }
+    let .Some(dependencies) = declaration.class_functional_dependencies(tree) else { assert false; return }
+    let .FunctionalDependencyDetermines(rule) = dependencies.children(tree)[0] else { assert false; return }
+    assert rule.determiners(tree).len() == 2
+    assert rule.determined(tree).len() == 1
+}
+
+test "nested do and case close before the next declaration" {
+    let source = "module M where\nx = do\n  a <- action\n  case a of\n    Just b -> pure b\n    _ -> fail\ny = 1\n"
+    let tree = parse(source)
+    assert tree.errors.is_empty()
+    let .Some(statements) = tree.cst().statements(tree) else { assert false; return }
+    assert statements.children(tree).len() == 2
+    let layout_tokens: Vec<Kind> = []
+    for element in tree.elements {
+        if element.kind is .LAYOUT_START | .LAYOUT_SEPARATOR | .LAYOUT_END {
+            assert element.start == element.end
+            layout_tokens.push(element.kind)
+        }
+    }
+    assert layout_tokens == [
+        .LAYOUT_START, .LAYOUT_START, .LAYOUT_SEPARATOR, .LAYOUT_START, .LAYOUT_SEPARATOR,
+        .LAYOUT_END, .LAYOUT_END, .LAYOUT_SEPARATOR, .LAYOUT_END,
+    ]
+}

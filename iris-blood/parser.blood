@@ -1,0 +1,2281 @@
+namespace iris_blood
+
+priv struct Parser {
+    tokens: view Vec<Kind>,
+    index: u64,
+    fuel: u64,
+    events: Vec<Event>,
+    errors: Vec<str>,
+}
+
+@derive(Copy)
+priv struct NodeMarker {
+    index: u64,
+    token_index: u64,
+}
+
+@derive(Copy)
+priv struct Snapshot {
+    index: u64,
+    events: u64,
+    errors: u64,
+}
+
+pub fn parse_events(tokens: Vec<Kind>) -> Output {
+    let p = Parser {
+        tokens: tokens,
+        index: 0,
+        fuel: 65535,
+        events: Vec.with_capacity(tokens.len() * 6),
+        errors: [],
+    }
+    p.module()
+    Output { events: std.mem.take(mut p.events), errors: std.mem.take(mut p.errors) }
+}
+
+priv fn Parser.nth(mut p: Parser, offset: u64) -> Kind {
+    assert p.fuel > 0
+    p.fuel -= 1
+    let index = p.index + offset
+    if index < p.tokens.len() { p.tokens[index] } else { .END_OF_FILE }
+}
+
+priv fn Parser.advance(mut p: Parser, kind: Kind) {
+    p.fuel = 65535
+    p.index += 1
+    p.events.push(.Token(kind))
+}
+
+priv fn Parser.consume(mut p: Parser) {
+    let kind = p.tokens[p.index]
+    p.advance(kind)
+}
+
+priv fn Parser.start(mut p: Parser) -> NodeMarker {
+    let index = p.events.len()
+    p.events.push(.Start(.Node))
+    NodeMarker { index: index, token_index: p.index }
+}
+
+priv fn Parser.end(mut p: Parser, marker: NodeMarker, kind: Kind) {
+    p.events[marker.index] = .Start(kind)
+    p.events.push(.Finish)
+}
+
+priv fn Parser.cancel(mut p: Parser, marker: NodeMarker) {
+    if marker.index + 1 == p.events.len() {
+        p.events.truncate(marker.index)
+    }
+}
+
+priv fn Parser.end_non_empty(mut p: Parser, marker: NodeMarker, kind: Kind) {
+    if p.index > marker.token_index {
+        p.end(marker, kind)
+    } else {
+        p.cancel(marker)
+    }
+}
+
+priv fn Parser.expect_progress(mut p: Parser, index: u64, message: str) {
+    if p.index == index { p.error(message) }
+}
+
+priv fn Parser.snapshot(p: Parser) -> Snapshot {
+    Snapshot { index: p.index, events: p.events.len(), errors: p.errors.len() }
+}
+
+priv fn Parser.rewind(mut p: Parser, snapshot: Snapshot) {
+    p.index = snapshot.index
+    p.events.truncate(snapshot.events)
+    p.errors.truncate(snapshot.errors)
+}
+
+priv fn Parser.error(mut p: Parser, message: str) {
+    p.errors.push(message.clone())
+    p.events.push(.Error)
+}
+
+priv fn Parser.error_recover(mut p: Parser, message: str) {
+    let marker = p.start()
+    p.error(message)
+    p.consume()
+    p.end(marker, .ERROR)
+}
+
+priv fn Parser.recover_until_end(mut p: Parser, message: str) {
+    if p.at(.LAYOUT_SEPARATOR) || p.at(.LAYOUT_END) || p.at_eof() { return }
+    let marker = p.start()
+    p.error(message)
+    while !p.at(.LAYOUT_SEPARATOR) && !p.at(.LAYOUT_END) && !p.at_eof() {
+        p.consume()
+    }
+    p.end(marker, .ERROR)
+}
+
+priv fn Parser.at(mut p: Parser, kind: Kind) -> bool { p.nth(0) == kind }
+
+priv fn Parser.at_next(mut p: Parser, kind: Kind) -> bool { p.nth(1) == kind }
+
+priv fn Parser.nth_at(mut p: Parser, offset: u64, kind: Kind) -> bool { p.nth(offset) == kind }
+
+priv fn Parser.at_eof(mut p: Parser) -> bool { p.at(.END_OF_FILE) }
+
+priv fn Parser.eat(mut p: Parser, kind: Kind) -> bool {
+    if !p.at(kind) { return false }
+    p.advance(kind)
+    true
+}
+
+priv fn Parser.expect(mut p: Parser, kind: Kind) {
+    if !p.eat(kind) {
+        p.errors.push(expected_kind_message(kind))
+        p.events.push(.Error)
+    }
+}
+
+priv fn Parser.eat_lower(mut p: Parser) -> bool {
+    if !is_lower(p.nth(0)) { return false }
+    p.advance(.LOWER)
+    true
+}
+
+priv fn Parser.eat_operator_name(mut p: Parser) -> bool {
+    if !kind_is_operator_name(p.nth(0)) { return false }
+    p.advance(.OPERATOR_NAME)
+    true
+}
+
+priv fn Parser.expect_lower(mut p: Parser) {
+    if !p.eat_lower() { p.error("Expected a lowercase identifier") }
+}
+
+priv fn Parser.expect_operator_name(mut p: Parser) {
+    if !p.eat_operator_name() { p.error("Expected a parenthesised operator") }
+}
+
+priv fn Parser.expect_operator(mut p: Parser) {
+    if kind_is_operator(p.nth(0)) {
+        p.advance(.OPERATOR)
+    } else {
+        p.error("Expected an operator")
+    }
+}
+
+priv fn Parser.expect_record_label(mut p: Parser) {
+    if is_record_label(p.nth(0)) {
+        p.advance(.TEXT)
+    } else {
+        p.error("Expected a record label")
+    }
+}
+
+priv fn expected_kind_message(kind: Kind) -> str {
+    match kind {
+        .HOLE => "Expected a typed hole",
+        .UPPER => "Expected an uppercase identifier",
+        .LOWER => "Expected a lowercase identifier",
+        .OPERATOR => "Expected an operator",
+        .OPERATOR_NAME => "Expected a parenthesised operator",
+        .AT => "Expected '@'",
+        .BACKSLASH => "Expected '\\'",
+        .COLON => "Expected ':'",
+        .DOUBLE_COLON => "Expected '::'",
+        .COMMA => "Expected ','",
+        .EQUAL => "Expected '='",
+        .MINUS => "Expected '-'",
+        .PERIOD => "Expected '.'",
+        .DOUBLE_PERIOD | .DOUBLE_PERIOD_OPERATOR_NAME => "Expected '..'",
+        .PIPE => "Expected '|'",
+        .TICK => "Expected '`'",
+        .UNDERSCORE => "Expected '_'",
+        .LEFT_ARROW => "Expected '<-'",
+        .RIGHT_ARROW => "Expected '->'",
+        .LEFT_THICK_ARROW => "Expected '<='",
+        .RIGHT_THICK_ARROW => "Expected '=>'",
+        .LEFT_PARENTHESIS => "Expected '('",
+        .RIGHT_PARENTHESIS => "Expected ')'",
+        .LEFT_CURLY => "Expected '{'",
+        .RIGHT_CURLY => "Expected '}'",
+        .LEFT_SQUARE => "Expected '['",
+        .RIGHT_SQUARE => "Expected ']'",
+        .ADO => "Expected 'ado'",
+        .AS => "Expected 'as'",
+        .CASE => "Expected 'case'",
+        .CLASS => "Expected 'class'",
+        .DATA => "Expected 'data'",
+        .DERIVE => "Expected 'derive'",
+        .DO => "Expected 'do'",
+        .ELSE => "Expected 'else'",
+        .FORALL => "Expected 'forall'",
+        .FOREIGN => "Expected 'foreign'",
+        .HIDING => "Expected 'hiding'",
+        .IF => "Expected 'if'",
+        .IMPORT => "Expected 'import'",
+        .IN => "Expected 'in'",
+        .INFIX => "Expected 'infix'",
+        .INFIXL => "Expected 'infixl'",
+        .INFIXR => "Expected 'infixr'",
+        .INSTANCE => "Expected 'instance'",
+        .LET => "Expected 'let'",
+        .MODULE => "Expected 'module'",
+        .NEWTYPE => "Expected 'newtype'",
+        .NOMINAL => "Expected 'nominal'",
+        .OF => "Expected 'of'",
+        .PHANTOM => "Expected 'phantom'",
+        .REPRESENTATIONAL => "Expected 'representational'",
+        .ROLE => "Expected 'role'",
+        .THEN => "Expected 'then'",
+        .TYPE => "Expected 'type'",
+        .WHERE => "Expected 'where'",
+        .CHAR => "Expected a character literal",
+        .INTEGER => "Expected an integer literal",
+        .NUMBER => "Expected a number literal",
+        .RAW_STRING | .STRING => "Expected a string literal",
+        .TRUE => "Expected 'true'",
+        .FALSE => "Expected 'false'",
+        .LAYOUT_START => "Expected an indented block",
+        .LAYOUT_SEPARATOR => "Expected a new line or ';' at this indentation",
+        .LAYOUT_END => "Expected the end of this block",
+        .END_OF_FILE => "Expected the end of the file",
+        _ => "Expected ${kind_name(kind)}",
+    }
+}
+
+priv fn is_role(kind: Kind) -> bool {
+    kind is .NOMINAL | .PHANTOM | .REPRESENTATIONAL
+}
+
+priv fn is_lower(kind: Kind) -> bool {
+    kind is .LOWER | .AS | .HIDING | .ROLE
+        || is_role(kind)
+}
+
+priv fn kind_is_operator(kind: Kind) -> bool {
+    kind is .OPERATOR | .COLON | .MINUS | .DOUBLE_PERIOD | .LEFT_THICK_ARROW
+}
+
+priv fn kind_is_operator_name(kind: Kind) -> bool {
+    kind is .OPERATOR_NAME | .DOUBLE_PERIOD_OPERATOR_NAME
+}
+
+priv fn is_keyword(kind: Kind) -> bool {
+    kind is .MODULE | .WHERE | .IMPORT | .ADO | .DO
+        | .IF | .THEN | .ELSE | .LET | .IN
+        | .CASE | .OF | .DATA | .NEWTYPE | .FORALL
+        | .TYPE | .CLASS | .INSTANCE | .DERIVE | .FOREIGN
+        | .INFIXL | .INFIXR | .INFIX | .TRUE | .FALSE
+}
+
+priv fn is_record_label(kind: Kind) -> bool {
+    kind is .STRING | .RAW_STRING
+        || is_lower(kind)
+        || is_keyword(kind)
+}
+
+priv fn is_export_item_start(kind: Kind) -> bool {
+    kind is .CLASS | .MODULE | .OPERATOR_NAME | .TYPE | .UPPER
+        || is_lower(kind)
+        || kind_is_operator_name(kind)
+}
+
+priv fn is_import_list_start(kind: Kind) -> bool {
+    kind is .HIDING | .LEFT_PARENTHESIS
+}
+
+priv fn is_import_item_start(kind: Kind) -> bool {
+    kind is .UPPER | .CLASS | .TYPE
+        || is_lower(kind)
+        || kind_is_operator_name(kind)
+}
+
+priv fn is_module_statement_start(kind: Kind) -> bool {
+    kind is .FOREIGN | .CLASS | .DATA | .NEWTYPE | .TYPE
+        | .INSTANCE | .DERIVE | .INFIX | .INFIXL | .INFIXR
+        || is_lower(kind)
+}
+
+priv fn is_infix_keyword(kind: Kind) -> bool {
+    kind is .INFIX | .INFIXL | .INFIXR
+}
+
+priv fn is_block_boundary(kind: Kind) -> bool {
+    kind is .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_class_constraints_recovery(kind: Kind) -> bool {
+    kind is .LEFT_THICK_ARROW | .PIPE | .WHERE | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_functional_dependency_start(kind: Kind) -> bool {
+    kind is .RIGHT_ARROW
+        || is_lower(kind)
+}
+
+priv fn is_functional_dependency_end(kind: Kind) -> bool {
+    kind is .WHERE | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_instance_constraints_recovery(kind: Kind) -> bool {
+    kind is .RIGHT_THICK_ARROW | .WHERE | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_derive_clause_recovery(kind: Kind) -> bool {
+    kind is .DERIVE | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_type_variable_binding_start(kind: Kind) -> bool {
+    kind is .LEFT_PARENTHESIS
+        || is_lower(kind)
+}
+
+priv fn is_type_variable_binding_end(kind: Kind) -> bool {
+    kind is .EQUAL | .DERIVE | .PIPE | .WHERE | .LAYOUT_SEPARATOR
+        | .LAYOUT_END
+}
+
+priv fn is_pattern_guard_start(kind: Kind) -> bool {
+    is_binder_start(kind)
+        || is_expression_start(kind)
+}
+
+priv fn is_let_binding_start(kind: Kind) -> bool {
+    kind is .LOWER
+        || is_expression_start(kind)
+        || is_binder_start(kind)
+}
+
+priv fn is_binder_atom_start(kind: Kind) -> bool {
+    kind is .UPPER | .UNDERSCORE | .STRING | .RAW_STRING | .CHAR
+        | .TRUE | .FALSE | .INTEGER | .NUMBER | .LEFT_SQUARE
+        | .LEFT_CURLY | .LEFT_PARENTHESIS
+        || is_lower(kind)
+}
+
+priv fn is_binder_start(kind: Kind) -> bool {
+    kind is .MINUS
+        || is_binder_atom_start(kind)
+}
+
+priv fn is_binder_atom_recovery(kind: Kind) -> bool {
+    kind is .EQUAL | .PIPE | .RIGHT_ARROW | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn is_do_statement_start(kind: Kind) -> bool {
+    kind is .LET
+        || is_expression_start(kind)
+        || is_binder_start(kind)
+}
+
+priv fn is_expression_atom_start(kind: Kind) -> bool {
+    kind is .UPPER | .UNDERSCORE | .HOLE | .STRING | .RAW_STRING
+        | .CHAR | .TRUE | .FALSE | .INTEGER | .NUMBER
+        | .LEFT_SQUARE | .LEFT_CURLY | .LEFT_PARENTHESIS
+        || is_lower(kind)
+        || kind_is_operator_name(kind)
+}
+
+priv fn is_argument_start(kind: Kind) -> bool {
+    kind is .IF | .LET | .BACKSLASH | .CASE | .DO
+        | .ADO
+        || is_expression_atom_start(kind)
+}
+
+priv fn is_expression_start(kind: Kind) -> bool {
+    kind is .MINUS
+        || is_argument_start(kind)
+}
+
+priv fn is_type_atom_start(kind: Kind) -> bool {
+    kind is .UPPER | .STRING | .RAW_STRING | .MINUS | .INTEGER
+        | .OPERATOR_NAME | .LEFT_PARENTHESIS | .LEFT_CURLY | .UNDERSCORE
+        || is_lower(kind)
+}
+
+priv fn is_forall_variable_binding_start(kind: Kind) -> bool {
+    kind is .AT | .LEFT_PARENTHESIS
+        || is_lower(kind)
+}
+
+priv fn is_type_row_recovery(kind: Kind) -> bool {
+    kind is .PIPE | .RIGHT_PARENTHESIS | .LAYOUT_SEPARATOR | .LAYOUT_END
+}
+
+priv fn Parser.at_binder_end(mut p: Parser, lambda: bool) -> bool {
+    if lambda { p.at(.RIGHT_ARROW) } else { p.at(.EQUAL) || p.at(.PIPE) }
+}
+
+priv fn Parser.speculate_let_binding_signature_or_equation_head(mut p: Parser) -> bool {
+    let snapshot = p.snapshot()
+    let _ = p.signature_or_equation_head()
+    let succeeded = p.errors.len() == snapshot.errors
+    p.rewind(snapshot)
+    succeeded
+}
+
+priv fn Parser.optional_instance_constraints(mut p: Parser) {
+    let snapshot = p.snapshot()
+    p.instance_constraints()
+    if p.errors.len() != snapshot.errors { p.rewind(snapshot) }
+}
+
+priv fn Parser.optional_class_constraints(mut p: Parser) {
+    let snapshot = p.snapshot()
+    p.class_constraints()
+    if p.errors.len() != snapshot.errors { p.rewind(snapshot) }
+}
+
+priv fn Parser.optional_instance_name(mut p: Parser) {
+    let snapshot = p.snapshot()
+    p.instance_name()
+    if p.errors.len() != snapshot.errors { p.rewind(snapshot) }
+}
+
+priv fn Parser.speculate_binder_left_arrow(mut p: Parser) -> bool {
+    let snapshot = p.snapshot()
+    p.binder_left_arrow()
+    let succeeded = p.errors.len() == snapshot.errors
+    p.rewind(snapshot)
+    succeeded
+}
+
+priv fn Parser.end_of_file(mut p: Parser) {
+    let e: Option<NodeMarker> = .None
+    while !p.at_eof() {
+        if e.is_none() {
+            e = .Some(p.start())
+            p.error("Unexpected tokens at end of file")
+        }
+        p.consume()
+    }
+    if e is .Some(marker) {
+        p.end(marker, .ERROR)
+    }
+    p.expect(.END_OF_FILE)
+}
+
+priv fn Parser.module(mut p: Parser) {
+    let m = p.start()
+
+    p.module_header()
+    p.expect(.LAYOUT_START)
+    p.imports_and_statements()
+    p.expect(.LAYOUT_END)
+    p.end_of_file()
+
+    p.end(m, .Module)
+}
+
+priv fn Parser.module_header(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.MODULE)
+    p.module_name()
+    if p.at(.LEFT_PARENTHESIS) {
+        p.export_list()
+    }
+    p.expect(.WHERE)
+
+    p.end(m, .ModuleHeader)
+}
+
+priv fn Parser.export_list(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.LEFT_PARENTHESIS)
+
+    if p.at(.RIGHT_PARENTHESIS) {
+        p.error("Export list cannot be empty")
+        p.consume()
+        return p.end(m, .ExportList)
+    }
+
+    let e: Option<NodeMarker> = .None
+    while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+        if is_export_item_start(p.nth(0)) {
+            p.export_item()
+            if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_PARENTHESIS) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if p.at(.WHERE) {
+                break
+            }
+            if e.is_none() {
+                e = .Some(p.start())
+                p.error("Unexpected tokens in export list")
+            }
+            p.consume()
+        }
+    }
+    if e is .Some(marker) {
+        p.end(marker, .ERROR)
+    }
+
+    p.expect(.RIGHT_PARENTHESIS)
+
+    p.end(m, .ExportList)
+}
+
+priv fn Parser.export_item(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat_lower() {
+        p.end(m, .ExportValue)
+    } else if p.eat(.UPPER) {
+        p.type_items()
+        p.end(m, .ExportType)
+    } else if p.eat(.CLASS) {
+        p.expect(.UPPER)
+        p.end(m, .ExportClass)
+    } else if p.eat(.TYPE) {
+        p.expect_operator_name()
+        p.end(m, .ExportTypeOperator)
+    } else if p.eat_operator_name() {
+        p.end(m, .ExportOperator)
+    } else if p.eat(.MODULE) {
+        p.module_name()
+        p.end(m, .ExportModule)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_items(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat(.DOUBLE_PERIOD_OPERATOR_NAME) {
+        return p.end(m, .TypeItemsAll)
+    }
+
+    if !p.eat(.LEFT_PARENTHESIS) {
+        return p.cancel(m)
+    }
+
+    let e: Option<NodeMarker> = .None
+    while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+        if p.eat(.UPPER) {
+            if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_PARENTHESIS) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if p.at(.WHERE) {
+                break
+            }
+            if e.is_none() {
+                e = .Some(p.start())
+                p.error("Unexpected tokens in type items")
+            }
+            p.consume()
+        }
+    }
+    if e is .Some(marker) {
+        p.end(marker, .ERROR)
+    }
+
+    p.expect(.RIGHT_PARENTHESIS)
+
+    p.end(m, .TypeItemsList)
+}
+
+priv fn Parser.imports_and_statements(mut p: Parser) {
+    let imports = p.start()
+
+    while p.at(.IMPORT) {
+        p.import_statement()
+        p.recover_until_end("Unexpected tokens in import statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+
+    p.end_non_empty(imports, .ModuleImports)
+
+    let statements = p.start()
+
+    while is_module_statement_start(p.nth(0)) {
+        p.module_statement()
+        p.recover_until_end("Unexpected tokens in module statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+
+    p.end_non_empty(statements, .ModuleStatements)
+}
+
+priv fn Parser.import_statement(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.IMPORT)
+    p.module_name()
+    if is_import_list_start(p.nth(0)) {
+        p.import_list()
+    }
+    p.import_alias()
+
+    p.end(m, .ImportStatement)
+}
+
+priv fn Parser.import_list(mut p: Parser) {
+    let m = p.start()
+
+    p.eat(.HIDING)
+
+    if !p.eat(.LEFT_PARENTHESIS) {
+        return p.end(m, .ImportList)
+    }
+
+    if p.at(.RIGHT_PARENTHESIS) {
+        p.error("Import list cannot be empty")
+        p.consume()
+        return p.end(m, .ImportList)
+    }
+
+    let e: Option<NodeMarker> = .None
+    while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+        if is_import_item_start(p.nth(0)) {
+            p.import_item()
+            if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_PARENTHESIS) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if e.is_none() {
+                e = .Some(p.start())
+                p.error("Unexpected tokens in import list")
+            }
+            p.consume()
+        }
+    }
+    if e is .Some(marker) {
+        p.end(marker, .ERROR)
+    }
+
+    p.expect(.RIGHT_PARENTHESIS)
+
+    p.end(m, .ImportList)
+}
+
+priv fn Parser.import_item(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat_lower() {
+        p.end(m, .ImportValue)
+    } else if p.eat(.UPPER) {
+        p.type_items()
+        p.end(m, .ImportType)
+    } else if p.eat(.CLASS) {
+        p.expect(.UPPER)
+        p.end(m, .ImportClass)
+    } else if p.eat(.TYPE) {
+        p.expect_operator_name()
+        p.end(m, .ImportTypeOperator)
+    } else if p.eat_operator_name() {
+        p.end(m, .ImportOperator)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.import_alias(mut p: Parser) {
+    let m = p.start()
+    if p.eat(.AS) {
+        p.module_name()
+        p.end(m, .ImportAlias)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.module_statement(mut p: Parser) {
+    if is_lower(p.nth(0)) {
+        p.value_signature_or_equation()
+    } else if p.at(.DATA) {
+        p.data_signature_or_equation()
+    } else if p.at(.TYPE) {
+        p.role_or_synonym_signature_or_equation()
+    } else if p.at(.NEWTYPE) {
+        p.newtype_signature_or_equation()
+    } else if p.at(.CLASS) {
+        p.class_signature_or_declaration()
+    } else if p.at(.FOREIGN) {
+        p.foreign_import()
+    } else if p.at(.INSTANCE) {
+        p.instance_chain()
+    } else if p.at(.DERIVE) {
+        p.derive_declaration()
+    } else if is_infix_keyword(p.nth(0)) {
+        p.infix_declaration()
+    }
+}
+
+priv fn Parser.value_signature_or_equation(mut p: Parser) {
+    p.signature_or_equation(.ValueSignature, .ValueEquation)
+}
+
+priv fn Parser.infix_declaration(mut p: Parser) {
+    let m = p.start()
+
+    if is_infix_keyword(p.nth(0)) {
+        p.consume()
+    } else {
+        p.error("Expected 'infix', 'infixl', or 'infixr'")
+    }
+
+    p.expect(.INTEGER)
+    p.eat(.TYPE)
+
+    let n = p.start()
+    if !(p.eat_lower() || p.eat(.UPPER)) {
+        p.error("Expected an identifier")
+    }
+    p.end(n, .QualifiedName)
+
+    p.expect(.AS)
+
+    p.expect_operator()
+
+    p.end(m, .InfixDeclaration)
+}
+
+priv fn Parser.role_or_synonym_signature_or_equation(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.TYPE)
+
+    if p.eat(.ROLE) {
+        p.expect(.UPPER)
+        while !is_block_boundary(p.nth(0)) && !p.at_eof() {
+            if is_role(p.nth(0)) {
+                let n = p.start()
+                p.consume()
+                p.end(n, .TypeRole)
+            } else {
+                p.error_recover("Expected 'nominal', 'representational', or 'phantom'")
+            }
+        }
+        return p.end(m, .TypeRoleDeclaration)
+    }
+
+    p.expect(.UPPER)
+
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .TypeSynonymSignature)
+    } else {
+        p.type_variable_bindings()
+        p.expect(.EQUAL)
+        p.type_()
+        p.end(m, .TypeSynonymEquation)
+    }
+}
+
+priv fn Parser.class_signature_or_declaration(mut p: Parser) {
+    if p.is_class_signature() {
+        p.class_signature()
+    } else {
+        p.class_declaration()
+    }
+}
+
+priv fn Parser.is_class_signature(mut p: Parser) -> bool {
+    p.nth_at(0, .CLASS) && p.nth_at(1, .UPPER) && p.nth_at(2, .DOUBLE_COLON)
+}
+
+priv fn Parser.class_signature(mut p: Parser) {
+    let m = p.start()
+    p.expect(.CLASS)
+    p.expect(.UPPER)
+    p.expect(.DOUBLE_COLON)
+    p.type_()
+    p.end(m, .ClassSignature)
+}
+
+priv fn Parser.class_declaration(mut p: Parser) {
+    let m = p.start()
+    p.expect(.CLASS)
+    p.optional_class_constraints()
+    p.class_head()
+    if p.at(.PIPE) {
+        p.class_functional_dependencies()
+    }
+    if p.eat(.WHERE) {
+        p.class_statements()
+    }
+    p.end(m, .ClassDeclaration)
+}
+
+priv fn Parser.class_constraints(mut p: Parser) {
+    let m = p.start()
+    if p.eat(.LEFT_PARENTHESIS) {
+        while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+            if is_type_atom_start(p.nth(0)) {
+                p.type_5()
+                if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                    p.error_recover("Unexpected trailing comma")
+                } else if !p.at(.RIGHT_PARENTHESIS) {
+                    p.expect(.COMMA)
+                }
+            } else {
+                if is_class_constraints_recovery(p.nth(0)) {
+                    break
+                }
+                p.error_recover("Unexpected token in class constraints")
+            }
+        }
+        p.expect(.RIGHT_PARENTHESIS)
+    } else {
+        p.type_5()
+    }
+    p.expect(.LEFT_THICK_ARROW)
+    p.end(m, .ClassConstraints)
+}
+
+priv fn Parser.class_head(mut p: Parser) {
+    let m = p.start()
+    p.expect(.UPPER)
+    p.type_variable_bindings()
+    p.end(m, .ClassHead)
+}
+
+priv fn Parser.class_functional_dependencies(mut p: Parser) {
+    let m = p.start()
+    p.expect(.PIPE)
+    if is_functional_dependency_end(p.nth(0)) || p.at_eof() {
+        p.error("Expected a type variable or '->'")
+    }
+    while !is_functional_dependency_end(p.nth(0)) && !p.at_eof() {
+        if is_functional_dependency_start(p.nth(0)) {
+            p.class_functional_dependency()
+            if p.at(.COMMA) && p.at_next(.WHERE) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !is_functional_dependency_end(p.nth(0)) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_functional_dependency_end(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in functional dependencies")
+        }
+    }
+    p.end(m, .ClassFunctionalDependencies)
+}
+
+priv fn Parser.class_functional_dependency(mut p: Parser) {
+    let m = p.start()
+    if p.eat(.RIGHT_ARROW) {
+        p.class_functional_dependency_variables()
+        p.end(m, .FunctionalDependencyDetermined)
+    } else {
+        while is_lower(p.nth(0)) {
+            p.type_variable()
+        }
+        p.expect(.RIGHT_ARROW)
+        p.class_functional_dependency_variables()
+        p.end(m, .FunctionalDependencyDetermines)
+    }
+}
+
+priv fn Parser.class_functional_dependency_variables(mut p: Parser) {
+    if !is_lower(p.nth(0)) {
+        p.error("Expected a lowercase identifier")
+    }
+    while is_lower(p.nth(0)) {
+        p.type_variable()
+    }
+}
+
+priv fn Parser.class_statements(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LAYOUT_START)
+    while is_lower(p.nth(0)) {
+        p.class_statement()
+        p.recover_until_end("Unexpected tokens in class statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+    p.expect(.LAYOUT_END)
+    p.end(m, .ClassStatements)
+}
+
+priv fn Parser.class_statement(mut p: Parser) {
+    let m = p.start()
+    p.expect_lower()
+    p.expect(.DOUBLE_COLON)
+    p.type_()
+    p.end(m, .ClassMemberStatement)
+}
+
+priv fn Parser.instance_chain(mut p: Parser) {
+    let m = p.start()
+    p.instance_declaration()
+    while p.at(.ELSE) {
+        p.instance_declaration()
+    }
+    p.end(m, .InstanceChain)
+}
+
+priv fn Parser.instance_declaration(mut p: Parser) {
+    let m = p.start()
+    p.eat(.ELSE)
+    p.eat(.LAYOUT_SEPARATOR)
+    p.expect(.INSTANCE)
+    p.optional_instance_name()
+    p.optional_instance_constraints()
+    p.instance_head()
+    if p.eat(.WHERE) {
+        p.instance_statements()
+    }
+    p.end(m, .InstanceDeclaration)
+}
+
+priv fn Parser.instance_name(mut p: Parser) {
+    let m = p.start()
+    p.expect_lower()
+    p.expect(.DOUBLE_COLON)
+    p.end(m, .InstanceName)
+}
+
+priv fn Parser.instance_constraints(mut p: Parser) {
+    let m = p.start()
+    if p.eat(.LEFT_PARENTHESIS) {
+        while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+            if is_type_atom_start(p.nth(0)) {
+                p.type_3()
+                if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                    p.error_recover("Unexpected trailing comma")
+                } else if !p.at(.RIGHT_PARENTHESIS) {
+                    p.expect(.COMMA)
+                }
+            } else {
+                if is_instance_constraints_recovery(p.nth(0)) {
+                    break
+                }
+                p.error_recover("Unexpected token in instance constraints")
+            }
+        }
+        p.expect(.RIGHT_PARENTHESIS)
+    } else {
+        p.type_3()
+    }
+    p.expect(.RIGHT_THICK_ARROW)
+    p.end(m, .InstanceConstraints)
+}
+
+priv fn Parser.instance_head(mut p: Parser) {
+    let m = p.start()
+    p.upper()
+    while is_type_atom_start(p.nth(0)) {
+        p.type_atom()
+    }
+    p.end(m, .InstanceHead)
+}
+
+priv fn Parser.instance_statements(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LAYOUT_START)
+    while is_lower(p.nth(0)) {
+        p.instance_statement()
+        p.recover_until_end("Unexpected tokens in instance statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+    p.expect(.LAYOUT_END)
+    p.end(m, .InstanceStatements)
+}
+
+priv fn Parser.instance_statement(mut p: Parser) {
+    p.signature_or_equation(.InstanceSignatureStatement, .InstanceEquationStatement)
+}
+
+priv fn Parser.derive_declaration(mut p: Parser) {
+    let m = p.start()
+    p.expect(.DERIVE)
+    p.eat(.NEWTYPE)
+    p.expect(.INSTANCE)
+    p.optional_instance_name()
+    p.optional_instance_constraints()
+    p.instance_head()
+    while is_type_atom_start(p.nth(0)) {
+        p.type_atom()
+    }
+    p.end(m, .DeriveDeclaration)
+}
+
+priv fn Parser.newtype_signature_or_equation(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.NEWTYPE)
+    p.expect(.UPPER)
+
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .NewtypeSignature)
+    } else {
+        p.type_variable_bindings()
+        p.expect(.EQUAL)
+        let n = p.start()
+        p.expect(.UPPER)
+        p.type_atom()
+        p.end(n, .DataConstructor)
+        p.derive_clauses()
+        p.end(m, .NewtypeEquation)
+    }
+}
+
+priv fn Parser.data_signature_or_equation(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.DATA)
+    p.expect(.UPPER)
+
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .DataSignature)
+    } else {
+        p.type_variable_bindings()
+        if p.eat(.EQUAL) {
+            p.data_constructors()
+        }
+        p.derive_clauses()
+        p.end(m, .DataEquation)
+    }
+}
+
+priv fn Parser.data_constructors(mut p: Parser) {
+    p.data_constructor()
+    while p.eat(.PIPE) && !p.at_eof() {
+        p.data_constructor()
+    }
+}
+
+priv fn Parser.data_constructor(mut p: Parser) {
+    let m = p.start()
+    p.expect(.UPPER)
+    while is_type_atom_start(p.nth(0)) {
+        p.type_atom()
+    }
+    p.end(m, .DataConstructor)
+}
+
+priv fn Parser.derive_clauses(mut p: Parser) {
+    while p.at(.DERIVE) {
+        p.derive_clause()
+    }
+}
+
+priv fn Parser.derive_clause(mut p: Parser) {
+    let m = p.start()
+    p.expect(.DERIVE)
+    p.expect(.LEFT_PARENTHESIS)
+    if p.at(.RIGHT_PARENTHESIS) {
+        p.error("Expected an uppercase identifier")
+    }
+    while !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+        if p.at(.UPPER) {
+            let n = p.start()
+            p.upper()
+            p.end(n, .DeriveClass)
+            if p.at(.COMMA) && p.at_next(.RIGHT_PARENTHESIS) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_PARENTHESIS) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_derive_clause_recovery(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in derive clause")
+        }
+    }
+    p.expect(.RIGHT_PARENTHESIS)
+    p.end(m, .DeriveClause)
+}
+
+priv fn Parser.type_variable_bindings(mut p: Parser) {
+    while !is_type_variable_binding_end(p.nth(0)) && !p.at_eof() {
+        if is_type_variable_binding_start(p.nth(0)) {
+            p.type_variable_binding()
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in variable bindings")
+        }
+    }
+}
+
+priv fn Parser.type_variable_binding(mut p: Parser) {
+    let m = p.start()
+
+    let closing = p.eat(.LEFT_PARENTHESIS)
+    p.eat_lower()
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+    } else if closing {
+        p.expect(.DOUBLE_COLON)
+    }
+    if closing {
+        p.expect(.RIGHT_PARENTHESIS)
+    }
+
+    p.end(m, .TypeVariableBinding)
+}
+
+priv fn Parser.foreign_import(mut p: Parser) {
+    let m = p.start()
+    p.expect(.FOREIGN)
+    p.expect(.IMPORT)
+    let k: Kind = if p.eat(.DATA) {
+        p.expect(.UPPER)
+        .ForeignImportDataDeclaration
+    } else {
+        p.expect_lower()
+        .ForeignImportValueDeclaration
+    }
+    p.expect(.DOUBLE_COLON)
+    p.type_()
+    p.end(m, k)
+}
+
+priv fn Parser.module_name(mut p: Parser) {
+    p.events.push(.Annotate)
+    let m = p.start()
+    p.events.push(.Qualify)
+    p.expect(.UPPER)
+    p.end(m, .ModuleName)
+}
+
+priv fn Parser.lower(mut p: Parser) {
+    p.events.push(.Annotate)
+    let m = p.start()
+    p.events.push(.Qualify)
+    p.expect_lower()
+    p.end(m, .QualifiedName)
+}
+
+priv fn Parser.upper(mut p: Parser) {
+    p.events.push(.Annotate)
+    let m = p.start()
+    p.events.push(.Qualify)
+    p.expect(.UPPER)
+    p.end(m, .QualifiedName)
+}
+
+priv fn Parser.operator(mut p: Parser) {
+    p.events.push(.Annotate)
+    let m = p.start()
+    p.events.push(.Qualify)
+    p.expect_operator()
+    p.end(m, .QualifiedName)
+}
+
+priv fn Parser.operator_name(mut p: Parser) {
+    p.events.push(.Annotate)
+    let m = p.start()
+    p.events.push(.Qualify)
+    p.expect_operator_name()
+    p.end(m, .QualifiedName)
+}
+
+priv fn Parser.label(mut p: Parser) {
+    let m = p.start()
+    p.expect_record_label()
+    p.end(m, .LabelName)
+}
+
+priv fn Parser.record_item(mut p: Parser, pattern: bool) {
+    let m = p.start()
+
+    if (p.at(.STRING) || p.at(.RAW_STRING)) && !p.at_next(.COLON) {
+        p.error("String literals cannot be used in record puns")
+    }
+
+    if is_keyword(p.nth(0)) && !p.at_next(.COLON) {
+        p.error("Reserved keywords cannot be used in record puns")
+    }
+
+    p.label()
+
+    if p.at(.COMMA) || p.at(.RIGHT_CURLY) {
+        return p.end(m, .RecordPun)
+    }
+
+    p.expect(.COLON)
+    if pattern { p.binder() } else { p.expression() }
+
+    p.end(m, .RecordField)
+}
+
+priv fn Parser.signature_or_equation(mut p: Parser, s: Kind, e: Kind) {
+    let m = p.start()
+    if p.signature_or_equation_head() {
+        p.type_()
+        p.end(m, s)
+    } else {
+        p.unconditional_or_conditionals(.EQUAL)
+        p.end(m, e)
+    }
+}
+
+priv fn Parser.signature_or_equation_head(mut p: Parser) -> bool {
+    p.expect_lower()
+    if p.eat(.DOUBLE_COLON) {
+        return true
+    }
+    p.function_binders(false)
+    false
+}
+
+priv fn Parser.function_binders(mut p: Parser, lambda: bool) {
+    let m = p.start()
+    while !p.at_binder_end(lambda) && !p.at_eof() {
+        if is_binder_atom_start(p.nth(0)) {
+            p.binder_atom()
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in function patterns")
+        }
+    }
+    p.end_non_empty(m, .FunctionBinders)
+}
+
+priv fn Parser.unconditional_or_conditionals(mut p: Parser, s: Kind) {
+    let m = p.start()
+    if p.at(.PIPE) {
+        p.conditionals(s)
+        p.end(m, .Conditionals)
+    } else {
+        p.expect(s)
+        p.where_expression()
+        p.end(m, .Unconditional)
+    }
+}
+
+priv fn Parser.where_expression(mut p: Parser) {
+    let m = p.start()
+    p.expression()
+    if p.eat(.WHERE) {
+        p.let_binding_statements()
+    }
+    p.end_non_empty(m, .WhereExpression)
+}
+
+priv fn Parser.conditionals(mut p: Parser, s: Kind) {
+    while p.at(.PIPE) {
+        p.pattern_guarded(s)
+    }
+}
+
+priv fn Parser.pattern_guarded(mut p: Parser, s: Kind) {
+    let m = p.start()
+    p.expect(.PIPE)
+    p.pattern_guards(s)
+    p.expect(s)
+    p.where_expression()
+    p.end(m, .PatternGuarded)
+}
+
+priv fn Parser.pattern_guards(mut p: Parser, s: Kind) {
+    while !p.at(s) && !p.at_eof() {
+        if is_pattern_guard_start(p.nth(0)) {
+            p.pattern_guard()
+            if p.at(.COMMA) && p.at_next(s) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(s) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if p.at(s) || is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in pattern guards")
+        }
+    }
+}
+
+priv fn Parser.pattern_guard(mut p: Parser) {
+    if p.speculate_binder_left_arrow() {
+        p.pattern_guard_binder()
+    } else {
+        p.pattern_guard_expression()
+    }
+}
+
+priv fn Parser.pattern_guard_binder(mut p: Parser) {
+    let m = p.start()
+    p.binder_left_arrow()
+    p.expression()
+    p.end(m, .PatternGuardBinder)
+}
+
+priv fn Parser.pattern_guard_expression(mut p: Parser) {
+    let m = p.start()
+    p.expression()
+    p.end(m, .PatternGuardExpression)
+}
+
+priv fn Parser.let_binding_statements(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LAYOUT_START)
+    while is_let_binding_start(p.nth(0)) {
+        if p.speculate_let_binding_signature_or_equation_head() {
+            p.let_binding_signature_or_equation()
+        } else {
+            p.let_binding_pattern()
+        }
+        p.recover_until_end("Unexpected tokens in let binding statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+    p.expect(.LAYOUT_END)
+    p.end(m, .LetBindingStatements)
+}
+
+priv fn Parser.let_binding_signature_or_equation(mut p: Parser) {
+    p.signature_or_equation(.LetBindingSignature, .LetBindingEquation)
+}
+
+priv fn Parser.let_binding_pattern(mut p: Parser) {
+    let m = p.start()
+    p.binder_1()
+    p.expect(.EQUAL)
+    p.where_expression()
+    p.end(m, .LetBindingPattern)
+}
+
+priv fn Parser.binder_left_arrow(mut p: Parser) {
+    p.binder()
+    p.expect(.LEFT_ARROW)
+}
+
+priv fn Parser.binder(mut p: Parser) {
+    let m = p.start()
+
+    p.binder_1()
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .BinderTyped)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.binder_1(mut p: Parser) {
+    let m = p.start()
+
+    let left_operand = p.index
+    p.binder_2()
+    if kind_is_operator(p.nth(0)) {
+        p.expect_progress(left_operand, "Expected a pattern")
+        loop {
+            let n = p.start()
+            let o = p.start()
+            p.operator()
+            p.end(o, .TermOperator)
+            let right_operand = p.index
+            p.binder_2()
+            p.expect_progress(right_operand, "Expected a pattern")
+            p.end(n, .BinderOperatorPair)
+            if !kind_is_operator(p.nth(0)) {
+                break
+            }
+        }
+        p.end(m, .BinderOperatorChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.binder_2(mut p: Parser) {
+    let m = p.start()
+
+    if p.at(.MINUS) {
+        p.consume()
+        if p.at(.INTEGER) {
+            p.consume()
+            p.end(m, .BinderInteger)
+        } else if p.at(.NUMBER) {
+            p.consume()
+            p.end(m, .BinderNumber)
+        } else {
+            p.error("Expected a number literal")
+            p.end(m, .BinderInteger)
+        }
+    } else if p.at(.UPPER) {
+        p.binder_constructor(m)
+    } else if is_binder_atom_start(p.nth(0)) {
+        p.binder_atom()
+        p.cancel(m)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.binder_constructor(mut p: Parser, m: NodeMarker) {
+    p.upper()
+    while is_binder_atom_start(p.nth(0)) {
+        p.binder_atom()
+    }
+    p.end(m, .BinderConstructor)
+}
+
+priv fn Parser.binder_atom(mut p: Parser) {
+    let m = p.start()
+    if is_lower(p.nth(0)) {
+        p.binder_named_or_variable(m)
+    } else if p.at(.UPPER) {
+        p.upper()
+        p.end(m, .BinderConstructor)
+    } else if p.eat(.UNDERSCORE) {
+        p.end(m, .BinderWildcard)
+    } else if p.eat(.STRING) || p.eat(.RAW_STRING) {
+        p.end(m, .BinderString)
+    } else if p.eat(.CHAR) {
+        p.end(m, .BinderChar)
+    } else if p.eat(.TRUE) {
+        p.end(m, .BinderTrue)
+    } else if p.eat(.FALSE) {
+        p.end(m, .BinderFalse)
+    } else if p.eat(.INTEGER) {
+        p.end(m, .BinderInteger)
+    } else if p.eat(.NUMBER) {
+        p.end(m, .BinderNumber)
+    } else if p.eat(.LEFT_SQUARE) {
+        p.binder_array(m)
+    } else if p.eat(.LEFT_CURLY) {
+        p.binder_record(m)
+    } else if p.eat(.LEFT_PARENTHESIS) {
+        p.binder()
+        p.expect(.RIGHT_PARENTHESIS)
+        p.end(m, .BinderParenthesized)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.binder_named_or_variable(mut p: Parser, m: NodeMarker) {
+    p.consume()
+    if p.eat(.AT) {
+        p.binder_atom()
+        p.end(m, .BinderNamed)
+    } else {
+        p.end(m, .BinderVariable)
+    }
+}
+
+priv fn Parser.binder_array(mut p: Parser, m: NodeMarker) {
+    while !p.at(.RIGHT_SQUARE) && !p.at_eof() {
+        if is_binder_start(p.nth(0)) {
+            p.binder()
+            if p.at(.COMMA) && p.at_next(.RIGHT_SQUARE) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_SQUARE) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_binder_atom_recovery(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in array")
+        }
+    }
+    p.expect(.RIGHT_SQUARE)
+    p.end(m, .BinderArray)
+}
+
+priv fn Parser.binder_record(mut p: Parser, m: NodeMarker) {
+    while !p.at(.RIGHT_CURLY) && !p.at_eof() {
+        if is_record_label(p.nth(0)) {
+            p.record_item(true)
+            if p.at(.COMMA) && p.at_next(.RIGHT_CURLY) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_CURLY) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_binder_atom_recovery(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in record")
+        }
+    }
+    p.expect(.RIGHT_CURLY)
+    p.end(m, .BinderRecord)
+}
+
+priv fn Parser.expression(mut p: Parser) {
+    let m = p.start()
+
+    p.expression_1()
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .ExpressionTyped)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_1(mut p: Parser) {
+    let m = p.start()
+
+    let left_operand = p.index
+    p.expression_2()
+    if kind_is_operator(p.nth(0)) {
+        p.expect_progress(left_operand, "Expected an expression")
+        loop {
+            let n = p.start()
+            let o = p.start()
+            p.operator()
+            p.end(o, .TermOperator)
+            let right_operand = p.index
+            p.expression_2()
+            p.expect_progress(right_operand, "Expected an expression")
+            p.end(n, .ExpressionOperatorPair)
+            if !kind_is_operator(p.nth(0)) {
+                break
+            }
+        }
+        p.end(m, .ExpressionOperatorChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_2(mut p: Parser) {
+    let m = p.start()
+
+    let left_operand = p.index
+    p.expression_3()
+    if p.at(.TICK) {
+        p.expect_progress(left_operand, "Expected an expression")
+        loop {
+            let n = p.start()
+            p.tick_expression()
+            let right_operand = p.index
+            p.expression_3()
+            p.expect_progress(right_operand, "Expected an expression")
+            p.end(n, .ExpressionInfixPair)
+            if !p.at(.TICK) {
+                break
+            }
+        }
+        p.end(m, .ExpressionInfixChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.tick_expression(mut p: Parser) {
+    let m = p.start()
+    p.expect(.TICK)
+    p.tick_expression_1()
+    p.expect(.TICK)
+    p.end(m, .ExpressionTick)
+}
+
+priv fn Parser.tick_expression_1(mut p: Parser) {
+    let m = p.start()
+
+    let left_operand = p.index
+    p.expression_3()
+    if kind_is_operator(p.nth(0)) {
+        p.expect_progress(left_operand, "Expected an expression")
+        loop {
+            let n = p.start()
+            let o = p.start()
+            p.operator()
+            p.end(o, .TermOperator)
+            let right_operand = p.index
+            p.expression_3()
+            p.expect_progress(right_operand, "Expected an expression")
+            p.end(n, .ExpressionOperatorPair)
+            if !kind_is_operator(p.nth(0)) {
+                break
+            }
+        }
+        p.end(m, .ExpressionOperatorChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_3(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat(.MINUS) {
+        p.expression_3()
+        p.end(m, .ExpressionNegate)
+    } else {
+        p.expression_4()
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_4(mut p: Parser) {
+    let m = p.start()
+    let i: u64 = 0
+
+    p.expression_5()
+    while p.at_argument() {
+        p.expression_argument()
+        i += 1
+    }
+
+    if i > 0 {
+        p.end(m, .ExpressionApplicationChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.at_argument(mut p: Parser) -> bool {
+    p.at(.AT) || is_argument_start(p.nth(0))
+}
+
+priv fn Parser.expression_argument(mut p: Parser) {
+    let m = p.start()
+    if p.eat(.AT) {
+        p.type_atom()
+        p.end(m, .ExpressionTypeArgument)
+    } else {
+        p.expression_5()
+        p.end(m, .ExpressionTermArgument)
+    }
+}
+
+priv fn Parser.expression_5(mut p: Parser) {
+    let m = p.start()
+
+    if p.at(.IF) {
+        p.expression_if_then_else(m)
+    } else if p.at(.LET) {
+        p.expression_let(m)
+    } else if p.at(.BACKSLASH) {
+        p.expression_lambda(m)
+    } else if p.at(.CASE) {
+        p.expression_case(m)
+    } else if p.at(.DO) {
+        p.expression_do(m)
+    } else if p.at(.ADO) {
+        p.expression_ado(m)
+    } else if is_expression_atom_start(p.nth(0)) {
+        p.expression_6()
+        p.cancel(m)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_if_then_else(mut p: Parser, m: NodeMarker) {
+    p.expect(.IF)
+    let n = p.start()
+    p.expression()
+    p.end(n, .ExpressionIf)
+    p.expect(.THEN)
+    let n = p.start()
+    p.expression()
+    p.end(n, .ExpressionThen)
+    p.expect(.ELSE)
+    let n = p.start()
+    p.expression()
+    p.end(n, .ExpressionElse)
+    p.end(m, .ExpressionIfThenElse)
+}
+
+priv fn Parser.expression_let(mut p: Parser, m: NodeMarker) {
+    p.expect(.LET)
+    p.let_binding_statements()
+    p.expect(.IN)
+    p.expression()
+    p.end(m, .ExpressionLetIn)
+}
+
+priv fn Parser.expression_lambda(mut p: Parser, m: NodeMarker) {
+    p.expect(.BACKSLASH)
+    p.function_binders(true)
+    p.expect(.RIGHT_ARROW)
+    p.expression()
+    p.end(m, .ExpressionLambda)
+}
+
+priv fn Parser.expression_case(mut p: Parser, m: NodeMarker) {
+    p.expect(.CASE)
+    p.case_trunk()
+    p.expect(.OF)
+    p.case_branches()
+    p.end(m, .ExpressionCaseOf)
+}
+
+priv fn Parser.case_trunk(mut p: Parser) {
+    let m = p.start()
+    while !p.at(.OF) && !p.at_eof() {
+        if is_expression_start(p.nth(0)) {
+            p.expression()
+            if p.at(.COMMA) && p.at_next(.OF) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.OF) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in 'case' expression")
+        }
+    }
+    p.end(m, .CaseTrunk)
+}
+
+priv fn Parser.case_branches(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LAYOUT_START)
+    while !p.at(.LAYOUT_END) && !p.at_eof() {
+        p.case_branch()
+        p.recover_until_end("Unexpected tokens in case branch")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+    p.expect(.LAYOUT_END)
+    p.end(m, .CaseBranches)
+}
+
+priv fn Parser.case_branch(mut p: Parser) {
+    let m = p.start()
+    p.case_branch_binders()
+    p.unconditional_or_conditionals(.RIGHT_ARROW)
+    p.end(m, .CaseBranch)
+}
+
+priv fn Parser.case_branch_binders(mut p: Parser) {
+    let m = p.start()
+    while !p.at(.RIGHT_ARROW) && !p.at(.PIPE) && !p.at_eof() {
+        if is_binder_start(p.nth(0)) {
+            p.binder_1()
+            if p.at(.COMMA) && (p.at_next(.RIGHT_ARROW) || p.at_next(.PIPE)) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_ARROW) && !p.at(.PIPE) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in branch patterns")
+        }
+    }
+    p.end(m, .CaseBranchBinders)
+}
+
+priv fn Parser.expression_do(mut p: Parser, m: NodeMarker) {
+    p.expect(.DO)
+    p.do_statements()
+    p.end(m, .ExpressionDo)
+}
+
+priv fn Parser.do_statements(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LAYOUT_START)
+    while is_do_statement_start(p.nth(0)) {
+        p.do_statement()
+        p.recover_until_end("Unexpected tokens in do statement")
+        if !p.at(.LAYOUT_END) {
+            p.expect(.LAYOUT_SEPARATOR)
+        }
+    }
+    p.expect(.LAYOUT_END)
+    p.end(m, .DoStatements)
+}
+
+priv fn Parser.do_statement(mut p: Parser) {
+    if p.at(.LET) {
+        p.do_statement_let()
+    } else if p.speculate_binder_left_arrow() {
+        p.do_statement_bind()
+    } else {
+        p.do_statement_discard()
+    }
+}
+
+priv fn Parser.do_statement_let(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LET)
+    p.let_binding_statements()
+    p.end(m, .DoStatementLet)
+}
+
+priv fn Parser.do_statement_bind(mut p: Parser) {
+    let m = p.start()
+    p.binder_left_arrow()
+    p.expression()
+    p.end(m, .DoStatementBind)
+}
+
+priv fn Parser.do_statement_discard(mut p: Parser) {
+    let m = p.start()
+    p.expression()
+    p.end(m, .DoStatementDiscard)
+}
+
+priv fn Parser.expression_ado(mut p: Parser, m: NodeMarker) {
+    p.expect(.ADO)
+    p.do_statements()
+    p.expect(.IN)
+    p.expression()
+    p.end(m, .ExpressionAdo)
+}
+
+priv fn Parser.expression_6(mut p: Parser) {
+    let m = p.start()
+    p.expression_7()
+    if p.is_record_update() {
+        p.record_updates()
+        p.end(m, .ExpressionRecordUpdate)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.is_record_update(mut p: Parser) -> bool {
+    p.nth_at(0, .LEFT_CURLY) && is_record_label(p.nth(1)) && (p.nth_at(2, .EQUAL) || p.nth_at(2, .LEFT_CURLY))
+}
+
+priv fn Parser.record_updates(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LEFT_CURLY)
+    while !p.at(.RIGHT_CURLY) && !p.at_eof() {
+        if is_record_label(p.nth(0)) {
+            p.record_update()
+            if p.at(.COMMA) && p.at_next(.RIGHT_CURLY) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_CURLY) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in record update")
+        }
+    }
+    p.expect(.RIGHT_CURLY)
+    p.end(m, .RecordUpdates)
+}
+
+priv fn Parser.record_update(mut p: Parser) {
+    let m = p.start()
+    p.label()
+    if p.eat(.EQUAL) {
+        p.expression()
+        p.end(m, .RecordUpdateLeaf)
+    } else if p.at(.LEFT_CURLY) {
+        p.record_updates()
+        p.end(m, .RecordUpdateBranch)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_7(mut p: Parser) {
+    let m = p.start()
+    let i: u64 = 0
+
+    p.expression_atom()
+    while p.at(.PERIOD) {
+        let label = p.start()
+        p.expect(.PERIOD)
+        p.label()
+        p.end(label, .RecordAccessLabel)
+        i += 1
+    }
+
+    if i > 0 {
+        p.end(m, .ExpressionRecordAccess)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_atom(mut p: Parser) {
+    let m = p.start()
+
+    if is_lower(p.nth(0)) {
+        p.lower()
+        p.end(m, .ExpressionVariable)
+    } else if p.at(.UPPER) {
+        p.upper()
+        p.end(m, .ExpressionConstructor)
+    } else if kind_is_operator_name(p.nth(0)) {
+        p.operator_name()
+        p.end(m, .ExpressionOperatorName)
+    } else if p.eat(.UNDERSCORE) {
+        p.end(m, .ExpressionSection)
+    } else if p.eat(.HOLE) {
+        p.end(m, .ExpressionHole)
+    } else if p.eat(.STRING) || p.eat(.RAW_STRING) {
+        p.end(m, .ExpressionString)
+    } else if p.eat(.CHAR) {
+        p.end(m, .ExpressionChar)
+    } else if p.eat(.TRUE) {
+        p.end(m, .ExpressionTrue)
+    } else if p.eat(.FALSE) {
+        p.end(m, .ExpressionFalse)
+    } else if p.eat(.INTEGER) {
+        p.end(m, .ExpressionInteger)
+    } else if p.eat(.NUMBER) {
+        p.end(m, .ExpressionNumber)
+    } else if p.eat(.LEFT_SQUARE) {
+        p.expression_array(m)
+    } else if p.eat(.LEFT_CURLY) {
+        p.expression_record(m)
+    } else if p.eat(.LEFT_PARENTHESIS) {
+        p.expression()
+        p.expect(.RIGHT_PARENTHESIS)
+        p.end(m, .ExpressionParenthesized)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.expression_array(mut p: Parser, m: NodeMarker) {
+    while !p.at(.RIGHT_SQUARE) && !p.at_eof() {
+        if is_expression_start(p.nth(0)) {
+            p.expression()
+            if p.at(.COMMA) && p.at_next(.RIGHT_SQUARE) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_SQUARE) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in array")
+        }
+    }
+    p.expect(.RIGHT_SQUARE)
+    p.end(m, .ExpressionArray)
+}
+
+priv fn Parser.expression_record(mut p: Parser, m: NodeMarker) {
+    while !p.at(.RIGHT_CURLY) && !p.at_eof() {
+        if is_record_label(p.nth(0)) {
+            p.record_item(false)
+            if p.at(.COMMA) && p.at_next(.RIGHT_CURLY) {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.RIGHT_CURLY) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in record")
+        }
+    }
+    p.expect(.RIGHT_CURLY)
+    p.end(m, .ExpressionRecord)
+}
+
+priv fn Parser.type_(mut p: Parser) {
+    let m = p.start()
+
+    p.type_1()
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+        p.end(m, .TypeKinded)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_1(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat(.FORALL) {
+        p.forall_variable_bindings()
+        p.expect(.PERIOD)
+        p.type_1()
+        p.end(m, .TypeForall)
+    } else {
+        p.type_2()
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_2(mut p: Parser) {
+    let m = p.start()
+
+    p.type_3()
+    if p.eat(.RIGHT_ARROW) {
+        p.type_1()
+        p.end(m, .TypeArrow)
+    } else if p.eat(.RIGHT_THICK_ARROW) {
+        p.type_1()
+        p.end(m, .TypeConstrained)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_3(mut p: Parser) {
+    let m = p.start()
+
+    let left_operand = p.index
+    p.type_4()
+    if kind_is_operator(p.nth(0)) {
+        p.expect_progress(left_operand, "Expected a type")
+        loop {
+            let n = p.start()
+            let o = p.start()
+            p.operator()
+            p.end(o, .TypeOperator)
+            let right_operand = p.index
+            p.type_4()
+            p.expect_progress(right_operand, "Expected a type")
+            p.end(n, .TypeOperatorPair)
+            if !kind_is_operator(p.nth(0)) {
+                break
+            }
+        }
+        p.end(m, .TypeOperatorChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_4(mut p: Parser) {
+    let m = p.start()
+
+    if p.eat(.MINUS) {
+        p.expect(.INTEGER)
+        p.end(m, .TypeInteger)
+    } else {
+        p.type_5()
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_5(mut p: Parser) {
+    let m = p.start()
+    let i: u64 = 0
+
+    p.type_atom()
+    while is_type_atom_start(p.nth(0)) {
+        p.type_atom()
+        i += 1
+    }
+
+    if i > 0 {
+        p.end(m, .TypeApplicationChain)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_atom(mut p: Parser) {
+    if is_lower(p.nth(0)) {
+        p.type_variable()
+        return
+    }
+
+    let m = p.start()
+
+    if p.at(.UPPER) {
+        p.upper()
+        p.end(m, .TypeConstructor)
+    } else if kind_is_operator_name(p.nth(0)) {
+        p.operator_name()
+        p.end(m, .TypeOperatorName)
+    } else if p.eat(.STRING) || p.eat(.RAW_STRING) {
+        p.end(m, .TypeString)
+    } else if p.at(.MINUS) || p.at(.INTEGER) {
+        p.eat(.MINUS)
+        p.expect(.INTEGER)
+        p.end(m, .TypeInteger)
+    } else if p.at(.LEFT_PARENTHESIS) {
+        p.type_parenthesis()
+        p.cancel(m)
+    } else if p.at(.LEFT_CURLY) {
+        p.type_record()
+        p.cancel(m)
+    } else if p.eat(.HOLE) {
+        p.end(m, .TypeHole)
+    } else if p.eat(.UNDERSCORE) {
+        p.end(m, .TypeWildcard)
+    } else {
+        p.cancel(m)
+    }
+}
+
+priv fn Parser.type_variable(mut p: Parser) {
+    let m = p.start()
+    p.eat_lower()
+    p.end(m, .TypeVariable)
+}
+
+priv fn Parser.forall_variable_bindings(mut p: Parser) {
+    while !p.at(.PERIOD) && !p.at_eof() {
+        if is_forall_variable_binding_start(p.nth(0)) {
+            p.forall_variable_binding()
+        } else {
+            if is_block_boundary(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in variable bindings")
+        }
+    }
+}
+
+priv fn Parser.forall_variable_binding(mut p: Parser) {
+    let m = p.start()
+
+    let closing = p.eat(.LEFT_PARENTHESIS)
+
+    p.eat(.AT)
+    p.expect_lower()
+
+    if p.eat(.DOUBLE_COLON) {
+        p.type_()
+    } else if closing {
+        p.expect(.DOUBLE_COLON)
+    }
+
+    if closing {
+        p.expect(.RIGHT_PARENTHESIS)
+    }
+
+    p.end(m, .TypeVariableBinding)
+}
+
+priv fn Parser.type_parenthesis(mut p: Parser) {
+    if p.is_type_row() {
+        p.type_row()
+    } else if p.is_kinded_type_variable() {
+        p.type_kinded_variable()
+    } else {
+        p.type_parenthesized()
+    }
+}
+
+priv fn Parser.is_type_row(mut p: Parser) -> bool {
+    p.nth_at(1, .RIGHT_PARENTHESIS) || p.nth_at(1, .PIPE) || (is_record_label(p.nth(1)) && p.nth_at(2, .DOUBLE_COLON))
+}
+
+priv fn Parser.is_kinded_type_variable(mut p: Parser) -> bool {
+    p.nth_at(1, .LEFT_PARENTHESIS) && is_lower(p.nth(2)) && p.nth_at(3, .RIGHT_PARENTHESIS) && p.nth_at(4, .DOUBLE_COLON)
+}
+
+priv fn Parser.type_kinded_variable(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LEFT_PARENTHESIS)
+    let n = p.start()
+    p.expect(.LEFT_PARENTHESIS)
+    let o = p.start()
+    p.expect_lower()
+    p.end(o, .TypeVariable)
+    p.expect(.RIGHT_PARENTHESIS)
+    p.end(n, .TypeParenthesized)
+    p.expect(.DOUBLE_COLON)
+    p.type_()
+    p.expect(.RIGHT_PARENTHESIS)
+    p.end(m, .TypeKinded)
+}
+
+priv fn Parser.type_parenthesized(mut p: Parser) {
+    let m = p.start()
+    p.expect(.LEFT_PARENTHESIS)
+    p.type_()
+    p.expect(.RIGHT_PARENTHESIS)
+    p.end(m, .TypeParenthesized)
+}
+
+priv fn Parser.type_row(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.LEFT_PARENTHESIS)
+    while !p.at(.PIPE) && !p.at(.RIGHT_PARENTHESIS) && !p.at_eof() {
+        if is_record_label(p.nth(0)) {
+            p.row_item()
+            let ending = p.at_next(.PIPE) || p.at_next(.RIGHT_PARENTHESIS)
+            if p.at(.COMMA) && ending {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.PIPE) && !p.at(.RIGHT_PARENTHESIS) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_type_row_recovery(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in row")
+        }
+    }
+
+    if p.at(.PIPE) {
+        p.row_tail()
+    }
+
+    p.expect(.RIGHT_PARENTHESIS)
+    p.end(m, .TypeRow)
+}
+
+priv fn Parser.row_item(mut p: Parser) {
+    let m = p.start()
+
+    p.label()
+    p.expect(.DOUBLE_COLON)
+    p.type_()
+
+    p.end(m, .TypeRowItem)
+}
+
+priv fn Parser.row_tail(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.PIPE)
+    p.type_()
+
+    p.end(m, .TypeRowTail)
+}
+
+priv fn Parser.type_record(mut p: Parser) {
+    let m = p.start()
+
+    p.expect(.LEFT_CURLY)
+
+    while !p.at(.PIPE) && !p.at(.RIGHT_CURLY) && !p.at_eof() {
+        if is_record_label(p.nth(0)) {
+            p.row_item()
+            let ending = p.at_next(.PIPE) || p.at_next(.RIGHT_CURLY)
+            if p.at(.COMMA) && ending {
+                p.error_recover("Unexpected trailing comma")
+            } else if !p.at(.PIPE) && !p.at(.RIGHT_CURLY) {
+                p.expect(.COMMA)
+            }
+        } else {
+            if is_type_row_recovery(p.nth(0)) {
+                break
+            }
+            p.error_recover("Unexpected token in record")
+        }
+    }
+
+    if p.at(.PIPE) {
+        p.row_tail()
+    }
+
+    p.expect(.RIGHT_CURLY)
+    p.end(m, .TypeRecord)
+}
