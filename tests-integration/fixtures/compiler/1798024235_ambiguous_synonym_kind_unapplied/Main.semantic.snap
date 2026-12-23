@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+x :: forall z. Library.S @z -> Prim.Int
+x = \_ -> 0

@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnreportedUnknownType] · Library.purs:7:1
+  •
+  │
+  • Unknown type 'Super @(?[unsolved] -> Type) (Proxy @?[unsolved])' remained unresolved without a
+  │ reported error
+  │
+  │   class Super Proxy <= Measure a where
+  │   ╰───────────────────────────────────
+  │
+  • This is an internal compiler error.
+  •

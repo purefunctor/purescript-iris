@@ -6,7 +6,7 @@ data Unit
   | Unit :: Main.Unit
 
 dictionary measureUnit :: Library.Measure Main.Unit where
-  measure :: forall (z :: Main.Unit). Main.Unit -> Prim.Int
+  measure :: forall (z :: ?[unsolved]). Main.Unit -> Prim.Int
   measure = \_ -> 0
 
 x :: Prim.Int

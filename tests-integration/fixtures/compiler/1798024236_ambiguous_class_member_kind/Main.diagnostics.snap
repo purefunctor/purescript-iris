@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [UnreportedUnknownType] · Library.purs:3:1
+  •
+  │
+  • Unknown type 'forall (z :: ?[unsolved]). a -> Int' remained unresolved without a reported error
+  │
+  │   class Measure a where
+  │   ╰────────────────────
+  │
+  • This is an internal compiler error.
+  •

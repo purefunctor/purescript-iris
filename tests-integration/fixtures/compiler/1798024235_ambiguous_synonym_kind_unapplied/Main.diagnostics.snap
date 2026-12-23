@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnreportedUnknownType] · Library.purs:3:1
+  •
+  │
+  • Unknown type 'forall (z :: ?[unsolved]). Type' remained unresolved without a reported error
+  │
+  │   type K = forall z. Type
+  │   ╰──────────────────────
+  │
+  • This is an internal compiler error.
+  •

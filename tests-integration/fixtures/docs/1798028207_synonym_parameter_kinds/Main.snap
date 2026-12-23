@@ -26,16 +26,47 @@ source: tests-integration/src/fixtures.rs
               "binders": [
                 {
                   "kind": {
-                    "id": 0,
-                    "tag": "unification"
+                    "argument": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t0",
+                      "tag": "rigid"
+                    },
+                    "result": {
+                      "kind": {
+                        "reference": {
+                          "module": "Prim",
+                          "name": "Type",
+                          "package": null
+                        },
+                        "tag": "constructor"
+                      },
+                      "name": "t1",
+                      "tag": "rigid"
+                    },
+                    "tag": "function"
                   },
                   "name": "f",
                   "visible": false
                 },
                 {
                   "kind": {
-                    "id": 1,
-                    "tag": "unification"
+                    "kind": {
+                      "reference": {
+                        "module": "Prim",
+                        "name": "Type",
+                        "package": null
+                      },
+                      "tag": "constructor"
+                    },
+                    "name": "t0",
+                    "tag": "rigid"
                   },
                   "name": "a",
                   "visible": false

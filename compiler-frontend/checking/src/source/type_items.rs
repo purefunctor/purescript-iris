@@ -12,11 +12,12 @@ use lowering::{
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
-use crate::core::constraint::bundles;
+use crate::core::constraint::{bundles, compiler};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
-    CheckedClass, CheckedClassMember, CheckedDataDeclaration, CheckedSuperclass, CheckedSynonym,
-    ForallBinder, Role, Type, TypeId, fd, fold, generalise, signature, toolkit, unification, zonk,
+    ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
+    CheckedSuperclass, CheckedSynonym, ForallBinder, Role, Type, TypeFlags, TypeId, fd, fold,
+    generalise, signature, toolkit, unification, zonk,
 };
 use crate::error::ErrorCrumb;
 use crate::evidence::SuperclassId;
@@ -105,6 +106,101 @@ impl fold::TypeFold for ApplyKinds {
     }
 }
 
+struct ReplaceUnsolved {
+    unknown: TypeId,
+    has_unsolved: bool,
+}
+
+impl ReplaceUnsolved {
+    fn on<Q>(
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        item_id: TypeItemId,
+        type_id: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let type_id = zonk::zonk(state, context, type_id)?;
+
+        if !context.lookup_type_flags(type_id).has_unification() {
+            return Ok(type_id);
+        }
+
+        let unknown = context.unknown("unsolved");
+        let mut folder = ReplaceUnsolved { unknown, has_unsolved: false };
+        let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
+
+        if folder.has_unsolved {
+            state.with_error_crumb(ErrorCrumb::TypeDeclaration(item_id), |state| {
+                state.absorb_unknown(type_id);
+            });
+        }
+
+        Ok(type_id)
+    }
+
+    fn replace_in_kind<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        kind: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        if !context.lookup_type_flags(kind).has_unification() {
+            return Ok(kind);
+        }
+
+        let kind = compiler::recursively_normalise(state, context, kind)?;
+        fold::fold_type(state, context, kind, self)
+    }
+}
+
+impl fold::TypeFold for ReplaceUnsolved {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<fold::FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        let replacement = match *t {
+            Type::Unification(_) => {
+                self.has_unsolved = true;
+                self.unknown
+            }
+            Type::KindApplication(function, argument) => {
+                let function = fold::fold_type(state, context, function, self)?;
+                let argument = self.replace_in_kind(state, context, argument)?;
+                context.intern_kind_application(function, argument)
+            }
+            Type::Forall(binder_id, inner) => {
+                let ForallBinder { visible, name, kind } = context.lookup_forall_binder(binder_id);
+                let kind = self.replace_in_kind(state, context, kind)?;
+                let binder_id = context.intern_forall_binder(ForallBinder { visible, name, kind });
+                let inner = fold::fold_type(state, context, inner, self)?;
+                context.intern_forall(binder_id, inner)
+            }
+            Type::Rigid(name, depth, kind) => {
+                let kind = self.replace_in_kind(state, context, kind)?;
+                context.intern_rigid(name, depth, kind)
+            }
+            _ => return Ok(fold::FoldAction::Continue),
+        };
+
+        Ok(fold::FoldAction::Replace(replacement))
+    }
+}
+
 /// Checks all type items in topological order.
 ///
 /// The order is determined by [`GroupedModule::type_scc`] in [`lowering`].
@@ -179,6 +275,12 @@ where
         };
 
         let kind = zonk::zonk(state, context, kind)?;
+        let kind = if context.lookup_type_flags(kind).has_unification() {
+            compiler::recursively_normalise(state, context, kind)?
+        } else {
+            kind
+        };
+
         let unsolved = generalise::unsolved_unifications(state, context, kind)?;
 
         pending.push((item_id, kind, unsolved));
@@ -772,10 +874,26 @@ where
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
+
         let quantified = toolkit::inspect_quantified(state, context, kind)?;
         let kind_binders = Arc::from(quantified.binders);
 
-        let expansion = zonk::zonk(state, context, synonym)?;
+        let signature = signature::decompose_signature(
+            state,
+            context,
+            kind,
+            signature::DecomposeSignatureMode::Full,
+        )?;
+        let parameter_kinds = signature.arguments().collect_vec();
+
+        let parameters = parameters.into_iter().enumerate().map(|(index, parameter)| {
+            let kind = parameter_kinds.get(index).copied();
+            let kind = kind.unwrap_or_else(|| context.unknown("invalid kind"));
+            ForallBinder { kind, ..parameter }
+        });
+        let parameters = parameters.collect_vec();
+
+        let expansion = ReplaceUnsolved::on(state, context, item_id, synonym)?;
         let behaviour = crate::source::synonym::classify(
             state,
             context,
@@ -963,6 +1081,38 @@ where
     Ok(members)
 }
 
+fn default_unused_kinds<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    constraint: TypeId,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let (_, arguments) = toolkit::extract_all_applications(state, context, constraint)?;
+    let mut in_kinds = Vec::new();
+    let mut in_types = Vec::new();
+
+    for argument in arguments {
+        match argument {
+            ApplicationArgument::Kind(kind) => {
+                in_kinds.extend(generalise::unsolved_unifications(state, context, kind)?);
+            }
+            ApplicationArgument::Type(type_id) => {
+                in_types.extend(generalise::unsolved_unifications(state, context, type_id)?);
+            }
+        }
+    }
+
+    for unification_id in in_kinds {
+        if !in_types.contains(&unification_id) {
+            state.unifications.solve(unification_id, context.prim.t);
+        }
+    }
+
+    Ok(())
+}
+
 fn finalise_classes<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -1044,7 +1194,9 @@ where
         let superclasses = superclasses
             .into_iter()
             .map(|superclass| {
-                let constraint = zonk::zonk(state, context, superclass.constraint)?;
+                default_unused_kinds(state, context, superclass.constraint)?;
+                let constraint =
+                    ReplaceUnsolved::on(state, context, item_id, superclass.constraint)?;
                 Ok(CheckedSuperclass { constraint, ..superclass })
             })
             .collect::<QueryResult<Vec<_>>>()?;
@@ -1062,7 +1214,7 @@ where
         let mut checked_members = Vec::with_capacity(members.len());
         let mut semantic_members = Vec::with_capacity(members.len());
         for (member_id, member_type) in members {
-            let field_type = zonk::zonk(state, context, member_type)?;
+            let field_type = ReplaceUnsolved::on(state, context, item_id, member_type)?;
             let mut selector_type = context.intern_constrained(class_head, field_type);
 
             for type_parameter in type_parameters.iter().rev() {

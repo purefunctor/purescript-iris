@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export parameter = Parameter Proxy
+
+@export signature = Signature
