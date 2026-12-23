@@ -51,6 +51,8 @@
           default = pkgs.mkShell {
             packages = [
               rust
+              pkgs.llvmPackages.clang
+              pkgs.llvmPackages.lld
               pkgs.nodejs_22
               pkgs.pnpm_12
               pkgs.just
@@ -63,7 +65,7 @@
             ];
             IRIS_NIGHTLY_RUSTFMT = "${nightlyRust}/bin/rustfmt";
             shellHook = ''
-              repository_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+              repository_root="''${iris_repository_root:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
               export PNPM_CONFIG_STORE_DIR="$repository_root/target/pnpm-store"
               export PNPM_CONFIG_CACHE_DIR="$repository_root/target/pnpm-cache"
               unset repository_root

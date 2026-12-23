@@ -5,7 +5,7 @@ export PATH="$HOME/.nix-profile/bin:$PATH"
 export NIX_CONFIG="extra-experimental-features = nix-command flakes"
 if ! command -v nix > /dev/null; then
   echo '--- Installing Nix'
-  curl --proto '=https' --tlsv1.2 -fsSL https://nixos.org/nix/install | sh -s -- --no-daemon
+  curl --compressed --proto '=https' --tlsv1.2 -fsSL https://nixos.org/nix/install | sh -s -- --no-daemon
 fi
 
 echo '--- Building the development shell'
@@ -13,7 +13,7 @@ state_directory="$HOME/.local/state/iris"
 mkdir -p "$state_directory"
 nix print-dev-env --profile "$state_directory/development-shell" --json > "$state_directory/development-shell.json"
 
-jq -r '
+jq -r --arg root "$(git rev-parse --show-toplevel)" '
   def sandbox_only: IN("HOME", "PATH", "SHELL", "CONFIG_SHELL", "HOST_PATH", "TERM", "TZ", "OLDPWD",
     "SOURCE_DATE_EPOCH", "NIX_BUILD_TOP", "NIX_BUILD_CORES", "NIX_LOG_FD", "NIX_ENFORCE_PURITY",
     "TMP", "TMPDIR", "TEMP", "TEMPDIR");
@@ -28,7 +28,9 @@ jq -r '
     (to_entries[]
       | select(.value.type == "exported" and (.key | test("^[A-Z][A-Z0-9_]*$")) and (.key | sandbox_only | not))
       | "export \(.key)=\(.value.value | @sh)"),
-    .shellHook.value
+    "iris_repository_root=\($root | @sh)",
+    .shellHook.value,
+    "unset iris_repository_root"
 ' "$state_directory/development-shell.json" | sudo tee /etc/profile.d/iris-nix.sh > /dev/null
 
 hook='[ ! -r /etc/profile.d/iris-nix.sh ] || . /etc/profile.d/iris-nix.sh'
