@@ -5895,6 +5895,8 @@ SOFTWARE.
 
 Used as a reference for the implementation of the Schubfach algorithm, which
 prints the shortest decimal digits of a `Number` in the native backend's runtime.
+The algorithm is by Raffaello Giulietti, who describes it in
+[The Schubfach way to render doubles](https://drive.google.com/file/d/1gp5xv4CAa78SVgCeWfGqqI4FfYYYuNFb).
 
 ```
 Copyright 2020 Alexander Bolz
