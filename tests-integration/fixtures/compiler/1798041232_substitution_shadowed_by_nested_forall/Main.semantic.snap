@@ -11,13 +11,13 @@ constant = \a -> \_ -> a
 constantProxy :: forall a. a -> (forall k b. Main.Proxy @k b -> a)
 constantProxy = \a -> \_ -> a
 
-prefix :: forall a. a -> (forall b. Prim.String -> a)
+prefix :: forall a. a -> (forall b. b -> a)
 prefix = constant constant "ignored"
 
 operator :: forall a. a -> (forall b. b -> a)
 operator = constant constant "ignored"
 
-polykinded :: forall a. a -> (forall k b. Main.Proxy @Prim.Type Prim.Int -> a)
+polykinded :: forall a. a -> (forall k b. Main.Proxy @k b -> a)
 polykinded = constantProxy constantProxy Proxy
 
 applied :: Prim.Int

@@ -105,11 +105,22 @@ impl RigidRenaming {
 /// is extremely useful for for instantiation.
 pub struct SubstituteName<'a> {
     bindings: NameBindings<'a>,
+    shadowed: SmallVec<[Name; 4]>,
 }
 
 enum NameBindings<'a> {
     One(Name, TypeId),
     Many(&'a NameToType),
+}
+
+impl NameBindings<'_> {
+    fn get(&self, name: Name) -> Option<TypeId> {
+        match self {
+            NameBindings::One(original, replacement) if *original == name => Some(*replacement),
+            NameBindings::One(_, _) => None,
+            NameBindings::Many(bindings) => bindings.get(&name).copied(),
+        }
+    }
 }
 
 impl SubstituteName<'_> {
@@ -148,7 +159,9 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::One(name, replacement);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings })
+        let shadowed = SmallVec::new();
+
+        fold_type(state, context, in_type, &mut SubstituteName { bindings, shadowed })
     }
 
     pub fn many<Q>(
@@ -161,7 +174,9 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::Many(bindings);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings })
+        let shadowed = SmallVec::new();
+
+        fold_type(state, context, in_type, &mut SubstituteName { bindings, shadowed })
     }
 }
 
@@ -180,18 +195,26 @@ impl TypeFold for SubstituteName<'_> {
     where
         Q: ExternalQueries,
     {
-        if let Type::Rigid(name, _, _) = t {
-            let replacement = match self.bindings {
-                NameBindings::One(original, replacement) if original == *name => Some(replacement),
-                NameBindings::One(_, _) => None,
-                NameBindings::Many(bindings) => bindings.get(name).copied(),
-            };
-            if let Some(replacement) = replacement {
-                return Ok(FoldAction::Replace(replacement));
-            }
+        if let Type::Rigid(name, _, _) = t
+            && let Some(replacement) = self.bindings.get(*name)
+            && !self.shadowed.contains(name)
+        {
+            Ok(FoldAction::Replace(replacement))
+        } else {
+            Ok(FoldAction::Continue)
         }
+    }
 
-        Ok(FoldAction::Continue)
+    fn enter_binder(&mut self, name: Name) {
+        if self.bindings.get(name).is_some() {
+            self.shadowed.push(name);
+        }
+    }
+
+    fn leave_binder(&mut self, name: Name) {
+        if self.shadowed.last() == Some(&name) {
+            self.shadowed.pop();
+        }
     }
 }
 

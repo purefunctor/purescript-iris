@@ -6,9 +6,9 @@ Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 constant :: forall a. a -> (forall b. b -> a)
 constantProxy :: forall a. a -> (forall k (b :: k). Main.Proxy @k (b :: k) -> a)
 & :: forall a. a -> (forall b. b -> a)
-prefix :: forall a. a -> (forall b. Prim.String -> a)
+prefix :: forall a. a -> (forall b. b -> a)
 operator :: forall a. a -> (forall b. b -> a)
-polykinded :: forall a. a -> (forall k b. Main.Proxy @Prim.Type Prim.Int -> a)
+polykinded :: forall a. a -> (forall k (b :: k). Main.Proxy @k (b :: k) -> a)
 applied :: Prim.Int
 
 Types

@@ -5,7 +5,7 @@ use building_types::QueryResult;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{
-    ForallBinder, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
+    ForallBinder, Name, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
 };
 use crate::state::CheckState;
 
@@ -25,6 +25,10 @@ pub trait TypeFold {
     ) -> QueryResult<FoldAction>;
 
     fn transform_binder(&mut self, _binder: &mut ForallBinder) {}
+
+    fn enter_binder(&mut self, _name: Name) {}
+
+    fn leave_binder(&mut self, _name: Name) {}
 
     /// Whether the folder may change a type with the given flags.
     fn may_change(&self, _flags: TypeFlags) -> bool {
@@ -114,7 +118,11 @@ where
             let mut binder = original_binder;
             folder.transform_binder(&mut binder);
             binder.kind = fold_type(state, context, binder.kind, folder)?;
+
+            folder.enter_binder(original_binder.name);
             let folded_inner = fold_type(state, context, inner, folder)?;
+            folder.leave_binder(original_binder.name);
+
             if binder == original_binder && folded_inner == inner {
                 id
             } else {
