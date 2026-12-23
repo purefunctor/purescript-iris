@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export test = cABIntDictC A B
+
+@export annotated = cABIntDictC A B
+
+cABIntDictC = c cAInt

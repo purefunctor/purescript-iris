@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export onlyFirst = k kAInt A 1
+
+@export onlyFirstElse = kAStringDictK A ""
+
+@export onlySecond = k kIntB 1 B
+
+@export both = kAStringDictK A B
+
+kAStringDictK = k kA

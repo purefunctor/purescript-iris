@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+givenExact :: Class.K First.A Second.B Prim.Int => Prim.Int
+givenExact = \{kDict} -> k {kDict} A B 0

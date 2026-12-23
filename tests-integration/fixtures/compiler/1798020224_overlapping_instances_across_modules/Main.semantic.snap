@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+test :: Prim.Int
+test = c {cAInt} A B
+
+annotated :: Prim.Int
+annotated = c {cAInt} A B

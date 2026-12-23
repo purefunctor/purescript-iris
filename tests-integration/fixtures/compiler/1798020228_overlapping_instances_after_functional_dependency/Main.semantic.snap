@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+test :: Prim.Int
+test = k {kAInt} A B (d {dStringInt} "")
