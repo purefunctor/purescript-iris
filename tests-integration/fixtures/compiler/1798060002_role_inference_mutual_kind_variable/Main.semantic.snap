@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data SameKind :: forall k. k -> k -> Prim.Type
+data SameKind @a @b
+  | SameKind :: Main.SameKind a b
+
+data First :: forall k. k -> Prim.Type
+data First @a
+  | First :: Main.Second @k a -> Main.First a
+
+data Second :: forall k. k -> Prim.Type
+data Second @a
+  | Second :: Main.Fields @k a -> Main.Second a
+
+invalid :: Main.First @Prim.Type Prim.Int -> Main.First @(Prim.Type -> Prim.Type) Prim.Array
+invalid = coerce {trivial}
+
+sameKind :: Main.First @Prim.Type Prim.Int -> Main.First @Prim.Type Prim.String
+sameKind = coerce {trivial}

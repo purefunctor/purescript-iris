@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Wrapped :: forall k. k -> Prim.Type
+data Wrapped @a
+  | Wrapped :: Main.Proxy @k a -> Main.Wrapped a
+
+proxy :: Main.Proxy @Prim.Type Prim.Int -> Main.Proxy @(Prim.Type -> Prim.Type) Prim.Array
+proxy = coerce {trivial}
+
+wrapped :: Main.Wrapped @Prim.Type Prim.Int -> Main.Wrapped @(Prim.Type -> Prim.Type) Prim.Array
+wrapped = coerce {trivial}
+
+tag :: Main.Tag @Prim.Type Prim.Int -> Main.Tag @(Prim.Type -> Prim.Type) Prim.Array
+tag = coerce {trivial}

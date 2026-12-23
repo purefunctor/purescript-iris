@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Wrapped/1
+
+@export proxy = coerce <trivial evidence>
+
+@export wrapped = coerce <trivial evidence>
+
+@export tag = coerce <trivial evidence>

@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor SameKind/0
+
+@export constructor Prefix/1
+
+@export constructor Late/1
+
+@export prefixFirst = coerce <trivial evidence>
+
+@export prefixSecond = coerce <trivial evidence>
+
+@export lateFirst = coerce <trivial evidence>
+
+@export lateSecond = coerce <trivial evidence>

@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data K1 :: Prim.Type
+data K1
+
+data K2 :: Prim.Type
+data K2
+
+data HoldsAny :: Prim.Type -> Prim.Type
+data HoldsAny @k
+  | HoldsAny :: (forall (a :: k). Main.Any @(k -> Prim.Type) a) -> Main.HoldsAny k
+
+data HoldsResult :: Prim.Type -> Prim.Type
+data HoldsResult @k
+  | HoldsResult :: (forall (a :: k). Main.Result @(k -> Prim.Type) Prim.Int a) -> Main.HoldsResult k
+
+holdsAny :: Main.HoldsAny Main.K1 -> Main.HoldsAny Main.K2
+holdsAny = coerce {trivial}
+
+holdsResult :: Main.HoldsResult Main.K1 -> Main.HoldsResult Main.K2
+holdsResult = coerce {trivial}

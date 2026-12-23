@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+SameKind :: forall k (@a :: k) (@b :: k). Main.SameKind @k (a :: k) (b :: k)
+First :: forall k (@a :: k). Main.Second @k (a :: k) -> Main.First @k (a :: k)
+Second :: forall k (@a :: k). Main.Fields @k (a :: k) -> Main.Second @k (a :: k)
+invalid :: Main.First @Prim.Type Prim.Int -> Main.First @(Prim.Type -> Prim.Type) Prim.Array
+sameKind :: Main.First @Prim.Type Prim.Int -> Main.First @Prim.Type Prim.String
+
+Types
+Indexed :: forall k. k -> Prim.Type
+SameKind :: forall k. k -> k -> Prim.Type
+First :: forall k. k -> Prim.Type
+Second :: forall k. k -> Prim.Type
+Fields :: forall k. k -> Prim.Type
+
+Synonyms
+type Fields a = { first :: Main.First @k (a :: k)
+, indexed :: forall (b :: k). Main.SameKind @k (a :: k) (b :: k) -> Main.Indexed @k (b :: k)
+}
+
+Roles
+Indexed = [Nominal]
+SameKind = [Phantom, Phantom]
+First = [Phantom]
+Second = [Phantom]

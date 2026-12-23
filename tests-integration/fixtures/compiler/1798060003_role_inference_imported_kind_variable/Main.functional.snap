@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Wrapped/1
+
+@export constructor Phantom/1
+
+@export direct = coerce <trivial evidence>
+
+@export wrapped = coerce <trivial evidence>
+
+@export phantom = coerce <trivial evidence>
