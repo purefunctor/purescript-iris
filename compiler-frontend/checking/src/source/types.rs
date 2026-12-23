@@ -155,7 +155,7 @@ where
             };
 
             let constrained = if let Some(constrained) = constrained {
-                let (constrained, _) = infer_kind(state, context, *constrained)?;
+                let (constrained, _) = check_kind(state, context, *constrained, context.prim.t)?;
                 constrained
             } else {
                 context.unknown("missing constrained")

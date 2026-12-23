@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:35
+  •
+  │
+  • Could not match 'Type -> Type' with 'Type'
+  │
+  │   data Holder = Holder (Show Int => Maybe)
+  │                                     ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:7:39
+  •
+  │
+  • Could not match 'Type -> Type' with 'Type'
+  │
+  │   constrainedConstructor :: Show Int => Maybe
+  │                                         ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:10:34
+  •
+  │
+  • Could not match 'Symbol' with 'Type'
+  │
+  │   constrainedSymbol :: Show Int => "text"
+  │                                    ╰─────
+  •
