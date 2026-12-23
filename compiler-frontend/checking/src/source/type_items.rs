@@ -116,6 +116,7 @@ impl fold::TypeFold for ApplyKinds {
 struct ReplaceUnsolved {
     unknown: TypeId,
     has_unsolved: bool,
+    has_unknown_kind: bool,
 }
 
 impl ReplaceUnsolved {
@@ -138,7 +139,7 @@ impl ReplaceUnsolved {
         let declaration_crumb = ErrorCrumb::TypeDeclaration(item_id);
         let has_free = toolkit::contains_free(state, context, type_id)?;
         let unknown = context.unknown("unsolved");
-        let mut folder = ReplaceUnsolved { unknown, has_unsolved: false };
+        let mut folder = ReplaceUnsolved { unknown, has_unsolved: false, has_unknown_kind: false };
         let type_id = fold::fold_type(state, context, type_id, &mut folder)?;
 
         if !folder.has_unsolved {
@@ -157,7 +158,9 @@ impl ReplaceUnsolved {
                 || (is_mismatch && error.crumbs.contains(&declaration_crumb))
         });
 
-        if has_free || flags.has_unknown() || has_other_error {
+        let has_unknown = flags.has_unknown() || folder.has_unknown_kind;
+
+        if has_free || has_unknown || has_other_error {
             state.with_error_crumb(declaration_crumb, |state| {
                 state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
             });
@@ -215,8 +218,12 @@ impl fold::TypeFold for ReplaceUnsolved {
         Q: ExternalQueries,
     {
         let replacement = match *t {
-            Type::Unification(_) => {
+            Type::Unification(unification_id) => {
+                let kind = state.unifications.get(unification_id).kind;
+                let kind = zonk::zonk(state, context, kind)?;
+
                 self.has_unsolved = true;
+                self.has_unknown_kind |= context.lookup_type_flags(kind).has_unknown();
                 self.unknown
             }
             Type::Forall(binder_id, inner) => {
@@ -667,7 +674,7 @@ where
             continue;
         };
 
-        if context.lookup_type_flags(kind).has_unknown()
+        if toolkit::contains_unknown(state, context, kind)?
             || toolkit::contains_free(state, context, kind)?
         {
             continue;
