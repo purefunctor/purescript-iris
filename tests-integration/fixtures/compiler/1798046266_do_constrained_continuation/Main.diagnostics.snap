@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:15:3
-  •
-  │
-  • Could not match 'Int' with 'Offset => Int'
-  │
-  │     second <- 2
-  │     ╰──────────
-  •
+

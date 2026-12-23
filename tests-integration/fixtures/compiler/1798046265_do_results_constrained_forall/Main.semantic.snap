@@ -19,7 +19,7 @@ constant :: forall a. a -> Prim.Int
 constant = \_ -> 4
 
 bound :: Prim.Int -> Prim.Int
-bound = bind 1 (\first -> bind 2 \second -> constant) {offset1}
+bound = bind 1 (\first -> bind 2 (\second -> constant) {offset1}) {offset1}
 
 discarded :: Prim.Int -> Prim.Int
-discarded = discard 1 (\_ -> discard 2 \_ -> constant) {offset1}
+discarded = discard 1 (\_ -> discard 2 (\_ -> constant) {offset1}) {offset1}

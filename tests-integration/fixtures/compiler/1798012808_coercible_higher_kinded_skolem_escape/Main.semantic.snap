@@ -45,4 +45,4 @@ consume :: (forall z. z -> Prim.Int) -> Prim.Int -> Prim.Int
 consume = \f -> \n -> f n
 
 escapingInfix :: Prim.Int
-escapingInfix = consume constrained 0
+escapingInfix = consume (constrained {trivial}) 0

@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export bind = \value%2:Unboxed(Int) next%1:Heap -> next%1:Heap value%2:Unboxed(Int) offset1
+
+@export result = bind 1
+  (\first%3:Unboxed(Int) ->
+    \offsetDict%4:Heap ->
+      bind 2 (\second%5:Unboxed(Int) -> \offsetDict%6:Heap -> first%3:Unboxed(Int)))

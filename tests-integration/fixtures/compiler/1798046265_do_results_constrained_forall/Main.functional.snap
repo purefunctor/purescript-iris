@@ -13,9 +13,10 @@ source: tests-integration/src/fixtures.rs
 
 @export constant = \$a%9:Uniform@(_) -> 4
 
-@export bound = bind 1 (\first%10:Unboxed(Int) -> bind 2 (\second%11:Unboxed(Int) -> constant))
+@export bound = bind 1
+  (\first%10:Unboxed(Int) -> bind 2 (\second%11:Unboxed(Int) -> constant) offset1)
   offset1
 
 @export discarded = discard 1
-  (\$int%12:Unboxed(Int)@(_) -> discard 2 (\$int%13:Unboxed(Int)@(_) -> constant))
+  (\$int%12:Unboxed(Int)@(_) -> discard 2 (\$int%13:Unboxed(Int)@(_) -> constant) offset1)
   offset1

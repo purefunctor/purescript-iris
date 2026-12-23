@@ -304,7 +304,10 @@ fn own_matched_results(state: &mut CheckState, expression: tree::ExpressionId) {
             tree::ExpressionKind::IfThenElse { then, else_, .. } => {
                 pending.extend([*then, *else_]);
             }
-            tree::ExpressionKind::Let { expression, .. } => pending.push(*expression),
+            tree::ExpressionKind::Let { expression, .. }
+            | tree::ExpressionKind::EvidenceAbstraction { expression, .. } => {
+                pending.push(*expression);
+            }
             tree::ExpressionKind::Case { alternatives, .. } => {
                 let guarded = alternatives
                     .iter()
@@ -333,11 +336,53 @@ where
 {
     state.with_introduced_skolems(
         |state| {
+            if requires_abstraction(state, context, expression.type_id, expected)? {
+                return super::check_elaborated_expression(state, context, expression, expected);
+            }
+
             let implicit = subtype_implicit(state, context, expression.type_id, expected)?;
             Ok(materialize_implicit_applications(state, expression, implicit))
         },
         owners,
     )
+}
+
+fn requires_abstraction<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: TypeId,
+    expected: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let expected = normalise::expand(state, context, expected)?;
+    let (Type::Forall(_, _) | Type::Constrained(_, _)) = context.lookup_type(expected) else {
+        return Ok(false);
+    };
+
+    let inferred = normalise::expand(state, context, inferred)?;
+    if inferred == expected || matches!(context.lookup_type(inferred), Type::Unification(_)) {
+        return Ok(false);
+    }
+
+    Ok(has_leading_constraint(state, context, inferred)?
+        || has_leading_constraint(state, context, expected)?)
+}
+
+fn has_leading_constraint<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut type_id: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    while let Type::Forall(_, inner) = *context.lookup_type(type_id) {
+        type_id = normalise::expand(state, context, inner)?;
+    }
+
+    Ok(matches!(context.lookup_type(type_id), Type::Constrained(_, _)))
 }
 
 pub fn subtype_implicit<Q>(
