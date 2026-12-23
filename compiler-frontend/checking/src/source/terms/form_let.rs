@@ -3,11 +3,11 @@ use std::sync::Arc;
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::{Type, TypeId, exhaustive, normalise, skolem, unification};
+use crate::core::{Type, TypeId, exhaustive, normalise, unification};
 use crate::error::ErrorCrumb;
 use crate::source::terms::{ElaboratedExpression, application, equations, guarded};
 use crate::source::{binder, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -57,7 +57,8 @@ where
         match mode {
             LetInMode::Infer => super::infer_expression(state, context, expression)?,
             LetInMode::Check { expected } => {
-                super::check_expression(state, context, expression, expected)?
+                let checked = super::check_expression(state, context, expression, expected)?;
+                ElaboratedExpression { type_id: expected, ..checked }
             }
         }
     } else {
@@ -130,6 +131,9 @@ where
 
     let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
 
+    state.own_matched_expression(expression.expression);
+    state.own_matched_binder(binder.binder);
+
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;
 
@@ -169,14 +173,12 @@ where
         match item {
             lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
                 let declaration = check_let_name_binding(state, context, *id)?;
-                let declaration = state.checked.tree.insert_let(declaration);
-                skolem::check_local(state, context, declaration)?;
+                state.checked.tree.insert_let(declaration);
             }
             lowering::Scc::Mutual(mutual) => {
                 for &id in mutual {
                     let declaration = check_let_name_binding(state, context, id)?;
-                    let declaration = state.checked.tree.insert_let(declaration);
-                    skolem::check_local(state, context, declaration)?;
+                    state.checked.tree.insert_let(declaration);
                 }
             }
         }
@@ -253,7 +255,15 @@ where
             if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
                 unification::unify(state, context, expanded_name_type, inferred_type)?;
             } else {
-                unification::subtype(state, context, inferred_type, expanded_name_type)?;
+                let alternatives = inferred.guarded_expression.alternatives.iter();
+                let owners = alternatives.map(|alternative| {
+                    SkolemOwner::Expression(alternative.where_expression.expression)
+                });
+
+                state.with_introduced_skolems(
+                    |state| unification::subtype(state, context, inferred_type, expanded_name_type),
+                    |_| owners,
+                )?;
             }
 
             let exhaustiveness =

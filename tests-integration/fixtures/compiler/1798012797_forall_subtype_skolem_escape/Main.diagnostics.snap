@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:9:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   leak = consume polymorphic
+  │   ╰─────────────────────────
+  │
+  • Appears in type 'a'
+  •

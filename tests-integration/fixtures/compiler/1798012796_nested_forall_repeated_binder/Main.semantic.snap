@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+wrap :: forall a. Main.Box a -> Main.Box (forall b. a -> b -> a)
+wrap = \boxed -> wrap boxed
+
+unwrap :: forall a. Main.Box a -> a
+unwrap = \(Box a) -> a
+
+twice :: Main.Box
+  (forall b. (forall b. Prim.Int -> b -> Prim.Int) -> b -> (forall b. Prim.Int -> b -> Prim.Int))
+twice = wrap (wrap (Box 1))
+
+renamed :: Main.Box
+  (forall c. (forall d. Prim.Int -> d -> Prim.Int) -> c -> (forall d1. Prim.Int -> d1 -> Prim.Int))
+renamed = twice
+
+polymorphic :: forall b. Prim.Int -> b -> Prim.Int
+polymorphic = \x -> \_ -> x
+
+monomorphic :: Prim.Int -> Prim.String -> Prim.Int
+monomorphic = \x -> \_ -> x
+
+accepted :: forall b. Prim.Int -> b -> Prim.Int
+accepted = unwrap twice polymorphic "s"
+
+rejected :: forall b. Prim.Int -> b -> Prim.Int
+rejected = unwrap twice monomorphic "s"

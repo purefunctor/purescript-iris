@@ -1,0 +1,94 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Maybe :: Prim.Type -> Prim.Type
+data Maybe @a
+  | Nothing :: Main.Maybe a
+  | Just :: a -> Main.Maybe a
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Linked :: Prim.Type -> Prim.Type
+data Linked @a
+  | Linked :: Main.Cell @Prim.Type a -> Main.Box (a -> a) -> Main.Linked a
+
+link :: forall a. Main.Cell @Prim.Type a -> Main.Linked a
+link = \cell -> Linked cell (Box \x -> x)
+
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+escapingEquation :: Main.Linked a -> Prim.String
+escapingEquation = \(Linked _ ((Box f) :: Main.Box (forall a. a -> a))) ->
+  let
+    _ = f 1
+  in
+    f "text"
+
+escapingEquations :: Main.Box (a -> a) -> a -> a
+escapingEquations = \(Box f) -> \y -> f y
+escapingEquations = \(_ :: Main.Box (forall a. a -> a)) -> \y -> y
+
+escapingCase :: Main.Cell @Prim.Type a -> Prim.String
+escapingCase = \cell ->
+  case link cell of
+    (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) -> f "text"
+
+escapingLet :: Main.Cell @Prim.Type a -> Prim.String
+escapingLet = \cell ->
+  let
+    (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) = link cell
+  in
+    f "text"
+
+escapingGuard :: Main.Cell @Prim.Type a -> Prim.String
+escapingGuard = \cell ->
+  | (Linked _ ((Box f) :: Main.Box (forall a. a -> a))) <- link cell -> f "text"
+  | true -> "other"
+
+escapingUnannotatedCase :: Main.Cell @Prim.Type a -> Prim.Int
+escapingUnannotatedCase = \cell ->
+  case swapper cell of
+    box -> useIdentity box
+
+escapingUnannotatedLet :: Main.Cell @Prim.Type a -> Prim.Int
+escapingUnannotatedLet = \cell ->
+  let
+    (Box f) = swapper cell
+  in
+    useIdentity (Box f)
+
+validConstructor :: Main.Box (forall a. Main.Maybe a) -> Prim.Int
+validConstructor = \(Box (Just _)) -> 1
+validConstructor = \(Box Nothing) -> 0
+
+validRecord :: Main.Box { value :: forall a. Main.Maybe a } -> Prim.Int
+validRecord = \(Box { value: Nothing }) -> 0
+validRecord = \_ -> 1
+
+validEquation :: Main.Box (forall a. a -> a) -> Prim.Int
+validEquation = \((Box f) :: Main.Box (forall a. a -> a)) -> f 1
+
+validLambda :: Main.Box (forall a. a -> a) -> Prim.Int
+validLambda = \((Box f) :: Main.Box (forall a. a -> a)) -> f 1
+
+validLet :: Main.Box (forall a. a -> a) -> Prim.Int
+validLet = \x ->
+  let
+    ((Box f) :: Main.Box (forall a. a -> a)) = x
+  in
+    f 1
+
+validGuard :: Main.Box (forall a. a -> a) -> Prim.Int
+validGuard = \x ->
+  | ((Box f) :: Main.Box (forall a. a -> a)) <- x -> f 1
+  | true -> 1

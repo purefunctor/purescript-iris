@@ -331,6 +331,7 @@ where
                             application,
                             continuation_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 } else {
@@ -342,6 +343,7 @@ where
                             application,
                             lambda_type,
                             *expression,
+                            *binder,
                         )
                     })?
                 };
@@ -375,6 +377,7 @@ where
     let kind =
         tree::ExpressionKind::Lambda { binders: binders.into(), expression: body.expression };
     let lambda = super::allocate_expression(state, lambda_type, kind);
+    state.own_variable_skolems(lambda.expression);
 
     let mut expression = lambda;
     for (position, (statement, action)) in checked_actions.into_iter().with_position() {
@@ -399,6 +402,7 @@ fn infer_ado_application_core<Q>(
     application: Option<application::UnanchoredApplication>,
     first_argument_type: TypeId,
     expression: lowering::ExpressionId,
+    binder: tree::BinderId,
 ) -> QueryResult<CheckedAdoApplication>
 where
     Q: ExternalQueries,
@@ -422,7 +426,8 @@ where
         let result = context.unknown("invalid function application");
         return Ok(CheckedAdoApplication::Error { result });
     };
-    let argument = application::subtype_expression(state, context, expression, argument)?;
+    let argument =
+        application::subtype_matched_expression(state, context, expression, argument, binder)?;
     let function = function.allocate_expression(state);
 
     Ok(CheckedAdoApplication::Application {

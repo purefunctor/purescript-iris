@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Effect :: forall t0 (@a :: t0). Main.Effect @t0 (a :: t0)
+Nothing :: forall @a. Main.Maybe a
+Just :: forall @a. a -> Main.Maybe a
+swap :: forall a. Main.Effect @Prim.Type (a -> a)
+lambdaBody :: Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+letBody :: Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+nestedBodies :: Prim.Int -> Prim.Int -> Main.Effect @Prim.Type (forall a. a -> a)
+localLambdaBody :: Prim.Int -> Prim.Int
+updateBody :: Main.Transform -> Main.Settings -> Main.Settings
+
+Types
+Effect :: forall t0. t0 -> Prim.Type
+Maybe :: Prim.Type -> Prim.Type
+Transform :: Prim.Type
+Settings :: Prim.Type
+
+Synonyms
+type Transform = forall b. Main.Maybe (b -> b)
+type Settings = { size :: Prim.Int, transform :: Main.Transform }
+
+Roles
+Effect = [Phantom]
+Maybe = [Representational]

@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:56:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingBind = case newCell of
+  │   ╰─────────────────────────────
+  │
+  • Appears in type 'Cell @Type a -> Effect @Type Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:59:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingDo = case newCell of
+  │   ╰───────────────────────────
+  │
+  • Appears in type 'Cell @Type a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:64:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   escapingContinuation = case newBox of
+  │   ╰────────────────────────────────────
+  │
+  • Appears in type 'Box (a2 -> a2) -> Effect @Type Int'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:67:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   escapingLambda = case emptyCell of
+  │   ╰─────────────────────────────────
+  │
+  • Appears in type 'Cell @Type a3'
+  •

@@ -6,7 +6,7 @@ use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
 use crate::source::types;
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
@@ -270,8 +270,47 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let applications =
-        unification::subtype_with_applications(state, context, expression.type_id, expected)?;
+    let owner = SkolemOwner::Expression(expression.expression);
+    subtype_owned_expression(state, context, expression, expected, owner)
+}
+
+pub fn subtype_matched_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expression: ElaboratedExpression,
+    expected: TypeId,
+    binder: tree::BinderId,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let owner = SkolemOwner::Binder(binder);
+    let expression = subtype_owned_expression(state, context, expression, expected, owner)?;
+
+    let kind = &state.checked.tree[expression.expression].kind;
+    if !matches!(kind, tree::ExpressionKind::Variable { .. }) {
+        state.own_matched_expression(expression.expression);
+    }
+
+    Ok(expression)
+}
+
+fn subtype_owned_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expression: ElaboratedExpression,
+    expected: TypeId,
+    owner: SkolemOwner,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let applications = state.with_introduced_skolems(
+        |state| {
+            unification::subtype_with_applications(state, context, expression.type_id, expected)
+        },
+        |_| [owner],
+    )?;
     let applications = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+:| :: forall @a @b. a -> b -> Main.Pair a b
+prefixPattern :: Main.Pair Main.Path Prim.String -> Main.Path
+operatorPattern :: Main.Pair Main.Path Prim.String -> Main.Path
+nestedOperatorPattern :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String) -> Main.Path
+
+Types
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+Path :: Prim.Type
+
+Synonyms
+type Path = Prim.Array Prim.Int
+
+Roles
+Pair = [Representational, Representational]

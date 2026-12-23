@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:49:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   escapingField cell = case swapper cell of
+  │   ╰────────────────────────────────────────
+  │
+  • Appears in type 'Cell @Type a -> Int'
+  •

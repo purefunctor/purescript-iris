@@ -14,7 +14,7 @@ use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
 };
 use crate::core::substitute::RigidRenaming;
-use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
+use crate::core::{Depth, ForallBinderId, Name, SkolemScope, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
@@ -41,6 +41,10 @@ impl Names {
     pub fn fresh_scoped(&mut self) -> Name {
         Name { scoped: true, ..self.fresh() }
     }
+
+    fn next_scope(&self) -> SkolemScope {
+        SkolemScope { file: self.file, unique: self.unique }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -50,9 +54,27 @@ pub enum UnificationState {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct PackedDepth([u8; 3]);
+
+impl PackedDepth {
+    fn pack(Depth(depth): Depth) -> PackedDepth {
+        let [overflow, packed @ ..] = depth.to_be_bytes();
+        assert!(overflow == 0, "invariant violated: unification depth exceeds 24 bits");
+
+        PackedDepth(packed)
+    }
+
+    fn unpack(self) -> Depth {
+        let PackedDepth([high, middle, low]) = self;
+
+        Depth(u32::from_be_bytes([0, high, middle, low]))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum UnificationSlot {
-    Unsolved { depth: u16, origin: Option<ForallBinderId> },
-    Solved { depth: u16, solution: TypeId },
+    Unsolved { depth: PackedDepth, origin: Option<ForallBinderId> },
+    Solved { depth: PackedDepth, solution: TypeId },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,14 +85,14 @@ pub struct UnificationEntry {
 
 impl UnificationEntry {
     fn new(depth: Depth, kind: TypeId, origin: Option<ForallBinderId>) -> UnificationEntry {
-        let depth = u16::try_from(depth.0).expect("unification depth overflow");
+        let depth = PackedDepth::pack(depth);
         UnificationEntry { kind, slot: UnificationSlot::Unsolved { depth, origin } }
     }
 
     pub fn depth(&self) -> Depth {
         match self.slot {
             UnificationSlot::Unsolved { depth, .. } | UnificationSlot::Solved { depth, .. } => {
-                Depth(u32::from(depth))
+                depth.unpack()
             }
         }
     }
@@ -110,6 +132,7 @@ impl UnificationEntry {
 pub struct Unifications {
     entries: Vec<UnificationEntry>,
     unique: u32,
+    deepest: Depth,
     frozen: bool,
 }
 
@@ -128,6 +151,7 @@ impl Unifications {
         let unique = self.unique;
 
         self.unique += 1;
+        self.deepest = self.deepest.max(depth);
         self.entries.push(UnificationEntry::new(depth, kind, origin));
 
         unique
@@ -223,6 +247,19 @@ impl Bindings {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum SkolemOwner {
+    Expression(tree::ExpressionId),
+    Binder(tree::BinderId),
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct OwnedSkolems {
+    pub(crate) introduced: Vec<SkolemScope>,
+    pub(crate) matched: bool,
+    pub(crate) variables: bool,
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -233,6 +270,8 @@ pub struct CheckState {
 
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
+    introduced_skolems: Vec<SkolemScope>,
+    pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -262,6 +301,8 @@ impl CheckState {
             patterns: Default::default(),
             zonk_cache: None,
             judgments: Default::default(),
+            introduced_skolems: Default::default(),
+            owned_skolems: Default::default(),
             unifications: Default::default(),
             implications: Default::default(),
             canonicals: Default::default(),
@@ -307,6 +348,19 @@ impl CheckState {
         let depth = self.depth.increment();
 
         let previous = mem::replace(&mut self.depth, depth);
+        let result = f(self);
+        self.depth = previous;
+
+        result
+    }
+
+    pub fn with_depth_below_unifications<T, F>(&mut self, f: F) -> T
+    where
+        F: FnOnce(&mut CheckState) -> T,
+    {
+        let deepest = self.depth.max(self.unifications.deepest);
+
+        let previous = mem::replace(&mut self.depth, deepest.increment());
         let result = f(self);
         self.depth = previous;
 
@@ -374,6 +428,71 @@ impl CheckState {
         }
         let rigid = queries.intern_type(Type::Rigid(name, self.depth, kind));
         (rigid, name)
+    }
+
+    pub fn fresh_introduced_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        self.introduced_skolems.extend(name.scope());
+
+        rigid
+    }
+
+    pub(crate) fn with_introduced_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
+    where
+        F: FnOnce(&mut CheckState) -> QueryResult<T>,
+        O: FnOnce(&T) -> I,
+        I: IntoIterator<Item = SkolemOwner>,
+    {
+        let start = self.introduced_skolems.len();
+        let result = f(self)?;
+
+        if self.introduced_skolems.len() > start {
+            let skolems = self.introduced_skolems.split_off(start);
+            for owner in owners(&result) {
+                self.owned_skolems.entry(owner).or_default().introduced.extend(&skolems);
+            }
+        }
+
+        Ok(result)
+    }
+
+    pub(crate) fn next_skolem_scope(&self) -> SkolemScope {
+        self.names.next_scope()
+    }
+
+    pub(crate) fn own_matched_binder(&mut self, binder: tree::BinderId) {
+        self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = true;
+    }
+
+    pub(crate) fn own_variable_skolems(&mut self, lambda: tree::ExpressionId) {
+        self.owned_skolems.entry(SkolemOwner::Expression(lambda)).or_default().variables = true;
+    }
+
+    pub(crate) fn own_matched_expression(&mut self, mut expression: tree::ExpressionId) {
+        let owner = SkolemOwner::Expression(expression);
+        self.owned_skolems.entry(owner).or_default().matched = true;
+
+        loop {
+            match self.checked.tree[expression].kind {
+                tree::ExpressionKind::TermApplication { function, .. } => {
+                    expression = function;
+                }
+                tree::ExpressionKind::EvidenceApplication { function, .. } => {
+                    let owner = SkolemOwner::Expression(expression);
+                    self.owned_skolems.entry(owner).or_default().matched = true;
+                    expression = function;
+                }
+                _ => break,
+            }
+        }
     }
 
     pub fn insert_error(&mut self, kind: impl Into<ErrorKind>) {
@@ -584,5 +703,18 @@ impl CheckState {
 
     pub fn allocate_wildcard(&mut self, t: TypeId) -> PatternId {
         self.allocate_pattern(PatternKind::Wildcard, t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PackedDepth;
+    use crate::core::Depth;
+
+    #[test]
+    fn packed_depth_round_trips() {
+        for depth in [0, 255, 256, 65_535, 65_536, 70_000, 16_777_215].map(Depth) {
+            assert_eq!(PackedDepth::pack(depth).unpack(), depth);
+        }
     }
 }

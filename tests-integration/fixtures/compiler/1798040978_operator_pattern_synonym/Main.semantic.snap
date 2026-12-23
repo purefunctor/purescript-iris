@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+prefixPattern :: Main.Pair Main.Path Prim.String -> Main.Path
+prefixPattern = \(pair :: Main.Pair Main.Path Prim.String) ->
+  case pair of
+    (Pair path _) -> path
+
+operatorPattern :: Main.Pair Main.Path Prim.String -> Main.Path
+operatorPattern = \(pair :: Main.Pair Main.Path Prim.String) ->
+  case pair of
+    (Pair path _) -> path
+
+nestedOperatorPattern :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String) -> Main.Path
+nestedOperatorPattern = \(pair :: Main.Pair Main.Path (Main.Pair Main.Path Prim.String)) ->
+  case pair of
+    (Pair _ (Pair path _)) -> path

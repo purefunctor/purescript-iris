@@ -1,0 +1,99 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+run :: forall a. (forall b. Main.Box b -> a) -> a
+run = \f -> f (Box 0)
+
+discard :: forall a. a -> Prim.Int
+discard = \_ -> 0
+
+escapingNested :: forall t0. t0 -> Prim.Int
+escapingNested = \_ -> outer Cell
+  where
+  outer :: Main.Cell @Prim.Type a -> Prim.Int
+  outer = \cell -> inner 1
+    where
+    inner :: Prim.Int -> Prim.Int
+    inner = \_ -> useIdentity (swapper cell)
+
+escapingSibling :: forall t0. t0 -> Prim.Int
+escapingSibling = \_ -> second 1
+  where
+  first :: Main.Cell @Prim.Type a -> Prim.Int
+  first = \cell -> inner 1
+    where
+    inner :: Prim.Int -> Prim.Int
+    inner = \_ -> useIdentity (swapper cell)
+  second :: Prim.Int -> Prim.Int
+  second = \_ -> first Cell
+
+escapingNullary :: Main.Cell @Prim.Type a -> Prim.Int
+escapingNullary = \cell -> first 1
+  where
+  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second = \size ->
+    let
+      _ = \_ -> first size
+    in
+      swapper cell
+  first :: Prim.Int -> Prim.Int
+  first = \size -> useIdentity (second size)
+
+escapingNestedRun :: Prim.Int
+escapingNestedRun = outer 1
+  where
+  outer :: Prim.Int -> Prim.Int
+  outer = \_ -> inner 1
+    where
+    inner :: Prim.Int -> Prim.Int
+    inner = \_ -> discard (run \box -> box)
+
+validOuterSkolem :: Prim.Int
+validOuterSkolem =
+  run \box ->
+    let
+      pair :: Prim.Int -> Main.Pair (Main.Box b) Prim.Int
+      pair = \x -> Pair box x
+    in
+      discard (pair 1)
+
+validNestedRun :: Prim.Int
+validNestedRun = outer 1
+  where
+  outer :: Prim.Int -> Prim.Int
+  outer = \_ -> inner 1
+    where
+    inner :: Prim.Int -> Prim.Int
+    inner = \size -> run \_ -> size
+
+validGuardedNullary :: Prim.Boolean -> Prim.Int
+validGuardedNullary = \flag -> first 1
+  where
+  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second =
+    | flag -> \size ->
+      let
+        _ = \_ -> first size
+      in
+        swapper Cell
+    | true -> \_ -> swapper Cell
+  first :: Prim.Int -> Prim.Int
+  first = \size -> useIdentity (second size)

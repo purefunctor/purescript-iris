@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newEmpty :: forall a. Effect.Effect (Effect.Ref.Ref (Data.Maybe.Maybe a))
+main :: Effect.Effect Data.Unit.Unit
+validMonomorphic :: Effect.Effect (Data.Maybe.Maybe Prim.Int)
+validPolymorphic :: Effect.Effect (Prim.Array (forall a. a -> a)) -> Effect.Effect Prim.Int
+
+Types

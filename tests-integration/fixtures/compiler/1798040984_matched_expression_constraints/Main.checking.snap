@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+arrow :: forall @a. Main.Arrow a => a -> Prim.Int
+identity :: forall a. a -> a
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+make :: forall a. Prim.Int -> Main.Box (a -> a)
+makeArrow :: forall a. Main.Arrow (a -> a) => Prim.Int -> Main.Box (a -> a)
+makeLate :: forall a. Prim.Int -> (forall b. Main.Arrow (a -> b) => b -> Main.Box (a -> a))
+validConstraint :: Prim.Int
+validAnnotation :: Prim.Int
+validSecondScrutinee :: Prim.Int
+escapingPartialApplication :: Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Arrow :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Arrow a
+  arrow :: forall @a. Main.Arrow a => a -> Prim.Int
+
+Instances
+instance forall a b. Main.Arrow (a -> b)
+
+Roles
+Box = [Representational]

@@ -1,0 +1,79 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+data Effect :: forall k0. k0 -> Prim.Type
+data Effect @a
+  | Effect :: Main.Effect a
+
+interface Arrow :: Prim.Type -> Prim.Constraint
+interface Arrow a where
+  arrow :: a -> Prim.Int
+
+dictionary arrowFunction :: forall a b. Main.Arrow (a -> b) where
+  arrow :: (a -> b) -> Prim.Int
+  arrow = \_ -> 1
+
+map :: forall a b. (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+map = \_ -> \_ -> Effect
+
+apply :: forall a b. Main.Effect @Prim.Type (a -> b) -> Main.Effect @Prim.Type a -> Main.Effect @Prim.Type b
+apply = \_ -> \_ -> Effect
+
+newCell :: forall t0 a. Main.Effect @Prim.Type (Main.Cell @t0 a)
+newCell = Effect
+
+swapper :: forall a. Main.Cell @Prim.Type a -> Main.Box (a -> a)
+swapper = \_ -> Box \x -> x
+
+makeEffect :: forall a. Main.Effect @Prim.Type (Main.Box (a -> a))
+makeEffect = Effect
+
+makeApplied :: forall a. Prim.Int -> Main.Effect @Prim.Type (Main.Box (a -> a))
+makeApplied = \_ -> Effect
+
+makeConstrained :: forall a. Main.Arrow (a -> a) => Main.Effect @Prim.Type (Main.Box (a -> a))
+makeConstrained = \{arrowDict} -> Effect
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \_ -> 0
+
+escapingMap :: Main.Effect @Prim.Type Prim.Int
+escapingMap = map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box) (map swapper newCell)
+
+escapingApply :: Main.Effect @Prim.Type Prim.Int
+escapingApply =
+  apply (map (\_ (box :: Main.Box (forall a. a -> a)) -> useIdentity box) newCell)
+    (map swapper newCell)
+
+escapingNested :: Main.Effect @Prim.Type Prim.Int
+escapingNested =
+  map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box)
+    (map (\cell -> swapper cell) newCell)
+
+escapingLocal :: Main.Effect @Prim.Type Prim.Int
+escapingLocal = map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box) local
+  where
+  local :: Main.Effect @Prim.Type (Main.Box (a1 -> a1))
+  local = map swapper newCell
+
+validMap :: Main.Effect @Prim.Type Prim.Int
+validMap = map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box) makeEffect
+
+validApply :: Main.Effect @Prim.Type Prim.Int
+validApply =
+  apply (map (\_ (box :: Main.Box (forall a. a -> a)) -> useIdentity box) newCell) makeEffect
+
+validConstrained :: Main.Effect @Prim.Type Prim.Int
+validConstrained =
+  map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box) (makeConstrained {arrowFunction})
+
+validApplied :: Main.Effect @Prim.Type Prim.Int
+validApplied = map (\(box :: Main.Box (forall a. a -> a)) -> useIdentity box) (makeApplied 1)
