@@ -1,18 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Proxy/0
-
-@export leading = \dictionary%0:Heap -> dictionary%0:Heap.leading
-
-@export instance leadingSymbolInt = {
-  leading: \a%1:Unboxed(Int) $proxy%2:Heap@(_) -> a%1:Unboxed(Int)
-}
-
-@export useLeading = leading leadingSymbolInt 1 Proxy
-
-@export late = \dictionary%3:Heap -> dictionary%3:Heap.late
-
-@export instance lateIntSymbol = {  }
-
-@export useLate = late lateIntSymbol 1 Proxy
+Module Main rejected; see Main.diagnostics.snap

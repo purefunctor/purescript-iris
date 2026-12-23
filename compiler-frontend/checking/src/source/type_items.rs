@@ -846,7 +846,7 @@ where
         context,
         signature,
         bindings,
-        signature::ExpectedParameters::All,
+        signature::ExpectedParameters::BeforeLateForall,
     )?;
 
     let arguments = signature.arguments().collect_vec();
