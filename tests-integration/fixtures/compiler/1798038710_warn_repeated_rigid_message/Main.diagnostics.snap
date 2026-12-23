@@ -10,6 +10,15 @@ Warning! · [CustomWarning] · Main.purs:11:15
   │                 ╰──────────────
   •
 
+Warning! · [CustomWarning] · Main.purs:11:33
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twice = Pair (warned @message) (warned @message)
+  │                                   ╰──────────────
+  •
+
 Warning! · [CustomWarning] · Main.purs:14:24
   •
   │
@@ -17,4 +26,13 @@ Warning! · [CustomWarning] · Main.purs:14:24
   │
   │   twiceWithGiven = Pair (warned @message) (warned @message)
   │                          ╰──────────────
+  •
+
+Warning! · [CustomWarning] · Main.purs:14:42
+  •
+  │
+  • (message :: Doc)
+  │
+  │   twiceWithGiven = Pair (warned @message) (warned @message)
+  │                                            ╰──────────────
   •

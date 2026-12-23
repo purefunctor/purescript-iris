@@ -9,3 +9,12 @@ Warning! · [CustomWarning] · Main.purs:15:33
   │   undetermined = (\proxy -> Pair (tell proxy) (tell proxy)) Proxy
   │                                   ╰─────────
   •
+
+Warning! · [CustomWarning] · Main.purs:15:46
+  •
+  │
+  • tell ?11
+  │
+  │   undetermined = (\proxy -> Pair (tell proxy) (tell proxy)) Proxy
+  │                                                ╰─────────
+  •

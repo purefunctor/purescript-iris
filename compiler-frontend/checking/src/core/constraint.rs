@@ -177,6 +177,20 @@ where
     Ok(ScopedSubgoals { constraints, evidence })
 }
 
+fn merge_duplicate_constraint(
+    state: &mut CheckState,
+    duplicate: &ConstraintEvidence,
+    representative: &ConstraintEvidence,
+) {
+    if duplicate.wanted == representative.wanted {
+        return;
+    }
+
+    state.derivations.merge_uses(duplicate, representative);
+    state.derivations.merge_duplicate(duplicate.wanted, representative.wanted);
+    state.checked.evidence.merge_duplicate(duplicate.wanted, representative.wanted);
+}
+
 fn insert_unique_constraint(
     state: &mut CheckState,
     constraints: &mut ConstraintSet,
@@ -184,8 +198,7 @@ fn insert_unique_constraint(
 ) {
     let ConstraintInScope { key, evidence } = constraint;
     if let Some(existing) = constraints.get(&key) {
-        state.checked.evidence.merge_duplicate(evidence.wanted, existing.wanted);
-        state.derivations.merge_duplicate(evidence.wanted, existing.wanted);
+        merge_duplicate_constraint(state, &evidence, existing);
     } else {
         constraints.insert(key, evidence);
     }
@@ -300,9 +313,10 @@ fn report_custom_warning(
     constraint: &ConstraintInScope,
     message_id: SmolStrId,
 ) {
-    let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
-    let crumbs = Arc::clone(&constraint.evidence.crumbs);
-    state.checked.errors.push(CheckingError { kind, crumbs });
+    for crumbs in state.derivations.uses(&constraint.evidence).into_values() {
+        let kind = ConstraintErrorKind::CustomWarning { message_id }.into();
+        state.checked.errors.push(CheckingError { kind, crumbs });
+    }
 
     let evidence = state.checked.evidence.allocate(Evidence::Trivial);
     state.checked.evidence.solve(constraint.evidence.wanted, evidence);
@@ -331,8 +345,7 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
         // keep only the constraints that are not awake;
         constraints.retain(|constraint| {
             if let Some(existing) = awake.get(&constraint.key) {
-                state.checked.evidence.merge_duplicate(constraint.evidence.wanted, existing.wanted);
-                state.derivations.merge_duplicate(constraint.evidence.wanted, existing.wanted);
+                merge_duplicate_constraint(state, &constraint.evidence, existing);
                 false
             } else {
                 true

@@ -9,3 +9,12 @@ Warning! · [CustomWarning] · Main.purs:40:25
   │   run1 = (\proxy -> Pair (outer proxy) (outer proxy)) (later 1)
   │                           ╰──────────
   •
+
+Warning! · [CustomWarning] · Main.purs:40:39
+  •
+  │
+  • tell box
+  │
+  │   run1 = (\proxy -> Pair (outer proxy) (outer proxy)) (later 1)
+  │                                         ╰──────────
+  •
