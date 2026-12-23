@@ -1,46 +1,56 @@
 name: Canary Release
 
 on:
-  workflow_run:
-    workflows:
-      - Cargo Build & Test
-    branches:
-      - main
-    types:
-      - completed
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: canary-${{ github.event.workflow_run.head_sha }}
+  group: canary
   cancel-in-progress: false
 
 jobs:
   prepare:
     name: Prepare canary release
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+      pending: ${{ steps.canary.outputs.pending }}
       revision: ${{ steps.canary.outputs.revision }}
       tag: ${{ steps.canary.outputs.tag }}
       version: ${{ steps.canary.outputs.version }}
 
     steps:
+      - name: Find the newest successful revision
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml \
+            --branch main --event push --status success --limit 1 \
+            --json headSha --jq '.[].headSha')
+          if [[ -z "$sha" ]]; then
+            echo "No commit on main has passed its checks." >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
       - name: Checkout successful revision
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ steps.commit.outputs.sha }}
           persist-credentials: false
 
       - name: Derive canary version
         id: canary
         env:
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_SHA: ${{ steps.commit.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           package_version=$(cargo metadata --format-version 1 --no-deps |
             jq -r '.packages[] | select(.name == "iris-cli") | .version')
@@ -57,9 +67,18 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+          pending=true
+          if [[ $(gh release view "v$version" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft --jq '.isDraft') == false ]]; then
+            echo "Canary release v$version is already published."
+            pending=false
+          fi
+          echo "pending=$pending" >> "$GITHUB_OUTPUT"
+
   create-release:
     name: Create draft canary release
     needs: prepare
+    if: needs.prepare.outputs.pending == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,7 +86,7 @@ jobs:
     steps:
       - name: Create draft release
         env:
-          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_SHA: ${{ needs.prepare.outputs.commit }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
@@ -130,7 +149,7 @@ jobs:
       - name: Checkout successful revision
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Install cross-compilation tools
@@ -193,5 +212,5 @@ jobs:
       contents: read
     uses: ./.github/workflows/installers.yml
     with:
-      revision: ${{ github.event.workflow_run.head_sha }}
+      revision: ${{ needs.prepare.outputs.commit }}
       version: ${{ needs.prepare.outputs.tag }}
