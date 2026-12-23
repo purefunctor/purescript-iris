@@ -58,6 +58,7 @@ struct TypeSccState {
     class: Vec<(TypeItemId, PendingClassType)>,
     foreign: Vec<(TypeItemId, Arc<[lowering::Role]>)>,
     kind_variables: FxHashSet<Name>,
+    reported_kind_variables: FxHashSet<Name>,
 }
 
 #[derive(Default)]
@@ -116,7 +117,7 @@ impl ReplaceUnsolved {
     fn on<Q>(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        scc: &TypeSccState,
+        scc: &mut TypeSccState,
         item_id: TypeItemId,
         PendingType { source_id, type_id }: PendingType,
     ) -> QueryResult<TypeId>
@@ -161,12 +162,17 @@ impl ReplaceUnsolved {
 
         let has_unknown = flags.has_unknown() || folder.has_unknown_kind;
 
-        if has_free || has_unknown || has_other_error {
+        let mut replaced = folder.replaced.iter();
+        let all_reported = replaced.all(|name| scc.reported_kind_variables.contains(name));
+        let already_reported = all_reported && !folder.has_unsolved;
+
+        if has_free || has_unknown || has_other_error || already_reported {
             state.with_error_crumb(declaration_crumb, |state| {
                 state.with_error_crumb(source_crumb, |state| state.absorb_unknown(type_id));
             });
         } else {
             report_ambiguous(state, item_id, PendingType { source_id, type_id }, None);
+            scc.reported_kind_variables.extend(folder.replaced);
         }
 
         Ok(type_id)

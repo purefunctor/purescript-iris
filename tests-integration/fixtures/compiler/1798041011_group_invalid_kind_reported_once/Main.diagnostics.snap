@@ -51,20 +51,6 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:13:32
   │ signature, or replace '_' with a type.
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:13:58
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithParameter @?[unsolved])'
-  │
-  │   data InParameter = InParameter (Parameter WithParameter) (Proxy WithParameter)
-  │                                                            ╰────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
 Error! · [AmbiguousTypeOrKind] · Main.purs:18:28
   •
   │
@@ -79,20 +65,6 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:18:28
   │ signature, or replace '_' with a type.
   •
 
-Error! · [AmbiguousTypeOrKind] · Main.purs:18:60
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithSignature @?[unsolved])'
-  │
-  │   data Signature = Signature (Apply Signature WithSignature) (Proxy WithSignature)
-  │                                                              ╰────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
 Error! · [AmbiguousTypeOrKind] · Main.purs:22:30
   •
   │
@@ -100,20 +72,6 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:22:30
   │
   │   data Annotation = Annotation (OfType (WithAnnotation :: Missing)) (Proxy WithAnnotation)
   │                                ╰───────────────────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
-Error! · [AmbiguousTypeOrKind] · Main.purs:22:67
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithAnnotation @?[unsolved])'
-  │
-  │   data Annotation = Annotation (OfType (WithAnnotation :: Missing)) (Proxy WithAnnotation)
-  │                                                                     ╰─────────────────────
   │
   • Iris could not determine the parts marked '?[unsolved]'
   │
@@ -151,20 +109,6 @@ Error! · [AmbiguousTypeOrKind] · Main.purs:32:24
   │
   │   data Synonym = Synonym (OfType (WithSynonym :: MissingKind)) (Proxy WithSynonym)
   │                          ╰────────────────────────────────────
-  │
-  • Iris could not determine the parts marked '?[unsolved]'
-  │
-  • Hint: Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', add a kind
-  │ signature, or replace '_' with a type.
-  •
-
-Error! · [AmbiguousTypeOrKind] · Main.purs:32:62
-  •
-  │
-  • Ambiguous type or kind in 'Proxy @(?[unsolved] -> Type) (WithSynonym @?[unsolved])'
-  │
-  │   data Synonym = Synonym (OfType (WithSynonym :: MissingKind)) (Proxy WithSynonym)
-  │                                                                ╰──────────────────
   │
   • Iris could not determine the parts marked '?[unsolved]'
   │
