@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:16:3
+  •
+  │
+  • Could not match 'a' with 'Int'
+  │
+  │     make n = [ identities ]
+  │     ╰──────────────────────
+  │
+  • While matching 't0 -> Array { run :: forall a1. a1 -> a1 }' with 't0 -> Array { run :: Int ->
+  │ Int | ?19 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:37:18
+  •
+  │
+  • Could not match 'a2' with 'Boolean'
+  │
+  │     start _ = link boxed
+  │                    ╰────
+  │
+  • While matching 'Box { run :: forall a3. a3 -> a3 }' with 'Box { run :: Boolean -> Boolean | ?
+  │ 64 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:34:23
+  •
+  │
+  • Could not match 'a4' with 'Boolean'
+  │
+  │   annotated unit = link boxed
+  │                         ╰────
+  │
+  • While matching 'Box { run :: forall a3. a3 -> a3 }' with 'Box { run :: Boolean -> Boolean | ?
+  │ 64 }'
+  •
