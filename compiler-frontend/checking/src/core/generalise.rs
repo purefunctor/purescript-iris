@@ -325,11 +325,11 @@ where
     let residuals = prune_unsatisfied(state, context, residuals, errors)?;
     let residuals = prune_ambiguous(state, context, unconstrained, residuals, errors)?;
 
-    let residuals = residuals.into_iter();
+    let residuals = partial.into_iter().chain(residuals);
     let residuals = residuals.sorted_by(|left, right| {
         state.derivations.compare(left.evidence.wanted, right.evidence.wanted)
     });
-    let generalised = partial.into_iter().chain(residuals).collect_vec();
+    let generalised = residuals.collect_vec();
     let constraints = finalise_generalised_constraints(state, context, generalised, errors)?;
     let constrained = constraints.iter().rfold(unconstrained, |inner, constraint| {
         context.intern_constrained(constraint.constraint, inner)
