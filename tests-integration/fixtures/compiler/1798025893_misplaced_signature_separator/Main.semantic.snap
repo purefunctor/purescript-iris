@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data P :: forall k0. k0 -> Prim.Type
+data P @a
+  | P :: Main.P a
+
+f :: forall t0 a. ?[missing forall inner]
+f = P
+
+g :: Main.P @Prim.Type Prim.Int
+g = f
