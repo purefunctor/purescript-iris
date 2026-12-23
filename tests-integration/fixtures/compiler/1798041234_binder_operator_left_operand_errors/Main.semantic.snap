@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Count :: Prim.Type
+data Count
+  | Count :: Prim.Int -> Main.Count
+
+solvedLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+solvedLeft = \<error> -> right
+
+invalidLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+invalidLeft = \<error> -> right

@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Describe :: Prim.Type -> Prim.Constraint
+interface Describe a where
+  describe :: a -> Prim.String
+
+unbox :: forall a. Main.Box a -> a
+unbox = \(Box a) -> a
+
+dictionary describeInt :: Main.Describe Prim.Int where
+  describe :: Prim.Int -> Prim.String
+  describe = \_ -> "int"
+
+polymorphic :: Main.Box (forall a. a -> Prim.Int) -> Prim.Int
+polymorphic = \box -> unbox box "argument"
+
+constrained :: Main.Box (forall a. Main.Describe a => a -> Prim.String) -> Prim.String
+constrained = \box -> unbox box 1
+
+chained :: Main.Box (forall a. a -> Main.Box (forall b. b -> Prim.Int)) -> Prim.Int
+chained = \box -> unbox (unbox box "first") true
+
+section :: Main.Box (forall a. a -> Prim.Int) -> Prim.String -> Prim.Int
+section = \box -> \v145 -> unbox box v145

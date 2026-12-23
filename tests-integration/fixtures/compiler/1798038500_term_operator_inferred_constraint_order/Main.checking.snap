@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+first :: forall @a. Main.First a => a -> Prim.Int
+second :: forall @a. Main.Second a => a -> Prim.Int
+both :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
+<+> :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
+prefix :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
+operator :: forall b a. Main.Second b => Main.First a => a -> b -> Prim.Int
+
+Types
+First :: Prim.Type -> Prim.Constraint
+Second :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.First a
+  first :: forall @a. Main.First a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Second a
+  second :: forall @a. Main.Second a => a -> Prim.Int

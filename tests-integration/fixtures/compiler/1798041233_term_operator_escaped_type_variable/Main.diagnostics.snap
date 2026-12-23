@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:11:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   prefix = \q -> keep rank q
+  │   ╰─────────────────────────
+  │
+  • Appears in type '(a -> a) -> Int'
+  •

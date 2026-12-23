@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:17:25
+  •
+  │
+  • Could not match 'String' with 'a'
+  │
+  │   polymorphic box = box ^ "argument"
+  │                           ╰─────────
+  •
+
+Error! · [CannotUnify] · Main.purs:20:19
+  •
+  │
+  • Could not match 'Describe a1 => a1 -> String' with 'Int -> String'
+  │
+  │   constrained box = box ^ 1
+  │                     ╰──
+  │
+  • While matching 'Box (forall a2. Describe a2 => a2 -> String)' with 'Box (Int -> String)'
+  •
+
+Error! · [CannotUnify] · Main.purs:23:21
+  •
+  │
+  • Could not match 'String' with 'a3'
+  │
+  │   chained box = box ^ "first" ^ true
+  │                       ╰──────
+  •
+
+Error! · [CannotUnify] · Main.purs:23:31
+  •
+  │
+  • Could not match 'Boolean' with 'b'
+  │
+  │   chained box = box ^ "first" ^ true
+  │                                 ╰───
+  •
+
+Error! · [CannotUnify] · Main.purs:26:22
+  •
+  │
+  • Could not match 'String' with 'a4'
+  │
+  │   section box = (box ^ _)
+  │                        ╰
+  •

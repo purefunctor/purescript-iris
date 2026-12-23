@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:12
+  •
+  │
+  • Could not match 'Box ?3' with '?4 -> ?5'
+  │
+  │   solvedLeft (1 :+: right) = right
+  │              ╰────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:12:13
+  •
+  │
+  • Could not match 'Count' with '?8 -> ?9'
+  │
+  │   invalidLeft ("left" :-: right) = right
+  │               ╰─────────────────
+  •

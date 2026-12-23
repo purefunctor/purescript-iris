@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface First :: Prim.Type -> Prim.Constraint
+interface First a where
+  first :: a -> Prim.Int
+
+interface Second :: Prim.Type -> Prim.Constraint
+interface Second a where
+  second :: a -> Prim.Int
+
+both :: forall a. a -> (forall b. Main.Second b => b -> Prim.Int)
+both = \_ -> \{secondDict} -> \b -> second {secondDict} b
+
+prefix :: forall a b. Main.First a => Main.Second b => a -> b -> Prim.Int
+prefix = \{firstDict} -> \{secondDict} -> \x -> \y -> both (first {firstDict} x) {secondDict} y
+
+operator :: forall b a. Main.Second b => Main.First a => a -> b -> Prim.Int
+operator = \{secondDict} -> \{firstDict} -> \x -> \y -> both (first {firstDict} x) {secondDict} y

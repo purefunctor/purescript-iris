@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Count :: Prim.Int -> Main.Count
+:+: :: forall @a. a -> Main.Box a
+:-: :: Prim.Int -> Main.Count
+solvedLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+invalidLeft :: ?[invalid operator kind] -> ?[unresolved binder]
+
+Types
+Box :: Prim.Type -> Prim.Type
+Count :: Prim.Type
+
+Roles
+Box = [Representational]
+Count = []
