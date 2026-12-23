@@ -10,7 +10,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::context::CheckContext;
 use crate::core::{SkolemScope, Type, TypeId};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
-use crate::state::{CheckState, SkolemOwner};
+use crate::state::{CheckState, OwnedSkolems, SkolemOwner};
 use crate::tree::{
     BinderId, BinderKind, CaseAlternative, DeclarationAbstraction, Equation, ExpressionId,
     ExpressionKind, GuardedExpression, InstanceDeclaration, InstanceImplementation, InstanceMember,
@@ -33,6 +33,7 @@ enum Task<'c> {
     Binder(BinderId, ErrorCrumb),
     Expression(ExpressionId, ErrorCrumb),
     ExitScope(SkolemScope),
+    ExitMatched,
     ExitLocal,
 }
 
@@ -43,7 +44,7 @@ where
     checked: &'c CheckedModule,
     context: &'context CheckContext<'queries, Q>,
     judgments: &'c FxHashSet<ExpressionId>,
-    owned_skolems: &'c FxHashMap<SkolemOwner, Vec<SkolemScope>>,
+    owned_skolems: &'c FxHashMap<SkolemOwner, OwnedSkolems>,
     /// Crumbs from the enclosing checking context, which keep errors in
     /// local declarations attributed to their top-level declaration.
     enclosing: Arc<[ErrorCrumb]>,
@@ -53,6 +54,7 @@ where
     tasks: Vec<Task<'c>>,
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
+    matched_binders: Vec<SkolemScope>,
     reported: FxHashSet<SkolemScope>,
     errors: Vec<CheckingError>,
 }
@@ -66,13 +68,15 @@ where
         let scopes = leading_scopes(context, expression.type_id);
         expected_skolems.extend(scopes);
     }
-    expected_skolems.extend(state.owned_skolems.values().flatten());
+    let introduced = state.owned_skolems.values().flat_map(|owned| &owned.introduced);
+    expected_skolems.extend(introduced);
 
     if expected_skolems.is_empty() {
         return;
     }
 
     let mut checker = new_checker(state, context, expected_skolems);
+
     if !state.checked.tree.arena.lets.is_empty() {
         checker.discovering = true;
         checker.tasks = declaration_tasks(&state.checked);
@@ -119,6 +123,7 @@ where
         tasks: Vec::new(),
         locals: Vec::new(),
         active: FxHashMap::default(),
+        matched_binders: Vec::new(),
         reported,
         errors: Vec::new(),
     }
@@ -342,14 +347,16 @@ fn check_binder<Q>(
 ) where
     Q: ExternalQueries,
 {
-    let introduced = checker.owned_skolems.get(&SkolemOwner::Binder(binder_id));
-    for &scope in introduced.into_iter().flatten() {
-        enter_scope(checker, scope);
+    if let Some(scope) = enter_owner(checker, SkolemOwner::Binder(binder_id)) {
+        let enclosing = checker.matched_binders.last().copied();
+        let outermost = enclosing.map_or(scope, |enclosing| enclosing.min(scope));
+        checker.matched_binders.push(outermost);
+        checker.tasks.push(Task::ExitMatched);
     }
 
     let checked = checker.checked;
     let binder = &checked.tree[binder_id];
-    inspect_type(checker, binder.type_id, crumb);
+    inspect_binder_type(checker, binder.type_id, crumb);
     match &binder.kind {
         BinderKind::Error
         | BinderKind::Integer { .. }
@@ -360,7 +367,7 @@ fn check_binder<Q>(
         | BinderKind::Char { .. }
         | BinderKind::Boolean { .. } => {}
         BinderKind::Typed { binder, annotation } => {
-            inspect_type(checker, *annotation, crumb);
+            inspect_binder_type(checker, *annotation, crumb);
             checker.tasks.push(Task::Binder(*binder, crumb));
         }
         BinderKind::Named { binder, .. } => {
@@ -394,14 +401,15 @@ fn check_expression<Q>(
     let checked = checker.checked;
     let expression = &checked.tree[expression_id];
 
-    let introduced = checker.owned_skolems.get(&SkolemOwner::Expression(expression_id));
-    let introduced = introduced.into_iter().flatten().copied();
-    for scope in leading_scopes(checker.context, expression.type_id).chain(introduced) {
+    for scope in leading_scopes(checker.context, expression.type_id) {
         enter_scope(checker, scope);
     }
 
+    let matched = enter_owner(checker, SkolemOwner::Expression(expression_id));
+
     if checker.judgments.contains(&expression_id) {
-        inspect_type(checker, expression.type_id, crumb);
+        let local = checker.locals.last().copied();
+        inspect_type_within(checker, expression.type_id, crumb, local, matched);
     }
 
     match &expression.kind {
@@ -438,11 +446,15 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Updates(updates, crumb));
         }
         ExpressionKind::TermApplication { function, argument } => {
+            if matched.is_some() {
+                inspect_partial_applications(checker, *function, crumb);
+            }
+
             checker.tasks.push(Task::Expression(*function, crumb));
             checker.tasks.push(Task::Expression(*argument, crumb));
         }
         ExpressionKind::EvidenceApplication { function, constraint, .. } => {
-            inspect_evidence(checker, *constraint, crumb);
+            inspect_type_within(checker, *constraint, crumb, None, matched);
             checker.tasks.push(Task::Expression(*function, crumb));
         }
         ExpressionKind::EvidenceAbstraction { binder, expression } => {
@@ -471,6 +483,46 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
     }
+}
+
+fn inspect_partial_applications<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    mut expression_id: ExpressionId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+
+    loop {
+        let expression = &checked.tree[expression_id];
+        match &expression.kind {
+            ExpressionKind::TermApplication { function, .. } => {
+                inspect_type(checker, expression.type_id, crumb);
+                expression_id = *function;
+            }
+            ExpressionKind::EvidenceApplication { function, .. } => {
+                expression_id = *function;
+            }
+            _ => break,
+        }
+    }
+}
+
+fn enter_owner<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    owner: SkolemOwner,
+) -> Option<SkolemScope>
+where
+    Q: ExternalQueries,
+{
+    let OwnedSkolems { introduced, matched } = checker.owned_skolems.get(&owner)?;
+
+    for &scope in introduced {
+        enter_scope(checker, scope);
+    }
+
+    *matched
 }
 
 fn enter_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
@@ -540,7 +592,19 @@ fn inspect_type<Q>(
     Q: ExternalQueries,
 {
     let local = checker.locals.last().copied();
-    inspect_type_within(checker, annotation, crumb, local);
+    inspect_type_within(checker, annotation, crumb, local, None);
+}
+
+fn inspect_binder_type<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    annotation: TypeId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    let local = checker.locals.last().copied();
+    let matched = checker.matched_binders.last().copied();
+    inspect_type_within(checker, annotation, crumb, local, matched);
 }
 
 fn inspect_evidence<Q>(
@@ -550,7 +614,7 @@ fn inspect_evidence<Q>(
 ) where
     Q: ExternalQueries,
 {
-    inspect_type_within(checker, constraint, crumb, None);
+    inspect_type_within(checker, constraint, crumb, None, None);
 }
 
 fn inspect_type_within<Q>(
@@ -558,6 +622,7 @@ fn inspect_type_within<Q>(
     annotation: TypeId,
     crumb: ErrorCrumb,
     local: Option<LocalDeclarationId>,
+    matched: Option<SkolemScope>,
 ) where
     Q: ExternalQueries,
 {
@@ -604,6 +669,7 @@ fn inspect_type_within<Q>(
                     && checker.expected_skolems.contains(&scope)
                     && local.is_none_or(|local| checker.local_skolems.contains(&(local, scope)))
                     && !checker.active.contains_key(&scope)
+                    && matched.is_none_or(|matched| scope < matched)
                     && checker.reported.insert(scope)
                 {
                     let skolem = type_id;
@@ -725,6 +791,9 @@ where
                 check_expression(checker, expression, crumb);
             }
             Task::ExitScope(scope) => exit_scope(checker, scope),
+            Task::ExitMatched => {
+                checker.matched_binders.pop();
+            }
             Task::ExitLocal => {
                 checker.locals.pop();
             }

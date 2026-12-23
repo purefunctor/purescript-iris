@@ -1,15 +1,37 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:39:1
+Error! · [EscapedSkolem] · Main.purs:30:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
+  │   escapingBinder = do
+  │   ╰──────────────────
+  │
+  • Appears in type 'Cell @Type a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:35:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   escapingInnerBinder = do
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Effect @Type (Box (a1 -> a1))'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:39:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
   │   escapingMatchedDo value = case (do
   │   ╰─────────────────────────────────
   │
-  • Appears in type 'a -> Effect @Type Int'
+  • Appears in type 'a2 -> Effect @Type Int'
   •
 
 Error! · [EscapedSkolem] · Main.purs:45:1

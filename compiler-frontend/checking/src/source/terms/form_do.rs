@@ -8,7 +8,7 @@ use crate::core::{TypeId, toolkit, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_let};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 pub struct DesugaredFunction {
@@ -434,7 +434,7 @@ where
                             function,
                             next_type,
                             expression,
-                            *binder_type,
+                            (*binder, *binder_type),
                         )?;
                         unification::subtype(state, context, application.result, now_type)?;
                         Ok(application)
@@ -572,7 +572,7 @@ fn infer_do_bind_core<Q>(
     function: &DesugaredFunction,
     continuation_type: TypeId,
     expression: lowering::ExpressionId,
-    binder_type: TypeId,
+    (binder, binder_type): (tree::BinderId, TypeId),
 ) -> QueryResult<CheckedDoApplication>
 where
     Q: ExternalQueries,
@@ -595,7 +595,11 @@ where
     else {
         return Ok(invalid_do_application(state, context, lambda_type));
     };
-    unification::subtype(state, context, lambda_type, argument)?;
+
+    state.with_introduced_skolems(
+        |state| unification::subtype(state, context, lambda_type, argument),
+        |_| [SkolemOwner::Binder(binder)],
+    )?;
 
     Ok(CheckedDoApplication { function, implicit, result, lambda_type })
 }
@@ -614,8 +618,9 @@ where
     let binder_type = state.fresh_unification(context.queries, context.prim.t);
     let binder =
         state.allocate_generated_binder(statement, binder_type, tree::BinderKind::Wildcard);
+    let binding = (binder, binder_type);
     let application =
-        infer_do_bind_core(state, context, function, continuation_type, expression, binder_type)?;
+        infer_do_bind_core(state, context, function, continuation_type, expression, binding)?;
     Ok((binder, application))
 }
 

@@ -7,7 +7,7 @@ use crate::core::{Type, TypeId, exhaustive, normalise, unification};
 use crate::error::ErrorCrumb;
 use crate::source::terms::{ElaboratedExpression, application, equations, guarded};
 use crate::source::{binder, types};
-use crate::state::CheckState;
+use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -129,7 +129,11 @@ where
     let where_expression =
         tree::WhereExpression { expression: expression.expression, ..where_expression };
 
+    let matched_scope = state.next_skolem_scope();
     let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
+
+    state.own_matched_expression(matched_scope, expression.expression);
+    state.own_matched_binder(matched_scope, binder.binder);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;
@@ -252,7 +256,15 @@ where
             if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
                 unification::unify(state, context, expanded_name_type, inferred_type)?;
             } else {
-                unification::subtype(state, context, inferred_type, expanded_name_type)?;
+                let alternatives = inferred.guarded_expression.alternatives.iter();
+                let owners = alternatives.map(|alternative| {
+                    SkolemOwner::Expression(alternative.where_expression.expression)
+                });
+
+                state.with_introduced_skolems(
+                    |state| unification::subtype(state, context, inferred_type, expanded_name_type),
+                    |_| owners,
+                )?;
             }
 
             let exhaustiveness =

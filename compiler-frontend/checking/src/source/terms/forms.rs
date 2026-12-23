@@ -287,6 +287,7 @@ where
 
     instantiate_trunk_types(state, context, &mut trunk_types, branches)?;
 
+    let matched_scope = state.next_skolem_scope();
     let mut alternatives = Vec::new();
     for branch in branches.iter() {
         let mut binders = Vec::new();
@@ -316,6 +317,16 @@ where
             binders: binders.into(),
             guarded_expression,
         });
+    }
+
+    if state.next_skolem_scope() != matched_scope {
+        for &scrutinee in &scrutinees {
+            state.own_matched_expression(matched_scope, scrutinee);
+        }
+
+        for &binder in alternatives.iter().flat_map(|alternative| alternative.binders.iter()) {
+            state.own_matched_binder(matched_scope, binder);
+        }
     }
 
     let exhaustiveness = exhaustive::check_case_patterns(state, context, &trunk_types, branches)?;

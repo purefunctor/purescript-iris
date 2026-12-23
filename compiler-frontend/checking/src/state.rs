@@ -41,6 +41,10 @@ impl Names {
     pub fn fresh_scoped(&mut self) -> Name {
         Name { scoped: true, ..self.fresh() }
     }
+
+    fn next_scope(&self) -> SkolemScope {
+        SkolemScope { file: self.file, unique: self.unique }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -244,6 +248,12 @@ pub(crate) enum SkolemOwner {
     Binder(tree::BinderId),
 }
 
+#[derive(Debug, Default)]
+pub(crate) struct OwnedSkolems {
+    pub(crate) introduced: Vec<SkolemScope>,
+    pub(crate) matched: Option<SkolemScope>,
+}
+
 /// The core state structure threaded through the algorithm.
 pub struct CheckState {
     pub checked: CheckedModule,
@@ -255,7 +265,7 @@ pub struct CheckState {
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
     introduced_skolems: Vec<SkolemScope>,
-    pub(crate) owned_skolems: FxHashMap<SkolemOwner, Vec<SkolemScope>>,
+    pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
 
     pub unifications: Unifications,
     pub implications: Implications,
@@ -438,11 +448,42 @@ impl CheckState {
         if self.introduced_skolems.len() > start {
             let skolems = self.introduced_skolems.split_off(start);
             for owner in owners(&result) {
-                self.owned_skolems.entry(owner).or_default().extend(&skolems);
+                self.owned_skolems.entry(owner).or_default().introduced.extend(&skolems);
             }
         }
 
         Ok(result)
+    }
+
+    pub(crate) fn next_skolem_scope(&self) -> SkolemScope {
+        self.names.next_scope()
+    }
+
+    pub(crate) fn own_matched_binder(&mut self, scope: SkolemScope, binder: tree::BinderId) {
+        self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = Some(scope);
+    }
+
+    pub(crate) fn own_matched_expression(
+        &mut self,
+        scope: SkolemScope,
+        mut expression: tree::ExpressionId,
+    ) {
+        let owner = SkolemOwner::Expression(expression);
+        self.owned_skolems.entry(owner).or_default().matched = Some(scope);
+
+        loop {
+            match self.checked.tree[expression].kind {
+                tree::ExpressionKind::TermApplication { function, .. } => {
+                    expression = function;
+                }
+                tree::ExpressionKind::EvidenceApplication { function, .. } => {
+                    let owner = SkolemOwner::Expression(expression);
+                    self.owned_skolems.entry(owner).or_default().matched = Some(scope);
+                    expression = function;
+                }
+                _ => break,
+            }
+        }
     }
 
     pub fn insert_error(&mut self, kind: impl Into<ErrorKind>) {
