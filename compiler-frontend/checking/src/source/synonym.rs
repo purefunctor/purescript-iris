@@ -123,24 +123,32 @@ where
 pub fn check_synonym_operator<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    id: lowering::TypeId,
     (file_id, type_id): (FileId, TypeItemId),
-) -> QueryResult<()>
+) -> QueryResult<bool>
 where
     Q: ExternalQueries,
 {
     let Some(CheckedSynonym { parameters, .. }) =
         toolkit::lookup_file_synonym(state, context, file_id, type_id)?
     else {
-        return Ok(());
+        return Ok(true);
     };
 
-    assert!(parameters.len() <= 2, "invariant violated: partially applied synonym operator");
+    if parameters.len() > 2 {
+        if state.defer_expansion {
+            return Ok(true);
+        }
+
+        state.insert_error(TypeErrorKind::PartialSynonymApplication { id });
+        return Ok(false);
+    }
 
     if is_recursive_synonym(context, file_id, type_id)? {
         state.insert_error(TypeErrorKind::RecursiveSynonymExpansion { file_id, type_id });
     }
 
-    Ok(())
+    Ok(true)
 }
 
 fn check_synonym_application_arguments<Q>(

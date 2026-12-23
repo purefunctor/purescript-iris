@@ -63,7 +63,7 @@ where
         return Ok(unknown());
     };
 
-    traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Infer)
+    traverse_operator_tree(state, context, id, operator_tree, OperatorKindMode::Infer)
 }
 
 pub fn check_operator_chain<Q, E>(
@@ -86,12 +86,19 @@ where
         return Ok(unknown());
     };
 
-    traverse_operator_tree(state, context, operator_tree, OperatorKindMode::Check { expected_type })
+    traverse_operator_tree(
+        state,
+        context,
+        id,
+        operator_tree,
+        OperatorKindMode::Check { expected_type },
+    )
 }
 
 fn traverse_operator_tree<Q, E>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    id: E,
     operator_tree: &OperatorTree<E>,
     mode: OperatorKindMode,
 ) -> QueryResult<(E::Elaborated, TypeId)>
@@ -101,7 +108,7 @@ where
 {
     let enclosing = state.implications.current();
     let defer_expansion = state.defer_expansion;
-    let result = traverse_operator_tree_core(state, context, operator_tree, mode);
+    let result = traverse_operator_tree_core(state, context, id, operator_tree, mode);
     state.defer_expansion = defer_expansion;
     while state.implications.current() != enclosing {
         state.implications.pop(state.implications.current());
@@ -112,6 +119,7 @@ where
 fn traverse_operator_tree_core<Q, E>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
+    chain_id: E,
     operator_tree: &OperatorTree<E>,
     mode: OperatorKindMode,
 ) -> QueryResult<(E::Elaborated, TypeId)>
@@ -230,10 +238,10 @@ where
                     },
                 };
                 let result = match mode {
-                    OperatorKindMode::Infer => E::build(state, context, branch)?,
+                    OperatorKindMode::Infer => E::build(state, context, chain_id, branch)?,
                     OperatorKindMode::Check { expected_type } => {
                         let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_result(state, context, branch, expected)?
+                        E::check_result(state, context, chain_id, branch, expected)?
                     }
                 };
                 results.push(result);
@@ -348,11 +356,12 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        id: Self,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         unification::subtype(state, context, branch.right.result_type, expected)?;
-        Self::build(state, context, branch)
+        Self::build(state, context, id, branch)
     }
 
     fn enter_expected(
@@ -384,6 +393,7 @@ pub trait IsOperator<Q: ExternalQueries>: IsElement {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        id: Self,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
     ) -> QueryResult<(Self::Elaborated, TypeId)>;
 
@@ -458,10 +468,11 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        id: Self,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
-        let (elaborated, inferred) = Self::build(state, context, branch)?;
+        let (elaborated, inferred) = Self::build(state, context, id, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
             return Ok((None, inferred));
@@ -506,6 +517,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        _id: Self,
         OperatorBranch { operator: (operator, operator_type), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
@@ -648,10 +660,11 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     fn check_result(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        id: Self,
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
-        let (elaborated_type, result_kind) = Self::build(state, context, branch)?;
+        let (elaborated_type, result_kind) = Self::build(state, context, id, branch)?;
         let (elaborated_type, result_kind) = types::instantiate_kind_applications(
             state,
             context,
@@ -681,6 +694,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        id: Self,
         OperatorBranch { operator: (operator, _), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
@@ -696,7 +710,10 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             return Ok((unknown, unknown));
         };
 
-        synonym::check_synonym_operator(state, context, (target_file_id, target_item_id))?;
+        if !synonym::check_synonym_operator(state, context, id, (target_file_id, target_item_id))? {
+            let unknown = context.unknown("partial synonym application");
+            return Ok((unknown, unknown));
+        }
 
         let mut elaborated_type =
             toolkit::intern_type_reference(context, target_file_id, target_item_id)?;
@@ -810,6 +827,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
+        _id: Self,
         OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,

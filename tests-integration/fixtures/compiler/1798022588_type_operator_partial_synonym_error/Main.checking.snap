@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Three :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
++++ :: forall t0 t1 t2. t0 -> t1 -> t2 -> t0
+Four :: forall t0 t1 t2 t3. t0 -> t1 -> t2 -> t3 -> t1
+++++ :: forall t0 t1 t2 t3. t0 -> t1 -> t2 -> t3 -> t1
+Bad :: ?[partial synonym application]
+T :: ?[partial synonym application]
+
+Synonyms
+type Three a b c = (a :: t0)
+type Four a b c d = (b :: t0)
+type Bad = ?[partial synonym application]
+type T = ?[partial synonym application]
