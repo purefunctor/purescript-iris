@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:19:1
+  •
+  │
+  • Could not match 'A @(Type -> Type)' with 'A'
+  │
+  │   same :: A Array Int -> B Array Int -> Boolean
+  │   ╰────────────────────────────────────────────
+  │
+  • While matching 'A @(Type -> Type) Array Int' with 'A Array Int'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:11:1
+  •
+  │
+  • No type class instance found for 'Eq (B (x :: t0) a)'
+  │
+  │   derive instance Eq a => Eq (A x a)
+  │   ╰─────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Eq a
+  •
+
+Error! · [NoInstanceFound] · Main.purs:12:1
+  •
+  │
+  • No type class instance found for 'Eq (A (x1 :: t1) a1)'
+  │
+  │   derive instance Eq a => Eq (B x a)
+  │   ╰─────────────────────────────────
+  │
+  • Constraints in scope:
+  │   Eq a1
+  •
+
+Error! · [NoInstanceFound] · Main.purs:13:1
+  •
+  │
+  • No type class instance found for 'Functor (B (x2 :: t2))'
+  │
+  │   derive instance Functor (A x)
+  │   ╰────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:1
+  •
+  │
+  • No type class instance found for 'Functor (A (x3 :: t3))'
+  │
+  │   derive instance Functor (B x)
+  │   ╰────────────────────────────
+  •

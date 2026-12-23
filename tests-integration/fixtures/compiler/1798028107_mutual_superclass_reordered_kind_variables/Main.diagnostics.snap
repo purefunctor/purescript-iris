@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:20:18
+  •
+  │
+  • Could not match 'D' with 'D @t0 @t1'
+  │
+  │   useSuper proxy = super proxy
+  │                    ╰──────────
+  │
+  • While matching 'D (f :: t0 -> t1) (a :: t0)' with 'D @t0 @t1 (f :: t0 -> t1) (a :: t0)'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:18
+  •
+  │
+  • No type class instance found for 'Super @t0 @t1 (a :: t0) (f :: t0 -> t1)'
+  │
+  │   useSuper proxy = super proxy
+  │                    ╰──────────
+  │
+  • Constraints in scope:
+  │   Sub @t0 @t1 (f :: t0 -> t1) (a :: t0)
+  │   Super (a :: t0) (f :: t0 -> t1)
+  •
+
+Error! · [CannotUnify] · Main.purs:14:13
+  •
+  │
+  • Could not match 'D @?43 @?44' with 'D'
+  │
+  │     super _ = Stop
+  │               ╰───
+  │
+  • While matching 'D @?43 @?44 ?45 ?46' with 'D Array Int'
+  •

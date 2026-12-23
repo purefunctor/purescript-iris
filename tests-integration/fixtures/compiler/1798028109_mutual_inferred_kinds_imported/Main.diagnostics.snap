@@ -1,0 +1,58 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:5
+  •
+  │
+  • Could not match 'B @t0' with 'B'
+  │
+  │     A (B inner) -> inner
+  │       ╰────────
+  │
+  • While matching 'B @t0 (a :: t0)' with 'B (a1 :: t1)'
+  •
+
+Error! · [CannotUnify] · Main.purs:12:11
+  •
+  │
+  • Could not match 'A @?10' with 'A'
+  │
+  │     Stop -> Stop
+  │             ╰───
+  │
+  • While matching 'A @?10 ?11' with 'A (a :: t0)'
+  •
+
+Error! · [CannotUnify] · Main.purs:15:20
+  •
+  │
+  • Could not match 'A @(Type -> Type)' with 'A'
+  │
+  │   wrap fields = A (B fields.a)
+  │                      ╰───────
+  │
+  • While matching 'A @(Type -> Type) Array' with 'A ?17'
+  •
+
+Error! · [CannotUnify] · Main.purs:15:18
+  •
+  │
+  • Could not match 'B @?16' with 'B'
+  │
+  │   wrap fields = A (B fields.a)
+  │                    ╰─────────
+  │
+  • While matching 'B @?16 ?17' with 'B Array'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:18:19
+  •
+  │
+  • No type class instance found for 'C (a2 :: t2)'
+  │
+  │   useMember proxy = toA proxy
+  │                     ╰────────
+  │
+  • Constraints in scope:
+  │   C @t2 (a2 :: t2)
+  •

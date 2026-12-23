@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnreportedUnknownType] · Main.purs:10:1
+  •
+  │
+  • Unknown type '?[invalid kind]' remained unresolved without a reported error
+  │
+  │   unwrap :: forall x a. B x a -> A x a
+  │   ╰───────────────────────────────────
+  │
+  • This is an internal compiler error.
+  •

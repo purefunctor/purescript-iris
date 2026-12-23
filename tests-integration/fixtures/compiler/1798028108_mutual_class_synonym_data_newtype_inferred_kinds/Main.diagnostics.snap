@@ -1,0 +1,80 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:16:22
+  •
+  │
+  • Could not match 'S' with 'Record'
+  │
+  │   checked proxy = case (c proxy).d of
+  │                        ╰──────────
+  │
+  • While matching 'S (a :: t0)' with '{ d :: D @?25 ?26 | ?24 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:18:5
+  •
+  │
+  • Could not match 'N @?27' with 'N'
+  │
+  │       N inner -> inner
+  │       ╰──────
+  │
+  • While matching 'N @?27 ?28' with 'N ?26'
+  •
+
+Error! · [CannotUnify] · Main.purs:18:16
+  •
+  │
+  • Could not match 'D' with 'D @t0'
+  │
+  │       N inner -> inner
+  │                  ╰────
+  │
+  • While matching 'D ?28' with 'D @t0 (a :: t0)'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:20
+  •
+  │
+  • No type class instance found for 'C ?26'
+  │
+  │     D constrained -> case constrained of
+  │                      ╰──────────────────
+  │
+  • Constraints in scope:
+  │   C @t0 (a :: t0)
+  •
+
+Error! · [CannotUnify] · Main.purs:21:18
+  •
+  │
+  • Could not match 'S' with 'Record'
+  │
+  │   inferred proxy = (c proxy).n
+  │                    ╰──────────
+  │
+  • While matching 'S (a1 :: t1)' with '{ n :: t2 | ?39 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:25
+  •
+  │
+  • Could not match 'D @?59' with 'D'
+  │
+  │     c _ = { d: Stop, n: N Stop }
+  │                           ╰───
+  │
+  • While matching 'D @?59 ?60' with 'D ?58'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:9
+  •
+  │
+  • Could not match 'Record' with 'S'
+  │
+  │     c _ = { d: Stop, n: N Stop }
+  │           ╰─────────────────────
+  │
+  • While matching '{ d :: D @?55 ?56, n :: N @?57 ?58 }' with 'S Array'
+  •

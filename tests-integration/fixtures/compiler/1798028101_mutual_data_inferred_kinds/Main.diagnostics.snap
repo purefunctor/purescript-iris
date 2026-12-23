@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:5
+  •
+  │
+  • Could not match 'B @t0' with 'B'
+  │
+  │     A (B inner) -> inner
+  │       ╰────────
+  │
+  • While matching 'B @t0 (a :: t0)' with 'B (a1 :: t1)'
+  •
+
+Error! · [CannotUnify] · Main.purs:8:11
+  •
+  │
+  • Could not match 'A @?15' with 'A'
+  │
+  │     Stop -> Stop
+  │             ╰───
+  │
+  • While matching 'A @?15 ?16' with 'A (a :: t0)'
+  •
+
+Error! · [CannotUnify] · Main.purs:10:17
+  •
+  │
+  • Could not match 'B @t2' with 'B'
+  │
+  │   wrap value = A (B value)
+  │                   ╰──────
+  │
+  • While matching 'B @t2 (a2 :: t2)' with 'B (a3 :: t3)'
+  •

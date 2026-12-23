@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:5
+  •
+  │
+  • Could not match 'B @?41 @?42 @?43 @?44' with 'B'
+  │
+  │     A (B inner) _ _ -> inner
+  │       ╰────────
+  │
+  • While matching 'B @?41 @?42 @?43 @?44 ?45 ?46 ?47 ?48' with 'B G F 1 "a"'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:22
+  •
+  │
+  • Could not match 'A' with 'A @Symbol @Type @Int @(Row Type)'
+  │
+  │     A (B inner) _ _ -> inner
+  │                        ╰────
+  │
+  • While matching 'A ?46 ?45 ?48 ?47' with 'A @Symbol @Type @Int @(Row Type) F G "a" 1'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:16
+  •
+  │
+  • Could not match 'A @Symbol @Type @Int @(Row Type)' with 'A'
+  │
+  │   wrap value = B value
+  │                  ╰────
+  │
+  • While matching 'A @Symbol @Type @Int @(Row Type) F G "a" 1' with 'A F G "a" 1'
+  •

@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+c :: forall t0 (@a :: t0). Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Main.S (a :: t0)
+D :: forall t0 (@a :: t0). (Main.C (a :: t0) => Main.N (a :: t0)) -> Main.D @t0 (a :: t0)
+Stop :: forall t0 (@a :: t0). Main.D @t0 (a :: t0)
+N :: forall t0 (@a :: t0). Main.D (a :: t0) -> Main.N @t0 (a :: t0)
+checked ::
+  forall t0 (a :: t0). Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Main.D @t0 (a :: t0)
+inferred :: forall t0 (a :: t0) t1. Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> t1
+useChecked :: Main.D @(Prim.Type -> Prim.Type) Prim.Array
+useInferred :: forall t0. t0
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+C :: forall t0. t0 -> Prim.Constraint
+S :: forall t0. t0 -> Prim.Type
+D :: forall t0. t0 -> Prim.Type
+N :: forall t0. t0 -> Prim.Type
+
+Synonyms
+type S a = { d :: Main.D (a :: t0), n :: Main.N (a :: t0) }
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.C @t0 (a :: t0)
+  c :: forall t0 (@a :: t0). Main.C @t0 (a :: t0) => Main.Proxy @t0 (a :: t0) -> Main.S (a :: t0)
+
+Instances
+instance Main.C @(Prim.Type -> Prim.Type) Prim.Array
+
+Roles
+Proxy = [Phantom]
+D = [Nominal]
+N = [Nominal]

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:12:15
+  •
+  │
+  • Could not match 'S F' with 'Record'
+  │
+  │     D fields -> fields.next
+  │                 ╰──────────
+  │
+  • While matching 'S F "x"' with '{ next :: D @Symbol @Int "x" F | ?25 }'
+  •

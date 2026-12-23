@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [UnreportedUnknownType] · Main.purs:10:1
+  •
+  │
+  • Unknown type '?[invalid kind]' remained unresolved without a reported error
+  │
+  │   convert :: A String Int -> A String Age
+  │   ╰──────────────────────────────────────
+  │
+  • This is an internal compiler error.
+  •

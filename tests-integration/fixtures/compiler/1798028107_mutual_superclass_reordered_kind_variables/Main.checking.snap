@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+super ::
+  forall t0 t1 (@a :: t0) (@f :: t0 -> t1).
+    Main.Super @t0 @t1 (a :: t0) (f :: t0 -> t1) =>
+    Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) -> Main.D (f :: t0 -> t1) (a :: t0)
+sub ::
+  forall t0 t1 (@f :: t0 -> t1) (@a :: t0).
+    Main.Sub @t0 @t1 (f :: t0 -> t1) (a :: t0) =>
+    Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) -> Prim.Int
+D ::
+  forall t0 t1 (@f :: t0 -> t1) (@a :: t0).
+    (Main.Sub (f :: t0 -> t1) (a :: t0) => Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0))) ->
+    Main.D @t0 @t1 (f :: t0 -> t1) (a :: t0)
+Stop :: forall t0 t1 (@f :: t0 -> t1) (@a :: t0). Main.D @t0 @t1 (f :: t0 -> t1) (a :: t0)
+useSuper ::
+  forall t0 t1 (f :: t0 -> t1) (a :: t0).
+    Main.Sub @t0 @t1 (f :: t0 -> t1) (a :: t0) =>
+    Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) -> Main.D @t0 @t1 (f :: t0 -> t1) (a :: t0)
+useInstance :: Main.D @Prim.Type @Prim.Type Prim.Array Prim.Int
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Super :: forall t0 t1. t0 -> (t0 -> t1) -> Prim.Constraint
+Sub :: forall t0 t1. (t0 -> t1) -> t0 -> Prim.Constraint
+D :: forall t0 t1. (t0 -> t1) -> t0 -> Prim.Type
+
+Classes
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (a :: t0) (f :: t0 -> t1). Main.Super @t0 @t1 (a :: t0) (f :: t0 -> t1)
+  super ::
+  forall t0 t1 (@a :: t0) (@f :: t0 -> t1).
+    Main.Super @t0 @t1 (a :: t0) (f :: t0 -> t1) =>
+    Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) -> Main.D (f :: t0 -> t1) (a :: t0)
+class forall (t0 :: Prim.Type) (t1 :: Prim.Type) (f :: t0 -> t1) (a :: t0). Main.Super (a :: t0) (f :: t0 -> t1) <= Main.Sub @t0 @t1 (f :: t0 -> t1) (a :: t0)
+  sub ::
+  forall t0 t1 (@f :: t0 -> t1) (@a :: t0).
+    Main.Sub @t0 @t1 (f :: t0 -> t1) (a :: t0) =>
+    Main.Proxy @t1 ((f :: t0 -> t1) (a :: t0)) -> Prim.Int
+
+Instances
+instance Main.Super @Prim.Type @Prim.Type Prim.Int Prim.Array
+instance Main.Sub @Prim.Type @Prim.Type Prim.Array Prim.Int
+
+Roles
+Proxy = [Phantom]
+D = [Nominal, Nominal]

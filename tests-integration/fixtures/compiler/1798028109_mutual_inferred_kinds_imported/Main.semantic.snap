@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data T :: Prim.Type
+data T
+
+dictionary cTypeT :: Lib.C @Prim.Type Main.T where
+  toA :: Lib.C Main.T => Lib.Proxy @Prim.Type Main.T -> Lib.A @Prim.Type Main.T
+  toA = \{cDict} -> \_ -> Stop
+
+unwrap :: forall t0 a t1 a1. Lib.A @t0 a -> Lib.A a1
+unwrap = \value ->
+  case value of
+    (A (B inner)) -> inner
+    Stop -> Stop
+
+wrap :: Lib.S @(Prim.Type -> Prim.Type) Prim.Array -> Lib.A @(Prim.Type -> Prim.Type) Prim.Array
+wrap = \fields -> A (B fields.a)
+
+useMember :: forall t0 a. Lib.C @t0 a => Lib.Proxy @t0 a -> Lib.A @t0 a
+useMember = \{cDict} -> \proxy -> toA {cDict} {error} proxy
+
+useInstance :: Lib.A @Prim.Type Main.T
+useInstance = useMember {cTypeT} Proxy
