@@ -270,8 +270,10 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let owner = SkolemOwner::Expression(expression.expression);
-    subtype_owned_expression(state, context, expression, expected, owner)
+    let inferred = SkolemOwner::Expression(expression.expression);
+    subtype_owned_expression(state, context, expression, expected, |checked| {
+        [inferred, SkolemOwner::Expression(checked.expression)]
+    })
 }
 
 pub fn subtype_matched_expression<Q>(
@@ -284,8 +286,9 @@ pub fn subtype_matched_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let owner = SkolemOwner::Binder(binder);
-    let expression = subtype_owned_expression(state, context, expression, expected, owner)?;
+    let expression = subtype_owned_expression(state, context, expression, expected, |_| {
+        [SkolemOwner::Binder(binder)]
+    })?;
 
     own_matched_results(state, expression.expression);
 
@@ -316,32 +319,49 @@ fn own_matched_results(state: &mut CheckState, expression: tree::ExpressionId) {
     }
 }
 
-fn subtype_owned_expression<Q>(
+pub(crate) fn subtype_owned_expression<Q, O, I>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     expression: ElaboratedExpression,
     expected: TypeId,
-    owner: SkolemOwner,
+    owners: O,
 ) -> QueryResult<ElaboratedExpression>
 where
     Q: ExternalQueries,
+    O: FnOnce(&ElaboratedExpression) -> I,
+    I: IntoIterator<Item = SkolemOwner>,
 {
-    let applications = state.with_introduced_skolems(
+    state.with_introduced_skolems(
         |state| {
-            unification::subtype_with_applications(state, context, expression.type_id, expected)
+            let implicit = subtype_implicit(state, context, expression.type_id, expected)?;
+            Ok(materialize_implicit_applications(state, expression, implicit))
         },
-        |_| [owner],
-    )?;
-    let applications = applications.into_iter().map(|application| match application {
+        owners,
+    )
+}
+
+pub fn subtype_implicit<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: TypeId,
+    expected: TypeId,
+) -> QueryResult<Vec<ImplicitApplication>>
+where
+    Q: ExternalQueries,
+{
+    let applications = unification::subtype_with_applications(state, context, inferred, expected)?;
+
+    let implicit = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {
             ImplicitApplication::Evidence { evidence, constraint, result }
         }
     });
-    Ok(materialize_implicit_applications(state, expression, applications))
+
+    Ok(implicit.collect())
 }
 
-fn materialize_implicit_applications(
+pub fn materialize_implicit_applications(
     state: &mut CheckState,
     mut expression: ElaboratedExpression,
     implicit: impl IntoIterator<Item = ImplicitApplication>,

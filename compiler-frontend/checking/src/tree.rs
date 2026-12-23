@@ -406,6 +406,10 @@ impl CheckedTree {
         self.arena.expressions[expression].type_id = type_id;
     }
 
+    pub(crate) fn set_expression_kind(&mut self, expression: ExpressionId, kind: ExpressionKind) {
+        self.arena.expressions[expression].kind = kind;
+    }
+
     pub(crate) fn attribute_expression(
         &mut self,
         expression: ExpressionId,

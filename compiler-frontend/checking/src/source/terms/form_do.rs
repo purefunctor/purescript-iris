@@ -56,10 +56,8 @@ impl DoStep<'_> {
 }
 
 struct CheckedDoApplication {
-    function: ElaboratedExpression,
-    implicit: Vec<application::ImplicitApplication>,
-    result: TypeId,
-    lambda_type: TypeId,
+    lambda: ElaboratedExpression,
+    expression: ElaboratedExpression,
 }
 
 enum CheckedDoStep {
@@ -426,9 +424,9 @@ where
                 let function = bind_function
                     .as_ref()
                     .expect("invariant violated: desugared bind function was not initialised");
-                let mut application =
+                let application =
                     state.with_error_crumb(ErrorCrumb::InferringDoBind(*statement), |state| {
-                        let application = infer_do_bind_core(
+                        let mut application = infer_do_bind_core(
                             state,
                             context,
                             function,
@@ -436,10 +434,14 @@ where
                             expression,
                             (*binder, *binder_type),
                         )?;
-                        unification::subtype(state, context, application.result, now_type)?;
+                        application.expression = application::subtype_expression(
+                            state,
+                            context,
+                            application.expression,
+                            now_type,
+                        )?;
                         Ok(application)
                     })?;
-                application.result = now_type;
                 checked_steps.push(CheckedDoStep::Application {
                     statement: *statement,
                     application,
@@ -469,17 +471,21 @@ where
                 let function = discard_function
                     .as_ref()
                     .expect("invariant violated: desugared discard function was not initialised");
-                let (binder, mut application) = state.with_error_crumb(
+                let (binder, application) = state.with_error_crumb(
                     ErrorCrumb::InferringDoDiscard(*statement),
                     |state| {
-                        let (binder, application) = infer_do_discard_core(
+                        let (binder, mut application) = infer_do_discard_core(
                             state, context, function, next_type, expression, *statement,
                         )?;
-                        unification::subtype(state, context, application.result, now_type)?;
+                        application.expression = application::subtype_expression(
+                            state,
+                            context,
+                            application.expression,
+                            now_type,
+                        )?;
                         Ok((binder, application))
                     },
                 )?;
-                application.result = now_type;
                 checked_steps.push(CheckedDoStep::Application {
                     statement: *statement,
                     application,
@@ -510,19 +516,14 @@ where
         let statement = match step {
             CheckedDoStep::Application { statement, application, binder } => {
                 state.checked.tree.insert_binder_statement(binder, statement);
+                let CheckedDoApplication { lambda, expression } = application;
                 let kind = tree::ExpressionKind::Lambda {
                     binders: vec![binder].into(),
                     expression: continuation.expression,
                 };
-                let lambda = super::allocate_expression(state, application.lambda_type, kind);
+                state.checked.tree.set_expression_kind(lambda.expression, kind);
                 attribute_do_statement(state, lambda.expression, statement);
-                continuation = application::materialize_application(
-                    state,
-                    application.function,
-                    application.implicit,
-                    application.result,
-                    lambda,
-                );
+                continuation = expression;
                 statement
             }
             CheckedDoStep::MissingApplication { statement, binder, lambda_type, result } => {
@@ -615,16 +616,19 @@ where
     }
 
     let introduced_scope = state.next_skolem_scope();
-    state.with_introduced_skolems(
-        |state| unification::subtype(state, context, lambda_type, argument),
-        |_| [SkolemOwner::Binder(binder)],
-    )?;
+    let lambda = super::allocate_error_expression(state, lambda_type);
+    let checked_lambda =
+        application::subtype_owned_expression(state, context, lambda, argument, |_| {
+            [SkolemOwner::Binder(binder)]
+        })?;
 
     if state.next_skolem_scope() != introduced_scope {
         state.retain_expression_judgment(function.expression);
     }
 
-    Ok(CheckedDoApplication { function, implicit, result, lambda_type })
+    let expression =
+        application::materialize_application(state, function, implicit, result, checked_lambda);
+    Ok(CheckedDoApplication { lambda, expression })
 }
 
 fn preserve_polymorphic_fields<Q>(
@@ -692,5 +696,8 @@ fn invalid_do_application(
     let result = context.unknown("invalid function application");
     let function_type = context.intern_function(lambda_type, result);
     let function = super::allocate_error_expression(state, function_type);
-    CheckedDoApplication { function, implicit: Vec::new(), result, lambda_type }
+    let lambda = super::allocate_error_expression(state, lambda_type);
+    let expression =
+        application::materialize_application(state, function, Vec::new(), result, lambda);
+    CheckedDoApplication { lambda, expression }
 }

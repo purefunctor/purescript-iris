@@ -21,5 +21,7 @@ apply = \(Box count function) -> \(Box _ value) -> \{offsetDict} -> Box count (f
 
 applied :: Main.Box (Prim.Array Prim.Int)
 applied =
-  apply (apply (map (\first second third -> [first, second, third]) (Box 0 1)) (Box 0 2))
+  apply
+    (apply (map (\first second third -> [first, second, third]) (Box 0 1) {offset1})
+      (Box 0 2) {offset1})
     (Box 0 3) {offset1}

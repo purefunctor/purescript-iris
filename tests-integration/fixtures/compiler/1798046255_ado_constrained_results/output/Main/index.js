@@ -40,7 +40,7 @@ export function apply($box) {
   }
 }
 export const offset1 = { offset: 10 | 0 };
-export const applied = /* @__PURE__ */ apply(apply(map((first) => (second) => (third) => [
+export const applied = /* @__PURE__ */ apply(/* @__PURE__ */ apply(/* @__PURE__ */ map((first) => (second) => (third) => [
   first,
   second,
   third
@@ -48,11 +48,11 @@ export const applied = /* @__PURE__ */ apply(apply(map((first) => (second) => (t
   tag: "Box",
   _1: 0 | 0,
   _2: 1 | 0
-}))({
+})(offset1))({
   tag: "Box",
   _1: 0 | 0,
   _2: 2 | 0
-}))({
+})(offset1))({
   tag: "Box",
   _1: 0 | 0,
   _2: 3 | 0

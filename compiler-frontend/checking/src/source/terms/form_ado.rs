@@ -2,7 +2,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, skolem, unification};
+use crate::core::{TypeId, skolem};
 use crate::error::{ErrorCrumb, TermErrorKind};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_do, form_let};
@@ -20,64 +20,6 @@ enum AdoStep<'a> {
         statement: lowering::DoStatementId,
         statements: &'a [lowering::LetBindingChunk],
     },
-}
-
-enum CheckedAdoApplication {
-    Application {
-        function: ElaboratedExpression,
-        first_implicit: Vec<application::ImplicitApplication>,
-        first_result: TypeId,
-        second_implicit: Vec<application::ImplicitApplication>,
-        argument: ElaboratedExpression,
-        result: TypeId,
-    },
-    Error {
-        result: TypeId,
-    },
-}
-
-impl CheckedAdoApplication {
-    fn type_id(&self) -> TypeId {
-        match self {
-            CheckedAdoApplication::Application { result, .. }
-            | CheckedAdoApplication::Error { result } => *result,
-        }
-    }
-
-    fn materialize(
-        self,
-        state: &mut CheckState,
-        first_argument: ElaboratedExpression,
-    ) -> ElaboratedExpression {
-        match self {
-            CheckedAdoApplication::Application {
-                function,
-                first_implicit,
-                first_result,
-                second_implicit,
-                argument,
-                result,
-            } => {
-                let function = application::materialize_application(
-                    state,
-                    function,
-                    first_implicit,
-                    first_result,
-                    first_argument,
-                );
-                application::materialize_application(
-                    state,
-                    function,
-                    second_implicit,
-                    result,
-                    argument,
-                )
-            }
-            CheckedAdoApplication::Error { result } => {
-                super::allocate_error_expression(state, result)
-            }
-        }
-    }
 }
 
 pub fn infer_ado<Q>(
@@ -295,8 +237,8 @@ where
         applications.push(application);
     }
 
-    let mut continuation_type = None;
-    let mut checked_actions = Vec::new();
+    let lambda = super::allocate_error_expression(state, lambda_type);
+    let mut continuation = None;
     let mut checked_lets = Vec::new();
 
     for step in &steps {
@@ -313,7 +255,7 @@ where
                 let application = applications
                     .pop()
                     .expect("invariant violated: desugared function was not instantiated");
-                let application = if let Some(continuation_type) = continuation_type {
+                let application = if let Some(continuation) = continuation {
                     // Then, the infer_ado_apply rule applies `apply` to the inferred
                     // expression type and the continuation type that is a function
                     // contained within some container, like Effect.
@@ -335,26 +277,27 @@ where
                                 "invariant violated: desugared apply function was not initialised",
                             ),
                             application,
-                            continuation_type,
+                            continuation,
                             *expression,
                             *binder,
                         )
                     })?
                 } else {
+                    form_do::attribute_do_statement(state, lambda.expression, *statement);
                     state.with_error_crumb(ErrorCrumb::InferringAdoMap(*statement), |state| {
                         infer_ado_application_core(
                             state,
                             context,
                             &map_function,
                             application,
-                            lambda_type,
+                            lambda,
                             *expression,
                             *binder,
                         )
                     })?
                 };
-                continuation_type = Some(application.type_id());
-                checked_actions.push((*statement, application));
+                form_do::attribute_do_statement(state, application.expression, *statement);
+                continuation = Some(application);
             }
         }
     }
@@ -382,23 +325,14 @@ where
 
     let kind =
         tree::ExpressionKind::Lambda { binders: binders.into(), expression: body.expression };
-    let lambda = super::allocate_expression(state, lambda_type, kind);
+    state.checked.tree.set_expression_kind(lambda.expression, kind);
     state.pattern_parts.insert(lambda.expression, pattern_parts);
 
-    let mut expression = lambda;
-    for (position, (statement, action)) in checked_actions.into_iter().with_position() {
-        if position.is_first() {
-            form_do::attribute_do_statement(state, lambda.expression, statement);
-        }
-        expression = action.materialize(state, expression);
-        form_do::attribute_do_statement(state, expression.expression, statement);
-    }
-
-    let Some(continuation_type) = continuation_type else {
+    let Some(continuation) = continuation else {
         unreachable!("invariant violated: impossible empty steps");
     };
 
-    Ok(ElaboratedExpression { type_id: continuation_type, ..expression })
+    Ok(continuation)
 }
 
 fn infer_ado_application_core<Q>(
@@ -406,10 +340,10 @@ fn infer_ado_application_core<Q>(
     context: &CheckContext<Q>,
     function: &form_do::DesugaredFunction,
     application: Option<application::UnanchoredApplication>,
-    first_argument_type: TypeId,
+    first_argument: ElaboratedExpression,
     expression: lowering::ExpressionId,
     binder: tree::BinderId,
-) -> QueryResult<CheckedAdoApplication>
+) -> QueryResult<ElaboratedExpression>
 where
     Q: ExternalQueries,
 {
@@ -422,28 +356,28 @@ where
     }) = application
     else {
         let result = context.unknown("invalid function application");
-        return Ok(CheckedAdoApplication::Error { result });
+        return Ok(super::allocate_error_expression(state, result));
     };
-    unification::subtype(state, context, first_argument_type, argument)?;
-
-    let Some(application::UnanchoredApplication { implicit: second_implicit, argument, result }) =
-        application::check_unanchored_application(state, context, first_result)?
-    else {
-        let result = context.unknown("invalid function application");
-        return Ok(CheckedAdoApplication::Error { result });
-    };
-    let argument =
-        application::subtype_matched_expression(state, context, expression, argument, binder)?;
+    let first_argument = application::subtype_expression(state, context, first_argument, argument)?;
     let function = function.allocate_expression(state);
-
-    Ok(CheckedAdoApplication::Application {
+    let function = application::materialize_application(
+        state,
         function,
         first_implicit,
         first_result,
-        second_implicit,
-        argument,
-        result,
-    })
+        first_argument,
+    );
+
+    let Some(application::UnanchoredApplication { implicit: second_implicit, argument, result }) =
+        application::check_unanchored_application(state, context, function.type_id)?
+    else {
+        let result = context.unknown("invalid function application");
+        return Ok(super::allocate_error_expression(state, result));
+    };
+    let argument =
+        application::subtype_matched_expression(state, context, expression, argument, binder)?;
+
+    Ok(application::materialize_application(state, function, second_implicit, result, argument))
 }
 
 fn wrap_ado_lets(
