@@ -10,11 +10,11 @@ Error! · [RecursiveSynonym] · Main.purs:3:1
   │   ╰─────────────────────
   •
 
-Error! · [RecursiveSynonymExpansion] · Main.purs:7:17
+Error! · [RecursiveSynonymExpansion] · Main.purs:7:21
   •
   │
   • Type synonym 'Rec' expands recursively
   │
   │   type Operator = Int ?? Int
-  │                   ╰─────────
+  │                       ╰─
   •

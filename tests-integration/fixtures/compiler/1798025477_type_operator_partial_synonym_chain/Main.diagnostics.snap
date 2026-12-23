@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [PartialSynonymApplication] · Main.purs:18:18
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Mixed = Int +++ Int \/ String
+  │                    ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:21
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Repeated = Int +++ Int \/ Int +++ Int
+  │                       ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:20:36
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type Repeated = Int +++ Int \/ Int +++ Int
+  │                                      ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:22:31
+  •
+  │
+  • Type synonym 'Three' is partially applied
+  │
+  │   type NestedLeft = Int +++ Int +++ Int
+  │                                 ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:24:24
+  •
+  │
+  • Type synonym 'First' is partially applied
+  │
+  │   type NestedRight = Int <#> Boolean <#> String
+  │                          ╰──
+  •
+
+Error! · [PartialSynonymApplication] · Main.purs:28:21
+  •
+  │
+  • Type synonym 'Remote' is partially applied
+  │
+  │   type Imported = Int *** Int \/ String
+  │                       ╰──
+  •

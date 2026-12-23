@@ -15,6 +15,7 @@ pub enum ErrorCrumb {
     DeriveDeclaration(indexing::DeriveItemId),
     ConstructorArgument(lowering::TypeId),
     ServiceBundle(TypeId),
+    TypeOperator(lowering::TypeOperatorId),
 
     InferringKind(lowering::TypeId),
     CheckingKind(lowering::TypeId),
@@ -177,7 +178,8 @@ pub enum TypeErrorKind {
         function_type: TypeId,
     },
     PartialSynonymApplication {
-        id: lowering::TypeId,
+        file_id: files::FileId,
+        type_id: indexing::TypeItemId,
     },
     RecursiveSynonymExpansion {
         file_id: files::FileId,

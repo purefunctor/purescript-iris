@@ -681,7 +681,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator: (operator, _), left, right, .. }: OperatorBranch<
+        OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
             Self::Implicit,
@@ -696,7 +696,11 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
             return Ok((unknown, unknown));
         };
 
-        synonym::check_synonym_operator(state, context, (target_file_id, target_item_id))?;
+        let target = (target_file_id, target_item_id);
+        if !synonym::check_synonym_operator(state, context, operator_id, target)? {
+            let unknown = context.unknown("partial synonym application");
+            return Ok((unknown, unknown));
+        }
 
         let mut elaborated_type =
             toolkit::intern_type_reference(context, target_file_id, target_item_id)?;

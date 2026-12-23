@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Pair :: forall t0 t1 (@a :: t0) (@b :: t1). Main.Pair @t0 @t1 (a :: t0) (b :: t1)
+
+Types
+Loop :: Prim.Type -> Prim.Type -> Prim.Type
+*** :: Prim.Type -> Prim.Type -> Prim.Type
+Pair :: forall t0 t1. t0 -> t1 -> Prim.Type
+\/ :: forall t0 t1. t0 -> t1 -> Prim.Type
+Mixed :: Prim.Type
+Repeated :: Prim.Type
+
+Synonyms
+type Loop a b = Main.Loop a b
+type Mixed = Main.Pair @Prim.Type @Prim.Type (Main.Loop Prim.Int Prim.Int) Prim.String
+type Repeated = Main.Pair @Prim.Type @Prim.Type (Main.Loop Prim.Int Prim.Int) (Main.Loop Prim.Int Prim.Int)
+
+Roles
+Pair = [Phantom, Phantom]
