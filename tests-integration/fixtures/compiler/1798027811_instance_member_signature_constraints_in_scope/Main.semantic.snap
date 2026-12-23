@@ -10,5 +10,5 @@ interface Handler a where
   handle :: forall left. Main.Value left => a -> left -> Prim.Int
 
 dictionary handlerInt :: Main.Handler Prim.Int where
-  handle :: forall element. Main.Value element => Prim.Int -> element -> Prim.Int
+  handle :: forall left. Main.Value left => Prim.Int -> left -> Prim.Int
   handle = \{valueDict} -> \_ -> \_ -> value {error} "text"

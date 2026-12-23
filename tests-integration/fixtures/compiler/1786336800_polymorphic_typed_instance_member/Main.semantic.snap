@@ -26,9 +26,9 @@ dictionary convertFG :: Main.Convert Main.F Main.G where
 
 dictionary clash1 :: forall f. Main.Clash f where
   clash :: forall a. f a -> f a
-  clash = \(value :: f a) ->
+  clash = \(value :: f a1) ->
     case value of
-      (matched :: f a) -> local matched
+      (matched :: f a1) -> local matched
     where
-    local :: f a -> f a
+    local :: f a1 -> f a1
     local = unsafeCoerce

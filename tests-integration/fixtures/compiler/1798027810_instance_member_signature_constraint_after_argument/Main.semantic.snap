@@ -22,11 +22,9 @@ dictionary otherInt :: Main.Other Prim.Int where
   other = 1
 
 dictionary handlerInt :: Main.Handler Prim.Int where
-  handle :: Main.Other Prim.Int =>
-Main.Value Prim.Int =>
-Prim.Int -> (Main.Other Prim.Int => Prim.Boolean -> Prim.Int)
-  handle = \{otherDict} -> \{valueDict} -> \_ -> \{otherDict1} -> \flag ->
-    if flag then value {valueDict} else other {otherDict1}
+  handle :: Main.Value Prim.Int => Prim.Int -> (Main.Other Prim.Int => Prim.Boolean -> Prim.Int)
+  handle = \{valueDict} -> \_ -> \{otherDict} -> \flag ->
+    if flag then value {valueDict} else other {otherDict}
 
 handled :: Prim.Array Prim.Int
 handled =

@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
 
 @export instance handlerInt = {
   handle:
-    \otherIntDict%7:Heap valueIntDict%4:Heap ->
+    \valueIntDict%4:Heap ->
       \$int%6:Unboxed(Int)@(_) ->
         \otherIntDict%5:Heap ->
           \flag%3:Unboxed(Boolean) ->

@@ -10,5 +10,5 @@ interface Handler a where
   handle :: Main.Missing Prim.Int => a -> Prim.Int
 
 dictionary handlerInt :: Main.Handler Prim.Int where
-  handle :: Prim.Int -> Prim.Int
-  handle = \_ -> missing {error}
+  handle :: Main.Missing Prim.Int => Prim.Int -> Prim.Int
+  handle = \{missingDict} -> \_ -> missing {missingDict}

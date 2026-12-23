@@ -10,6 +10,7 @@ use itertools::Itertools;
 use crate::context::CheckContext;
 use crate::core::{TypeId, signature, toolkit, unification};
 use crate::error::TermErrorKind;
+use crate::evidence::{Evidence, EvidenceVarId};
 use crate::source::binder;
 use crate::source::terms::guarded;
 use crate::state::CheckState;
@@ -70,11 +71,26 @@ pub fn check_value_equations<Q>(
 where
     Q: ExternalQueries,
 {
+    check_value_equations_with_evidence(state, context, origin, expected_type, equations, &[])
+}
+
+pub fn check_value_equations_with_evidence<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    origin: EquationTypeOrigin,
+    expected_type: TypeId,
+    equations: &[lowering::Equation],
+    leading_evidence: &[EvidenceVarId],
+) -> QueryResult<CheckedValueEquations>
+where
+    Q: ExternalQueries,
+{
     let required = equations.iter().map(|equation| equation.binders.len()).max().unwrap_or(0);
 
     let signature = signature::expect_term_signature(state, context, expected_type, required)?;
     let arguments = signature.arguments().collect_vec();
     let signature::SkolemisedSignature { renaming, abstractions, result } = signature;
+    let abstractions = supply_leading_evidence(state, abstractions, leading_evidence);
     let abstractions = bind_signature_abstractions(state, &abstractions);
 
     let signature = context.intern_function_list(&arguments, result);
@@ -145,6 +161,43 @@ where
         abstractions: Vec::new(),
         equations: elaborated_equations,
     })
+}
+
+fn supply_leading_evidence(
+    state: &mut CheckState,
+    mut abstractions: Vec<signature::SkolemisedAbstraction>,
+    leading_evidence: &[EvidenceVarId],
+) -> Vec<signature::SkolemisedAbstraction> {
+    if leading_evidence.is_empty() {
+        return abstractions;
+    }
+
+    let first_argument = abstractions.iter().position(|abstraction| {
+        matches!(abstraction, signature::SkolemisedAbstraction::Argument { .. })
+    });
+    let first_argument = first_argument.unwrap_or(abstractions.len());
+    let trailing = abstractions.split_off(first_argument);
+
+    let mut leading_evidence = leading_evidence.iter().copied();
+    let mut remaining = Vec::with_capacity(first_argument + trailing.len());
+
+    for abstraction in abstractions {
+        if let signature::SkolemisedAbstraction::Constraint { constraint } = abstraction
+            && let Some(evidence) = leading_evidence.next()
+        {
+            state.push_given_evidence(constraint, Evidence::Variable(evidence));
+        } else {
+            remaining.push(abstraction);
+        }
+    }
+
+    debug_assert!(
+        leading_evidence.next().is_none(),
+        "invariant violated: leading evidence has no matching constraint",
+    );
+
+    remaining.extend(trailing);
+    remaining
 }
 
 pub fn bind_signature_abstractions(

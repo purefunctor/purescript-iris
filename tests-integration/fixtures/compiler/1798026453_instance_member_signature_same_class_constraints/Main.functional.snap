@@ -13,7 +13,7 @@ source: tests-integration/src/fixtures.rs
 
 @export instance pickerSwapped = {
   pick:
-    \numberBDict%6:Heap numberADict%4:Heap ->
+    \numberADict%4:Heap numberBDict%6:Heap ->
       \$swapped%8:Heap@(_) a%5:Uniform b%7:Uniform ->
         [number numberADict%4:Heap a%5:Uniform, number numberBDict%6:Heap b%7:Uniform]
 }

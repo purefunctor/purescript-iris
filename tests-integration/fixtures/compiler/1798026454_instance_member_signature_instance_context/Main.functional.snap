@@ -10,6 +10,6 @@ source: tests-integration/src/fixtures.rs
 @export extract = \dictionary%1:Heap -> dictionary%1:Heap.extract
 
 @export instance extractBox = \valueADict%2:Heap ->
-  { extract: \valueADict%3:Heap -> \$box%4:Heap@(_) -> value valueADict%3:Heap }
+  { extract: \$box%3:Heap@(_) -> value valueADict%2:Heap }
 
 @export extracted = extract (extractBox valueInt) (Box 7)

@@ -15,11 +15,9 @@ source: tests-integration/src/fixtures.rs
 
 @export instance handlerAdded = {
   handle:
-    \valueBooleanDict%3:Heap valueIntDict%4:Heap otherIntDict%5:Heap ->
-      \$added%6:Heap@(_) ->
-        if value valueBooleanDict%3:Heap
-          then value valueIntDict%4:Heap
-          else other otherIntDict%5:Heap
+    \valueIntDict%3:Heap otherIntDict%4:Heap ->
+      \$added%5:Heap@(_) ->
+        if value valueBoolean then value valueIntDict%3:Heap else other otherIntDict%4:Heap
 }
 
 @export instance valueBoolean = { value: true }
@@ -28,12 +26,14 @@ source: tests-integration/src/fixtures.rs
 
 @export instance handlerReordered = {
   handle:
-    \otherIntDict%9:Heap valueIntDict%7:Heap -> \$reordered%8:Heap@(_) -> value valueIntDict%7:Heap
+    \valueIntDict%6:Heap otherIntDict%8:Heap -> \$reordered%7:Heap@(_) -> value valueIntDict%6:Heap
 }
 
 @export constructor Omitted/0
 
-@export instance handlerOmitted = { handle: \$omitted%10:Heap@(_) -> 7 }
+@export instance handlerOmitted = {
+  handle: \valueIntDict%10:Heap otherIntDict%11:Heap -> \$omitted%9:Heap@(_) -> 7
+}
 
 @export added = handle handlerAdded valueInt otherInt Added
 
