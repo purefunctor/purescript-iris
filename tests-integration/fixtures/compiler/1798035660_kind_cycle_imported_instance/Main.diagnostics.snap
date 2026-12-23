@@ -1,17 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [InvalidTypeApplication] · Constraint.purs:5:16
-  •
-  │
-  • Cannot apply type 'C' to 'a'
-  │
-  │   g :: forall a. C a => a -> Int
-  │                  ╰──
-  │
-  • 'C' has kind '?[invalid recursive type]' and does not take type arguments
-  •
-
 Error! · [RecursiveKinds] · Library.purs:3:1
   •
   │
@@ -24,36 +13,4 @@ Error! · [RecursiveKinds] · Library.purs:3:1
   │
   │   data K a = K (forall (x :: K Int). C x => Int)
   │   ╰─────────────────────────────────────────────
-  •
-
-Error! · [InstanceHeadMismatch] · Main.purs:7:1
-  •
-  │
-  • Class 'C' expects 0 type arguments, but this instance provides 2
-  │
-  │   instance C T T
-  │   ╰─────────────
-  •
-
-Error! · [InvalidTypeApplication] · Main.purs:7:1
-  •
-  │
-  • Cannot apply type 'C' to 'T'
-  │
-  │   instance C T T
-  │   ╰─────────────
-  │
-  • 'C' has kind '?[invalid recursive type]' and does not take type arguments
-  •
-
-Error! · [InvalidTypeApplication] · Main.purs:7:1
-  •
-  │
-  • Cannot apply type '?[cannot apply function type]' to 'T'
-  │
-  │   instance C T T
-  │   ╰─────────────
-  │
-  • '?[cannot apply function type]' has kind '?[cannot apply function type]' and does not take type
-  │ arguments
   •

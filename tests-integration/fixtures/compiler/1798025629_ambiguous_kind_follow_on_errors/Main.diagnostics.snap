@@ -19,17 +19,6 @@ Error! · [CannotUnify] · Main.purs:7:34
   │                                    ╰─────
   •
 
-Error! · [InvalidTypeApplication] · Main.purs:9:29
-  •
-  │
-  • Cannot apply type '?[missing constructor]' to '(a :: ?8)'
-  │
-  │   type NotInScope = forall a. Missing a -> Int
-  │                               ╰────────
-  │
-  • '?[missing constructor]' has kind '?[missing constructor]' and does not take type arguments
-  •
-
 Error! · [TypeHole] · Main.purs:12:11
   •
   │

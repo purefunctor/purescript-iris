@@ -14,14 +14,3 @@ Error! · [RecursiveKinds] · Main.purs:8:1
   │   type Grow a = KindOf (Value (Index :: Proxy a))
   │   ╰──────────────────────────────────────────────
   •
-
-Error! · [InvalidTypeApplication] · Main.purs:17:16
-  •
-  │
-  • Cannot apply type 'Grow' to 'Int'
-  │
-  │   type Wrapped = Grow Int
-  │                  ╰───────
-  │
-  • 'Grow' has kind '?[invalid recursive type]' and does not take type arguments
-  •

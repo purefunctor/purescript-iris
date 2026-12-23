@@ -14,17 +14,3 @@ Error! · [RecursiveKinds] · Main.purs:4:1
   │   type Right = Left
   │   ╰────────────────
   •
-
-Error! · [RecursiveSynonym] · Main.purs:6:1
-  •
-  │
-  • Cycle in type synonym declarations
-  │
-  │   type Right = Left
-  │   ╰────────────────
-  │
-  • Also part of this cycle
-  │
-  │   type Left = Right
-  │   ╰────────────────
-  •

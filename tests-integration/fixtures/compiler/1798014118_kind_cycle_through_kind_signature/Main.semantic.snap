@@ -1,5 +1,5 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-x :: Main.ForeignKind -> Main.DataKind -> Main.SynonymKind -> Prim.Int
+x :: ?[invalid recursive type] -> ?[invalid recursive type] -> ?[invalid recursive type] -> Prim.Int
 x = \_ -> \_ -> \_ -> 0

@@ -195,7 +195,12 @@ pub fn group_module(indexed: &IndexedModule, lowered: &LoweredModule) -> Grouped
 
     let TypeOrder { type_groups, kind_cycles } = group_types(lowered, type_scc);
 
-    let synonym_cycles = find_cycles(type_nodes(), &lowered.synonym_edges);
+    let mut synonym_cycles = find_cycles(type_nodes(), &lowered.synonym_edges);
+    synonym_cycles.retain(|synonyms| {
+        let in_kind_cycle =
+            |cycle: &Arc<[TypeItemId]>| synonyms.iter().all(|synonym| cycle.contains(synonym));
+        !kind_cycles.iter().any(in_kind_cycle)
+    });
 
     let kind_cycles = kind_cycles
         .into_iter()

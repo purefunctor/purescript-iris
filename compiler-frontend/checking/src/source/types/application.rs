@@ -60,11 +60,15 @@ where
         // type variables as checking them also binds them.
         let argument_type = infer_invalid_application_argument(state, context, argument)?;
 
-        state.insert_error(TypeErrorKind::InvalidTypeApplication {
-            function_type,
-            function_kind,
-            argument_type,
-        });
+        if let Type::Unknown(_) = context.lookup_type(function_kind) {
+            state.absorb_unknown(function_kind);
+        } else {
+            state.insert_error(TypeErrorKind::InvalidTypeApplication {
+                function_type,
+                function_kind,
+                argument_type,
+            });
+        }
 
         // Keeping the ill-kinded application would report it again
         // wherever the type is used, unlike an unknown type.

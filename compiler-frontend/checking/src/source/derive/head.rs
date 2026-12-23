@@ -91,6 +91,12 @@ where
     }
 
     let derived_type = arguments[0];
+
+    if let Type::Unknown(_) = context.lookup_type(derived_type) {
+        state.absorb_unknown(derived_type);
+        return Ok(None);
+    }
+
     let local_type = if dispatch.accepts_foreign_data() {
         tools::extract_local_type_constructor(state, context, derived_type)?
     } else {
@@ -192,7 +198,9 @@ where
     };
 
     let class_arity_matches = expected_kinds.len() == arguments.len();
-    if !class_arity_matches {
+    if let Type::Unknown(_) = context.lookup_type(class_kind) {
+        state.absorb_unknown(class_kind);
+    } else if !class_arity_matches {
         state.insert_error(DeriveErrorKind::DeriveInvalidArity {
             class_file,
             class_id,

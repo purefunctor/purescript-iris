@@ -14,25 +14,3 @@ Error! · [RecursiveKinds] · Main.purs:4:1
   │   data Right a = Right
   │   ╰───────────────────
   •
-
-Error! · [InvalidTypeApplication] · Main.purs:9:19
-  •
-  │
-  • Cannot apply type 'Left' to 'Int'
-  │
-  │   data Uses = Uses (Left Int) (Right Int)
-  │                     ╰───────
-  │
-  • 'Left' has kind '?[invalid recursive type]' and does not take type arguments
-  •
-
-Error! · [InvalidTypeApplication] · Main.purs:9:30
-  •
-  │
-  • Cannot apply type 'Right' to 'Int'
-  │
-  │   data Uses = Uses (Left Int) (Right Int)
-  │                                ╰────────
-  │
-  • 'Right' has kind '?[invalid recursive type]' and does not take type arguments
-  •

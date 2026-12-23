@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-x :: Main.ForeignKind -> Main.DataKind -> Main.SynonymKind -> Prim.Int
+x :: ?[invalid recursive type] -> ?[invalid recursive type] -> ?[invalid recursive type] -> Prim.Int
 
 Types
 ForeignKind :: ?[invalid recursive type]

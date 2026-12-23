@@ -189,6 +189,13 @@ where
             let t = toolkit::intern_type_reference(context, file_id, type_id)?;
             let k = toolkit::lookup_file_type(state, context, file_id, type_id)?;
 
+            if let Type::Synonym(..) = context.lookup_type(t)
+                && let Type::Unknown(_) = context.lookup_type(k)
+            {
+                state.absorb_unknown(k);
+                return Ok((k, k));
+            }
+
             if t == context.iris_effect.none {
                 return Ok((context.intern_services([], None), k));
             }

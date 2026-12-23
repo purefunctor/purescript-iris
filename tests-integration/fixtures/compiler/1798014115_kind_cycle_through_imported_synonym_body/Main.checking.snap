@@ -2,6 +2,6 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-x :: Library.A
+x :: ?[invalid recursive type]
 
 Types

@@ -128,7 +128,9 @@ where
         signature.arguments().collect_vec()
     };
 
-    if expected_kinds.len() != arguments.len() {
+    if let Type::Unknown(_) = context.lookup_type(class_kind) {
+        state.absorb_unknown(class_kind);
+    } else if expected_kinds.len() != arguments.len() {
         state.insert_error(InstanceErrorKind::InstanceHeadMismatch {
             class_file,
             class_item: class_id,

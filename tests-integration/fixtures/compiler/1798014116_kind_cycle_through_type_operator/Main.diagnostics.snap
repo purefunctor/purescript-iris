@@ -24,12 +24,3 @@ Error! · [RecursiveKinds] · Main.purs:4:1
   │   type B = Int ~> Int
   │   ╰──────────────────
   •
-
-Error! · [CannotUnify] · Main.purs:13:7
-  •
-  │
-  • Could not match 'A' with 'Int'
-  │
-  │   x a = a
-  │         ╰
-  •
