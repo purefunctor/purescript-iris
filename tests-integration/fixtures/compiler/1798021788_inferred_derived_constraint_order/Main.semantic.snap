@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface A :: Prim.Type -> Prim.Constraint
+interface A a where
+  a :: a -> Prim.Int
+
+interface B :: Prim.Type -> Prim.Constraint
+interface B a where
+  b :: a -> Prim.Int
+
+interface C :: Prim.Type -> Prim.Constraint
+interface C a where
+  c :: a -> Prim.Int
+
+interface D :: Prim.Type -> Prim.Constraint
+interface D a where
+  d :: a -> Prim.Int
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Two :: Prim.Type -> Prim.Type -> Prim.Type
+data Two @a @b
+  | Two :: a -> b -> Main.Two a b
+
+dictionary aBox :: forall a. { aDict :: Main.A a } => { bDict :: Main.B a } => Main.A (Main.Box a)
+  where
+  a :: Main.Box a -> Prim.Int
+  a = \_ -> 0
+
+dictionary aTwo ::
+  forall a b.
+  { aDict :: Main.A a } =>
+  { cDict :: Main.C b } =>
+  Main.A (Main.Two a b)
+  where
+  a :: Main.Two a b -> Prim.Int
+  a = \_ -> 0
+
+join :: Prim.Int -> Prim.Int -> Prim.Int
+join = \left -> \_ -> left
+
+derived :: forall a a1. Main.C a => Main.D a1 => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
+derived = \{cDict} -> \{dDict} -> \{aDict} -> \{bDict} -> \x -> \y ->
+  join (a {aBox {aDict} {bDict}} (Box x)) (join (c {cDict} y) (d {dDict} x))
+
+repeated :: forall a a1. Main.B a => Main.C a1 => Main.A a => a -> a1 -> Prim.Int
+repeated = \{bDict} -> \{cDict} -> \{aDict} -> \x -> \y ->
+  join (c {cDict} y) (join (a {aBox {aDict} {bDict}} (Box x)) (join (b {bDict} x) (c {cDict} y)))
+
+nested :: forall b a. Main.C b => Main.A a => Main.B a => a -> b -> Prim.Int
+nested = \{cDict} -> \{aDict} -> \{bDict} -> \x -> \y ->
+  a {aTwo {aBox {aDict} {bDict}} {cDict}} (Two (Box x) y)
+
+merged :: forall a a1. Main.C a => Main.B a1 => Main.A a1 => a1 -> a -> Prim.Int
+merged = \{cDict} -> \{bDict} -> \{aDict} -> \x -> \y ->
+  join (a {aBox {aDict} {bDict}} (Box x)) (join (c {cDict} y) (b {bDict} x))

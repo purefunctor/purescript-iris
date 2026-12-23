@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+a :: forall @a. Main.A a => a -> Prim.Int
+b :: forall @a. Main.B a => a -> Prim.Int
+c :: forall @a. Main.C a => a -> Prim.Int
+d :: forall @a. Main.D a => a -> Prim.Int
+Box :: forall @a. a -> Main.Box a
+Two :: forall @a @b. a -> b -> Main.Two a b
+join :: Prim.Int -> Prim.Int -> Prim.Int
+derived :: forall a a1. Main.C a => Main.D a1 => Main.A a1 => Main.B a1 => a1 -> a -> Prim.Int
+repeated :: forall a a1. Main.B a => Main.C a1 => Main.A a => a -> a1 -> Prim.Int
+nested :: forall b a. Main.C b => Main.A a => Main.B a => a -> b -> Prim.Int
+merged :: forall a a1. Main.C a => Main.B a1 => Main.A a1 => a1 -> a -> Prim.Int
+
+Types
+A :: Prim.Type -> Prim.Constraint
+B :: Prim.Type -> Prim.Constraint
+C :: Prim.Type -> Prim.Constraint
+D :: Prim.Type -> Prim.Constraint
+Box :: Prim.Type -> Prim.Type
+Two :: Prim.Type -> Prim.Type -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.A a
+  a :: forall @a. Main.A a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.B a
+  b :: forall @a. Main.B a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.C a
+  c :: forall @a. Main.C a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.D a
+  d :: forall @a. Main.D a => a -> Prim.Int
+
+Instances
+instance forall a. Main.A a => Main.B a => Main.A (Main.Box a)
+instance forall a b. Main.A a => Main.C b => Main.A (Main.Two a b)
+
+Roles
+Box = [Representational]
+Two = [Representational, Representational]

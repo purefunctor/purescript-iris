@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export a = \dictionary%0:Heap -> dictionary%0:Heap.a
+
+@export b = \dictionary%1:Heap -> dictionary%1:Heap.b
+
+@export c = \dictionary%2:Heap -> dictionary%2:Heap.c
+
+@export d = \dictionary%3:Heap -> dictionary%3:Heap.d
+
+@export join = \left%4:Unboxed(Int) $int%5:Unboxed(Int)@(_) -> left%4:Unboxed(Int)
+
+@export before = \cADict%10:Heap dADict%11:Heap aADict%6:Heap bADict%8:Heap ->
+  \x%7:Uniform y%9:Uniform ->
+    join (a aADict%6:Heap x%7:Uniform)
+      (join (b bADict%8:Heap y%9:Uniform)
+        (join (c cADict%10:Heap x%7:Uniform) (d dADict%11:Heap y%9:Uniform)))
+
+@export unrelated0 = \aADict%12:Heap bADict%14:Heap ->
+  \x%13:Uniform y%15:Uniform -> join (a aADict%12:Heap x%13:Uniform) (b bADict%14:Heap y%15:Uniform)
+
+@export unrelated1 = \aADict%16:Heap bADict%18:Heap ->
+  \x%17:Uniform y%19:Uniform -> join (a aADict%16:Heap x%17:Uniform) (b bADict%18:Heap y%19:Uniform)
+
+@export unrelated2 = \aADict%20:Heap bADict%22:Heap ->
+  \x%21:Uniform y%23:Uniform -> join (a aADict%20:Heap x%21:Uniform) (b bADict%22:Heap y%23:Uniform)
+
+@export unrelated3 = \aADict%24:Heap bADict%26:Heap ->
+  \x%25:Uniform y%27:Uniform -> join (a aADict%24:Heap x%25:Uniform) (b bADict%26:Heap y%27:Uniform)
+
+@export unrelated4 = \aADict%28:Heap bADict%30:Heap ->
+  \x%29:Uniform y%31:Uniform -> join (a aADict%28:Heap x%29:Uniform) (b bADict%30:Heap y%31:Uniform)
+
+@export unrelated5 = \aADict%32:Heap bADict%34:Heap ->
+  \x%33:Uniform y%35:Uniform -> join (a aADict%32:Heap x%33:Uniform) (b bADict%34:Heap y%35:Uniform)
+
+@export unrelated6 = \aADict%36:Heap bADict%38:Heap ->
+  \x%37:Uniform y%39:Uniform -> join (a aADict%36:Heap x%37:Uniform) (b bADict%38:Heap y%39:Uniform)
+
+@export after = \cADict%44:Heap dADict%45:Heap bADict%42:Heap aADict%40:Heap ->
+  \x%41:Uniform y%43:Uniform ->
+    join (a aADict%40:Heap x%41:Uniform)
+      (join (b bADict%42:Heap y%43:Uniform)
+        (join (c cADict%44:Heap x%41:Uniform) (d dADict%45:Heap y%43:Uniform)))

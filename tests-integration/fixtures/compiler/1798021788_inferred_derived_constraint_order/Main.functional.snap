@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export a = \dictionary%0:Heap -> dictionary%0:Heap.a
+
+@export b = \dictionary%1:Heap -> dictionary%1:Heap.b
+
+@export c = \dictionary%2:Heap -> dictionary%2:Heap.c
+
+@export d = \dictionary%3:Heap -> dictionary%3:Heap.d
+
+@export constructor Box/1
+
+@export constructor Two/2
+
+@export instance aBox = \aADict%4:Heap bADict%5:Heap -> { a: \$box%6:Heap@(_) -> 0 }
+
+@export instance aTwo = \aADict%7:Heap cBDict%8:Heap -> { a: \$two%9:Heap@(_) -> 0 }
+
+@export join = \left%10:Unboxed(Int) $int%11:Unboxed(Int)@(_) -> left%10:Unboxed(Int)
+
+@export derived = \cADict%15:Heap dADict%17:Heap aADict%12:Heap bADict%13:Heap ->
+  \x%14:Uniform y%16:Uniform ->
+    join (a (aBox aADict%12:Heap bADict%13:Heap) (Box x%14:Uniform))
+      (join (c cADict%15:Heap y%16:Uniform) (d dADict%17:Heap x%14:Uniform))
+
+@export repeated = \bADict%21:Heap cADict%18:Heap aADict%20:Heap ->
+  \x%22:Uniform y%19:Uniform ->
+    join (c cADict%18:Heap y%19:Uniform)
+      (join (a (aBox aADict%20:Heap bADict%21:Heap) (Box x%22:Uniform))
+        (join (b bADict%21:Heap x%22:Uniform) (c cADict%18:Heap y%19:Uniform)))
+
+@export nested = \cBDict%25:Heap aADict%23:Heap bADict%24:Heap ->
+  \x%26:Uniform y%27:Uniform ->
+    a (aTwo (aBox aADict%23:Heap bADict%24:Heap) cBDict%25:Heap)
+      (Two (Box x%26:Uniform) y%27:Uniform)
+
+@export merged = \cADict%31:Heap bADict%29:Heap aADict%28:Heap ->
+  \x%30:Uniform y%32:Uniform ->
+    join (a (aBox aADict%28:Heap bADict%29:Heap) (Box x%30:Uniform))
+      (join (c cADict%31:Heap y%32:Uniform) (b bADict%29:Heap x%30:Uniform))

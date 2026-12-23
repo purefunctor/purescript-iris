@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CustomFailure] · Main.purs:40:44
+  •
+  │
+  • second
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                              ╰───────
+  •
+
+Error! · [CustomFailure] · Main.purs:40:28
+  •
+  │
+  • first
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                              ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:40:55
+  •
+  │
+  • third
+  │
+  │   before u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                                         ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:27
+  •
+  │
+  • first
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                             ╰──────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:43
+  •
+  │
+  • second
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                             ╰───────
+  •
+
+Error! · [CustomFailure] · Main.purs:42:54
+  •
+  │
+  • third
+  │
+  │   after u v w = join (join (first u) (join (second v) (third w))) (trigger Tag u v w)
+  │                                                        ╰──────
+  •

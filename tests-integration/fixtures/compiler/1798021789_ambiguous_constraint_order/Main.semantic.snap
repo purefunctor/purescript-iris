@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface A :: Prim.Type -> Prim.Constraint
+interface A a where
+  a :: a -> Prim.Int
+
+interface B :: Prim.Type -> Prim.Constraint
+interface B a where
+  b :: a -> Prim.Int
+
+interface C :: Prim.Type -> Prim.Constraint
+interface C a where
+  c :: a -> Prim.Int
+
+interface D :: Prim.Type -> Prim.Constraint
+interface D a where
+  d :: a -> Prim.Int
+
+join :: Prim.Int -> Prim.Int -> Prim.Int
+join = \left -> \_ -> left
+
+foreign import make :: forall a. Prim.Int -> a
+
+ambiguous :: Prim.Int
+ambiguous =
+  join (a {error} (make 1))
+    (join (b {error} (make 2)) (join (c {error} (make 3)) (d {error} (make 4))))
