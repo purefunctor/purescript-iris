@@ -318,13 +318,20 @@ where
         };
 
         let kind = zonk::zonk(state, context, kind)?;
-        let kind = if context.lookup_type_flags(kind).has_unification() {
-            compiler::recursively_normalise(state, context, kind)?
-        } else {
-            kind
-        };
-
         let unsolved = generalise::unsolved_unifications(state, context, kind)?;
+
+        let (kind, unsolved) = if unsolved.is_empty() {
+            (kind, unsolved)
+        } else {
+            let normalised = compiler::recursively_normalise(state, context, kind)?;
+            let remaining = generalise::unsolved_unifications(state, context, normalised)?;
+
+            if remaining.len() < unsolved.len() {
+                (normalised, remaining)
+            } else {
+                (kind, unsolved)
+            }
+        };
 
         pending.push((item_id, kind, unsolved));
     }
