@@ -339,6 +339,7 @@ where
     let kind =
         tree::ExpressionKind::Lambda { binders: binders.into(), expression: body.expression };
     let lambda = super::allocate_expression(state, lambda_type, kind);
+    state.own_variable_skolems(lambda.expression);
 
     let mut expression = lambda;
     for (position, (statement, action)) in checked_actions.into_iter().with_position() {

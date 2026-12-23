@@ -252,6 +252,7 @@ pub(crate) enum SkolemOwner {
 pub(crate) struct OwnedSkolems {
     pub(crate) introduced: Vec<SkolemScope>,
     pub(crate) matched: Option<SkolemScope>,
+    pub(crate) variables: bool,
 }
 
 /// The core state structure threaded through the algorithm.
@@ -461,6 +462,10 @@ impl CheckState {
 
     pub(crate) fn own_matched_binder(&mut self, scope: SkolemScope, binder: tree::BinderId) {
         self.owned_skolems.entry(SkolemOwner::Binder(binder)).or_default().matched = Some(scope);
+    }
+
+    pub(crate) fn own_variable_skolems(&mut self, lambda: tree::ExpressionId) {
+        self.owned_skolems.entry(SkolemOwner::Expression(lambda)).or_default().variables = true;
     }
 
     pub(crate) fn own_matched_expression(

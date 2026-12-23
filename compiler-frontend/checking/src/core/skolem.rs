@@ -499,6 +499,11 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
         ExpressionKind::Lambda { binders, expression } => {
+            let owner = SkolemOwner::Expression(expression_id);
+            if checker.owned_skolems.get(&owner).is_some_and(|owned| owned.variables) {
+                enter_variable_skolems(checker, binders);
+            }
+
             checker.tasks.push(Task::Expression(*expression, crumb));
             let binders = binders.iter().map(|&binder| Task::Binder(binder, crumb));
             checker.tasks.extend(binders);
@@ -553,7 +558,7 @@ fn enter_owner<Q>(
 where
     Q: ExternalQueries,
 {
-    let OwnedSkolems { introduced, matched } = checker.owned_skolems.get(&owner)?;
+    let OwnedSkolems { introduced, matched, .. } = checker.owned_skolems.get(&owner)?;
 
     for &scope in introduced {
         enter_scope(checker, scope);
