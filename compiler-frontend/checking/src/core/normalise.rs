@@ -307,6 +307,14 @@ where
         return Ok(id);
     }
 
+    let arity = checked_synonym.kind_binders.len() + checked_synonym.parameters.len();
+    if matches!(expansion, Expansion::Promote)
+        && arguments.len() <= arity
+        && checked_synonym.behaviour == SynonymBehaviour::Preserving
+    {
+        return Ok(id);
+    }
+
     let mut bindings = NameToType::default();
     arguments.reverse();
     let mut arguments = arguments.into_iter();
@@ -340,13 +348,6 @@ where
             return Ok(id);
         };
         bindings.insert(parameter.name, argument);
-    }
-
-    if matches!(expansion, Expansion::Promote)
-        && arguments.len() == 0
-        && checked_synonym.behaviour == SynonymBehaviour::Preserving
-    {
-        return Ok(id);
     }
 
     // Apply the substitutions if there are any.
