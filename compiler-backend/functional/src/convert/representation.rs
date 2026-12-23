@@ -7,7 +7,7 @@ use checking::{Type, TypeId};
 use files::FileId;
 use indexing::TypeItemId;
 
-use crate::tree::{ForeignSignature, Representation, UnboxedPrimitive};
+use crate::tree::{ForeignSignature, ForeignType, Representation, UnboxedPrimitive};
 
 use super::Context;
 
@@ -104,12 +104,12 @@ impl Walk {
         &mut self,
         parameters: impl Iterator<Item = Name>,
         body: TypeId,
-    ) -> ControlFlow<Representation> {
+    ) -> ControlFlow<ForeignType> {
         self.expansions += 1;
         let environment = self.expansions;
         for name in parameters {
             let Some(argument) = self.pending.pop() else {
-                return ControlFlow::Break(Representation::Uniform);
+                return ControlFlow::Break(ForeignType::Uniform);
             };
             self.bindings.push(Binding { environment, name, argument });
         }
@@ -143,7 +143,7 @@ where
                     continue;
                 }
                 Type::Constrained(_, inner) => {
-                    parameters.push(Representation::Heap);
+                    parameters.push(ForeignType::Record);
                     walk.current = inner;
                     continue;
                 }
@@ -157,24 +157,49 @@ where
                     else {
                         unreachable!("invariant violated: a function head is not a function type");
                     };
-                    parameters.push(self.representation_from(head.with_current(argument))?);
+                    parameters.push(self.foreign_type_from(head.with_current(argument))?);
                     walk = head.with_current(result);
                 }
                 Head::Item { file_id, item_id }
-                    if self.functional_core.known_effect == Some((file_id, item_id)) =>
+                    if self.functional_core.known_thunk_types.contains(&(file_id, item_id)) =>
                 {
-                    let result = match head.pending.pop() {
+                    let result = match head.pending.first().copied() {
                         Some(argument) => {
                             let mut result = head.with_current(argument.type_id);
                             result.environment = argument.environment;
-                            self.representation_from(result)?
+                            self.foreign_type_from(result)?
                         }
-                        None => Representation::Uniform,
+                        None => ForeignType::Uniform,
                     };
                     return Ok(ForeignSignature {
                         parameters: parameters.into(),
                         result,
                         effect: true,
+                    });
+                }
+                Head::Item { file_id, item_id }
+                    if let Some(&uncurried) =
+                        self.functional_core.known_uncurried_types.get(&(file_id, item_id))
+                        && head.pending.len() == uncurried.arguments =>
+                {
+                    let arguments = head.pending.iter().rev().take(uncurried.parameters);
+                    for argument in arguments {
+                        let mut parameter = head.with_current(argument.type_id);
+                        parameter.environment = argument.environment;
+                        parameters.push(self.foreign_type_from(parameter)?);
+                    }
+                    let Some(&result) = head.pending.first() else {
+                        unreachable!(
+                            "invariant violated: an uncurried function type has no result"
+                        );
+                    };
+                    let mut result_walk = head.with_current(result.type_id);
+                    result_walk.environment = result.environment;
+                    let result = self.foreign_type_from(result_walk)?;
+                    return Ok(ForeignSignature {
+                        parameters: parameters.into(),
+                        result,
+                        effect: false,
                     });
                 }
                 Head::Item { file_id, item_id } => {
@@ -196,7 +221,7 @@ where
             }
         }
 
-        let result = self.representation_from(walk)?;
+        let result = self.foreign_type_from(walk)?;
         Ok(ForeignSignature { parameters: parameters.into(), result, effect: false })
     }
 
@@ -204,24 +229,28 @@ where
         self.representation_from(Walk::new(type_id))
     }
 
-    fn representation_from(&self, mut walk: Walk) -> QueryResult<Representation> {
-        while walk.expansions < MAX_EXPANSIONS {
-            if let ControlFlow::Break(representation) = self.step(&mut walk)? {
-                return Ok(representation);
-            }
-        }
-        Ok(Representation::Uniform)
+    fn representation_from(&self, walk: Walk) -> QueryResult<Representation> {
+        Ok(self.foreign_type_from(walk)?.representation())
     }
 
-    fn step(&self, walk: &mut Walk) -> QueryResult<ControlFlow<Representation>> {
-        let representation = match walk.head(self.queries) {
+    fn foreign_type_from(&self, mut walk: Walk) -> QueryResult<ForeignType> {
+        while walk.expansions < MAX_EXPANSIONS {
+            if let ControlFlow::Break(foreign_type) = self.step(&mut walk)? {
+                return Ok(foreign_type);
+            }
+        }
+        Ok(ForeignType::Uniform)
+    }
+
+    fn step(&self, walk: &mut Walk) -> QueryResult<ControlFlow<ForeignType>> {
+        let foreign_type = match walk.head(self.queries) {
             Head::Item { file_id, item_id } => {
                 return self.unfold(walk, file_id, item_id);
             }
-            Head::Function => Representation::Heap,
-            Head::Opaque => Representation::Uniform,
+            Head::Function => ForeignType::Function,
+            Head::Opaque => ForeignType::Uniform,
         };
-        Ok(ControlFlow::Break(representation))
+        Ok(ControlFlow::Break(foreign_type))
     }
 
     fn unfold(
@@ -229,12 +258,12 @@ where
         walk: &mut Walk,
         file_id: FileId,
         item_id: TypeItemId,
-    ) -> QueryResult<ControlFlow<Representation>> {
+    ) -> QueryResult<ControlFlow<ForeignType>> {
         if file_id == self.checked_core.prim.prim_id {
-            return Ok(ControlFlow::Break(self.primitive_representation(walk.current)));
+            return Ok(ControlFlow::Break(self.primitive_foreign_type(walk.current)));
         }
-        if self.functional_core.known_effect == Some((file_id, item_id)) {
-            return Ok(ControlFlow::Break(Representation::Heap));
+        if self.functional_core.known_thunk_types.contains(&(file_id, item_id)) {
+            return Ok(ControlFlow::Break(ForeignType::Function));
         }
 
         let checked =
@@ -247,36 +276,42 @@ where
 
         let tree = &checked.tree;
         let declaration = tree.lookup_type_declaration(item_id);
-        let representation = match declaration.map(|declaration| &tree[declaration].declaration) {
-            Some(TypeDeclarationKind::Data(_)) => Representation::Heap,
+        let foreign_type = match declaration.map(|declaration| &tree[declaration].declaration) {
+            Some(TypeDeclarationKind::Data(_)) => ForeignType::Data,
             Some(TypeDeclarationKind::Newtype(data)) => {
                 let Some(field) = newtype_field(tree, data) else {
-                    return Ok(ControlFlow::Break(Representation::Uniform));
+                    return Ok(ControlFlow::Break(ForeignType::Uniform));
                 };
                 let parameters = data.parameters.iter();
                 let parameters =
                     parameters.map(|&binder| self.queries.lookup_forall_binder(binder).name);
                 return Ok(walk.expand(parameters, field));
             }
-            Some(TypeDeclarationKind::Class(_)) | None => Representation::Uniform,
+            Some(TypeDeclarationKind::Class(_)) | None => ForeignType::Uniform,
         };
-        Ok(ControlFlow::Break(representation))
+        Ok(ControlFlow::Break(foreign_type))
     }
 
-    fn primitive_representation(&self, type_id: TypeId) -> Representation {
+    fn primitive_foreign_type(&self, type_id: TypeId) -> ForeignType {
         let prim = &self.checked_core.prim;
         if type_id == prim.int {
-            Representation::Unboxed(UnboxedPrimitive::Int)
+            ForeignType::Unboxed(UnboxedPrimitive::Int)
         } else if type_id == prim.number {
-            Representation::Unboxed(UnboxedPrimitive::Number)
+            ForeignType::Unboxed(UnboxedPrimitive::Number)
         } else if type_id == prim.boolean {
-            Representation::Unboxed(UnboxedPrimitive::Boolean)
+            ForeignType::Unboxed(UnboxedPrimitive::Boolean)
         } else if type_id == prim.char {
-            Representation::Unboxed(UnboxedPrimitive::Char)
-        } else if [prim.string, prim.array, prim.record, prim.function].contains(&type_id) {
-            Representation::Heap
+            ForeignType::Unboxed(UnboxedPrimitive::Char)
+        } else if type_id == prim.string {
+            ForeignType::String
+        } else if type_id == prim.array {
+            ForeignType::Array
+        } else if type_id == prim.record {
+            ForeignType::Record
+        } else if type_id == prim.function {
+            ForeignType::Function
         } else {
-            Representation::Uniform
+            ForeignType::Uniform
         }
     }
 }

@@ -1,4 +1,4 @@
-use crate::ir::{Function, Instruction, Program, Terminator, Value, Variable};
+use crate::ir::{Cleanup, Function, Instruction, Program, Terminator, Value, Variable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Class {
@@ -18,7 +18,7 @@ pub(crate) enum Use {
 pub(crate) fn classes(function: &Function) -> Vec<Class> {
     let mut classes = vec![Class::Unboxed; function.variables.len()];
     for (&parameter, &borrowed) in function.parameters.iter().zip(&function.borrowed) {
-        classes[parameter.0 as usize] = if !function.variable_type(parameter).is_counted() {
+        classes[parameter.index()] = if !function.variable_type(parameter).is_counted() {
             Class::Unboxed
         } else if borrowed {
             Class::Borrowed
@@ -29,7 +29,7 @@ pub(crate) fn classes(function: &Function) -> Vec<Class> {
     for block in &function.blocks {
         for &parameter in &block.parameters {
             if function.variable_type(parameter).is_counted() {
-                classes[parameter.0 as usize] = Class::Owned;
+                classes[parameter.index()] = Class::Owned;
             }
         }
     }
@@ -73,14 +73,14 @@ pub(crate) fn classes(function: &Function) -> Vec<Class> {
                     | Value::ReferenceRead { .. } => Class::Owned,
                 }
             };
-            classes[target.0 as usize] = class;
+            classes[target.index()] = class;
         }
     }
     classes
 }
 
 fn derived(classes: &[Class], source: Variable, alias: bool) -> Class {
-    match classes[source.0 as usize] {
+    match classes[source.index()] {
         Class::Unboxed => Class::Unboxed,
         Class::Immortal if alias => Class::Immortal,
         Class::Immortal | Class::Borrowed => Class::Borrowed,
@@ -101,8 +101,14 @@ pub(crate) fn value_uses(program: &Program, value: &Value, uses: &mut Vec<(Varia
         | Value::Constant(_)
         | Value::Caf(_) => {}
         Value::Convert { value } => uses.push((*value, Use::Borrow)),
-        Value::Primitive { arguments, .. } | Value::Foreign { arguments, .. } => {
+        Value::Primitive { arguments, .. } => {
             uses.extend(arguments.iter().map(|&argument| (argument, Use::Borrow)));
+        }
+        Value::Foreign { foreign, arguments, .. } => {
+            let consumed = &program.foreigns[foreign.index()].consumed;
+            for (&argument, consumed) in arguments.iter().zip(consumed.iter().by_vals()) {
+                uses.push((argument, if consumed { Use::Consume } else { Use::Borrow }));
+            }
         }
         Value::Construct { fields, token, .. } => {
             consume(fields, uses);
@@ -126,13 +132,13 @@ pub(crate) fn value_uses(program: &Program, value: &Value, uses: &mut Vec<(Varia
             consume(values, uses);
         }
         Value::Array { elements } => consume(elements, uses),
-        Value::Call { function, arguments } => {
+        Value::Call { function, arguments, .. } => {
             let callee = program.function(*function);
             for (&argument, &borrowed) in arguments.iter().zip(&callee.borrowed) {
                 uses.push((argument, if borrowed { Use::Borrow } else { Use::Consume }));
             }
         }
-        Value::Apply { closure, arguments } => {
+        Value::Apply { closure, arguments, .. } => {
             uses.push((*closure, Use::Consume));
             consume(arguments, uses);
         }
@@ -171,7 +177,11 @@ pub(crate) fn terminator_uses(program: &Program, terminator: &Terminator) -> Vec
         Terminator::TailCall { function, arguments } => {
             value_uses(
                 program,
-                &Value::Call { function: *function, arguments: arguments.clone() },
+                &Value::Call {
+                    function: *function,
+                    arguments: arguments.clone(),
+                    cleanup: Cleanup::default(),
+                },
                 &mut uses,
             );
         }

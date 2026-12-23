@@ -10,13 +10,13 @@ function Main.main() -> Uniform
     v0: Number = -0.0
     v1: Uniform = call Main.sign(v0)
     v2: Heap = convert v1
-    v3: Uniform = foreign Effect_Console__log(v2)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
     drop v2
     drop v3
     v4: Number = 0.0
     v5: Uniform = call Main.sign(v4)
     v6: Heap = convert v5
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
     drop v6
     return v7
 

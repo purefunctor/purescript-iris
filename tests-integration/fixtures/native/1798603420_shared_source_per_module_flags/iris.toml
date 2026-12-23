@@ -1,0 +1,7 @@
+[foreign."Main"]
+sources = ["shared.c"]
+compile = ["-DFOR_MAIN"]
+
+[foreign."Other"]
+sources = ["shared.c"]
+compile = ["-DFOR_OTHER"]

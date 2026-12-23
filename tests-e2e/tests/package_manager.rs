@@ -4,6 +4,9 @@ mod add;
 mod build;
 #[path = "package_manager/mcp.rs"]
 mod mcp;
+#[cfg(unix)]
+#[path = "package_manager/native.rs"]
+mod native;
 #[path = "package_manager/new.rs"]
 mod new;
 #[path = "package_manager/run.rs"]

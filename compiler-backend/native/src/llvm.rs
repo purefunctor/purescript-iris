@@ -1,11 +1,13 @@
 use std::fmt::Write;
+use std::iter;
+use std::ops::Range;
 
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ir::{
-    BlockId, Comparison, Constant, Function, FunctionKind, Instruction, Operand, Primitive,
-    Program, Terminator, Type, Value, Variable, Word,
+    Block, BlockId, Cleanup, Comparison, Constant, Function, FunctionKind, Instruction, Operand,
+    Primitive, Program, ShapeId, Terminator, Type, Value, Variable, Word,
 };
 
 pub(crate) const INTEGER_TAG: u64 = 0xFFFE_0000_0000_0000;
@@ -14,10 +16,17 @@ pub(crate) const CANONICAL_NAN: u64 = 0x7FF8_0000_0000_0000;
 
 const KIND_DATA: u32 = 1;
 const KIND_CLOSURE: u32 = 2;
+const FOREIGN_CLOSURE_ARITY: usize = 4;
+const POINTER_MASK: u64 = 0x0000_FFFF_FFFF_FFFF;
 const KIND_RECORD: u32 = 3;
 const KIND_ARRAY: u32 = 4;
 const KIND_STRING: u32 = 5;
 const KIND_REFERENCE: u32 = 6;
+
+const WORD_REGISTERS: usize = 6;
+const NUMBER_REGISTERS: usize = 8;
+
+const PERSONALITY: &str = " personality ptr @__gcc_personality_v0";
 
 fn meta(kind: u32, count: u32, tag: u32) -> u32 {
     kind | count << 4 | tag << 16
@@ -40,6 +49,21 @@ fn integer_word(value: u32) -> i64 {
 fn number_word(bits: u64) -> i64 {
     let bits = if f64::from_bits(bits).is_nan() { CANONICAL_NAN } else { bits };
     bits.wrapping_add(NUMBER_OFFSET) as i64
+}
+
+fn string_constant(units: &[u16]) -> String {
+    let units_text = if units.is_empty() {
+        "[0 x i16] zeroinitializer".to_string()
+    } else {
+        let units = units.iter().map(|unit| format!("i16 {unit}"));
+        format!("[{} x i16] [{}]", units.len(), units.format(", "))
+    };
+    format!(
+        "{{ i32, i32, i64, [{} x i16] }} {{ i32 0, i32 {}, i64 {}, {units_text} }}",
+        units.len(),
+        meta(KIND_STRING, 0, 0),
+        units.len()
+    )
 }
 
 fn quote(name: &str) -> String {
@@ -86,6 +110,7 @@ impl Emitter<'_> {
             r#"
 declare ptr @iris_alloc(i64)
 declare void @iris_free(ptr)
+declare i32 @__gcc_personality_v0(...)
 declare void @iris_release(ptr)
 declare void @iris_fail(ptr) noreturn
 declare void @iris_missing_foreign(ptr) noreturn
@@ -93,7 +118,7 @@ declare void @iris_make_immortal(i64)
 declare void @iris_count_reuse()
 declare i64 @iris_record_get(ptr, i32)
 declare ptr @iris_record_unique(ptr)
-declare void @iris_record_set(ptr, i32, i64)
+declare ptr @iris_record_set(ptr, i32, i64)
 declare ptr @iris_string_append(ptr, ptr)
 declare zeroext i1 @iris_string_equal(ptr, ptr)
 declare i32 @iris_string_compare(ptr, ptr)
@@ -166,6 +191,16 @@ reuse:
   ret ptr %token
 }}
 
+define internal void @iris.free.token(ptr %token) alwaysinline {{
+  %empty = icmp eq ptr %token, null
+  br i1 %empty, label %done, label %free
+free:
+  call void @iris_free(ptr %token)
+  br label %done
+done:
+  ret void
+}}
+
 define internal i64 @iris.box.number(double %value) alwaysinline {{
   %bits = bitcast double %value to i64
   %nan = fcmp uno double %value, %value
@@ -197,7 +232,7 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
             Word::Boolean(boolean) => integer_word(u32::from(*boolean)).to_string(),
             Word::Char(character) => integer_word(*character).to_string(),
             Word::Unit => integer_word(0).to_string(),
-            Word::Constant(constant) => format!("ptrtoint (ptr @c{} to i64)", constant.0),
+            Word::Constant(constant) => format!("ptrtoint (ptr @c{} to i64)", constant.index()),
         }
     }
 
@@ -209,34 +244,33 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
         format!("[{} x i64] [{}]", words.len(), words.format(", "))
     }
 
+    fn record_slots(&self, shape: ShapeId) -> Vec<usize> {
+        let labels = &self.program.shapes[shape.index()];
+        let mut slots = (0..labels.len()).collect::<Vec<_>>();
+        slots.sort_by_key(|&position| labels[position].index());
+        slots
+    }
+
     fn constants(&mut self) {
         for (index, shape) in self.program.shapes.iter().enumerate() {
-            let labels = shape.iter().map(|label| format!("i32 {}", label.0));
+            let count = shape.len();
+            let slots = self.record_slots(ShapeId(index as u32));
+            let labels = slots.iter().map(|&position| shape[position].index());
+            let order = (0..count).map(|position| slots.iter().position(|&slot| slot == position));
+            let order = order.map(|slot| {
+                slot.expect("invariant violated: a record field has no slot in its shape")
+            });
+            let words = labels.chain(order).map(|word| format!("i32 {word}"));
+            let length = 2 * count;
             let _ = writeln!(
                 self.output,
-                "@shape{index} = internal constant {{ i32, [{} x i32] }} {{ i32 {}, [{} x i32] [{}] }}, align 8",
-                shape.len(),
-                shape.len(),
-                shape.len(),
-                labels.format(", ")
+                "@shape{index} = internal constant {{ i32, [{length} x i32] }} {{ i32 {count}, [{length} x i32] [{}] }}, align 8",
+                words.format(", ")
             );
         }
         for (index, constant) in self.program.constants.iter().enumerate() {
             let body = match constant {
-                Constant::String(units) => {
-                    let units_text = if units.is_empty() {
-                        "[0 x i16] zeroinitializer".to_string()
-                    } else {
-                        let units = units.iter().map(|unit| format!("i16 {unit}"));
-                        format!("[{} x i16] [{}]", units.len(), units.format(", "))
-                    };
-                    format!(
-                        "{{ i32, i32, i64, [{} x i16] }} {{ i32 0, i32 {}, i64 {}, {units_text} }}",
-                        units.len(),
-                        meta(KIND_STRING, 0, 0),
-                        units.len()
-                    )
-                }
+                Constant::String(units) => string_constant(units),
                 Constant::Data { tag, fields } => format!(
                     "{{ i32, i32, [{} x i64] }} {{ i32 0, i32 {}, {} }}",
                     fields.len(),
@@ -248,13 +282,17 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                     meta(KIND_CLOSURE, 0, *arity),
                     quote(&self.program.function(*function).name)
                 ),
-                Constant::Record { shape, fields } => format!(
-                    "{{ i32, i32, ptr, [{} x i64] }} {{ i32 0, i32 {}, ptr @shape{}, {} }}",
-                    fields.len(),
-                    meta(KIND_RECORD, fields.len() as u32, 0),
-                    shape.0,
-                    self.words(fields)
-                ),
+                Constant::Record { shape, fields } => {
+                    let slots = self.record_slots(*shape).into_iter();
+                    let words = slots.map(|position| fields[position]).collect::<Vec<_>>();
+                    format!(
+                        "{{ i32, i32, ptr, [{} x i64] }} {{ i32 0, i32 {}, ptr @shape{}, {} }}",
+                        fields.len(),
+                        meta(KIND_RECORD, fields.len() as u32, 0),
+                        shape.index(),
+                        self.words(&words)
+                    )
+                }
                 Constant::Array { elements } => format!(
                     "{{ i32, i32, i64, [{} x i64] }} {{ i32 0, i32 {}, i64 {}, {} }}",
                     elements.len(),
@@ -298,8 +336,9 @@ done:
         for (index, foreign) in self.program.foreigns.iter().enumerate() {
             let result = foreign_type(foreign.result);
             let parameters = foreign.parameters.iter().enumerate();
-            let parameters = parameters
-                .map(|(position, &parameter)| format!("{} %p{position}", foreign_type(parameter)));
+            let parameters = parameters.map(|(position, &parameter)| {
+                format!("{} %p{position}", foreign_parameter(parameter))
+            });
             let name = foreign.symbol.as_bytes();
             let bytes = name.iter().map(|byte| format!("\\{byte:02X}")).join("");
             let _ = write!(
@@ -322,12 +361,9 @@ define weak {result} {}({}) {{
     fn labels(&mut self) {
         let mut names = Vec::with_capacity(self.program.labels.len());
         for (index, label) in self.program.labels.iter().enumerate() {
-            let bytes = label.as_bytes().iter().map(|byte| format!("\\{byte:02X}")).join("");
-            let _ = writeln!(
-                self.output,
-                r#"@label.name{index} = private unnamed_addr constant [{} x i8] c"{bytes}\00""#,
-                label.len() + 1
-            );
+            let units = label.encode_utf16().collect_vec();
+            let body = string_constant(&units);
+            let _ = writeln!(self.output, "@label.name{index} = private constant {body}, align 8");
             names.push(format!("ptr @label.name{index}"));
         }
         let _ = writeln!(
@@ -344,10 +380,13 @@ define weak {result} {}({}) {{
             return;
         };
         let name = quote(&self.program.function(entry).name);
+        let _ = writeln!(self.output, "define i64 @iris_main() {{");
+        for caf in &self.program.initialization {
+            let _ = writeln!(self.output, "  call i64 @caf{}.force()", caf.index());
+        }
         let _ = write!(
             self.output,
-            r#"define i64 @iris_main() {{
-  %result = call tailcc i64 {name}()
+            r#"  %result = call tailcc i64 {name}()
   ret i64 %result
 }}
 
@@ -364,8 +403,8 @@ define weak {result} {}({}) {{
             }
             for block in &function.blocks {
                 for instruction in &block.instructions {
-                    if let Instruction::Let { value: Value::Apply { arguments, .. }, .. } =
-                        instruction
+                    if let Instruction::Let { value, .. } = instruction
+                        && let Value::Apply { arguments, .. } = value
                     {
                         maximum_apply = maximum_apply.max(arguments.len());
                     }
@@ -375,10 +414,17 @@ define weak {result} {}({}) {{
                 }
             }
         }
-        let maximum_arity = maximum_arity.max(maximum_apply);
+        let maximum_arity = maximum_arity.max(maximum_apply).max(FOREIGN_CLOSURE_ARITY);
+        let parameters = self.program.functions.iter().map(|function| function.parameters.len());
+        let slots = parameters.max().unwrap_or(0).max(maximum_arity + 1);
+        let _ = writeln!(
+            self.output,
+            "@iris.spilled = internal global [{slots} x i64] zeroinitializer, align 8\n"
+        );
         for count in 0..=maximum_apply {
             self.apply_helper(count, maximum_arity);
         }
+        self.foreign_closure_entries();
         for total in 1..=maximum_arity {
             for held in 1..total {
                 if held <= maximum_apply {
@@ -388,9 +434,9 @@ define weak {result} {}({}) {{
         }
         for count in 0..=3 {
             let parameters = (0..count).map(|index| format!("i64 %a{index}"));
-            let parameters = std::iter::once("i64 %f".to_string()).chain(parameters);
+            let parameters = iter::once("i64 %f".to_string()).chain(parameters);
             let arguments = (0..count).map(|index| format!("i64 %a{index}"));
-            let arguments = std::iter::once("ptr %closure".to_string()).chain(arguments);
+            let arguments = iter::once("ptr %closure".to_string()).chain(arguments);
             let _ = write!(
                 self.output,
                 r#"define i64 @iris_call_{count}({}) {{
@@ -406,15 +452,56 @@ define weak {result} {}({}) {{
         }
     }
 
-    fn apply_helper(&mut self, count: usize, maximum_arity: usize) {
+    fn foreign_closure_entries(&mut self) {
         let output = &mut self.output;
-        let parameters = (0..count).map(|index| format!(", i64 %a{index}")).join("");
-        let arguments = (0..count).map(|index| format!(", i64 %a{index}")).join("");
+        for arity in 0..=FOREIGN_CLOSURE_ARITY {
+            let parameters = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
+            let (registers, spilled) = split_arguments(closure_arguments("%f", "%a", 0..arity));
+            let _ = writeln!(
+                output,
+                "define internal tailcc i64 @iris.foreign.closure.{arity}({}){PERSONALITY} {{",
+                registers.join(", ")
+            );
+            let _ = writeln!(output, "entry:");
+            output.push_str(&spill_loads(&spilled));
+            let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %f, i64 16");
+            let _ = writeln!(output, "  %codeword = load i64, ptr %codeaddress");
+            let _ = writeln!(output, "  %codebits = and i64 %codeword, {POINTER_MASK}");
+            let _ = writeln!(output, "  %code = inttoptr i64 %codebits to ptr");
+            let drops = (0..arity).map(|index| format!("  call void @iris.drop(i64 %a{index})\n"));
+            let drops = drops.collect::<String>();
+            let _ = write!(
+                output,
+                r#"  %result = invoke i64 %code(ptr %f{parameters}) to label %returned unwind label %unwound
+unwound:
+  %landing = landingpad {{ ptr, i32 }} cleanup
+{drops}  call void @iris.drop.heap(ptr %f)
+  resume {{ ptr, i32 }} %landing
+returned:
+{drops}  call void @iris.drop.heap(ptr %f)
+  ret i64 %result
+"#
+            );
+            let _ = writeln!(output, "}}\n");
+        }
+        let entries = (0..=FOREIGN_CLOSURE_ARITY)
+            .map(|arity| format!("ptr @iris.foreign.closure.{arity}"))
+            .join(", ");
         let _ = writeln!(
             output,
-            "define internal tailcc i64 @iris.apply.{count}(ptr %f{parameters}) {{"
+            "@iris_foreign_closure_entries = constant [{} x ptr] [{entries}]\n",
+            FOREIGN_CLOSURE_ARITY + 1
         );
+    }
+
+    fn apply_helper(&mut self, count: usize, maximum_arity: usize) {
+        let output = &mut self.output;
+        let (registers, spilled) = split_arguments(closure_arguments("%f", "%a", 0..count));
+        let arguments = registers.join(", ");
+        let stores = spill_stores(&spilled);
+        let _ = writeln!(output, "define internal tailcc i64 @iris.apply.{count}({arguments}) {{");
         let _ = writeln!(output, "entry:");
+        output.push_str(&spill_loads(&spilled));
         let _ = writeln!(output, "  %metaaddress = getelementptr i8, ptr %f, i64 4");
         let _ = writeln!(output, "  %meta = load i32, ptr %metaaddress");
         let _ = writeln!(output, "  %arity = lshr i32 %meta, 16");
@@ -430,21 +517,17 @@ define weak {result} {}({}) {{
         }
         let _ = writeln!(output, "  switch i32 %arity, label %invalid [{}]", cases.join(" "));
         let _ = writeln!(output, "exact:");
-        let _ = writeln!(output, "  %exactresult = tail call tailcc i64 %code(ptr %f{arguments})");
+        output.push_str(&stores);
+        let _ = writeln!(output, "  %exactresult = tail call tailcc i64 %code({arguments})");
         let _ = writeln!(output, "  ret i64 %exactresult");
         for arity in 0..count {
-            let taken = (0..arity).map(|index| format!(", i64 %a{index}")).join("");
-            let rest = (arity..count).map(|index| format!(", i64 %a{index}")).join("");
             let _ = writeln!(output, "over{arity}:");
-            let _ = writeln!(output, "  %overresult{arity} = call tailcc i64 %code(ptr %f{taken})");
-            let _ =
-                writeln!(output, "  %overclosure{arity} = inttoptr i64 %overresult{arity} to ptr");
+            output.push_str(&stores);
             let _ = writeln!(
                 output,
-                "  %overfinal{arity} = tail call tailcc i64 @iris.apply.{}(ptr %overclosure{arity}{rest})",
-                count - arity
+                "  %overresult{arity} = tail call tailcc i64 @iris.over.{count}.{arity}({arguments})"
             );
-            let _ = writeln!(output, "  ret i64 %overfinal{arity}");
+            let _ = writeln!(output, "  ret i64 %overresult{arity}");
         }
         for arity in under {
             let captures = count + 1;
@@ -474,8 +557,8 @@ define weak {result} {}({}) {{
                 "  %partialfunction{arity} = getelementptr i8, ptr %partial{arity}, i64 16"
             );
             let _ = writeln!(output, "  %functionword{arity} = ptrtoint ptr %f to i64");
-            let _ =
-                writeln!(output, "  store i64 %functionword{arity}, ptr %partialfunction{arity}");
+            let store = format!("store i64 %functionword{arity}, ptr %partialfunction{arity}");
+            let _ = writeln!(output, "  {store}");
             for index in 0..count {
                 let _ = writeln!(
                     output,
@@ -491,17 +574,55 @@ define weak {result} {}({}) {{
         let _ = writeln!(output, "  %self = ptrtoint ptr %f to i64");
         let _ = writeln!(output, "  ret i64 %self");
         let _ = writeln!(output, "}}\n");
+        for arity in 0..count {
+            self.over_helper(count, arity);
+        }
+    }
+
+    fn over_helper(&mut self, count: usize, arity: usize) {
+        let (parameters, spilled) = split_arguments(closure_arguments("%f", "%a", 0..count));
+        let parameters = parameters.join(", ");
+        let loads = spill_loads(&spilled);
+        let (taken, spilled) = split_arguments(closure_arguments("%f", "%a", 0..arity));
+        let taken = taken.join(", ");
+        let taken_stores = spill_stores(&spilled);
+        let (rest, spilled) = split_arguments(closure_arguments("%closure", "%a", arity..count));
+        let rest = rest.join(", ");
+        let rest_stores = spill_stores(&spilled);
+        let drops = (arity..count).map(|index| format!("  call void @iris.drop(i64 %a{index})\n"));
+        let drops = drops.collect::<String>();
+        let remaining = count - arity;
+        let _ = write!(
+            self.output,
+            r#"define internal tailcc i64 @iris.over.{count}.{arity}({parameters}) cold noinline{PERSONALITY} {{
+entry:
+{loads}  %codeaddress = getelementptr i8, ptr %f, i64 8
+  %code = load ptr, ptr %codeaddress
+{taken_stores}  %result = invoke tailcc i64 %code({taken}) to label %returned unwind label %unwound
+unwound:
+  %landing = landingpad {{ ptr, i32 }} cleanup
+{drops}  resume {{ ptr, i32 }} %landing
+returned:
+  %closure = inttoptr i64 %result to ptr
+{rest_stores}  %final = tail call tailcc i64 @iris.apply.{remaining}({rest})
+  ret i64 %final
+}}
+
+"#
+        );
     }
 
     fn partial_helper(&mut self, total: usize, held: usize) {
         let remaining = total - held;
         let output = &mut self.output;
-        let parameters = (0..remaining).map(|index| format!(", i64 %b{index}")).join("");
+        let (registers, spilled) = split_arguments(closure_arguments("%self", "%b", 0..remaining));
         let _ = writeln!(
             output,
-            "define internal tailcc i64 @iris.partial.{total}.{held}(ptr %self{parameters}) {{"
+            "define internal tailcc i64 @iris.partial.{total}.{held}({}) {{",
+            registers.join(", ")
         );
         let _ = writeln!(output, "entry:");
+        output.push_str(&spill_loads(&spilled));
         for index in 0..=held {
             let _ = writeln!(
                 output,
@@ -526,12 +647,12 @@ define weak {result} {}({}) {{
         let _ = writeln!(output, "  %function = inttoptr i64 %capture0 to ptr");
         let _ = writeln!(output, "  %codeaddress = getelementptr i8, ptr %function, i64 8");
         let _ = writeln!(output, "  %code = load ptr, ptr %codeaddress");
-        let held_arguments = (1..=held).map(|index| format!(", i64 %capture{index}")).join("");
-        let rest = (0..remaining).map(|index| format!(", i64 %b{index}")).join("");
-        let _ = writeln!(
-            output,
-            "  %result = tail call tailcc i64 %code(ptr %function{held_arguments}{rest})"
-        );
+        let mut arguments = closure_arguments("%function", "%capture", 1..held + 1);
+        arguments.extend((0..remaining).map(|index| format!("i64 %b{index}")));
+        let (registers, spilled) = split_arguments(arguments);
+        output.push_str(&spill_stores(&spilled));
+        let _ =
+            writeln!(output, "  %result = tail call tailcc i64 %code({})", registers.join(", "));
         let _ = writeln!(output, "  ret i64 %result");
         let _ = writeln!(output, "}}\n");
     }
@@ -600,9 +721,72 @@ define weak {result} {}({}) {{
     }
 }
 
+fn closure_arguments(closure: &str, prefix: &str, indices: Range<usize>) -> Vec<String> {
+    let arguments = indices.map(|index| format!("i64 {prefix}{index}"));
+    iter::once(format!("ptr {closure}")).chain(arguments).collect()
+}
+
+fn split_arguments(arguments: Vec<String>) -> (Vec<String>, Vec<String>) {
+    let mut words = 0;
+    let mut numbers = 0;
+    arguments.into_iter().partition(|argument| {
+        let (used, limit) = if argument.starts_with("double ") {
+            (&mut numbers, NUMBER_REGISTERS)
+        } else {
+            (&mut words, WORD_REGISTERS)
+        };
+        *used += 1;
+        *used <= limit
+    })
+}
+
+fn spill_address(index: usize) -> String {
+    format!("ptr getelementptr (i8, ptr @iris.spilled, i64 {})", 8 * index)
+}
+
+fn spill_stores(spilled: &[String]) -> String {
+    let stores = spilled.iter().enumerate();
+    let mut stores =
+        stores.map(|(index, argument)| format!("  store {argument}, {}\n", spill_address(index)));
+    stores.join("")
+}
+
+fn spill_loads(spilled: &[String]) -> String {
+    let loads = spilled.iter().enumerate();
+    let mut loads = loads.map(|(index, parameter)| {
+        let Some((parameter_type, name)) = parameter.split_once(' ') else {
+            unreachable!("invariant violated: a parameter has no type")
+        };
+        format!("  {name} = load {parameter_type}, {}\n", spill_address(index))
+    });
+    loads.join("")
+}
+
+fn protected_call(instruction: &Instruction) -> Option<(Variable, &Cleanup)> {
+    let Instruction::Let { target, value } = instruction else {
+        return None;
+    };
+    let cleanup = value.cleanup().filter(|cleanup| !cleanup.is_empty())?;
+    Some((*target, cleanup))
+}
+
+fn exit_label(block_id: BlockId, block: &Block) -> String {
+    match block.instructions.iter().rev().find_map(protected_call) {
+        Some((target, _)) => format!("returned{}", target.index()),
+        None => block_id.to_string(),
+    }
+}
+
 fn foreign_type(variable_type: Type) -> &'static str {
     match variable_type {
         Type::Boolean => "zeroext i1",
+        other => llvm_type(other),
+    }
+}
+
+fn foreign_parameter(variable_type: Type) -> &'static str {
+    match variable_type {
+        Type::Boolean => "i1 zeroext",
         other => llvm_type(other),
     }
 }
@@ -621,14 +805,17 @@ impl FunctionWriter<'_, '_> {
     }
 
     fn variable(&self, variable: Variable) -> String {
-        format!("%v{}", variable.0)
+        format!("%v{}", variable.index())
     }
 
     fn typed(&self, variable: Variable) -> String {
-        format!("{} %v{}", llvm_type(self.function.variable_type(variable)), variable.0)
+        format!("{} %v{}", llvm_type(self.function.variable_type(variable)), variable.index())
     }
 
-    fn line(&mut self, line: impl AsRef<str>) {
+    fn line<L>(&mut self, line: L)
+    where
+        L: AsRef<str>,
+    {
         self.text.push_str("  ");
         self.text.push_str(line.as_ref());
         self.text.push('\n');
@@ -637,13 +824,16 @@ impl FunctionWriter<'_, '_> {
     fn write(&mut self) {
         let function = self.function;
         let parameters = function.parameters.iter().map(|&parameter| self.typed(parameter));
-        let parameters = parameters.collect::<Vec<_>>();
+        let (parameters, spilled) = split_arguments(parameters.collect());
+        let mut instructions = function.blocks.iter().flat_map(|block| &block.instructions);
+        let protected = instructions.any(|instruction| protected_call(instruction).is_some());
         let _ = writeln!(
             self.text,
-            "define internal tailcc {} {}({}) {{",
+            "define internal tailcc {} {}({}){} {{",
             llvm_type(function.result),
             quote(&function.name),
-            parameters.join(", ")
+            parameters.join(", "),
+            if protected { PERSONALITY } else { "" }
         );
         let mut incoming: FxHashMap<BlockId, Vec<(BlockId, Vec<Variable>)>> = FxHashMap::default();
         for (index, block) in function.blocks.iter().enumerate() {
@@ -656,14 +846,18 @@ impl FunctionWriter<'_, '_> {
         }
         for (index, block) in function.blocks.iter().enumerate() {
             let _ = writeln!(self.text, "b{index}:");
+            if index == 0 {
+                self.text.push_str(&spill_loads(&spilled));
+            }
             if let Some(sources) = incoming.get(&BlockId(index as u32)) {
                 for (position, &parameter) in block.parameters.iter().enumerate() {
                     let sources = sources.iter().map(|(source, arguments)| {
-                        format!("[ %v{}, %b{} ]", arguments[position].0, source.0)
+                        let source = exit_label(*source, function.block(*source));
+                        format!("[ %v{}, %{source} ]", arguments[position].index())
                     });
                     let line = format!(
                         "%v{} = phi {} {}",
-                        parameter.0,
+                        parameter.index(),
                         llvm_type(function.variable_type(parameter)),
                         sources.format(", ")
                     );
@@ -676,6 +870,44 @@ impl FunctionWriter<'_, '_> {
             self.terminator(&block.terminator);
         }
         let _ = writeln!(self.text, "}}\n");
+    }
+
+    fn drop_value(&mut self, variable: Variable) {
+        let name = self.variable(variable);
+        match self.function.variable_type(variable) {
+            Type::Heap => self.line(format!("call void @iris.drop.heap(ptr {name})")),
+            Type::Uniform => self.line(format!("call void @iris.drop(i64 {name})")),
+            _ => {}
+        }
+    }
+
+    fn call(&mut self, target: Variable, callee: &str, cleanup: &Cleanup) {
+        let name = self.variable(target);
+        if cleanup.is_empty() {
+            self.line(format!("{name} = call {callee}"));
+            return;
+        }
+
+        let site = target.index();
+        self.line(format!(
+            "{name} = invoke {callee} to label %returned{site} unwind label %unwound{site}"
+        ));
+        let _ = writeln!(self.text, "unwound{site}:");
+        self.line(format!("%landing{site} = landingpad {{ ptr, i32 }} cleanup"));
+        for &variable in &cleanup.owned {
+            self.drop_value(variable);
+        }
+        for &token in &cleanup.tokens {
+            self.line(format!("call void @iris.free.token(ptr {})", self.variable(token)));
+        }
+        self.line(format!("resume {{ ptr, i32 }} %landing{site}"));
+        let _ = writeln!(self.text, "returned{site}:");
+    }
+
+    fn spill(&mut self, arguments: Vec<String>) -> String {
+        let (registers, spilled) = split_arguments(arguments);
+        self.text.push_str(&spill_stores(&spilled));
+        registers.join(", ")
     }
 
     fn address(&mut self, object: &str, offset: u64) -> String {
@@ -747,20 +979,16 @@ impl FunctionWriter<'_, '_> {
                 }
                 _ => {}
             },
-            Instruction::Drop { variable } => match self.function.variable_type(*variable) {
-                Type::Heap => self
-                    .line(format!("call void @iris.drop.heap(ptr {})", self.variable(*variable))),
-                Type::Uniform => {
-                    self.line(format!("call void @iris.drop(i64 {})", self.variable(*variable)))
-                }
-                _ => {}
-            },
+            Instruction::Drop { variable } => self.drop_value(*variable),
             Instruction::Unpack { object, fields, taken, token } => {
                 let pointer = self.pointer(*object);
                 let helper = self.emitter.unpacker(*fields, taken, token.is_some());
                 match token {
                     Some(token) => {
-                        self.line(format!("%v{} = call ptr {helper}(ptr {pointer})", token.0));
+                        self.line(format!(
+                            "%v{} = call ptr {helper}(ptr {pointer})",
+                            token.index()
+                        ));
                     }
                     None => self.line(format!("call void {helper}(ptr {pointer})")),
                 }
@@ -819,9 +1047,9 @@ impl FunctionWriter<'_, '_> {
             }
             Value::Unit => self.line(format!("{name} = add i64 {}, 0", integer_word(0))),
             Value::Constant(constant) => {
-                self.line(format!("{name} = getelementptr i8, ptr @c{}, i64 0", constant.0));
+                self.line(format!("{name} = getelementptr i8, ptr @c{}, i64 0", constant.index()));
             }
-            Value::Caf(caf) => self.line(format!("{name} = call i64 @caf{}.force()", caf.0)),
+            Value::Caf(caf) => self.line(format!("{name} = call i64 @caf{}.force()", caf.index())),
             Value::Convert { value } => self.convert(target, *value),
             Value::Primitive { operator, arguments } => {
                 self.primitive(target, *operator, arguments)
@@ -829,7 +1057,9 @@ impl FunctionWriter<'_, '_> {
             Value::Construct { tag, fields, token } => {
                 let size = 8 + 8 * fields.len() as u64;
                 let allocation = match token {
-                    Some(token) => format!("call ptr @iris.reuse(ptr %v{}, i64 {size})", token.0),
+                    Some(token) => {
+                        format!("call ptr @iris.reuse(ptr %v{}, i64 {size})", token.index())
+                    }
                     None => format!("call ptr @iris_alloc(i64 {size})"),
                 };
                 self.line(format!("{name} = {allocation}"));
@@ -865,24 +1095,32 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{name} = call ptr @iris_alloc(i64 {size})"));
                 self.header(&name, meta(KIND_RECORD, fields.len() as u32, 0));
                 let address = self.address(&name, 8);
-                self.line(format!("store ptr @shape{}, ptr {address}", shape.0));
-                self.store_words(&name, 16, fields);
+                self.line(format!("store ptr @shape{}, ptr {address}", shape.index()));
+                let slots = self.emitter.record_slots(*shape).into_iter();
+                let fields = slots.map(|position| fields[position]).collect::<Vec<_>>();
+                self.store_words(&name, 16, &fields);
             }
             Value::RecordGet { record, label } => {
                 let record = self.pointer(*record);
                 self.line(format!(
                     "{name} = call i64 @iris_record_get(ptr {record}, i32 {})",
-                    label.0
+                    label.index()
                 ));
             }
             Value::RecordUpdate { record, labels, values } => {
                 let record = self.pointer(*record);
-                self.line(format!("{name} = call ptr @iris_record_unique(ptr {record})"));
-                for (label, &value) in labels.iter().zip(values) {
+                let last = labels.len();
+                let step = |index: usize| {
+                    if index == last { name.clone() } else { format!("{name}.step{index}") }
+                };
+                self.line(format!("{} = call ptr @iris_record_unique(ptr {record})", step(0)));
+                for (index, (label, &value)) in labels.iter().zip(values).enumerate() {
                     let value = self.uniform(value);
                     self.line(format!(
-                        "call void @iris_record_set(ptr {name}, i32 {}, i64 {value})",
-                        label.0
+                        "{} = call ptr @iris_record_set(ptr {}, i32 {}, i64 {value})",
+                        step(index + 1),
+                        step(index),
+                        label.index()
                     ));
                 }
             }
@@ -903,35 +1141,36 @@ impl FunctionWriter<'_, '_> {
                 self.line(format!("{address} = getelementptr i64, ptr {elements}, i64 {wide}"));
                 self.line(format!("{name} = load i64, ptr {address}"));
             }
-            Value::Call { function, arguments } => {
+            Value::Call { function, arguments, cleanup } => {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = llvm_type(callee.result);
-                let arguments = arguments.iter().map(|&argument| self.typed(argument)).join(", ");
-                self.line(format!("{name} = call tailcc {result} {callee_name}({arguments})"));
+                let arguments = arguments.iter().map(|&argument| self.typed(argument));
+                let arguments = self.spill(arguments.collect());
+                let callee = format!("tailcc {result} {callee_name}({arguments})");
+                self.call(target, &callee, cleanup);
             }
-            Value::Foreign { foreign, arguments } => {
-                let declaration = &self.emitter.program.foreigns[foreign.0 as usize];
+            Value::Foreign { foreign, arguments, cleanup } => {
+                let declaration = &self.emitter.program.foreigns[foreign.index()];
                 let symbol = quote(&declaration.symbol);
                 let result = foreign_type(declaration.result);
                 let arguments = arguments.iter().zip(&declaration.parameters);
                 let mut arguments = arguments.map(|(&argument, &parameter)| {
-                    format!("{} {}", foreign_type(parameter), self.variable(argument))
+                    format!("{} {}", foreign_parameter(parameter), self.variable(argument))
                 });
                 let arguments = arguments.join(", ");
-                self.line(format!("{name} = call {result} {symbol}({arguments})"));
+                self.call(target, &format!("{result} {symbol}({arguments})"), cleanup);
             }
-            Value::Apply { closure, arguments } => {
+            Value::Apply { closure, arguments, cleanup } => {
                 let closure = self.pointer(*closure);
-                let mut words = Vec::with_capacity(arguments.len());
+                let mut words = vec![format!("ptr {closure}")];
                 for &argument in arguments {
-                    words.push(format!(", i64 {}", self.uniform(argument)));
+                    words.push(format!("i64 {}", self.uniform(argument)));
                 }
-                self.line(format!(
-                    "{name} = call tailcc i64 @iris.apply.{}(ptr {closure}{})",
-                    arguments.len(),
-                    words.join("")
-                ));
+                let count = arguments.len();
+                let words = self.spill(words);
+                let callee = format!("tailcc i64 @iris.apply.{count}({words})");
+                self.call(target, &callee, cleanup);
             }
             Value::ReferenceNew { value } => {
                 let value = self.uniform(*value);
@@ -953,7 +1192,7 @@ impl FunctionWriter<'_, '_> {
 
     fn primitive(&mut self, target: Variable, operator: Primitive, arguments: &[Variable]) {
         let name = self.variable(target);
-        let argument = |index: usize| format!("%v{}", arguments[index].0);
+        let argument = |index: usize| format!("%v{}", arguments[index].index());
         let line = match operator {
             Primitive::IntegerAdd => format!("{name} = add i32 {}, {}", argument(0), argument(1)),
             Primitive::IntegerSubtract => {
@@ -1098,7 +1337,8 @@ impl FunctionWriter<'_, '_> {
                 let callee = self.emitter.program.function(*function);
                 let callee_name = quote(&callee.name);
                 let result = llvm_type(callee.result);
-                let arguments = arguments.iter().map(|&argument| self.typed(argument)).join(", ");
+                let arguments = arguments.iter().map(|&argument| self.typed(argument));
+                let arguments = self.spill(arguments.collect());
                 let value = self.temporary();
                 self.line(format!(
                     "{value} = tail call tailcc {result} {callee_name}({arguments})"
@@ -1107,32 +1347,31 @@ impl FunctionWriter<'_, '_> {
             }
             Terminator::TailApply { closure, arguments } => {
                 let closure = self.pointer(*closure);
-                let mut words = Vec::with_capacity(arguments.len());
+                let mut words = vec![format!("ptr {closure}")];
                 for &argument in arguments {
-                    words.push(format!(", i64 {}", self.uniform(argument)));
+                    words.push(format!("i64 {}", self.uniform(argument)));
                 }
+                let count = arguments.len();
+                let words = self.spill(words);
                 let value = self.temporary();
-                self.line(format!(
-                    "{value} = tail call tailcc i64 @iris.apply.{}(ptr {closure}{})",
-                    arguments.len(),
-                    words.join("")
-                ));
+                self.line(format!("{value} = tail call tailcc i64 @iris.apply.{count}({words})"));
                 self.line(format!("ret i64 {value}"));
             }
-            Terminator::Jump { target, .. } => self.line(format!("br label %b{}", target.0)),
+            Terminator::Jump { target, .. } => self.line(format!("br label %b{}", target.index())),
             Terminator::Branch { condition, then, otherwise } => self.line(format!(
                 "br i1 {}, label %b{}, label %b{}",
                 self.variable(*condition),
-                then.0,
-                otherwise.0
+                then.index(),
+                otherwise.index()
             )),
             Terminator::Switch { value, cases, default } => {
-                let cases =
-                    cases.iter().map(|(tag, block)| format!("i32 {tag}, label %b{}", block.0));
+                let cases = cases
+                    .iter()
+                    .map(|(tag, block)| format!("i32 {tag}, label %b{}", block.index()));
                 self.line(format!(
                     "switch i32 {}, label %b{} [{}]",
                     self.variable(*value),
-                    default.0,
+                    default.index(),
                     cases.format(" ")
                 ));
             }

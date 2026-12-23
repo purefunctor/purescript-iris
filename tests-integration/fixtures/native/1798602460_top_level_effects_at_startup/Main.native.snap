@@ -1,0 +1,96 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.counter, Main.announced
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Heap = constant 0
+    v1: Uniform = foreign Effect_Console__log(v0)
+    drop v1
+    v2: Boolean = true
+    v3: Uniform = call Main.chooseLater(v2)
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = foreign Data_Show__showIntImpl(v4)
+    v6: Uniform = foreign Effect_Console__log(v5) unwind [v5]
+    drop v5
+    drop v6
+    v7: Uniform = global Main.counter
+    v8: Heap = convert v7
+    v9: Uniform = ref.read v8
+    v10: Int = convert v9
+    drop v9
+    v11: Uniform = global Main.counter
+    v12: Heap = convert v11
+    v13: Int = 1
+    v14: Int = integer.add v10, v13
+    v15: Uniform = convert v14
+    write v12 := v15
+    v16: Uniform = global Main.counter
+    v17: Heap = convert v16
+    v18: Uniform = ref.read v17
+    tail call Main.lambda(v18)
+
+function Main.chooseLater(v0: Boolean) -> Uniform
+  b0():
+    branch v0 b1 b2
+  b1():
+    v1: Uniform = global Main.announced
+    return v1
+  b2():
+    v2: Int = 0
+    v3: Uniform = convert v2
+    return v3
+
+function Main.counter$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 1
+    v1: Uniform = foreign Effect_Console__log(v0)
+    drop v1
+    v2: Int = 0
+    v3: Uniform = convert v2
+    v4: Uniform = ref.new v3
+    return v4
+
+function Main.lambda(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.announced$init() -> Uniform initializer
+  b0():
+    v0: Heap = constant 2
+    v1: Uniform = foreign Effect_Console__log(v0)
+    drop v1
+    v2: Uniform = global Main.counter
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = global Main.counter
+    v7: Heap = convert v6
+    v8: Int = 10
+    v9: Int = integer.add v5, v8
+    v10: Uniform = convert v9
+    write v7 := v10
+    return v10
+
+
+-- stdout
+counter created
+announced initialized
+main starts
+10
+11
+
+-- statistics
+allocations=3 reuses=0 peak_bytes=24 immortal_bytes=16 live_bytes=0 live_objects=0

@@ -1,0 +1,184 @@
+use std::process::Command;
+
+use super::support::{TestWorkspace, assert_success};
+
+fn native_workspace(main: &str, foreign: &str, manifest: &str) -> TestWorkspace {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+"#,
+    );
+    workspace.write(
+        "src/Effect.purs",
+        r#"module Effect where
+
+foreign import data Effect :: Type -> Type
+"#,
+    );
+    workspace.write("src/Main.purs", main);
+    workspace.write("src/Main.c", foreign);
+    workspace.write("iris.toml", manifest);
+    workspace
+}
+
+const GREETING: &str = r#"module Main where
+
+import Effect (Effect)
+
+foreign import data Unit :: Type
+
+foreign import greet :: Int -> Effect Unit
+
+main :: Effect Unit
+main = greet 3
+"#;
+
+const GREETING_C: &str = r#"#include "iris.h"
+
+#include <stdio.h>
+
+iris_value Main__greet(int32_t count) {
+  printf("hello from C, %d times\n", count);
+  return IRIS_UNIT;
+}
+"#;
+
+const MANIFEST: &str = r#"[foreign."Main"]
+sources = ["src/Main.c"]
+"#;
+
+#[test]
+fn runs_a_native_executable_with_c_foreign_code() {
+    let workspace = native_workspace(GREETING, GREETING_C, MANIFEST);
+
+    let output = workspace.command(&["run", "--backend", "native", "--quiet"]);
+
+    insta::assert_snapshot!(workspace.report(&output), @"
+    status: 0
+    --- stdout
+    hello from C, 3 times
+    --- stderr
+    ");
+}
+
+#[test]
+fn builds_a_native_executable_into_the_output_directory() {
+    let workspace = native_workspace(GREETING, GREETING_C, MANIFEST);
+
+    let output = workspace.command(&["build", "--backend", "native", "--quiet"]);
+    assert_success(&output);
+
+    let executable = Command::new(workspace.path().join("output/native/Main")).output().unwrap();
+    insta::assert_snapshot!(workspace.report(&executable), @"
+    status: 0
+    --- stdout
+    hello from C, 3 times
+    --- stderr
+    ");
+}
+
+#[test]
+fn reports_the_exit_status_of_a_native_program() {
+    let foreign = r#"#include "iris.h"
+
+#include <stdlib.h>
+
+iris_value Main__greet(int32_t count) { exit(count); }
+"#;
+    let workspace = native_workspace(GREETING, foreign, MANIFEST);
+
+    let output = workspace.command(&["run", "--backend", "native", "--quiet"]);
+
+    insta::assert_snapshot!(workspace.report(&output), @"
+    status: 3
+    --- stdout
+    --- stderr
+    [WORKSPACE]/output/native/Main exited with exit code: 3
+    ");
+}
+
+#[test]
+fn reports_invalid_consuming_slots_in_iris_toml() {
+    let manifest = r#"[foreign."Main"]
+sources = ["src/Main.c"]
+
+[foreign."Main".consumes]
+greet = [1]
+"#;
+    let workspace = native_workspace(GREETING, GREETING_C, manifest);
+
+    let output = workspace.command(&["run", "--backend", "native", "--quiet"]);
+
+    insta::assert_snapshot!(workspace.report(&output), @"
+    status: 1
+    --- stdout
+    --- stderr
+    [WORKSPACE]/iris.toml: `consumes` for `Main.greet` lists argument 1, which is an unboxed Int and has no reference count to consume
+    ");
+}
+
+#[test]
+fn rejects_foreign_code_that_disagrees_with_its_declared_type() {
+    let foreign = GREETING_C.replace("int32_t count", "int64_t count").replace("%d", "%ld");
+    let workspace = native_workspace(GREETING, &foreign, MANIFEST);
+
+    let output = workspace.command(&["build", "--backend", "native", "--quiet"]);
+
+    let report = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(report.contains("compiling the foreign code of `Main` failed"), "{report}");
+    assert!(report.contains("conflicting types for 'Main__greet'"), "{report}");
+    assert!(report.contains("iris/Main.h"), "{report}");
+}
+
+#[test]
+fn rejects_foreign_code_with_internal_linkage() {
+    let foreign = GREETING_C.replace("iris_value Main__greet", "static iris_value Main__greet");
+    let workspace = native_workspace(GREETING, &foreign, MANIFEST);
+
+    let output = workspace.command(&["build", "--backend", "native", "--quiet"]);
+
+    let report = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(report.contains("static declaration of 'Main__greet'"), "{report}");
+}
+
+#[test]
+fn tests_with_a_native_executable() {
+    let workspace = native_workspace(GREETING, GREETING_C, MANIFEST);
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+  test:
+    main: Test.Main
+    dependencies: []
+"#,
+    );
+    workspace.write(
+        "test/Test/Main.purs",
+        r#"module Test.Main where
+
+import Effect (Effect)
+import Main (Unit, greet)
+
+main :: Effect Unit
+main = greet 5
+"#,
+    );
+
+    let output = workspace.command(&["test", "--backend", "native", "--quiet"]);
+
+    insta::assert_snapshot!(workspace.report(&output), @"
+    status: 0
+    --- stdout
+    hello from C, 5 times
+    --- stderr
+    ");
+}

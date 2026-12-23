@@ -1,5 +1,6 @@
 use std::fmt;
 
+use bitvec::vec::BitVec;
 use smol_str::SmolStr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -42,6 +43,21 @@ pub struct LabelId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ShapeId(pub u32);
 
+macro_rules! index_type {
+    ($($name:ident),*) => {
+        $(
+            impl $name {
+                pub fn index(self) -> usize {
+                    let $name(index) = self;
+                    index as usize
+                }
+            }
+        )*
+    };
+}
+
+index_type!(Variable, BlockId, FunctionId, ConstantId, CafId, ForeignId, LabelId, ShapeId);
+
 #[derive(Debug, Default)]
 pub struct Program {
     pub functions: Vec<Function>,
@@ -51,11 +67,12 @@ pub struct Program {
     pub labels: Vec<SmolStr>,
     pub shapes: Vec<Vec<LabelId>>,
     pub entry: Option<FunctionId>,
+    pub initialization: Vec<CafId>,
 }
 
 impl Program {
     pub fn function(&self, function: FunctionId) -> &Function {
-        &self.functions[function.0 as usize]
+        &self.functions[function.index()]
     }
 }
 
@@ -92,11 +109,11 @@ impl Function {
     }
 
     pub fn variable_type(&self, variable: Variable) -> Type {
-        self.variables[variable.0 as usize]
+        self.variables[variable.index()]
     }
 
     pub fn block(&self, block: BlockId) -> &Block {
-        &self.blocks[block.0 as usize]
+        &self.blocks[block.index()]
     }
 }
 
@@ -137,11 +154,43 @@ pub enum Value {
     RecordUpdate { record: Variable, labels: Vec<LabelId>, values: Vec<Variable> },
     Array { elements: Vec<Variable> },
     ArrayIndex { array: Variable, index: Variable },
-    Call { function: FunctionId, arguments: Vec<Variable> },
-    Foreign { foreign: ForeignId, arguments: Vec<Variable> },
-    Apply { closure: Variable, arguments: Vec<Variable> },
+    Call { function: FunctionId, arguments: Vec<Variable>, cleanup: Cleanup },
+    Foreign { foreign: ForeignId, arguments: Vec<Variable>, cleanup: Cleanup },
+    Apply { closure: Variable, arguments: Vec<Variable>, cleanup: Cleanup },
     ReferenceNew { value: Variable },
     ReferenceRead { reference: Variable },
+}
+
+impl Value {
+    pub fn cleanup(&self) -> Option<&Cleanup> {
+        match self {
+            Value::Call { cleanup, .. }
+            | Value::Foreign { cleanup, .. }
+            | Value::Apply { cleanup, .. } => Some(cleanup),
+            _ => None,
+        }
+    }
+
+    pub fn cleanup_mut(&mut self) -> Option<&mut Cleanup> {
+        match self {
+            Value::Call { cleanup, .. }
+            | Value::Foreign { cleanup, .. }
+            | Value::Apply { cleanup, .. } => Some(cleanup),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Cleanup {
+    pub owned: Vec<Variable>,
+    pub tokens: Vec<Variable>,
+}
+
+impl Cleanup {
+    pub fn is_empty(&self) -> bool {
+        self.owned.is_empty() && self.tokens.is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -248,19 +297,21 @@ pub struct Caf {
 
 #[derive(Debug)]
 pub struct Foreign {
+    pub module: SmolStr,
     pub symbol: String,
     pub parameters: Vec<Type>,
+    pub consumed: BitVec,
     pub result: Type,
 }
 
 impl fmt::Display for Variable {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "v{}", self.0)
+        write!(formatter, "v{}", self.index())
     }
 }
 
 impl fmt::Display for BlockId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "b{}", self.0)
+        write!(formatter, "b{}", self.index())
     }
 }

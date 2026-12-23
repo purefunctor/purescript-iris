@@ -1,0 +1,277 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 4
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.count(v5)
+    v7: Heap = constant 0
+    v8: Uniform = foreign Effect_Aff___bind(v6, v7) unwind [v6]
+    drop v6
+    v9: Uniform = call Effect.Aff.launchAff(v8) unwind [v8]
+    drop v8
+    tail call Control.Monad.lambda(v9)
+
+function Main.count(v0: Int) -> Uniform
+  b0():
+    v1: Heap = constant 9
+    v2: Uniform = foreign Effect_Aff___liftEffect(v1)
+    v3: Uniform = convert v0
+    v4: Heap = closure Main.lambda$closure$2/1 [v3]
+    v5: Uniform = foreign Effect_Aff___bind(v2, v4) unwind [v2, v4]
+    drop v2
+    drop v4
+    return v5
+
+function Effect.Class.Console.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = call Effect.Console.logShow(v1) unwind [v0, v1]
+    drop v1
+    v3: Heap = convert v2
+    v4: Uniform = foreign Effect_Aff___liftEffect(v3) unwind [v0, v3]
+    drop v3
+    drop v0
+    return v4
+
+function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = call Effect.Aff.makeFiber(v0)
+    v2: Heap = convert v1
+    v3: Uniform = v2.run
+    v4: Heap = convert v3
+    dup v4
+    v5: Uniform = apply v4() unwind [v2]
+    jump b1(v5)
+  b1(v6: Uniform):
+    drop v6
+    v7: Uniform = convert v2
+    return v7
+
+function Control.Monad.lambda(v0: Uniform) -> Uniform
+  b0():
+    v1: Uniform = call Data.Function.const(v0) unwind [v0]
+    drop v0
+    return v1
+
+function Data.Function.const(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
+
+function Effect.Aff.makeFiber(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 6
+    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
+    tail apply v2()
+
+function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v8: Int = tag v2
+    drop v2
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b4 b3
+  b2():
+    drop v2
+    v6: Boolean = true
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+  b3():
+    fail "pattern match failure"
+  b4():
+    v11: Boolean = false
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 8
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Effect.Aff.lambda$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 0
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 7
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Partial.Unsafe.unsafeCrashWith(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Partial___crashWith(v0)
+    return v1
+
+function Effect.Console.logShow(v0: &Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = convert v2
+    v4: Heap = closure Effect.Console.log$closure/0 [v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+function Main.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Int = 0
+    v2: Uniform = convert v1
+    v3: Uniform = ref.new v2
+    drop v0
+    return v3
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Heap = constant 10
+    v5: Heap = foreign iris_cell_new(v4) unwind [v0, v1]
+    v6: Uniform = convert v5
+    v7: Uniform = convert v3
+    dup v6
+    v8: Heap = closure Main.loop$closure/0 [v1, v6, v7]
+    v9: Uniform = foreign iris_cell_define(v5, owned v8) unwind [v0, v5]
+    drop v9
+    v10: Uniform = foreign iris_cell_read(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v10
+
+function Main.loop$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.2
+    v5: Int = convert v4
+    dup v1
+    v6: Heap = closure Main.lambda$closure$3/0 [v1]
+    v7: Uniform = foreign Effect_Aff___liftEffect(v6) unwind [v0, v6]
+    drop v6
+    v8: Uniform = convert v3
+    v9: Uniform = convert v5
+    dup v8
+    v10: Heap = closure Main.lambda$closure$4/1 [v8, v9]
+    v11: Uniform = foreign Effect_Aff___bind(v7, v10) unwind [v0, v7, v10]
+    drop v7
+    drop v10
+    drop v0
+    return v11
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Int = convert v3
+    drop v3
+    v5: Heap = convert v1
+    v6: Int = 1
+    v7: Int = integer.add v4, v6
+    v8: Uniform = convert v7
+    write v5 := v8
+    drop v0
+    return v8
+
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Int = convert v4
+    v6: Int = convert v1
+    drop v1
+    v7: Boolean = integer.less_than v6, v5
+    branch v7 b1 b2
+  b1():
+    v8: Uniform = foreign iris_cell_read(v3) unwind [v0]
+    drop v0
+    return v8
+  b2():
+    v9: Uniform = convert v6
+    v10: Uniform = foreign Effect_Aff___pure(v9) unwind [v0]
+    drop v0
+    return v10
+
+
+-- stdout
+4
+
+-- statistics
+allocations=36 reuses=0 peak_bytes=704 immortal_bytes=0 live_bytes=0 live_objects=0

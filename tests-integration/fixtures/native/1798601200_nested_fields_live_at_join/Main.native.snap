@@ -13,7 +13,7 @@ function Main.main() -> Uniform
     v3: Int = convert v2
     drop v2
     v4: Heap = foreign Data_Show__showIntImpl(v3)
-    v5: Uniform = foreign Effect_Console__log(v4)
+    v5: Uniform = foreign Effect_Console__log(v4) unwind [v4]
     drop v4
     drop v5
     v6: Boolean = false
@@ -22,7 +22,7 @@ function Main.main() -> Uniform
     v9: Int = convert v8
     drop v8
     v10: Heap = foreign Data_Show__showIntImpl(v9)
-    v11: Uniform = foreign Effect_Console__log(v10)
+    v11: Uniform = foreign Effect_Console__log(v10) unwind [v10]
     drop v10
     drop v11
     v12: Boolean = true
@@ -53,7 +53,7 @@ function Main.main() -> Uniform
     drop v31
     v33: Int = integer.add v29, v32
     v34: Heap = foreign Data_Show__showIntImpl(v33)
-    v35: Uniform = foreign Effect_Console__log(v34)
+    v35: Uniform = foreign Effect_Console__log(v34) unwind [v34]
     drop v34
     drop v35
     v36: Int = 2
@@ -77,7 +77,7 @@ function Main.main() -> Uniform
     drop v49
     v51: Int = integer.add v47, v50
     v52: Heap = foreign Data_Show__showIntImpl(v51)
-    v53: Uniform = foreign Effect_Console__log(v52)
+    v53: Uniform = foreign Effect_Console__log(v52) unwind [v52]
     drop v52
     return v53
 
@@ -105,7 +105,7 @@ function Main.measure(v0: Boolean, v1: Int) -> Uniform
   b4():
     v12: Uniform = field v8.0
     v13: Heap = convert v12
-    v14: Uniform = call Main.outerWeight(v3)
+    v14: Uniform = call Main.outerWeight(v3) unwind [v3]
     dup v8
     drop v3
     v15: Int = convert v14
@@ -120,11 +120,11 @@ function Main.measure(v0: Boolean, v1: Int) -> Uniform
   b7(v16: Int):
     v19: Int = integer.add v16, v15
     v20: Int = 0
-    v21: Uniform = call Main.total(v13, v20)
+    v21: Uniform = call Main.total(v13, v20) unwind [v8]
     v22: Int = convert v21
     drop v21
     v23: Int = integer.add v19, v22
-    v24: Uniform = call Main.midWeight(v8)
+    v24: Uniform = call Main.midWeight(v8) unwind [v8]
     drop v8
     v25: Int = convert v24
     drop v24

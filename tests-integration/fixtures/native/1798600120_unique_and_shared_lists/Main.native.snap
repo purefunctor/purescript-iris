@@ -1,6 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+initialize Main.main
+
 function iris.entry() -> Uniform entry
   b0():
     v0: Uniform = global Main.main
@@ -63,8 +65,8 @@ function Main.mapList(v0: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$4(v12)
-    v14: Uniform = call Main.mapList(v11)
+    v13: Uniform = call Main.lambda$4(v12) unwind [v11, token v17]
+    v14: Uniform = call Main.mapList(v11) unwind [v13, token v17]
     v15: Heap = construct 1 [v13, v14] reusing v17
     v16: Uniform = convert v15
     return v16
@@ -74,42 +76,42 @@ function Main.lambda$closure(v0: Heap) -> Uniform closure/0
     v1: Uniform = capture v0.0
     v2: Heap = convert v1
     v3: Int = 0
-    v4: Uniform = call Main.lambda(v3, v2)
+    v4: Uniform = call Main.lambda(v3, v2) unwind [v0]
     v5: Int = convert v4
     drop v4
-    v6: Heap = foreign Data_Show__showIntImpl(v5)
-    v7: Uniform = foreign Effect_Console__log(v6)
+    v6: Heap = foreign Data_Show__showIntImpl(v5) unwind [v0]
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v0, v6]
     drop v6
     drop v7
     v8: Int = 1
     v9: Int = 100
-    v10: Uniform = call Main.range(v8, v9)
+    v10: Uniform = call Main.range(v8, v9) unwind [v0]
     v11: Heap = convert v10
     dup v11
-    v12: Uniform = call Main.mapList$2(v11)
+    v12: Uniform = call Main.mapList$2(v11) unwind [v0, v11]
     v13: Heap = convert v12
     dup v11
-    v14: Uniform = call Main.mapList$3(v11)
+    v14: Uniform = call Main.mapList$3(v11) unwind [v0, v11, v13]
     v15: Heap = convert v14
     v16: Int = 0
-    v17: Uniform = call Main.lambda(v16, v13)
+    v17: Uniform = call Main.lambda(v16, v13) unwind [v0, v11, v13, v15]
     drop v13
     v18: Int = convert v17
     drop v17
     v19: Int = 0
-    v20: Uniform = call Main.lambda(v19, v15)
+    v20: Uniform = call Main.lambda(v19, v15) unwind [v0, v11, v15]
     drop v15
     v21: Int = convert v20
     drop v20
     v22: Int = integer.add v18, v21
     v23: Int = 0
-    v24: Uniform = call Main.lambda(v23, v11)
+    v24: Uniform = call Main.lambda(v23, v11) unwind [v0, v11]
     drop v11
     v25: Int = convert v24
     drop v24
     v26: Int = integer.add v22, v25
-    v27: Heap = foreign Data_Show__showIntImpl(v26)
-    v28: Uniform = foreign Effect_Console__log(v27)
+    v27: Heap = foreign Data_Show__showIntImpl(v26) unwind [v0]
+    v28: Uniform = foreign Effect_Console__log(v27) unwind [v0, v27]
     drop v27
     drop v0
     return v28
@@ -164,8 +166,8 @@ function Main.mapList$2(v0: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$3(v12)
-    v14: Uniform = call Main.mapList$2(v11)
+    v13: Uniform = call Main.lambda$3(v12) unwind [v11, token v17]
+    v14: Uniform = call Main.mapList$2(v11) unwind [v13, token v17]
     v15: Heap = construct 1 [v13, v14] reusing v17
     v16: Uniform = convert v15
     return v16
@@ -196,8 +198,8 @@ function Main.mapList$3(v0: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Int = convert v9
     drop v9
-    v13: Uniform = call Main.lambda$2(v12)
-    v14: Uniform = call Main.mapList$3(v11)
+    v13: Uniform = call Main.lambda$2(v12) unwind [v11, token v17]
+    v14: Uniform = call Main.mapList$3(v11) unwind [v13, token v17]
     v15: Heap = construct 1 [v13, v14] reusing v17
     v16: Uniform = convert v15
     return v16

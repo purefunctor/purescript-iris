@@ -27,7 +27,7 @@ function Main.main() -> Uniform
     v17: Uniform = convert v16
     v18: Uniform = convert v15
     v19: Heap = construct 1 [v17, v18]
-    v20: Uniform = call Main.forEach(v19, v2)
+    v20: Uniform = call Main.forEach(v19, v2) unwind [v2, v19]
     drop v19
     drop v20
     v21: Heap = constant 1
@@ -42,7 +42,7 @@ function Main.main() -> Uniform
     v30: Uniform = convert v29
     v31: Uniform = convert v28
     v32: Heap = construct 1 [v30, v31]
-    v33: Uniform = call Main.forEach$2(v32, v23)
+    v33: Uniform = call Main.forEach$2(v32, v23) unwind [v2, v23, v32]
     drop v32
     drop v33
     v34: Heap = convert v2
@@ -54,14 +54,14 @@ function Main.main() -> Uniform
     v38: Uniform = ref.read v37
     drop v37
     v39: Heap = convert v38
-    v40: Heap = foreign Data_Show__showIntImpl(v36)
+    v40: Heap = foreign Data_Show__showIntImpl(v36) unwind [v39]
     v41: Heap = constant 4
     v42: Heap = string.append v41, v39
     drop v39
     v43: Heap = string.append v40, v42
     drop v40
     drop v42
-    v44: Uniform = foreign Effect_Console__log(v43)
+    v44: Uniform = foreign Effect_Console__log(v43) unwind [v43]
     drop v43
     return v44
 

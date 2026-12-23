@@ -94,3 +94,15 @@ prepare-release version:
 [doc("Regenerate the language server configuration JSON Schema")]
 @configuration-schema:
   cargo run -q -p iris-configuration --features schema --example export-schema
+
+[doc("Regenerate the native backend's Unicode case tables")]
+native-case-tables:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  directory="$(mktemp -d)"
+  trap 'rm -rf "$directory"' EXIT
+  for file in UnicodeData.txt SpecialCasing.txt DerivedCoreProperties.txt; do
+    curl --fail --silent --show-error --location --output "$directory/$file" \
+      "https://www.unicode.org/Public/17.0.0/ucd/$file"
+  done
+  cargo run -q -p native --example export-case-tables -- "$directory"

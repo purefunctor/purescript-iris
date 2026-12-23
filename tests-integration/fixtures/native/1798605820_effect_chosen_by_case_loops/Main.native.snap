@@ -1,0 +1,174 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 5
+    v1: Uniform = convert v0
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    v4: Uniform = ref.new v3
+    v5: Heap = convert v4
+    v6: Uniform = ref.read v5
+    drop v5
+    v7: Heap = convert v6
+    v8: Boolean = true
+    v9: Uniform = convert v8
+    v10: Uniform = ref.new v9
+    v11: Heap = convert v10
+    v12: Uniform = ref.read v11
+    drop v11
+    v13: Boolean = convert v12
+    drop v12
+    v14: Int = 0
+    v15: Uniform = convert v14
+    v16: Uniform = ref.new v15
+    v17: Uniform = call Main.lambda(v7, v16, v7, v16) unwind [v7, v16]
+    drop v7
+    drop v17
+    v18: Uniform = call Main.lambda$2(v16, v16) unwind [v16]
+    drop v18
+    v19: Heap = convert v16
+    v20: Uniform = ref.read v19
+    v21: Uniform = call Effect.Console.logShow(v20) unwind [v16]
+    drop v21
+    v22: Uniform = call Main.lambda$3(v13, v16, v13, v16) unwind [v16]
+    v23: Uniform = call Effect.Console.logShow(v22) unwind [v16]
+    drop v23
+    v24: Boolean = boolean.not v13
+    v25: Uniform = call Main.lambda$3(v24, v16, v24, v16) unwind [v16]
+    drop v16
+    tail call Effect.Console.logShow(v25)
+
+function Main.lambda(v0: &Heap, v1: &Uniform, v2: &Heap, v3: &Uniform) -> Uniform
+  b0():
+    v4: Int = tag v2
+    v5: Int = 0
+    v6: Boolean = integer.equal v4, v5
+    branch v6 b2 b1
+  b1():
+    v8: Int = tag v2
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b4 b3
+  b2():
+    v7: Uniform = unit
+    return v7
+  b3():
+    fail "pattern match failure"
+  b4():
+    v11: Uniform = field v2.0
+    v12: Int = convert v11
+    v13: Heap = convert v3
+    v14: Uniform = ref.read v13
+    v15: Int = convert v14
+    drop v14
+    v16: Heap = convert v3
+    v17: Int = 1
+    v18: Int = integer.add v15, v17
+    v19: Uniform = convert v18
+    write v16 := v19
+    v20: Int = convert v19
+    v21: Boolean = integer.less_than v20, v12
+    branch v21 b5 b6
+  b5():
+    v22: Uniform = call Main.lambda(v0, v1, v0, v1)
+    drop v22
+    jump b7()
+  b6():
+    jump b7()
+  b7():
+    v23: Uniform = unit
+    return v23
+
+function Main.lambda$2(v0: &Uniform, v1: &Uniform) -> Uniform
+  b0():
+    v2: Heap = constant 0
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Heap = constant 0
+    v8: Int = tag v7
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b4 b3
+  b2():
+    v6: Uniform = unit
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v11: Uniform = field v7.0
+    v12: Int = convert v11
+    v13: Heap = convert v1
+    v14: Uniform = ref.read v13
+    v15: Int = convert v14
+    drop v14
+    v16: Heap = convert v1
+    v17: Int = 1
+    v18: Int = integer.add v15, v17
+    v19: Uniform = convert v18
+    write v16 := v19
+    v20: Int = convert v19
+    v21: Boolean = integer.less_than v20, v12
+    branch v21 b5 b6
+  b5():
+    v22: Uniform = call Main.lambda$2(v0, v0)
+    drop v22
+    jump b7()
+  b6():
+    jump b7()
+  b7():
+    v23: Uniform = unit
+    return v23
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.lambda$3(v0: Boolean, v1: &Uniform, v2: Boolean, v3: &Uniform) -> Uniform
+  b0():
+    branch v2 b1 b2
+  b1():
+    v4: Heap = convert v3
+    v5: Uniform = ref.read v4
+    v6: Int = convert v5
+    drop v5
+    v7: Heap = convert v3
+    v8: Int = 1
+    v9: Int = integer.subtract v6, v8
+    v10: Uniform = convert v9
+    write v7 := v10
+    v11: Int = convert v10
+    v12: Int = 0
+    v13: Boolean = integer.greater_than v11, v12
+    branch v13 b3 b4
+  b2():
+    v15: Int = 100
+    v16: Uniform = convert v15
+    return v16
+  b3():
+    tail call Main.lambda$3(v0, v1, v0, v1)
+  b4():
+    v14: Uniform = convert v11
+    return v14
+
+
+-- stdout
+5
+0
+100
+
+-- statistics
+allocations=7 reuses=0 peak_bytes=40 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -1,0 +1,125 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 2
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Int = 1000
+    v7: Uniform = call Main.loop(v5, v6)
+    tail call Effect.Console.logShow(v7)
+
+function Main.loop(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = 0
+    tail call Main.go(v1, v2, v0)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.go(v0: Int, v1: Int, v2: Int) -> Uniform
+  b0():
+    v3: Int = 0
+    v4: Boolean = integer.equal v0, v3
+    branch v4 b1 b2
+  b1():
+    v5: Uniform = convert v1
+    return v5
+  b2():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    v8: Uniform = call Main.lambda(v1, v2)
+    v9: Int = convert v8
+    drop v8
+    v10: Uniform = convert v2
+    v11: Heap = closure Main.lambda$closure/1 [v10]
+    v12: Uniform = convert v11
+    v13: Uniform = convert v2
+    v14: Heap = closure Main.lambda$closure$2/2 [v13]
+    v15: Uniform = convert v14
+    v16: Heap = record { step: v12, again: v15 }
+    v17: Uniform = convert v16
+    dup v17
+    v18: Heap = array [v17]
+    v19: Int = array.length v18
+    drop v18
+    v20: Int = integer.add v9, v19
+    tail call Main.lambda$2(v7, v20, v2, v16)
+
+function Main.lambda(v0: Int, v1: Int) -> Uniform
+  b0():
+    v2: Int = integer.add v0, v1
+    v3: Uniform = convert v2
+    return v3
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Int = integer.add v4, v3
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Uniform = capture v0.0
+    v4: Int = convert v3
+    v5: Int = convert v1
+    drop v1
+    v6: Int = convert v2
+    drop v2
+    drop v0
+    tail call Main.go(v5, v6, v4)
+
+function Main.lambda$2(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
+  b0():
+    tail call Main.go$2(v0, v1, v2, v3)
+
+function Main.go$2(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
+  b0():
+    v4: Int = 0
+    v5: Boolean = integer.equal v0, v4
+    branch v5 b1 b2
+  b1():
+    drop v3
+    v6: Uniform = convert v1
+    return v6
+  b2():
+    v7: Int = 1
+    v8: Int = integer.subtract v0, v7
+    v9: Uniform = call Main.lambda(v1, v2) unwind [v3]
+    v10: Int = convert v9
+    drop v9
+    v11: Uniform = convert v3
+    dup v11
+    v12: Heap = array [v11]
+    v13: Int = array.length v12
+    drop v12
+    v14: Int = integer.add v10, v13
+    tail call Main.lambda$2(v8, v14, v2, v3)
+
+
+-- stdout
+3000
+
+-- statistics
+allocations=1005 reuses=0 peak_bytes=104 immortal_bytes=0 live_bytes=0 live_objects=0

@@ -1,0 +1,64 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Uniform = foreign Effect_Console__clear()
+    drop v0
+    v1: Heap = constant 0
+    v2: Uniform = foreign Effect_Console__log(v1)
+    drop v2
+    v3: Heap = constant 1
+    v4: Uniform = foreign Effect_Console__group(v3)
+    drop v4
+    v5: Heap = constant 2
+    v6: Uniform = foreign Effect_Console__log(v5)
+    drop v6
+    v7: Heap = constant 3
+    v8: Uniform = foreign Effect_Console__info(v7)
+    drop v8
+    v9: Heap = constant 4
+    v10: Uniform = foreign Effect_Console__groupCollapsed(v9)
+    drop v10
+    v11: Heap = constant 5
+    v12: Uniform = foreign Effect_Console__debug(v11)
+    drop v12
+    v13: Uniform = foreign Effect_Console__groupEnd()
+    drop v13
+    v14: Heap = constant 6
+    v15: Uniform = foreign Effect_Console__log(v14)
+    drop v15
+    v16: Uniform = foreign Effect_Console__groupEnd()
+    drop v16
+    v17: Uniform = foreign Effect_Console__groupEnd()
+    drop v17
+    v18: Heap = constant 7
+    v19: Uniform = foreign Effect_Console__log(v18)
+    drop v19
+    v20: Heap = constant 8
+    v21: Uniform = foreign Effect_Console__timeLog(v20)
+    drop v21
+    v22: Heap = constant 9
+    v23: Uniform = foreign Effect_Console__warn(v22)
+    return v23
+
+
+-- stdout
+top
+outer
+  inside outer
+  first line
+  second line
+  inner
+    inside inner
+  back in outer
+top again
+
+-- statistics
+Warning: No such label 'missing' for console.timeLog()
+warned
+allocations=0 reuses=0 peak_bytes=0 immortal_bytes=0 live_bytes=0 live_objects=0

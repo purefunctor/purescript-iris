@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 20
+    v1: Int = foreign Main__extended(v0)
+    tail call Effect.Console.logShow(v1)
+
+function Effect.Console.logShow(v0: Int) -> Uniform
+  b0():
+    v1: Heap = foreign Data_Show__showIntImpl(v0)
+    v2: Uniform = convert v1
+    v3: Heap = closure Effect.Console.log$closure/0 [v2]
+    v4: Uniform = convert v3
+    return v4
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+
+-- stdout
+21
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=48 immortal_bytes=48 live_bytes=0 live_objects=0

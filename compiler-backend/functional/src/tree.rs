@@ -154,9 +154,34 @@ pub enum DeclarationKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignSignature {
-    pub parameters: Arc<[Representation]>,
-    pub result: Representation,
+    pub parameters: Arc<[ForeignType]>,
+    pub result: ForeignType,
     pub effect: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ForeignType {
+    Unboxed(UnboxedPrimitive),
+    String,
+    Array,
+    Record,
+    Function,
+    Data,
+    Uniform,
+}
+
+impl ForeignType {
+    pub fn representation(self) -> Representation {
+        match self {
+            ForeignType::Unboxed(primitive) => Representation::Unboxed(primitive),
+            ForeignType::String
+            | ForeignType::Array
+            | ForeignType::Record
+            | ForeignType::Function
+            | ForeignType::Data => Representation::Heap,
+            ForeignType::Uniform => Representation::Uniform,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

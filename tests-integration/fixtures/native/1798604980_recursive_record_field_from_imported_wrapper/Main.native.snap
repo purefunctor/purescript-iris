@@ -1,0 +1,93 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 3
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.make(v5)
+    tail call Effect.Console.logShow(v6)
+
+function Main.make(v0: Int) -> Uniform
+  b0():
+    v1: Heap = constant 0
+    v2: Uniform = call Main.traced(v1, v0)
+    v3: Int = 1
+    v4: Int = integer.add v0, v3
+    v5: Heap = constant 1
+    v6: Uniform = call Main.traced(v5, v4) unwind [v2]
+    v7: Int = 2
+    tail call Wrap.lambda(v7, v2, v6)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.traced(v0: &Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = foreign Effect_Console__log(v0)
+    tail call Control.Monad.lambda(v2, v1)
+
+function Wrap.lambda(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+  b0():
+    v3: Int = 100
+    v4: Boolean = integer.greater_than v0, v3
+    branch v4 b1 b2
+  b1():
+    v5: Int = 100
+    v6: Int = integer.subtract v0, v5
+    tail call Wrap.lambda(v6, v1, v2)
+  b2():
+    tail call Main.lambda(v0, v1, v2)
+
+function Main.lambda(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+  b0():
+    tail call Main.lambda$2(v0, v1, v2)
+
+function Main.lambda$2(v0: Int, v1: Uniform, v2: Uniform) -> Uniform
+  b0():
+    v3: Int = 0
+    v4: Boolean = integer.less_than_or_equal v0, v3
+    branch v4 b1 b2
+  b1():
+    drop v1
+    return v2
+  b2():
+    v5: Int = 1
+    v6: Int = integer.subtract v0, v5
+    tail call Wrap.lambda(v6, v1, v2)
+
+function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = call Data.Function.const(v1, v0) unwind [v0]
+    drop v0
+    return v2
+
+function Data.Function.const(v0: Int, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    return v2
+
+
+-- stdout
+first
+second
+4
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0

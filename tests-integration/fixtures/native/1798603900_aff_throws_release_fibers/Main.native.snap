@@ -1,0 +1,1059 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Effect.Aff.nonCanceler
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 20
+    v1: Uniform = call Main.nested(v0)
+    v2: Uniform = call Control.Monad.Error.Class.try(v1) unwind [v1]
+    drop v1
+    v3: Heap = constant 0
+    v4: Uniform = foreign Effect_Aff___bind(v2, v3) unwind [v2]
+    drop v2
+    v5: Heap = constant 1
+    v6: Uniform = foreign Effect_Aff___bind(v4, v5) unwind [v4]
+    drop v4
+    v7: Uniform = call Effect.Aff.launchAff(v6) unwind [v6]
+    drop v6
+    v8: Uniform = call Control.Monad.lambda(v7) unwind [v7]
+    drop v7
+    drop v8
+    v9: Heap = constant 2
+    v10: Uniform = convert v9
+    v11: Uniform = ref.new v10
+    v12: Heap = constant 3
+    v13: Uniform = convert v12
+    v14: Uniform = ref.new v13
+    dup v14
+    v15: Heap = closure Main.lambda$closure$4/1 [v14]
+    v16: Uniform = foreign Effect_Aff__makeAff(v15) unwind [v11, v14, v15]
+    drop v15
+    dup v11
+    v17: Heap = closure Main.lambda$closure$5/1 [v11]
+    v18: Uniform = foreign Effect_Aff___bind(v16, v17) unwind [v11, v14, v16, v17]
+    drop v16
+    drop v17
+    v19: Uniform = call Effect.Aff.launchAff(v18) unwind [v11, v14, v18]
+    drop v18
+    v20: Heap = convert v19
+    v21: Heap = convert v11
+    v22: Uniform = convert v20
+    v23: Heap = construct 1 [v22]
+    v24: Uniform = convert v23
+    write v21 := v24
+    v25: Heap = constant 4
+    dup v14
+    v26: Heap = closure Effect.Exception.lambda$closure$2/0 [v14]
+    v27: Uniform = foreign Effect_Exception__catchException(v25, v26) unwind [v11, v14, v26]
+    drop v26
+    v28: Heap = convert v27
+    v29: Heap = constant 5
+    v30: Uniform = call Main.describe(v28, v29) unwind [v11, v14]
+    drop v30
+    v31: Heap = convert v11
+    v32: Heap = constant 2
+    v33: Uniform = convert v32
+    write v31 := v33
+    drop v31
+    v34: Heap = convert v14
+    v35: Heap = constant 6
+    v36: Uniform = convert v35
+    write v34 := v36
+    drop v34
+    v37: Heap = constant 7
+    v38: Uniform = foreign Effect_Exception__error(v37)
+    v39: Uniform = foreign Effect_Aff___throwError(v38) unwind [v38]
+    drop v38
+    v40: Heap = constant 8
+    v41: Uniform = foreign Effect_Aff___catchError(v39, v40) unwind [v39]
+    drop v39
+    v42: Heap = constant 4
+    v43: Heap = closure Effect.Exception.lambda$closure$3/0 [v41]
+    v44: Uniform = foreign Effect_Exception__catchException(v42, v43) unwind [v43]
+    drop v43
+    v45: Heap = convert v44
+    v46: Heap = constant 9
+    tail call Main.describe(v45, v46)
+
+function Main.nested(v0: Int) -> Uniform
+  b0():
+    v1: Int = 0
+    v2: Boolean = integer.equal v0, v1
+    branch v2 b2 b1
+  b1():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    v8: Uniform = call Main.nested(v7)
+    v9: Uniform = convert v0
+    v10: Heap = closure Main.lambda$closure$16/1 [v9]
+    v11: Uniform = foreign Effect_Aff___bind(v8, v10) unwind [v8, v10]
+    drop v8
+    drop v10
+    return v11
+  b2():
+    v3: Heap = constant 56
+    v4: Uniform = foreign Effect_Exception__error(v3)
+    v5: Uniform = foreign Effect_Aff___throwError(v4) unwind [v4]
+    drop v4
+    return v5
+
+function Control.Monad.Error.Class.try(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 39
+    v2: Uniform = foreign Effect_Aff___map(v1, v0)
+    v3: Heap = constant 55
+    v4: Uniform = foreign Effect_Aff___catchError(v2, v3) unwind [v2]
+    drop v2
+    return v4
+
+function Main.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 54
+    v4: Uniform = call Main.describe$2(v2, v3) unwind [v0, v2]
+    drop v2
+    v5: Heap = convert v4
+    v6: Uniform = foreign Effect_Aff___liftEffect(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 43
+    v3: Uniform = call Effect.Exception.throw(v2) unwind [v0]
+    v4: Heap = convert v3
+    v5: Uniform = foreign Effect_Aff___liftEffect(v4) unwind [v0, v4]
+    drop v4
+    v6: Uniform = call Control.Monad.Error.Class.try(v5) unwind [v0, v5]
+    drop v5
+    v7: Heap = constant 44
+    v8: Uniform = foreign Effect_Aff___bind(v6, v7) unwind [v0, v6]
+    drop v6
+    v9: Heap = constant 45
+    v10: Uniform = foreign Effect_Aff___bind(v8, v9) unwind [v0, v8]
+    drop v8
+    drop v0
+    return v10
+
+function Effect.Aff.launchAff(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = call Effect.Aff.makeFiber(v0)
+    v2: Heap = convert v1
+    v3: Uniform = v2.run
+    v4: Heap = convert v3
+    dup v4
+    v5: Uniform = apply v4() unwind [v2]
+    jump b1(v5)
+  b1(v6: Uniform):
+    drop v6
+    v7: Uniform = convert v2
+    return v7
+
+function Control.Monad.lambda(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = call Data.Function.const$2(v0)
+    return v1
+
+function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Main.lambda$closure$4(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$10/0 [v2, v1]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function Main.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    dup v2
+    v3: Heap = closure Main.lambda$closure$7/1 [v2]
+    v4: Uniform = foreign Effect_Aff__makeAff(v3) unwind [v0, v3]
+    drop v3
+    drop v0
+    return v4
+
+function Effect.Exception.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    v4: Heap = closure closure/0 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Effect.Exception.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Heap = convert v3
+    v5: Uniform = apply v4() unwind [v0]
+    v6: Heap = construct 1 [v5]
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+
+function Main.describe(v0: Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v11: Int = tag v0
+    drop v0
+    v12: Int = 1
+    v13: Boolean = integer.equal v11, v12
+    branch v13 b4 b3
+  b2():
+    v5: Uniform = field v0.0
+    unpack v0/1 keep [0]
+    v6: Heap = constant 11
+    v7: Heap = foreign Effect_Exception__message(v5) unwind [v5]
+    drop v5
+    v8: Heap = string.append v6, v7
+    drop v7
+    v9: Heap = string.append v1, v8
+    drop v8
+    v10: Uniform = foreign Effect_Console__log(v9) unwind [v9]
+    drop v9
+    return v10
+  b3():
+    fail "pattern match failure"
+  b4():
+    v14: Heap = constant 12
+    v15: Heap = string.append v1, v14
+    v16: Uniform = foreign Effect_Console__log(v15) unwind [v15]
+    drop v15
+    return v16
+
+function Main.lambda$closure$6(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Main.crash$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 10
+    v3: Heap = constant 9
+    v4: Heap = string.append v2, v3
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v4)
+
+function Effect.Exception.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = call Effect.Aff.launchAff(v1) unwind [v0]
+    v3: Uniform = call Control.Monad.lambda(v2) unwind [v0, v2]
+    drop v2
+    v4: Heap = construct 1 [v3]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Partial.Unsafe.unsafeCrashWith(v0: Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Partial___crashWith(v0) unwind [v0]
+    drop v0
+    return v1
+
+function closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = convert v2
+    dup v3
+    drop v0
+    return v3
+
+function Main.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v1
+    drop v1
+    dup v2
+    v4: Heap = closure Main.lambda$closure$8/0 [v2]
+    v5: Uniform = convert v4
+    drop v0
+    return v5
+
+function Main.lambda$closure$8(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = ref.read v2
+    v4: Heap = convert v3
+    v5: Heap = constant 15
+    v6: Uniform = call Data.Foldable.lambda(v5, v4) unwind [v0, v4]
+    drop v4
+    drop v6
+    v7: Uniform = global Effect.Aff.nonCanceler
+    drop v0
+    return v7
+
+function Effect.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 33
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Effect.lambda$closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 25
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Data.Foldable.lambda(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v1
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v6: Int = tag v1
+    v7: Int = 1
+    v8: Boolean = integer.equal v6, v7
+    branch v8 b4 b3
+  b2():
+    v5: Uniform = unit
+    return v5
+  b3():
+    fail "pattern match failure"
+  b4():
+    v9: Uniform = field v1.0
+    v10: Uniform = call Data.Foldable.lambda$2(v9, v0)
+    v11: Heap = convert v10
+    v12: Heap = constant 16
+    v13: Uniform = convert v12
+    v14: Uniform = apply v11(v13)
+    v15: Heap = convert v14
+    tail apply v15()
+
+function Effect.Aff.nonCanceler$init() -> Uniform initializer
+  b0():
+    v0: Uniform = unit
+    v1: Uniform = foreign Effect_Aff___pure(v0)
+    v2: Heap = closure Data.Function.const$closure/1 [v1]
+    v3: Uniform = convert v2
+    return v3
+
+function Data.Function.const$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    dup v2
+    drop v0
+    return v2
+
+function Data.Foldable.lambda$2(v0: &Uniform, v1: &Heap) -> Uniform
+  b0():
+    v2: Heap = convert v0
+    v3: Uniform = call Main.lambda(v2)
+    v4: Uniform = convert v1
+    dup v4
+    v5: Heap = closure Control.Apply.applySecond$closure/1 [v3, v4]
+    v6: Uniform = convert v5
+    return v6
+
+function closure$2(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Main.lambda(v0: &Heap) -> Uniform
+  b0():
+    v1: Heap = constant 18
+    v2: Uniform = foreign Effect_Exception__error(v1)
+    v3: Uniform = call Effect.Aff.killFiber(v2, v0)
+    v4: Uniform = call Control.Monad.Error.Class.try(v3) unwind [v3]
+    drop v3
+    v5: Heap = constant 19
+    v6: Uniform = foreign Effect_Aff___bind(v4, v5) unwind [v4]
+    drop v4
+    v7: Heap = closure closure$4/0 [v6]
+    v8: Uniform = convert v7
+    return v8
+
+function Control.Apply.applySecond$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Uniform = capture v0.1
+    v4: Heap = convert v3
+    dup v2
+    dup v4
+    drop v0
+    tail call Control.Monad.ap(v2, v1, v4)
+
+function Control.Monad.ap(v0: Uniform, v1: Uniform, v2: Heap) -> Uniform
+  b0():
+    v3: Uniform = v2.Bind1
+    v4: Heap = convert v3
+    dup v4
+    v5: Uniform = apply v4() unwind [v0, v1, v2]
+    v6: Heap = convert v5
+    v7: Uniform = call Control.Bind.bind(v6) unwind [v0, v1, v2, v6]
+    drop v6
+    v8: Heap = convert v7
+    v9: Heap = closure closure$3/0 [v0]
+    v10: Uniform = convert v9
+    v11: Uniform = convert v2
+    v12: Heap = closure Control.Monad.lambda$closure/1 [v11, v1]
+    v13: Uniform = convert v12
+    tail apply v8(v10, v13)
+
+function Control.Bind.bind(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.bind
+    dup v1
+    return v1
+
+function closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2() unwind [v0]
+    v4: Uniform = call Data.Function.const(v3) unwind [v0, v3]
+    drop v3
+    drop v0
+    return v4
+
+function Control.Monad.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v1
+    v6: Uniform = v3.Bind1
+    v7: Heap = convert v6
+    dup v7
+    v8: Uniform = apply v7() unwind [v0, v5]
+    v9: Heap = convert v8
+    v10: Uniform = call Control.Bind.bind(v9) unwind [v0, v5, v9]
+    drop v9
+    v11: Heap = convert v10
+    v12: Uniform = convert v3
+    v13: Uniform = convert v5
+    dup v12
+    v14: Heap = closure Control.Monad.lambda$closure$2/1 [v12, v13]
+    v15: Uniform = convert v14
+    dup v4
+    drop v0
+    tail apply v11(v4, v15)
+
+function Control.Monad.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Heap = convert v4
+    v6: Uniform = v3.Applicative0
+    v7: Heap = convert v6
+    dup v7
+    v8: Uniform = apply v7() unwind [v0, v1]
+    dup v5
+    v9: Uniform = apply v5(v1) unwind [v0, v8]
+    v10: Heap = convert v8
+    v11: Uniform = call Control.Applicative.pure(v10) unwind [v0, v9, v10]
+    drop v10
+    v12: Heap = convert v11
+    drop v0
+    tail apply v12(v9)
+
+function Control.Applicative.pure(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.pure
+    dup v1
+    return v1
+
+function Data.Function.const(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 17
+    v2: Uniform = convert v1
+    return v2
+
+function Control.Category.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v0
+    return v1
+
+function Effect.Aff.killFiber(v0: Uniform, v1: &Heap) -> Uniform
+  b0():
+    v2: Uniform = v1.isSuspended
+    v3: Heap = convert v2
+    v4: Uniform = foreign Effect_Aff___liftEffect(v3) unwind [v0]
+    v5: Uniform = convert v1
+    dup v5
+    v6: Heap = closure Effect.Aff.lambda$closure/1 [v5, v0]
+    v7: Uniform = foreign Effect_Aff___bind(v4, v6) unwind [v4, v6]
+    drop v4
+    drop v6
+    return v7
+
+function Main.lambda$closure$9(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 20
+    v4: Uniform = call Main.describe$2(v2, v3) unwind [v0, v2]
+    drop v2
+    v5: Heap = convert v4
+    v6: Uniform = foreign Effect_Aff___liftEffect(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = call Effect.Aff.launchAff(v1) unwind [v0]
+    v3: Uniform = call Data.Function.const$2(v2) unwind [v0, v2]
+    drop v2
+    drop v0
+    return v3
+
+function Data.Function.const$2(v0: &Uniform) -> Uniform
+  b0():
+    v1: Uniform = unit
+    return v1
+
+function Main.describe$2(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Int = tag v0
+    v3: Int = 0
+    v4: Boolean = integer.equal v2, v3
+    branch v4 b2 b1
+  b1():
+    v13: Int = tag v0
+    v14: Int = 1
+    v15: Boolean = integer.equal v13, v14
+    branch v15 b4 b3
+  b2():
+    v5: Uniform = field v0.0
+    v6: Heap = constant 11
+    v7: Heap = foreign Effect_Exception__message(v5)
+    v8: Heap = string.append v6, v7
+    drop v7
+    v9: Heap = string.append v1, v8
+    drop v8
+    v10: Uniform = convert v9
+    v11: Heap = closure Effect.Console.log$closure/0 [v10]
+    v12: Uniform = convert v11
+    return v12
+  b3():
+    fail "pattern match failure"
+  b4():
+    v16: Heap = constant 12
+    v17: Heap = string.append v1, v16
+    v18: Uniform = convert v17
+    v19: Heap = closure Effect.Console.log$closure/0 [v18]
+    v20: Uniform = convert v19
+    return v20
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+function Effect.Aff.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Boolean = convert v1
+    drop v1
+    branch v5 b1 b2
+  b1():
+    v6: Uniform = v3.kill
+    v7: Heap = convert v6
+    v8: Heap = constant 21
+    v9: Uniform = convert v8
+    dup v7
+    dup v4
+    v10: Uniform = apply v7(v4, v9) unwind [v0]
+    v11: Heap = closure closure$5/0 [v10]
+    v12: Uniform = foreign Effect_Aff___liftEffect(v11) unwind [v0, v11]
+    drop v11
+    drop v0
+    return v12
+  b2():
+    v13: Uniform = convert v3
+    dup v13
+    dup v4
+    v14: Heap = closure Effect.Aff.lambda$closure$2/1 [v13, v4]
+    v15: Uniform = foreign Effect_Aff__makeAff(v14) unwind [v0, v14]
+    drop v14
+    drop v0
+    return v15
+
+function Data.Function.const$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 22
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    dup v2
+    v3: Uniform = apply v2() unwind [v0]
+    v4: Uniform = call Data.Function.const$2(v3) unwind [v0, v3]
+    drop v3
+    drop v0
+    return v4
+
+function Effect.Aff.lambda$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Heap = convert v2
+    v4: Uniform = capture v0.1
+    v5: Uniform = convert v3
+    dup v5
+    dup v4
+    v6: Heap = closure Effect.Aff.lambda$closure$3/0 [v5, v4, v1]
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+
+function Effect.Aff.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = capture v0.1
+    v4: Uniform = capture v0.2
+    v5: Uniform = v2.kill
+    v6: Heap = convert v5
+    dup v6
+    dup v3
+    dup v4
+    v7: Uniform = apply v6(v3, v4) unwind [v0]
+    v8: Heap = convert v7
+    v9: Uniform = apply v8() unwind [v0]
+    v10: Uniform = call Effect.Aff.lambda(v9) unwind [v0, v9]
+    drop v9
+    drop v0
+    return v10
+
+function Effect.Aff.lambda(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = convert v0
+    v2: Uniform = foreign Effect_Aff___liftEffect(v1)
+    v3: Heap = closure Data.Function.const$closure/1 [v2]
+    v4: Uniform = convert v3
+    return v4
+
+function Effect.Aff.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = unit
+    drop v0
+    return v1
+
+function Effect.lambda$closure$3(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 28
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$6(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$7/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$7(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5(v4) unwind [v0]
+    v7: Heap = convert v6
+    drop v0
+    tail apply v7()
+
+function Effect.lambda$closure$4(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 30
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function Control.Monad.ap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$8/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$8(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v2
+    dup v5
+    v6: Uniform = apply v5() unwind [v0, v4]
+    v7: Heap = convert v4
+    v8: Uniform = apply v7(v6) unwind [v0]
+    drop v0
+    return v8
+
+function Control.Applicative.liftA1$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = closure closure$9/0 [v1, v2]
+    v4: Uniform = convert v3
+    drop v0
+    return v4
+
+function closure$9(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v2
+    dup v3
+    v4: Uniform = apply v3() unwind [v0]
+    v5: Heap = convert v1
+    dup v5
+    v6: Uniform = apply v5(v4) unwind [v0]
+    drop v0
+    return v6
+
+function Effect.lambda$closure$5(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 28
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure$10(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = closure closure$11/0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function closure$11(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    dup v1
+    drop v0
+    return v1
+
+function Main.lambda$closure$10(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = capture v0.1
+    v3: Heap = convert v1
+    v4: Uniform = unit
+    v5: Heap = construct 1 [v4]
+    v6: Heap = convert v2
+    v7: Uniform = convert v5
+    dup v6
+    v8: Uniform = apply v6(v7) unwind [v0]
+    write v3 := v8
+    v9: Heap = constant 34
+    v10: Uniform = call Effect.Aff.lambda$2(v9) unwind [v0]
+    drop v0
+    return v10
+
+function Effect.Aff.lambda$2(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = call Effect.Aff.lambda$3(v0)
+    return v1
+
+function Effect.Aff.lambda$3(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = convert v0
+    dup v1
+    v2: Heap = closure Effect.Console.log$closure/0 [v1]
+    v3: Uniform = foreign Effect_Aff___liftEffect(v2) unwind [v2]
+    drop v2
+    v4: Heap = closure Data.Function.const$closure/1 [v3]
+    v5: Uniform = convert v4
+    return v5
+
+function Effect.Aff.makeFiber(v0: &Uniform) -> Uniform
+  b0():
+    v1: Heap = constant 40
+    v2: Heap = foreign Effect_Aff___makeFiber(v1, v0)
+    tail apply v2()
+
+function Effect.Aff.lambda$closure$5(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v8: Int = tag v2
+    drop v2
+    v9: Int = 1
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b4 b3
+  b2():
+    drop v2
+    v6: Boolean = true
+    v7: Uniform = convert v6
+    drop v0
+    return v7
+  b3():
+    fail "pattern match failure"
+  b4():
+    v11: Boolean = false
+    v12: Uniform = convert v11
+    drop v0
+    return v12
+
+function Effect.Aff.lambda$closure$6(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 0
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 1
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 42
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Effect.Aff.lambda$closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Int = tag v2
+    v4: Int = 1
+    v5: Boolean = integer.equal v3, v4
+    branch v5 b2 b1
+  b1():
+    v7: Int = tag v2
+    drop v2
+    v8: Int = 0
+    v9: Boolean = integer.equal v7, v8
+    branch v9 b4 b3
+  b2():
+    v6: Uniform = field v2.0
+    unpack v2/1 keep [0]
+    drop v0
+    return v6
+  b3():
+    fail "pattern match failure"
+  b4():
+    v10: Heap = constant 41
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v10)
+
+function Data.Either.Left$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Data.Either.Right$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 1 [v1]
+    v3: Uniform = convert v2
+    drop v0
+    return v3
+
+function Effect.Exception.throw(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = foreign Effect_Exception__error(v0)
+    v2: Heap = closure Effect.Exception.throwException$closure/0 [v1]
+    v3: Uniform = convert v2
+    return v3
+
+function Main.lambda$closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 53
+    v4: Uniform = call Main.describe$2(v2, v3) unwind [v0, v2]
+    drop v2
+    v5: Heap = convert v4
+    v6: Uniform = foreign Effect_Aff___liftEffect(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$12(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = unit
+    v3: Uniform = foreign Effect_Aff___pure(v2) unwind [v0]
+    v4: Heap = constant 46
+    v5: Uniform = foreign Effect_Aff___bind(v3, v4) unwind [v0, v3]
+    drop v3
+    v6: Uniform = call Control.Monad.Error.Class.try(v5) unwind [v0, v5]
+    drop v5
+    v7: Heap = constant 47
+    v8: Uniform = foreign Effect_Aff___bind(v6, v7) unwind [v0, v6]
+    drop v6
+    v9: Heap = constant 48
+    v10: Uniform = foreign Effect_Aff___bind(v8, v9) unwind [v0, v8]
+    drop v8
+    drop v0
+    return v10
+
+function Main.crash$closure$2(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 10
+    v3: Heap = constant 52
+    v4: Heap = string.append v2, v3
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v4)
+
+function Main.lambda$closure$13(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 52
+    v4: Uniform = call Main.describe$2(v2, v3) unwind [v0, v2]
+    drop v2
+    v5: Heap = convert v4
+    v6: Uniform = foreign Effect_Aff___liftEffect(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function Main.lambda$closure$14(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 49
+    v3: Uniform = foreign Effect_Aff__makeAff(v2) unwind [v0]
+    v4: Uniform = call Control.Monad.Error.Class.try(v3) unwind [v0, v3]
+    drop v3
+    v5: Heap = constant 50
+    v6: Uniform = foreign Effect_Aff___bind(v4, v5) unwind [v0, v4]
+    drop v4
+    drop v0
+    return v6
+
+function Main.crash$closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Heap = constant 10
+    v3: Heap = constant 51
+    v4: Heap = string.append v2, v3
+    drop v0
+    tail call Partial.Unsafe.unsafeCrashWith(v4)
+
+function Main.lambda$closure$15(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = convert v1
+    v3: Heap = constant 51
+    v4: Uniform = call Main.describe$2(v2, v3) unwind [v0, v2]
+    drop v2
+    v5: Heap = convert v4
+    v6: Uniform = foreign Effect_Aff___liftEffect(v5) unwind [v0, v5]
+    drop v5
+    drop v0
+    return v6
+
+function Effect.Exception.throwException$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Uniform = foreign Effect_Exception__throwException(v1) unwind [v0]
+    drop v0
+    return v2
+
+function Control.Monad.Error.Class.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Heap = construct 0 [v1]
+    v3: Uniform = convert v2
+    v4: Uniform = foreign Effect_Aff___pure(v3) unwind [v0, v3]
+    drop v3
+    drop v0
+    return v4
+
+function Main.lambda$closure$16(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = convert v1
+    drop v1
+    v5: Heap = constant 57
+    v6: Heap = foreign Data_Show__showIntImpl(v3) unwind [v0]
+    v7: Heap = string.append v5, v6
+    drop v6
+    v8: Uniform = convert v7
+    v9: Heap = closure Effect.Console.log$closure/0 [v8]
+    v10: Uniform = foreign Effect_Aff___liftEffect(v9) unwind [v0, v9]
+    drop v9
+    v11: Uniform = convert v4
+    v12: Heap = closure Main.lambda$closure$17/1 [v11]
+    v13: Uniform = foreign Effect_Aff___bind(v10, v12) unwind [v0, v10, v12]
+    drop v10
+    drop v12
+    drop v0
+    return v13
+
+function Main.lambda$closure$17(v0: Heap, v1: Uniform) -> Uniform closure/1
+  b0():
+    drop v1
+    v2: Uniform = capture v0.0
+    v3: Int = convert v2
+    v4: Int = 1
+    v5: Int = integer.add v3, v4
+    v6: Uniform = convert v5
+    v7: Uniform = foreign Effect_Aff___pure(v6) unwind [v0]
+    drop v0
+    return v7
+
+
+-- stdout
+nested threw bottom
+effect threw lifted
+bind threw crash in bind
+registration threw crash in registration
+kill while registering threw step is not a function
+gate returned
+handler threw crash in handler
+
+-- statistics
+allocations=270 reuses=0 peak_bytes=2152 immortal_bytes=40 live_bytes=0 live_objects=0

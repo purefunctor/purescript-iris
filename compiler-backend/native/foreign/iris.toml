@@ -1,0 +1,165 @@
+[foreign."Control.Apply"]
+sources = ["Control.Apply.c"]
+
+[foreign."Control.Bind"]
+sources = ["Control.Bind.c"]
+
+[foreign."Control.Extend"]
+sources = ["Control.Extend.c"]
+
+[foreign."Control.Monad.ST.Internal"]
+sources = ["Control.Monad.ST.Internal.c"]
+
+[foreign."Control.Monad.ST.Uncurried"]
+sources = ["Control.Monad.ST.Uncurried.c"]
+
+[foreign."Data.Array"]
+sources = ["Data.Array.c"]
+
+[foreign."Data.Array".consumes]
+reverse = [1]
+_updateAt = [5]
+
+[foreign."Data.Array.NonEmpty.Internal"]
+sources = ["Data.Array.NonEmpty.Internal.c", "Data.Traversable.c"]
+
+[foreign."Data.Array.ST"]
+sources = ["Data.Array.ST.c"]
+
+[foreign."Data.Array.ST".consumes]
+unsafeThawImpl = [1]
+
+[foreign."Data.Array.ST.Partial"]
+sources = ["Data.Array.ST.Partial.c", "Data.Array.ST.c"]
+
+[foreign."Data.Bounded"]
+sources = ["Data.Bounded.c"]
+
+[foreign."Data.Date"]
+sources = ["Data.DateTime.c"]
+
+[foreign."Data.DateTime"]
+sources = ["Data.DateTime.c"]
+
+[foreign."Data.DateTime.Instant"]
+sources = ["Data.DateTime.c"]
+
+[foreign."Data.Enum"]
+sources = ["Data.Enum.c"]
+
+[foreign."Data.Eq"]
+sources = ["Data.Eq.c"]
+
+[foreign."Data.EuclideanRing"]
+sources = ["Data.EuclideanRing.c"]
+
+[foreign."Data.Foldable"]
+sources = ["Data.Foldable.c"]
+
+[foreign."Data.Function.Uncurried"]
+sources = ["Data.Function.Uncurried.c"]
+
+[foreign."Data.Functor"]
+sources = ["Data.Functor.c"]
+
+[foreign."Data.FunctorWithIndex"]
+sources = ["Data.FunctorWithIndex.c"]
+
+[foreign."Data.HeytingAlgebra"]
+sources = ["Data.HeytingAlgebra.c"]
+
+[foreign."Data.Int"]
+sources = ["Data.Int.c"]
+
+[foreign."Data.Int.Bits"]
+sources = ["Data.Int.Bits.c"]
+
+[foreign."Data.Lazy"]
+sources = ["Data.Lazy.c"]
+
+[foreign."Data.Number"]
+sources = ["Data.Number.c"]
+
+[foreign."Data.Number.Format"]
+sources = ["Data.Number.Format.c"]
+
+[foreign."Data.Ord"]
+sources = ["Data.Ord.c"]
+
+[foreign."Data.Semigroup"]
+sources = ["Data.Semigroup.c"]
+
+[foreign."Data.Show"]
+sources = ["Data.Show.c"]
+
+[foreign."Data.Show.Generic"]
+sources = ["Data.Show.Generic.c"]
+
+[foreign."Data.String.CodePoints"]
+sources = ["Data.String.CodePoints.c"]
+
+[foreign."Data.String.CodeUnits"]
+sources = ["Data.String.CodeUnits.c"]
+
+[foreign."Data.String.Common"]
+sources = ["Data.String.Common.c", "Data.String.Common.Case.c"]
+
+[foreign."Data.String.Unsafe"]
+sources = ["Data.String.Unsafe.c"]
+
+[foreign."Data.Traversable"]
+sources = ["Data.Traversable.c"]
+
+[foreign."Data.Unfoldable"]
+sources = ["Data.Unfoldable.c"]
+
+[foreign."Data.Unfoldable1"]
+sources = ["Data.Unfoldable1.c"]
+
+[foreign."Effect"]
+sources = ["Effect.c"]
+
+[foreign."Effect.Aff"]
+sources = ["Effect.Aff.c"]
+
+[foreign."Effect.Console"]
+sources = ["Effect.Console.c"]
+
+[foreign."Effect.Exception"]
+sources = ["Effect.Exception.c"]
+
+[foreign."Effect.Ref"]
+sources = ["Effect.Ref.c"]
+
+[foreign."Effect.Uncurried"]
+sources = ["Effect.Uncurried.c"]
+
+[foreign."Foreign.Object"]
+sources = ["Foreign.Object.c"]
+
+[foreign."Foreign.Object.ST"]
+sources = ["Foreign.Object.c"]
+
+[foreign."Foreign.Object.ST.Unsafe"]
+sources = ["Foreign.Object.c"]
+
+[foreign."Foreign.Object.Unsafe"]
+sources = ["Foreign.Object.c"]
+
+[foreign."Partial"]
+sources = ["Partial.c"]
+
+[foreign."Record.Builder"]
+sources = ["Record.Builder.c"]
+
+[foreign."Record.Builder".consumes]
+unsafeInsert = [3]
+unsafeModify = [3]
+unsafeDelete = [2]
+unsafeRename = [3]
+
+[foreign."Record.Unsafe"]
+sources = ["Record.Unsafe.c"]
+
+[foreign."Record.Unsafe.Union"]
+sources = ["Record.Unsafe.Union.c"]

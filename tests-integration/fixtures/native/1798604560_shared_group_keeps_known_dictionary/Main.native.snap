@@ -1,0 +1,241 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 20
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Heap = constant 0
+    v7: Heap = constant 1
+    v8: Uniform = call Main.count(v6, v7, v5)
+    tail call Effect.Console.logShow(v8)
+
+function Main.count(v0: &Heap, v1: &Heap, v2: Int) -> Uniform
+  b0():
+    v3: Heap = constant 4
+    tail call Main.go(v2, v3, v0, v1, v0, v1)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Heap = constant 9
+    v2: Uniform = convert v1
+    drop v0
+    return v2
+
+function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Boolean = string.less_than v3, v4
+    branch v5 b1 b2
+  b1():
+    drop v3
+    drop v4
+    v8: Heap = constant 5
+    jump b5(v8)
+  b2():
+    v6: Boolean = string.equal v3, v4
+    drop v3
+    drop v4
+    branch v6 b3 b4
+  b3():
+    v9: Heap = constant 6
+    jump b5(v9)
+  b4():
+    v10: Heap = constant 7
+    jump b5(v10)
+  b5(v7: Heap):
+    v11: Uniform = convert v7
+    drop v0
+    return v11
+
+function Main.go(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap) -> Uniform
+  b0():
+    v6: Int = 0
+    v7: Boolean = integer.less_than_or_equal v0, v6
+    branch v7 b1 b2
+  b1():
+    tail call Main.wrap(v0, v1, v2, v3)
+  b2():
+    v8: Int = 1
+    v9: Int = integer.subtract v0, v8
+    tail call Main.back(v9, v1, v2, v3, v4, v5, v4, v5)
+
+function Main.wrap(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+  b0():
+    v4: Int = 1
+    v5: Int = integer.add v0, v4
+    v6: Uniform = call Main.wrap$2(v5, v1, v2, v3)
+    v7: Int = convert v6
+    drop v6
+    v8: Int = 1
+    v9: Int = integer.add v7, v8
+    v10: Uniform = convert v9
+    return v10
+
+function Main.back(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap, v7: &Heap) -> Uniform
+  b0():
+    v8: Uniform = call Data.Ord.lessThan(v6, v7)
+    v9: Boolean = convert v8
+    drop v8
+    branch v9 b1 b2
+  b1():
+    tail call Main.go(v0, v1, v2, v3, v4, v5)
+  b2():
+    v10: Int = 1
+    v11: Int = integer.subtract v0, v10
+    tail call Main.go(v11, v1, v2, v3, v4, v5)
+
+function Data.Ord.lessThan(v0: &Heap, v1: &Heap) -> Uniform
+  b0():
+    v2: Boolean = string.less_than v0, v1
+    branch v2 b1 b2
+  b1():
+    v5: Heap = constant 5
+    jump b5(v5)
+  b2():
+    v3: Boolean = string.equal v0, v1
+    branch v3 b3 b4
+  b3():
+    v6: Heap = constant 6
+    jump b5(v6)
+  b4():
+    v7: Heap = constant 7
+    jump b5(v7)
+  b5(v4: Heap):
+    v8: Int = tag v4
+    drop v4
+    v9: Int = 0
+    v10: Boolean = integer.equal v8, v9
+    branch v10 b7 b6
+  b6():
+    v13: Boolean = false
+    v14: Uniform = convert v13
+    return v14
+  b7():
+    v11: Boolean = true
+    v12: Uniform = convert v11
+    return v12
+
+function Main.wrap$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+  b0():
+    v4: Int = 1
+    v5: Int = integer.add v0, v4
+    v6: Uniform = call Main.wrap$3(v5, v1, v2, v3)
+    v7: Int = convert v6
+    drop v6
+    v8: Int = 1
+    v9: Int = integer.add v7, v8
+    v10: Uniform = convert v9
+    return v10
+
+function Main.wrap$3(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+  b0():
+    v4: Int = 1
+    v5: Int = integer.add v0, v4
+    v6: Uniform = call Main.lambda(v5, v1, v2, v3)
+    v7: Int = convert v6
+    drop v6
+    v8: Int = 1
+    v9: Int = integer.add v7, v8
+    v10: Uniform = convert v9
+    return v10
+
+function Main.lambda(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+  b0():
+    v4: Int = 1
+    v5: Int = integer.subtract v0, v4
+    tail call Main.go$2(v5, v1, v2, v3)
+
+function Main.go$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
+  b0():
+    v4: Int = 0
+    v5: Boolean = integer.less_than_or_equal v0, v4
+    branch v5 b1 b2
+  b1():
+    v6: Uniform = convert v0
+    return v6
+  b2():
+    v7: Int = 1
+    v8: Int = integer.subtract v0, v7
+    tail call Main.back$2(v8, v1, v2, v3, v1, v2, v3)
+
+function Main.back$2(v0: Int, v1: &Heap, v2: &Heap, v3: &Heap, v4: &Heap, v5: &Heap, v6: &Heap) -> Uniform
+  b0():
+    v7: Uniform = call Data.Ord.lessThan$2(v5, v6, v4)
+    v8: Boolean = convert v7
+    drop v7
+    branch v8 b1 b2
+  b1():
+    tail call Main.go$2(v0, v1, v2, v3)
+  b2():
+    v9: Int = 1
+    v10: Int = integer.subtract v0, v9
+    tail call Main.go$2(v10, v1, v2, v3)
+
+function Data.Ord.lessThan$2(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
+  b0():
+    v3: Uniform = call Data.Ord.compare(v2)
+    v4: Heap = convert v3
+    v5: Uniform = convert v0
+    v6: Uniform = convert v1
+    dup v5
+    dup v6
+    v7: Uniform = apply v4(v5, v6)
+    v8: Heap = convert v7
+    v9: Int = tag v8
+    drop v8
+    v10: Int = 0
+    v11: Boolean = integer.equal v9, v10
+    branch v11 b2 b1
+  b1():
+    v14: Boolean = false
+    v15: Uniform = convert v14
+    return v15
+  b2():
+    v12: Boolean = true
+    v13: Uniform = convert v12
+    return v13
+
+function Data.Ord.compare(v0: &Heap) -> Uniform
+  b0():
+    v1: Uniform = v0.compare
+    dup v1
+    return v1
+
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+  b0():
+    v3: Heap = convert v1
+    v4: Heap = convert v2
+    v5: Boolean = string.equal v3, v4
+    drop v3
+    drop v4
+    v6: Uniform = convert v5
+    drop v0
+    return v6
+
+
+-- stdout
+3
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0

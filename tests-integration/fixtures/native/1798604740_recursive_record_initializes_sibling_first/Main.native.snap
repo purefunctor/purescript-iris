@@ -1,0 +1,112 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Int = 2
+    v1: Uniform = convert v0
+    v2: Uniform = ref.new v1
+    v3: Heap = convert v2
+    v4: Uniform = ref.read v3
+    drop v3
+    v5: Int = convert v4
+    drop v4
+    v6: Uniform = call Main.make(v5)
+    tail call Effect.Console.logShow(v6)
+
+function Main.make(v0: Int) -> Uniform
+  b0():
+    v1: Heap = constant 0
+    v2: Uniform = call Main.traced(v1, v0)
+    v3: Int = 2
+    v4: Int = integer.multiply v0, v3
+    v5: Heap = constant 1
+    v6: Uniform = call Main.traced(v5, v4) unwind [v2]
+    v7: Heap = constant 2
+    v8: Uniform = call Main.traced(v7, v0) unwind [v2, v6]
+    v9: Int = 3
+    tail call Main.lambda(v9, v2, v6, v8)
+
+function Effect.Console.logShow(v0: Uniform) -> Uniform
+  b0():
+    v1: Int = convert v0
+    drop v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    return v3
+
+function Main.traced(v0: &Heap, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = foreign Effect_Console__log(v0)
+    tail call Control.Monad.lambda(v2, v1)
+
+function Main.lambda(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
+  b0():
+    v4: Int = 0
+    v5: Boolean = integer.equal v0, v4
+    branch v5 b1 b2
+  b1():
+    drop v2
+    v6: Int = convert v1
+    drop v1
+    v7: Int = convert v3
+    drop v3
+    v8: Int = integer.add v6, v7
+    v9: Uniform = convert v8
+    return v9
+  b2():
+    v10: Int = 1
+    v11: Int = integer.subtract v0, v10
+    tail call Main.lambda$2(v11, v1, v2, v3)
+
+function Main.lambda$2(v0: Int, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform
+  b0():
+    v4: Int = 0
+    v5: Boolean = integer.equal v0, v4
+    branch v5 b1 b2
+  b1():
+    drop v1
+    drop v3
+    return v2
+  b2():
+    v6: Int = 1
+    v7: Int = integer.subtract v0, v6
+    dup v1
+    dup v2
+    dup v3
+    v8: Uniform = call Main.lambda$2(v7, v1, v2, v3) unwind [v1, v2, v3]
+    v9: Int = convert v8
+    drop v8
+    v10: Int = 0
+    v11: Uniform = call Main.lambda(v10, v1, v2, v3)
+    v12: Int = convert v11
+    drop v11
+    v13: Int = integer.add v9, v12
+    v14: Uniform = convert v13
+    return v14
+
+function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
+  b0():
+    v2: Uniform = call Data.Function.const(v1, v0) unwind [v0]
+    drop v0
+    return v2
+
+function Data.Function.const(v0: Int, v1: &Uniform) -> Uniform
+  b0():
+    v2: Uniform = convert v0
+    return v2
+
+
+-- stdout
+first before
+second
+first after
+12
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0

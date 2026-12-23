@@ -2,6 +2,7 @@ mod builder;
 mod evaluate;
 mod expression;
 mod free;
+mod initialization;
 mod materialize;
 mod pattern;
 mod value;
@@ -9,24 +10,29 @@ mod value;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use bitvec::bitvec;
+use bitvec::vec::BitVec;
 use files::FileId;
 use functional::tree::{
-    DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, GlobalId, LocalId, Module,
-    Representation, UnboxedPrimitive,
+    DeclarationKind, ExpressionId, ExpressionKind, ForeignSignature, ForeignType, GlobalId,
+    LocalId, Module, ReflectableEvidence, ReflectableOrdering, Representation, SynthesizedEvidence,
+    UnboxedPrimitive,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
+use crate::configuration::ForeignConfiguration;
 use crate::error::{NativeError, NativeResult, unsupported};
 use crate::ir::{
-    BlockId, Caf, CafId, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
+    BlockId, Caf, CafId, Cleanup, Comparison, ConstantId, Foreign, ForeignId, Function, FunctionId,
     FunctionKind, LabelId, Operand, Primitive, Program, ShapeId, Terminator, Type, Variable,
 };
 
 use self::builder::Builder;
 use self::value::{
-    Code, Environment, EnvironmentNode, GlobalIndex, Intrinsic, Key, Static, Value, bind,
-    empty_environment, lookup, lookup_group,
+    Binding, Captures, Code, Environment, EnvironmentNode, GlobalIndex, Group, GroupScope,
+    Intrinsic, Key, Members, Origin, Slots, Static, Value, bind, empty_environment, lookup,
+    lookup_group,
 };
 
 const MAXIMUM_KEY_DEPTH: u32 = 4;
@@ -42,7 +48,7 @@ pub(crate) enum Mode {
 pub(crate) enum GlobalKind {
     Value(ExpressionId),
     Constructor { arity: usize, tag: u32 },
-    Foreign { signature: ForeignSignature, symbol: String },
+    Foreign { signature: ForeignSignature, symbol: String, consumed: BitVec },
     Intrinsic(Intrinsic),
     Unit,
 }
@@ -76,6 +82,8 @@ pub(crate) struct Lowerer<'m> {
     labels: FxHashMap<SmolStr, LabelId>,
     shapes: FxHashMap<Vec<LabelId>, ShapeId>,
     free: FxHashMap<Code, Rc<[LocalId]>>,
+    group_free: FxHashMap<Group, Rc<[LocalId]>>,
+    group_reads: Option<Vec<Code>>,
     workers: FxHashMap<(Key, Mode), FunctionId>,
     adapters: FxHashMap<(Key, u32), FunctionId>,
     constants: FxHashMap<(Key, Option<u32>), ConstantId>,
@@ -86,8 +94,13 @@ pub(crate) struct Lowerer<'m> {
     pending: Vec<Pending>,
 }
 
-pub(crate) fn lower_program(modules: &[Arc<Module>], entry: FileId) -> NativeResult<Program> {
+pub(crate) fn lower_program(
+    modules: &[Arc<Module>],
+    entry: FileId,
+    configuration: &ForeignConfiguration,
+) -> NativeResult<Program> {
     let mut lowerer = Lowerer::new(modules);
+    lowerer.resolve_consumes(configuration)?;
     let entry_module = modules.iter().position(|module| module.file_id == entry);
     let entry_module = entry_module.ok_or(NativeError::MissingMain)?;
     let main = lowerer.globals.iter().position(|global| {
@@ -108,11 +121,13 @@ pub(crate) fn lower_program(modules: &[Arc<Module>], entry: FileId) -> NativeRes
         lowerer.lower_pending(pending)?;
     }
 
+    lowerer.program.initialization = lowerer.initialization_order(entry_module);
+
     let mut labels = lowerer.labels.into_iter().collect::<Vec<_>>();
-    labels.sort_by_key(|&(_, label)| label.0);
+    labels.sort_by_key(|&(_, label)| label.index());
     lowerer.program.labels = labels.into_iter().map(|(name, _)| name).collect();
     let mut shapes = lowerer.shapes.into_iter().collect::<Vec<_>>();
-    shapes.sort_by_key(|&(_, shape)| shape.0);
+    shapes.sort_by_key(|&(_, shape)| shape.index());
     lowerer.program.shapes = shapes.into_iter().map(|(labels, _)| labels).collect();
     Ok(lowerer.program)
 }
@@ -128,13 +143,30 @@ pub(crate) fn representation_type(representation: Representation) -> Type {
     }
 }
 
-fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
+fn curried_function_wrapper(name: &str) -> bool {
+    let arity = name.strip_prefix("mkFn").or_else(|| name.strip_prefix("runFn"));
+    let arity = arity.and_then(|arity| arity.parse::<usize>().ok());
+    arity.is_some_and(|arity| (2..=10).contains(&arity))
+}
+
+pub(crate) fn intrinsic(module: &str, name: &str) -> Option<GlobalKind> {
     let kind = match (module, name) {
         ("Unsafe.Coerce" | "Data.Symbol" | "Data.Reflectable", "unsafeCoerce") => {
             GlobalKind::Intrinsic(Intrinsic::Identity)
         }
-        ("Effect", "pureE") => GlobalKind::Intrinsic(Intrinsic::PureEffect),
-        ("Effect", "bindE") => GlobalKind::Intrinsic(Intrinsic::BindEffect),
+        ("Data.Function.Uncurried", name) if curried_function_wrapper(name) => {
+            GlobalKind::Intrinsic(Intrinsic::Identity)
+        }
+        ("Effect", "pureE") | ("Control.Monad.ST.Internal", "pure_") => {
+            GlobalKind::Intrinsic(Intrinsic::PureEffect)
+        }
+        ("Effect", "bindE") | ("Control.Monad.ST.Internal", "bind_") => {
+            GlobalKind::Intrinsic(Intrinsic::BindEffect)
+        }
+        ("Control.Monad.ST.Internal", "map_") => GlobalKind::Intrinsic(Intrinsic::MapEffect),
+        ("Effect.Unsafe", "unsafePerformEffect")
+        | ("Control.Monad.ST.Internal", "run")
+        | ("Data.Function.Uncurried", "runFn0") => GlobalKind::Intrinsic(Intrinsic::RunEffect),
         ("Data.Unit", "unit") => GlobalKind::Unit,
         ("Data.Semiring", "intAdd") => primitive(Primitive::IntegerAdd, Type::Int, Type::Int),
         ("Data.Semiring", "intMul") => primitive(Primitive::IntegerMultiply, Type::Int, Type::Int),
@@ -236,7 +268,9 @@ impl<'m> Lowerer<'m> {
                             Some(kind) => kind,
                             None => {
                                 let symbol = foreign_symbol(&module.name, &name);
-                                GlobalKind::Foreign { signature: signature.clone(), symbol }
+                                let consumed = bitvec![0; signature.parameters.len()];
+                                let signature = signature.clone();
+                                GlobalKind::Foreign { signature, symbol, consumed }
                             }
                         }
                     }
@@ -259,6 +293,8 @@ impl<'m> Lowerer<'m> {
             labels: FxHashMap::default(),
             shapes: FxHashMap::default(),
             free: FxHashMap::default(),
+            group_free: FxHashMap::default(),
+            group_reads: None,
             workers: FxHashMap::default(),
             adapters: FxHashMap::default(),
             constants: FxHashMap::default(),
@@ -275,7 +311,7 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn global(&self, global: GlobalIndex) -> &GlobalEntry {
-        &self.globals[global.0 as usize]
+        &self.globals[global.index()]
     }
 
     pub(crate) fn global_index(&self, global: &GlobalId) -> NativeResult<GlobalIndex> {
@@ -283,6 +319,48 @@ impl<'m> Lowerer<'m> {
             Some(&index) => Ok(index),
             None => unsupported(format!("a reference to an unknown global {global:?}")),
         }
+    }
+
+    pub(crate) fn synthesized_evidence(&mut self, evidence: &SynthesizedEvidence) -> Value {
+        let (field, value) = match evidence {
+            SynthesizedEvidence::IsSymbol(symbol) => {
+                ("reflectSymbol", Static::String(symbol.as_utf16().into()))
+            }
+            SynthesizedEvidence::Reflectable(evidence) => {
+                let value = match evidence {
+                    ReflectableEvidence::Integer(value) => Static::Integer(*value),
+                    ReflectableEvidence::String(value) => Static::String(value.as_utf16().into()),
+                    ReflectableEvidence::Boolean(value) => Static::Boolean(*value),
+                    ReflectableEvidence::Ordering(ordering) => {
+                        let name = match ordering {
+                            ReflectableOrdering::Less => "LT",
+                            ReflectableOrdering::Equal => "EQ",
+                            ReflectableOrdering::Greater => "GT",
+                        };
+                        let global = self.globals.iter().position(|global| {
+                            matches!(global.kind, GlobalKind::Constructor { .. })
+                                && global.name == name
+                                && self.modules[global.module as usize].name == "Data.Ordering"
+                        });
+                        let global = global.expect(
+                            "invariant violated: reflected Ordering evidence without Data.Ordering",
+                        );
+                        Static::Constructor {
+                            global: GlobalIndex(global as u32),
+                            bound: Vec::new(),
+                        }
+                    }
+                };
+                ("reflectType", value)
+            }
+        };
+        let reflect = Static::Intrinsic {
+            intrinsic: Intrinsic::Const,
+            bound: vec![Value::from_static(value)],
+        };
+        let label = self.label(&SmolStr::new_static(field));
+        let fields = vec![(label, Value::from_static(reflect))];
+        Value::from_static(Static::Record { fields, origin: None })
     }
 
     pub(crate) fn label(&mut self, name: &SmolStr) -> LabelId {
@@ -300,30 +378,40 @@ impl<'m> Lowerer<'m> {
             return Rc::clone(free);
         }
         let module = self.module(code.module);
-        let free = match &module.storage[code.expression].kind {
-            ExpressionKind::Let { bindings, .. } => {
-                let mut free = FxHashSet::default();
-                for binding in bindings.iter() {
-                    free.extend(free::free_locals(module, binding.expression));
-                }
-                for binding in bindings.iter() {
-                    free.remove(&binding.parameter.id);
-                }
-                let mut free = free.into_iter().collect::<Vec<_>>();
-                free.sort();
-                free
-            }
-            _ => free::free_locals(module, code.expression),
-        };
-        let free: Rc<[LocalId]> = free.into();
+        let free: Rc<[LocalId]> = free::free_locals(module, code.expression, &[]).into();
         self.free.insert(code, Rc::clone(&free));
         free
     }
 
-    pub(crate) fn group_members(&self, group: Code) -> Rc<[(LocalId, ExpressionId)]> {
-        let ExpressionKind::Let { bindings, .. } =
-            &self.module(group.module).storage[group.expression].kind
-        else {
+    pub(crate) fn group_locals(&mut self, group: &Group) -> Rc<[LocalId]> {
+        if let Some(free) = self.group_free.get(group) {
+            return Rc::clone(free);
+        }
+
+        let module = self.module(group.code.module);
+        let members = self.group_members(group.code);
+        let computed = group.computed.iter().map(|&(expression, _)| expression);
+        let computed = computed.collect::<Vec<_>>();
+        let mut free = FxHashSet::default();
+        for &(_, expression) in members.iter() {
+            free.extend(free::free_locals(module, expression, &computed));
+        }
+        for (local, _) in members.iter() {
+            free.remove(local);
+        }
+        let mut free = free.into_iter().collect::<Vec<_>>();
+        free.sort();
+        let cells = members.iter().filter(|member| !group.members.contains(member));
+        free.extend(cells.map(|&(local, _)| local));
+
+        let free: Rc<[LocalId]> = free.into();
+        self.group_free.insert(group.clone(), Rc::clone(&free));
+        free
+    }
+
+    pub(crate) fn group_members(&self, group: Code) -> Members {
+        let kind = &self.module(group.module).storage[group.expression].kind;
+        let ExpressionKind::Let { bindings, .. } = kind else {
             unreachable!("invariant violated: a recursive group is not a let expression");
         };
         let members = bindings.iter().map(|binding| (binding.parameter.id, binding.expression));
@@ -331,7 +419,7 @@ impl<'m> Lowerer<'m> {
     }
 
     pub(crate) fn global_value(&mut self, global: GlobalIndex) -> Value {
-        let entry = &self.globals[global.0 as usize];
+        let entry = &self.globals[global.index()];
         match &entry.kind {
             GlobalKind::Unit => Value::from_static(Static::Unit),
             GlobalKind::Intrinsic(intrinsic) => {
@@ -358,7 +446,7 @@ impl<'m> Lowerer<'m> {
                     }
                     GlobalState::Unvisited => {
                         let module = entry.module;
-                        self.globals[global.0 as usize].state = GlobalState::Evaluating;
+                        self.globals[global.index()].state = GlobalState::Evaluating;
                         let code = Code { module, expression };
                         let mut fuel = EVALUATION_FUEL;
                         let value = self
@@ -366,12 +454,12 @@ impl<'m> Lowerer<'m> {
                             .map(|value| self.without_inlining(value));
                         match value {
                             Some(value) => {
-                                self.globals[global.0 as usize].state =
-                                    GlobalState::Static(value.clone());
+                                let state = GlobalState::Static(value.clone());
+                                self.globals[global.index()].state = state;
                                 value
                             }
                             None => {
-                                self.globals[global.0 as usize].state = GlobalState::Unvisited;
+                                self.globals[global.index()].state = GlobalState::Unvisited;
                                 Value::from_static(Static::Caf(global))
                             }
                         }
@@ -381,11 +469,48 @@ impl<'m> Lowerer<'m> {
         }
     }
 
+    fn initialization_order(&self, entry_module: usize) -> Vec<CafId> {
+        let positions = self.modules.iter().enumerate();
+        let positions = positions.map(|(position, module)| (module.file_id, position));
+        let positions = positions.collect::<FxHashMap<_, _>>();
+
+        let mut visited = vec![false; self.modules.len()];
+        let mut modules = Vec::with_capacity(self.modules.len());
+        let mut stack = vec![(entry_module, false)];
+        while let Some((position, expanded)) = stack.pop() {
+            if expanded {
+                modules.push(position);
+                continue;
+            }
+            if visited[position] {
+                continue;
+            }
+
+            visited[position] = true;
+            stack.push((position, true));
+            for dependency in self.modules[position].dependencies.iter().rev() {
+                if let Some(&dependency) = positions.get(&dependency.file_id) {
+                    stack.push((dependency, false));
+                }
+            }
+        }
+
+        let mut initialization = Vec::new();
+        for position in modules {
+            for global in self.globals.iter().filter(|global| global.module == position as u32) {
+                if let GlobalState::Caf(caf) = global.state {
+                    initialization.push(caf);
+                }
+            }
+        }
+        initialization
+    }
+
     pub(crate) fn caf(&mut self, global: GlobalIndex) -> CafId {
-        if let GlobalState::Caf(caf) = self.globals[global.0 as usize].state {
+        if let GlobalState::Caf(caf) = self.globals[global.index()].state {
             return caf;
         }
-        let entry = &self.globals[global.0 as usize];
+        let entry = &self.globals[global.index()];
         let name = format!("{}.{}", self.module(entry.module).name, entry.name);
         let foreign = match &entry.kind {
             GlobalKind::Value(_) => false,
@@ -396,7 +521,7 @@ impl<'m> Lowerer<'m> {
         };
         let function = self.allocate_function(format!("{name}$init"), FunctionKind::Worker);
         let caf = CafId(self.program.cafs.len() as u32);
-        self.program.functions[function.0 as usize].kind = FunctionKind::Caf(caf);
+        self.program.functions[function.index()].kind = FunctionKind::Caf(caf);
         self.program.cafs.push(Caf { name, initializer: function });
         let pending = if foreign {
             Pending::Foreign { function, global }
@@ -404,23 +529,89 @@ impl<'m> Lowerer<'m> {
             Pending::Caf { function, global }
         };
         self.pending.push(pending);
-        self.globals[global.0 as usize].state = GlobalState::Caf(caf);
+        self.globals[global.index()].state = GlobalState::Caf(caf);
         caf
+    }
+
+    fn resolve_consumes(&mut self, configuration: &ForeignConfiguration) -> NativeResult<()> {
+        for (position, module) in self.modules.iter().enumerate() {
+            let Some(entry) = configuration.entry(&module.name) else {
+                continue;
+            };
+
+            for (name, positions) in &entry.consumes {
+                let invalid = |reason: String| NativeError::InvalidConsumes {
+                    manifest: entry.manifest(),
+                    module: SmolStr::clone(&module.name),
+                    name: SmolStr::clone(name),
+                    reason,
+                };
+
+                let global = self
+                    .globals
+                    .iter_mut()
+                    .find(|global| global.module == position as u32 && global.name == *name);
+                let Some(GlobalEntry {
+                    kind: GlobalKind::Foreign { signature, consumed, .. }, ..
+                }) = global
+                else {
+                    return Err(invalid("names a declaration that is not a foreign import".into()));
+                };
+
+                for &visible in positions {
+                    let count = signature.parameters.len();
+                    let index = (visible as usize).checked_sub(1).filter(|&index| index < count);
+                    let Some(index) = index else {
+                        let plural = if count == 1 { "" } else { "s" };
+                        return Err(invalid(format!(
+                            "lists argument {visible}, but the import takes {count} argument{plural}; \
+                             positions count the arguments from 1"
+                        )));
+                    };
+                    if let ForeignType::Unboxed(primitive) = signature.parameters[index] {
+                        return Err(invalid(format!(
+                            "lists argument {visible}, which is an unboxed {primitive:?} and has no \
+                             reference count to consume"
+                        )));
+                    }
+                    if consumed[index] {
+                        return Err(invalid(format!("lists argument {visible} more than once")));
+                    }
+                    consumed.set(index, true);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn known_foreign(&mut self, module: &str, name: &str) -> ForeignId {
+        let global = self.globals.iter().position(|global| {
+            matches!(global.kind, GlobalKind::Foreign { .. })
+                && global.name == name
+                && self.modules[global.module as usize].name == module
+        });
+        let Some(global) = global else {
+            unreachable!("invariant violated: a known foreign import is not in the program")
+        };
+        self.foreign(GlobalIndex(global as u32))
     }
 
     pub(crate) fn foreign(&mut self, global: GlobalIndex) -> ForeignId {
         if let Some(&foreign) = self.foreigns.get(&global) {
             return foreign;
         }
-        let GlobalKind::Foreign { signature, symbol } = &self.globals[global.0 as usize].kind
-        else {
+        let entry = &self.globals[global.index()];
+        let GlobalKind::Foreign { signature, symbol, consumed } = &entry.kind else {
             unreachable!("invariant violated: a foreign call names a non-foreign global");
         };
-        let parameters = signature.parameters.iter().copied().map(representation_type);
+        let parameters = signature.parameters.iter().map(|parameter| parameter.representation());
+        let parameters = parameters.map(representation_type);
         let foreign = Foreign {
+            module: SmolStr::clone(&self.modules[entry.module as usize].name),
             symbol: symbol.clone(),
             parameters: parameters.collect(),
-            result: representation_type(signature.result),
+            consumed: consumed.clone(),
+            result: representation_type(signature.result.representation()),
         };
         let id = ForeignId(self.program.foreigns.len() as u32);
         self.program.foreigns.push(foreign);
@@ -428,8 +619,31 @@ impl<'m> Lowerer<'m> {
         id
     }
 
+    pub(crate) fn runtime_foreign(
+        &mut self,
+        symbol: &'static str,
+        parameters: &[Type],
+        consumed: BitVec,
+        result: Type,
+    ) -> ForeignId {
+        let mut foreigns = self.program.foreigns.iter();
+        if let Some(position) = foreigns.position(|foreign| foreign.symbol == symbol) {
+            return ForeignId(position as u32);
+        }
+
+        let id = ForeignId(self.program.foreigns.len() as u32);
+        self.program.foreigns.push(Foreign {
+            module: SmolStr::new_static("the Iris runtime"),
+            symbol: symbol.to_string(),
+            parameters: parameters.to_vec(),
+            consumed,
+            result,
+        });
+        id
+    }
+
     pub(crate) fn foreign_signature(&self, global: GlobalIndex) -> &ForeignSignature {
-        let GlobalKind::Foreign { signature, .. } = &self.globals[global.0 as usize].kind else {
+        let GlobalKind::Foreign { signature, .. } = &self.globals[global.index()].kind else {
             unreachable!("invariant violated: a foreign signature names a non-foreign global");
         };
         signature
@@ -505,7 +719,7 @@ impl<'m> Lowerer<'m> {
             return function;
         }
         let name = match &key {
-            Key::Function { code, .. } | Key::Thunk { code, .. } => {
+            Key::Function { code, .. } | Key::Thunk { code, .. } | Key::Suspension { code, .. } => {
                 format!("{}$closure", self.code_name(*code))
             }
             Key::Foreign { global, .. }
@@ -540,10 +754,10 @@ impl<'m> Lowerer<'m> {
             Pending::Worker { function, key, mode } => {
                 let mut lowering = FunctionLowering::new(self, function);
                 let types = dynamic_types(&key);
-                let parameters =
-                    types.iter().map(|&parameter| lowering.builder.parameter(parameter));
+                let builder = &mut lowering.builder;
+                let parameters = types.iter().map(|&parameter| builder.parameter(parameter));
                 let parameters = parameters.collect::<Vec<_>>();
-                let value = lowering.rebuild(&key, &mut parameters.into_iter());
+                let value = lowering.rebuild(&key, &mut Slots::new(parameters));
                 lowering.enter(&value, mode)?;
                 lowering.complete();
             }
@@ -560,9 +774,9 @@ impl<'m> Lowerer<'m> {
                     let capture = lowering.builder.emit(capture, Type::Uniform);
                     captures.push(lowering.builder.convert(capture, capture_type));
                 }
-                let value = lowering.rebuild(&key, &mut captures.into_iter());
-                let arguments =
-                    arguments.into_iter().map(|argument| Value::Dynamic(argument, Type::Uniform));
+                let value = lowering.rebuild(&key, &mut Slots::new(captures));
+                let arguments = arguments.into_iter();
+                let arguments = arguments.map(|argument| Value::Dynamic(argument, Type::Uniform));
                 let arguments = arguments.collect::<Vec<_>>();
                 if arity == 0 && !matches!(key, Key::Function { .. }) {
                     lowering.run(&value, expression::Destination::Return)?;
@@ -595,9 +809,13 @@ impl<'m> Lowerer<'m> {
             }
             Pending::Foreign { function, global } => {
                 let foreign = self.foreign(global);
-                let result = self.program.foreigns[foreign.0 as usize].result;
+                let result = self.program.foreigns[foreign.index()].result;
                 let mut lowering = FunctionLowering::new(self, function);
-                let call = crate::ir::Value::Foreign { foreign, arguments: Vec::new() };
+                let call = crate::ir::Value::Foreign {
+                    foreign,
+                    arguments: Vec::new(),
+                    cleanup: Cleanup::default(),
+                };
                 let value = lowering.builder.emit(call, result);
                 lowering.finish(Value::Dynamic(value, result), expression::Destination::Return);
                 lowering.complete();
@@ -616,7 +834,9 @@ pub(crate) fn dynamic_types(key: &Key) -> Vec<Type> {
 fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
     match key {
         Key::Dynamic(dynamic) => types.push(*dynamic),
+        Key::Cell => types.push(Type::Heap),
         Key::Unit
+        | Key::Sibling { .. }
         | Key::Caf(_)
         | Key::Integer(_)
         | Key::Number(_)
@@ -628,7 +848,14 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
                 collect_dynamic_types(key, types);
             }
         }
-        Key::Group { environment, .. } | Key::Thunk { environment, .. } => {
+        Key::Group { group, environment, built } => {
+            for key in environment {
+                collect_dynamic_types(key, types);
+            }
+            types.extend(group.computed.iter().map(|&(_, computed)| computed));
+            types.extend(built.iter().map(|_| Type::Heap));
+        }
+        Key::Thunk { environment, .. } | Key::Suspension { environment, .. } => {
             for key in environment {
                 collect_dynamic_types(key, types);
             }
@@ -641,7 +868,7 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
                 collect_dynamic_types(key, types);
             }
         }
-        Key::Record { fields } => {
+        Key::Record { fields, .. } => {
             for (_, key) in fields {
                 collect_dynamic_types(key, types);
             }
@@ -651,13 +878,23 @@ fn collect_dynamic_types(key: &Key, types: &mut Vec<Type>) {
             collect_dynamic_types(action, types);
             collect_dynamic_types(continuation, types);
         }
+        Key::MapEffect { function, action } => {
+            collect_dynamic_types(function, types);
+            collect_dynamic_types(action, types);
+        }
     }
+}
+
+pub(crate) struct BuiltRecords {
+    _group: Environment,
+    records: Vec<(ExpressionId, BlockId, Variable)>,
 }
 
 pub(crate) struct FunctionLowering<'l, 'm> {
     pub(crate) lowerer: &'l mut Lowerer<'m>,
     pub(crate) builder: Builder,
     pub(crate) materialized: FxHashMap<*const Static, (Rc<Static>, BlockId, Variable)>,
+    pub(crate) built_records: FxHashMap<*const EnvironmentNode, BuiltRecords>,
     pub(crate) inlined_thunks: FxHashSet<Code>,
     pub(crate) fuse_entry: bool,
     function: FunctionId,
@@ -665,13 +902,13 @@ pub(crate) struct FunctionLowering<'l, 'm> {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum KeyPolicy {
-    Worker { depth: u32 },
+    Worker { depth: u32, records: bool },
     Closed,
 }
 
 impl<'l, 'm> FunctionLowering<'l, 'm> {
     fn new(lowerer: &'l mut Lowerer<'m>, function: FunctionId) -> FunctionLowering<'l, 'm> {
-        let placeholder = &mut lowerer.program.functions[function.0 as usize];
+        let placeholder = &mut lowerer.program.functions[function.index()];
         let name = std::mem::take(&mut placeholder.name);
         let kind = placeholder.kind;
         let builder = Builder::new(Function::new(name, kind));
@@ -679,6 +916,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             lowerer,
             builder,
             materialized: FxHashMap::default(),
+            built_records: FxHashMap::default(),
             inlined_thunks: FxHashSet::default(),
             fuse_entry: false,
             function,
@@ -694,17 +932,17 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             }
         }
         function_body.borrowed = vec![false; function_body.parameters.len()];
-        lowerer.program.functions[function.0 as usize] = function_body;
+        lowerer.program.functions[function.index()] = function_body;
     }
 
     pub(crate) fn key(
         &mut self,
         value: &Value,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Key> {
         let deeper = match policy {
-            KeyPolicy::Worker { depth } => KeyPolicy::Worker { depth: depth + 1 },
+            KeyPolicy::Worker { depth, records } => KeyPolicy::Worker { depth: depth + 1, records },
             KeyPolicy::Closed => KeyPolicy::Closed,
         };
         let inner = match value {
@@ -712,12 +950,19 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 if policy == KeyPolicy::Closed {
                     return None;
                 }
-                dynamics.push(*variable);
+                captures.variables.push(*variable);
                 return Some(Key::Dynamic(*variable_type));
             }
             Value::Static(inner) => inner,
         };
-        if let KeyPolicy::Worker { depth } = policy {
+        if let Static::Cell(cell) = **inner {
+            if policy == KeyPolicy::Closed {
+                return None;
+            }
+            captures.variables.push(cell);
+            return Some(Key::Cell);
+        }
+        if let KeyPolicy::Worker { depth, .. } = policy {
             let literal = matches!(
                 &**inner,
                 Static::Integer(_)
@@ -730,7 +975,7 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             if literal || depth > MAXIMUM_KEY_DEPTH {
                 let variable_type = self.natural_type(value);
                 let variable = self.materialize(value, variable_type);
-                dynamics.push(variable);
+                captures.variables.push(variable);
                 return Some(Key::Dynamic(variable_type));
             }
         }
@@ -742,41 +987,59 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             Static::String(value) => Key::String(Rc::clone(value)),
             Static::Unit => Key::Unit,
             Static::Caf(global) => Key::Caf(*global),
+            Static::Cell(_) => unreachable!("invariant violated: a cell reached its static key"),
+            Static::Suspension { code, environment } => {
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
+                Key::Suspension { code: *code, environment }
+            }
             Static::Function { code, bound, environment, inline } => {
-                let bound = self.keys(bound, deeper, dynamics)?;
-                let environment = self.environment_key(*code, environment, deeper, dynamics)?;
+                let bound = self.keys(bound, deeper, captures)?;
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
                 Key::Function { code: *code, bound, environment, inline: *inline }
             }
             Static::Thunk { code, environment, inline } => {
-                let environment = self.environment_key(*code, environment, deeper, dynamics)?;
+                let environment = self.environment_key(*code, environment, deeper, captures)?;
                 Key::Thunk { code: *code, environment, inline: *inline }
             }
             Static::Foreign { global, bound } => {
-                Key::Foreign { global: *global, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Foreign { global: *global, bound: self.keys(bound, deeper, captures)? }
             }
             Static::Constructor { global, bound } => {
-                Key::Constructor { global: *global, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Constructor { global: *global, bound: self.keys(bound, deeper, captures)? }
             }
             Static::Intrinsic { intrinsic, bound } => {
-                Key::Intrinsic { intrinsic: *intrinsic, bound: self.keys(bound, deeper, dynamics)? }
+                Key::Intrinsic { intrinsic: *intrinsic, bound: self.keys(bound, deeper, captures)? }
             }
             Static::ForeignEffect { global, arguments } => Key::ForeignEffect {
                 global: *global,
-                arguments: self.keys(arguments, deeper, dynamics)?,
+                arguments: self.keys(arguments, deeper, captures)?,
             },
-            Static::Record { fields } => {
+            Static::Record { fields, origin } => {
                 let mut keys = Vec::with_capacity(fields.len());
                 for (label, field) in fields {
-                    keys.push((*label, self.key(field, deeper, dynamics)?));
+                    keys.push((*label, self.key(field, deeper, captures)?));
                 }
-                Key::Record { fields: keys }
+                let origin = origin.as_ref().filter(|_| policy != KeyPolicy::Closed);
+                let origin = origin.and_then(|Origin { group, expression }| {
+                    let EnvironmentNode::Group(scope) = &**group else {
+                        return None;
+                    };
+                    let mut groups = captures.groups.iter();
+                    let group = groups.position(|(group, _)| group.is_same(scope))?;
+                    Some((group as u32, *expression))
+                });
+                Key::Record { fields: keys, origin }
             }
             Static::PureEffect { value } => {
-                Key::PureEffect { value: Box::new(self.key(value, deeper, dynamics)?) }
+                Key::PureEffect { value: Box::new(self.key(value, deeper, captures)?) }
             }
             Static::BindEffect { action, continuation } => Key::BindEffect {
-                action: Box::new(self.key(action, deeper, dynamics)?),
-                continuation: Box::new(self.key(continuation, deeper, dynamics)?),
+                action: Box::new(self.key(action, deeper, captures)?),
+                continuation: Box::new(self.key(continuation, deeper, captures)?),
+            },
+            Static::MapEffect { function, action } => Key::MapEffect {
+                function: Box::new(self.key(function, deeper, captures)?),
+                action: Box::new(self.key(action, deeper, captures)?),
             },
         };
         Some(key)
@@ -786,11 +1049,11 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         &mut self,
         values: &[Value],
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let mut keys = Vec::with_capacity(values.len());
         for value in values {
-            keys.push(self.key(value, policy, dynamics)?);
+            keys.push(self.key(value, policy, captures)?);
         }
         Some(keys)
     }
@@ -800,129 +1063,186 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
         code: Code,
         environment: &Environment,
         policy: KeyPolicy,
-        dynamics: &mut Vec<Variable>,
+        captures: &mut Captures,
     ) -> Option<Vec<Key>> {
         let free = self.lowerer.free_locals(code);
-        let mut keys = Vec::with_capacity(free.len());
-        for &local in free.iter() {
-            if let Some((group, member, parent)) = lookup_group(environment, local) {
-                let group_free = self.lowerer.free_locals(group);
-                let mut group_keys = Vec::with_capacity(group_free.len());
-                for &group_local in group_free.iter() {
-                    let value = lookup(&parent, group_local).unwrap_or_else(|| {
-                        unreachable!(
-                            "invariant violated: a recursive group captures an unbound local"
-                        )
-                    });
-                    group_keys.push(self.key(&value, policy, dynamics)?);
+        self.local_keys(&free, environment, policy, captures)
+    }
+
+    fn local_keys(
+        &mut self,
+        locals: &[LocalId],
+        environment: &Environment,
+        policy: KeyPolicy,
+        captures: &mut Captures,
+    ) -> Option<Vec<Key>> {
+        let depth = match policy {
+            KeyPolicy::Worker { depth, .. } => depth,
+            KeyPolicy::Closed => 0,
+        };
+
+        let mut keys = Vec::with_capacity(locals.len());
+        for &local in locals {
+            if let Some((node, scope)) = lookup_group(environment, local) {
+                let GroupScope { group, parent, computed } = scope;
+                if policy == KeyPolicy::Closed && !computed.is_empty() {
+                    return None;
                 }
-                keys.push(Key::Group { group, member, environment: group_keys });
+
+                let shared = captures
+                    .groups
+                    .iter()
+                    .position(|(shared, known)| shared.is_same(scope) && *known <= depth);
+                if let Some(shared) = shared {
+                    keys.push(Key::Sibling { group: shared as u32 });
+                    continue;
+                }
+
+                let locals = self.lowerer.group_locals(group);
+                let environment = self.local_keys(&locals, parent, policy, captures)?;
+                captures.variables.extend(computed.iter().copied());
+
+                let mut built = Vec::new();
+                if let KeyPolicy::Worker { records: true, .. } = policy {
+                    for (expression, variable) in self.built_records(node) {
+                        built.push(expression);
+                        captures.variables.push(variable);
+                    }
+                }
+                captures.groups.push((scope.clone(), depth));
+                keys.push(Key::Group { group: group.clone(), environment, built });
                 continue;
             }
-            let value = lookup(environment, local).unwrap_or_else(|| {
+            let Some(Binding::Value(value)) = lookup(environment, local) else {
                 unreachable!("invariant violated: a function captures an unbound local")
-            });
-            keys.push(self.key(&value, policy, dynamics)?);
+            };
+            keys.push(self.key(&value, policy, captures)?);
         }
         Some(keys)
     }
 
-    fn rebuild_all(
-        &mut self,
-        keys: &[Key],
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Vec<Value> {
-        keys.iter().map(|key| self.rebuild(key, dynamics)).collect()
+    fn rebuild_all(&mut self, keys: &[Key], slots: &mut Slots) -> Vec<Value> {
+        keys.iter().map(|key| self.rebuild(key, slots)).collect()
     }
 
-    pub(crate) fn rebuild(
-        &mut self,
-        key: &Key,
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Value {
+    pub(crate) fn rebuild(&mut self, key: &Key, slots: &mut Slots) -> Value {
         let value = match key {
             Key::Dynamic(variable_type) => {
-                let variable = dynamics.next().unwrap_or_else(|| {
+                let variable = slots.variables.next().unwrap_or_else(|| {
                     unreachable!("invariant violated: a key has more slots than its values")
                 });
                 return Value::Dynamic(variable, *variable_type);
             }
             Key::Unit => Static::Unit,
             Key::Caf(global) => Static::Caf(*global),
+            Key::Cell => {
+                let cell = slots.variables.next().unwrap_or_else(|| {
+                    unreachable!("invariant violated: a key has more slots than its values")
+                });
+                Static::Cell(cell)
+            }
+            Key::Suspension { code, environment } => {
+                let environment = self.rebuild_environment(*code, environment, slots);
+                Static::Suspension { code: *code, environment }
+            }
             Key::Integer(value) => Static::Integer(*value),
             Key::Number(value) => Static::Number(*value),
             Key::Boolean(value) => Static::Boolean(*value),
             Key::Char(value) => Static::Char(*value),
             Key::String(value) => Static::String(Rc::clone(value)),
             Key::Function { code, bound, environment, inline } => {
-                let bound = self.rebuild_all(bound, dynamics);
-                let environment = self.rebuild_environment(*code, environment, dynamics);
+                let bound = self.rebuild_all(bound, slots);
+                let environment = self.rebuild_environment(*code, environment, slots);
                 Static::Function { code: *code, bound, environment, inline: *inline }
             }
             Key::Thunk { code, environment, inline } => {
-                let environment = self.rebuild_environment(*code, environment, dynamics);
+                let environment = self.rebuild_environment(*code, environment, slots);
                 Static::Thunk { code: *code, environment, inline: *inline }
             }
-            Key::Group { .. } => {
+            Key::Group { .. } | Key::Sibling { .. } => {
                 unreachable!("invariant violated: a recursive group key outside an environment")
             }
             Key::Foreign { global, bound } => {
-                Static::Foreign { global: *global, bound: self.rebuild_all(bound, dynamics) }
+                Static::Foreign { global: *global, bound: self.rebuild_all(bound, slots) }
             }
             Key::Constructor { global, bound } => {
-                Static::Constructor { global: *global, bound: self.rebuild_all(bound, dynamics) }
+                Static::Constructor { global: *global, bound: self.rebuild_all(bound, slots) }
             }
-            Key::Intrinsic { intrinsic, bound } => Static::Intrinsic {
-                intrinsic: *intrinsic,
-                bound: self.rebuild_all(bound, dynamics),
-            },
+            Key::Intrinsic { intrinsic, bound } => {
+                Static::Intrinsic { intrinsic: *intrinsic, bound: self.rebuild_all(bound, slots) }
+            }
             Key::ForeignEffect { global, arguments } => Static::ForeignEffect {
                 global: *global,
-                arguments: self.rebuild_all(arguments, dynamics),
+                arguments: self.rebuild_all(arguments, slots),
             },
-            Key::Record { fields } => {
-                let fields =
-                    fields.iter().map(|(label, key)| (*label, self.rebuild(key, dynamics)));
-                Static::Record { fields: fields.collect() }
+            Key::Record { fields, origin } => {
+                let fields = fields.iter().map(|(label, key)| {
+                    let field = self.rebuild(key, slots);
+                    (*label, field)
+                });
+                let fields = fields.collect();
+                let origin = origin.map(|(group, expression)| {
+                    let group = Rc::clone(&slots.groups[group as usize]);
+                    Origin { group, expression }
+                });
+                Static::Record { fields, origin }
             }
-            Key::PureEffect { value } => {
-                Static::PureEffect { value: self.rebuild(value, dynamics) }
-            }
+            Key::PureEffect { value } => Static::PureEffect { value: self.rebuild(value, slots) },
             Key::BindEffect { action, continuation } => {
-                let action = self.rebuild(action, dynamics);
-                let continuation = self.rebuild(continuation, dynamics);
+                let action = self.rebuild(action, slots);
+                let continuation = self.rebuild(continuation, slots);
                 Static::BindEffect { action, continuation }
+            }
+            Key::MapEffect { function, action } => {
+                let function = self.rebuild(function, slots);
+                let action = self.rebuild(action, slots);
+                Static::MapEffect { function, action }
             }
         };
         Value::from_static(value)
     }
 
-    fn rebuild_environment(
-        &mut self,
-        code: Code,
-        keys: &[Key],
-        dynamics: &mut dyn Iterator<Item = Variable>,
-    ) -> Environment {
+    fn rebuild_environment(&mut self, code: Code, keys: &[Key], slots: &mut Slots) -> Environment {
         let free = self.lowerer.free_locals(code);
+        self.rebuild_locals(&free, keys, slots)
+    }
+
+    fn rebuild_locals(
+        &mut self,
+        locals: &[LocalId],
+        keys: &[Key],
+        slots: &mut Slots,
+    ) -> Environment {
         let mut environment = empty_environment();
-        for (&local, key) in free.iter().zip(keys) {
-            if let Key::Group { group, environment: group_keys, .. } = key {
-                let group_free = self.lowerer.free_locals(*group);
-                let mut parent = empty_environment();
-                for (&group_local, group_key) in group_free.iter().zip(group_keys) {
-                    let value = self.rebuild(group_key, dynamics);
-                    parent = bind(&parent, group_local, value);
+        for (&local, key) in locals.iter().zip(keys) {
+            let group = match key {
+                Key::Group { group, built, environment: group_keys } => {
+                    let locals = self.lowerer.group_locals(group);
+                    let parent = self.rebuild_locals(&locals, group_keys, slots);
+                    let count = group.computed.len();
+                    let computed = slots.variables.by_ref().take(count).collect();
+                    let scope = GroupScope { group: group.clone(), parent, computed };
+                    let node = Rc::new(EnvironmentNode::Group(scope));
+                    for &expression in built {
+                        let variable = slots.variables.next().unwrap_or_else(|| {
+                            unreachable!("invariant violated: a key has more slots than its values")
+                        });
+                        let origin = Origin { group: Rc::clone(&node), expression };
+                        self.remember_record(&origin, variable);
+                    }
+                    slots.groups.push(Rc::clone(&node));
+                    Some(node)
                 }
-                let members = self.lowerer.group_members(*group);
-                let node = EnvironmentNode::Group { group: *group, members, parent };
-                let node = Rc::new(node);
-                let value = lookup(&node, local).unwrap_or_else(|| {
-                    unreachable!("invariant violated: a recursive group lost its member")
-                });
-                environment = bind(&environment, local, value);
+                Key::Sibling { group } => Some(Rc::clone(&slots.groups[*group as usize])),
+                _ => None,
+            };
+            if let Some(group) = group {
+                environment =
+                    Rc::new(EnvironmentNode::Member { local, group, parent: environment });
                 continue;
             }
-            let value = self.rebuild(key, dynamics);
+
+            let value = self.rebuild(key, slots);
             environment = bind(&environment, local, value);
         }
         environment

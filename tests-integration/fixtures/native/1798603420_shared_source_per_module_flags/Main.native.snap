@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Other.otherName, Main.mainName
+
+function iris.entry() -> Uniform entry
+  b0():
+    tail call Main.main()
+
+function Main.main() -> Uniform
+  b0():
+    v0: Uniform = global Main.mainName
+    v1: Int = convert v0
+    v2: Heap = foreign Data_Show__showIntImpl(v1)
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v2]
+    drop v2
+    drop v3
+    v4: Uniform = global Other.otherName
+    v5: Int = convert v4
+    v6: Heap = foreign Data_Show__showIntImpl(v5)
+    v7: Uniform = foreign Effect_Console__log(v6) unwind [v6]
+    drop v6
+    return v7
+
+function Main.mainName$init() -> Uniform initializer
+  b0():
+    v0: Int = foreign Main__mainName()
+    v1: Uniform = convert v0
+    return v1
+
+function Other.otherName$init() -> Uniform initializer
+  b0():
+    v0: Int = foreign Other__otherName()
+    v1: Uniform = convert v0
+    return v1
+
+
+-- stdout
+1
+2
+
+-- statistics
+allocations=2 reuses=0 peak_bytes=24 immortal_bytes=0 live_bytes=0 live_objects=0

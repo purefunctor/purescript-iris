@@ -7,6 +7,7 @@ pub mod packages;
 
 mod fetch;
 mod modules;
+mod native;
 mod output;
 mod ownership;
 mod project;
@@ -15,7 +16,7 @@ mod session;
 mod walk;
 mod workspace;
 
-pub use compile::Teardown;
+pub use compile::{Backend, Teardown};
 pub use packages::{DiscoveredPackage, DiscoveredPackages, PackagesError, discover_packages};
 pub use workspace::{Workspace, WorkspaceError};
 

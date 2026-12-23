@@ -22,7 +22,7 @@ function Main.main() -> Uniform
     drop v6
     v10: Int = convert v9
     v11: Heap = foreign Data_Show__showIntImpl(v10)
-    v12: Uniform = foreign Effect_Console__log(v11)
+    v12: Uniform = foreign Effect_Console__log(v11) unwind [v11]
     drop v11
     drop v12
     v13: Int = 1
@@ -43,12 +43,12 @@ function Main.main() -> Uniform
     write v22 := v26
     drop v22
     v27: Heap = convert v26
-    v28: Uniform = call Main.total(v27)
+    v28: Uniform = call Main.total(v27) unwind [v27]
     drop v27
     v29: Int = convert v28
     drop v28
     v30: Heap = foreign Data_Show__showIntImpl(v29)
-    v31: Uniform = foreign Effect_Console__log(v30)
+    v31: Uniform = foreign Effect_Console__log(v30) unwind [v30]
     drop v30
     return v31
 

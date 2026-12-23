@@ -122,11 +122,11 @@ where
         self.lower_eff(operation, &operands).map(Some)
     }
 
-    fn lowering_constructor_value(
-        &mut self,
-        constructor: impl Fn(&KnownStepConstructors) -> &Global,
-        arguments: impl IntoIterator<Item = ExpressionId>,
-    ) -> ExpressionId {
+    fn lowering_constructor_value<F, A>(&mut self, constructor: F, arguments: A) -> ExpressionId
+    where
+        F: Fn(&KnownStepConstructors) -> &Global,
+        A: IntoIterator<Item = ExpressionId>,
+    {
         let Some(constructors) = &self.functional_core.known_step_constructors else {
             unreachable!("invariant violated: Eff lowering without its constructors")
         };

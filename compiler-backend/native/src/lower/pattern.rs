@@ -42,7 +42,7 @@ impl FunctionLowering<'_, '_> {
                     next,
                 )?;
             }
-            let expression = Code { module, expression: alternative.expression };
+            let code = Code { module, expression: alternative.expression };
             let kind = &self.lowerer.module(module).storage[alternative.expression].kind;
             if let ExpressionKind::Guarded { alternatives: guarded } = kind {
                 self.guarded(
@@ -55,8 +55,7 @@ impl FunctionLowering<'_, '_> {
                     &mut join,
                 )?;
             } else {
-                let result =
-                    self.expression(expression, &alternative_environment, mode, destination)?;
+                let result = self.expression(code, &alternative_environment, mode, destination)?;
                 self.arm(&mut join, result);
             }
             self.builder.switch_to(next);
@@ -78,25 +77,24 @@ impl FunctionLowering<'_, '_> {
     ) -> NativeResult<()> {
         for alternative in alternatives {
             let next = self.builder.empty_block();
-            let mut environment = Rc::clone(environment);
+            let mut scope = Rc::clone(environment);
             for guard in alternative.guards.iter() {
                 match guard {
                     Guard::Boolean(condition) => {
-                        let condition =
-                            self.value(Code { module, expression: *condition }, &environment)?;
+                        let code = Code { module, expression: *condition };
+                        let condition = self.value(code, &scope)?;
                         let condition = self.materialize(&condition, Type::Boolean);
                         self.test(condition, next);
                     }
                     Guard::Pattern { expression, pattern } => {
-                        let value =
-                            self.value(Code { module, expression: *expression }, &environment)?;
-                        environment =
-                            self.match_pattern(module, *pattern, value, &environment, next)?;
+                        let code = Code { module, expression: *expression };
+                        let value = self.value(code, &scope)?;
+                        scope = self.match_pattern(module, *pattern, value, &scope, next)?;
                     }
                 }
             }
             let expression = Code { module, expression: alternative.expression };
-            let result = self.expression(expression, &environment, mode, destination)?;
+            let result = self.expression(expression, &scope, mode, destination)?;
             self.arm(join, result);
             self.builder.switch_to(next);
         }
@@ -145,15 +143,15 @@ impl FunctionLowering<'_, '_> {
                 let object = self.materialize(&value, Type::Heap);
                 let found = self.builder.emit(InstructionValue::Tag { object }, Type::Int);
                 let expected = self.builder.emit(InstructionValue::Integer(tag as i32), Type::Int);
-                let equal =
-                    Primitive::Compare { operand: Operand::Integer, comparison: Comparison::Equal };
+                let operand = Operand::Integer;
+                let equal = Primitive::Compare { operand, comparison: Comparison::Equal };
                 let condition = InstructionValue::Primitive {
                     operator: equal,
                     arguments: vec![found, expected],
                 };
                 let condition = self.builder.emit(condition, Type::Boolean);
                 self.test(condition, failure);
-                let mut environment = Rc::clone(environment);
+                let mut scope = Rc::clone(environment);
                 for (index, &argument) in arguments.iter().enumerate() {
                     if matches!(storage[argument].kind, PatternKind::Wildcard) {
                         continue;
@@ -165,10 +163,9 @@ impl FunctionLowering<'_, '_> {
                     };
                     let field = self.builder.emit(field, Type::Uniform);
                     let field = Value::Dynamic(field, Type::Uniform);
-                    environment =
-                        self.match_pattern(module, argument, field, &environment, failure)?;
+                    scope = self.match_pattern(module, argument, field, &scope, failure)?;
                 }
-                Ok(environment)
+                Ok(scope)
             }
             PatternKind::Array(patterns) => {
                 let patterns = std::sync::Arc::clone(patterns);
@@ -178,48 +175,46 @@ impl FunctionLowering<'_, '_> {
                     arguments: vec![array],
                 };
                 let length = self.builder.emit(length, Type::Int);
-                let expected =
-                    self.builder.emit(InstructionValue::Integer(patterns.len() as i32), Type::Int);
-                let equal =
-                    Primitive::Compare { operand: Operand::Integer, comparison: Comparison::Equal };
+                let expected = InstructionValue::Integer(patterns.len() as i32);
+                let expected = self.builder.emit(expected, Type::Int);
+                let operand = Operand::Integer;
+                let equal = Primitive::Compare { operand, comparison: Comparison::Equal };
                 let condition = InstructionValue::Primitive {
                     operator: equal,
                     arguments: vec![length, expected],
                 };
                 let condition = self.builder.emit(condition, Type::Boolean);
                 self.test(condition, failure);
-                let mut environment = Rc::clone(environment);
+                let mut scope = Rc::clone(environment);
                 for (position, &element) in patterns.iter().enumerate() {
-                    let index =
-                        self.builder.emit(InstructionValue::Integer(position as i32), Type::Int);
+                    let index = InstructionValue::Integer(position as i32);
+                    let index = self.builder.emit(index, Type::Int);
                     let item = InstructionValue::ArrayIndex { array, index };
-                    let item =
-                        Value::Dynamic(self.builder.emit(item, Type::Uniform), Type::Uniform);
-                    environment =
-                        self.match_pattern(module, element, item, &environment, failure)?;
+                    let item = self.builder.emit(item, Type::Uniform);
+                    let item = Value::Dynamic(item, Type::Uniform);
+                    scope = self.match_pattern(module, element, item, &scope, failure)?;
                 }
-                Ok(environment)
+                Ok(scope)
             }
             PatternKind::Record(fields) => {
                 let fields = fields.iter().map(|field| (field.field.name.clone(), field.pattern));
                 let fields = fields.collect::<Vec<_>>();
-                let mut environment = Rc::clone(environment);
+                let mut scope = Rc::clone(environment);
                 let mut record = None;
                 for (name, pattern) in fields {
                     let label = self.lowerer.label(&name);
                     let field = match project(&value, label) {
                         Some(field) => field,
                         None => {
-                            let object =
-                                *record.get_or_insert_with(|| self.materialize(&value, Type::Heap));
+                            let materialize = || self.materialize(&value, Type::Heap);
+                            let object = *record.get_or_insert_with(materialize);
                             let get = InstructionValue::RecordGet { record: object, label };
                             Value::Dynamic(self.builder.emit(get, Type::Uniform), Type::Uniform)
                         }
                     };
-                    environment =
-                        self.match_pattern(module, pattern, field, &environment, failure)?;
+                    scope = self.match_pattern(module, pattern, field, &scope, failure)?;
                 }
-                Ok(environment)
+                Ok(scope)
             }
         }
     }
@@ -243,8 +238,8 @@ impl FunctionLowering<'_, '_> {
         let found = self.materialize(value, operand_type);
         let expected = self.materialize(&expected, operand_type);
         let equal = Primitive::Compare { operand, comparison: Comparison::Equal };
-        let condition =
-            InstructionValue::Primitive { operator: equal, arguments: vec![found, expected] };
+        let arguments = vec![found, expected];
+        let condition = InstructionValue::Primitive { operator: equal, arguments };
         let condition = self.builder.emit(condition, Type::Boolean);
         self.test(condition, failure);
         let _ = Static::Unit;

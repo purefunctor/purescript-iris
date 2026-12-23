@@ -38,7 +38,7 @@ impl Builder {
     }
 
     pub(crate) fn instruction(&mut self, instruction: Instruction) {
-        let block = &mut self.function.blocks[self.current.0 as usize];
+        let block = &mut self.function.blocks[self.current.index()];
         debug_assert!(matches!(block.terminator, Terminator::Pending));
         block.instructions.push(instruction);
     }
@@ -61,7 +61,7 @@ impl Builder {
     }
 
     pub(crate) fn terminate(&mut self, terminator: Terminator) {
-        let block = &mut self.function.blocks[self.current.0 as usize];
+        let block = &mut self.function.blocks[self.current.index()];
         debug_assert!(matches!(block.terminator, Terminator::Pending));
         block.terminator = terminator;
     }

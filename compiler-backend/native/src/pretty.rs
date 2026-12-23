@@ -3,12 +3,16 @@ use std::fmt::Write;
 use itertools::Itertools;
 
 use crate::ir::{
-    Comparison, Function, FunctionKind, Instruction, Operand, Primitive, Program, Terminator, Type,
-    Value, Variable,
+    Cleanup, Comparison, Function, FunctionKind, Instruction, Operand, Primitive, Program,
+    Terminator, Type, Value, Variable,
 };
 
 pub fn render_program(program: &Program) -> String {
     let mut output = String::new();
+    if !program.initialization.is_empty() {
+        let names = program.initialization.iter().map(|caf| &program.cafs[caf.index()].name);
+        let _ = writeln!(output, "initialize {}\n", names.format(", "));
+    }
     for function in &program.functions {
         output.push_str(&render_function(program, function));
         output.push('\n');
@@ -68,7 +72,8 @@ fn instruction_text(program: &Program, function: &Function, instruction: &Instru
     match instruction {
         Instruction::Let { target, value } => {
             let target_type = type_name(function.variable_type(*target));
-            format!("{target}: {target_type} = {}", value_text(program, value))
+            let cleanup = value.cleanup().map(cleanup_text).unwrap_or_default();
+            format!("{target}: {target_type} = {}{cleanup}", value_text(program, value))
         }
         Instruction::ReferenceWrite { reference, value } => format!("write {reference} := {value}"),
         Instruction::Dup { variable } => format!("dup {variable}"),
@@ -80,6 +85,16 @@ fn instruction_text(program: &Program, function: &Function, instruction: &Instru
     }
 }
 
+fn cleanup_text(cleanup: &Cleanup) -> String {
+    if cleanup.is_empty() {
+        return String::new();
+    }
+
+    let tokens = cleanup.tokens.iter().map(|token| format!("token {token}"));
+    let owned = cleanup.owned.iter().map(|variable| variable.to_string());
+    format!(" unwind [{}]", owned.chain(tokens).format(", "))
+}
+
 fn value_text(program: &Program, value: &Value) -> String {
     match value {
         Value::Integer(integer) => integer.to_string(),
@@ -87,8 +102,8 @@ fn value_text(program: &Program, value: &Value) -> String {
         Value::Boolean(boolean) => boolean.to_string(),
         Value::Char(character) => format!("char {character}"),
         Value::Unit => "unit".to_string(),
-        Value::Constant(constant) => format!("constant {}", constant.0),
-        Value::Caf(caf) => format!("global {}", program.cafs[caf.0 as usize].name),
+        Value::Constant(constant) => format!("constant {}", constant.index()),
+        Value::Caf(caf) => format!("global {}", program.cafs[caf.index()].name),
         Value::Convert { value } => format!("convert {value}"),
         Value::Primitive { operator, arguments } => {
             format!("{} {}", primitive_name(*operator), variables(arguments))
@@ -105,34 +120,39 @@ fn value_text(program: &Program, value: &Value) -> String {
             format!("closure {name}/{arity} [{}]", variables(captures))
         }
         Value::Record { shape, fields } => {
-            let labels = &program.shapes[shape.0 as usize];
+            let labels = &program.shapes[shape.index()];
             let fields = labels.iter().zip(fields);
-            let fields = fields
-                .map(|(label, field)| format!("{}: {field}", program.labels[label.0 as usize]));
+            let fields = fields.map(|(label, field)| {
+                let label = &program.labels[label.index()];
+                format!("{label}: {field}")
+            });
             format!("record {{ {} }}", fields.format(", "))
         }
         Value::RecordGet { record, label } => {
-            format!("{record}.{}", program.labels[label.0 as usize])
+            format!("{record}.{}", program.labels[label.index()])
         }
         Value::RecordUpdate { record, labels, values } => {
             let updates = labels.iter().zip(values);
             let updates = updates
-                .map(|(label, value)| format!("{} = {value}", program.labels[label.0 as usize]));
+                .map(|(label, value)| format!("{} = {value}", program.labels[label.index()]));
             format!("update {record} {{ {} }}", updates.format(", "))
         }
         Value::Array { elements } => format!("array [{}]", variables(elements)),
         Value::ArrayIndex { array, index } => format!("index {array}[{index}]"),
-        Value::Call { function, arguments } => {
+        Value::Call { function, arguments, .. } => {
             format!("call {}({})", program.function(*function).name, variables(arguments))
         }
-        Value::Foreign { foreign, arguments } => {
-            format!(
-                "foreign {}({})",
-                program.foreigns[foreign.0 as usize].symbol,
-                variables(arguments)
-            )
+        Value::Foreign { foreign, arguments, .. } => {
+            let foreign = &program.foreigns[foreign.index()];
+            let arguments = arguments.iter().zip(foreign.consumed.iter().by_vals());
+            let arguments = arguments.map(|(argument, consumed)| {
+                if consumed { format!("owned {argument}") } else { argument.to_string() }
+            });
+            format!("foreign {}({})", foreign.symbol, arguments.format(", "))
         }
-        Value::Apply { closure, arguments } => format!("apply {closure}({})", variables(arguments)),
+        Value::Apply { closure, arguments, .. } => {
+            format!("apply {closure}({})", variables(arguments))
+        }
         Value::ReferenceNew { value } => format!("ref.new {value}"),
         Value::ReferenceRead { reference } => format!("ref.read {reference}"),
     }

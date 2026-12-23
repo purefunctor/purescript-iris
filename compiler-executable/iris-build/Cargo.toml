@@ -14,11 +14,13 @@ iris-spago = { version = "0.1.0", path = "../iris-spago" }
 iris-diagnostics = { version = "0.1.0", path = "../../compiler-services/iris-diagnostics" }
 dunce = "1.0.5"
 files = { version = "0.1.0", path = "../../compiler-core/files" }
+functional = { version = "0.1.0", path = "../../compiler-backend/functional" }
 globset = "0.4.20"
 ignore = "0.4.33"
 itertools = "0.15.0"
 javascript = { version = "0.1.0", path = "../../compiler-backend/javascript" }
 line-index = "0.1.2"
+native = { version = "0.1.0", path = "../../compiler-backend/native" }
 parking_lot = "0.12.5"
 path-absolutize = "4.0.1"
 petgraph = "0.8.3"

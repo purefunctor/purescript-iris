@@ -17,7 +17,8 @@ pub struct FunctionalCore {
     pub(super) known_instances: FxHashMap<InstanceIdentity, KnownInstance>,
     pub(super) known_thunk_instances: FxHashMap<(FileId, InstanceId), (FileId, TypeItemId)>,
     pub(super) known_unit_term: Option<(FileId, TermItemId)>,
-    pub(super) known_effect: Option<(FileId, TypeItemId)>,
+    pub(super) known_thunk_types: Vec<(FileId, TypeItemId)>,
+    pub(super) known_uncurried_types: FxHashMap<(FileId, TypeItemId), KnownUncurriedType>,
     pub(super) known_step_constructors: Option<KnownStepConstructors>,
 }
 
@@ -29,7 +30,11 @@ impl FunctionalCore {
         let known_instances = collect_known_instances(queries)?;
         let known_thunk_instances = collect_known_thunk_instances(queries)?;
         let known_unit_term = find_term(queries, "Data.Unit", "unit")?;
-        let known_effect = find_exported_type(queries, "Effect", "Effect")?;
+        let known_thunk_types = THUNK_TYPES.iter().map(|&(module_name, type_name)| {
+            find_exported_type(queries, module_name, type_name).transpose()
+        });
+        let known_thunk_types = known_thunk_types.flatten().collect::<QueryResult<_>>()?;
+        let known_uncurried_types = collect_known_uncurried_types(queries)?;
         let known_step_constructors = KnownStepConstructors::collect(queries)?;
         Ok(FunctionalCore {
             iris_effect,
@@ -38,7 +43,8 @@ impl FunctionalCore {
             known_instances,
             known_thunk_instances,
             known_unit_term,
-            known_effect,
+            known_thunk_types,
+            known_uncurried_types,
             known_step_constructors,
         })
     }
@@ -512,6 +518,38 @@ fn find_exported_type(
 }
 
 const THUNK_MODULES: [&str; 2] = ["Effect", "Control.Monad.ST.Internal"];
+
+const THUNK_TYPES: [(&str, &str); 3] =
+    [("Effect", "Effect"), ("Control.Monad.ST.Internal", "ST"), ("Data.Function.Uncurried", "Fn0")];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct KnownUncurriedType {
+    pub(super) parameters: usize,
+    pub(super) arguments: usize,
+}
+
+const UNCURRIED_TYPES: [(&str, &str, usize, usize); 3] = [
+    ("Data.Function.Uncurried", "Fn", 2, 1),
+    ("Effect.Uncurried", "EffectFn", 1, 1),
+    ("Control.Monad.ST.Uncurried", "STFn", 1, 2),
+];
+
+fn collect_known_uncurried_types(
+    queries: &impl checking::ExternalQueries,
+) -> QueryResult<FxHashMap<(FileId, TypeItemId), KnownUncurriedType>> {
+    let mut known_uncurried_types = FxHashMap::default();
+    for (module_name, prefix, smallest, extra) in UNCURRIED_TYPES {
+        for parameters in smallest..=10 {
+            let type_name = format!("{prefix}{parameters}");
+            let Some(item) = find_exported_type(queries, module_name, &type_name)? else {
+                continue;
+            };
+            let arguments = parameters + extra;
+            known_uncurried_types.insert(item, KnownUncurriedType { parameters, arguments });
+        }
+    }
+    Ok(known_uncurried_types)
+}
 
 fn collect_known_thunk_instances(
     queries: &impl checking::ExternalQueries,

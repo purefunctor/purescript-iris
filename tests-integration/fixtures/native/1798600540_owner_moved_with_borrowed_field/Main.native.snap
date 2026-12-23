@@ -12,7 +12,7 @@ function Main.main() -> Uniform
     v2: Int = convert v1
     drop v1
     v3: Heap = foreign Data_Show__showIntImpl(v2)
-    v4: Uniform = foreign Effect_Console__log(v3)
+    v4: Uniform = foreign Effect_Console__log(v3) unwind [v3]
     drop v3
     drop v4
     v5: Int = 5
@@ -20,7 +20,7 @@ function Main.main() -> Uniform
     v7: Int = convert v6
     drop v6
     v8: Heap = foreign Data_Show__showIntImpl(v7)
-    v9: Uniform = foreign Effect_Console__log(v8)
+    v9: Uniform = foreign Effect_Console__log(v8) unwind [v8]
     drop v8
     return v9
 
@@ -49,7 +49,7 @@ function Main.combine(v0: Heap) -> Uniform
     v4: Uniform = field v0.0
     v5: Heap = convert v4
     dup v0
-    v6: Uniform = call Main.merge(v0, v5)
+    v6: Uniform = call Main.merge(v0, v5) unwind [v0]
     drop v0
     v7: Heap = convert v6
     tail call Main.unwrap(v7)
@@ -68,12 +68,12 @@ function Main.merge(v0: Heap, v1: &Heap) -> Uniform
     unpack v0/1 keep [0] reuse v18
     v6: Heap = convert v5
     v7: Int = 0
-    v8: Uniform = call Main.size(v6, v7)
+    v8: Uniform = call Main.size(v6, v7) unwind [v6, token v18]
     drop v6
     v9: Int = convert v8
     drop v8
     v10: Int = 0
-    v11: Uniform = call Main.size(v1, v10)
+    v11: Uniform = call Main.size(v1, v10) unwind [token v18]
     v12: Int = convert v11
     drop v11
     v13: Int = integer.add v9, v12
@@ -109,7 +109,7 @@ function Main.unwrap(v0: Heap) -> Uniform
     v11: Heap = convert v10
     v12: Int = 1
     v13: Int = 0
-    v14: Uniform = call Main.size(v11, v13)
+    v14: Uniform = call Main.size(v11, v13) unwind [v11]
     drop v11
     v15: Int = convert v14
     drop v14

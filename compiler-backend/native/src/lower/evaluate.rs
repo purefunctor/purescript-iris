@@ -1,9 +1,15 @@
 use std::rc::Rc;
 
-use functional::tree::{ExpressionId, ExpressionKind, Literal, PatternId, PatternKind};
+use functional::tree::{
+    BinaryOperator, ExpressionId, ExpressionKind, Guard, Literal, LocalId, Module, PatternId,
+    PatternKind,
+};
 
-use super::value::{Code, Environment, EnvironmentNode, Static, Value, bind, lookup, lookup_group};
-use super::{GlobalKind, Lowerer};
+use super::value::{
+    Binding, Code, Environment, EnvironmentNode, Group, GroupScope, Origin, Static, Value, bind,
+    lookup, lookup_group,
+};
+use super::{EVALUATION_FUEL, GlobalKind, Lowerer};
 
 impl Lowerer<'_> {
     pub(crate) fn abstraction(&self, code: Code) -> (&[PatternId], ExpressionId) {
@@ -30,7 +36,14 @@ impl Lowerer<'_> {
         let at = |expression| Code { module: code.module, expression };
         match &module.storage[code.expression].kind {
             ExpressionKind::Literal { literal } => literal_value(literal),
-            ExpressionKind::Local { parameter } => lookup(environment, parameter.id),
+            ExpressionKind::Local { parameter } => match lookup(environment, parameter.id)? {
+                Binding::Value(Value::Static(inner)) if matches!(*inner, Static::Cell(_)) => None,
+                Binding::Value(value) => Some(value),
+                Binding::Member { code, environment } => {
+                    self.record_read(code);
+                    self.member(code, &environment, fuel)
+                }
+            },
             ExpressionKind::Global { global } => {
                 let index = self.global_index(&global.id).ok()?;
                 Some(self.global_value(index))
@@ -61,18 +74,22 @@ impl Lowerer<'_> {
                 let mut values = Vec::with_capacity(fields.len());
                 for field in fields.iter() {
                     let value = self.evaluate(at(field.expression), environment, fuel)?;
-                    if !self.is_closed(&value) {
+                    if !self.is_closed(&value, &mut Vec::new()) {
                         return None;
                     }
                     values.push((self.label(&field.field.name), value));
                 }
-                values.sort_by_key(|&(label, _)| label.0);
-                Some(Value::from_static(Static::Record { fields: values }))
+                Some(Value::from_static(Static::Record { fields: values, origin: None }))
             }
             ExpressionKind::Project { record, field } => {
                 let record = self.evaluate(at(*record), environment, fuel)?;
                 let label = self.label(&field.name);
                 project(&record, label)
+            }
+            ExpressionKind::UncurriedApplication { arguments, .. } if arguments.is_empty() => None,
+            ExpressionKind::Application { function, arguments, .. } if arguments.is_empty() => {
+                let function = self.evaluate(at(*function), environment, fuel)?;
+                self.call_static(&function, fuel)
             }
             ExpressionKind::Application { function, arguments, .. }
             | ExpressionKind::UncurriedApplication { function, arguments, .. } => {
@@ -92,29 +109,182 @@ impl Lowerer<'_> {
                 self.evaluate(at(*body), &environment, fuel)
             }
             ExpressionKind::Let { recursive: true, bindings, body } => {
-                let functions = bindings.iter().all(|binding| {
-                    matches!(
-                        module.storage[binding.expression].kind,
-                        ExpressionKind::Abstraction { .. }
-                            | ExpressionKind::UncurriedAbstraction { .. }
-                    )
-                });
-                if !functions {
-                    return None;
-                }
+                let parent = Rc::clone(environment);
                 let members = self.group_members(code);
-                let environment = Rc::new(EnvironmentNode::Group {
-                    group: code,
-                    members,
-                    parent: Rc::clone(environment),
-                });
+                let group = Group { code, members, computed: Rc::default() };
+                let scope = GroupScope { group, parent, computed: Rc::default() };
+                let environment = Rc::new(EnvironmentNode::Group(scope));
+                for binding in bindings.iter() {
+                    self.member(at(binding.expression), &environment, fuel)?;
+                }
                 self.evaluate(at(*body), &environment, fuel)
             }
             ExpressionKind::TrivialEvidence => {
-                Some(Value::from_static(Static::Record { fields: Vec::new() }))
+                Some(Value::from_static(Static::Record { fields: Vec::new(), origin: None }))
+            }
+            ExpressionKind::SynthesizedEvidence { evidence } => {
+                Some(self.synthesized_evidence(evidence))
             }
             _ => None,
         }
+    }
+
+    pub(crate) fn member_fuel(&self, code: Code) -> u32 {
+        EVALUATION_FUEL * self.member_leaves(code).len().max(1) as u32
+    }
+
+    fn member_leaves(&self, code: Code) -> Vec<ExpressionId> {
+        let module = self.module(code.module);
+        let mut leaves = Vec::new();
+        let mut pending = vec![code.expression];
+        while let Some(expression) = pending.pop() {
+            match &module.storage[expression].kind {
+                ExpressionKind::Record { fields } => {
+                    pending.extend(fields.iter().rev().map(|field| field.expression));
+                }
+                _ => leaves.push(expression),
+            }
+        }
+        leaves
+    }
+
+    fn record_read(&mut self, code: Code) {
+        if let Some(reads) = &mut self.group_reads {
+            reads.push(code);
+        }
+    }
+
+    pub(crate) fn member_reads(&mut self, code: Code, group: &Environment) -> Option<Vec<Code>> {
+        let mut fuel = self.member_fuel(code);
+        self.group_reads = Some(Vec::new());
+        let value = self.member(code, group, &mut fuel);
+        let reads = self.group_reads.take();
+        value.and(reads)
+    }
+
+    pub(crate) fn computed_leaves(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        members: &[LocalId],
+    ) -> Vec<ExpressionId> {
+        let mut leaves = self.member_leaves(code);
+        leaves.retain(|&expression| {
+            let leaf = Code { module: code.module, expression };
+            let free = self.free_locals(leaf);
+            if free.iter().any(|local| members.contains(local)) {
+                return false;
+            }
+
+            let mut fuel = EVALUATION_FUEL;
+            self.evaluate(leaf, environment, &mut fuel).is_none()
+        });
+        leaves
+    }
+
+    pub(crate) fn member(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        fuel: &mut u32,
+    ) -> Option<Value> {
+        if let EnvironmentNode::Group(scope) = &**environment
+            && let Some(value) = scope.computed_value(code.expression)
+        {
+            self.record_read(code);
+            return Some(value);
+        }
+
+        let kind = &self.module(code.module).storage[code.expression].kind;
+        if let ExpressionKind::Abstraction { .. } | ExpressionKind::UncurriedAbstraction { .. } =
+            kind
+        {
+            let environment = Rc::clone(environment);
+            let bound = Vec::new();
+            let function = Static::Function { code, bound, environment, inline: false };
+            return Some(Value::from_static(function));
+        }
+
+        if let ExpressionKind::Record { fields } = kind {
+            let mut values = Vec::with_capacity(fields.len());
+            for field in fields.iter() {
+                let field_code = Code { module: code.module, expression: field.expression };
+                let value = self.member(field_code, environment, fuel)?;
+                values.push((self.label(&field.field.name), value));
+            }
+            let group = Rc::clone(environment);
+            let origin = Some(Origin { group, expression: code.expression });
+            return Some(Value::from_static(Static::Record { fields: values, origin }));
+        }
+
+        if self.selects_effect(code, environment) {
+            let environment = Rc::clone(environment);
+            return Some(Value::from_static(Static::Thunk { code, environment, inline: false }));
+        }
+
+        let value = self.evaluate(code, environment, fuel)?;
+        Some(self.without_inlining_value(value))
+    }
+
+    fn selects_effect(&self, code: Code, environment: &Environment) -> bool {
+        let module = self.module(code.module);
+        let mut has_effect = false;
+        let mut pending = vec![code.expression];
+        while let Some(expression) = pending.pop() {
+            match &module.storage[expression].kind {
+                ExpressionKind::Effect { .. } => has_effect = true,
+                ExpressionKind::Local { .. } if is_repeatable(module, expression, environment) => {}
+                ExpressionKind::IfThenElse { condition, then, else_ } => {
+                    if !is_repeatable(module, *condition, environment) {
+                        return false;
+                    }
+                    pending.extend([*then, *else_]);
+                }
+                ExpressionKind::Case { scrutinees, alternatives } => {
+                    let mut scrutinees = scrutinees.iter();
+                    if !scrutinees.all(|&value| is_repeatable(module, value, environment)) {
+                        return false;
+                    }
+                    pending.extend(alternatives.iter().map(|alternative| alternative.expression));
+                }
+                ExpressionKind::Guarded { alternatives } => {
+                    for alternative in alternatives.iter() {
+                        let mut guards = alternative.guards.iter();
+                        let repeatable = guards.all(|guard| match guard {
+                            Guard::Boolean(condition) => {
+                                is_repeatable(module, *condition, environment)
+                            }
+                            Guard::Pattern { expression, .. } => {
+                                is_repeatable(module, *expression, environment)
+                            }
+                        });
+                        if !repeatable {
+                            return false;
+                        }
+                        pending.push(alternative.expression);
+                    }
+                }
+                _ => {
+                    return false;
+                }
+            }
+        }
+        has_effect
+    }
+
+    fn call_static(&mut self, function: &Value, fuel: &mut u32) -> Option<Value> {
+        let Value::Static(inner) = function else {
+            return None;
+        };
+        let Static::Function { code, bound, environment, inline } = &**inner else {
+            return None;
+        };
+        let (parameters, _) = self.abstraction(*code);
+        if parameters.len() != bound.len() {
+            return None;
+        }
+
+        self.evaluate_body(*code, bound, environment, *inline, fuel)
     }
 
     pub(crate) fn apply_static(
@@ -233,7 +403,7 @@ impl Lowerer<'_> {
         self.without_inlining(value)
     }
 
-    pub(crate) fn is_closed(&mut self, value: &Value) -> bool {
+    fn is_closed(&mut self, value: &Value, visited: &mut Vec<GroupScope>) -> bool {
         let Value::Static(inner) = value else {
             return false;
         };
@@ -246,36 +416,65 @@ impl Lowerer<'_> {
             | Static::Unit
             | Static::Caf(_) => true,
             Static::Function { bound, environment, code, .. } => {
-                bound.iter().all(|value| self.is_closed(value))
-                    && self.environment_is_closed(*code, environment)
+                bound.iter().all(|value| self.is_closed(value, visited))
+                    && self.environment_is_closed(*code, environment, visited)
             }
-            Static::Thunk { code, environment, .. } => {
-                self.environment_is_closed(*code, environment)
+            Static::Thunk { code, environment, .. } | Static::Suspension { code, environment } => {
+                self.environment_is_closed(*code, environment, visited)
             }
+            Static::Cell(_) => false,
             Static::Foreign { bound, .. }
             | Static::Constructor { bound, .. }
             | Static::Intrinsic { bound, .. }
             | Static::ForeignEffect { arguments: bound, .. } => {
-                bound.iter().all(|value| self.is_closed(value))
+                bound.iter().all(|value| self.is_closed(value, visited))
             }
-            Static::Record { fields } => fields.iter().all(|(_, value)| self.is_closed(value)),
-            Static::PureEffect { value } => self.is_closed(value),
+            Static::Record { fields, .. } => {
+                fields.iter().all(|(_, value)| self.is_closed(value, visited))
+            }
+            Static::PureEffect { value } => self.is_closed(value, visited),
             Static::BindEffect { action, continuation } => {
-                self.is_closed(action) && self.is_closed(continuation)
+                self.is_closed(action, visited) && self.is_closed(continuation, visited)
+            }
+            Static::MapEffect { function, action } => {
+                self.is_closed(function, visited) && self.is_closed(action, visited)
             }
         }
     }
 
-    fn environment_is_closed(&mut self, code: Code, environment: &Environment) -> bool {
+    fn environment_is_closed(
+        &mut self,
+        code: Code,
+        environment: &Environment,
+        visited: &mut Vec<GroupScope>,
+    ) -> bool {
         let free = self.free_locals(code);
-        free.iter().all(|&local| {
-            if let Some((group, _, parent)) = lookup_group(environment, local) {
-                let group_free = self.free_locals(group);
-                return group_free.iter().all(|&group_local| {
-                    lookup(&parent, group_local).is_some_and(|value| self.is_closed(&value))
-                });
+        self.locals_are_closed(&free, environment, visited)
+    }
+
+    fn locals_are_closed(
+        &mut self,
+        locals: &[LocalId],
+        environment: &Environment,
+        visited: &mut Vec<GroupScope>,
+    ) -> bool {
+        locals.iter().all(|&local| {
+            if let Some((_, scope)) = lookup_group(environment, local) {
+                if !scope.computed.is_empty() {
+                    return false;
+                }
+                if visited.iter().any(|visited| visited.is_same(scope)) {
+                    return true;
+                }
+
+                visited.push(scope.clone());
+                let locals = self.group_locals(&scope.group);
+                return self.locals_are_closed(&locals, &scope.parent, visited);
             }
-            lookup(environment, local).is_some_and(|value| self.is_closed(&value))
+            match lookup(environment, local) {
+                Some(Binding::Value(value)) => self.is_closed(&value, visited),
+                _ => false,
+            }
         })
     }
 }
@@ -303,7 +502,21 @@ pub(crate) fn saturate_intrinsic(
             };
             Value::from_static(Static::BindEffect { action, continuation })
         }
-        Intrinsic::Primitive { .. } | Intrinsic::Ordering(_) => {
+        Intrinsic::Const => {
+            arguments.truncate(1);
+            arguments.pop().unwrap_or_else(|| {
+                unreachable!("invariant violated: a constant function has no value")
+            })
+        }
+        Intrinsic::MapEffect => {
+            let action = arguments.pop();
+            let function = arguments.pop();
+            let (Some(function), Some(action)) = (function, action) else {
+                unreachable!("invariant violated: an effect map has missing operands");
+            };
+            Value::from_static(Static::MapEffect { function, action })
+        }
+        Intrinsic::RunEffect | Intrinsic::Primitive { .. } | Intrinsic::Ordering(_) => {
             return None;
         }
     };
@@ -314,7 +527,7 @@ pub(crate) fn project(record: &Value, label: crate::ir::LabelId) -> Option<Value
     let Value::Static(inner) = record else {
         return None;
     };
-    let Static::Record { fields } = &**inner else {
+    let Static::Record { fields, .. } = &**inner else {
         return None;
     };
     fields.iter().find(|&&(field, _)| field == label).map(|(_, value)| value.clone())
@@ -329,4 +542,22 @@ pub(crate) fn literal_value(literal: &Literal) -> Option<Value> {
         Literal::Number(number) => Static::Number(number.parse::<f64>().ok()?.to_bits()),
     };
     Some(Value::from_static(value))
+}
+
+fn is_repeatable(module: &Module, expression: ExpressionId, environment: &Environment) -> bool {
+    match &module.storage[expression].kind {
+        ExpressionKind::Literal { .. } => true,
+        ExpressionKind::Local { parameter } => match lookup(environment, parameter.id) {
+            Some(Binding::Value(Value::Static(inner))) => !matches!(*inner, Static::Cell(_)),
+            Some(Binding::Member { .. }) => false,
+            Some(Binding::Value(Value::Dynamic(..))) | None => true,
+        },
+        ExpressionKind::Project { record, .. } => is_repeatable(module, *record, environment),
+        ExpressionKind::Unary { value, .. } => is_repeatable(module, *value, environment),
+        ExpressionKind::Binary { operator: BinaryOperator::StringAppend, .. } => false,
+        ExpressionKind::Binary { left, right, .. } => {
+            is_repeatable(module, *left, environment) && is_repeatable(module, *right, environment)
+        }
+        _ => false,
+    }
 }
