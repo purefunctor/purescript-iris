@@ -8,7 +8,6 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{CheckedClass, Type, TypeId, toolkit};
-use crate::error::CheckingError;
 use crate::state::CheckState;
 
 pub fn emit_constraint<Q>(
@@ -150,12 +149,11 @@ where
         let attached = state.constraint_errors.remove(&residual.evidence.wanted);
         if let Some(kind) = attached {
             let crumbs = Arc::clone(&residual.evidence.crumbs);
-            state.checked.errors.push(CheckingError { kind, crumbs });
+            state.insert_unique_error(kind, crumbs);
         }
 
-        let kind = residual.unsatisfied_error(state, context);
-        let crumbs = residual.evidence.crumbs;
-        state.checked.errors.push(CheckingError { kind, crumbs });
+        let kind = residual.unsatisfied_error(state, context)?;
+        state.insert_unique_error(kind, residual.evidence.crumbs);
     }
     Ok(report)
 }

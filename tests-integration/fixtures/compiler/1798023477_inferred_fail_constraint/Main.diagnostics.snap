@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [CustomFailure] · Main.purs:8:13
   •
   │
-  • Invalid type class dictionary remained during code generation
+  • never use this at a
   │
-  │   module Main where
-  │   ╰────────────────
+  │   wrapper x = forbidden x
+  │               ╰──────────
   •

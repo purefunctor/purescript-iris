@@ -22,4 +22,4 @@ forbidden :: forall a.
 forbidden = \{failDict} -> \_ -> 0
 
 wrapper :: forall a. Main.Never a => a -> Main.Pair
-wrapper = \{neverDict} -> \x -> Pair (never {neverDict} x) (forbidden {error} x)
+wrapper = \{neverDict} -> \x -> Pair (never {neverDict} x) (forbidden {neverDict.failDict} x)

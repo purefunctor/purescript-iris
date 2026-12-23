@@ -10,15 +10,6 @@ Error! · [NoInstanceFound] · Main.purs:12:12
   │              ╰─────────────
   •
 
-Error! · [NoInstanceFound] · Main.purs:12:12
-  •
-  │
-  • No type class instance found for 'Shown Unit'
-  │
-  │   declared = pair Unit Unit
-  │              ╰─────────────
-  •
-
 Error! · [NoInstanceFound] · Main.purs:14:12
   •
   │
@@ -26,24 +17,6 @@ Error! · [NoInstanceFound] · Main.purs:14:12
   │
   │   inferred = pair Unit Unit
   │              ╰─────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:14:12
-  •
-  │
-  • No type class instance found for 'Shown Unit'
-  │
-  │   inferred = pair Unit Unit
-  │              ╰─────────────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:20:13
-  •
-  │
-  • No type class instance found for 'Shown Unit'
-  │
-  │     sized _ = pair Unit Unit
-  │               ╰─────────────
   •
 
 Error! · [NoInstanceFound] · Main.purs:20:13

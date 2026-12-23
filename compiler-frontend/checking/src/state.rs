@@ -376,6 +376,14 @@ impl CheckState {
         self.checked.errors.push(CheckingError { kind, crumbs });
     }
 
+    pub fn insert_unique_error(&mut self, kind: ErrorKind, crumbs: Arc<[ErrorCrumb]>) {
+        let error = CheckingError { kind, crumbs };
+
+        if !self.checked.errors.contains(&error) {
+            self.checked.errors.push(error);
+        }
+    }
+
     /// Records an unknown type that replaced a failure instead of reporting it.
     pub(crate) fn absorb_unknown(&mut self, type_id: TypeId) {
         if self.absorbed_unknown.is_none() {

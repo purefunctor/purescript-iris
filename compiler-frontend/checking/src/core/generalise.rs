@@ -326,7 +326,7 @@ where
 
     let residuals = partial.into_iter().chain(residuals);
     let generalised = residuals.sorted_by_key(|constraint| constraint.key.wanted).collect_vec();
-    let constraints = finalise_generalised_constraints(state, context, generalised)?;
+    let constraints = finalise_generalised_constraints(state, context, generalised, errors)?;
     let constrained = constraints.iter().rfold(unconstrained, |inner, constraint| {
         context.intern_constrained(constraint.constraint, inner)
     });
@@ -512,22 +512,19 @@ fn finalise_generalised_constraints<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     constraints: Vec<ConstraintInScope>,
+    errors: &mut ConstraintErrors,
 ) -> QueryResult<Vec<GeneralisedConstraint>>
 where
     Q: ExternalQueries,
 {
-    let mut generalisable = Vec::new();
-
-    for constraint in constraints {
-        if compiler::is_fail_constraint(state, context, constraint.key.wanted) {
-            state.checked.evidence.mark_error(constraint.evidence.wanted);
-        } else {
-            generalisable.push(constraint)
-        }
-    }
-
     let MinimisedBySuperclasses { retained, dropped } =
-        minimise_by_superclasses(state, context, generalisable)?;
+        minimise_by_superclasses(state, context, constraints)?;
+
+    let (failures, retained): (Vec<_>, Vec<_>) = retained.into_iter().partition(|constraint| {
+        compiler::is_fail_constraint(state, context, constraint.key.wanted)
+    });
+
+    errors.unsatisfied.extend(failures);
 
     let mut evidences = Vec::new();
     let mut generalised = Vec::new();
