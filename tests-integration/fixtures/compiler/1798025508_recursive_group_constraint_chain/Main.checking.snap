@@ -7,7 +7,7 @@ same :: forall a. a -> a -> a
 step :: Prim.Int -> Prim.String
 first :: Prim.Int -> Prim.Int -> Prim.String
 second :: Prim.Int -> Prim.Boolean -> Prim.String
-third :: forall a. Data.Show.Show a => Prim.Int -> a -> Prim.String
+third :: Prim.Int -> Prim.String -> Prim.String
 
 Types
 Next :: Prim.Type -> Prim.Type -> Prim.Constraint

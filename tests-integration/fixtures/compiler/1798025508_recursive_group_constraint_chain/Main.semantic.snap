@@ -24,8 +24,8 @@ first :: Prim.Int -> Prim.Int -> Prim.String
 first = \count -> \value -> second count (next {nextIntBoolean} value)
 
 second :: Prim.Int -> Prim.Boolean -> Prim.String
-second = \count -> \value -> third count (next {error} value)
+second = \count -> \value -> third count (next {nextBooleanString} value)
 
-third :: forall a. Data.Show.Show a => Prim.Int -> a -> Prim.String
-third = \{showDict} -> \count -> \value ->
-  if eq {eqInt} count 0 then show {showDict} value else step (sub {ringInt} count 1)
+third :: Prim.Int -> Prim.String -> Prim.String
+third = \count -> \value ->
+  if eq {eqInt} count 0 then show {showString} value else step (sub {ringInt} count 1)

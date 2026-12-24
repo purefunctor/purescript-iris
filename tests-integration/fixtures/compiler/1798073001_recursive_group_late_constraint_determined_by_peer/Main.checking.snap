@@ -8,24 +8,22 @@ pair :: forall @a @b @c. Main.Pair a b c => a -> b -> c
 describe :: forall @a. Main.Describe a => a -> Prim.String
 keep :: forall a b. a -> b -> a
 same :: forall a. a -> a -> a
-waitsLast :: forall a b. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> Prim.String
-middle :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
-determines :: forall b. Prim.Int -> b -> Prim.Int
+waitsLast :: Prim.Int -> Prim.Int -> Prim.String
+middle :: Prim.Int -> Prim.Int -> Prim.Int
+determines :: Prim.Int -> Prim.Int -> Prim.Int
 alphaWaits :: Prim.Int -> Prim.Int -> Prim.String
 middleAlpha :: Prim.Int -> Prim.Int -> Prim.Int
 zetaDetermines :: Prim.Int -> Prim.Int -> Prim.Int
 Box :: forall @a. a -> Main.Box a
 wrap :: forall @a @b @c. Main.Wrap a b c => a -> b -> c
-waitsForBox ::
-  forall a b b1. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> b1 -> Prim.String
-middleBox :: forall b b1. Main.Wrap Prim.Int b b1 => Prim.Int -> b1 -> b -> b1
-determinesBox :: forall b b1. Prim.Int -> b -> b1 -> Prim.Int
+waitsForBox :: forall b. Prim.Int -> Main.Box b -> b -> Prim.String
+middleBox :: forall b. Prim.Int -> Main.Box b -> b -> Main.Box b
+determinesBox :: forall b. Prim.Int -> Main.Box b -> b -> Prim.Int
 Chained :: forall @a @b. a -> b -> Main.Chained a b
 chain :: forall @a @b @c. Main.Chain a b c => a -> b -> c
-waitsForChain ::
-  forall a b. Main.Describe a => Main.Chain Prim.Int b a => Prim.Int -> b -> Prim.String
-middleChain :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
-determinesChain :: forall b. Prim.Int -> b -> Prim.Int
+waitsForChain :: Prim.Int -> Prim.Int -> Prim.String
+middleChain :: Prim.Int -> Prim.Int -> Prim.Int
+determinesChain :: Prim.Int -> Prim.Int -> Prim.Int
 
 Types
 Tuple :: Prim.Type -> Prim.Type -> Prim.Type

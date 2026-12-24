@@ -60,15 +60,16 @@ keep = \value -> \_ -> value
 same :: forall a. a -> a -> a
 same = \value -> \_ -> value
 
-waitsLast :: forall a b. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> Prim.String
-waitsLast = \{describeDict} -> \{pairDict} -> \first -> \second ->
-  keep (describe {describeDict} (pair {pairDict} first second)) (middle first second)
+waitsLast :: Prim.Int -> Prim.Int -> Prim.String
+waitsLast = \first -> \second ->
+  keep (describe {describeTuple {describeInt} {describeInt}} (pair {pairIntTupleInt} first second))
+    (middle first second)
 
-middle :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
-middle = \{knownDict} -> \first -> \second ->
-  keep (same second (known {knownDict} first)) (determines first second)
+middle :: Prim.Int -> Prim.Int -> Prim.Int
+middle = \first -> \second ->
+  keep (same second (known {knownIntInt} first)) (determines first second)
 
-determines :: forall b. Prim.Int -> b -> Prim.Int
+determines :: Prim.Int -> Prim.Int -> Prim.Int
 determines = \first -> \second -> keep (same first (known {knownIntInt} 0)) (waitsLast first second)
 
 alphaWaits :: Prim.Int -> Prim.Int -> Prim.String
@@ -92,15 +93,16 @@ dictionary describeBox :: forall a. Main.Describe (Main.Box a) where
   describe :: Main.Box a -> Prim.String
   describe = \_ -> "box"
 
-waitsForBox :: forall a b b1. Main.Describe a => Main.Pair Prim.Int b a => Prim.Int -> b -> b1 -> Prim.String
-waitsForBox = \{describeDict} -> \{pairDict} -> \first -> \second -> \third ->
-  keep (describe {describeDict} (pair {pairDict} first second)) (middleBox first second third)
+waitsForBox :: forall b. Prim.Int -> Main.Box b -> b -> Prim.String
+waitsForBox = \first -> \second -> \third ->
+  keep (describe {describeTuple {describeInt} {describeBox}} (pair {pairIntTupleInt} first second))
+    (middleBox first second third)
 
-middleBox :: forall b b1. Main.Wrap Prim.Int b b1 => Prim.Int -> b1 -> b -> b1
-middleBox = \{wrapDict} -> \first -> \second -> \third ->
-  keep (same second (wrap {wrapDict} first third)) (determinesBox first second third)
+middleBox :: forall b. Prim.Int -> Main.Box b -> b -> Main.Box b
+middleBox = \first -> \second -> \third ->
+  keep (same second (wrap {wrapIntBox} first third)) (determinesBox first second third)
 
-determinesBox :: forall b b1. Prim.Int -> b -> b1 -> Prim.Int
+determinesBox :: forall b. Prim.Int -> Main.Box b -> b -> Prim.Int
 determinesBox = \first -> \second -> \third ->
   keep (same first (known {knownIntInt} 0)) (waitsForBox first second third)
 
@@ -117,14 +119,17 @@ dictionary describeChained ::
   describe :: Main.Chained a b -> Prim.String
   describe = \(Chained _ second) -> describe {describeDict} (known {knownDict} second)
 
-waitsForChain :: forall a b. Main.Describe a => Main.Chain Prim.Int b a => Prim.Int -> b -> Prim.String
-waitsForChain = \{describeDict} -> \{chainDict} -> \first -> \second ->
-  keep (describe {describeDict} (chain {chainDict} first second)) (middleChain first second)
+waitsForChain :: Prim.Int -> Prim.Int -> Prim.String
+waitsForChain = \first -> \second ->
+  keep
+    (describe {describeChained {knownIntInt} {describeInt}}
+      (chain {chainIntChainedInt} first second))
+    (middleChain first second)
 
-middleChain :: forall b. Main.Known Prim.Int b => Prim.Int -> b -> b
-middleChain = \{knownDict} -> \first -> \second ->
-  keep (same second (known {knownDict} first)) (determinesChain first second)
+middleChain :: Prim.Int -> Prim.Int -> Prim.Int
+middleChain = \first -> \second ->
+  keep (same second (known {knownIntInt} first)) (determinesChain first second)
 
-determinesChain :: forall b. Prim.Int -> b -> Prim.Int
+determinesChain :: Prim.Int -> Prim.Int -> Prim.Int
 determinesChain = \first -> \second ->
   keep (same first (known {knownIntInt} 0)) (waitsForChain first second)

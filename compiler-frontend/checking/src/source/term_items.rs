@@ -10,7 +10,9 @@ use lowering::TermItemKind;
 use rustc_hash::FxHashMap;
 
 use crate::context::CheckContext;
-use crate::core::constraint::ConstraintInScope;
+use crate::core::constraint::{
+    AttemptedConstraints, ConstraintInScope, ConstraintKey, GivenClassless, UnsolvedConstraints,
+};
 use crate::core::substitute::{NameToType, RigidRenaming, SubstituteName};
 use crate::core::{
     ApplicationArgument, Type, TypeId, constraint, exhaustive, generalise, normalise, signature,
@@ -27,6 +29,17 @@ use crate::{ExternalQueries, tree};
 #[derive(Default)]
 struct TermSccState {
     value_groups: FxHashMap<TermItemId, PendingValueGroup>,
+    given_classless: GivenClassless,
+}
+
+impl TermSccState {
+    fn unsolved_constraints(&self) -> impl Iterator<Item = &ConstraintInScope> {
+        let constraints = self.value_groups.values().map(|group| &group.constraints);
+        constraints.flat_map(|constraints| match constraints {
+            PendingConstraints::Collected(_) => &[][..],
+            PendingConstraints::Solved(residuals) => &residuals[..],
+        })
+    }
 }
 
 struct PendingValueGroup {
@@ -957,11 +970,90 @@ where
         let Some(group) = scc.value_groups.get_mut(&item_id) else { continue };
         let PendingConstraints::Collected(implication) = group.constraints else { continue };
 
-        let residuals = state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
+        let unsolved = state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
             constraint::solve_implication(state, context, implication)
         })?;
 
+        let UnsolvedConstraints { residuals, given_classless } = unsolved;
         group.constraints = PendingConstraints::Solved(residuals);
+        scc.given_classless.extend(given_classless);
+    }
+
+    if let [_] = items {
+        return Ok(());
+    }
+
+    let attempted = scc
+        .unsolved_constraints()
+        .map(|constraint| (constraint.evidence.wanted, constraint.key.clone()));
+
+    let mut attempted = attempted.collect::<AttemptedConstraints>();
+    let mut remaining = attempted.len();
+
+    while remaining > 0 {
+        let mut improved = false;
+
+        for &item_id in items {
+            let Some(group) = scc.value_groups.get_mut(&item_id) else { continue };
+            let PendingConstraints::Solved(residuals) = &mut group.constraints else { continue };
+
+            improved |= state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
+                constraint::solve_improved(
+                    state,
+                    context,
+                    residuals,
+                    &scc.given_classless,
+                    &mut attempted,
+                )
+            })?;
+        }
+
+        let waiting = scc
+            .unsolved_constraints()
+            .filter(|constraint| attempted.contains_key(&constraint.evidence.wanted))
+            .count();
+
+        if !improved || waiting >= remaining {
+            break;
+        }
+
+        remaining = waiting;
+    }
+
+    solve_leftover_constraints(state, context, scc, items, &attempted)
+}
+
+fn solve_leftover_constraints<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    scc: &mut TermSccState,
+    items: &[TermItemId],
+    attempted: &AttemptedConstraints,
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let leftover = scc.unsolved_constraints().map(|constraint| {
+        let wanted = constraint.evidence.wanted;
+        let key = attempted.get(&wanted).unwrap_or(&constraint.key);
+        (wanted, ConstraintKey::clone(key))
+    });
+
+    let mut leftover = leftover.collect::<AttemptedConstraints>();
+
+    for &item_id in items {
+        let Some(group) = scc.value_groups.get_mut(&item_id) else { continue };
+        let PendingConstraints::Solved(residuals) = &mut group.constraints else { continue };
+
+        state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
+            constraint::solve_improved(
+                state,
+                context,
+                residuals,
+                &scc.given_classless,
+                &mut leftover,
+            )
+        })?;
     }
 
     Ok(())

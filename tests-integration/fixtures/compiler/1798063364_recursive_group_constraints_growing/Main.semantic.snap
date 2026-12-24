@@ -1,0 +1,91 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Two :: Prim.Type -> Prim.Type -> Prim.Type
+data Two @a @b
+  | Two :: a -> b -> Main.Two a b
+
+interface P :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface P a b where
+  p :: a -> b
+
+interface Q :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Q a b where
+  q :: a -> b
+
+dictionary pTwoTwo :: forall a b c. { pDict :: Main.P a b } => Main.P (Main.Two a c) (Main.Two b b)
+  where
+  p :: Main.Two a c -> Main.Two b b
+  p = \(Two a _) -> Two (p {pDict} a) (p {pDict} a)
+
+dictionary qTwoTwoTwoTwo ::
+  forall a b.
+  { qDict :: Main.Q a b } =>
+  Main.Q (Main.Two a a) (Main.Two (Main.Two b b) (Main.Two b b))
+  where
+  q :: Main.Two a a -> Main.Two (Main.Two b b) (Main.Two b b)
+  q = \(Two a _) -> Two (Two (q {qDict} a) (q {qDict} a)) (Two (q {qDict} a) (q {qDict} a))
+
+same :: forall a. a -> a -> a
+same = \a -> \_ -> a
+
+seed :: forall a. Main.Two a a -> Prim.Int
+seed = \_ -> 0
+
+aa :: forall b b1 t0.
+  Main.P b b1 =>
+  Prim.Int ->
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  t0
+aa = \{pDict} -> \n -> \x -> bb n x (p {pTwoTwo {pTwoTwo {pTwoTwo {pTwoTwo {pDict}}}}} x)
+
+bb :: forall b b1 t0.
+  Main.Q (Main.Two (Main.Two b b) (Main.Two b b)) b1 =>
+  Prim.Int ->
+  Main.Two
+    (Main.Two
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1)))
+    (Main.Two
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))) ->
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  t0
+bb = \{qDict} -> \n -> \x -> \y ->
+  m1 (same x (q {qTwoTwoTwoTwo {qTwoTwoTwoTwo {qDict}}} y)) (seed x)
+
+m1 :: forall b t0.
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  Prim.Int ->
+  t0
+m1 = \x -> \s -> m2 x s
+
+m2 :: forall b t0.
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  Prim.Int ->
+  t0
+m2 = \x -> \s -> m3 x s
+
+m3 :: forall b t0.
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  Prim.Int ->
+  t0
+m3 = \x -> \s -> m4 x s
+
+m4 :: forall b t0.
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  Prim.Int ->
+  t0
+m4 = \x -> \s -> aa s x

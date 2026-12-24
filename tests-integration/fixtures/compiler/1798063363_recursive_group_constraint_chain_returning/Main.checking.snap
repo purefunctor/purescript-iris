@@ -3,9 +3,8 @@ source: tests-integration/src/fixtures.rs
 ---
 Terms
 next :: forall @a @b. Main.Next a b => a -> b
-a :: forall a a1. Main.Next a a1 => Prim.Int -> Prim.Int -> a -> Prim.String
-b ::
-  forall a a1. Data.Show.Show a => Main.Next a1 a => Prim.Int -> Prim.Boolean -> a1 -> Prim.String
+a :: Prim.Int -> Prim.Int -> Prim.String -> Prim.String
+b :: Prim.Int -> Prim.Boolean -> Prim.Array Prim.Int -> Prim.String
 result :: Prim.String
 
 Types

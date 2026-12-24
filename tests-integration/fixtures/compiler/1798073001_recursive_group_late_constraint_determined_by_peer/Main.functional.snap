@@ -1,4 +1,117 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Tuple/2
+
+@export known = \dictionary%0:Heap -> dictionary%0:Heap.known
+
+@export instance knownIntInt = { known: \value%1:Unboxed(Int) -> value%1:Unboxed(Int) }
+
+@export pair = \dictionary%2:Heap -> dictionary%2:Heap.pair
+
+@export instance pairIntTupleInt = {
+  pair: \first%3:Unboxed(Int) second%4:Uniform -> Tuple first%3:Unboxed(Int) second%4:Uniform
+}
+
+@export describe = \dictionary%5:Heap -> dictionary%5:Heap.describe
+
+@export instance describeInt = { describe: \$int%6:Unboxed(Int)@(_) -> "int" }
+
+@export instance describeTuple = \describeADict%7:Heap describeBDict%8:Heap ->
+  {
+    describe:
+      \$tuple%10:Heap@(Tuple first%9:Uniform _) -> describe describeADict%7:Heap first%9:Uniform
+  }
+
+@export keep = \value%11:Uniform $b%12:Uniform@(_) -> value%11:Uniform
+
+@export same = \value%13:Uniform $a%14:Uniform@(_) -> value%13:Uniform
+
+@export recursive[6] waitsLast = \first%15:Unboxed(Int) second%16:Unboxed(Int) ->
+  keep
+    (describeTupleIntIntDictDescribe
+      (pairIntIntTupleIntDictPair first%15:Unboxed(Int) second%16:Unboxed(Int)))
+    (middle first%15:Unboxed(Int) second%16:Unboxed(Int))
+
+@export recursive[6] middle = \first%18:Unboxed(Int) second%17:Unboxed(Int) ->
+  keep (same second%17:Unboxed(Int) (knownIntIntDictKnown first%18:Unboxed(Int)))
+    (determines first%18:Unboxed(Int) second%17:Unboxed(Int))
+
+@export recursive[6] determines = \first%19:Unboxed(Int) second%20:Unboxed(Int) ->
+  keep (same first%19:Unboxed(Int) (knownIntIntDictKnown 0))
+    (waitsLast first%19:Unboxed(Int) second%20:Unboxed(Int))
+
+@export recursive[7] alphaWaits = \first%21:Unboxed(Int) second%22:Unboxed(Int) ->
+  keep
+    (describeTupleIntIntDictDescribe
+      (pairIntIntTupleIntDictPair first%21:Unboxed(Int) second%22:Unboxed(Int)))
+    (middleAlpha first%21:Unboxed(Int) second%22:Unboxed(Int))
+
+@export recursive[7] middleAlpha = \first%24:Unboxed(Int) second%23:Unboxed(Int) ->
+  keep (same second%23:Unboxed(Int) (knownIntIntDictKnown first%24:Unboxed(Int)))
+    (zetaDetermines first%24:Unboxed(Int) second%23:Unboxed(Int))
+
+@export recursive[7] zetaDetermines = \first%25:Unboxed(Int) second%26:Unboxed(Int) ->
+  keep (same first%25:Unboxed(Int) (knownIntIntDictKnown 0))
+    (alphaWaits first%25:Unboxed(Int) second%26:Unboxed(Int))
+
+@export constructor Box/1
+
+@export wrap = \dictionary%27:Heap -> dictionary%27:Heap.wrap
+
+@export instance wrapIntBox = {
+  wrap: \$int%29:Unboxed(Int)@(_) value%28:Uniform -> Box value%28:Uniform
+}
+
+@export instance describeBox = { describe: \$box%30:Heap@(_) -> "box" }
+
+@export recursive[10] waitsForBox = \first%31:Unboxed(Int) second%32:Heap third%33:Uniform ->
+  keep
+    (describe (describeTuple describeInt describeBox)
+      (pairIntIntTupleIntDictPair first%31:Unboxed(Int) second%32:Heap))
+    (middleBox first%31:Unboxed(Int) second%32:Heap third%33:Uniform)
+
+@export recursive[10] middleBox = \first%35:Unboxed(Int) second%34:Heap third%36:Uniform ->
+  keep (same second%34:Heap (wrap wrapIntBox first%35:Unboxed(Int) third%36:Uniform))
+    (determinesBox first%35:Unboxed(Int) second%34:Heap third%36:Uniform)
+
+@export recursive[10] determinesBox = \first%37:Unboxed(Int) second%38:Heap third%39:Uniform ->
+  keep (same first%37:Unboxed(Int) (knownIntIntDictKnown 0))
+    (waitsForBox first%37:Unboxed(Int) second%38:Heap third%39:Uniform)
+
+@export constructor Chained/2
+
+@export chain = \dictionary%40:Heap -> dictionary%40:Heap.chain
+
+@export instance chainIntChainedInt = {
+  chain: \first%41:Unboxed(Int) second%42:Uniform -> Chained first%41:Unboxed(Int) second%42:Uniform
+}
+
+@export instance describeChained = \knownBCDict%43:Heap describeCDict%44:Heap ->
+  {
+    describe:
+      \$chained%46:Heap@(Chained _ second%45:Uniform) ->
+        describe describeCDict%44:Heap (known knownBCDict%43:Heap second%45:Uniform)
+  }
+
+@export recursive[13] waitsForChain = \first%47:Unboxed(Int) second%48:Unboxed(Int) ->
+  keep
+    (describe (describeChained knownIntInt describeInt)
+      (chain chainIntChainedInt first%47:Unboxed(Int) second%48:Unboxed(Int)))
+    (middleChain first%47:Unboxed(Int) second%48:Unboxed(Int))
+
+@export recursive[13] middleChain = \first%50:Unboxed(Int) second%49:Unboxed(Int) ->
+  keep (same second%49:Unboxed(Int) (knownIntIntDictKnown first%50:Unboxed(Int)))
+    (determinesChain first%50:Unboxed(Int) second%49:Unboxed(Int))
+
+@export recursive[13] determinesChain = \first%51:Unboxed(Int) second%52:Unboxed(Int) ->
+  keep (same first%51:Unboxed(Int) (knownIntIntDictKnown 0))
+    (waitsForChain first%51:Unboxed(Int) second%52:Unboxed(Int))
+
+describeTupleIntIntDict = describeTuple describeInt describeInt
+
+pairIntIntTupleIntDictPair = pair pairIntTupleInt
+
+knownIntIntDictKnown = known knownIntInt
+
+describeTupleIntIntDictDescribe = describe describeTupleIntIntDict

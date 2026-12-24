@@ -1,4 +1,31 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export next = \dictionary%0:Heap -> dictionary%0:Heap.next
+
+@export instance nextIntBoolean = {
+  next: \value%1:Unboxed(Int) -> integer.greater_than value%1:Unboxed(Int) 3
+}
+
+@export instance nextBooleanString = {
+  next:
+    \value%2:Unboxed(Boolean) ->
+      if value%2:Unboxed(Boolean) then "yes" else "no"
+}
+
+@export instance nextStringArrayInt = { next: \$string%3:Heap@(_) -> [3] }
+
+@export instance nextArrayIntInt = { next: \$array%4:Heap@(_) -> 4 }
+
+@export recursive[1] a = \n%5:Unboxed(Int) x%6:Unboxed(Int) y%7:Heap ->
+  if integer.equal n%5:Unboxed(Int) 0
+    then "end"
+    else b (integer.subtract n%5:Unboxed(Int) 1) (next nextIntBoolean x%6:Unboxed(Int))
+      (next nextStringArrayInt y%7:Heap)
+
+@export recursive[1] b = \n%8:Unboxed(Int) x%10:Unboxed(Boolean) y%9:Heap ->
+  if integer.equal n%8:Unboxed(Int) 0
+    then show showInt (next nextArrayIntInt y%9:Heap)
+    else a (integer.subtract n%8:Unboxed(Int) 1) 1 (next nextBooleanString x%10:Unboxed(Boolean))
+
+@export result = a 1 0 "s"

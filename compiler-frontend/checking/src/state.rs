@@ -766,7 +766,9 @@ impl CheckState {
         Q: ExternalQueries,
     {
         let implication = self.implications.current();
-        constraint::solve_implication(self, context, implication)
+        let unsolved = constraint::solve_implication(self, context, implication)?;
+
+        Ok(unsolved.residuals)
     }
 
     pub fn report_exhaustiveness(&mut self, exhaustiveness: ExhaustivenessReport) {
