@@ -9,9 +9,5 @@ toBoolean :: Main.Box Prim.Int -> Main.Box Prim.Boolean
 Types
 Box :: Prim.Type -> Prim.Type
 
-Instances
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.Boolean)
-
 Roles
 Box = [Nominal]

@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export instance first = {  }
-
-@export instance second = {  }
-
-@export toString = coerce first
-
-@export toBoolean = coerce second
+Module Main rejected; see Main.diagnostics.snap

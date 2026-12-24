@@ -7,13 +7,5 @@ Box :: forall @a. a -> Main.Box a
 Types
 Box :: Prim.Type -> Prim.Type
 
-Instances
-instance Prim.Coerce.Coercible @Prim.Type Prim.Int Prim.String
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int)
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) Prim.Array
-instance Prim.Coerce.Coercible @Prim.Type { a :: Prim.Int } (Main.Box Prim.Int)
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
-instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
-
 Roles
 Box = [Representational]

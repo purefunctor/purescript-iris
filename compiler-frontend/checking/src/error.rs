@@ -96,6 +96,7 @@ pub enum InstanceErrorKind {
         expected: TypeId,
         actual: TypeId,
     },
+    InvalidCoercibleInstance,
     MissingInstanceMembers {
         members: Arc<[SmolStr]>,
     },

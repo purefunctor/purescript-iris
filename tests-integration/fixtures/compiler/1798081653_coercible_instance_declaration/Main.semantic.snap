@@ -5,11 +5,8 @@ data Box :: Prim.Type -> Prim.Type
 data Box @a
   | Box :: a -> Main.Box a
 
-dictionary coercibleTypeBoxIntBoxString ::
-  Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
-
 unbox :: forall a. Main.Box a -> a
 unbox = \(Box a) -> a
 
 wrong :: Prim.String
-wrong = unbox (coerce {coercibleTypeBoxIntBoxString} (Box 1))
+wrong = unbox (coerce {error} (Box 1))

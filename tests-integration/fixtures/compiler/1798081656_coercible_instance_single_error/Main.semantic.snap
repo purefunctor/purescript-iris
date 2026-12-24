@@ -4,19 +4,3 @@ source: tests-integration/src/fixtures.rs
 data Box :: Prim.Type -> Prim.Type
 data Box @a
   | Box :: a -> Main.Box a
-
-dictionary coercibleTypeIntString :: Prim.Coerce.Coercible @Prim.Type Prim.Int Prim.String
-
-dictionary coercibleTypeBoxInt :: Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int)
-
-dictionary coercibleTypeBoxIntArray ::
-  Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) Prim.Array
-
-dictionary coercibleTypeRecordRowBoxInt ::
-  Prim.Coerce.Coercible @Prim.Type { a :: Prim.Int } (Main.Box Prim.Int)
-
-dictionary coercibleTypeBoxIntBoxString ::
-  Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
-
-dictionary coercibleTypeBoxIntBoxString1 ::
-  Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)

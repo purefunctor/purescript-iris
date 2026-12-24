@@ -1,6 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export toString = coerce coercibleTypeBoxIntBoxString
-
-@export toBoolean = coerce coercibleTypeBoxIntBoxBoolean
+Module Main rejected; see Main.diagnostics.snap
