@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
+
+@export instance convertIntString = { convert: \$int%1:Unboxed(Int)@(_) -> "converted" }
+
+@export render = \dictionary%2:Heap -> dictionary%2:Heap.render
+
+@export instance renderString = { render: \value%3:Heap -> value%3:Heap }
+
+@export makeConverter = \prefix%4:Heap $int%5:Unboxed(Int)@(_) ->
+  \convertIntBDict%7:Heap -> \$b%6:Uniform@(_) -> prefix%4:Heap
+
+@export useConverter = \converter%8:Uniform $int%9:Unboxed(Int)@(_) ->
+  converter%8:Uniform convertIntString (convertIntStringDictConvert 1)
+
+@export infix_ = useConverter
+  (makeConverter (renderStringDictRender (convertIntStringDictConvert 1)) 2)
+  3
+
+@export operator = useConverter
+  (makeConverter (renderStringDictRender (convertIntStringDictConvert 1)) 2)
+  3
+
+@export bind = \converter%10:Uniform $function%11:Heap@(_) ->
+  converter%10:Uniform convertIntString (convertIntStringDictConvert 1)
+
+@export map = \$function%13:Heap@(_) converter%12:Uniform ->
+  converter%12:Uniform convertIntString (convertIntStringDictConvert 1)
+
+@export bound = bind (makeConverter (renderStringDictRender (convertIntStringDictConvert 1)) 2)
+  (\$int%14:Unboxed(Int)@(_) -> "unused")
+
+@export mapped = map (\$int%15:Unboxed(Int)@(_) -> "unused")
+  (makeConverter (renderStringDictRender (convertIntStringDictConvert 1)) 2)
+
+@export useScoped = \converter%16:Uniform $int%17:Unboxed(Int)@(_) ->
+  converter%16:Uniform convertIntString (convertIntStringDictConvert 1)
+
+@export scoped = \$int%18:Unboxed(Int)@(_) ->
+  useScoped (makeConverter (renderStringDictRender (convertIntStringDictConvert 1)) 2) 3
+
+convertIntStringDictConvert = convert convertIntString
+
+renderStringDictRender = render renderString

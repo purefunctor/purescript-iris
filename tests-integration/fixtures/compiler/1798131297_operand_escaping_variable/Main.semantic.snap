@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+same :: forall a. a -> a -> Prim.Int
+same = \_ -> \_ -> 1
+
+useBoth :: (forall a b. a -> b -> Prim.Int) -> Prim.Int -> Prim.Int
+useBoth = \function -> \value -> function value value
+
+useNested :: (forall a. a -> (forall b. b -> Prim.Int)) -> Prim.Int -> Prim.Int
+useNested = \function -> \value -> function value value
+
+both :: forall a. a -> Prim.Int
+both = \z -> useBoth (\_ y -> same y z) 1
+
+nested :: forall a. a -> Prim.Int
+nested = \z -> useNested (\_ y -> same y z) 1

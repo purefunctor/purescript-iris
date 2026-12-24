@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+same :: forall a. a -> a -> Prim.Int
+useBoth :: (forall a b. a -> b -> Prim.Int) -> Prim.Int -> Prim.Int
+useNested :: (forall a. a -> (forall b. b -> Prim.Int)) -> Prim.Int -> Prim.Int
+both :: forall a. a -> Prim.Int
+nested :: forall a. a -> Prim.Int
+
+Types
