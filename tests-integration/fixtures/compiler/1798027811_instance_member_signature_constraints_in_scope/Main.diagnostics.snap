@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:16
+  •
+  │
+  • No type class instance found for 'Value String'
+  │
+  │     handle _ _ = value "text"
+  │                  ╰───────────
+  │
+  • Constraints in scope:
+  │   Value element
+  •

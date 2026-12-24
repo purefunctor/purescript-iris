@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+value :: forall @a. Main.Value a => a
+other :: forall @a. Main.Other a => a
+handle :: forall @a. Main.Handler a => Main.Value Prim.Int => Main.Other Prim.Int => a -> Prim.Int
+Added :: Main.Added
+Reordered :: Main.Reordered
+Omitted :: Main.Omitted
+added :: Prim.Int
+reordered :: Prim.Int
+omitted :: Prim.Int
+
+Types
+Value :: Prim.Type -> Prim.Constraint
+Other :: Prim.Type -> Prim.Constraint
+Handler :: Prim.Type -> Prim.Constraint
+Added :: Prim.Type
+Reordered :: Prim.Type
+Omitted :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Value a
+  value :: forall @a. Main.Value a => a
+class forall (a :: Prim.Type). Main.Other a
+  other :: forall @a. Main.Other a => a
+class forall (a :: Prim.Type). Main.Handler a
+  handle :: forall @a. Main.Handler a => Main.Value Prim.Int => Main.Other Prim.Int => a -> Prim.Int
+
+Instances
+instance Main.Value Prim.Int
+instance Main.Other Prim.Int
+instance Main.Handler Main.Added
+instance Main.Value Prim.Boolean
+instance Main.Handler Main.Reordered
+instance Main.Handler Main.Omitted
+
+Roles
+Added = []
+Reordered = []
+Omitted = []

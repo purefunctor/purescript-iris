@@ -8,7 +8,4 @@ Error! · [NoInstanceFound] · Main.purs:30:1
   │
   │   instance TransformPlain Wrap where
   │   ╰─────────────────────────────────
-  │
-  • Constraints in scope:
-  │   Functor (f1 :: Type -> Type)
   •

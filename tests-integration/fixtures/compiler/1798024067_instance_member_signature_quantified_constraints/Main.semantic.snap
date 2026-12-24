@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Parent :: Prim.Type -> Prim.Constraint
+interface Parent a where
+  parent :: a
+
+interface Child :: Prim.Type -> Prim.Constraint
+interface Child a where
+  superclass parentDict :: Main.Parent a
+  child :: a
+
+interface Handler :: Prim.Type -> Prim.Constraint
+interface Handler a where
+  handle :: Main.Parent Prim.Int => (forall b. Main.Child b => a -> b -> b)
+
+data Reordered :: Prim.Type
+data Reordered
+  | Reordered :: Main.Reordered
+
+data Superclass :: Prim.Type
+data Superclass
+  | Superclass :: Main.Superclass
+
+dictionary parentInt :: Main.Parent Prim.Int where
+  parent :: Prim.Int
+  parent = 5
+
+dictionary childInt :: Main.Child Prim.Int where
+  superclass parentDict = parentInt
+  child :: Prim.Int
+  child = 6
+
+dictionary handlerReordered :: Main.Handler Main.Reordered where
+  handle :: Main.Parent Prim.Int => (forall b. Main.Child b => Main.Reordered -> b -> b)
+  handle = \{parentDict} -> \{childDict} -> \_ -> \_ -> child {childDict}
+
+dictionary handlerSuperclass :: Main.Handler Main.Superclass where
+  handle :: Main.Parent Prim.Int => (forall b. Main.Child b => Main.Superclass -> b -> b)
+  handle = \{parentDict} -> \{childDict} -> \_ -> \_ -> parent {childDict.parentDict}
+
+reordered :: Prim.Int
+reordered = handle {handlerReordered} {parentInt} {childInt} Reordered 0
+
+superclass :: Prim.Int
+superclass = handle {handlerSuperclass} {parentInt} {childInt} Superclass 0

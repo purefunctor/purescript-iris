@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Value :: Prim.Type -> Prim.Constraint
+interface Value a where
+  value :: a -> Prim.Int
+
+interface Handler :: Prim.Type -> Prim.Constraint
+interface Handler a where
+  handle :: forall left. Main.Value left => a -> left -> Prim.Int
+
+dictionary handlerInt :: Main.Handler Prim.Int where
+  handle :: forall left. Main.Value left => Prim.Int -> left -> Prim.Int
+  handle = \{valueDict} -> \_ -> \_ -> value {error} "text"

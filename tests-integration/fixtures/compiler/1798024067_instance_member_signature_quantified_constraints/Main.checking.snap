@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+parent :: forall @a. Main.Parent a => a
+child :: forall @a. Main.Child a => a
+handle ::
+  forall @a. Main.Handler a => Main.Parent Prim.Int => (forall b. Main.Child b => a -> b -> b)
+Reordered :: Main.Reordered
+Superclass :: Main.Superclass
+reordered :: Prim.Int
+superclass :: Prim.Int
+
+Types
+Parent :: Prim.Type -> Prim.Constraint
+Child :: Prim.Type -> Prim.Constraint
+Handler :: Prim.Type -> Prim.Constraint
+Reordered :: Prim.Type
+Superclass :: Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Parent a
+  parent :: forall @a. Main.Parent a => a
+class forall (a :: Prim.Type). Main.Parent a <= Main.Child a
+  child :: forall @a. Main.Child a => a
+class forall (a :: Prim.Type). Main.Handler a
+  handle ::
+  forall @a. Main.Handler a => Main.Parent Prim.Int => (forall b. Main.Child b => a -> b -> b)
+
+Instances
+instance Main.Parent Prim.Int
+instance Main.Child Prim.Int
+instance Main.Handler Main.Reordered
+instance Main.Handler Main.Superclass
+
+Roles
+Reordered = []
+Superclass = []
