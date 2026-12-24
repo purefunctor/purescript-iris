@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Twice ::
+  forall (a :: Main.Q b) b1 (@x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1))
+    (a1 :: Main.Q b1) b2 (@y :: Main.Eql @(Main.Q b2) (a1 :: Main.Q b1) (Main.AnyQ @b2)).
+    Main.Twice @(a :: Main.Q b2) @b1 (x :: Main.Eql @(Main.Q b1) (a :: Main.Q b2) (Main.AnyQ @b1))
+      @(a1 :: Main.Q b1)
+      @b2
+      (y :: Main.Eql @(Main.Q b2) (a1 :: Main.Q b1) (Main.AnyQ @b2)) ->
+    Main.Twice @(a :: Main.Q b) @b1 (x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1))
+      @(a1 :: Main.Q b1)
+      @b2
+      (y :: Main.Eql @(Main.Q b2) (a1 :: Main.Q b1) (Main.AnyQ @b2))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Eql :: forall k. k -> k -> Prim.Type
+Q :: Prim.Type -> Prim.Type
+AnyQ :: forall a. Main.Q a
+E :: Prim.Type -> Prim.Type
+Twice :: Main.E (Main.E Prim.Type)
+
+Synonyms
+type E r = forall (a :: Main.Q b) b. Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b) -> r
+
+Roles
+Proxy = [Phantom]
+Eql = [Nominal, Nominal]
+Q = [Nominal]
+AnyQ = []
+Twice = [Phantom, Phantom]
