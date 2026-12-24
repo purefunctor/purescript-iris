@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export map = \$function%2:Heap@(_) $int%3:Unboxed(Int)@(_) ->
+  \offsetDict%1:Heap -> \$a%4:Uniform@(_) -> offset offsetDict%1:Heap
+
+@export apply = \function%5:Uniform $int%6:Unboxed(Int)@(_) -> function%5:Uniform "apply"
+
+@export applied = apply
+  (map (\first%7:Unboxed(Int) second%8:Unboxed(Int) -> first%7:Unboxed(Int)) 1)
+  2

@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+map :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> (Main.Offset => (forall a. a -> Prim.Int))
+map = \_ -> \_ -> \{offsetDict} -> \_ -> offset {offsetDict}
+
+apply :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
+apply = \function -> \_ -> function "apply"
+
+applied :: Prim.Int
+applied = apply (map (\first second -> first) 1) 2

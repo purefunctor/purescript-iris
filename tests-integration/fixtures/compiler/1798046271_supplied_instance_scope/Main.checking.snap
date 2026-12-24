@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+render :: forall @a. Main.Render a => a -> Prim.String
+secret :: Main.Secret => Prim.Int
+Box :: forall @a. a -> Main.Box a
+renderer :: forall a. Main.Render a => { run :: a -> Prim.String }
+both :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.Array Prim.String
+choose :: forall a. Main.Render a => Prim.Int -> Prim.Int -> a -> Prim.String
+|> :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.Array Prim.String
+<+> :: forall a. Main.Render a => Prim.Int -> Prim.Int -> a -> Prim.String
+ignore :: (Main.Secret => Prim.Int) -> Prim.Int -> Prim.Int
+add :: Prim.Int -> Prim.Int -> Prim.Int
+bind ::
+  (Main.Secret => Prim.Int) ->
+  (forall a. Main.Render a => a -> Prim.String) ->
+  Prim.Array Prim.String
+map ::
+  (forall a. Main.Render a => a -> Prim.String) ->
+  (Main.Secret => Prim.Int) ->
+  Main.Box (Prim.Array Prim.String)
+infixAccess :: Prim.Array Prim.String
+infixSecret :: Prim.Int
+operatorBranch :: Prim.Array Prim.String
+doBlock :: Prim.Array Prim.String
+adoBlock :: Main.Box (Prim.Array Prim.String)
+
+Types
+Render :: Prim.Type -> Prim.Constraint
+Secret :: Prim.Constraint
+Box :: Prim.Type -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.String
+class Main.Secret
+  secret :: Main.Secret => Prim.Int
+
+Instances
+instance Main.Render Prim.Int
+instance Main.Render Prim.Boolean
+
+Roles
+Box = [Representational]
