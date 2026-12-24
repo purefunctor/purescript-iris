@@ -327,10 +327,17 @@ where
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SignatureVariables {
+    Contained,
+    MayEscape,
+}
+
 pub fn expect_term_signature<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     signature_type: TypeId,
+    variables: SignatureVariables,
     required: usize,
 ) -> QueryResult<SkolemisedSignature>
 where
@@ -338,7 +345,7 @@ where
 {
     let signature =
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
-    let signature = skolemise_decomposed_signature(state, context, signature)?;
+    let signature = skolemise_decomposed_signature(state, context, signature, variables)?;
     let mut argument_count = signature.arguments().count();
     let mut result = signature.result;
     let mut abstractions = Vec::new();
@@ -381,7 +388,7 @@ where
 {
     let mode = DecomposeSignatureMode::Patterns { required: 0 };
     let signature = decompose_signature(state, context, signature_type, mode)?;
-    skolemise_decomposed_signature(state, context, signature)
+    skolemise_decomposed_signature(state, context, signature, SignatureVariables::Contained)
 }
 
 fn synthesise_functions<Q>(
@@ -421,6 +428,7 @@ fn skolemise_decomposed_signature<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     signature: DecomposedSignature,
+    variables: SignatureVariables,
 ) -> QueryResult<SkolemisedSignature>
 where
     Q: ExternalQueries,
@@ -434,7 +442,14 @@ where
                 let forall_binder = context.lookup_forall_binder(binder);
                 let kind = renaming.substitute(state, context, forall_binder.kind)?;
                 let text = toolkit::lookup_name(state, context, forall_binder.name)?;
-                let rigid = state.fresh_rigid_named(context.queries, kind, text);
+                let rigid = match variables {
+                    SignatureVariables::Contained => {
+                        state.fresh_rigid_named(context.queries, kind, text)
+                    }
+                    SignatureVariables::MayEscape => {
+                        state.fresh_peer_rigid(context.queries, kind, text)
+                    }
+                };
                 renaming.insert(context, forall_binder.name, rigid);
                 abstractions.push(SkolemisedAbstraction::Type { binder, rigid });
             }

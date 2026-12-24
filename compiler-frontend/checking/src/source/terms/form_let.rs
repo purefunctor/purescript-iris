@@ -4,6 +4,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
+use crate::core::signature::SignatureVariables;
 use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
 use crate::error::ErrorCrumb;
 use crate::source::binding_groups::{self, AnnotatedBody, Member};
@@ -291,6 +292,7 @@ where
             context,
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
+            SignatureVariables::Contained,
             &name.equations,
         )?
     } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, &name.equations)
@@ -303,6 +305,7 @@ where
             context,
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
+            SignatureVariables::Contained,
             slice::from_ref(&equation),
         )?
     } else {

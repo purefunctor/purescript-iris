@@ -329,7 +329,13 @@ where
         };
 
         let signature::SkolemisedSignature { renaming, abstractions, result: body_type, .. } =
-            signature::expect_term_signature(state, context, member.implementation_type, 0)?;
+            signature::expect_term_signature(
+                state,
+                context,
+                member.implementation_type,
+                signature::SignatureVariables::Contained,
+                0,
+            )?;
 
         let abstractions = equations::bind_signature_abstractions(state, &abstractions);
 

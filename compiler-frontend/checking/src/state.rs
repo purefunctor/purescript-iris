@@ -528,6 +528,21 @@ impl CheckState {
         rigid
     }
 
+    pub(crate) fn fresh_peer_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        self.peer_skolems.extend(name.scope());
+
+        rigid
+    }
+
     pub(crate) fn with_introduced_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
     where
         F: FnOnce(&mut CheckState) -> QueryResult<T>,

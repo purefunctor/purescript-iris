@@ -130,6 +130,7 @@ where
     }
     let introduced = state.owned_skolems.values().flat_map(|owned| &owned.introduced);
     expected_skolems.extend(introduced);
+    expected_skolems.extend(&state.peer_skolems);
 
     if expected_skolems.is_empty() {
         return Ok(());
@@ -933,6 +934,12 @@ fn inspect_abstractions<Q>(
     for abstraction in abstractions {
         match abstraction {
             DeclarationAbstraction::Type { binder, rigid } => {
+                if let Type::Rigid(name, _, _) = *checker.context.lookup_type(*rigid)
+                    && let Some(scope) = name.scope()
+                {
+                    enter_scope(checker, scope);
+                }
+
                 let binder = checker.context.lookup_forall_binder(*binder);
                 inspect_type(checker, binder.kind, crumb);
                 inspect_rigid_kind(checker, *rigid, crumb);

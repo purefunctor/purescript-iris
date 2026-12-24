@@ -13,6 +13,7 @@ use crate::context::CheckContext;
 use crate::core::constraint::{
     AttemptedConstraints, ConstraintInScope, ConstraintKey, GivenClassless, UnsolvedConstraints,
 };
+use crate::core::signature::SignatureVariables;
 use crate::core::substitute::{NameToType, RigidRenaming, SubstituteName};
 use crate::core::{
     ApplicationArgument, Type, TypeId, constraint, exhaustive, generalise, normalise, signature,
@@ -262,10 +263,15 @@ where
         }
 
         let mut term_scc = TermSccState::default();
+        let variables = if let [_] = items {
+            SignatureVariables::Contained
+        } else {
+            SignatureVariables::MayEscape
+        };
 
         for &item in items {
             state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
-                check_term_equation(state, context, &mut term_scc, item)
+                check_term_equation(state, context, &mut term_scc, variables, item)
             })?;
         }
 
@@ -592,6 +598,7 @@ where
         context,
         origin,
         expected_type,
+        SignatureVariables::Contained,
         &member.equations,
         evidence,
     )?;
@@ -885,6 +892,7 @@ fn check_term_equation<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     scc: &mut TermSccState,
+    variables: SignatureVariables,
     item_id: TermItemId,
 ) -> QueryResult<()>
 where
@@ -900,7 +908,7 @@ where
         }
         TermItemKind::Value { signature, equations } => {
             let pending = state.with_implication(|state| {
-                check_value_group(state, context, item_id, *signature, equations)
+                check_value_group(state, context, item_id, *signature, variables, equations)
             })?;
             scc.value_groups.insert(item_id, pending);
         }
@@ -915,6 +923,7 @@ fn check_value_group<Q>(
     context: &CheckContext<Q>,
     item_id: TermItemId,
     signature: Option<lowering::TypeId>,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
 ) -> QueryResult<PendingValueGroup>
 where
@@ -923,8 +932,14 @@ where
     let value = if let Some(signature_id) = signature
         && let Some(signature_type) = state.checked.lookup_term_item_type(item_id)
     {
-        let (abstractions, equations) =
-            check_value_group_check(state, context, signature_id, signature_type, equations)?;
+        let (abstractions, equations) = check_value_group_check(
+            state,
+            context,
+            signature_id,
+            signature_type,
+            variables,
+            equations,
+        )?;
         PendingValue::Checked { abstractions, equations }
     } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, equations)
         && let Some(signature_type) = state.checked.lookup_term_item_type(item_id)
@@ -933,8 +948,14 @@ where
         let equation = annotated.into_equation(state, signature_type);
         let equations = slice::from_ref(&equation);
 
-        let (abstractions, equations) =
-            check_value_group_check(state, context, signature_id, signature_type, equations)?;
+        let (abstractions, equations) = check_value_group_check(
+            state,
+            context,
+            signature_id,
+            signature_type,
+            variables,
+            equations,
+        )?;
         PendingValue::Checked { abstractions, equations }
     } else {
         let equations = check_value_group_infer(state, context, item_id, equations)?;
@@ -950,6 +971,7 @@ fn check_value_group_check<Q>(
     context: &CheckContext<Q>,
     signature_id: lowering::TypeId,
     signature_type: TypeId,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
 ) -> QueryResult<(Vec<tree::DeclarationAbstraction>, Vec<equations::ElaboratedEquation>)>
 where
@@ -960,6 +982,7 @@ where
         context,
         equations::EquationTypeOrigin::Explicit(signature_id),
         signature_type,
+        variables,
         equations,
     )?;
     let exhaustiveness = exhaustive::check_equation_patterns(

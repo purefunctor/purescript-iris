@@ -8,6 +8,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
+use crate::core::signature::SignatureVariables;
 use crate::core::{Type, TypeId, normalise, signature, toolkit, unification};
 use crate::error::TermErrorKind;
 use crate::evidence::{Evidence, EvidenceVarId};
@@ -71,12 +72,21 @@ pub fn check_value_equations<Q>(
     context: &CheckContext<Q>,
     origin: EquationTypeOrigin,
     expected_type: TypeId,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
 ) -> QueryResult<CheckedValueEquations>
 where
     Q: ExternalQueries,
 {
-    check_value_equations_with_evidence(state, context, origin, expected_type, equations, &[])
+    check_value_equations_with_evidence(
+        state,
+        context,
+        origin,
+        expected_type,
+        variables,
+        equations,
+        &[],
+    )
 }
 
 pub fn check_value_equations_with_evidence<Q>(
@@ -84,6 +94,7 @@ pub fn check_value_equations_with_evidence<Q>(
     context: &CheckContext<Q>,
     origin: EquationTypeOrigin,
     expected_type: TypeId,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
     leading_evidence: &[EvidenceVarId],
 ) -> QueryResult<CheckedValueEquations>
@@ -92,7 +103,8 @@ where
 {
     let required = equations.iter().map(|equation| equation.binders.len()).max().unwrap_or(0);
 
-    let signature = signature::expect_term_signature(state, context, expected_type, required)?;
+    let signature =
+        signature::expect_term_signature(state, context, expected_type, variables, required)?;
     let arguments = signature.arguments().collect_vec();
     let signature::SkolemisedSignature { renaming, abstractions, result } = signature;
     let abstractions = supply_leading_evidence(state, abstractions, leading_evidence);

@@ -47,6 +47,7 @@ impl DecodedTraversalMember {
             state,
             context,
             member.implementation_type,
+            signature::SignatureVariables::Contained,
             argument_count,
         )?;
         let arguments = signature.arguments().collect_vec();
