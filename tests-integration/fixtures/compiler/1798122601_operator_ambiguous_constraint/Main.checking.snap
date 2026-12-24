@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+name :: forall @a. Main.Name a => Prim.String
+useNamed :: Main.Named -> Prim.Int -> Prim.String
+makeNamed :: Prim.Int -> Prim.Int -> Main.Named
+apply :: forall a b. (a -> b) -> a -> b
+! :: Main.Named -> Prim.Int -> Prim.String
+$ :: forall a b. (a -> b) -> a -> b
++ :: Prim.Int -> Prim.Int -> Main.Named
+direct :: Prim.String
+inferred :: Prim.String
+
+Types
+Name :: Prim.Type -> Prim.Constraint
+Named :: Prim.Type
+
+Synonyms
+type Named = forall @a. Main.Name a => Prim.String
+
+Classes
+class forall (a :: Prim.Type). Main.Name a
+  name :: forall @a. Main.Name a => Prim.String
+
+Instances
+instance Main.Name Prim.Int

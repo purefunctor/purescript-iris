@@ -17,7 +17,9 @@ use crate::core::substitute::RigidRenaming;
 use crate::core::{Depth, ForallBinderId, Name, SmolStrId, Type, TypeId, constraint};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, UnificationErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
-use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
+use crate::implication::{
+    GivenConstraint, ImplicationId, Implications, Patterns, WantedConstraint,
+};
 use crate::{CheckedModule, ExternalQueries, tree};
 
 /// Manages [`Name`] values for [`CheckState`].
@@ -491,6 +493,24 @@ impl CheckState {
         let id = self.implications.push();
         let result = f(self);
         self.implications.pop(id);
+        result
+    }
+
+    pub fn fresh_implication(&mut self) -> ImplicationId {
+        let implication = self.implications.push();
+        self.implications.pop(implication);
+        implication
+    }
+
+    pub fn within_implication<T>(
+        &mut self,
+        implication: ImplicationId,
+        f: impl FnOnce(&mut CheckState) -> T,
+    ) -> T {
+        let enclosing = self.implications.current();
+        self.implications.enter(implication);
+        let result = f(self);
+        self.implications.enter(enclosing);
         result
     }
 

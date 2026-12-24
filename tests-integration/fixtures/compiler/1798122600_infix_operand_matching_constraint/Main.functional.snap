@@ -1,4 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export secret = \dictionary%0:Heap -> dictionary%0:Heap.secret
+
+@export plus = \value%1:Unboxed(Int) -> \secretDict%2:Heap -> value%1:Unboxed(Int)
+
+@export ignore = \$int%4:Uniform@(_) value%3:Unboxed(Int) -> value%3:Unboxed(Int)
+
+@export application = ignore
+  (\secretDict%5:Heap -> plus (secret secretDict%5:Heap) secretDict%5:Heap)
+  2
+
+@export binding = ignore
+  (\secretDict%6:Heap ->
+    (let
+      value%7:Uniform = plus (secret secretDict%6:Heap)
+    in plus (value%7:Uniform secretDict%6:Heap))
+      secretDict%6:Heap)
+  3

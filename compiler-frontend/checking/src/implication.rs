@@ -82,6 +82,10 @@ impl Implications {
             self[implication].parent.expect("invariant violated: missing implication parent");
         self.current = parent;
     }
+
+    pub fn enter(&mut self, implication: ImplicationId) {
+        self.current = implication;
+    }
 }
 
 impl Default for Implications {

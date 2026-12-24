@@ -12,14 +12,15 @@ ignore :: (Main.Secret => Prim.Int) -> Prim.Int -> Prim.Int
 ignore = \_ -> \value -> value
 
 application :: Prim.Int
-application = ignore (plus (secret {error})) 2
+application = ignore (\{secretDict} -> plus (secret {secretDict}) {secretDict}) 2
 
 binding :: Prim.Int
 binding =
   ignore
-    (let
-      value :: Main.Secret => Prim.Int
-      value = plus (secret {error})
-    in
-      plus (value {error}))
+    (\{secretDict} ->
+      (let
+        value :: Main.Secret => Prim.Int
+        value = plus (secret {secretDict})
+      in
+        plus (value {secretDict})) {secretDict})
     3

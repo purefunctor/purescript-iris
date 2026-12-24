@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
+
+@export instance nameInt = { name: "int" }
+
+@export useNamed = \named%1:Uniform $int%2:Unboxed(Int)@(_) -> named%1:Uniform nameInt
+
+@export makeNamed = \$int%3:Unboxed(Int)@(_) $int%4:Unboxed(Int)@(_) -> \nameADict%5:Heap -> "named"
+
+@export apply = \function%6:Heap value%7:Uniform -> function%6:Heap value%7:Uniform
+
+@export direct = useNamed (\nameADict%8:Heap -> makeNamed 1 2 nameADict%8:Heap) 1
+
+@export inferred = (\function%9:Heap -> useNamed (apply function%9:Heap 1) 2) (makeNamed 1)
