@@ -13,8 +13,10 @@ use sugar::bracketing::BracketingResult;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::evidence::EvidenceBinderId;
-use crate::implication::ImplicationId;
-use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
+use crate::implication::{ImplicationId, ImplicationMark};
+use crate::source::terms::application::{
+    UnanchoredApplication, check_unanchored_application, subtype_operand,
+};
 use crate::source::types::application;
 use crate::source::{binder, synonym, terms, types};
 use crate::state::CheckState;
@@ -37,6 +39,7 @@ pub struct OperatorBranch<OperatorId, Item, Elaborated> {
     operator: ((FileId, Item), TypeId),
     left: OperatorApplication<Elaborated>,
     right: OperatorApplication<Elaborated>,
+    start: ImplicationMark,
 }
 
 pub fn infer_operator_chain<Q, E>(
@@ -122,6 +125,7 @@ where
             left: UnanchoredApplication,
             right: UnanchoredApplication,
             mode: OperatorKindMode,
+            start: ImplicationMark,
             defer_expansion: bool,
         },
         Abstract(ImplicationId, EvidenceBinderId, TypeId),
@@ -142,7 +146,7 @@ where
                 results.push((value, expected));
                 continue;
             }
-            Step::Apply { operator_id, operator, left, right, mode, defer_expansion } => {
+            Step::Apply { operator_id, operator, left, right, mode, start, defer_expansion } => {
                 state.defer_expansion = defer_expansion;
                 let (right_value, _) =
                     results.pop().expect("invariant violated: missing right operator argument");
@@ -161,6 +165,7 @@ where
                         argument: (right_value, right.argument),
                         result_type: right.result,
                     },
+                    start,
                 };
                 let result = match mode {
                     OperatorKindMode::Infer => E::build(state, context, branch)?,
@@ -208,6 +213,7 @@ where
                     continue;
                 };
                 let operator_type = E::lookup_item(state, context, operator.0, operator.1)?;
+                let start = state.implications.mark();
                 let Some(left) = check_unanchored_application(state, context, operator_type)?
                 else {
                     results.push(unknown("invalid operator kind"));
@@ -232,6 +238,7 @@ where
                     left,
                     right,
                     mode,
+                    start,
                     defer_expansion: state.defer_expansion,
                 });
                 state.defer_expansion |= E::should_defer_expansion(state, context, operator)?;
@@ -386,12 +393,14 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         branch: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Elaborated>,
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
+        let start = branch.start;
         let (elaborated, inferred) = Self::build(state, context, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
             return Ok((None, inferred));
         };
-        let checked = terms::application::subtype_expression(state, context, expression, expected)?;
+        let operand = start..state.implications.mark();
+        let (checked, _) = subtype_operand(state, context, operand, expression, expected)?;
         Ok((Some(checked), checked.type_id))
     }
 
@@ -671,7 +680,7 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::BinderId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator_id, operator: (operator, _), left, right }: OperatorBranch<
+        OperatorBranch { operator_id, operator: (operator, _), left, right, .. }: OperatorBranch<
             Self::OperatorId,
             Self::ItemId,
             Self::Elaborated,
