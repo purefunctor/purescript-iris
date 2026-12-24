@@ -677,6 +677,11 @@ impl SyntaxNodePtr {
         SyntaxNodePtr { id, kind: element.kind, range: element.range }
     }
 
+    #[inline]
+    pub fn element_index(self) -> usize {
+        self.id as usize
+    }
+
     pub fn kind(&self) -> SyntaxKind {
         self.kind
     }

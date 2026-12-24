@@ -2,8 +2,7 @@ use std::iter;
 
 use building_types::QueryResult;
 use indexing::TypeItemId;
-use itertools::Itertools;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 
 use crate::ExternalQueries;
@@ -84,33 +83,23 @@ fn partition_union_output(
     output: &[RowField],
     right: &[RowField],
 ) -> Option<(Vec<RowField>, Vec<RowField>)> {
-    let mut right_labels = FxHashMap::default();
-    for field in right {
-        let label = SmolStr::clone(&field.label);
-        *right_labels.entry(label).or_insert(0usize) += 1;
-    }
-
-    let mut left_fields = Vec::new();
-    let mut right_fields = Vec::new();
+    let mut left_fields = Vec::with_capacity(output.len().checked_sub(right.len())?);
+    let mut right_fields = Vec::with_capacity(right.len());
+    let mut required = right.iter().rev().peekable();
 
     // Union is left-biased, so when solving `Union left right output` from a closed
     // `right` and `output`, the right-hand fields are taken from the end of output.
     // Example: `Union ( | l ) ( x :: R ) ( x :: L, x :: R )` leaves
     // `( x :: L )` for `l`.
     for field in output.iter().rev() {
-        if let Some(demand) = right_labels.get_mut(&field.label)
-            && *demand > 0
-        {
-            *demand -= 1;
-            let field = RowField::clone(field);
-            right_fields.push(field);
+        if required.next_if(|next| next.label == field.label).is_some() {
+            right_fields.push(RowField::clone(field));
         } else {
-            let field = RowField::clone(field);
-            left_fields.push(field);
+            left_fields.push(RowField::clone(field));
         }
     }
 
-    if right_labels.values().any(|&demand| demand > 0) {
+    if required.next().is_some() {
         return None;
     }
 
@@ -121,8 +110,17 @@ fn partition_union_output(
 }
 
 fn contains_labels(output: &[RowField], left: &[RowField], right: &[RowField]) -> bool {
-    let fields = iter::chain(left, right).cloned().collect_vec();
-    partition_union_output(output, &fields).is_some()
+    if output.len() < left.len() + right.len() {
+        return false;
+    }
+    let mut left = left.iter().peekable();
+    let mut right = right.iter().peekable();
+    for field in output {
+        if left.next_if(|next| next.label == field.label).is_none() {
+            right.next_if(|next| next.label == field.label);
+        }
+    }
+    left.len() == 0 && right.len() == 0
 }
 
 pub fn match_union<Q>(

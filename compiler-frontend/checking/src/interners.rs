@@ -55,12 +55,14 @@ impl CoreInterners {
 
     fn type_flags(&self, t: &Type) -> TypeFlags {
         let transitive = |id: TypeId| self.types.metadata(id).transitive();
-        let expandable = |id: TypeId| {
-            if self.types.metadata(id).may_expand() { TypeFlags::MAY_EXPAND } else { 0 }
+        let head_flags = |id: TypeId| {
+            let flags = self.types.metadata(id);
+            let expansion = if flags.may_expand() { TypeFlags::MAY_EXPAND } else { 0 };
+            expansion | flags.transitive()
         };
         let bits = match *t {
             Type::Application(left, right) | Type::KindApplication(left, right) => {
-                expandable(left) | transitive(left) | transitive(right)
+                head_flags(left) | transitive(right)
             }
             Type::ConstraintOrigin(left, right) => {
                 TypeFlags::MAY_EXPAND | transitive(left) | transitive(right)
@@ -76,7 +78,7 @@ impl CoreInterners {
             Type::Unknown(_) => TypeFlags::HAS_UNKNOWN,
             Type::Services(set_id) => {
                 let set = &self.service_sets[set_id];
-                let tail = set.tail.map_or(0, |id| expandable(id) | transitive(id));
+                let tail = set.tail.map_or(0, head_flags);
                 set.members.iter().fold(tail, |bits, member| bits | transitive(member.service))
             }
             Type::Row(row_id) => {
@@ -86,7 +88,7 @@ impl CoreInterners {
                     if matches!(self.types[tail], Type::Row(_)) {
                         TypeFlags::MAY_NORMALISE | TypeFlags::HAS_NESTED_ROW | transitive(tail)
                     } else {
-                        expandable(tail) | transitive(tail)
+                        head_flags(tail)
                     }
                 });
                 fields | tail
