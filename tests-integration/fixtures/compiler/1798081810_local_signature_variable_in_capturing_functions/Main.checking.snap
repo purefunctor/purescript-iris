@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newRef :: forall a. a -> Effect.Ref.Ref a
+exchange :: forall a. Effect.Ref.Ref (Data.Maybe.Maybe a) -> a -> a
+capturedCell :: { first :: Prim.Int, second :: Prim.String }
+capturedThroughFunction :: { first :: Prim.Int, second :: Prim.String }
+capturedArgument ::
+  Effect.Ref.Ref (Data.Maybe.Maybe a) -> { first :: Prim.Int, second :: Prim.String }
+capturedInRecursion :: { first :: Prim.Int, second :: Prim.String }
+enclosingFunction :: { first :: { first :: Prim.Int, second :: Prim.String } }
+
+Types

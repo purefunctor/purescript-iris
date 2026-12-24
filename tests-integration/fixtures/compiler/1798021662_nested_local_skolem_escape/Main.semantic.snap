@@ -48,7 +48,7 @@ escapingSibling = \_ -> second 1
 escapingNullary :: Main.Cell @Prim.Type a -> Prim.Int
 escapingNullary = \cell -> first 1
   where
-  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second :: Prim.Int -> Main.Box (a -> a)
   second = \size ->
     let
       _ = \_ -> first size
@@ -87,7 +87,7 @@ validNestedRun = outer 1
 validGuardedNullary :: Prim.Boolean -> Prim.Int
 validGuardedNullary = \flag -> first 1
   where
-  second :: Prim.Int -> Main.Box (forall a. a -> a)
+  second :: Prim.Int -> Main.Box (a -> a)
   second =
     | flag -> \size ->
       let

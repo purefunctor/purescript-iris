@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export same = \value%0:Uniform $a%1:Uniform@(_) -> value%0:Uniform
+
+@export recursive[1] advance = \count%2:Unboxed(Int) ->
+  render count%2:Unboxed(Int) (same count%2:Unboxed(Int) count%2:Unboxed(Int))
+
+@export recursive[1] render = \count%3:Unboxed(Int) value%4:Unboxed(Int) ->
+  if integer.equal count%3:Unboxed(Int) 0
+    then showIntDictShow value%4:Unboxed(Int)
+    else advance (integer.subtract count%3:Unboxed(Int) 1)
+
+@export recursive[2] advanceLocal = \count%5:Unboxed(Int) ->
+  renderLocal count%5:Unboxed(Int) (same count%5:Unboxed(Int) count%5:Unboxed(Int))
+
+@export recursive[2] renderLocal = \count%6:Unboxed(Int) value%10:Unboxed(Int) ->
+  if integer.equal count%6:Unboxed(Int) 0
+    then (\other%9:Uniform ->
+      string.append (show showBoolean other%9:Uniform) (show (showArray showInt)
+        [value%10:Unboxed(Int)]))
+      true
+    else advanceLocal (integer.subtract count%6:Unboxed(Int) 1)
+
+@export recursive[3] annotated = \count%11:Unboxed(Int) ->
+  if integer.equal count%11:Unboxed(Int) 0
+    then "done"
+    else showIntDictShow (inferred (integer.subtract count%11:Unboxed(Int) 1))
+
+@export recursive[3] inferred = \count%12:Unboxed(Int) ->
+  if string.equal (annotated count%12:Unboxed(Int)) "done" then 0 else count%12:Unboxed(Int)
+
+showIntDictShow = show showInt

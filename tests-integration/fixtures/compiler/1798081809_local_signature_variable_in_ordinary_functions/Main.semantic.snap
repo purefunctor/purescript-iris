@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+helper :: Prim.Array Prim.Int
+helper = keep [1, 2]
+  where
+  twice :: Prim.Array a -> Prim.Array a
+  twice = \values -> reverse (reverse values)
+  keep :: forall a. Prim.Array a -> Prim.Array a
+  keep = \values -> twice values
+
+chain :: Prim.Array Prim.Int
+chain = keep [1, 2]
+  where
+  once :: Prim.Array a -> Prim.Array a
+  once = \values -> reverse values
+  thrice :: Prim.Array a -> Prim.Array a
+  thrice = \values -> once (once (once values))
+  keep :: forall a. Prim.Array a -> Prim.Array a
+  keep = \values -> thrice values
+
+usesConcreteVariable :: Prim.Int -> Prim.Int
+usesConcreteVariable = \size -> keep "text"
+  where
+  measure :: a -> Prim.Int
+  measure = \_ -> size
+  keep :: forall a. a -> Prim.Int
+  keep = \value -> measure value
+
+mutuallyRecursive :: Prim.Array Prim.Int
+mutuallyRecursive = keep [1, 2, 3]
+  where
+  dropOdd :: Prim.Int -> Prim.Array a -> Prim.Array a
+  dropOdd = \count -> \values ->
+    if eq {eqInt} count 0 then values else dropEven (sub {ringInt} count 1) (drop 1 values)
+  dropEven :: Prim.Int -> Prim.Array a -> Prim.Array a
+  dropEven = \count -> \values ->
+    if eq {eqInt} count 0 then values else dropOdd (sub {ringInt} count 1) values
+  keep :: forall a. Prim.Array a -> Prim.Array a
+  keep = \values -> dropOdd 3 values
+
+callsSignature :: Prim.Int
+callsSignature = size [1, 2, 3]
+  where
+  rest :: Prim.Array a -> Prim.Int
+  rest = \values -> size (drop 1 values)
+  size :: forall a. Prim.Array a -> Prim.Int
+  size = \values ->
+    if null values then 0 else add {semiringInt} 1 (rest values)
+
+usedInSignedFunction :: Prim.Int
+usedInSignedFunction = add {semiringInt} (count 1) (size [1])
+  where
+  measure :: Prim.Array a -> Prim.Int
+  measure = \values -> length values
+  count :: Prim.Int -> Prim.Int
+  count = \value -> add {semiringInt} value (measure [])
+  size :: forall a. Prim.Array a -> Prim.Int
+  size = \values -> measure values

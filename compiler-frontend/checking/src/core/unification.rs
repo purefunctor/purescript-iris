@@ -864,6 +864,9 @@ enum PromoteResult {
 ///   variable being solved is rejected. This avoids infinite types;
 /// - the [skolem escape check], where a solution that contains a rigid
 ///   type variable deeper than the unification variable is rejected;
+/// - recording the variables of local signatures that appear in the solution
+///   of an older unification variable, which the skolem check then inspects,
+///   and treating the unification variables in that solution as older too;
 /// - lastly, promotion which solves deeper unification variables into
 ///   fresh unification variables as shallow as the one being solved.
 ///
@@ -1002,6 +1005,11 @@ where
                     if depth > self.depth && !self.names.contains(&name) {
                         return Ok(PromoteResult::SkolemEscape);
                     }
+
+                    if state.unifications.may_precede_signature(self.id) {
+                        state.record_escaping_skolem(self.id, name);
+                    }
+
                     let checked = check!(kind);
                     if checked == kind { id } else { context.intern_rigid(name, depth, checked) }
                 }
@@ -1068,9 +1076,19 @@ where
                     // them with unification variables that are in scope.
                     let entry = *state.unifications.get(variable);
                     let kind = check!(entry.kind);
+
+                    if state.unifications.may_precede_signature(self.id) {
+                        state.unifications.share_age(variable, self.id);
+                    }
+
                     if entry.depth() > self.depth {
                         let promoted =
                             state.unifications.fresh_with_origin(self.depth, kind, entry.origin());
+
+                        if state.unifications.may_precede_signature(variable) {
+                            state.unifications.share_age(promoted, variable);
+                        }
+
                         let promoted = context.queries.intern_type(Type::Unification(promoted));
                         state.unifications.solve(variable, promoted);
                     } else if kind != entry.kind {

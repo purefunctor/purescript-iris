@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export describe = \dictionary%0:Heap -> dictionary%0:Heap.describe
+
+@export instance describeBox = { describe: \$box%1:Heap@(_) -> "instance" }
+
+@export recursive[2] render = \describeBoxIntDict%3:Heap ->
+  \count%2:Unboxed(Int) ->
+    if integer.equal count%2:Unboxed(Int) 0
+      then describe describeBoxIntDict%3:Heap (Box (next count%2:Unboxed(Int)))
+      else "done"
+
+@export recursive[2] next = \count%4:Unboxed(Int) ->
+  if boolean.or (integer.equal count%4:Unboxed(Int) 0) (string.equal (render describeBox
+    count%4:Unboxed(Int)) "done")
+    then count%4:Unboxed(Int)
+    else integer.add count%4:Unboxed(Int) 1

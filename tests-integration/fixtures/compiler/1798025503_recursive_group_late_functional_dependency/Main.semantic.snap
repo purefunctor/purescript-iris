@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Element :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Element container element where
+  element :: container -> element
+
+dictionary elementArrayIntInt :: Main.Element (Prim.Array Prim.Int) Prim.Int where
+  element :: Prim.Array Prim.Int -> Prim.Int
+  element = \_ -> 42
+
+same :: forall a. a -> a -> a
+same = \value -> \_ -> value
+
+advance :: Prim.Int -> Prim.String
+advance = \count -> render count (same [count] [count])
+
+render :: Prim.Int -> Prim.Array Prim.Int -> Prim.String
+render = \count -> \value ->
+  if eq {eqInt} count 0 then
+    show {showInt} (element {elementArrayIntInt} value)
+  else
+    advance (sub {ringInt} count 1)

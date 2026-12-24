@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newRef :: forall a. a -> Effect.Ref.Ref a
+corrupt :: (forall a. Effect.Ref.Ref (Data.Maybe.Maybe a)) -> Effect.Effect Data.Unit.Unit
+statement :: Effect.Effect Data.Unit.Unit
+localName :: Effect.Effect Data.Unit.Unit
+lambda :: Effect.Effect Data.Unit.Unit
+nested :: forall a. a -> Effect.Effect Data.Unit.Unit
+recordPun :: Effect.Effect Data.Unit.Unit
+validOuterVariable :: forall a. a -> Effect.Effect Data.Unit.Unit
+wildcardSignature :: Effect.Effect Data.Unit.Unit
+annotatedValue :: Effect.Effect Data.Unit.Unit
+
+Types

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+main :: Effect.Effect Data.Unit.Unit
+main = first Nothing
+  where
+  first :: Data.Maybe.Maybe (forall a. Effect.Ref.Ref (Prim.Array a)) -> Effect.Effect Data.Unit.Unit
+  first = \m -> second m
+  second :: Data.Maybe.Maybe (forall a. Effect.Ref.Ref (Prim.Array a)) -> Effect.Effect Data.Unit.Unit
+  second = \Nothing -> bind {bindEffect} (new []) \cell -> first (Just cell)
+  second = \(Just (r :: forall a. Effect.Ref.Ref (Prim.Array a))) -> write [1] r

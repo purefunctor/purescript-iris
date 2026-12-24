@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export get = \consValueTailRowDict%1:Heap -> \record%0:Heap -> record%0:Heap.x
+
+@export widen = \unionLeftRightUnionDict%4:Heap -> \$proxy%3:Heap@(_) record%2:Heap -> record%2:Heap
+
+@export same = \value%5:Uniform $a%6:Uniform@(_) -> value%5:Uniform
+
+@export recursive[3] advanceField = \count%7:Unboxed(Int) ->
+  field count%7:Unboxed(Int) (same { x: count%7:Unboxed(Int), y: true } { x: 0, y: false })
+
+@export recursive[3] field = \count%8:Unboxed(Int) record%9:Heap ->
+  if integer.equal count%8:Unboxed(Int) 0
+    then show showInt (get <trivial evidence> record%9:Heap)
+    else advanceField (integer.subtract count%8:Unboxed(Int) 1)
+
+@export recursive[4] advanceUnion = \count%10:Unboxed(Int) ->
+  union count%10:Unboxed(Int) (same { x: count%10:Unboxed(Int) } { x: 0 })
+
+@export recursive[4] union = \count%11:Unboxed(Int) record%12:Heap ->
+  if integer.equal count%11:Unboxed(Int) 0
+    then (widen <trivial evidence> Proxy record%12:Heap).x
+    else advanceUnion (integer.subtract count%11:Unboxed(Int) 1)

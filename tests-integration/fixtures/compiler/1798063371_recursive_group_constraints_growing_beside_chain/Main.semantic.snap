@@ -1,0 +1,130 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Two :: Prim.Type -> Prim.Type -> Prim.Type
+data Two @a @b
+  | Two :: a -> b -> Main.Two a b
+
+interface P :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface P a b where
+  p :: a -> b
+
+interface Q :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Q a b where
+  q :: a -> b
+
+interface Next :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Next a b where
+  next :: a -> b
+
+data T0 :: Prim.Type
+data T0
+  | T0 :: Main.T0
+
+data T1 :: Prim.Type
+data T1
+  | T1 :: Main.T1
+
+data T2 :: Prim.Type
+data T2
+  | T2 :: Main.T2
+
+data T3 :: Prim.Type
+data T3
+  | T3 :: Main.T3
+
+data T4 :: Prim.Type
+data T4
+  | T4 :: Main.T4
+
+data T5 :: Prim.Type
+data T5
+  | T5 :: Main.T5
+
+dictionary pTwoTwo :: forall a b c. { pDict :: Main.P a b } => Main.P (Main.Two a c) (Main.Two b b)
+  where
+  p :: Main.Two a c -> Main.Two b b
+  p = \(Two a _) -> Two (p {pDict} a) (p {pDict} a)
+
+dictionary qTwoTwoTwoTwo ::
+  forall a b.
+  { qDict :: Main.Q a b } =>
+  Main.Q (Main.Two a a) (Main.Two (Main.Two b b) (Main.Two b b))
+  where
+  q :: Main.Two a a -> Main.Two (Main.Two b b) (Main.Two b b)
+  q = \(Two a _) -> Two (Two (q {qDict} a) (q {qDict} a)) (Two (q {qDict} a) (q {qDict} a))
+
+same :: forall a. a -> a -> a
+same = \a -> \_ -> a
+
+seed :: forall a. Main.Two a a -> Prim.Int
+seed = \_ -> 0
+
+aa :: forall b b1 a.
+  Main.P b b1 =>
+  Prim.Int ->
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  a
+aa = \{pDict} -> \n -> \x -> bb n x (p {pTwoTwo {pTwoTwo {pTwoTwo {pTwoTwo {pDict}}}}} x)
+
+bb :: forall b b1 a.
+  Main.Q (Main.Two (Main.Two b b) (Main.Two b b)) b1 =>
+  Prim.Int ->
+  Main.Two
+    (Main.Two
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1)))
+    (Main.Two
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))
+      (Main.Two (Main.Two b1 b1) (Main.Two b1 b1))) ->
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  a
+bb = \{qDict} -> \n -> \x -> \y ->
+  m1 (same x (q {qTwoTwoTwoTwo {qTwoTwoTwoTwo {qDict}}} y)) (seed x)
+
+m1 :: forall b a.
+  Main.Two
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b)))
+    (Main.Two (Main.Two (Main.Two b b) (Main.Two b b)) (Main.Two (Main.Two b b) (Main.Two b b))) ->
+  Prim.Int ->
+  a
+m1 = \x -> \s -> const (aa s x) \_ -> r0000 0
+
+dictionary nextT0T1 :: Main.Next Main.T0 Main.T1 where
+  next :: Main.T0 -> Main.T1
+  next = \_ -> T1
+
+dictionary nextT1T2 :: Main.Next Main.T1 Main.T2 where
+  next :: Main.T1 -> Main.T2
+  next = \_ -> T2
+
+dictionary nextT2T3 :: Main.Next Main.T2 Main.T3 where
+  next :: Main.T2 -> Main.T3
+  next = \_ -> T3
+
+dictionary nextT3T4 :: Main.Next Main.T3 Main.T4 where
+  next :: Main.T3 -> Main.T4
+  next = \_ -> T4
+
+dictionary nextT4T5 :: Main.Next Main.T4 Main.T5 where
+  next :: Main.T4 -> Main.T5
+  next = \_ -> T5
+
+r0000 :: Prim.Int -> Prim.Int
+r0000 = \k -> r0001 (next {nextT0T1} T0)
+
+r0001 :: Main.T1 -> Prim.Int
+r0001 = \x -> r0002 (next {nextT1T2} x)
+
+r0002 :: Main.T2 -> Prim.Int
+r0002 = \x -> r0003 (next {nextT2T3} x)
+
+r0003 :: Main.T3 -> Prim.Int
+r0003 = \x -> r0004 (next {nextT3T4} x)
+
+r0004 :: Main.T4 -> Prim.Int
+r0004 = \x -> const (const 0 (next {nextT4T5} x)) \_ -> aa

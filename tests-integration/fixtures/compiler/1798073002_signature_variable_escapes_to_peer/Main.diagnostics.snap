@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:13:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   annotatedPeer value = keep value (\_ -> annotated value)
+  │   ╰───────────────────────────────────────────────────────
+  │
+  • Appears in type 'a -> a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:18:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   signedPeer value = keep value (\_ -> signed value)
+  │   ╰─────────────────────────────────────────────────
+  │
+  • Appears in type 'a1 -> a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:20:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   cell = keep Cell (\_ -> swap)
+  │   ╰────────────────────────────
+  │
+  • Appears in type 'Cell @Type a2'
+  •

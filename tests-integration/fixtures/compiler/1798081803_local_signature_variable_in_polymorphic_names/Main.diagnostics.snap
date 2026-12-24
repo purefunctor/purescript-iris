@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:58:3
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │     record = { none: mempty }
+  │     ╰────────────────────────
+  │
+  • Appears in type 'Array a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:66:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     nested = [ mempty ]
+  │     ╰──────────────────
+  │
+  • Appears in type 'Array a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:74:3
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │     none = (mempty :: Array _)
+  │     ╰─────────────────────────
+  │
+  • Appears in type 'Array a2'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:90:3
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │     none | true = mempty
+  │     ╰───────────────────
+  │
+  • Appears in type 'Array a3'
+  •

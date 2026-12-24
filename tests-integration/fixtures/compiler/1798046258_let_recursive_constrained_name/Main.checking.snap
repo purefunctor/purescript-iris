@@ -4,6 +4,7 @@ source: tests-integration/src/fixtures.rs
 Terms
 render :: forall @a. Main.Render a => a -> Prim.String
 rendered :: Prim.String
+renderedByFirstUse :: Prim.String
 
 Types
 Render :: Prim.Type -> Prim.Constraint

@@ -761,6 +761,42 @@ fn let_binding_declaration(group: &LetBindingNameGroup) -> Option<DuplicateDecla
         .or_else(|| group.equations.first().copied().map(DuplicateDeclarationSource::LetEquation))
 }
 
+fn order_checking_scc(
+    state: &State,
+    mut pending: Vec<LetBindingNameGroupId>,
+    dependencies: &ItemGraph<LetBindingNameGroupId>,
+    scc: &[Scc<LetBindingNameGroupId>],
+) -> Vec<Scc<LetBindingNameGroupId>> {
+    pending.sort_by_key(|&id| &state.tree.let_binding_groups[id].name);
+
+    let mut order = Vec::with_capacity(pending.len());
+    while !pending.is_empty() {
+        let id = pending.remove(0);
+        finish_users(id, &mut pending, dependencies, &mut order);
+    }
+    order.reverse();
+
+    let mut checking_scc = scc.to_vec();
+    checking_scc.sort_by_cached_key(|scc| order.iter().position(|id| scc.as_slice().contains(id)));
+
+    checking_scc
+}
+
+fn finish_users(
+    id: LetBindingNameGroupId,
+    pending: &mut Vec<LetBindingNameGroupId>,
+    dependencies: &ItemGraph<LetBindingNameGroupId>,
+    order: &mut Vec<LetBindingNameGroupId>,
+) {
+    let is_user = |&user: &LetBindingNameGroupId| dependencies.contains_edge(user, id);
+    while let Some(position) = pending.iter().rposition(is_user) {
+        let user = pending.remove(position);
+        finish_users(user, pending, dependencies, order);
+    }
+
+    order.push(id);
+}
+
 fn lower_equation_chunk(
     state: &mut State,
     context: &Context,
@@ -924,7 +960,10 @@ fn lower_equation_chunk(
         graph_components(&graph)
     };
 
-    LetBindingChunk::Names { bindings: groups.into(), scc }
+    let bindings = Arc::from(&groups[..]);
+    let checking_scc = (scc.len() > 1).then(|| order_checking_scc(state, groups, &graph, &scc));
+
+    LetBindingChunk::Names { bindings, scc, checking_scc }
 }
 
 pub(crate) fn lower_equation_like<T: AstNode>(

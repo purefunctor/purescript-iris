@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:6:1
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   alpha x = "a"
+  │   ╰────────────
+  │
+  • While matching 't0 -> String' with 't0 -> Int'
+  •
+
+Error! · [CannotUnify] · Main.purs:12:17
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   first x = pong (second x) 0
+  │                   ╰───────
+  •

@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:12:3
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │     swapCell value = exchange cell value
+  │     ╰───────────────────────────────────
+  │
+  • Appears in type 'a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:21:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     swapCell value = exchange (getCell 0) value
+  │     ╰──────────────────────────────────────────
+  │
+  • Appears in type 'a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:26:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   capturedArgument cell = { first: swap 1, second: swap "text" }
+  │   ╰─────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'Ref (Maybe a2) -> { first :: Int, second :: String }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:37:3
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │     second again value = if again then first false value else exchange cell value
+  │     ╰────────────────────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:42:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   enclosingFunction = { first: outer (newRef Nothing) }
+  │   ╰────────────────────────────────────────────────────
+  │
+  • Appears in type 'Ref (Maybe a4)'
+  •

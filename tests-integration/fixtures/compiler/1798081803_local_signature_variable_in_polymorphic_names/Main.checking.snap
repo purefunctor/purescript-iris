@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+functionBody :: Data.Unit.Unit -> Prim.Int
+letBody :: Data.Unit.Unit -> Prim.Int
+branch :: Prim.Boolean -> Prim.Int
+lambdaBody :: Data.Unit.Unit -> Prim.Int
+lambdaLetBody :: Data.Unit.Unit -> Prim.Int
+annotatedBody :: Data.Unit.Unit -> Prim.Int
+escapingField :: Data.Unit.Unit -> Prim.Int
+escapingElement :: Data.Unit.Unit -> Prim.Int
+escapingAnnotation :: Data.Unit.Unit -> Prim.Int
+patternBody :: Data.Unit.Unit -> Prim.Int
+escapingGuard :: Data.Unit.Unit -> Prim.Int
+annotatedLocal :: Data.Unit.Unit -> Prim.Int
+
+Types

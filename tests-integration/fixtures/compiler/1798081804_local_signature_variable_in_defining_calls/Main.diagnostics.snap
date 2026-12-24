@@ -1,0 +1,57 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:48:3
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │     cell = newRef Nothing
+  │     ╰────────────────────
+  │
+  • Appears in type 'Maybe a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:56:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     empty = (\_ -> none unit) unit
+  │     ╰─────────────────────────────
+  │
+  • Appears in type 'Unit -> Array a1'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:64:3
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │     empty = (none unit :: Array _)
+  │     ╰─────────────────────────────
+  │
+  • Appears in type 'Array a2'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:80:3
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │     empty = (none :: Unit -> Array _) unit
+  │     ╰─────────────────────────────────────
+  │
+  • Appears in type 'Unit -> Array a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:88:3
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │     empty :: Array _
+  │     ╰───────────────
+  │
+  • Appears in type 'Array a4'
+  •

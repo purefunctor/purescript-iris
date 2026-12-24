@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+make :: forall t0. t0 -> { run :: forall a. a -> a }
+make = \n -> identities
+  where
+  ignored :: Prim.Int
+  ignored = use n
+
+use :: forall t0. t0 -> Prim.Int
+use = \n -> (make n).run 1
+
+text :: Prim.String
+text = (make 1).run "text"

@@ -3,7 +3,7 @@ use building_types::QueryResult;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, normalise, toolkit, unification};
 use crate::source::binder;
-use crate::source::terms::{ElaboratedExpression, application, guarded};
+use crate::source::terms::{ElaboratedExpression, application, form_let, guarded};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
@@ -68,6 +68,8 @@ where
         IfThenElseMode::Check { expected } => expected,
     };
 
+    let is_inferred = form_let::is_unsolved(state, context, result_type)?;
+
     let then = if let Some(then) = then {
         super::check_expression(state, context, then, result_type)?.expression
     } else {
@@ -79,6 +81,10 @@ where
     } else {
         state.allocate_error_expression(result_type)
     };
+
+    if is_inferred {
+        state.record_inferred_body(else_);
+    }
 
     let kind = tree::ExpressionKind::IfThenElse { condition, then, else_ };
     Ok(super::allocate_expression(state, result_type, kind))
@@ -277,6 +283,8 @@ where
         scrutinees.push(scrutinee.expression);
     }
 
+    let is_inferred = form_let::is_unsolved(state, context, expected)?;
+
     let matched_scope = state.next_skolem_scope();
     let mut alternatives: Vec<tree::CaseAlternative> = Vec::new();
     for branch in branches.iter() {
@@ -302,6 +310,11 @@ where
             let where_expression = tree::WhereExpression::new(expression);
             tree::GuardedExpression::unconditional(where_expression)
         };
+
+        if is_inferred {
+            state.record_inferred_bodies(&guarded_expression);
+        }
+
         alternatives.push(tree::CaseAlternative {
             source: Some(branch.source),
             binders: binders.into(),

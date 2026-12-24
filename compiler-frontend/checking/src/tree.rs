@@ -270,6 +270,13 @@ pub struct LetBindings {
     pub chunks: Arc<[LetBindingChunk]>,
 }
 
+impl LetBindings {
+    pub fn binds_only_names(&self) -> bool {
+        let mut chunks = self.chunks.iter();
+        chunks.all(|chunk| matches!(chunk, LetBindingChunk::Names { .. }))
+    }
+}
+
 impl WhereExpression {
     pub fn new(expression: ExpressionId) -> WhereExpression {
         WhereExpression { bindings: LetBindings::default(), expression }

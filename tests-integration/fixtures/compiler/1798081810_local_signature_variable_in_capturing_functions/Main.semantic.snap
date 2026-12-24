@@ -1,0 +1,59 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import newRef :: forall a. a -> Effect.Ref.Ref a
+
+foreign import exchange :: forall a. Effect.Ref.Ref (Data.Maybe.Maybe a) -> a -> a
+
+capturedCell :: { first :: Prim.Int, second :: Prim.String }
+capturedCell = { first: swap 1, second: swap "text" }
+  where
+  cell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+  cell = newRef Nothing
+  swapCell :: a -> a
+  swapCell = \value -> exchange cell value
+  swap :: forall a. a -> a
+  swap = \value -> swapCell value
+
+capturedThroughFunction :: { first :: Prim.Int, second :: Prim.String }
+capturedThroughFunction = { first: swap 1, second: swap "text" }
+  where
+  cell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+  cell = newRef Nothing
+  getCell :: Prim.Int -> Effect.Ref.Ref (Data.Maybe.Maybe a)
+  getCell = \_ -> cell
+  swapCell :: a -> a
+  swapCell = \value -> exchange (getCell 0) value
+  swap :: forall a. a -> a
+  swap = \value -> swapCell value
+
+capturedArgument :: Effect.Ref.Ref (Data.Maybe.Maybe a) -> { first :: Prim.Int, second :: Prim.String }
+capturedArgument = \cell -> { first: swap 1, second: swap "text" }
+  where
+  swapCell :: a -> a
+  swapCell = \value -> exchange cell value
+  swap :: forall a. a -> a
+  swap = \value -> swapCell value
+
+capturedInRecursion :: { first :: Prim.Int, second :: Prim.String }
+capturedInRecursion = { first: swap 1, second: swap "text" }
+  where
+  cell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+  cell = newRef Nothing
+  first :: Prim.Boolean -> a -> a
+  first = \again -> \value ->
+    if again then second false value else value
+  second :: Prim.Boolean -> a -> a
+  second = \again -> \value ->
+    if again then first false value else exchange cell value
+  swap :: forall a. a -> a
+  swap = \value -> first true value
+
+enclosingFunction :: { first :: { first :: Prim.Int, second :: Prim.String } }
+enclosingFunction = { first: outer (newRef Nothing) }
+  where
+  outer :: Effect.Ref.Ref (Data.Maybe.Maybe a) -> { first :: Prim.Int, second :: Prim.String }
+  outer = \cell -> { first: swap 1, second: swap "text" }
+    where
+    swap :: forall a1. a1 -> a1
+    swap = \value -> exchange cell value

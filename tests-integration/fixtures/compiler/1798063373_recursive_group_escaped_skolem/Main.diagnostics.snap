@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:17:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   zeta n = (unbox (alpha n)).run n
+  │   ╰───────────────────────────────
+  │
+  • Appears in type 'a -> a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:25:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     alpha n = keep boxed (\_ -> zeta)
+  │     ╰────────────────────────────────
+  │
+  • Appears in type 'a1 -> Box { run :: forall a2. a2 -> a2 }'
+  •

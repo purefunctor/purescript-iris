@@ -83,15 +83,13 @@ pub fn subsume_inferred_guarded_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let results = guarded_results(&inferred.guarded_expression);
-
-    state.with_introduced_skolems(
+    state.with_peer_skolems(
         |state| subsume_guarded_alternatives(state, context, inferred, expected),
-        |guarded_expression| results.into_iter().chain(guarded_results(guarded_expression)),
+        |_| [],
     )
 }
 
-fn guarded_results(guarded_expression: &tree::GuardedExpression) -> Vec<SkolemOwner> {
+pub(crate) fn guarded_results(guarded_expression: &tree::GuardedExpression) -> Vec<SkolemOwner> {
     let alternatives = guarded_expression.alternatives.iter();
     let results = alternatives
         .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));
@@ -329,12 +327,23 @@ where
         return Ok(ElaboratedWhereExpression { type_id, where_expression });
     };
 
+    let is_inferred = match mode {
+        _ if bindings.chunks.is_empty() => false,
+        WhereExpressionMode::Infer => true,
+        WhereExpressionMode::Check { expected } => form_let::is_unsolved(state, context, expected)?,
+    };
+
     let terms::ElaboratedExpression { type_id, expression } = match mode {
         WhereExpressionMode::Infer => terms::infer_expression(state, context, expression)?,
         WhereExpressionMode::Check { expected } => {
             terms::check_expression(state, context, expression, expected)?
         }
     };
+
+    if is_inferred {
+        state.inferred_bodies.push(expression);
+    }
+
     let where_expression = tree::WhereExpression { bindings, expression };
     Ok(ElaboratedWhereExpression { type_id, where_expression })
 }

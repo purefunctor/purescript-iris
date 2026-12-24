@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+identities :: { run :: forall a. a -> a }
+boxed :: Main.Box { run :: forall a. a -> a }
+unbox :: forall a. Main.Box a -> a
+keep :: Prim.String -> Main.Box { run :: forall a. a -> a }
+make :: Prim.String -> Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }
+siblings ::
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }) ->
+  Main.Box { run :: forall a. a -> a }
+dependent ::
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }) ->
+  Main.Box { run :: forall a. a -> a }
+
+Types
+Box :: Prim.Type -> Prim.Type
+
+Roles
+Box = [Representational]

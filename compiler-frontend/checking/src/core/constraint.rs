@@ -48,19 +48,63 @@ use crate::{ExternalQueries, Type};
 pub fn solve_implication<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-) -> QueryResult<Vec<ConstraintInScope>>
+    implication: ImplicationId,
+) -> QueryResult<UnsolvedConstraints>
 where
     Q: ExternalQueries,
 {
-    let implication = state.implications.current();
     let collected = collect_constraints(state, context, implication)?;
     let CollectedConstraints { constraints, mut classless, given_classless } = collected;
 
     let residuals = solve_constraints(state, context, constraints, &mut classless)?;
     solve_classless(state, context, classless, &given_classless)?;
 
-    Ok(residuals)
+    Ok(UnsolvedConstraints { residuals, given_classless })
 }
+
+pub struct UnsolvedConstraints {
+    pub residuals: Vec<ConstraintInScope>,
+    pub given_classless: GivenClassless,
+}
+
+pub fn solve_improved<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    residuals: &mut Vec<ConstraintInScope>,
+    given_classless: &GivenClassless,
+    attempted: &mut AttemptedConstraints,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut improved = false;
+
+    for residual in residuals.iter() {
+        if let Some(key) = attempted.get_mut(&residual.evidence.wanted) {
+            let zonked = residual.zonk(state, context)?;
+            improved |= *key != zonked.key;
+            *key = zonked.key;
+        }
+    }
+
+    if !improved {
+        return Ok(false);
+    }
+
+    let (waiting, settled): (Vec<_>, Vec<_>) = mem::take(residuals)
+        .into_iter()
+        .partition(|residual| attempted.contains_key(&residual.evidence.wanted));
+
+    let waiting = VecDeque::from(waiting);
+    let mut classless = Vec::new();
+    *residuals = solve_constraints(state, context, waiting, &mut classless)?;
+    residuals.extend(settled);
+    solve_classless(state, context, classless, given_classless)?;
+
+    Ok(true)
+}
+
+pub type AttemptedConstraints = FxHashMap<EvidenceVarId, ConstraintKey>;
 
 pub struct Work {
     unifications: Vec<(TypeId, TypeId)>,
@@ -938,7 +982,7 @@ fn bind_given_evidence<Q>(
     }
 }
 
-type GivenClassless = FxHashMap<ImplicationId, Vec<(TypeId, EvidenceId)>>;
+pub type GivenClassless = FxHashMap<ImplicationId, Vec<(TypeId, EvidenceId)>>;
 
 struct CollectedConstraints {
     constraints: VecDeque<ConstraintInScope>,

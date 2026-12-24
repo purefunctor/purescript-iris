@@ -8,6 +8,7 @@ use building_types::QueryResult;
 use itertools::Itertools;
 
 use crate::context::CheckContext;
+use crate::core::signature::SignatureVariables;
 use crate::core::{Type, TypeId, normalise, signature, toolkit, unification};
 use crate::error::TermErrorKind;
 use crate::evidence::{Evidence, EvidenceVarId};
@@ -46,6 +47,11 @@ pub struct ElaboratedEquation {
 }
 
 impl ElaboratedEquation {
+    fn skolem_owners(&self) -> impl Iterator<Item = SkolemOwner> {
+        let binders = self.binders.iter().copied().map(SkolemOwner::Binder);
+        binders.chain(guarded::guarded_results(&self.guarded))
+    }
+
     pub fn into_tree(self) -> Option<tree::Equation> {
         let source = self.source?;
         Some(tree::Equation::item(source, self.binders, self.guarded))
@@ -66,12 +72,21 @@ pub fn check_value_equations<Q>(
     context: &CheckContext<Q>,
     origin: EquationTypeOrigin,
     expected_type: TypeId,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
 ) -> QueryResult<CheckedValueEquations>
 where
     Q: ExternalQueries,
 {
-    check_value_equations_with_evidence(state, context, origin, expected_type, equations, &[])
+    check_value_equations_with_evidence(
+        state,
+        context,
+        origin,
+        expected_type,
+        variables,
+        equations,
+        &[],
+    )
 }
 
 pub fn check_value_equations_with_evidence<Q>(
@@ -79,6 +94,7 @@ pub fn check_value_equations_with_evidence<Q>(
     context: &CheckContext<Q>,
     origin: EquationTypeOrigin,
     expected_type: TypeId,
+    variables: SignatureVariables,
     equations: &[lowering::Equation],
     leading_evidence: &[EvidenceVarId],
 ) -> QueryResult<CheckedValueEquations>
@@ -87,7 +103,8 @@ where
 {
     let required = equations.iter().map(|equation| equation.binders.len()).max().unwrap_or(0);
 
-    let signature = signature::expect_term_signature(state, context, expected_type, required)?;
+    let signature =
+        signature::expect_term_signature(state, context, expected_type, variables, required)?;
     let arguments = signature.arguments().collect_vec();
     let signature::SkolemisedSignature { renaming, abstractions, result } = signature;
     let abstractions = supply_leading_evidence(state, abstractions, leading_evidence);
@@ -162,6 +179,8 @@ where
         } else {
             missing_guarded_expression(state, result_type)
         };
+        state.record_inferred_bodies(&guarded);
+
         elaborated_equations.push(ElaboratedEquation {
             source: equation.source,
             binders: elaborated_binders.into(),
@@ -177,6 +196,26 @@ where
         abstractions: Vec::new(),
         equations: elaborated_equations,
     })
+}
+
+pub fn check_inferred_type<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred_type: TypeId,
+    expected_type: TypeId,
+    equations: &[ElaboratedEquation],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    let owners = equations.iter().flat_map(ElaboratedEquation::skolem_owners);
+
+    state.with_peer_skolems(
+        |state| unification::subtype(state, context, inferred_type, expected_type),
+        |_| owners,
+    )?;
+
+    Ok(())
 }
 
 fn supply_leading_evidence(

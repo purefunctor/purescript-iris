@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newRef :: forall a. a -> Effect.Ref.Ref a
+exchange :: forall a. Effect.Ref.Ref (Data.Maybe.Maybe a) -> a -> a
+keep :: forall a b. a -> b -> a
+recursive :: Prim.Int -> Prim.Int
+sharedCell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+exchanges :: Prim.Int -> { first :: Prim.Int, second :: Prim.String }
+annotatedBody :: Prim.Int
+localGroup :: Prim.Int
+unsignedPeer :: Prim.Int
+
+Types

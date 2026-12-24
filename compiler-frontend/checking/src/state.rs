@@ -134,10 +134,16 @@ impl UnificationEntry {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnificationAge(u32);
+
 /// Manages unification variables for [`CheckState`].
 #[derive(Debug, Default)]
 pub struct Unifications {
     entries: Vec<UnificationEntry>,
+    signatures: Vec<UnificationAge>,
+    shared_ages: FxHashMap<u32, UnificationAge>,
+    first_unaffected: u32,
     unique: u32,
     deepest: Depth,
     frozen: bool,
@@ -162,6 +168,41 @@ impl Unifications {
         self.entries.push(UnificationEntry::new(depth, kind, origin));
 
         unique
+    }
+
+    pub fn may_precede_signature(&self, index: u32) -> bool {
+        index < self.first_unaffected
+    }
+
+    pub fn age(&self, index: u32) -> UnificationAge {
+        self.shared_ages.get(&index).copied().unwrap_or(UnificationAge(index))
+    }
+
+    fn enter_signature(&mut self) -> UnificationAge {
+        let age = UnificationAge(self.unique);
+        if self.signatures.last() != Some(&age) {
+            self.signatures.push(age);
+            self.first_unaffected = self.unique;
+        }
+
+        age
+    }
+
+    #[inline(never)]
+    pub fn share_age(&mut self, index: u32, solved: u32) {
+        let age = self.age(solved);
+
+        if self.signatures.last().is_none_or(|&signature| signature <= age) {
+            return;
+        }
+
+        let current = self.age(index);
+        let position = self.signatures.partition_point(|&signature| signature <= age);
+
+        if self.signatures[position] <= current {
+            self.shared_ages.insert(index, age);
+            self.first_unaffected = self.first_unaffected.max(index + 1);
+        }
     }
 
     pub fn next_index(&self) -> u32 {
@@ -305,6 +346,11 @@ pub struct CheckState {
     introduced_skolems: Vec<SkolemScope>,
     pub(crate) introducing_foralls: Vec<IntroducingForall>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
+    pub(crate) peer_skolems: FxHashSet<SkolemScope>,
+    pub(crate) signature_skolems: FxHashMap<SkolemScope, UnificationAge>,
+    pub(crate) escaping_skolems: FxHashSet<SkolemScope>,
+    pub(crate) annotated_expressions: FxHashSet<tree::ExpressionId>,
+    pub(crate) inferred_bodies: Vec<tree::ExpressionId>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
 
@@ -344,6 +390,11 @@ impl CheckState {
             introduced_skolems: Default::default(),
             introducing_foralls: Default::default(),
             owned_skolems: Default::default(),
+            peer_skolems: Default::default(),
+            signature_skolems: Default::default(),
+            escaping_skolems: Default::default(),
+            annotated_expressions: Default::default(),
+            inferred_bodies: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
             unifications: Default::default(),
@@ -526,6 +577,94 @@ impl CheckState {
         rigid
     }
 
+    pub(crate) fn fresh_peer_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        self.peer_skolems.extend(name.scope());
+
+        rigid
+    }
+
+    pub(crate) fn fresh_signature_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+
+        if let Some(scope) = name.scope() {
+            let age = self.unifications.enter_signature();
+            self.signature_skolems.insert(scope, age);
+        }
+
+        rigid
+    }
+
+    #[inline(never)]
+    pub(crate) fn record_escaping_skolem(&mut self, solved: u32, name: Name) {
+        if let Some(scope) = name.scope()
+            && let Some(&signature) = self.signature_skolems.get(&scope)
+            && self.unifications.age(solved) < signature
+        {
+            self.escaping_skolems.insert(scope);
+        }
+    }
+
+    pub(crate) fn record_inferred_body(&mut self, expression: tree::ExpressionId) {
+        if self.signature_skolems.is_empty() {
+            return;
+        }
+
+        match &self.checked.tree[expression].kind {
+            &tree::ExpressionKind::EvidenceApplication { function, .. } => {
+                self.record_inferred_body(function);
+            }
+            &tree::ExpressionKind::Let { expression, .. } => {
+                self.inferred_bodies.push(expression);
+                self.record_inferred_body(expression);
+            }
+            &tree::ExpressionKind::IfThenElse { then, else_, .. } => {
+                self.record_inferred_body(then);
+                self.record_inferred_body(else_);
+            }
+            tree::ExpressionKind::Case { alternatives, .. } => {
+                let alternatives = Arc::clone(alternatives);
+
+                for alternative in alternatives.iter() {
+                    self.record_inferred_bodies(&alternative.guarded_expression);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn record_inferred_bodies(&mut self, guarded: &tree::GuardedExpression) {
+        if self.signature_skolems.is_empty() {
+            return;
+        }
+
+        for alternative in guarded.alternatives.iter() {
+            let tree::WhereExpression { bindings, expression } = &alternative.where_expression;
+
+            if !bindings.chunks.is_empty() {
+                self.inferred_bodies.push(*expression);
+            }
+
+            self.record_inferred_body(*expression);
+        }
+    }
+
     pub(crate) fn with_introduced_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
     where
         F: FnOnce(&mut CheckState) -> QueryResult<T>,
@@ -543,6 +682,24 @@ impl CheckState {
         }
 
         Ok(result)
+    }
+
+    pub(crate) fn with_peer_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>
+    where
+        F: FnOnce(&mut CheckState) -> QueryResult<T>,
+        O: FnOnce(&T) -> I,
+        I: IntoIterator<Item = SkolemOwner>,
+    {
+        self.with_introduced_skolems(
+            |state| {
+                let start = state.introduced_skolems.len();
+                let result = f(state)?;
+                state.peer_skolems.extend(&state.introduced_skolems[start..]);
+
+                Ok(result)
+            },
+            owners,
+        )
     }
 
     pub(crate) fn next_skolem_scope(&self) -> SkolemScope {
@@ -765,7 +922,10 @@ impl CheckState {
     where
         Q: ExternalQueries,
     {
-        constraint::solve_implication(self, context)
+        let implication = self.implications.current();
+        let unsolved = constraint::solve_implication(self, context, implication)?;
+
+        Ok(unsolved.residuals)
     }
 
     pub fn report_exhaustiveness(&mut self, exhaustiveness: ExhaustivenessReport) {

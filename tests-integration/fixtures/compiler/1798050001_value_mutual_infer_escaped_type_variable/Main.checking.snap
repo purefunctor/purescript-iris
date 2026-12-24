@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+first :: Data.Maybe.Maybe (forall a. Effect.Ref.Ref (Prim.Array a)) -> Effect.Effect Data.Unit.Unit
+second :: Data.Maybe.Maybe (forall a. Effect.Ref.Ref (Prim.Array a)) -> Effect.Effect Data.Unit.Unit
+main :: Effect.Effect Data.Unit.Unit
+
+Types

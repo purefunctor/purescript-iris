@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+boxed :: Main.Box { run :: forall a. a -> a }
+boxed = Box identities
+
+make :: forall t0. t0 -> Main.Box { run :: forall a. a -> a }
+make = \n -> boxed
+  where
+  ignored :: t1
+  ignored = use n
+
+use :: forall t0 t1. t0 -> t1
+use = \n ->
+  case make n of
+    (Box record) -> record.run 1

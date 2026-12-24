@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+pong :: Prim.Int -> Prim.Int -> Prim.Int
+alpha :: forall t0. t0 -> Prim.String
+beta :: forall t0. t0 -> Prim.Int
+first :: forall t0. t0 -> Prim.Int
+second :: forall t0. t0 -> Prim.String
+
+Types

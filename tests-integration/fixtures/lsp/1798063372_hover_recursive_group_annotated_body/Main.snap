@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Hover at Position { line: 2, character: 8 }
+
+```
+alpha = ((\n -> beta n) :: Int -> Int)
+--      $
+```
+
+Range: "((\\n -> beta n) :: Int -> Int)"
+
+```purescript
+Int -> Int
+```

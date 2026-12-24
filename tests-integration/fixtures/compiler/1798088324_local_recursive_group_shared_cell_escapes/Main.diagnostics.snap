@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:38:3
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │     shared = \count -> keep
+  │     ╰──────────────────────
+  │
+  • Appears in type 'Unit -> Effect (Box { run :: a -> Effect a })'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:49:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     shared =
+  │     ╰───────
+  │
+  • Appears in type 'Unit -> Effect (Box { run :: a1 -> Effect a1 })'
+  •

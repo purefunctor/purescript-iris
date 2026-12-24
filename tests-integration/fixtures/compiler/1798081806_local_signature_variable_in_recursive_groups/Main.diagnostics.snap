@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:20:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   sharedCell = keep (newRef Nothing) (\_ -> exchanges)
+  │   ╰───────────────────────────────────────────────────
+  │
+  • Appears in type 'Ref (Maybe a)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:35:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     innerPeer value = keep (exchange cell value) (\_ -> inner value)
+  │     ╰───────────────────────────────────────────────────────────────
+  │
+  • Appears in type 'a1'
+  •

@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export identities = { run: \value%0:Uniform -> value%0:Uniform }
+
+@export outer = \flag%2:Uniform ->
+  let
+    rec use%3:Heap = \n%4:Uniform -> (make%1:Heap n%4:Uniform).run 1
+    rec make%1:Heap = \n%6:Uniform ->
+      let
+        ignored%5:Unboxed(Int) = use%3:Heap n%6:Uniform
+      in identities
+  in if (make%1:Heap flag%2:Uniform).run true then use%3:Heap flag%2:Uniform else 0

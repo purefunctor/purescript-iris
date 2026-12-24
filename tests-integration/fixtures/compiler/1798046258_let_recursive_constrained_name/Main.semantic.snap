@@ -12,13 +12,27 @@ dictionary renderInt :: Main.Render Prim.Int where
 rendered :: Prim.String
 rendered =
   let
-    renderer :: Prim.Int -> Prim.String
-    renderer = render {renderInt}
+    renderer :: forall @a. Main.Render a => a -> Prim.String
+    renderer = render
       where
       unused :: Prim.Boolean -> Prim.String
       unused = \value -> choose value
     choose :: Prim.Boolean -> Prim.String
     choose = \continue ->
-      if continue then renderer 1 else "end"
+      if continue then renderer {renderInt} 1 else "end"
   in
     choose true
+
+renderedByFirstUse :: Prim.String
+renderedByFirstUse =
+  let
+    later :: Prim.Boolean -> Prim.String
+    later = \continue ->
+      if continue then earlier 1 else "end"
+    earlier :: Prim.Int -> Prim.String
+    earlier = render {renderInt}
+      where
+      unused :: Prim.Boolean -> Prim.String
+      unused = \value -> later value
+  in
+    later true

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newRef :: forall a. a -> Effect.Ref.Ref a
+decode :: forall a. a -> Data.Maybe.Maybe a
+parenthesized :: forall a. a -> Data.Maybe.Maybe a
+doBlock :: forall a. a -> Data.Maybe.Maybe a
+nestedLet :: forall a. a -> Data.Maybe.Maybe a
+alias :: forall a. a -> Data.Maybe.Maybe a
+functionBody :: Data.Unit.Unit -> Prim.Int
+unsoundCell :: forall a. Effect.Ref.Ref (Data.Maybe.Maybe a)
+escapingSigned :: forall a. a -> Data.Maybe.Maybe a
+escapingApplied :: Data.Maybe.Maybe Prim.Int
+escapingAnnotated :: forall a. a -> Data.Maybe.Maybe a
+escapingLocalValue :: Data.Unit.Unit -> Data.Maybe.Maybe Prim.Int
+escapingPattern :: forall a. a -> Data.Maybe.Maybe a
+escapingConstrained :: Prim.Int -> Data.Maybe.Maybe Prim.Int
+
+Types

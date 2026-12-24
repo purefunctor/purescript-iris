@@ -16,5 +16,5 @@ beta = \x -> alpha (increment x)
 inferredAlpha :: Prim.Int -> Prim.Int
 inferredAlpha = keep increment inferredBeta
 
-inferredBeta :: forall t0. Prim.Int -> t0
+inferredBeta :: Prim.Int -> Prim.Int
 inferredBeta = \x -> inferredAlpha (increment x)

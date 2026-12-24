@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pong :: Prim.Int -> Prim.Int -> Prim.Int
+pong = \a -> \_ -> a
+
+alpha :: forall t0. t0 -> Prim.String
+alpha = \x -> "a"
+  where
+  ignored :: Prim.Int
+  ignored = beta x
+
+beta :: forall t0. t0 -> Prim.Int
+beta = \x -> pong (alpha x) 0
+
+first :: forall t0. t0 -> Prim.Int
+first = \x -> pong (second x) 0
+
+second :: forall t0. t0 -> Prim.String
+second = \x -> "a"
+  where
+  ignored :: Prim.Int
+  ignored = first x

@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+boxed :: Main.Box { run :: forall a. a -> a }
+boxed = Box identities
+
+unbox :: forall a. Main.Box a -> a
+unbox = \(Box value) -> value
+
+outer :: Prim.Int -> Prim.Int
+outer = \count -> zeta
+  where
+  zeta :: Prim.Int
+  zeta =
+    let
+      one :: Prim.Int
+      one = 1
+    in
+      (unbox (alpha one)).run count
+  alpha :: Prim.Int -> Main.Box { run :: forall a. a -> a }
+  alpha = \number ->
+    if eq {eqInt} number 0 then boxed else const boxed \_ -> zeta

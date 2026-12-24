@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Opaque :: Prim.Type
+data Opaque
+  | Opaque :: Main.Opaque
+
+step :: Prim.Int -> Prim.String
+step = \n ->
+  if eq {eqInt} n 0 then "a" else third n Opaque
+
+third :: Prim.Int -> Main.Opaque -> Prim.String
+third = \n -> \o ->
+  if eq {eqInt} n 0 then
+    append {semigroupString} (show {error} o) (show {error} o)
+  else
+    step (sub {ringInt} n 1)

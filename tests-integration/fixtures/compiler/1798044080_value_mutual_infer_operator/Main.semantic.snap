@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+pong :: Prim.Int -> Prim.Int -> Prim.Int
+pong = \a -> \_ -> a
+
+label :: forall t0. t0 -> t0 -> Prim.String
+label = \a -> \b -> "a"
+  where
+  ignored :: Prim.Int
+  ignored = number a
+
+number :: forall t0. t0 -> Prim.Int
+number = \n -> pong (label n n) 0
+
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+make :: forall t0. t0 -> t0 -> { run :: forall a. a -> a }
+make = \a -> \b -> identities
+  where
+  ignored :: Prim.Int
+  ignored = use a
+
+use :: forall t0. t0 -> Prim.Int
+use = \n -> (make n n).run 1
+
+outside :: Prim.String
+outside = (make 1 2).run "text"

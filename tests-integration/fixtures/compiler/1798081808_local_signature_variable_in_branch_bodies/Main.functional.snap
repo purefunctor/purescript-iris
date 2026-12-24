@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export branch = \flag%0:Unboxed(Boolean) ->
+  if flag%0:Unboxed(Boolean)
+    then Just
+    else let
+      fallback%2:Heap = const Nothing
+    in \value%3:Uniform -> fallback%2:Heap value%3:Uniform
+
+@export nestedBranch = \flag%4:Unboxed(Boolean) other%5:Unboxed(Boolean) ->
+  if flag%4:Unboxed(Boolean)
+    then Just
+    else if other%5:Unboxed(Boolean)
+      then Just
+      else let
+        fallback%7:Heap = const Nothing
+      in \value%8:Uniform -> fallback%7:Heap value%8:Uniform
+
+@export nestedCase = \flag%9:Unboxed(Boolean) other%10:Unboxed(Boolean) ->
+  if flag%9:Unboxed(Boolean)
+    then Just
+    else case other%10:Unboxed(Boolean) of
+      true ->
+        Just
+      false ->
+        let
+          fallback%12:Heap = const Nothing
+        in \value%13:Uniform -> fallback%12:Heap value%13:Uniform

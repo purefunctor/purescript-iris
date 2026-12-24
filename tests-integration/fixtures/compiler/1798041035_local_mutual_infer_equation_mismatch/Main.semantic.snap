@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Tree :: Prim.Type
+data Tree
+  | Leaf :: Main.Tree
+  | Node :: Main.Tree -> Main.Tree -> Main.Tree
+
+peerCheckedFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
+peerCheckedFirst = \unit -> size
+  where
+  size :: Main.Tree -> Prim.Int
+  size = \Leaf -> 0
+  size = \"leaf" -> 1
+  size = \(Node left right) -> walk left
+  walk :: Main.Tree -> Prim.Int
+  walk = \tree -> size [tree]
+
+declarationCheckedFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
+declarationCheckedFirst = \unit -> size
+  where
+  go :: Main.Tree -> Prim.Int
+  go = \tree -> size [tree]
+  size :: Main.Tree -> Prim.Int
+  size = \Leaf -> 0
+  size = \"leaf" -> 1
+  size = \(Node left right) -> go left
+
+variableFirst :: forall t0. t0 -> Main.Tree -> Prim.Int
+variableFirst = \unit -> size
+  where
+  size :: Main.Tree -> Prim.Int
+  size = \tree -> | false -> 0
+  size = \Leaf -> 1
+  size = \(Node left right) -> walk left
+  walk :: Main.Tree -> Prim.Int
+  walk = \tree -> size [tree]

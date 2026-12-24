@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+foreign import newRef :: forall a. a -> Effect.Ref.Ref a
+
+foreign import exchange :: forall a. Effect.Ref.Ref (Data.Maybe.Maybe a) -> a -> a
+
+keep :: forall a b. a -> b -> a
+keep = \value -> \_ -> value
+
+recursive :: Prim.Int -> Prim.Int
+recursive = \size -> size
+  where
+  first :: a -> Prim.Int
+  first = \value -> second value
+  second :: forall a. a -> Prim.Int
+  second = \value -> first value
+
+sharedCell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+sharedCell = keep (newRef Nothing) \_ -> exchanges
+
+exchanges :: Prim.Int -> { first :: Prim.Int, second :: Prim.String }
+exchanges = \_ -> { first: swap 1, second: swap "text" }
+  where
+  swap :: forall a. a -> a
+  swap = \value -> exchange sharedCell value
+
+annotatedBody :: Prim.Int
+annotatedBody = keep (inner 1) (inner "text")
+  where
+  cell :: Effect.Ref.Ref (Data.Maybe.Maybe a)
+  cell = newRef Nothing
+  inner :: forall a. a -> a
+  inner = \value -> innerPeer value
+  innerPeer :: a -> a
+  innerPeer = \value -> keep (exchange cell value) \_ -> inner value
+
+localGroup :: Prim.Int
+localGroup = 1
+  where
+  inner :: forall a. a -> a
+  inner = \value -> innerPeer value
+  innerPeer :: a -> a
+  innerPeer = \value -> keep value \_ -> inner value
+
+unsignedPeer :: Prim.Int
+unsignedPeer = size 1
+  where
+  one :: a -> Prim.Int
+  one = \_ -> 1
+  size :: forall a. a -> Prim.Int
+  size = \value ->
+    if true then one value else other value
+  other :: a -> Prim.Int
+  other = \value -> size value

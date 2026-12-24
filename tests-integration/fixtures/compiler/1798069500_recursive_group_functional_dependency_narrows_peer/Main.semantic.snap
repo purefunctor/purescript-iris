@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+visit :: Prim.Int -> Prim.Int -> Prim.Int
+visit = \depth -> \payload ->
+  if eq {eqInt} depth 0 then 0 else count (sub {ringInt} depth 1)
+
+count :: Prim.Int -> Prim.Int
+count = \depth ->
+  if eq {eqInt} depth 0 then 1 else visit depth (get {isSymbol("id")} {trivial} Proxy { id: 1 })
+
+result :: Prim.Int
+result = add {semiringInt} (visit 1 "text") (visit 2 true)

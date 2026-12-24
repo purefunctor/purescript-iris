@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export identities = { run: \value%0:Uniform -> value%0:Uniform }
+
+@export boxed = Box identities
+
+@export unbox = \$box%2:Heap@(Box value%1:Uniform) -> value%1:Uniform
+
+@export offset = 1
+
+@export recursive[5] zeta = const
+  (\n%3:Unboxed(Int) -> (unbox (alpha n%3:Unboxed(Int))).run n%3:Unboxed(Int))
+  (case { alpha: offset } of
+    { alpha: alpha%4:Unboxed(Int) } ->
+      alpha%4:Unboxed(Int))
+
+@export recursive[5] alpha = \count%5:Unboxed(Int) ->
+  if integer.equal count%5:Unboxed(Int) 0
+    then boxed
+    else const boxed (\$argument0%6:Uniform@(_) -> zeta count%5:Unboxed(Int))

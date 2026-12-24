@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+keep :: forall a b. a -> b -> a
+keep = \value -> \_ -> value
+
+inferred :: forall t0. t0 -> Prim.Int
+inferred = \_ -> 1
+  where
+  runner :: { run :: forall a. a -> a } -> Prim.Int
+  runner = \record -> keep ((if true then record else identities).run 1) \_ -> caller 1
+  caller :: Prim.Int -> Prim.Int
+  caller = \count ->
+    keep 1 \_ ->
+      runner case 1 of
+        _
+          | (Box record) <- Box { run: \value -> value } -> record
+          | true -> identities
+
+signed :: forall t0. t0 -> Prim.Int
+signed = \_ -> 1
+  where
+  runner :: { run :: Prim.Int -> Prim.Int } -> Prim.Int
+  runner = \record -> keep ((if true then record else identities).run 1) \_ -> caller 1
+  caller :: Prim.Int -> Prim.Int
+  caller = \count ->
+    keep 1 \_ ->
+      runner case 1 of
+        _
+          | (Box record) <- Box { run: \value -> value } -> record
+          | true -> identities

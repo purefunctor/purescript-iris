@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:15:18
+  •
+  │
+  • Could not match 'Int' with 'a'
+  │
+  │       plus = pass (pass boxed)
+  │                    ╰─────────
+  │
+  • While matching 'Box { run :: Int -> t0 | (t1 :: Row Type) }' with 'Box { run :: forall a1. a1
+  │ -> a1 }'
+  •
