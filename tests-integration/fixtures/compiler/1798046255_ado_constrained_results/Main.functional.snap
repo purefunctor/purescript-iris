@@ -18,7 +18,9 @@ source: tests-integration/src/fixtures.rs
     (map
       (\first%11:Unboxed(Int) second%12:Unboxed(Int) third%13:Unboxed(Int) ->
         [first%11:Unboxed(Int), second%12:Unboxed(Int), third%13:Unboxed(Int)])
-      (Box 0 1))
-    (Box 0 2))
+      (Box 0 1)
+      offset1)
+    (Box 0 2)
+    offset1)
   (Box 0 3)
   offset1
