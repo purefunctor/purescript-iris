@@ -24,7 +24,7 @@ export function pair(left) {
   };
 }
 export const offset1 = { offset: 10 | 0 };
-export const applied = map((offsetDict) => (value) => pair(value)(/* @__PURE__ */ offset(offset1)))({
+export const applied = map((offsetDict) => (value) => pair(value)(/* @__PURE__ */ offset(offsetDict)))({
   tag: "Box",
   _1: 1 | 0
 });

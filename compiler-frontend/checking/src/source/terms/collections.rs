@@ -307,7 +307,8 @@ where
     let variable = record_pun_expression(state, context, pun, resolution)?;
 
     let (id, expression) = if let Some(expected_type) = expected_record_field(mode, &label) {
-        let checked = super::check_elaborated_expression(state, context, variable, expected_type)?;
+        let checked =
+            super::check_elaborated_expression(state, context, variable, expected_type, |_| {})?;
         let checked = super::retain_expression_judgment(state, checked);
         (expected_type, checked.expression)
     } else {

@@ -45,21 +45,21 @@ Main.Box (Prim.Array Prim.String)
 map = \function -> \_ -> Box [function {renderInt} 1, function {renderBoolean} true]
 
 infixAccess :: Prim.Array Prim.String
-infixAccess = both (\{renderDict} -> (renderer {error}).run) 1
+infixAccess = both (\{renderDict} -> (renderer {renderDict}).run) 1
 
 infixSecret :: Prim.Int
-infixSecret = ignore (\{secretDict} -> add (secret {error}) 1) 2
+infixSecret = ignore (\{secretDict} -> add (secret {secretDict}) 1) 2
 
 operatorBranch :: Prim.Array Prim.String
-operatorBranch = both (\{renderDict} -> choose {error} 1 2) 3
+operatorBranch = both (\{renderDict} -> choose {renderDict} 1 2) 3
 
 doBlock :: Prim.Array Prim.String
 doBlock =
-  bind (\{secretDict} -> add (secret {error}) 1) \{renderDict} ->
+  bind (\{secretDict} -> add (secret {secretDict}) 1) \{renderDict} ->
     \value ->
       let
         result :: Prim.String
-        result = render {error} value
+        result = render {renderDict} value
       in
         result
 
@@ -70,6 +70,6 @@ adoBlock =
       \value ->
         let
           result :: Prim.String
-          result = render {error} value
+          result = render {renderDict} value
         in
-          result) \{secretDict} -> add (secret {error}) 1
+          result) \{secretDict} -> add (secret {secretDict}) 1

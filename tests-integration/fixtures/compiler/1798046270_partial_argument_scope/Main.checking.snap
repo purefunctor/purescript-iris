@@ -16,7 +16,7 @@ operator :: Prim.Int
 operatorBranch :: Prim.Int
 doBlock :: Prim.Int
 adoBlock :: Prim.Int
-infixUnsigned :: Prim.Partial => Prim.Int
+infixUnsigned :: Prim.Int
 doUnsigned :: Prim.Int
 adoUnsigned :: Prim.Int
 

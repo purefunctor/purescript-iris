@@ -5,6 +5,7 @@ use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
+use crate::implication::{ImplicationEntries, ImplicationId};
 use crate::source::types;
 use crate::state::{CheckState, SkolemOwner};
 use crate::{ExternalQueries, tree};
@@ -271,8 +272,24 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
+    let position = state.implications.position();
+    let entries = state.implications.entries_since(position);
+    let (checked, _) = subtype_inferred_expression(state, context, expression, entries, expected)?;
+    Ok(checked)
+}
+
+pub fn subtype_inferred_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expression: ElaboratedExpression,
+    entries: ImplicationEntries,
+    expected: TypeId,
+) -> QueryResult<(ElaboratedExpression, Option<ImplicationId>)>
+where
+    Q: ExternalQueries,
+{
     let inferred = SkolemOwner::Expression(expression.expression);
-    subtype_owned_expression(state, context, expression, expected, |checked| {
+    subtype_owned_expression(state, context, expression, entries, expected, |checked| {
         [inferred, SkolemOwner::Expression(checked.expression)]
     })
 }
@@ -281,15 +298,17 @@ pub fn subtype_matched_expression<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     expression: ElaboratedExpression,
+    entries: ImplicationEntries,
     expected: TypeId,
     binder: tree::BinderId,
 ) -> QueryResult<ElaboratedExpression>
 where
     Q: ExternalQueries,
 {
-    let expression = subtype_owned_expression(state, context, expression, expected, |_| {
-        [SkolemOwner::Binder(binder)]
-    })?;
+    let (expression, _) =
+        subtype_owned_expression(state, context, expression, entries, expected, |_| {
+            [SkolemOwner::Binder(binder)]
+        })?;
 
     own_matched_results(state, expression.expression);
 
@@ -327,25 +346,35 @@ pub(crate) fn subtype_owned_expression<Q, O, I>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     expression: ElaboratedExpression,
+    entries: ImplicationEntries,
     expected: TypeId,
     owners: O,
-) -> QueryResult<ElaboratedExpression>
+) -> QueryResult<(ElaboratedExpression, Option<ImplicationId>)>
 where
     Q: ExternalQueries,
     O: FnOnce(&ElaboratedExpression) -> I,
     I: IntoIterator<Item = SkolemOwner>,
 {
-    state.with_introduced_skolems(
+    let mut implication = None;
+
+    let checked = state.with_introduced_skolems(
         |state| {
             if requires_abstraction(state, context, expression.type_id, expected)? {
-                return super::check_elaborated_expression(state, context, expression, expected);
+                let enter = |state: &mut CheckState| {
+                    implication = state.implications.adopt(entries);
+                };
+                return super::check_elaborated_expression(
+                    state, context, expression, expected, enter,
+                );
             }
 
             let implicit = subtype_implicit(state, context, expression.type_id, expected)?;
             Ok(materialize_implicit_applications(state, expression, implicit))
         },
         owners,
-    )
+    )?;
+
+    Ok((checked, implication))
 }
 
 pub fn requires_abstraction<Q>(
@@ -583,6 +612,7 @@ pub fn infer_infix_chain<Q>(
 where
     Q: ExternalQueries,
 {
+    let position = state.implications.position();
     let mut infix = super::infer_expression(state, context, head)?;
 
     for lowering::InfixPair { tick, element } in tail.iter() {
@@ -595,6 +625,7 @@ where
             return Ok(super::allocate_error_expression(state, unknown));
         };
 
+        let entries = state.implications.entries_since(position);
         let tick = super::infer_expression(state, context, *tick)?;
         let Some(UnanchoredApplication { implicit, argument, result }) =
             check_unanchored_application(state, context, tick.type_id)?
@@ -602,8 +633,8 @@ where
             let unknown = context.unknown("invalid function application");
             return Ok(super::allocate_error_expression(state, unknown));
         };
-        infix = subtype_expression(state, context, infix, argument)?;
-        let applied_tick = materialize_application(state, tick, implicit, result, infix);
+        let (operand, _) = subtype_inferred_expression(state, context, infix, entries, argument)?;
+        let applied_tick = materialize_application(state, tick, implicit, result, operand);
 
         let Some(UnanchoredApplication { implicit, argument, result }) =
             check_unanchored_application(state, context, applied_tick.type_id)?

@@ -14,5 +14,6 @@ source: tests-integration/src/fixtures.rs
   [left%4:Unboxed(Int), right%5:Unboxed(Int)]
 
 @export applied = map
-  (\offsetDict%6:Heap -> \value%7:Unboxed(Int) -> pair value%7:Unboxed(Int) (offset offset1))
+  (\offsetDict%6:Heap ->
+    \value%7:Unboxed(Int) -> pair value%7:Unboxed(Int) (offset offsetDict%6:Heap))
   (Box 1)

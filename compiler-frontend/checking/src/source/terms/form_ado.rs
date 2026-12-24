@@ -4,6 +4,7 @@ use itertools::Itertools;
 use crate::context::CheckContext;
 use crate::core::{TypeId, skolem};
 use crate::error::{ErrorCrumb, TermErrorKind};
+use crate::implication::{ImplicationId, ImplicationPosition};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_do, form_let};
 use crate::state::CheckState;
@@ -240,13 +241,17 @@ where
     let lambda = super::allocate_error_expression(state, lambda_type);
     let mut continuation = None;
     let mut checked_lets = Vec::new();
+    let position = state.implications.position();
+    let mut body = None;
 
     for step in &steps {
         match step {
             AdoStep::Let { statement, statements } => {
-                let bindings = state
-                    .with_error_crumb(ErrorCrumb::CheckingAdoLet(*statement), |state| {
-                        form_let::check_let_chunks(state, context, statements)
+                let bindings =
+                    state.with_error_crumb(ErrorCrumb::CheckingAdoLet(*statement), |state| {
+                        state.within_implication(body, |state| {
+                            form_let::check_let_chunks(state, context, statements)
+                        })
                     })?;
                 checked_lets.push(bindings);
             }
@@ -255,7 +260,7 @@ where
                 let application = applications
                     .pop()
                     .expect("invariant violated: desugared function was not instantiated");
-                let application = if let Some(continuation) = continuation {
+                let (application, implication) = if let Some(continuation) = continuation {
                     // Then, the infer_ado_apply rule applies `apply` to the inferred
                     // expression type and the continuation type that is a function
                     // contained within some container, like Effect.
@@ -277,7 +282,7 @@ where
                                 "invariant violated: desugared apply function was not initialised",
                             ),
                             application,
-                            continuation,
+                            (continuation, position),
                             *expression,
                             *binder,
                         )
@@ -290,7 +295,7 @@ where
                             context,
                             &map_function,
                             application,
-                            lambda,
+                            (lambda, position),
                             *expression,
                             *binder,
                         )
@@ -298,6 +303,7 @@ where
                 };
                 form_do::attribute_do_statement(state, application.expression, *statement);
                 continuation = Some(application);
+                body = body.or(implication);
             }
         }
     }
@@ -311,7 +317,9 @@ where
     //                      >>
     //                      >> ?in_expression := Message
     let expression = if let Some(expression) = expression {
-        super::check_expression(state, context, expression, in_expression_type)?
+        state.within_implication(body, |state| {
+            super::check_expression(state, context, expression, in_expression_type)
+        })?
     } else {
         super::allocate_error_expression(state, in_expression_type)
     };
@@ -340,14 +348,17 @@ fn infer_ado_application_core<Q>(
     context: &CheckContext<Q>,
     function: &form_do::DesugaredFunction,
     application: Option<application::UnanchoredApplication>,
-    first_argument: ElaboratedExpression,
+    (first_argument, position): (ElaboratedExpression, ImplicationPosition),
     expression: lowering::ExpressionId,
     binder: tree::BinderId,
-) -> QueryResult<ElaboratedExpression>
+) -> QueryResult<(ElaboratedExpression, Option<ImplicationId>)>
 where
     Q: ExternalQueries,
 {
+    let first_entries = state.implications.entries_since(position);
+    let position = state.implications.position();
     let expression = super::infer_expression(state, context, expression)?;
+    let entries = state.implications.entries_since(position);
 
     let Some(application::UnanchoredApplication {
         implicit: first_implicit,
@@ -356,9 +367,18 @@ where
     }) = application
     else {
         let result = context.unknown("invalid function application");
-        return Ok(super::allocate_error_expression(state, result));
+        return Ok((super::allocate_error_expression(state, result), None));
     };
-    let first_argument = application::subtype_expression(state, context, first_argument, argument)?;
+    let (first_argument, implication) = application::subtype_inferred_expression(
+        state,
+        context,
+        first_argument,
+        first_entries,
+        argument,
+    )?;
+    let entries =
+        if implication.is_some() { entries.after_adopting(first_entries) } else { entries };
+
     let function = function.allocate_expression(state);
     let function = application::materialize_application(
         state,
@@ -372,12 +392,15 @@ where
         application::check_unanchored_application(state, context, function.type_id)?
     else {
         let result = context.unknown("invalid function application");
-        return Ok(super::allocate_error_expression(state, result));
+        return Ok((super::allocate_error_expression(state, result), implication));
     };
-    let argument =
-        application::subtype_matched_expression(state, context, expression, argument, binder)?;
+    let argument = application::subtype_matched_expression(
+        state, context, expression, entries, argument, binder,
+    )?;
 
-    Ok(application::materialize_application(state, function, second_implicit, result, argument))
+    let application =
+        application::materialize_application(state, function, second_implicit, result, argument);
+    Ok((application, implication))
 }
 
 fn wrap_ado_lets(
