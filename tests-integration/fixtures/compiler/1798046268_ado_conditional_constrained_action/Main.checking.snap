@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+Effect :: forall @a. a -> Main.Effect a
+Box :: forall @a. a -> Main.Box a
+newBox :: forall a. Main.Effect (Main.Box (a -> a))
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+run :: forall a. Main.Effect a -> a
+map :: forall a b. (a -> b) -> (Main.Offset => Main.Effect a) -> Main.Effect b
+result :: Prim.Int
+
+Types
+Offset :: Prim.Constraint
+Effect :: Prim.Type -> Prim.Type
+Box :: Prim.Type -> Prim.Type
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+
+Instances
+instance Main.Offset
+
+Roles
+Effect = [Representational]
+Box = [Representational]
