@@ -38,6 +38,9 @@ jobs:
           prefix-key: "v1-codspeed"
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - name: Clear empty corpus directories restored by rust-cache
+        run: rm -rf target/compatibility
+
       - name: Install cargo-codspeed
         uses: taiki-e/install-action@v2.90.19
         with:
