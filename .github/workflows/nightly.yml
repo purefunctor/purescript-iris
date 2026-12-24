@@ -20,6 +20,7 @@ jobs:
       contents: read
     outputs:
       commit: ${{ steps.commit.outputs.sha }}
+      date: ${{ steps.canary.outputs.date }}
       pending: ${{ steps.canary.outputs.pending }}
       revision: ${{ steps.canary.outputs.revision }}
       tag: ${{ steps.canary.outputs.tag }}
@@ -62,15 +63,18 @@ jobs:
           # Installed binaries match canaries to commits on main by this tag; see the contract in
           # .agents/skills/cutting-releases/SKILL.md before changing it.
           revision=${COMMIT_SHA:0:12}
-          version="$package_version-dev.$revision"
+          date=$(date -u +%Y%m%d)
+          version="$package_version-dev.$date.$revision"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+          published=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 100 \
+            --json tagName --jq ".[].tagName | select(endswith(\".$revision\"))")
           pending=true
-          if [[ $(gh release view "v$version" --repo "$GITHUB_REPOSITORY" \
-            --json isDraft --jq '.isDraft') == false ]]; then
-            echo "Canary release v$version is already published."
+          if [[ -n "$published" ]]; then
+            echo "Commit $COMMIT_SHA is already published as $published."
             pending=false
           fi
           echo "pending=$pending" >> "$GITHUB_OUTPUT"
@@ -162,6 +166,7 @@ jobs:
         id: release
         uses: taiki-e/upload-rust-binary-action@v1
         env:
+          IRIS_BUILD_DATE: ${{ needs.prepare.outputs.date }}
           IRIS_BUILD_REVISION: ${{ needs.prepare.outputs.revision }}
         with:
           # Installed binaries download archives by this name and layout; see the contract in
