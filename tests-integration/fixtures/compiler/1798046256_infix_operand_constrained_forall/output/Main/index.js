@@ -15,5 +15,5 @@ export function polymorphic($function) {
   };
 }
 export const offset1 = { offset: 10 | 0 };
-export const backticks = polymorphic(constant)(1 | 0);
-export const operators = polymorphic(select(1 | 0)(2 | 0))(3 | 0);
+export const backticks = polymorphic(/* @__PURE__ */ constant(offset1))(1 | 0);
+export const operators = polymorphic(/* @__PURE__ */ select(1 | 0)(2 | 0)(offset1))(3 | 0);

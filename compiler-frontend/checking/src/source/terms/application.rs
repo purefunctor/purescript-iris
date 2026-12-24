@@ -2,9 +2,10 @@ use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
+use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
+use crate::implication::ImplicationId;
 use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -296,6 +297,89 @@ where
     Ok(implicit.collect())
 }
 
+pub fn expected_implication<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expected: TypeId,
+) -> QueryResult<ImplicationId>
+where
+    Q: ExternalQueries,
+{
+    let expected = normalise::expand(state, context, expected)?;
+    if matches!(context.lookup_type(expected), Type::Forall(_, _) | Type::Constrained(_, _)) {
+        Ok(state.fresh_implication())
+    } else {
+        Ok(state.implications.current())
+    }
+}
+
+pub fn subtype_scoped_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    implication: ImplicationId,
+    expression: ElaboratedExpression,
+    expected: TypeId,
+) -> QueryResult<ElaboratedExpression>
+where
+    Q: ExternalQueries,
+{
+    let inferred = normalise::expand(state, context, expression.type_id)?;
+    let expected = normalise::expand(state, context, expected)?;
+
+    if implication == state.implications.current()
+        || matches!(context.lookup_type(inferred), Type::Unification(_))
+    {
+        return state.within_implication(implication, |state| {
+            subtype_expression(state, context, expression, expected)
+        });
+    }
+
+    state.within_implication(implication, |state| {
+        let mut peeled = expected;
+        let mut givens = Vec::new();
+        let mut implicit = Vec::new();
+
+        loop {
+            peeled = match *context.lookup_type(peeled) {
+                Type::Forall(binder_id, inner) => {
+                    let binder = context.lookup_forall_binder(binder_id);
+                    let text = toolkit::lookup_name(state, context, binder.name)?;
+                    let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);
+                    SubstituteName::one(state, context, binder.name, rigid, inner)?
+                }
+                Type::Constrained(constraint, result) => {
+                    givens.push((state.push_given(constraint), peeled));
+                    if inferred == expected {
+                        let evidence = state.push_wanted(constraint);
+                        implicit.push(ImplicitApplication::Evidence {
+                            evidence,
+                            constraint,
+                            result,
+                        });
+                    }
+                    result
+                }
+                _ => break,
+            };
+            peeled = normalise::expand(state, context, peeled)?;
+        }
+
+        let mut checked = if inferred == expected {
+            materialize_implicit_applications(state, expression, implicit)
+        } else {
+            subtype_expression(state, context, expression, peeled)?
+        };
+
+        for (binder, constrained) in givens.into_iter().rev() {
+            let expression = checked.expression;
+            let kind = tree::ExpressionKind::EvidenceAbstraction { binder, expression };
+            checked = super::allocate_expression(state, constrained, kind);
+        }
+
+        Ok(checked)
+    })
+}
+
 pub fn materialize_implicit_applications(
     state: &mut CheckState,
     mut expression: ElaboratedExpression,
@@ -472,37 +556,46 @@ pub fn infer_infix_chain<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut infix = super::infer_expression(state, context, head)?;
+    state.within_implication(state.implications.current(), |state| {
+        for _ in tail {
+            state.implications.push();
+        }
 
-    for lowering::InfixPair { tick, element } in tail.iter() {
-        let Some(tick) = tick else {
-            let unknown = context.unknown("missing infix tick");
-            return Ok(super::allocate_error_expression(state, unknown));
-        };
-        let Some(element) = element else {
-            let unknown = context.unknown("missing infix element");
-            return Ok(super::allocate_error_expression(state, unknown));
-        };
+        let mut infix = super::infer_expression(state, context, head)?;
 
-        let tick = super::infer_expression(state, context, *tick)?;
-        let Some(UnanchoredApplication { implicit, argument, result }) =
-            check_unanchored_application(state, context, tick.type_id)?
-        else {
-            let unknown = context.unknown("invalid function application");
-            return Ok(super::allocate_error_expression(state, unknown));
-        };
-        infix = subtype_expression(state, context, infix, argument)?;
-        let applied_tick = materialize_application(state, tick, implicit, result, infix);
+        for lowering::InfixPair { tick, element } in tail.iter() {
+            let operand = state.implications.current();
+            state.implications.pop(operand);
 
-        let Some(UnanchoredApplication { implicit, argument, result }) =
-            check_unanchored_application(state, context, applied_tick.type_id)?
-        else {
-            let unknown = context.unknown("invalid function application");
-            return Ok(super::allocate_error_expression(state, unknown));
-        };
-        let element = super::check_expression(state, context, *element, argument)?;
-        infix = materialize_application(state, applied_tick, implicit, result, element);
-    }
+            let Some(tick) = tick else {
+                let unknown = context.unknown("missing infix tick");
+                return Ok(super::allocate_error_expression(state, unknown));
+            };
+            let Some(element) = element else {
+                let unknown = context.unknown("missing infix element");
+                return Ok(super::allocate_error_expression(state, unknown));
+            };
 
-    Ok(infix)
+            let tick = super::infer_expression(state, context, *tick)?;
+            let Some(UnanchoredApplication { implicit, argument, result }) =
+                check_unanchored_application(state, context, tick.type_id)?
+            else {
+                let unknown = context.unknown("invalid function application");
+                return Ok(super::allocate_error_expression(state, unknown));
+            };
+            infix = subtype_scoped_expression(state, context, operand, infix, argument)?;
+            let applied_tick = materialize_application(state, tick, implicit, result, infix);
+
+            let Some(UnanchoredApplication { implicit, argument, result }) =
+                check_unanchored_application(state, context, applied_tick.type_id)?
+            else {
+                let unknown = context.unknown("invalid function application");
+                return Ok(super::allocate_error_expression(state, unknown));
+            };
+            let element = super::check_expression(state, context, *element, argument)?;
+            infix = materialize_application(state, applied_tick, implicit, result, element);
+        }
+
+        Ok(infix)
+    })
 }

@@ -13,6 +13,6 @@ source: tests-integration/src/fixtures.rs
 @export polymorphic = \function%6:Uniform value%7:Unboxed(Int) ->
   function%6:Uniform value%7:Unboxed(Int)
 
-@export backticks = polymorphic constant 1
+@export backticks = polymorphic (constant offset1) 1
 
-@export operators = polymorphic (select 1 2) 3
+@export operators = polymorphic (select 1 2 offset1) 3
