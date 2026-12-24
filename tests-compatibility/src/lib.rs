@@ -1,9 +1,9 @@
-use std::collections::HashSet;
-use std::fs;
+use std::collections::{BTreeSet, HashSet};
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use std::{env, fs};
 
 use building::{QueryEngine, prim};
 use clap::ValueEnum;
@@ -11,6 +11,8 @@ use files::{FileId, Files};
 use globset::Glob;
 use rayon::prelude::*;
 use walkdir::WalkDir;
+
+use crate::registry::{FsRegistry, RegistryLayout, RegistryReader};
 
 pub mod allocation;
 pub mod package_cache;
@@ -22,6 +24,8 @@ pub use package_cache::PackageCache;
 // benchmarks observe the same multi-threaded allocation behaviour.
 #[global_allocator]
 static GLOBAL: allocation::CountingAllocator = allocation::CountingAllocator;
+
+pub const DEFAULT_PERFORMANCE_PACKAGE_SET: &str = "82.1.1";
 
 const CORE_PACKAGES: &str = include_str!("../purescript-core.txt");
 const ACME_PACKAGES: &str = include_str!("../purescript-acme.txt");
@@ -90,6 +94,53 @@ fn find_purs_files(root: impl AsRef<Path>) -> impl Iterator<Item = PathBuf> {
 
 pub fn core_source_files() -> Vec<PathBuf> {
     source_files_for(&parse_package_list(CORE_PACKAGES))
+}
+
+pub fn load_pinned_core_sources() -> Arc<[(String, String)]> {
+    let default_dir = default_cache_dir();
+    let cache_dir = env::var_os("IRIS_BENCHMARK_CACHE_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| default_dir.clone());
+    let layout =
+        RegistryLayout::new(default_dir.join("registry"), default_dir.join("registry-index"));
+    let registry = FsRegistry::new(layout);
+    let package_set =
+        registry.read_package_set(Some(DEFAULT_PERFORMANCE_PACKAGE_SET)).unwrap_or_else(|error| {
+            panic!(
+                "missing pinned package set {DEFAULT_PERFORMANCE_PACKAGE_SET} ({error}); \
+                 run `cargo run --release -p tests-compatibility -- prepare --package-set \
+                 {DEFAULT_PERFORMANCE_PACKAGE_SET} --preset core`"
+            )
+        });
+
+    let cache = PackageCache::new(cache_dir);
+    let names: BTreeSet<String> = parse_package_list(CORE_PACKAGES).into_iter().collect();
+    let mut sources = Vec::new();
+
+    for name in names {
+        let version = package_set.packages.packages.get(&name).unwrap_or_else(|| {
+            panic!("package {name} missing from package set {DEFAULT_PERFORMANCE_PACKAGE_SET}")
+        });
+        let extracted = cache.source_path(&name, version);
+        let src_dir = extracted.join("src");
+        assert!(
+            src_dir.is_dir(),
+            "missing prepared sources for {name}@{version} at {}; \
+             run `cargo run --release -p tests-compatibility -- prepare --package-set \
+             {DEFAULT_PERFORMANCE_PACKAGE_SET} --preset core`",
+            src_dir.display()
+        );
+        let mut paths = find_purs_files(&src_dir).collect::<Vec<_>>();
+        paths.sort();
+        for path in paths {
+            let content = fs::read_to_string(&path)
+                .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()));
+            sources.push((path.to_string_lossy().into_owned(), content));
+        }
+    }
+
+    assert!(!sources.is_empty(), "pinned core benchmark corpus is empty");
+    sources.into()
 }
 
 pub fn acme_source_files() -> Vec<PathBuf> {

@@ -5,7 +5,7 @@ use tests_compatibility::Preset;
 
 pub const DEFAULT_REGISTRY_DIR: &str = "target/compatibility/registry";
 pub const DEFAULT_INDEX_DIR: &str = "target/compatibility/registry-index";
-pub const DEFAULT_PERFORMANCE_PACKAGE_SET: &str = "82.1.1";
+pub use tests_compatibility::DEFAULT_PERFORMANCE_PACKAGE_SET;
 
 #[derive(Debug, Parser)]
 #[command(name = "tests-compatibility")]
