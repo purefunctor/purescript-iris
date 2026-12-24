@@ -16,4 +16,4 @@ keepSecond :: forall a b. Main.Keep b => a -> b -> b
 keepSecond = \{keepDict} -> \_ -> \value -> keep {keepDict} 0 value
 
 result :: Prim.Int
-result = apply keepSecond 7
+result = apply (keepSecond {keep1}) 7
