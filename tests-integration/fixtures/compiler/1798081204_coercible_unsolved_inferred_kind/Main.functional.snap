@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Holder/1
+
+@export constructor Tag/0
+
+@export holder = Holder 1
+
+@export tag = \$holder%0:Heap@(_) -> Tag
+
+@export unsolved = \coercibleInferredFDict%1:Heap -> tag holder
+
+@export solved = unsolved <trivial evidence>

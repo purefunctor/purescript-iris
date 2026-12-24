@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Shared :: Prim.Type -> Prim.Type
+data Shared @a
+  | Shared :: a -> Main.Shared a
+
+data Holder :: (Prim.Type -> Prim.Type) -> Prim.Type
+data Holder @f
+  | Holder :: f Prim.Int -> f Prim.String -> Main.Holder f
+
+newtype Constant :: forall k0. Prim.Type -> k0 -> Prim.Type
+newtype Constant @x @a
+  | Constant :: x -> Main.Constant x a
+
+newtype Applied :: forall k0. (k0 -> Prim.Type) -> k0 -> Prim.Type
+newtype Applied @f @a
+  | Applied :: f a -> Main.Applied f a
+
+newtype Varying :: Prim.Type -> Prim.Type
+newtype Varying @a
+  | Varying :: Main.Shared a -> Main.Varying a
+
+make :: forall x. x -> Main.Holder (Main.Constant @Prim.Type x)
+make = \x -> Holder (Constant x) (Constant x)
+
+hold :: forall f. Main.Holder f -> Main.Holder (Main.Applied @Prim.Type f)
+hold = \(Holder x y) -> Holder (Applied x) (Applied y)
+
+unsolvedArgument :: forall x. Prim.Coerce.Coercible @Prim.Type x (Main.Shared t0) => x -> Main.Holder Main.Shared
+unsolvedArgument = \{coercibleDict} -> \x -> coerce {trivial} (make x)
+
+unsolvedConstructor :: forall f.
+  Prim.Coerce.Coercible @Prim.Type (f t0) (Main.Varying t0) =>
+  Main.Holder f -> Main.Holder Main.Varying
+unsolvedConstructor = \{coercibleDict} -> \x -> coerce {trivial} (hold x)
+
+solvedLater :: Main.Holder Main.Shared -> Main.Holder Main.Varying
+solvedLater = \x -> coerce {trivial} (hold x)

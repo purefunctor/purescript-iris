@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Holder ::
+  forall (@f :: forall k. k -> Prim.Type).
+    (f :: forall k. k -> Prim.Type) @Prim.Type Prim.Int ->
+    Main.Holder (f :: forall k. k -> Prim.Type)
+Tag :: forall (@f :: forall k. k -> Prim.Type). Main.Tag (f :: forall k. k -> Prim.Type)
+Inferred :: forall t0 (@a :: t0). Prim.Int -> Main.Inferred @t0 (a :: t0)
+holder :: Main.Holder Main.Inferred
+tag ::
+  forall (f :: forall k. k -> Prim.Type).
+    Main.Holder (f :: forall k. k -> Prim.Type) -> Main.Tag (f :: forall k. k -> Prim.Type)
+unsolved ::
+  forall (f :: forall k. k -> Prim.Type).
+    Prim.Coerce.Coercible @(forall t0. t0 -> Prim.Type)
+      Main.Inferred
+      (f :: forall k. k -> Prim.Type) =>
+    Main.Tag (f :: forall k. k -> Prim.Type)
+solved :: Main.Tag Main.Inferred
+
+Types
+Holder :: (forall k. k -> Prim.Type) -> Prim.Type
+Tag :: (forall k. k -> Prim.Type) -> Prim.Type
+Inferred :: forall t0. t0 -> Prim.Type
+
+Roles
+Holder = [Representational]
+Tag = [Phantom]
+Inferred = [Phantom]

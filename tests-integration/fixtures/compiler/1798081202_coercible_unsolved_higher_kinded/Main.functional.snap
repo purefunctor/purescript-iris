@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Shared/1
+
+@export constructor Holder/2
+
+@export make = \x%0:Uniform -> Holder x%0:Uniform x%0:Uniform
+
+@export hold = \$holder%3:Heap@(Holder x%1:Uniform y%2:Uniform) -> Holder x%1:Uniform y%2:Uniform
+
+@export unsolvedArgument = \coercibleXSharedDict%5:Heap -> \x%4:Uniform -> make x%4:Uniform
+
+@export unsolvedConstructor = \coercibleFVaryingDict%7:Heap -> \x%6:Heap -> hold x%6:Heap
+
+@export solvedLater = \x%8:Heap -> hold x%8:Heap
