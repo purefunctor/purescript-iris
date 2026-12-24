@@ -1,0 +1,44 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export first = \dictionary%0:Heap -> dictionary%0:Heap.first
+
+@export instance firstInt = { first: \value%1:Unboxed(Int) -> value%1:Unboxed(Int) }
+
+@export second = \dictionary%2:Heap -> dictionary%2:Heap.second
+
+@export instance secondString = { second: \$string%3:Heap@(_) -> 20 }
+
+@export combine = \dictionary%4:Heap -> dictionary%4:Heap.combine
+
+@export instance combineInt = {
+  combine: \left%5:Unboxed(Int) $int%6:Unboxed(Int)@(_) -> left%5:Unboxed(Int)
+}
+
+@export bind = \dictionary%7:Heap -> dictionary%7:Heap.bind
+
+@export wrap = \dictionary%8:Heap -> dictionary%8:Heap.wrap
+
+@export constructor Box/1
+
+@export instance bindBox = {
+  bind: \$box%11:Heap@(Box value%10:Uniform) next%9:Heap -> next%9:Heap value%10:Uniform
+}
+
+@export instance wrapBox = { wrap: Box }
+
+@export infix_ = \firstADict%12:Heap secondADict%14:Heap ->
+  \x%13:Uniform y%15:Uniform ->
+    combine combineInt (first firstADict%12:Heap x%13:Uniform)
+      (second secondADict%14:Heap y%15:Uniform)
+
+@export bound = \firstADict%18:Heap bindMDict%16:Heap wrapMDict%17:Heap ->
+  \x%19:Uniform ->
+    bind bindMDict%16:Heap (wrap wrapMDict%17:Heap (first firstADict%18:Heap x%19:Uniform))
+      (\value%20:Unboxed(Int) -> wrap wrapMDict%17:Heap value%20:Unboxed(Int))
+
+@export infixResult = infix_ firstInt secondString 1 "a"
+
+@export boundResult = case bound firstInt bindBox wrapBox 2 of
+  Box value%21:Unboxed(Int) ->
+    value%21:Unboxed(Int)

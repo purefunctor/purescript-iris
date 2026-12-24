@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+constant :: forall a. Main.Offset => a -> Prim.Int
+select :: forall a. Prim.Int -> Prim.Int -> (Main.Offset => a -> Prim.Int)
+polymorphic :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
+# :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
+% :: forall a. Prim.Int -> Prim.Int -> (Main.Offset => a -> Prim.Int)
+backticks :: Prim.Int
+operators :: Prim.Int
+
+Types
+Offset :: Prim.Constraint
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+
+Instances
+instance Main.Offset
