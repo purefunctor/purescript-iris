@@ -222,6 +222,15 @@ where
     Ok(())
 }
 
+/// For example:
+///
+/// ```purescript
+/// box :: forall a. Box a
+/// box = ...
+///
+/// case box of
+///   Box a -> a
+/// ```
 pub fn instantiate_scrutinee<Q, I>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
