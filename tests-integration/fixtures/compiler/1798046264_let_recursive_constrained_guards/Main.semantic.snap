@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+constant :: Main.Offset => Prim.Int -> Prim.Int
+constant = \{offsetDict} -> \_ -> offset {offsetDict}
+
+never :: Main.Box (Main.Offset => Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Boolean
+never = \_ -> \_ -> false
+
+choose :: Prim.Boolean -> (Main.Offset => Prim.Int -> Prim.Int) -> Prim.Int
+choose = \condition -> \function ->
+  let
+    chosen :: Prim.Int -> Prim.Int
+    chosen =
+      | condition -> function
+      | never (Box function) \value -> chosen value -> \{offsetDict} -> function {offsetDict}
+      | true -> \{offsetDict1} -> function {offsetDict1}
+  in
+    chosen 1
+
+results :: Prim.Array Prim.Int
+results =
+  [choose true \{offsetDict} -> constant {offsetDict}, choose false \{offsetDict1} ->
+    constant {offsetDict1}]
