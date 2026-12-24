@@ -279,7 +279,11 @@ pub enum LetBindingChunk {
         where_expression: Option<WhereExpression>,
     },
     /// Group of name bindings with SCC ordering for type checking
-    Names { bindings: Arc<[LetBindingNameGroupId]>, scc: Vec<Scc<LetBindingNameGroupId>> },
+    Names {
+        bindings: Arc<[LetBindingNameGroupId]>,
+        scc: Vec<Scc<LetBindingNameGroupId>>,
+        checking_scc: Option<Vec<Scc<LetBindingNameGroupId>>>,
+    },
 }
 
 #[derive(Debug, PartialEq, Eq)]

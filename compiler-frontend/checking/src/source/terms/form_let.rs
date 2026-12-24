@@ -86,8 +86,9 @@ where
         lowering::LetBindingChunk::Pattern { source, binder, where_expression } => {
             check_pattern_let_binding(state, context, *source, binder, where_expression)
         }
-        lowering::LetBindingChunk::Names { bindings, scc } => {
-            check_names_chunk(state, context, bindings, scc)
+        lowering::LetBindingChunk::Names { bindings, scc, checking_scc } => {
+            let checking_scc = checking_scc.as_ref().unwrap_or(scc);
+            check_names_chunk(state, context, bindings, scc, checking_scc)
         }
     });
     let chunks = checked_chunks.collect::<QueryResult<Arc<[_]>>>()?;
@@ -152,6 +153,7 @@ pub fn check_names_chunk<Q>(
     context: &CheckContext<Q>,
     bindings: &[lowering::LetBindingNameGroupId],
     scc: &[lowering::Scc<lowering::LetBindingNameGroupId>],
+    checking_scc: &[lowering::Scc<lowering::LetBindingNameGroupId>],
 ) -> QueryResult<tree::LetBindingChunk>
 where
     Q: ExternalQueries,
@@ -169,7 +171,7 @@ where
         }
     }
 
-    for item in scc {
+    for item in checking_scc {
         if item.is_recursive() {
             check_let_annotations(state, context, item.as_slice())?;
         }

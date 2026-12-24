@@ -1,4 +1,36 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export constructor Box/1
+
+@export identities = { run: \value%0:Uniform -> value%0:Uniform }
+
+@export boxed = Box identities
+
+@export unbox = \$box%2:Heap@(Box value%1:Uniform) -> value%1:Uniform
+
+@export recursive[4] keep = \text%5:Heap ->
+  let
+    narrow%6:Heap = \$argument0%7:Uniform@(_) -> (unbox (make text%5:Heap boxed)).run text%5:Heap
+  in let
+    wide%3:Heap = \$argument0%4:Uniform@(_) -> make text%5:Heap (make text%5:Heap boxed)
+  in boxed
+
+@export recursive[4] make = \text%11:Heap box%8:Heap ->
+  let
+    ignored%9:Heap = \$argument0%10:Uniform@(_) -> keep text%11:Heap
+  in box%8:Heap
+
+@export siblings = \pass%12:Heap ->
+  let
+    narrow%14:Unboxed(Int) = (unbox (pass%12:Heap boxed)).run 1
+  in let
+    wide%13:Heap = pass%12:Heap (pass%12:Heap boxed)
+  in wide%13:Heap
+
+@export dependent = \pass%15:Heap ->
+  let
+    narrow%17:Unboxed(Int) = (unbox (pass%15:Heap boxed)).run 1
+  in let
+    base%16:Heap = pass%15:Heap (pass%15:Heap boxed)
+  in base%16:Heap

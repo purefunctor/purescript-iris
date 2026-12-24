@@ -9,15 +9,11 @@ unbox :: forall a. Main.Box a -> a
 keep :: Prim.String -> Main.Box { run :: forall a. a -> a }
 make :: Prim.String -> Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }
 siblings ::
-  forall t0 (t1 :: Prim.Row Prim.Type).
-    (Main.Box { run :: forall a. a -> a } ->
-    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }) ->
-    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }) ->
+  Main.Box { run :: forall a. a -> a }
 dependent ::
-  forall t0 (t1 :: Prim.Row Prim.Type).
-    (Main.Box { run :: forall a. a -> a } ->
-    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }) ->
-    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }) ->
+  Main.Box { run :: forall a. a -> a }
 
 Types
 Box :: Prim.Type -> Prim.Type
