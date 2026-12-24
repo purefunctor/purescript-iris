@@ -33,10 +33,13 @@
 //! skolems. These may appear throughout the `case` alternative or the body of
 //! the `ado`, and in the patterns of its other statements. In the pattern that
 //! binds the variable, they may appear only in the parts that the type of the
-//! variable mentions. The same holds for a skolem that a pattern in the body
-//! of an `ado` introduces, if both the forall that it comes from and the
-//! variables of the `ado` mention it only as the element of an array, the field
-//! of a record, or the result of a function.
+//! variable mentions.
+//!
+//! A skolem owned by a pattern may also appear in the body of any `ado` that
+//! binds or runs an action, and in the patterns of its statements, if the
+//! forall that it comes from binds a variable of kind `Type`, and mentions it
+//! only as the element of an array, the field of a record, or the result of a
+//! function.
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
 //! by that declaration, while constraints are checked for every skolem.
@@ -78,6 +81,7 @@ enum Task<'c> {
     Expression(ExpressionId, ErrorCrumb),
     ExitScope(SkolemScope),
     ExitMatched,
+    ExitAdo,
     ExitLocal,
 }
 
@@ -86,12 +90,6 @@ enum Pass {
     Conservative,
     Discovery,
     Precise,
-}
-
-#[derive(Default)]
-struct VariableVariance {
-    covariant: FxHashSet<Name>,
-    invariant: FxHashSet<Name>,
 }
 
 struct SkolemChecker<'c, 'context, 'queries, Q>
@@ -113,8 +111,9 @@ where
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
     matched_binders: u32,
+    ado_depth: u32,
     variable_skolems: FxHashMap<PatternVariable, Vec<SkolemScope>>,
-    variable_variances: &'c FxHashMap<PatternVariable, VariableVariance>,
+    covariant_scopes: &'c FxHashSet<SkolemScope>,
     reported: FxHashSet<SkolemScope>,
     errors: Vec<CheckingError>,
 }
@@ -135,17 +134,17 @@ where
         return Ok(());
     }
 
-    let variances = variable_variances(state, context)?;
+    let covariant_scopes = covariant_scopes(state, context)?;
     let mut checker =
-        new_checker(state, context, &expected_skolems, &variances, Pass::Conservative);
+        new_checker(state, context, &expected_skolems, &covariant_scopes, Pass::Conservative);
     run_checker(&mut checker);
 
     if !checker.errors.is_empty() && !state.checked.tree.arena.lets.is_empty() {
         let mut discovery =
-            new_checker(state, context, &expected_skolems, &variances, Pass::Discovery);
+            new_checker(state, context, &expected_skolems, &covariant_scopes, Pass::Discovery);
         run_checker(&mut discovery);
 
-        checker = new_checker(state, context, &expected_skolems, &variances, Pass::Precise);
+        checker = new_checker(state, context, &expected_skolems, &covariant_scopes, Pass::Precise);
         checker.local_skolems = discovery.local_skolems;
         run_checker(&mut checker);
     }
@@ -160,7 +159,7 @@ fn new_checker<'c, 'context, 'queries, Q>(
     state: &'c CheckState,
     context: &'context CheckContext<'queries, Q>,
     expected_skolems: &'c FxHashSet<SkolemScope>,
-    variable_variances: &'c FxHashMap<PatternVariable, VariableVariance>,
+    covariant_scopes: &'c FxHashSet<SkolemScope>,
     pass: Pass,
 ) -> SkolemChecker<'c, 'context, 'queries, Q>
 where
@@ -203,8 +202,9 @@ where
         locals: Vec::new(),
         active: FxHashMap::default(),
         matched_binders: 0,
+        ado_depth: 0,
         variable_skolems,
-        variable_variances,
+        covariant_scopes,
         reported,
         errors: Vec::new(),
     }
@@ -573,13 +573,11 @@ fn check_expression<Q>(
         }
         ExpressionKind::Lambda { binders, expression } => {
             if let Some(parts) = checker.pattern_parts.get(&expression_id) {
+                checker.ado_depth += 1;
+                checker.tasks.push(Task::ExitAdo);
+
                 inspect_pattern_parts(checker, parts, crumb);
                 enter_variable_skolems(checker, binders);
-
-                let variables = parts.iter().flat_map(|part| &part.variables);
-                for scope in covariant_skolems(checker, variables) {
-                    activate_scope(checker, scope);
-                }
             }
             enter_binders(checker, binders);
 
@@ -767,8 +765,7 @@ fn inspect_pattern_parts<Q>(
         let other_statements = parts.iter().filter(|other| other.pattern != part.pattern);
         let variables = iter::once(part).chain(other_statements).flat_map(|part| &part.variables);
         let scopes = variables.filter_map(|variable| checker.variable_skolems.get(variable));
-        let mut scopes = scopes.flatten().copied().collect_vec();
-        scopes.extend(covariant_skolems(checker, &part.variables));
+        let scopes = scopes.flatten().copied().collect_vec();
 
         for &scope in &scopes {
             *checker.active.entry(scope).or_default() += 1;
@@ -782,42 +779,16 @@ fn inspect_pattern_parts<Q>(
     }
 }
 
-fn covariant_skolems<'v, Q>(
-    checker: &SkolemChecker<'_, '_, '_, Q>,
-    variables: impl IntoIterator<Item = &'v PatternVariable>,
-) -> FxHashSet<SkolemScope>
+fn covariant_scopes<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+) -> QueryResult<FxHashSet<SkolemScope>>
 where
     Q: ExternalQueries,
 {
     let mut covariant = FxHashSet::default();
-    let mut invariant = FxHashSet::<Name>::default();
-
-    for variable in variables {
-        if let Some(variance) = checker.variable_variances.get(variable) {
-            covariant.extend(&variance.covariant);
-            invariant.extend(&variance.invariant);
-        }
-    }
-
-    let covariant = covariant.into_iter().filter(|name| !invariant.contains(name));
-
-    covariant.filter_map(Name::scope).collect()
-}
-
-fn variable_variances<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-) -> QueryResult<FxHashMap<PatternVariable, VariableVariance>>
-where
-    Q: ExternalQueries,
-{
-    let parts = state.pattern_parts.values().flatten();
-    let variables = parts.flat_map(|part| &part.variables).copied();
-    let variables = variables.collect::<FxHashSet<_>>();
-
-    let mut variances = FxHashMap::default();
-    if variables.is_empty() {
-        return Ok(variances);
+    if state.pattern_parts.is_empty() {
+        return Ok(covariant);
     }
 
     let pattern_scopes = state.owned_skolems.iter().filter_map(|(owner, owned)| {
@@ -827,59 +798,31 @@ where
     let pattern_scopes = pattern_scopes.flatten().copied();
     let pattern_scopes = pattern_scopes.collect::<FxHashSet<_>>();
 
-    let introducing_foralls = state.introducing_foralls.iter().filter(|forall| {
-        let scope = forall.skolem.scope();
-        scope.is_some_and(|scope| pattern_scopes.contains(&scope))
+    let introducing_foralls = state.introducing_foralls.iter().filter_map(|forall| {
+        let scope = forall.skolem.scope()?;
+        pattern_scopes.contains(&scope).then_some((scope, *forall))
     });
-    let introducing_foralls = introducing_foralls.copied().collect_vec();
+    let introducing_foralls = introducing_foralls.collect_vec();
 
-    let mut pattern_skolems = FxHashSet::default();
-    for IntroducingForall { skolem, binder, inner } in introducing_foralls {
-        let bound = FxHashSet::from_iter([binder]);
+    for (scope, IntroducingForall { binder, inner, .. }) in introducing_foralls {
         let inner = zonk::zonk(state, context, inner)?;
-        let variance = type_variance(state, context, &bound, inner)?;
-        if variance.invariant.is_empty() {
-            pattern_skolems.insert(skolem);
+        if is_covariant(state, context, binder, inner)? {
+            covariant.insert(scope);
         }
     }
 
-    if pattern_skolems.is_empty() {
-        return Ok(variances);
-    }
-
-    for variable in variables {
-        let type_id = match variable {
-            PatternVariable::Binder(binder) => {
-                let Some(
-                    lowering::BinderKind::Variable { .. } | lowering::BinderKind::Named { .. },
-                ) = context.lowered.tree.get_binder_kind(binder)
-                else {
-                    continue;
-                };
-                state.checked.node_types.lookup_binder(binder)
-            }
-            PatternVariable::RecordPun(pun) => state.checked.node_types.lookup_pun(pun),
-        };
-
-        if let Some(type_id) = type_id {
-            let variance = type_variance(state, context, &pattern_skolems, type_id)?;
-            variances.insert(variable, variance);
-        }
-    }
-
-    Ok(variances)
+    Ok(covariant)
 }
 
-fn type_variance<Q>(
+fn is_covariant<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    names: &FxHashSet<Name>,
+    variable: Name,
     type_id: TypeId,
-) -> QueryResult<VariableVariance>
+) -> QueryResult<bool>
 where
     Q: ExternalQueries,
 {
-    let mut variance = VariableVariance::default();
     let mut pending = vec![(type_id, true)];
     let mut visited = FxHashSet::default();
 
@@ -923,12 +866,8 @@ where
                 pending.extend(set.tail.map(|tail| (tail, false)));
             }
             Type::Rigid(name, _, kind) => {
-                if names.contains(&name) {
-                    if covariant && kind == context.prim.t {
-                        variance.covariant.insert(name);
-                    } else {
-                        variance.invariant.insert(name);
-                    }
+                if name == variable && !(covariant && kind == context.prim.t) {
+                    return Ok(false);
                 }
                 pending.push((kind, false));
             }
@@ -942,7 +881,7 @@ where
         }
     }
 
-    Ok(variance)
+    Ok(true)
 }
 
 fn enter_binders<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
@@ -963,13 +902,6 @@ where
         checker.local_skolems.extend(locals);
     }
 
-    activate_scope(checker, scope);
-}
-
-fn activate_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
-where
-    Q: ExternalQueries,
-{
     *checker.active.entry(scope).or_default() += 1;
     checker.tasks.push(Task::ExitScope(scope));
 }
@@ -1107,6 +1039,7 @@ fn inspect_type_within<Q>(
                             || checker.local_skolems.contains(&(local, scope))
                     })
                     && !checker.active.contains_key(&scope)
+                    && !(checker.ado_depth > 0 && checker.covariant_scopes.contains(&scope))
                     && checker.reported.insert(scope)
                 {
                     let skolem = type_id;
@@ -1232,6 +1165,9 @@ where
             Task::ExitScope(scope) => exit_scope(checker, scope),
             Task::ExitMatched => {
                 checker.matched_binders -= 1;
+            }
+            Task::ExitAdo => {
+                checker.ado_depth -= 1;
             }
             Task::ExitLocal => {
                 checker.locals.pop();
