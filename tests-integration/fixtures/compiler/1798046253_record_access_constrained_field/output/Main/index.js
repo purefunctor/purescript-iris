@@ -7,5 +7,5 @@ export const renderers = {
   solved: (renderIntDict) => ({ run: /* @__PURE__ */ render(renderIntDict) }),
   general: (renderADict) => ({ run: /* @__PURE__ */ render(renderADict) })
 };
-export const solved = renderers.solved.run(1 | 0);
-export const general = [renderers.general.run(1 | 0), renderers.general.run(true)];
+export const solved = (/* @__PURE__ */ renderers.solved(renderInt)).run(1 | 0);
+export const general = [(/* @__PURE__ */ renderers.general(renderInt)).run(1 | 0), (/* @__PURE__ */ renderers.general(renderBoolean)).run(true)];
