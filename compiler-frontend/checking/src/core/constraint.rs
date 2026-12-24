@@ -36,7 +36,7 @@ use crate::core::constraint::compiler::prim_type_error::render_residual_warning;
 use crate::core::constraint::derivation::{Derivation, DerivationKey, MAXIMUM_EQUAL_CONSTRAINTS};
 use crate::core::fd::{Positions, compute_closure, get_functional_dependencies};
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{SmolStrId, TypeId, generalise, toolkit, unification, zonk};
+use crate::core::{ApplicationArgument, SmolStrId, TypeId, generalise, toolkit, unification, zonk};
 use crate::error::{
     CheckingError, ConstraintErrorKind, ErrorCrumb, ErrorKind, ServiceErrorKind, TermErrorKind,
 };
@@ -235,7 +235,7 @@ fn determined_arguments<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     constraint: CanonicalConstraintId,
-) -> QueryResult<Vec<TypeId>>
+) -> QueryResult<SmallVec<[TypeId; 2]>>
 where
     Q: ExternalQueries,
 {
@@ -243,29 +243,31 @@ where
     let functional_dependencies = get_functional_dependencies(state, context, file_id, type_id)?;
 
     if functional_dependencies.is_empty() {
-        return Ok(Vec::new());
+        return Ok(SmallVec::new());
     }
 
-    let arguments = matching::type_arguments(&arguments);
-
+    let arguments = arguments.iter().filter_map(|argument| match argument {
+        ApplicationArgument::Type(id) => Some(*id),
+        ApplicationArgument::Kind(_) => None,
+    });
     let mut known_positions = Positions::default();
-    for (position, &argument) in arguments.iter().enumerate() {
-        if !matching::is_blocked(state, context, argument)? {
+    let mut blocked = SmallVec::<[_; 2]>::new();
+    for (position, argument) in arguments.enumerate() {
+        if matching::is_blocked(state, context, argument)? {
+            blocked.push((position, argument));
+        } else {
             known_positions.insert(position);
         }
     }
 
-    if known_positions.len() == arguments.len() {
-        return Ok(Vec::new());
+    if blocked.is_empty() {
+        return Ok(SmallVec::new());
     }
 
-    // Every position that is not known is blocked, so the constraint is
-    // improving when functional dependencies determine one of them.
     let closure = compute_closure(&functional_dependencies, &known_positions);
-    let determined = arguments.into_iter().enumerate().filter_map(|(position, argument)| {
-        let is_determined = closure.contains(position) && !known_positions.contains(position);
-        is_determined.then_some(argument)
-    });
+    let determined = blocked
+        .into_iter()
+        .filter_map(|(position, argument)| closure.contains(position).then_some(argument));
 
     Ok(determined.collect())
 }

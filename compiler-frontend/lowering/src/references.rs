@@ -57,17 +57,16 @@ where
     Reference: Copy + Ord,
 {
     fn new(mut entries: Vec<(Item, Reference)>) -> ItemReferences<Item, Reference> {
-        entries.sort_unstable();
+        entries.sort_unstable_by_key(|&(item, _)| item);
 
-        let mut items: Vec<(Item, Range<usize>)> = Vec::new();
+        let mut items = Vec::new();
         let mut references = Vec::with_capacity(entries.len());
-        for (item, reference) in entries {
-            let index = references.len();
-            match items.last_mut() {
-                Some((last, range)) if *last == item => range.end = index + 1,
-                _ => items.push((item, index..index + 1)),
-            }
-            references.push(reference);
+        for group in entries.chunk_by(|(left, _), (right, _)| left == right) {
+            let &(item, _) = group.first().expect("invariant violated: empty reference group");
+            let start = references.len();
+            references.extend(group.iter().map(|&(_, reference)| reference));
+            references[start..].sort_unstable();
+            items.push((item, start..references.len()));
         }
 
         ItemReferences { items, references }
@@ -75,7 +74,10 @@ where
 
     fn of(&self, item: Item) -> &[Reference] {
         match self.items.binary_search_by_key(&item, |(item, _)| *item) {
-            Ok(index) => &self.references[self.items[index].1.clone()],
+            Ok(index) => {
+                let (_, range) = &self.items[index];
+                &self.references[Range::clone(range)]
+            }
             Err(_) => &[],
         }
     }
