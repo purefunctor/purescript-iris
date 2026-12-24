@@ -1,54 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:17:10
+Error! · [CannotUnify] · Main.purs:22:1
   •
   │
-  • No type class instance found for 'Determines @Type @Type (forall b. b -> b) (forall c. c ->
-  │ Int)'
+  • Could not match '?60' with 'c'
   │
-  │   solved = result (Proxy :: Proxy (forall b. b -> b))
-  │            ╰─────────────────────────────────────────
+  │   escapingResult :: Determines (forall a. a -> a) (forall c. c -> c) => Int
+  │   ╰────────────────────────────────────────────────────────────────────────
   │
-  • Constraints in scope:
-  │   Determines @Type @Type (forall a. a -> a) (forall c1. c1 -> Int)
+  • While matching 'forall c1. c1 -> ?60' with 'forall c2. c2 -> c2'
   •
 
-Error! · [NoInstanceFound] · Main.purs:20:15
+Error! · [CannotUnify] · Main.purs:26:1
   •
   │
-  • No type class instance found for 'Determines @Type @Type (forall b1. b1 -> b1) (forall d. d
-  │ -> d)'
+  • Could not match '?71' with 'c3'
   │
-  │   solvedWhole = whole (Proxy :: Proxy (forall b. b -> b))
-  │                 ╰────────────────────────────────────────
+  │   escapingValue :: Determines (forall a. a -> a) (forall c. c -> c) => Int
+  │   ╰───────────────────────────────────────────────────────────────────────
   │
-  • Constraints in scope:
-  │   Determines @Type @Type (forall a1. a1 -> a1) (forall c2. c2 -> c2)
-  •
-
-Error! · [NoInstanceFound] · Main.purs:23:23
-  •
-  │
-  • No type class instance found for 'Determines @Type @Type (forall b2. b2 -> b2) (forall c. c
-  │ -> ?60)'
-  │
-  │   escapingResult = case result (Proxy :: Proxy (forall b. b -> b)) of
-  │                         ╰─────────────────────────────────────────
-  │
-  • Constraints in scope:
-  │   Determines @Type @Type (forall a2. a2 -> a2) (forall c3. c3 -> c3)
-  •
-
-Error! · [NoInstanceFound] · Main.purs:27:22
-  •
-  │
-  • No type class instance found for 'Determines @Type @Type (forall b3. b3 -> b3) (forall c4. c4
-  │ -> ?71)'
-  │
-  │   escapingValue = case value (Proxy :: Proxy (forall b. b -> b)) of
-  │                        ╰────────────────────────────────────────
-  │
-  • Constraints in scope:
-  │   Determines @Type @Type (forall a3. a3 -> a3) (forall c5. c5 -> c5)
+  • While matching 'forall c4. c4 -> ?71' with 'forall c5. c5 -> c5'
   •

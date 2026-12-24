@@ -24,6 +24,21 @@ use crate::core::{
 use crate::source::types;
 use crate::state::CheckState;
 
+#[derive(Clone, Copy)]
+pub enum MatchPattern<'a> {
+    Given,
+    Quantified(&'a FxHashSet<Name>),
+}
+
+impl MatchPattern<'_> {
+    fn contains(self, name: &Name) -> bool {
+        match self {
+            MatchPattern::Given => false,
+            MatchPattern::Quantified(names) => names.contains(name),
+        }
+    }
+}
+
 #[derive(PartialEq, Eq)]
 pub enum MatchType {
     Match { bindings: Vec<(Name, TypeId)> },
@@ -80,7 +95,7 @@ impl MatchType {
 pub fn types_match<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    pattern: &FxHashSet<Name>,
+    pattern: MatchPattern<'_>,
     left: TypeId,
     right: TypeId,
 ) -> QueryResult<MatchType>
@@ -172,6 +187,37 @@ where
         ) => {
             let argument = types_match(state, context, pattern, *left_argument, *right_argument)?;
             argument.and_then(|| types_match(state, context, pattern, *left_result, *right_result))
+        }
+
+        (Type::Forall(left_binder, left_inner), Type::Forall(right_binder, right_inner))
+            if matches!(pattern, MatchPattern::Given) =>
+        {
+            let left_binder = context.lookup_forall_binder(*left_binder);
+            let right_binder = context.lookup_forall_binder(*right_binder);
+
+            let kind = types_match(state, context, pattern, left_binder.kind, right_binder.kind)?;
+            kind.and_then(|| {
+                let skolem = state.fresh_rigid(context.queries, left_binder.kind);
+
+                let left_name = left_binder.name;
+                let left = SubstituteName::one(state, context, left_name, skolem, *left_inner)?;
+
+                let right_name = right_binder.name;
+                let right = SubstituteName::one(state, context, right_name, skolem, *right_inner)?;
+
+                types_match(state, context, pattern, left, right)
+            })
+        }
+
+        (
+            Type::Constrained(left_constraint, left_constrained),
+            Type::Constrained(right_constraint, right_constrained),
+        ) if matches!(pattern, MatchPattern::Given) => {
+            let constraint =
+                types_match(state, context, pattern, *left_constraint, *right_constraint)?;
+            constraint.and_then(|| {
+                types_match(state, context, pattern, *left_constrained, *right_constrained)
+            })
         }
 
         (Type::Row(left), Type::Row(right)) => compare_row_types_with(
@@ -474,7 +520,7 @@ where
 pub fn match_instance<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    patterns: &FxHashSet<Name>,
+    pattern: MatchPattern<'_>,
     wanted: &Wanted,
     given_arguments: &[TypeId],
 ) -> QueryResult<MatchType>
@@ -485,7 +531,7 @@ where
     let mut arguments = Vec::new();
 
     for (index, (&wanted, &given)) in iter::zip(expanded_arguments, given_arguments).enumerate() {
-        let argument = types_match(state, context, patterns, wanted, given)?;
+        let argument = types_match(state, context, pattern, wanted, given)?;
         // An apart argument that is not determined by functional dependencies
         // is combined into the outcome whether or not the matches cover it.
         if argument.is_apart() && !determined.contains(index) {
@@ -758,7 +804,7 @@ where
 
     let provided_arguments = type_arguments(&provided.arguments);
 
-    match match_instance(state, context, &FxHashSet::default(), wanted, &provided_arguments)? {
+    match match_instance(state, context, MatchPattern::Given, wanted, &provided_arguments)? {
         MatchType::Match { .. } => {
             let wanted_arguments = wanted.type_arguments.iter().copied();
             let unifications = iter::zip(wanted_arguments, provided_arguments).collect_vec();
@@ -795,11 +841,12 @@ where
 
     let declared_arguments = &declared.type_arguments;
 
+    let pattern = MatchPattern::Quantified(&declared.pattern_variables);
+
     if wanted.constructors_apart(context, declared_arguments) {
         #[cfg(debug_assertions)]
         {
-            let patterns = &declared.pattern_variables;
-            let matched = match_instance(state, context, patterns, wanted, declared_arguments)?;
+            let matched = match_instance(state, context, pattern, wanted, declared_arguments)?;
             debug_assert!(
                 matched.is_apart(),
                 "invariant violated: constructors are apart but the instance is not",
@@ -809,7 +856,7 @@ where
         return Ok(MatchInstance::Apart);
     }
 
-    match match_instance(state, context, &declared.pattern_variables, wanted, declared_arguments)? {
+    match match_instance(state, context, pattern, wanted, declared_arguments)? {
         MatchType::Match { bindings } => {
             let matched_names: FxHashSet<_> = bindings.iter().map(|(name, _)| *name).collect();
 

@@ -16,7 +16,7 @@ need :: forall c a.
 need = \{evidenceDict} -> \_ -> \_ -> 0
 
 renamed :: forall c. c (forall a. a -> a) => Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Prim.Int
-renamed = \{evidenceDict} -> \proxy -> need {error} proxy Proxy
+renamed = \{evidenceDict} -> \proxy -> need {evidenceDict} proxy Proxy
 
 different :: forall c. c (forall a. a -> a) => Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Prim.Int
 different = \{evidenceDict} -> \proxy -> need {error} proxy Proxy

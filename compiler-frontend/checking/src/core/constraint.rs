@@ -960,7 +960,10 @@ where
         let given_in_scope = given_classless.get(&scope).map_or(&[][..], Vec::as_slice);
 
         for &(provided, provided_evidence) in given_in_scope.iter().rev() {
-            if matching::types_equal(state, context, constraint, provided)?.is_match() {
+            let pattern = matching::MatchPattern::Given;
+            let matched = matching::types_match(state, context, pattern, constraint, provided)?;
+
+            if matched.is_match() {
                 state.checked.evidence.solve(evidence, provided_evidence);
                 continue 'classless;
             }

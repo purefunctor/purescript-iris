@@ -1,18 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:14:15
-  •
-  │
-  • No type class instance found for 'C (Keep (Keep Int))'
-  │
-  │   synonym box = value box
-  │                 ╰────────
-  │
-  • Constraints in scope:
-  │   C (forall x. x -> (forall y. y -> Int -> y) -> x)
-  •
-
 Error! · [NoInstanceFound] · Main.purs:17:24
   •
   │
@@ -22,20 +10,7 @@ Error! · [NoInstanceFound] · Main.purs:17:24
   │                          ╰────────
   │
   • Constraints in scope:
-  │   C (forall x1. x1 -> (forall y1. x1 -> Int -> x1) -> x1)
-  •
-
-Error! · [NoInstanceFound] · Main.purs:22:16
-  •
-  │
-  • No type class instance found for 'C (forall b. (forall b. Int -> b -> Int) -> b -> (forall b.
-  │ Int -> b -> Int))'
-  │
-  │   instantiated = value (wrap (wrap (Box 1)))
-  │                  ╰──────────────────────────
-  │
-  • Constraints in scope:
-  │   C (forall c. (forall d. Int -> d -> Int) -> c -> (forall d1. Int -> d1 -> Int))
+  │   C (forall x. x -> (forall y. x -> Int -> x) -> x)
   •
 
 Error! · [NoInstanceFound] · Main.purs:27:25
@@ -48,5 +23,5 @@ Error! · [NoInstanceFound] · Main.purs:27:25
   │                           ╰──────────────────────────
   │
   • Constraints in scope:
-  │   C (forall c1. (forall d2. Int -> c1 -> Int) -> c1 -> (forall d3. Int -> c1 -> Int))
+  │   C (forall c. (forall d. Int -> c -> Int) -> c -> (forall d1. Int -> c -> Int))
   •

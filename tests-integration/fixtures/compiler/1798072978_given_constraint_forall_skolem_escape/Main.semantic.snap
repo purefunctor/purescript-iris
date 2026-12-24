@@ -20,18 +20,18 @@ whole = \{determinesDict} -> \_ -> Proxy
 
 solved :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> Prim.Int) =>
 Main.Proxy @Prim.Type Prim.Int
-solved = \{determinesDict} -> result {error} Proxy
+solved = \{determinesDict} -> result {determinesDict} Proxy
 
 solvedWhole :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) =>
 Main.Proxy @Prim.Type (forall d. d -> d)
-solvedWhole = \{determinesDict} -> whole {error} Proxy
+solvedWhole = \{determinesDict} -> whole {determinesDict} Proxy
 
 escapingResult :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) => Prim.Int
 escapingResult = \{determinesDict} ->
-  case result {error} Proxy of
+  case result {determinesDict} Proxy of
     _ -> 0
 
 escapingValue :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) => Prim.Int
 escapingValue = \{determinesDict} ->
-  case value {error} Proxy of
+  case value {determinesDict} Proxy of
     _ -> 0

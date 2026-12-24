@@ -10,7 +10,7 @@ use smol_str::{SmolStr, format_smolstr};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::matching;
-use crate::core::constraint::matching::MatchType;
+use crate::core::constraint::matching::{MatchPattern, MatchType};
 use crate::core::{TypeId, toolkit};
 use crate::state::CheckState;
 
@@ -89,8 +89,9 @@ where
 
     let pattern = inspected.binders.iter().map(|binder| binder.name);
     let pattern = pattern.collect::<FxHashSet<_>>();
+    let pattern = MatchPattern::Quantified(&pattern);
 
-    let matched = matching::types_match(state, context, &pattern, expected, candidate)?;
+    let matched = matching::types_match(state, context, pattern, expected, candidate)?;
     let MatchType::Match { bindings } = matched else { return Ok(false) };
 
     Ok(matching::verify_substitution(state, context, bindings)?.is_match())

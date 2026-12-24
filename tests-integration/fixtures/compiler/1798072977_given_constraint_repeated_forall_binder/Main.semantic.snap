@@ -14,7 +14,7 @@ wrap = \boxed -> wrap boxed
 
 synonym :: Main.C (forall x. x -> (forall y. y -> Prim.Int -> y) -> x) =>
 Main.Box (Main.Keep (Main.Keep Prim.Int)) -> Prim.Int
-synonym = \{cDict} -> \box -> value {error} box
+synonym = \{cDict} -> \box -> value {cDict} box
 
 synonymDifferent :: Main.C (forall x. x -> (forall y. x -> Prim.Int -> x) -> x) =>
 Main.Box (Main.Keep (Main.Keep Prim.Int)) -> Prim.Int
@@ -24,7 +24,7 @@ instantiated :: Main.C
   (forall c.
     (forall d. Prim.Int -> d -> Prim.Int) -> c -> (forall d1. Prim.Int -> d1 -> Prim.Int)) =>
 Prim.Int
-instantiated = \{cDict} -> value {error} (wrap (wrap (Box 1)))
+instantiated = \{cDict} -> value {cDict} (wrap (wrap (Box 1)))
 
 instantiatedDifferent :: Main.C
   (forall c.

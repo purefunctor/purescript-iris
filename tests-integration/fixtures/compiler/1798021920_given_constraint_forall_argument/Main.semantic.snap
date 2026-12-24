@@ -13,16 +13,16 @@ interface Show :: forall k0. k0 -> Prim.Constraint
 interface Show a where
 
 sameNames :: Main.C @Prim.Type (forall a. a -> a) => Prim.Int
-sameNames = \{cDict} -> value {error} Proxy
+sameNames = \{cDict} -> value {cDict} Proxy
 
 renamed :: Main.C @Prim.Type (forall a b. a -> b -> a) => Prim.Int
-renamed = \{cDict} -> value {error} Proxy
+renamed = \{cDict} -> value {cDict} Proxy
 
 shadowed :: Main.C @Prim.Type (forall a. a -> (forall a1. a1 -> a1) -> a) => Prim.Int
-shadowed = \{cDict} -> value {error} Proxy
+shadowed = \{cDict} -> value {cDict} Proxy
 
 constrained :: Main.C @Prim.Type (forall a. Main.Show @Prim.Type a => a -> a) => Prim.Int
-constrained = \{cDict} -> value {error} Proxy
+constrained = \{cDict} -> value {cDict} Proxy
 
 nestedInRecord :: Main.C @Prim.Type (forall a. { f :: forall b. b -> a }) => Prim.Int
-nestedInRecord = \{cDict} -> value {error} Proxy
+nestedInRecord = \{cDict} -> value {cDict} Proxy
