@@ -644,6 +644,7 @@ where
         };
         let element = super::check_expression(state, context, *element, argument)?;
         infix = materialize_application(state, applied_tick, implicit, result, element);
+        state.retain_expression_judgment(infix.expression);
     }
 
     Ok(infix)

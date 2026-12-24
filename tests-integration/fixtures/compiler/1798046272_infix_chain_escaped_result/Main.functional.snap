@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor ST/1
-
-@export constructor Ref/0
-
-@export new = ST Ref
-
-@export run = \$sT%1:Heap@(ST value%0:Uniform) $int%2:Unboxed(Int)@(_) -> value%0:Uniform
-
-@export second = \$a%4:Uniform@(_) value%3:Unboxed(Int) -> value%3:Unboxed(Int)
-
-@export escaped = second (run new 1) 2
+Module Main rejected; see Main.diagnostics.snap

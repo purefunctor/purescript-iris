@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [EscapedSkolem] · Main.purs:16:1
+  •
+  │
+  • Rigid type variable '(h :: ?19)' escaped its scope
+  │
+  │   escaped :: Int
+  │   ╰─────────────
+  │
+  • Appears in type 'Ref @?19 (h :: ?19)'
+  •
