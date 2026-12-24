@@ -111,12 +111,87 @@ localAdo :: Effect.Effect Prim.String
 localAdo =
   case none unit of
     items -> let
-      run :: Data.Unit.Unit -> Effect.Effect (Prim.Array a)
-      run = \_ -> map {functorEffect} (\others -> others) (pure {applicativeEffect} items)
+      run :: Data.Unit.Unit -> Effect.Effect Prim.String
+      run = \_ ->
+        map {functorEffect}
+          (\count ->
+            append {semigroupString} (show {showInt} count)
+              (show {showArray {showInt}}
+                (map {functorArray} (const 1) (append {semigroupArray} items items))))
+          (pure {applicativeEffect} 1)
     in
       case items of
         (empty :: forall a. Prim.Array a) -> map {functorEffect}
-          (\others ->
-            append {semigroupString} (both empty)
-              (show {showArray {showInt}} (map {functorArray} (const 1) others)))
+          (\text -> append {semigroupString} (both empty) text)
           (run unit)
+
+twoForalls :: Effect.Effect Prim.String
+twoForalls =
+  map {functorEffect}
+    (\items ->
+      case { items, nothing: Nothing } of
+        (shared :: forall a b. { items :: Prim.Array a, nothing :: Data.Maybe.Maybe b }) -> both
+          shared.items)
+    newItems
+
+newCell :: forall a. Effect.Effect (Effect.Ref.Ref (Prim.Array a))
+newCell = new []
+
+writtenToCell :: Effect.Effect Prim.String
+writtenToCell =
+  join {bindEffect}
+    (apply {applyEffect}
+      (map {functorEffect}
+        (\items cell ->
+          case items of
+            (shared :: forall a. Prim.Array a) -> discard {discardUnit} {bindEffect}
+              (write items cell) \_ -> pure {applicativeEffect} (both shared))
+        newItems)
+      newCell)
+
+writtenToOuterCell :: Effect.Effect Prim.String
+writtenToOuterCell =
+  join {bindEffect}
+    (map {functorEffect}
+      (\cell ->
+        join {bindEffect}
+          (map {functorEffect}
+            (\items ->
+              case items of
+                (shared :: forall a. Prim.Array a) -> discard {discardUnit} {bindEffect}
+                  (write items cell) \_ ->
+                  bind {bindEffect} (read cell) \written ->
+                    pure {applicativeEffect}
+                      (append {semigroupString} (both shared) (show {showInt} (length written))))
+            newItems))
+      newCell)
+
+writtenInLocalAdo :: Effect.Effect Prim.String
+writtenInLocalAdo =
+  join {bindEffect}
+    (map {functorEffect}
+      (\cell ->
+        let
+          write :: Data.Unit.Unit -> Effect.Effect Prim.String
+          write = \_ ->
+            join {bindEffect}
+              (map {functorEffect}
+                (\items ->
+                  case items of
+                    (shared :: forall a. Prim.Array a) -> discard {discardUnit} {bindEffect}
+                      (write items cell) \_ -> pure {applicativeEffect} (both shared))
+                newItems)
+        in
+          bind {bindEffect} (write unit) \text ->
+            bind {bindEffect} (read cell) \written ->
+              pure {applicativeEffect}
+                (append {semigroupString} text (show {showInt} (length written))))
+      newCell)
+
+kindSynonym :: Effect.Effect Prim.String
+kindSynonym =
+  map {functorEffect}
+    (\items ->
+      case items of
+        (empty :: forall (a :: Main.Kind). Prim.Array a) -> both empty)
+    newItems

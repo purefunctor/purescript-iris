@@ -5,6 +5,10 @@ data Box :: Prim.Type -> Prim.Type
 data Box @a
   | Box :: a -> Main.Box a
 
+data Tagged :: forall k. k -> Prim.Type
+data Tagged @a
+  | Tagged :: Main.Tagged a
+
 newCell :: forall a. Effect.Effect (Main.Cell a)
 newCell = new []
 
@@ -19,7 +23,7 @@ newKeeper =
   bind {bindEffect} (new []) \cell ->
     pure {applicativeEffect} \value ->
       discard {discardUnit} {bindEffect}
-        (modify_ (\v163 -> append {semigroupArray} v163 [value]) cell) \_ ->
+        (modify_ (\v169 -> append {semigroupArray} v169 [value]) cell) \_ ->
         pure {applicativeEffect} value
 
 use :: (forall a. Main.Cell a) -> Effect.Effect Data.Unit.Unit
@@ -44,7 +48,7 @@ cellInRecord =
       (\record ->
         case record of
           (shared :: forall a. { cell :: Effect.Ref.Ref (Prim.Array a) }) -> use shared.cell)
-      (map {functorEffect} (\v279 -> { cell: v279 }) newCell))
+      (map {functorEffect} (\v285 -> { cell: v285 }) newCell))
 
 cellFromFunction :: Effect.Effect Data.Unit.Unit
 cellFromFunction =
@@ -110,3 +114,76 @@ Effect.Effect Data.Unit.Unit
           in
             go (Box cell) [] 0)
       newItems)
+
+twoForalls :: Effect.Effect Data.Unit.Unit
+twoForalls =
+  join {bindEffect}
+    (map {functorEffect}
+      (\cell ->
+        case { cell, nothing: Nothing } of
+          (shared :: forall a b. { cell :: Effect.Ref.Ref (Prim.Array a), nothing :: Data.Maybe.Maybe b }) -> use
+            shared.cell)
+      newCell)
+
+mixed :: Effect.Effect Data.Unit.Unit
+mixed =
+  join {bindEffect}
+    (apply {applyEffect}
+      (map {functorEffect}
+        (\items cell ->
+          case { items, cell } of
+            (shared :: forall a b. { cell :: Effect.Ref.Ref (Prim.Array b), items :: Prim.Array a }) -> use
+              shared.cell)
+        newItems)
+      newCell)
+
+rowTail :: (forall r. Effect.Effect { count :: Prim.Int | r }) -> Effect.Effect Prim.Int
+rowTail = \action ->
+  map {functorEffect}
+    (\record ->
+      case record of
+        (shared :: forall (r :: Prim.Row Prim.Type). { count :: Prim.Int | r }) -> shared.count)
+    action
+
+rowKind :: (forall r. Effect.Effect {| r }) -> Effect.Effect Prim.Int
+rowKind = \action ->
+  map {functorEffect}
+    (\record ->
+      case record of
+        (shared :: forall (r :: Prim.Row Prim.Type). {| r }) -> shared.count)
+    action
+
+both :: (forall a. Prim.Array a) -> Prim.String
+both = \items ->
+  append {semigroupString} (show {showArray {showInt}} (append {semigroupArray} items [1]))
+    (show {showArray {showString}} (append {semigroupArray} items ["a"]))
+
+kindOnly :: Effect.Effect Prim.String
+kindOnly =
+  map {functorEffect}
+    (\items ->
+      case { items, tag: Tagged } of
+        (shared :: forall a. { items :: Prim.Array a, tag :: Main.Tagged @(a -> Prim.Type) (Main.Tagged @a) }) -> both
+          shared.items)
+    newItems
+
+wrap :: forall a. Prim.Array a -> Prim.Array (Prim.Array a)
+wrap = \items -> [items]
+
+count :: Prim.Array (forall a. Prim.Array a) -> Prim.Int
+count = \_ -> 1
+
+withoutPattern :: Effect.Effect Prim.Int
+withoutPattern = map {functorEffect} (\items -> count (wrap items)) newItems
+
+onlyLet :: Effect.Effect Prim.String
+onlyLet =
+  join {bindEffect} let
+    one :: Prim.Int
+    one = 1
+  in
+    pure {applicativeEffect}
+      (bind {bindEffect} newItems \items ->
+        case items of
+          (shared :: forall a. Prim.Array a) -> pure {applicativeEffect}
+            (append {semigroupString} (both shared) (show {showInt} one)))

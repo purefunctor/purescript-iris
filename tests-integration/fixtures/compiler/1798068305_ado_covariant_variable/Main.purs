@@ -2,7 +2,11 @@ module Main where
 
 import Prelude
 
+import Data.Array (length)
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
+import Effect.Ref (Ref)
+import Effect.Ref as Ref
 
 type Items a = Array a
 
@@ -90,7 +94,60 @@ localAdo = case none unit of
   items ->
     let
       run _ = ado
-        others <- pure items
-        in others
+        count <- pure 1
+        in show count <> show (map (const 1) (items <> items))
     in case items of
-      (empty :: forall a. Array a) -> map (\others -> both empty <> show (map (const 1) others)) (run unit)
+      (empty :: forall a. Array a) -> map (\text -> both empty <> text) (run unit)
+
+twoForalls :: Effect String
+twoForalls = ado
+  items <- newItems
+  in case { items, nothing: Nothing } of
+    (shared :: forall a b. { items :: Array a, nothing :: Maybe b }) -> both shared.items
+
+newCell :: forall a. Effect (Ref (Array a))
+newCell = Ref.new []
+
+writtenToCell :: Effect String
+writtenToCell = join ado
+  items <- newItems
+  cell <- newCell
+  in case items of
+    (shared :: forall a. Array a) -> do
+      Ref.write items cell
+      pure (both shared)
+
+writtenToOuterCell :: Effect String
+writtenToOuterCell = join ado
+  cell <- newCell
+  in join ado
+    items <- newItems
+    in case items of
+      (shared :: forall a. Array a) -> do
+        Ref.write items cell
+        written <- Ref.read cell
+        pure (both shared <> show (length written))
+
+writtenInLocalAdo :: Effect String
+writtenInLocalAdo = join ado
+  cell <- newCell
+  in
+    let
+      write _ = join ado
+        items <- newItems
+        in case items of
+          (shared :: forall a. Array a) -> do
+            Ref.write items cell
+            pure (both shared)
+    in do
+      text <- write unit
+      written <- Ref.read cell
+      pure (text <> show (length written))
+
+type Kind = Type
+
+kindSynonym :: Effect String
+kindSynonym = ado
+  items <- newItems
+  in case items of
+    (empty :: forall (a :: Kind). Array a) -> both empty
