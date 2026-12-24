@@ -247,14 +247,15 @@ where
             && let Some(guarded) = &equation.guarded
         {
             let inferred = guarded::infer_guarded_expression(state, context, guarded)?;
-            let inferred_type = inferred.type_id;
             // Keep simple let bindings e.g. `appendLocal = append` polymorphic.
             let expanded_name_type = normalise::expand(state, context, name_type)?;
-            if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
-                unification::unify(state, context, expanded_name_type, inferred_type)?;
-            } else {
-                unification::subtype(state, context, inferred_type, expanded_name_type)?;
-            }
+            let guarded_expression =
+                if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
+                    unification::unify(state, context, expanded_name_type, inferred.type_id)?;
+                    inferred.guarded_expression
+                } else {
+                    subtype_guarded_expression(state, context, inferred, expanded_name_type)?
+                };
 
             let exhaustiveness =
                 exhaustive::check_equation_patterns(state, context, &[], &name.equations)?;
@@ -264,7 +265,7 @@ where
                 id,
                 name_type,
                 *equation_source,
-                inferred.guarded_expression,
+                guarded_expression,
             );
             return Ok(declaration);
         } else {
@@ -293,4 +294,38 @@ where
     let abstractions = checked_equations.abstractions.into();
 
     Ok(tree::LocalDeclaration::new(id, name_type, abstractions, equations))
+}
+
+fn subtype_guarded_expression<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: guarded::ElaboratedGuardedExpression,
+    expected: TypeId,
+) -> QueryResult<tree::GuardedExpression>
+where
+    Q: ExternalQueries,
+{
+    let guarded::ElaboratedGuardedExpression { type_id, guarded_expression } = inferred;
+    let implicit = application::subtype_implicit(state, context, type_id, expected)?;
+
+    if implicit.is_empty() {
+        return Ok(guarded_expression);
+    }
+
+    let alternatives = guarded_expression.alternatives.iter().map(|alternative| {
+        let tree::GuardedAlternative { pattern_guards, where_expression } = alternative;
+        let tree::WhereExpression { bindings, expression } = where_expression;
+
+        let expression = ElaboratedExpression { type_id, expression: *expression };
+        let implicit = implicit.iter().copied();
+        let ElaboratedExpression { expression, .. } =
+            application::materialize_implicit_applications(state, expression, implicit);
+
+        let bindings = tree::LetBindings { chunks: Arc::clone(&bindings.chunks) };
+        let where_expression = tree::WhereExpression { bindings, expression };
+        let pattern_guards = Arc::clone(pattern_guards);
+        tree::GuardedAlternative { pattern_guards, where_expression }
+    });
+
+    Ok(tree::GuardedExpression { alternatives: alternatives.collect() })
 }
