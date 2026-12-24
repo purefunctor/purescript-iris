@@ -1,0 +1,49 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:18:27
+  •
+  │
+  • Could not match 'String' with 'a'
+  │
+  │     wide = \_ -> make text (make text boxed)
+  │                             ╰──────────────
+  │
+  • While matching 'Box { run :: String -> ?22 | ?20 }' with 'Box { run :: forall a1. a1 -> a1 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:20:1
+  •
+  │
+  • Could not match 'a2' with 'String'
+  │
+  │   make text box = box
+  │   ╰──────────────────
+  │
+  • While matching 'String -> Box { run :: forall a1. a1 -> a1 } -> Box { run :: forall a1. a1 ->
+  │ a1 }' with 'String -> Box { run :: forall a1. a1 -> a1 } -> Box { run :: String -> ?22 | ?20 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:27:18
+  •
+  │
+  • Could not match 'Int' with 'a3'
+  │
+  │       wide = pass (pass boxed)
+  │                    ╰─────────
+  │
+  • While matching 'Box { run :: Int -> t0 | (t1 :: Row Type) }' with 'Box { run :: forall a1. a1
+  │ -> a1 }'
+  •
+
+Error! · [CannotUnify] · Main.purs:35:18
+  •
+  │
+  • Could not match 'Int' with 'a4'
+  │
+  │       base = pass (pass boxed)
+  │                    ╰─────────
+  │
+  • While matching 'Box { run :: Int -> t2 | (t3 :: Row Type) }' with 'Box { run :: forall a1. a1
+  │ -> a1 }'
+  •

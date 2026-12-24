@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+identities :: { run :: forall a. a -> a }
+boxed :: Main.Box { run :: forall a. a -> a }
+unbox :: forall a. Main.Box a -> a
+keep :: Prim.String -> Main.Box { run :: forall a. a -> a }
+make :: Prim.String -> Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }
+siblings ::
+  forall t0 (t1 :: Prim.Row Prim.Type).
+    (Main.Box { run :: forall a. a -> a } ->
+    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }) ->
+    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }
+dependent ::
+  forall t0 (t1 :: Prim.Row Prim.Type).
+    (Main.Box { run :: forall a. a -> a } ->
+    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }) ->
+    Main.Box { run :: Prim.Int -> t0 | (t1 :: Prim.Row Prim.Type) }
+
+Types
+Box :: Prim.Type -> Prim.Type
+
+Roles
+Box = [Representational]

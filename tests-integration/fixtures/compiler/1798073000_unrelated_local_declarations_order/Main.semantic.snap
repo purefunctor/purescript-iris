@@ -1,0 +1,55 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+identities :: { run :: forall a. a -> a }
+identities = { run: \value -> value }
+
+boxed :: Main.Box { run :: forall a. a -> a }
+boxed = Box identities
+
+unbox :: forall a. Main.Box a -> a
+unbox = \(Box value) -> value
+
+keep :: Prim.String -> Main.Box { run :: forall a. a -> a }
+keep = \text -> boxed
+  where
+  narrow :: ?13 -> ?22
+  narrow = \_ -> (unbox (make text boxed)).run text
+  wide :: ?23 -> Main.Box { run :: Prim.String -> ?22 | ?20 }
+  wide = \_ -> make text (make text boxed)
+
+make :: Prim.String -> Main.Box { run :: forall a. a -> a } -> Main.Box { run :: forall a. a -> a }
+make = \text -> \box -> box
+  where
+  ignored :: ?29 -> Main.Box { run :: forall a. a -> a }
+  ignored = \_ -> keep text
+
+siblings :: forall t0 t1.
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: Prim.Int -> t0 | t1 }) ->
+  Main.Box { run :: Prim.Int -> t0 | t1 }
+siblings = \pass ->
+  let
+    narrow :: t0
+    narrow = (unbox (pass boxed)).run 1
+    wide :: Main.Box { run :: Prim.Int -> t0 | t1 }
+    wide = pass (pass boxed)
+  in
+    wide
+
+dependent :: forall t0 t1.
+  (Main.Box { run :: forall a. a -> a } -> Main.Box { run :: Prim.Int -> t0 | t1 }) ->
+  Main.Box { run :: Prim.Int -> t0 | t1 }
+dependent = \pass ->
+  let
+    alpha :: Prim.Int
+    alpha = 1
+    narrow :: t0
+    narrow = (unbox (pass boxed)).run alpha
+    base :: Main.Box { run :: Prim.Int -> t0 | t1 }
+    base = pass (pass boxed)
+  in
+    base
