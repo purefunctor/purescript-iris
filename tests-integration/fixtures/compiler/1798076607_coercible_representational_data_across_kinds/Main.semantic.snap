@@ -40,13 +40,13 @@ data Inferred @k
   | Inferred :: (forall (f :: k -> Prim.Type) (a :: k). Main.Apply @k f a -> f a) -> Main.Inferred k
 
 holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
-holder = coerce {trivial}
+holder = coerce {error}
 
 sameKind :: Main.Key @Prim.Type Prim.Int -> Main.Key @Prim.Type Main.Age
 sameKind = coerce {trivial}
 
 first :: Main.First Main.K1 -> Main.First Main.K2
-first = coerce {trivial}
+first = coerce {error}
 
 second :: Main.Second Main.K1 -> Main.Second Main.K2
 second = coerce {trivial}

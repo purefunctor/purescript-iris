@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Key/1
-
-@export constructor Holder/1
-
-@export constructor First/1
-
-@export constructor Second/1
-
-@export constructor Apply/1
-
-@export constructor Inferred/1
-
-@export holder = coerce <trivial evidence>
-
-@export sameKind = coerce <trivial evidence>
-
-@export first = coerce <trivial evidence>
-
-@export second = coerce <trivial evidence>
-
-@export inferred = coerce <trivial evidence>
+Module Main rejected; see Main.diagnostics.snap
