@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+interface Show :: Prim.Type -> Prim.Constraint
+interface Show a where
+  show :: a -> Prim.String
+
+value :: Main.T (Main.T Main.Box) Prim.Int
+value = \{showDict} -> \_ -> \{showDict1} -> \x -> Box x
+
+shown :: (Prim.String -> (forall a. a)) -> Main.T (Main.T Main.Box) Prim.Int
+shown = \crash -> \{showDict} -> \_ -> \{showDict1} -> \x -> Box (crash (show {showDict1} x))

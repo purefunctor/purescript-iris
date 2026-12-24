@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+identity :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) (forall b. b -> b)
+identity = \_ -> \x -> Box x
+
+boxes :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) (Main.T @Prim.Type Main.Box Prim.Int)
+boxes = \_ -> \x -> Box x
+
+applied :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) (forall b. b -> b) -> Main.Box Prim.Int
+applied = \f -> f (\x -> x) "text"

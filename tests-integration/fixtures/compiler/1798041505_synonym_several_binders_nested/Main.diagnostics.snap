@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:18:15
+  •
+  │
+  • Could not match 'b' with 'b1'
+  │
+  │   swapped x y = Triple "text" y x
+  │                 ╰────────────────
+  │
+  • While matching 'Triple String b b1' with 'Triple String b1 b'
+  •

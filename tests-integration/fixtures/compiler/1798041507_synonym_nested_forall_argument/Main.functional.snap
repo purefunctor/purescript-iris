@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export identity = \$function%1:Uniform@(_) x%0:Uniform -> Box x%0:Uniform
+
+@export boxes = \$t%3:Uniform@(_) x%2:Uniform -> Box x%2:Uniform
+
+@export applied = \f%4:Uniform -> f%4:Uniform (\x%5:Uniform -> x%5:Uniform) "text"

@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Same :: forall k. k -> k -> Prim.Type
+data Same @a @b
+  | Same :: Main.Same a b
+
+data D :: forall i. Main.K @Prim.Type (Main.K @Prim.Type Main.End) i
+data D @a @b @c
+  | D :: Main.Same @j b b -> Main.D a b c
+
+data E :: forall i. Main.K @Prim.Type (Main.K @Prim.Type Main.End) i
+data E @a @b @c
+  | E :: Main.Same @j b c -> Main.E a b c

@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+two :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int -> Main.Box Prim.Boolean
+two = \f -> f 0 "text"
+
+three :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int -> Main.Box Prim.Boolean
+three = \f -> f 0 "text" 'c'
+
+partial :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int ->
+Main.T @Prim.Type Main.Box Prim.String
+partial = \f -> f 0 1
+
+expanded :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int ->
+(forall b. Prim.Int -> (forall c. b -> Main.Box c))
+expanded = \f -> f
+
+polymorphic :: forall f x y. Main.T @Prim.Type (Main.T @Prim.Type f) x -> x -> y -> f Prim.Boolean
+polymorphic = \f -> \x -> \y -> f x y
+
+specialised :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int -> Main.Box Prim.Boolean
+specialised = \f -> polymorphic f 0 "text"

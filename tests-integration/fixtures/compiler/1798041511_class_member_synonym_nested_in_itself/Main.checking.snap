@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+make :: forall @a. Main.Make a => Main.T @Prim.Type (Main.T @Prim.Type Main.Box) a
+applied :: Main.Box Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+T :: forall t0. (t0 -> Prim.Type) -> Prim.Type -> Prim.Type
+Make :: Prim.Type -> Prim.Constraint
+
+Synonyms
+type T f x = forall (b :: t0). x -> (f :: t0 -> Prim.Type) (b :: t0)
+
+Classes
+class forall (a :: Prim.Type). Main.Make a
+  make :: forall @a. Main.Make a => Main.T @Prim.Type (Main.T @Prim.Type Main.Box) a
+
+Instances
+instance Main.Make Prim.Int
+
+Roles
+Box = [Representational]

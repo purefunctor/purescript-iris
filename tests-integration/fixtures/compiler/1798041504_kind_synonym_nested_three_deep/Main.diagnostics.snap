@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:28
+  •
+  │
+  • Could not match 'j' with 'j1'
+  │
+  │   data D a b c d = D (Same b d)
+  │                              ╰
+  •

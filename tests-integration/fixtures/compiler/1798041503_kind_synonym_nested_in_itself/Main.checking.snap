@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Same :: forall k (@a :: k) (@b :: k). Main.Same @k (a :: k) (b :: k)
+D ::
+  forall i j (@a :: i) j1 (@b :: j1) (@c :: j1).
+    Main.Same @j1 (b :: j1) (b :: j1) -> Main.D @i @j (a :: i) @j1 (b :: j1) (c :: j1)
+E ::
+  forall i j (@a :: i) j1 (@b :: j1) (@c :: j1).
+    Main.Same @j1 (b :: j1) (c :: j1) -> Main.E @i @j (a :: i) @j1 (b :: j1) (c :: j1)
+
+Types
+Same :: forall k. k -> k -> Prim.Type
+End :: Prim.Type -> Prim.Type
+K :: forall t0. (t0 -> Prim.Type) -> Prim.Type -> Prim.Type
+D :: forall i. Main.K @Prim.Type (Main.K @Prim.Type Main.End) i
+E :: forall i. Main.K @Prim.Type (Main.K @Prim.Type Main.End) i
+
+Synonyms
+type End j = j -> Prim.Type
+type K f x = forall (j :: t0). x -> (f :: t0 -> Prim.Type) (j :: t0)
+
+Roles
+Same = [Phantom, Phantom]
+D = [Phantom, Phantom, Phantom]
+E = [Phantom, Phantom, Phantom]

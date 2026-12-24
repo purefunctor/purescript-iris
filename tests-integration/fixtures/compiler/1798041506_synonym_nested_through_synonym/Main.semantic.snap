@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+through :: Main.U Prim.Int
+through = \_ -> \x -> Box x
+
+mixed :: Main.T @Prim.Type (Main.V @Prim.Type Main.Box) Prim.Int
+mixed = \_ -> \x -> Box x
+
+applied :: Main.U Prim.Int -> Main.Box Prim.Int
+applied = \f -> f 0 "text"

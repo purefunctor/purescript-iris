@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+value :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int
+value = \_ -> \x -> Box x
+
+number :: Main.Box Prim.Int
+number = value 0 "text"
+
+first :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int
+first = \_ -> \x -> \_ -> Box x
+
+second :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int
+second = \_ -> \_ -> \x -> Box x
