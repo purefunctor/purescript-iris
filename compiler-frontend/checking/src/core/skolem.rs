@@ -391,8 +391,14 @@ fn enter_local_definition<Q>(
     let [equation] = declaration.value.equations.as_ref() else { return };
     let [alternative] = equation.guarded_expression.alternatives.as_ref() else { return };
 
-    if equation.binders.is_empty() && alternative.pattern_guards.is_empty() {
+    if !alternative.pattern_guards.is_empty() {
+        return;
+    }
+
+    if equation.binders.is_empty() {
         enter_where_definition(checker, &alternative.where_expression);
+    } else {
+        enter_bound_name(checker, &alternative.where_expression);
     }
 }
 
@@ -410,6 +416,21 @@ fn enter_where_definition<Q>(
 
     if bindings.chunks.is_empty() {
         enter_definition(checker, *expression);
+    } else {
+        enter_bound_name(checker, where_expression);
+    }
+}
+
+fn enter_bound_name<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    where_expression: &WhereExpression,
+) where
+    Q: ExternalQueries,
+{
+    let WhereExpression { bindings, expression } = where_expression;
+
+    if bindings.binds_only_names() {
+        enter_name(checker, *expression);
     }
 }
 
@@ -417,14 +438,93 @@ fn enter_definition<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, expression: E
 where
     Q: ExternalQueries,
 {
-    if checker.escaping_skolems.is_empty()
-        || checker.annotated_expressions.contains(&expression)
-        || without_evidence(checker.checked, expression) != expression
-    {
+    let checked = checker.checked;
+
+    if checker.escaping_skolems.is_empty() {
         return;
     }
 
-    checker.unchecked_expressions.insert(expression);
+    if evidence_applications(checked, expression)
+        .any(|expression| checker.annotated_expressions.contains(&expression))
+    {
+        enter_name(checker, expression);
+        return;
+    }
+
+    checker.unchecked_expressions.extend(evidence_applications(checked, expression));
+
+    match &checked.tree[expression].kind {
+        ExpressionKind::IfThenElse { then, else_, .. } => {
+            enter_name(checker, *then);
+            enter_name(checker, *else_);
+        }
+        ExpressionKind::Lambda { binders, expression } if binds_one_variable(checked, binders) => {
+            enter_name(checker, *expression);
+        }
+        _ => enter_name(checker, expression),
+    }
+}
+
+fn binds_one_variable(checked: &CheckedModule, binders: &[BinderId]) -> bool {
+    let [binder] = binders else { return false };
+    matches!(checked.tree[*binder].kind, BinderKind::Variable)
+}
+
+fn enter_name<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, expression: ExpressionId)
+where
+    Q: ExternalQueries,
+{
+    if checker.escaping_skolems.is_empty() {
+        return;
+    }
+
+    let checked = checker.checked;
+
+    let enclosing = iter::successors(Some(expression), |&expression| {
+        let expression = without_evidence(checked, expression);
+        let ExpressionKind::Let { bindings, expression } = &checked.tree[expression].kind else {
+            return None;
+        };
+        bindings.binds_only_names().then_some(*expression)
+    });
+
+    let enclosing = enclosing.collect_vec();
+
+    if let Some(&expression) = enclosing.last()
+        && is_polymorphic(checker, expression)
+    {
+        let expressions = enclosing.iter();
+        let expressions =
+            expressions.flat_map(|&expression| evidence_applications(checked, expression));
+
+        let instantiated = expressions.filter(|&expression| {
+            matches!(
+                checked.tree[expression].kind,
+                ExpressionKind::EvidenceApplication { .. } | ExpressionKind::Let { .. }
+            )
+        });
+
+        let instantiated = instantiated.collect_vec();
+
+        if !instantiated.iter().any(|expression| checker.annotated_expressions.contains(expression))
+        {
+            checker.unchecked_expressions.extend(instantiated);
+        }
+    }
+}
+
+fn is_polymorphic<Q>(checker: &SkolemChecker<'_, '_, '_, Q>, expression: ExpressionId) -> bool
+where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+
+    if let ExpressionKind::EvidenceApplication { .. } = checked.tree[expression].kind {
+        return true;
+    }
+
+    let type_id = checker.context.lookup_type(checked.tree[expression].type_id);
+    matches!(type_id, Type::Forall(_, _) | Type::Constrained(_, _))
 }
 
 fn evidence_applications(
