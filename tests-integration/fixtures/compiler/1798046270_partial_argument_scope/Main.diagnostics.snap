@@ -1,0 +1,149 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Warning! · [MissingPatterns] · Main.purs:26:21
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   infix_ = (\value -> case value of 1 -> 2) `discardLeft` 1
+  │                       ╰───────────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Error! · [NoInstanceFound] · Main.purs:26:11
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │   infix_ = (\value -> case value of 1 -> 2) `discardLeft` 1
+  │             ╰─────────────────────────────
+  •
+
+Warning! · [MissingPatterns] · Main.purs:32:43
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   operatorBranch = (\_ -> 3) <+> (\value -> case value of 1 -> 2) ||> 3
+  │                                             ╰───────────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Error! · [NoInstanceFound] · Main.purs:32:43
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │   operatorBranch = (\_ -> 3) <+> (\value -> case value of 1 -> 2) ||> 3
+  │                                             ╰───────────────────
+  •
+
+Warning! · [MissingPatterns] · Main.purs:36:12
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     first <- case 1 of
+  │              ╰────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:38:13
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     second <- case first of
+  │               ╰────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:45:12
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     first <- case 1 of
+  │              ╰────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:47:13
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     second <- case 1 of
+  │               ╰────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:49:6
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     in case first of
+  │        ╰────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Error! · [NoInstanceFound] · Main.purs:49:6
+  •
+  │
+  • No type class instance found for 'Partial'
+  │
+  │     in case first of
+  │        ╰────────────
+  •
+
+Warning! · [MissingPatterns] · Main.purs:52:28
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │   infixUnsigned = (\value -> case value of 1 -> 2) `discardLeft` 4
+  │                              ╰───────────────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:55:12
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     first <- case 1 of
+  │              ╰────────
+  │
+  • Missing pattern:
+  │   _
+  •
+
+Warning! · [MissingPatterns] · Main.purs:60:12
+  •
+  │
+  • Pattern match is not exhaustive
+  │
+  │     first <- case 1 of
+  │              ╰────────
+  │
+  • Missing pattern:
+  │   _
+  •

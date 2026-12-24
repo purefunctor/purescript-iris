@@ -1,0 +1,75 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+interface Secret :: Prim.Constraint
+interface Secret where
+  secret :: Prim.Int
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.String
+  render = \_ -> "int"
+
+dictionary renderBoolean :: Main.Render Prim.Boolean where
+  render :: Prim.Boolean -> Prim.String
+  render = \_ -> "boolean"
+
+renderer :: forall a. Main.Render a => { run :: a -> Prim.String }
+renderer = \{renderDict} -> { run: render {renderDict} }
+
+both :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.Array Prim.String
+both = \function -> \value -> [function {renderInt} value, function {renderBoolean} true]
+
+choose :: forall a. Main.Render a => Prim.Int -> Prim.Int -> a -> Prim.String
+choose = \{renderDict} -> \_ -> \_ -> render {renderDict}
+
+ignore :: (Main.Secret => Prim.Int) -> Prim.Int -> Prim.Int
+ignore = \_ -> \value -> value
+
+add :: Prim.Int -> Prim.Int -> Prim.Int
+add = \left -> \_ -> left
+
+bind :: (Main.Secret => Prim.Int) -> (forall a. Main.Render a => a -> Prim.String) -> Prim.Array Prim.String
+bind = \_ -> \next -> [next {renderInt} 1, next {renderBoolean} true]
+
+map :: (forall a. Main.Render a => a -> Prim.String) ->
+(Main.Secret => Prim.Int) ->
+Main.Box (Prim.Array Prim.String)
+map = \function -> \_ -> Box [function {renderInt} 1, function {renderBoolean} true]
+
+infixAccess :: Prim.Array Prim.String
+infixAccess = both (\{renderDict} -> (renderer {error}).run) 1
+
+infixSecret :: Prim.Int
+infixSecret = ignore (\{secretDict} -> add (secret {error}) 1) 2
+
+operatorBranch :: Prim.Array Prim.String
+operatorBranch = both (\{renderDict} -> choose {error} 1 2) 3
+
+doBlock :: Prim.Array Prim.String
+doBlock =
+  bind (\{secretDict} -> add (secret {error}) 1) \{renderDict} ->
+    \value ->
+      let
+        result :: Prim.String
+        result = render {error} value
+      in
+        result
+
+adoBlock :: Main.Box (Prim.Array Prim.String)
+adoBlock =
+  map
+    (\{renderDict} ->
+      \value ->
+        let
+          result :: Prim.String
+          result = render {error} value
+        in
+          result) \{secretDict} -> add (secret {error}) 1

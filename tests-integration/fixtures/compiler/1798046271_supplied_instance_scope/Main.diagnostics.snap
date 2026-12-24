@@ -1,0 +1,65 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:42:15
+  •
+  │
+  • No type class instance found for 'Render a'
+  │
+  │   infixAccess = renderer.run `both` 1
+  │                 ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:45:19
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │   infixSecret = add secret 1 `ignore` 2
+  │                     ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:48:18
+  •
+  │
+  • No type class instance found for 'Render a1'
+  │
+  │   operatorBranch = 1 <+> 2 |> 3
+  │                    ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:52:16
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- add secret 1
+  │                  ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:53:16
+  •
+  │
+  • No type class instance found for 'Render a2'
+  │
+  │     let result = render value
+  │                  ╰───────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:58:16
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- add secret 1
+  │                  ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:59:16
+  •
+  │
+  • No type class instance found for 'Render a3'
+  │
+  │     let result = render value
+  │                  ╰───────────
+  •
