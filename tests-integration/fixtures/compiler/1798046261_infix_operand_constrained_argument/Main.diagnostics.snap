@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:22:17
+  •
+  │
+  • Could not match 'Int' with 'Offset => Int'
+  │
+  │   unconstrained = 3 `constrained` 1
+  │                   ╰────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:25:15
+  •
+  │
+  • Could not match '?3 -> String' with 'Render a => a -> String'
+  │
+  │   monomorphic = (\_ -> "constant") `polymorphic` 1
+  │                 ╰─────────────────────────────────
+  │
+  • While matching '?3 -> String' with 'forall a1. Render a1 => a1 -> String'
+  •

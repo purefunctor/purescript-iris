@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:16:14
+  •
+  │
+  • Could not match '?4 -> String' with 'Render a => a -> String'
+  │
+  │   abstracted = render `constrained` 1
+  │                ╰─────────────────────
+  │
+  • While matching 'forall @a1. Render a1 => a1 -> String' with 'forall a2. Render a2 => a2 ->
+  │ String'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:14
+  •
+  │
+  • No type class instance found for 'Render ?4'
+  │
+  │   abstracted = render `constrained` 1
+  │                ╰─────────────────────
+  •
