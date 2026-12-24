@@ -55,20 +55,21 @@ operatorBranch = both (\{renderDict} -> choose {renderDict} 1 2) 3
 
 doBlock :: Prim.Array Prim.String
 doBlock =
-  bind (add (secret {error}) 1) \value ->
-    let
-      result :: Prim.String
-      result = render {error} value
-    in
-      result
+  bind (\{secretDict} -> add (secret {secretDict}) 1) \{renderDict} ->
+    \value ->
+      let
+        result :: Prim.String
+        result = render {renderDict} value
+      in
+        result
 
 adoBlock :: Main.Box (Prim.Array Prim.String)
 adoBlock =
   map
-    (\value ->
-      let
-        result :: Prim.String
-        result = render {error} value
-      in
-        result)
-    (add (secret {error}) 1)
+    (\{renderDict} ->
+      \value ->
+        let
+          result :: Prim.String
+          result = render {renderDict} value
+        in
+          result) \{secretDict} -> add (secret {secretDict}) 1

@@ -29,11 +29,11 @@ export function bind($box) {
 }
 export const offset1 = { offset: 10 | 0 };
 export const discard = bind;
-export const bound = bind({
+export const bound = /* @__PURE__ */ bind({
   tag: "Box",
   _1: 0 | 0,
   _2: 1 | 0
-})(($int) => bind({
+})(($int) => /* @__PURE__ */ bind({
   tag: "Box",
   _1: 0 | 0,
   _2: 2 | 0
@@ -41,12 +41,12 @@ export const bound = bind({
   tag: "Box",
   _1: 0 | 0,
   _2: second
-})));
-export const discarded = discard({
+}))(offset1))(offset1);
+export const discarded = /* @__PURE__ */ discard({
   tag: "Box",
   _1: 0 | 0,
   _2: 1 | 0
-})(($int) => discard({
+})(($int) => /* @__PURE__ */ discard({
   tag: "Box",
   _1: 0 | 0,
   _2: 2 | 0
@@ -54,4 +54,4 @@ export const discarded = discard({
   tag: "Box",
   _1: 0 | 0,
   _2: 3 | 0
-})));
+}))(offset1))(offset1);

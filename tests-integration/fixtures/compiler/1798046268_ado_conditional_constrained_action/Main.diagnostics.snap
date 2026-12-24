@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:28:3
-  •
-  │
-  • Could not match 'Effect (Box (?20 -> ?20))' with 'Offset => Effect (Box (forall a. a -> a))'
-  │
-  │     box <- if true then newBox else newBox
-  │     ╰─────────────────────────────────────
-  •
+

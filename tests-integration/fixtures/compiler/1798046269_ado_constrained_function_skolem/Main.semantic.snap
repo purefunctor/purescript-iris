@@ -30,4 +30,4 @@ map :: forall a b. (Main.Offset => a -> b) -> Main.Effect a -> Main.Effect b
 map = \function -> \(Effect value) -> Effect (function {offset1} value)
 
 result :: Prim.Int
-result = run (map (\box -> useIdentity box) newBox)
+result = run (map (\{offsetDict} -> \box -> useIdentity box) newBox)

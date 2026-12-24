@@ -1,11 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:27:3
-  •
-  │
-  • Could not match 'Box (forall a. a -> a) -> Int' with 'Offset => Box (?21 -> ?21) -> Int'
-  │
-  │     box <- newBox
-  │     ╰────────────
-  •
+
