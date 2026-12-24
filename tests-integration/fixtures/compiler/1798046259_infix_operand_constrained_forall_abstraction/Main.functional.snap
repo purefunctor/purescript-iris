@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
+
+@export instance renderInt = { render: \$int%1:Unboxed(Int)@(_) -> "int" }
+
+@export instance renderBoolean = { render: \$boolean%2:Unboxed(Boolean)@(_) -> "boolean" }
+
+@export constrained = \function%3:Uniform value%4:Unboxed(Int) ->
+  [function%3:Uniform renderInt value%4:Unboxed(Int), function%3:Uniform renderBoolean true]
+
+@export abstracted = constrained (\renderADict%5:Heap -> render renderADict%5:Heap) 1

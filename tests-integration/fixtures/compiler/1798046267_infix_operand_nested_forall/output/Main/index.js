@@ -10,4 +10,4 @@ export function keepSecond(keepBDict) {
   return ($a) => (value) => /* @__PURE__ */ keep(keepBDict)(0 | 0)(value);
 }
 export const keep1 = { keep: ($int) => (value) => value };
-export const result = apply(keepSecond)(7 | 0);
+export const result = apply(/* @__PURE__ */ keepSecond(keep1))(7 | 0);

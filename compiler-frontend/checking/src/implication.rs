@@ -1,7 +1,7 @@
 //! Implements the implication tree for constraint collection.
 
 use std::collections::VecDeque;
-use std::ops::{Index, IndexMut};
+use std::ops::{Index, IndexMut, Range};
 use std::sync::Arc;
 
 use smol_str::SmolStr;
@@ -48,6 +48,13 @@ impl Implication {
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct ImplicationMark {
+    wanted: usize,
+    patterns: usize,
+    children: usize,
+}
+
 /// Keeps track of implications for the type checker.
 pub struct Implications {
     nodes: Vec<Implication>,
@@ -81,6 +88,32 @@ impl Implications {
         let parent =
             self[implication].parent.expect("invariant violated: missing implication parent");
         self.current = parent;
+    }
+
+    pub fn enter(&mut self, implication: ImplicationId) {
+        self.current = implication;
+    }
+
+    pub fn mark(&self) -> ImplicationMark {
+        let Implication { wanted, patterns, children, .. } = &self[self.current];
+        ImplicationMark { wanted: wanted.len(), patterns: patterns.len(), children: children.len() }
+    }
+
+    pub fn enclose(&mut self, Range { start, end }: Range<ImplicationMark>) -> ImplicationId {
+        let id = self.nodes.len() as ImplicationId;
+        let mut enclosed = Implication::new(Some(self.current));
+
+        let current = self.current_mut();
+        enclosed.wanted.extend(current.wanted.drain(start.wanted..end.wanted));
+        enclosed.patterns.extend(current.patterns.drain(start.patterns..end.patterns));
+        enclosed.children.extend(current.children.splice(start.children..end.children, [id]));
+
+        for &child in &enclosed.children {
+            self[child].parent = Some(id);
+        }
+
+        self.nodes.push(enclosed);
+        id
     }
 }
 
