@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+render :: forall @a. Main.Render a => a -> Prim.String
+constrained :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.Array Prim.String
+abstracted :: Prim.Array Prim.String
+
+Types
+Render :: Prim.Type -> Prim.Constraint
+
+Classes
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.String
+
+Instances
+instance Main.Render Prim.Int
+instance Main.Render Prim.Boolean

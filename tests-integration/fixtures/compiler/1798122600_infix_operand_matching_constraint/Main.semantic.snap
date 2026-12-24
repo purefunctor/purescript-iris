@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Secret :: Prim.Constraint
+interface Secret where
+  secret :: Prim.Int
+
+plus :: Prim.Int -> (Main.Secret => Prim.Int)
+plus = \value -> \{secretDict} -> value
+
+ignore :: (Main.Secret => Prim.Int) -> Prim.Int -> Prim.Int
+ignore = \_ -> \value -> value
+
+application :: Prim.Int
+application = ignore (plus (secret {error})) 2
+
+binding :: Prim.Int
+binding =
+  ignore
+    (let
+      value :: Main.Secret => Prim.Int
+      value = plus (secret {error})
+    in
+      plus (value {error}))
+    3

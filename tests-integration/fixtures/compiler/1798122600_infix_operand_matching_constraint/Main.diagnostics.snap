@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:13:20
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │   application = plus secret `ignore` 2
+  │                      ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:16:44
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │   binding = (let value = plus secret in plus value) `ignore` 3
+  │                                              ╰────
+  •
