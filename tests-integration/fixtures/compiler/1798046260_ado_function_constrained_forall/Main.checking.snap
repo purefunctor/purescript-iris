@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+map :: (Prim.Int -> Prim.Int -> Prim.Int) -> Prim.Int -> (Main.Offset => (forall a. a -> Prim.Int))
+apply :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
+applied :: Prim.Int
+
+Types
+Offset :: Prim.Constraint
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+
+Instances
+instance Main.Offset

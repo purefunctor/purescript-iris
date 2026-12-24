@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: Prim.Int -> a -> Main.Box a
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+bind :: forall a b. Main.Box a -> (a -> Main.Box b) -> (Main.Offset => Main.Box b)
+bind = \(Box _ value) -> \next -> \{offsetDict} ->
+  case next value of
+    (Box _ result) -> Box (offset {offsetDict}) result
+
+discard :: forall a b. Main.Box a -> (a -> Main.Box b) -> (Main.Offset => Main.Box b)
+discard = bind
+
+bound :: Main.Box Prim.Int
+bound = bind (Box 0 1) \_ -> bind (Box 0 2) \second -> Box 0 second
+
+discarded :: Main.Box Prim.Int
+discarded = discard (Box 0 1) \_ -> discard (Box 0 2) \_ -> Box 0 3
