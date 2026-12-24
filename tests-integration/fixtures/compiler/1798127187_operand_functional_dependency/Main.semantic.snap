@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Convert :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Convert a b where
+  convert :: a -> b
+
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+dictionary convertIntString :: Main.Convert Prim.Int Prim.String where
+  convert :: Prim.Int -> Prim.String
+  convert = \_ -> "converted"
+
+dictionary renderString :: Main.Render Prim.String where
+  render :: Prim.String -> Prim.String
+  render = \value -> value
+
+makeConverter :: Prim.String -> Prim.Int -> Main.Converter
+makeConverter = \prefix -> \_ -> \{convertDict} -> \_ -> prefix
+
+useConverter :: Main.Converter -> Prim.Int -> Prim.String
+useConverter = \converter -> \_ -> converter {convertIntString} (convert {convertIntString} 1)
+
+infix_ :: Prim.String
+infix_ = useConverter (makeConverter (render {renderString} (convert {convertIntString} 1)) 2) 3
+
+operator :: Prim.String
+operator = useConverter (makeConverter (render {renderString} (convert {convertIntString} 1)) 2) 3
+
+bind :: Main.Converter -> (Prim.Int -> Prim.String) -> Prim.String
+bind = \converter -> \_ -> converter {convertIntString} (convert {convertIntString} 1)
+
+map :: (Prim.Int -> Prim.String) -> Main.Converter -> Prim.String
+map = \_ -> \converter -> converter {convertIntString} (convert {convertIntString} 1)
+
+bound :: Prim.String
+bound = bind (makeConverter (render {renderString} (convert {convertIntString} 1)) 2) \_ -> "unused"
+
+mapped :: Prim.String
+mapped =
+  map (\_ -> "unused") (makeConverter (render {renderString} (convert {convertIntString} 1)) 2)

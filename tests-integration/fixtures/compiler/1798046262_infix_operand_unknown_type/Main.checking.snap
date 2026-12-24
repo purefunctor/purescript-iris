@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+identity :: forall a. a -> a
+polymorphic :: (forall a. a -> a) -> Prim.Int -> Prim.Int
+constrained :: (Main.Offset => Prim.Int) -> Prim.Int -> Prim.Array Prim.Int
+withIdentity :: ((forall a. a -> a) -> Prim.Int) -> Prim.Int -> Prim.Int
+withOffset :: ((Main.Offset => Prim.Int) -> Prim.Array Prim.Int) -> Prim.Array Prim.Int
+infixOperand :: Prim.Int
+blockOperand :: Prim.Array Prim.Int
+
+Types
+Offset :: Prim.Constraint
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+
+Instances
+instance Main.Offset

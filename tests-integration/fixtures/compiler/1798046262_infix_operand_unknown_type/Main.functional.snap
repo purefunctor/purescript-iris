@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export identity = \value%1:Uniform -> value%1:Uniform
+
+@export polymorphic = \function%2:Uniform value%3:Unboxed(Int) ->
+  function%2:Uniform value%3:Unboxed(Int)
+
+@export constrained = \value%4:Uniform other%5:Unboxed(Int) ->
+  [value%4:Uniform offset1, other%5:Unboxed(Int)]
+
+@export withIdentity = \continue%6:Heap $int%7:Unboxed(Int)@(_) -> continue%6:Heap identity
+
+@export withOffset = \continue%8:Heap ->
+  continue%8:Heap (\offsetDict%9:Heap -> offset offsetDict%9:Heap)
+
+@export infixOperand = withIdentity (\function%10:Heap -> polymorphic function%10:Heap 1) 2
+
+@export blockOperand = withOffset (\value%11:Uniform -> constrained value%11:Uniform 1)

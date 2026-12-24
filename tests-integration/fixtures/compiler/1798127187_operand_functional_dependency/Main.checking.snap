@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+convert :: forall @a @b. Main.Convert a b => a -> b
+render :: forall @a. Main.Render a => a -> Prim.String
+makeConverter :: Prim.String -> Prim.Int -> Main.Converter
+useConverter :: Main.Converter -> Prim.Int -> Prim.String
+! :: Main.Converter -> Prim.Int -> Prim.String
++ :: Prim.String -> Prim.Int -> Main.Converter
+infix_ :: Prim.String
+operator :: Prim.String
+bind :: Main.Converter -> (Prim.Int -> Prim.String) -> Prim.String
+map :: (Prim.Int -> Prim.String) -> Main.Converter -> Prim.String
+bound :: Prim.String
+mapped :: Prim.String
+
+Types
+Convert :: Prim.Type -> Prim.Type -> Prim.Constraint
+Render :: Prim.Type -> Prim.Constraint
+Converter :: Prim.Type
+
+Synonyms
+type Converter = forall b. Main.Convert Prim.Int b => b -> Prim.String
+
+Classes
+class forall (a :: Prim.Type) (b :: Prim.Type). Main.Convert a b
+  convert :: forall @a @b. Main.Convert a b => a -> b
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.String
+
+Instances
+instance Main.Convert Prim.Int Prim.String
+instance Main.Render Prim.String
