@@ -366,11 +366,10 @@ pub fn infer_record_access<Q>(
 where
     Q: ExternalQueries,
 {
-    let record = super::infer_expression(state, context, record)?;
-    let mut current_type = record.type_id;
-    let mut checked_labels = Vec::with_capacity(labels.len());
+    let mut current = super::infer_expression(state, context, record)?;
 
     for label in labels.iter() {
+        let instantiated = super::application::instantiate_expression(state, context, current)?;
         let name = SmolStr::clone(&label.name);
 
         let field_type = state.fresh_unification(context.queries, context.prim.t);
@@ -380,15 +379,17 @@ where
         let row_type = context.intern_row([field], Some(tail_type));
         let record_type = context.intern_application(context.prim.record, row_type);
 
-        unification::subtype(state, context, current_type, record_type)?;
+        unification::subtype(state, context, instantiated.type_id, record_type)?;
         state.checked.node_types.record_access_labels.insert(label.id, field_type);
-        current_type = field_type;
-        checked_labels.push(name);
+
+        let kind = tree::ExpressionKind::RecordAccess {
+            record: instantiated.expression,
+            labels: Arc::from([name]),
+        };
+        current = super::allocate_expression(state, field_type, kind);
     }
 
-    let labels = Arc::from(checked_labels);
-    let kind = tree::ExpressionKind::RecordAccess { record: record.expression, labels };
-    Ok(super::allocate_expression(state, current_type, kind))
+    Ok(current)
 }
 
 pub fn infer_record_update<Q>(

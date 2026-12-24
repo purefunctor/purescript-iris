@@ -21,7 +21,7 @@ renderers =
     { run: render {renderDict1} } }
 
 solved :: Prim.String
-solved = renderers.solved.run 1
+solved = (renderers.solved {renderInt}).run 1
 
 general :: Prim.Array Prim.String
-general = [renderers.general.run 1, renderers.general.run true]
+general = [(renderers.general {renderInt}).run 1, (renderers.general {renderBoolean}).run true]
