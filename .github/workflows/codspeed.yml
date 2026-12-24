@@ -1,0 +1,82 @@
+name: CodSpeed
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
+
+jobs:
+  benchmarks:
+    name: Benchmarks
+    if: ${{ !github.event.deleted }}
+    runs-on: boat
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install && rustup default "$(rustup show active-toolchain | cut -d ' ' -f 1)"
+
+      - name: Cache build artifacts
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-bin: "false"
+          prefix-key: "v1-codspeed"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install cargo-codspeed
+        uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: cargo-binstall
+
+      - name: Fetch cargo-codspeed binary
+        run: cargo binstall cargo-codspeed@6.2.0 --no-confirm
+
+      - name: Restore performance packages
+        id: packages-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            target/compatibility/downloads
+            target/compatibility/sources
+          key: >-
+            v1-codspeed-packages-${{ hashFiles('tests-compatibility/purescript-core.txt', 'tests-compatibility/src/lib.rs') }}
+          restore-keys: |
+            v1-codspeed-packages-
+
+      - name: Prepare core corpus
+        run: cargo run --release --locked -p tests-compatibility -- prepare --package-set 82.1.1 --preset core
+
+      - name: Save performance packages
+        if: steps.packages-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            target/compatibility/downloads
+            target/compatibility/sources
+          key: >-
+            v1-codspeed-packages-${{ hashFiles('tests-compatibility/purescript-core.txt', 'tests-compatibility/src/lib.rs') }}
+
+      - name: Build benchmarks
+        run: cargo codspeed build --locked -p tests-compatibility --bench pipeline -m simulation -m memory
+
+      - name: Run benchmarks
+        uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation,memory
+          exclude-allocations: true
+          run: cargo codspeed run -p tests-compatibility --bench pipeline
