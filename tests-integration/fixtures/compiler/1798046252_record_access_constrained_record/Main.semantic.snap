@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Config :: Prim.Constraint
+interface Config where
+  config :: { nested :: { depth :: Prim.Int }, size :: Prim.Int }
+
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+dictionary config1 :: Main.Config where
+  config :: { nested :: { depth :: Prim.Int }, size :: Prim.Int }
+  config = { size: 1, nested: { depth: 2 } }
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.String
+  render = \_ -> "int"
+
+dictionary renderBoolean :: Main.Render Prim.Boolean where
+  render :: Prim.Boolean -> Prim.String
+  render = \_ -> "boolean"
+
+renderer :: forall a. Main.Render a => { run :: a -> Prim.String }
+renderer = \{renderDict} -> { run: render {renderDict} }
+
+size :: Prim.Int
+size = config.size
+
+depth :: Prim.Int
+depth = config.nested.depth
+
+solved :: Prim.String
+solved = renderer.run 1
+
+given :: forall a. Main.Render a => a -> Prim.String
+given = \{renderDict} -> \value -> renderer.run value
+
+inferred :: forall a. Main.Render a => a -> Prim.String
+inferred = \{renderDict} -> \value -> renderer.run value
