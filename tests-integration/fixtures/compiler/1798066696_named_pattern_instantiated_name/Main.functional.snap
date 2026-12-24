@@ -26,7 +26,19 @@ source: tests-integration/src/fixtures.rs
   items%8:Heap@(numbers%9:Heap) = none
 in string.append (showArrayIntDictShow items%8:Heap) (showArrayIntDictShow numbers%9:Heap)
 
-@export results = [constructor, annotation, equation (Tuple [] 2), lambda (Tuple [] 2), binding]
+@export pairN = Tuple [] 2
+
+@export nestedGuard = | a%10:Uniform@(b%11:Uniform@(Tuple _ n%12:Unboxed(Int))) <- pairN ->
+  string.append (showTupleArrayIntIntDictShow a%10:Uniform) (show
+    (showTuple (showArray showString) showInt)
+    b%11:Uniform)
+
+@export results = [constructor,
+  annotation,
+  equation (Tuple [] 2),
+  lambda (Tuple [] 2),
+  binding,
+  nestedGuard]
 
 showArrayIntDict = showArray showInt
 

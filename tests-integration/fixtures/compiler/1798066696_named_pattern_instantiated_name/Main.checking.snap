@@ -8,6 +8,8 @@ annotation :: Prim.String
 equation :: (forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int) -> Prim.String
 lambda :: (forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int) -> Prim.String
 binding :: Prim.String
+pairN :: forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int
+nestedGuard :: Prim.String
 results :: Prim.Array Prim.String
 
 Types

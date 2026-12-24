@@ -35,5 +35,15 @@ binding =
   in
     append {semigroupString} (show {showArray {showInt}} items) (show {showArray {showInt}} numbers)
 
+pairN :: forall a. Data.Tuple.Tuple (Prim.Array a) Prim.Int
+pairN = Tuple [] 2
+
+nestedGuard :: Prim.String
+nestedGuard =
+  | a@b@(Tuple _ n) <- pairN -> append {semigroupString}
+    (show {showTuple {showArray {showInt}} {showInt}} a)
+    (show {showTuple {showArray {showString}} {showInt}} b)
+
 results :: Prim.Array Prim.String
-results = [constructor, annotation, equation (Tuple [] 2), lambda (Tuple [] 2), binding]
+results =
+  [constructor, annotation, equation (Tuple [] 2), lambda (Tuple [] 2), binding, nestedGuard]
