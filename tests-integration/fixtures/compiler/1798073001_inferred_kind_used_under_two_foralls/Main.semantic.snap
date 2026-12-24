@@ -6,16 +6,17 @@ data Proxy @a
   | Proxy :: Main.Proxy a
 
 data D ::
-  forall (b :: Main.Q @k p a) k1 (a1 :: k1) p
-    (f :: forall k (a :: k). Main.Proxy @(Main.Q @k p a) (Main.AnyQ @k @p @a @b) -> Prim.Type).
-    f @k1 @a1 (Main.W @(Main.Q @k1 p a1) @(Main.AnyQ @k1 @p @a1 @b)) -> Prim.Type
+  forall (b :: Main.Q @k p a) k1 (a1 :: k1) p1
+    (f :: forall k2 (a2 :: k2).
+      Main.Proxy @(Main.Q @k2 p1 a2) (Main.AnyQ @k2 @p1 @a2 @b) -> Prim.Type).
+    f @k1 @a1 (Main.W @(Main.Q @k1 p1 a1) @(Main.AnyQ @k1 @p1 @a1 @b)) -> Prim.Type
 data D @x
   | End :: Main.D x
 
 data M ::
   forall (b :: Main.Q @k p a) p1
-    (f :: forall k (a :: k). Main.Proxy @(Main.Q @k p1 a) (Main.AnyQ @k @p1 @a @b) -> Prim.Type) k1
-    (a1 :: k1).
-    f @k1 @a1 (Main.W @(Main.Q @k1 p1 a1) @(Main.AnyQ @k1 @p1 @a1 @b)) -> Prim.Type
+    (f :: forall k1 (a1 :: k1).
+      Main.Proxy @(Main.Q @k1 p1 a1) (Main.AnyQ @k1 @p1 @a1 @b) -> Prim.Type) k2 (a2 :: k2).
+    f @k2 @a2 (Main.W @(Main.Q @k2 p1 a2) @(Main.AnyQ @k2 @p1 @a2 @b)) -> Prim.Type
 data M @x
-  | M :: Main.D @b @k1 @a1 @p1 @f x -> Main.M x
+  | M :: Main.D @b @k2 @a2 @p1 @f x -> Main.M x

@@ -8,28 +8,30 @@ data Proxy @a
 data Applied ::
   forall k (f :: Main.Proxy @Prim.Type a -> k).
     Main.Proxy
-      @((forall a. Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type) -> Prim.Type)
+      @((forall a1. Main.Proxy @k (f (Main.Witness @Prim.Type @a1)) -> Prim.Type) -> Prim.Type)
       (Main.Proxy @f) ->
     Prim.Type
 data Applied @x
   | AppliedEnd :: Main.Applied x
-  | Applied :: Main.Applied @k1 @?[unsolved] x -> Main.Applied x
+  | Applied :: Main.Applied @k1 @f1 x -> Main.Applied x
 
 data Unscoped ::
   forall (b :: k) k1 (a :: k1).
     Main.Proxy
-      @((forall k (a1 :: k). Main.Proxy @(Main.Proxy @k a1) (Main.Any @k @a1 @b) -> Prim.Type) ->
+      @((forall k2 (a1 :: k2).
+        Main.Proxy @(Main.Proxy @k2 a1) (Main.Any @k2 @a1 @b) -> Prim.Type) ->
       Prim.Type)
       (Main.Proxy @(Main.Proxy @(Main.Proxy @k1 a) (Main.Any @k1 @a @b) -> Prim.Type)) ->
     Prim.Type
 data Unscoped @x
   | UnscopedEnd :: Main.Unscoped x
-  | Unscoped :: Main.Unscoped @?[unsolved] @?[unsolved] @?[unsolved] x -> Main.Unscoped x
+  | Unscoped :: Main.Unscoped @b1 @k3 @a2 x -> Main.Unscoped x
 
 data Use ::
   forall (b :: k) k1 (a :: k1).
     Main.Proxy
-      @((forall k (a1 :: k). Main.Proxy @(Main.Proxy @k a1) (Main.Any @k @a1 @b) -> Prim.Type) ->
+      @((forall k2 (a1 :: k2).
+        Main.Proxy @(Main.Proxy @k2 a1) (Main.Any @k2 @a1 @b) -> Prim.Type) ->
       Prim.Type)
       (Main.Proxy @(Main.Proxy @(Main.Proxy @k1 a) (Main.Any @k1 @a @b) -> Prim.Type)) ->
     Prim.Type
@@ -39,30 +41,31 @@ data Use @x
 interface Class ::
   forall (b :: k) k1 (a :: k1).
     Main.Proxy
-      @((forall k (a1 :: k). Main.Proxy @(Main.Proxy @k a1) (Main.Any @k @a1 @b) -> Prim.Type) ->
+      @((forall k2 (a1 :: k2).
+        Main.Proxy @(Main.Proxy @k2 a1) (Main.Any @k2 @a1 @b) -> Prim.Type) ->
       Prim.Type)
       (Main.Proxy @(Main.Proxy @(Main.Proxy @k1 a) (Main.Any @k1 @a @b) -> Prim.Type)) ->
     Prim.Constraint
 interface Class x where
-  member :: Main.Class @?[unsolved] @?[unsolved] @?[unsolved] x => Prim.Int
+  member :: Main.Class @b @k @a x => Prim.Int
 
 data Escaping ::
   forall (x :: k).
-    Main.Proxy @((forall k (a :: k). Main.Equal @k x a -> Prim.Type) -> Prim.Type)
+    Main.Proxy @((forall k1 (a :: k1). Main.Equal @k1 x a -> Prim.Type) -> Prim.Type)
       (Main.Proxy @x) ->
     Prim.Type
 data Escaping @x1
   | EscapingEnd :: Main.Escaping x1
-  | Escaping :: Main.Escaping @?[unsolved] x1 -> Main.Escaping x1
+  | Escaping :: Main.Escaping @x2 x1 -> Main.Escaping x1
 
 data InKind ::
   forall (b :: k)
-    (y :: (forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+    (y :: (forall k1 (a :: k1). Main.Proxy @(Main.Proxy @k1 a) (Main.Any @k1 @a @b) -> Prim.Type) ->
     Prim.Type) p (b1 :: Main.Tagged @Prim.Type p Prim.Int).
     Main.Proxy @(Main.Tagged @Prim.Type p Prim.Int) (Main.AnyTagged @Prim.Type @p @Prim.Int @b1) ->
     Main.Proxy
       @(Main.Proxy
-        @((forall k (a :: k). Main.Proxy @(Main.Proxy @k a) (Main.Any @k @a @b) -> Prim.Type) ->
+        @((forall k1 (a :: k1). Main.Proxy @(Main.Proxy @k1 a) (Main.Any @k1 @a @b) -> Prim.Type) ->
         Prim.Type)
         y ->
       Prim.Type)
@@ -70,12 +73,12 @@ data InKind ::
     Prim.Type
 data InKind @x @y1
   | InKindEnd :: Main.InKind x y1
-  | InKind :: Main.InKind @?[unsolved] @?[unsolved] @p1 @b2 x y1 -> Main.InKind x y1
+  | InKind :: Main.InKind @b2 @y2 @p1 @b3 x y1 -> Main.InKind x y1
 
 data LaterBinder ::
   forall k.
-    ((forall (f :: Main.Proxy @Prim.Type a -> k) a.
-      Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type) ->
+    ((forall (f :: Main.Proxy @Prim.Type a -> k) a1.
+      Main.Proxy @k (f (Main.Witness @Prim.Type @a1)) -> Prim.Type) ->
     Prim.Type) ->
     Prim.Type
 data LaterBinder @x
@@ -83,24 +86,22 @@ data LaterBinder @x
   | LaterBinder :: Main.LaterBinder @k1 x -> Main.LaterBinder x
 
 data Repeated ::
-  forall k (f :: Main.Proxy @Prim.Type a -> k).
-    Main.KindOf
-      @((forall a. Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type) ->
-      (forall a. Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type))
-      (Main.Absurd @f)
+  forall k.
+    (forall a (f :: Main.Proxy @Prim.Type a -> k).
+      Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type) ->
+    (forall a (f :: Main.Proxy @Prim.Type a -> k).
+      Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type)
 data Repeated @x @y
   | RepeatedEnd :: Main.Repeated x y
-  | Repeated :: Main.Repeated @k1 @f1 x @a y -> Main.Repeated x y
+  | Repeated :: Main.Repeated @k1 x @a1 @f1 y -> Main.Repeated x y
 
 data Kept ::
   forall h k (g :: Main.Proxy @h1 b -> k).
-    Main.KindOf
-      @(Main.Proxy @(Main.Proxy @h b -> k) g ->
-      (forall (b :: h). Main.Proxy @k (g (Main.Witness @h @b)) -> Prim.Type))
-      (Main.Absurd @h)
+    Main.Proxy @(Main.Proxy @h b -> k) g ->
+    (forall (b1 :: h). Main.Proxy @k (g (Main.Witness @h @b1)) -> Prim.Type)
 data Kept @x @y
   | KeptEnd :: Main.Kept x y
-  | Kept :: Main.Kept @h2 @k1 @g1 x @b y -> Main.Kept x y
+  | Kept :: Main.Kept @h2 @k1 @g1 x @b2 y -> Main.Kept x y
 
 data Same :: forall k. k -> k -> Prim.Type
 data Same @a @b
@@ -118,22 +119,20 @@ data WrittenLater @x @y
 
 data InferredLater ::
   forall k (g :: Main.Proxy @Prim.Type b -> k).
-    Main.KindOf
-      @(Main.Proxy @(Main.Proxy @Prim.Type b -> k) g ->
-      (forall b. Main.Proxy @k (g (Main.Witness @Prim.Type @b)) -> Prim.Type))
-      (Main.Absurd @g)
+    Main.Proxy @(Main.Proxy @Prim.Type b -> k) g ->
+    (forall b1. Main.Proxy @k (g (Main.Witness @Prim.Type @b1)) -> Prim.Type)
 data InferredLater @x @y
   | InferredLaterEnd :: Main.InferredLater x y
   | InferredLater ::
     Main.Same @(Main.Proxy @(Main.Proxy @Prim.Type b -> k1) g1)
   x
   (Main.Witness @(Main.Proxy @Prim.Type b -> k1) @g1) ->
-      Main.InferredLater @k1 @g1 (Main.Witness @(Main.Proxy @Prim.Type b -> k1) @g1) @b y ->
+      Main.InferredLater @k1 @g1 (Main.Witness @(Main.Proxy @Prim.Type b -> k1) @g1) @b2 y ->
         Main.InferredLater x y
 
 data WrittenNested ::
   forall k (f :: Main.Proxy @Prim.Type a -> k).
-    ((forall a. Main.Proxy @k (f (Main.Witness @Prim.Type @a)) -> Prim.Type) -> Prim.Type) ->
+    ((forall a1. Main.Proxy @k (f (Main.Witness @Prim.Type @a1)) -> Prim.Type) -> Prim.Type) ->
     Prim.Type
 data WrittenNested @x
   | WrittenNestedEnd :: Main.WrittenNested x
