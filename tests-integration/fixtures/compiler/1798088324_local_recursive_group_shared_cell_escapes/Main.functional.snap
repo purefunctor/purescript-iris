@@ -1,0 +1,46 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export runner = { run: \value%0:Uniform -> effect.pure value%0:Uniform }
+
+@export boxed = effect.pure (Box runner)
+
+@export keep = \value%1:Uniform $b%2:Uniform@(_) -> value%1:Uniform
+
+@export same = \value%3:Uniform $a%4:Uniform@(_) -> value%3:Uniform
+
+@export exchange = \ref%5:Uniform next%7:Uniform ->
+  effect.bind (reference.read ref%5:Uniform)
+    \previous%6:Heap -> effect.bind (reference.write.unit ref%5:Uniform (Just next%7:Uniform))
+      \$unit%8:Uniform -> effect.pure (fromMaybe next%7:Uniform previous%6:Heap)
+
+@export text = \$box%11:Heap@(Box box%9:Heap) ->
+  effect.bind (box%9:Heap.run 1) \$int%10:Unboxed(Int) -> box%9:Heap.run "text"
+
+@export abstracted = let
+  rec shared%14:Heap = \count%15:Uniform ->
+    keep
+      (effect.bind (reference.new Nothing)
+        \ref%16:Uniform -> effect.pure (Box {
+          run: \next%17:Uniform -> exchange ref%16:Uniform next%17:Uniform
+        }))
+      (\$argument0%18:Uniform@(_) -> user%12:Heap count%15:Uniform)
+  rec user%12:Heap = \count%19:Uniform ->
+    keep (same (shared%14:Heap count%19:Uniform) boxed)
+      (\$argument0%20:Uniform@(_) -> user%12:Heap count%19:Uniform)
+in effect.bind (user%12:Heap unit) \bindValue%13:Uniform -> text bindValue%13:Uniform
+
+@export named = let
+  rec shared%23:Heap = \count%28:Uniform ->
+    keep
+      (effect.bind (reference.new Nothing)
+        \ref%25:Uniform -> effect.pure (Box {
+          run: \next%26:Uniform -> exchange ref%25:Uniform next%26:Uniform
+        }))
+      (\$argument0%27:Uniform@(_) -> user%21:Heap count%28:Uniform)
+  rec user%21:Heap = \count%29:Uniform ->
+    keep (same (shared%23:Heap count%29:Uniform) boxed)
+      (\$argument0%30:Uniform@(_) -> user%21:Heap count%29:Uniform)
+in effect.bind (user%21:Heap unit) \bindValue%22:Uniform -> text bindValue%22:Uniform
