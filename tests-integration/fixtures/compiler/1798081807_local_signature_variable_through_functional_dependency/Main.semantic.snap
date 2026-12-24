@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Same :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Same a b where
+  convert :: a -> b
+
+dictionary same :: forall a. Main.Same a a where
+  convert :: a -> a
+  convert = \value -> value
+
+functionalDependency :: Effect.Effect Data.Unit.Unit
+functionalDependency =
+  bind {bindEffect} (new Nothing) \cell ->
+    let
+      write :: forall a. a -> Effect.Effect Data.Unit.Unit
+      write = \value -> write (Just (convert {same} value)) cell
+    in
+      discard {discardUnit} {bindEffect} (write 1) \_ -> write "text"

@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign newRef
+
+@export foreign exchange
+
+@export keep = \value%0:Uniform $b%1:Uniform@(_) -> value%0:Uniform
+
+@export recursive = \size%2:Unboxed(Int) ->
+  let
+    rec second%3:Uniform = \value%5:Uniform -> first%4:Heap value%5:Uniform
+    rec first%4:Heap = \value%6:Uniform -> second%3:Uniform value%6:Uniform
+  in size%2:Unboxed(Int)
+
+@export recursive[4] sharedCell = keep (newRef Nothing) (\$argument0%7:Uniform@(_) -> exchanges)
+
+@export recursive[4] exchanges = \$int%10:Unboxed(Int)@(_) ->
+  let
+    swap%8:Uniform = \value%9:Uniform -> exchange sharedCell value%9:Uniform
+  in { first: swap%8:Uniform 1, second: swap%8:Uniform "text" }
+
+@export annotatedBody = let
+  cell%13:Uniform = newRef Nothing
+in let
+  rec innerPeer%12:Heap = \value%14:Uniform ->
+    keep (exchange cell%13:Uniform value%14:Uniform)
+      (\$argument0%15:Uniform@(_) -> inner%11:Uniform value%14:Uniform)
+  rec inner%11:Uniform = \value%16:Uniform -> innerPeer%12:Heap value%16:Uniform
+in keep (inner%11:Uniform 1) (inner%11:Uniform "text")
+
+@export localGroup = let
+  rec innerPeer%17:Heap = \value%18:Uniform ->
+    keep value%18:Uniform (\$argument0%19:Uniform@(_) -> inner%20:Uniform value%18:Uniform)
+  rec inner%20:Uniform = \value%21:Uniform -> innerPeer%17:Heap value%21:Uniform
+in 1
+
+@export unsignedPeer = let
+  rec other%23:Heap = \value%24:Uniform -> size%22:Uniform value%24:Uniform
+  rec size%22:Uniform = \value%26:Uniform ->
+    if true then (\$a%27:Uniform@(_) -> 1) value%26:Uniform else other%23:Heap value%26:Uniform
+in size%22:Uniform 1

@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export foreign newRef
+
+@export corrupt = \cell%0:Uniform -> reference.write.unit cell%0:Uniform (Just 1)
+
+@export statement = effect.bind (reference.new Nothing) \cell%1:Uniform -> corrupt cell%1:Uniform
+
+@export localName = let
+  cell%4:Uniform = newRef Nothing
+in corrupt cell%4:Uniform
+
+@export lambda = (\cell%5:Uniform -> corrupt ((\$unit%7:Uniform@(_) -> cell%5:Uniform) unit))
+  (newRef Nothing)
+
+@export nested = \$a%10:Uniform@(_) ->
+  let
+    record%9:Heap = { cell: newRef Nothing }
+  in corrupt record%9:Heap.cell
+
+@export recordPun = let
+  { cell: cell%13:Uniform } = { cell: newRef Nothing }
+in corrupt cell%13:Uniform
+
+@export validOuterVariable = \value%15:Uniform ->
+  let
+    cell%16:Uniform = newRef Nothing
+  in (\$b%17:Uniform@(_) -> reference.write.unit cell%16:Uniform (Just value%15:Uniform)) unit
+
+@export wildcardSignature = let
+  cell%19:Uniform = newRef Nothing
+in corrupt cell%19:Uniform
+
+@export annotatedValue = let
+  cell%21:Uniform = newRef Nothing
+in corrupt cell%21:Uniform
