@@ -14,7 +14,7 @@ pub const REPOSITORY: &str = "purefunctor/purescript-iris";
 pub enum Channel {
     /// Releases tagged `v<major>.<minor>.<patch>`.
     Stable,
-    /// Builds of `main`, tagged `v<version>-dev.<revision>`.
+    /// Builds of `main`, tagged `v<version>-dev.[<date>.]<revision>`.
     Canary,
 }
 
@@ -38,9 +38,13 @@ impl Release {
     pub fn parse(text: &str) -> Result<Release, ReleaseError> {
         let invalid = || ReleaseError::Invalid { version: text.to_string() };
         let version = text.strip_prefix('v').unwrap_or(text);
-        let (base, revision) = match version.split_once("-dev.") {
-            Some((base, revision)) => (base, Some(revision)),
+        let (base, build) = match version.split_once("-dev.") {
+            Some((base, build)) => (base, Some(build)),
             None => (version, None),
+        };
+        let (date, revision) = match build.and_then(|build| build.split_once('.')) {
+            Some((date, revision)) => (Some(date), Some(revision)),
+            None => (None, build),
         };
 
         let components = base.split('.').collect::<Vec<_>>();
@@ -49,6 +53,12 @@ impl Release {
         };
         if components.len() != 3 || !components.iter().all(is_number) {
             return Err(invalid());
+        }
+        if let Some(date) = date {
+            let is_date = date.len() == 8 && date.bytes().all(|byte| byte.is_ascii_digit());
+            if !is_date {
+                return Err(invalid());
+            }
         }
         if let Some(revision) = revision {
             let is_revision = (7..=64).contains(&revision.len())
@@ -63,11 +73,7 @@ impl Release {
         }
 
         let revision = revision.map(str::to_ascii_lowercase);
-        let version = match &revision {
-            Some(revision) => format!("{base}-dev.{revision}"),
-            None => base.to_string(),
-        };
-        Ok(Release { version, revision })
+        Ok(Release { version: version.to_ascii_lowercase(), revision })
     }
 
     pub fn tag(&self) -> String {
@@ -179,5 +185,37 @@ mod tests {
         ];
         let canary = latest_canary(&commits, &releases).unwrap();
         assert_eq!(canary.tag(), "v0.1.5-dev.5c8261532bc1");
+    }
+
+    #[test]
+    fn selects_canaries_by_commit_whether_or_not_their_tags_are_dated() {
+        let commits = [
+            commit("5c8261532bc1aaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            commit("be2f0a13b727aaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        ];
+        let dated = release("v0.4.0-dev.20261225.5c8261532bc1", true, false);
+        let undated = release("v0.4.0-dev.be2f0a13b727", true, false);
+        let releases = [undated, dated];
+
+        let canary = latest_canary(&commits, &releases).unwrap();
+        assert_eq!(canary.tag(), "v0.4.0-dev.20261225.5c8261532bc1");
+        assert_eq!(canary.version_output(), "iris 0.4.0-dev.20261225.5c8261532bc1");
+        assert_eq!(canary.channel(), Channel::Canary);
+
+        let canary = latest_canary(&commits[1..], &releases).unwrap();
+        assert_eq!(canary.tag(), "v0.4.0-dev.be2f0a13b727");
+    }
+
+    #[test]
+    fn rejects_malformed_canary_versions() {
+        for version in [
+            "v0.4.0-dev.2026122.5c8261532bc1",
+            "v0.4.0-dev.2026122a.5c8261532bc1",
+            "v0.4.0-dev.20261225.",
+            "v0.4.0-dev.20261225.5c8261532bc1.1",
+            "v0.4.0-dev.20261225.not-a-commit",
+        ] {
+            assert!(Release::parse(version).is_err(), "{version}");
+        }
     }
 }

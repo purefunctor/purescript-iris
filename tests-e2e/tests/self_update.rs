@@ -125,7 +125,8 @@ fn reports_the_latest_canary_without_installing_it() {
     let current = version(&executable);
 
     let output = run(&executable, &["self", "update", "--check", "--canary"]);
-    let canary = (r"\d+\.\d+\.\d+-dev\.[0-9a-f]{12} is available", "[CANARY] is available");
+    let canary = r"\d+\.\d+\.\d+-dev\.(?:\d{8}\.)?[0-9a-f]{12} is available";
+    let canary = (canary, "[CANARY] is available");
     let current_version = regex::escape(&current);
     insta::with_settings!({filters => vec![canary, (current_version.as_str(), "[CURRENT]")]}, {
         insta::assert_snapshot!(workspace.report(&output), @"
