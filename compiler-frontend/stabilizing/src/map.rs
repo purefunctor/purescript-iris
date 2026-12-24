@@ -1,23 +1,16 @@
 use std::any;
-use std::hash::BuildHasher;
 use std::num::NonZeroU32;
 
-use hashbrown::HashTable;
-use rustc_hash::FxBuildHasher;
 use syntax::ast::{AstNode, AstPtr};
-use syntax::{SyntaxNode, SyntaxNodePtr, cst};
+use syntax::{SyntaxNodePtr, cst};
 
 use crate::AstId;
 
 pub struct StabilizedModule {
-    arena: Vec<SyntaxNodePtr>,
-    index: PointerIndex,
+    arena: Box<[SyntaxNodePtr]>,
+    start: usize,
+    blocks: Box<[NodeBlock]>,
     counts: NodeCounts,
-}
-
-enum PointerIndex {
-    Preorder { start: usize, blocks: Box<[NodeBlock]> },
-    Arbitrary(HashTable<NonZeroU32>),
 }
 
 #[derive(Clone, Copy)]
@@ -62,24 +55,18 @@ impl NodeCounts {
     }
 }
 
-impl Default for StabilizedModule {
-    fn default() -> StabilizedModule {
-        let arena = Vec::new();
-        let index = PointerIndex::Arbitrary(HashTable::default());
-        let counts = NodeCounts::default();
-        StabilizedModule { arena, index, counts }
-    }
-}
-
 impl StabilizedModule {
-    pub(crate) fn from_arena(mut arena: Vec<SyntaxNodePtr>) -> StabilizedModule {
-        arena.shrink_to_fit();
-        let Some((first, rest)) = arena.split_first() else { return StabilizedModule::default() };
+    #[inline(never)]
+    pub(crate) fn from_arena(arena: Vec<SyntaxNodePtr>) -> StabilizedModule {
+        let arena = arena.into_boxed_slice();
+        let mut counts = NodeCounts::default();
+        let Some((first, rest)) = arena.split_first() else {
+            return StabilizedModule { arena, start: 0, blocks: Box::default(), counts };
+        };
         let start = first.element_index();
         let last = rest.last().unwrap_or(first).element_index();
         let block_count = (last - start) / NodeBlock::WIDTH + 1;
-        let mut blocks = vec![NodeBlock::EMPTY; block_count];
-        let mut counts = NodeCounts::default();
+        let mut blocks = vec![NodeBlock::EMPTY; block_count].into_boxed_slice();
 
         for (index, &ptr) in arena.iter().enumerate() {
             counts.record(ptr);
@@ -87,29 +74,7 @@ impl StabilizedModule {
             blocks[offset / NodeBlock::WIDTH].insert(offset, index as u32 + 1);
         }
 
-        let index = PointerIndex::Preorder { start, blocks: blocks.into_boxed_slice() };
-        StabilizedModule { arena, index, counts }
-    }
-
-    pub fn allocate(&mut self, node: &SyntaxNode) {
-        let ptr = SyntaxNodePtr::new(node);
-        self.counts.record(ptr);
-        self.arena.push(ptr);
-        let hasher = |&id: &NonZeroU32| arena_hasher(&self.arena, id);
-        match &mut self.index {
-            PointerIndex::Arbitrary(table) => {
-                let id = NonZeroU32::new(self.arena.len() as u32).unwrap();
-                table.insert_unique(FxBuildHasher.hash_one(ptr), id, hasher);
-            }
-            PointerIndex::Preorder { .. } => {
-                let mut table = HashTable::with_capacity(self.arena.len());
-                for (index, &existing) in self.arena.iter().enumerate() {
-                    let id = NonZeroU32::new(index as u32 + 1).unwrap();
-                    table.insert_unique(FxBuildHasher.hash_one(existing), id, hasher);
-                }
-                self.index = PointerIndex::Arbitrary(table);
-            }
-        }
+        StabilizedModule { arena, start, blocks, counts }
     }
 
     pub fn lookup_cst<N: AstNode>(&self, cst: &N) -> Option<AstId<N>> {
@@ -119,16 +84,9 @@ impl StabilizedModule {
 
     pub fn lookup_ptr<N: AstNode>(&self, ptr: &AstPtr<N>) -> Option<AstId<N>> {
         let ptr = ptr.syntax_node_ptr();
-        match &self.index {
-            PointerIndex::Preorder { start, blocks } => {
-                let offset = ptr.element_index().checked_sub(*start)?;
-                let id = blocks.get(offset / NodeBlock::WIDTH)?.lookup(offset)?;
-                (arena_index(&self.arena, id) == Some(ptr)).then(|| AstId::new(id))
-            }
-            PointerIndex::Arbitrary(table) => table
-                .find(FxBuildHasher.hash_one(ptr), |&id| arena_index(&self.arena, id) == Some(ptr))
-                .map(|&id| AstId::new(id)),
-        }
+        let offset = ptr.element_index().checked_sub(self.start)?;
+        let id = self.blocks.get(offset / NodeBlock::WIDTH)?.lookup(offset)?;
+        (arena_index(&self.arena, id) == Some(ptr)).then(|| AstId::new(id))
     }
 
     pub fn ast_ptr<N: AstNode>(&self, id: AstId<N>) -> Option<AstPtr<N>> {
@@ -149,13 +107,6 @@ impl StabilizedModule {
 
     pub fn type_count(&self) -> usize {
         self.counts.types
-    }
-
-    pub fn shrink_to_fit(&mut self) {
-        self.arena.shrink_to_fit();
-        if let PointerIndex::Arbitrary(table) = &mut self.index {
-            table.shrink_to_fit(|&id| arena_hasher(&self.arena, id));
-        }
     }
 }
 
@@ -187,28 +138,11 @@ fn arena_index(arena: &[SyntaxNodePtr], id: NonZeroU32) -> Option<SyntaxNodePtr>
     arena.get(index - 1).copied()
 }
 
-#[inline]
-fn arena_hasher(arena: &[SyntaxNodePtr], id: NonZeroU32) -> u64 {
-    let ptr = arena_index(arena, id).unwrap_or_else(|| {
-        unreachable!("invariant violated: {id} is not a valid index");
-    });
-    FxBuildHasher.hash_one(ptr)
-}
-
 #[cfg(test)]
 mod tests {
-    use syntax::ast::AstPtr;
     use syntax::{SyntaxKind, SyntaxNode, SyntaxNodePtr, TreeBuilder, cst};
 
-    use super::StabilizedModule;
-
-    fn annotation(text_length: usize) -> SyntaxNode {
-        let mut builder = TreeBuilder::with_capacity(2);
-        builder.open(SyntaxKind::Annotation);
-        builder.token(SyntaxKind::TEXT, text_length.try_into().unwrap());
-        builder.close();
-        SyntaxNode::new_root(builder.build())
-    }
+    use crate::stabilize_module;
 
     #[test]
     fn stable_positions_skip_tokens_and_wrappers_across_blocks() {
@@ -227,129 +161,75 @@ mod tests {
         builder.close();
         builder.close();
         let root = SyntaxNode::new_root(builder.build());
-        let mut stable = crate::stabilize_module(&root);
+        let stable = stabilize_module(&root);
         let modules = root.preorder_pointers().filter_map(|ptr| ptr.cast::<cst::Module>());
         let skipped =
             root.preorder_pointers().find_map(|ptr| ptr.cast::<cst::Annotation>()).unwrap();
         assert!(stable.lookup_ptr(&skipped).is_none());
-        let foreign = annotation(1);
-        let foreign_ptr = SyntaxNodePtr::new(&foreign).cast::<cst::Annotation>().unwrap();
-        assert!(stable.lookup_ptr(&foreign_ptr).is_none());
         for (index, ptr) in modules.enumerate() {
             let id = stable.lookup_ptr(&ptr).unwrap();
             assert_eq!(id.into_raw().get(), index as u32 + 1);
             assert_eq!(stable.ast_ptr(id), Some(ptr));
         }
-        let root_ptr = SyntaxNodePtr::new(&root).cast::<cst::Module>().unwrap();
-        stable.allocate(&foreign);
-        assert_eq!(stable.lookup_ptr(&foreign_ptr).unwrap().into_raw().get(), 259);
-        assert_eq!(stable.lookup_ptr(&root_ptr).unwrap().into_raw().get(), 1);
     }
 
     #[test]
-    fn test_api() {
-        let zero = annotation("ZERO".len());
-        let one = annotation("ONE".len());
-
-        // In revision 1, we only allocate zero
-        let mut map_1 = StabilizedModule::default();
-        map_1.allocate(&zero);
-
-        let zero_ptr: AstPtr<cst::Annotation> = SyntaxNodePtr::new(&zero).cast().unwrap();
-        assert!(
-            map_1
-                .lookup_ptr(&zero_ptr)
-                .is_some_and(|id| map_1.ast_ptr(id).as_ref() == Some(&zero_ptr))
-        );
-
-        // In revision 2, we allocate zero and one
-        let mut map_2 = StabilizedModule::default();
-        map_2.allocate(&zero);
-        map_2.allocate(&one);
-
-        let one_ptr: AstPtr<cst::Annotation> = SyntaxNodePtr::new(&one).cast().unwrap();
-
-        // Zero is valid in revision 2
-        assert!(
-            map_2
-                .lookup_ptr(&zero_ptr)
-                .is_some_and(|id| map_2.ast_ptr(id).as_ref() == Some(&zero_ptr))
-        );
-
-        // One is valid in revision 2
-        assert!(
-            map_2
-                .lookup_ptr(&one_ptr)
-                .is_some_and(|id| map_2.ast_ptr(id).as_ref() == Some(&one_ptr))
-        );
-
-        // One is invalid in revision 1.
-        assert!(map_1.lookup_ptr(&one_ptr).is_none());
+    fn subtree_excludes_pointers_before_and_beyond_its_blocks() {
+        let mut builder = TreeBuilder::with_capacity(259);
+        builder.open(SyntaxKind::Module);
+        builder.open(SyntaxKind::Module);
+        builder.close();
+        for _ in 0..255 {
+            builder.token(SyntaxKind::TEXT, 1);
+        }
+        builder.open(SyntaxKind::Module);
+        builder.close();
+        builder.close();
+        let root = SyntaxNode::new_root(builder.build());
+        let stable = stabilize_module(&root.first_child().unwrap());
+        let mut modules = root.preorder_pointers().filter_map(|ptr| ptr.cast::<cst::Module>());
+        let parent = modules.next().unwrap();
+        let child = modules.next().unwrap();
+        let sibling = modules.next().unwrap();
+        assert!(stable.lookup_ptr(&parent).is_none());
+        let id = stable.lookup_ptr(&child).unwrap();
+        assert_eq!(id.into_raw().get(), 1);
+        assert_eq!(stable.ast_ptr(id), Some(child));
+        assert!(stable.lookup_ptr(&sibling).is_none());
     }
 
     #[test]
-    fn test_equality() {
-        let zero = annotation("ZERO".len());
-        let one = annotation("ONE".len());
-        let two = annotation("TWO TWO".len());
+    fn excluded_root_produces_an_empty_map() {
+        let mut builder = TreeBuilder::with_capacity(1);
+        builder.open(SyntaxKind::Annotation);
+        builder.close();
+        let root = SyntaxNode::new_root(builder.build());
+        let stable = stabilize_module(&root);
+        let ptr = SyntaxNodePtr::new(&root).cast::<cst::Annotation>().unwrap();
+        assert!(stable.lookup_ptr(&ptr).is_none());
+        assert_eq!(stable.len(), 0);
+    }
 
-        {
-            let mut map_a = StabilizedModule::default();
-            let mut map_b = StabilizedModule::default();
-            let mut map_c = StabilizedModule::default();
-
-            map_a.allocate(&zero);
-            map_b.allocate(&zero);
-            map_c.allocate(&zero);
-
-            // Symmetric
-            assert!(map_a == map_b);
-            assert!(map_b == map_a);
-
-            // Transitive
-            assert!(map_b == map_c);
-            assert!(map_a == map_c);
-        }
-
-        {
-            let mut map_a = StabilizedModule::default();
-            let mut map_b = StabilizedModule::default();
-
-            map_a.allocate(&zero);
-            map_a.allocate(&two);
-
-            map_b.allocate(&one);
-            map_b.allocate(&two);
-
-            // Symmetric
-            assert!(map_a != map_b);
-            assert!(!(map_a == map_b));
-        }
-
-        {
-            let mut map_a = StabilizedModule::default();
-            let mut map_b = StabilizedModule::default();
-
-            map_a.allocate(&zero);
-            map_b.allocate(&one);
-            map_b.allocate(&two);
-
-            // Length check
-            assert!(map_a != map_b);
-        }
-
-        {
-            let mut map_a = StabilizedModule::default();
-            let mut map_b = StabilizedModule::default();
-
-            map_a.allocate(&zero);
-            map_a.allocate(&one);
-
-            map_b.allocate(&one);
-            map_b.allocate(&zero);
-
-            // Index check
-            assert!(map_a != map_b);
-        }
+    #[test]
+    fn changed_range_rejects_a_stale_pointer_but_preserves_the_id() {
+        let module = |length| {
+            let mut builder = TreeBuilder::with_capacity(2);
+            builder.open(SyntaxKind::Module);
+            builder.token(SyntaxKind::TEXT, length);
+            builder.close();
+            SyntaxNode::new_root(builder.build())
+        };
+        let original = module(3);
+        let edited = module(4);
+        let before = stabilize_module(&original);
+        let after = stabilize_module(&edited);
+        let old = SyntaxNodePtr::new(&original).cast::<cst::Module>().unwrap();
+        let new = SyntaxNodePtr::new(&edited).cast::<cst::Module>().unwrap();
+        assert!(before == stabilize_module(&module(3)));
+        assert!(before != after);
+        assert!(after.lookup_ptr(&old).is_none());
+        let id = before.lookup_ptr(&old).unwrap();
+        assert_eq!(after.lookup_ptr(&new), Some(id));
+        assert_eq!(after.ast_ptr(id), Some(new));
     }
 }
