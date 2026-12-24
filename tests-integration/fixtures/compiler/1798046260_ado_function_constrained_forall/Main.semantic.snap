@@ -16,4 +16,4 @@ apply :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
 apply = \function -> \_ -> function "apply"
 
 applied :: Prim.Int
-applied = apply (map (\first second -> first) 1) 2
+applied = apply (map (\first second -> first) 1 {offset1}) 2

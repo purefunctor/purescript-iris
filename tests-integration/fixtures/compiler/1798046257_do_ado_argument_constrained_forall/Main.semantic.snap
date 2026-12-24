@@ -19,7 +19,7 @@ map :: (Prim.Int -> Prim.Int) -> (forall a. a -> Prim.Int) -> Prim.Int
 map = \next -> \function -> next (function "map")
 
 bound :: Prim.Int
-bound = bind constant \value -> value
+bound = bind (constant {offset1}) \value -> value
 
 mapped :: Prim.Int
-mapped = map (\value -> value) constant
+mapped = map (\value -> value) (constant {offset1})

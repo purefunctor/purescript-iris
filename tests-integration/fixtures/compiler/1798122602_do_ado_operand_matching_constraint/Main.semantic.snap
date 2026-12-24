@@ -15,7 +15,7 @@ map :: (Prim.Int -> Prim.Int) -> (Main.Secret => Prim.Int) -> Prim.Int
 map = \function -> \_ -> function 2
 
 bound :: Prim.Int
-bound = bind (plus (secret {error})) \value -> value
+bound = bind (\{secretDict} -> plus (secret {secretDict}) {secretDict}) \value -> value
 
 mapped :: Prim.Int
-mapped = map (\value -> value) (plus (secret {error}))
+mapped = map (\value -> value) \{secretDict} -> plus (secret {secretDict}) {secretDict}

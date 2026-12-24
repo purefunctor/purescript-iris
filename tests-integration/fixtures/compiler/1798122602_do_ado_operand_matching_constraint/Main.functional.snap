@@ -1,4 +1,16 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export secret = \dictionary%0:Heap -> dictionary%0:Heap.secret
+
+@export plus = \value%1:Unboxed(Int) -> \secretDict%2:Heap -> value%1:Unboxed(Int)
+
+@export bind = \$int%4:Uniform@(_) next%3:Heap -> next%3:Heap 1
+
+@export map = \function%5:Heap $int%6:Uniform@(_) -> function%5:Heap 2
+
+@export bound = bind (\secretDict%7:Heap -> plus (secret secretDict%7:Heap) secretDict%7:Heap)
+  (\value%8:Unboxed(Int) -> value%8:Unboxed(Int))
+
+@export mapped = map (\value%9:Unboxed(Int) -> value%9:Unboxed(Int))
+  (\secretDict%10:Heap -> plus (secret secretDict%10:Heap) secretDict%10:Heap)
