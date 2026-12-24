@@ -14,9 +14,9 @@ Polymorphic :: forall @a. Main.Box { f :: forall b. b -> b } -> Main.Polymorphic
 box :: forall x. (x -> x) -> Main.Box { f :: x -> x }
 wrap :: forall x. (x -> x) -> Main.Wrap (Main.Box { f :: x -> x })
 hold :: forall x. (x -> x) -> Main.Holder (Main.Constant @Prim.Type x)
-escapingNominal :: (a -> a) -> Main.Box { f :: forall a1. a1 -> a1 }
-escapingRepresentational :: (a -> a) -> Main.Wrap (Main.Box { f :: forall a1. a1 -> a1 })
-escapingHigherKinded :: (b -> b) -> Main.Holder Main.Polymorphic
+escapingNominal :: forall x. (x -> x) -> Main.Box { f :: forall a. a -> a }
+escapingRepresentational :: forall x. (x -> x) -> Main.Wrap (Main.Box { f :: forall a. a -> a })
+escapingHigherKinded :: forall x. (x -> x) -> Main.Holder Main.Polymorphic
 solvable :: (Prim.Int -> Prim.Int) -> Main.Box { f :: Prim.Int -> Prim.Int }
 
 Types

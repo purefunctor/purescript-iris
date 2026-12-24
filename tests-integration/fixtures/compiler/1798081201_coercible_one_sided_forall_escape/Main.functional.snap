@@ -1,22 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export constructor Wrap/1
-
-@export constructor Holder/2
-
-@export box = \f%0:Heap -> Box { f: f%0:Heap }
-
-@export wrap = \f%1:Heap -> Wrap (Box { f: f%1:Heap })
-
-@export hold = \f%2:Heap -> Holder (Box { f: f%2:Heap }) (Box { f: f%2:Heap })
-
-@export escapingNominal = \f%3:Heap -> box f%3:Heap
-
-@export escapingRepresentational = \f%4:Heap -> wrap f%4:Heap
-
-@export escapingHigherKinded = \f%5:Heap -> hold f%5:Heap
-
-@export solvable = \f%6:Heap -> box f%6:Heap
+Module Main rejected; see Main.diagnostics.snap

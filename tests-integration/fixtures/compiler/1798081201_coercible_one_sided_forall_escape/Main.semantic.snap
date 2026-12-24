@@ -30,13 +30,13 @@ wrap = \f -> Wrap (Box { f })
 hold :: forall x. (x -> x) -> Main.Holder (Main.Constant @Prim.Type x)
 hold = \f -> Holder (Constant (Box { f })) (Constant (Box { f }))
 
-escapingNominal :: (a -> a) -> Main.Box { f :: forall a1. a1 -> a1 }
+escapingNominal :: forall x. (x -> x) -> Main.Box { f :: forall a. a -> a }
 escapingNominal = \f -> coerce {trivial} (box f)
 
-escapingRepresentational :: (a -> a) -> Main.Wrap (Main.Box { f :: forall a1. a1 -> a1 })
+escapingRepresentational :: forall x. (x -> x) -> Main.Wrap (Main.Box { f :: forall a. a -> a })
 escapingRepresentational = \f -> coerce {trivial} (wrap f)
 
-escapingHigherKinded :: (b -> b) -> Main.Holder Main.Polymorphic
+escapingHigherKinded :: forall x. (x -> x) -> Main.Holder Main.Polymorphic
 escapingHigherKinded = \f -> coerce {trivial} (hold f)
 
 solvable :: (Prim.Int -> Prim.Int) -> Main.Box { f :: Prim.Int -> Prim.Int }

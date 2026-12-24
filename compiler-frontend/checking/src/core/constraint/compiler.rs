@@ -444,6 +444,19 @@ where
         && canonical.type_id == context.prim_type_error.warn
 }
 
+pub fn is_coercible_constraint<Q>(
+    state: &CheckState,
+    context: &CheckContext<Q>,
+    constraint: CanonicalConstraintId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    let canonical = &state.canonicals[constraint];
+    canonical.file_id == context.prim_coerce.file_id
+        && canonical.type_id == context.prim_coerce.coercible
+}
+
 pub fn synthesized_evidence_for_constraint<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
