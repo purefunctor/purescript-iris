@@ -1,3 +1,4 @@
+use std::rc::Rc;
 use std::sync::Arc;
 use std::{iter, mem};
 
@@ -18,8 +19,8 @@ use crate::core::substitute::SubstituteName;
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedClassMember, CheckedDataDeclaration,
-    CheckedSuperclass, CheckedSynonym, Depth, ForallBinder, Name, Role, Type, TypeFlags, TypeId,
-    fd, fold, generalise, normalise, signature, toolkit, unification, zonk,
+    CheckedSuperclass, CheckedSynonym, ForallBinder, Name, Role, Type, TypeFlags, TypeId, fd, fold,
+    generalise, normalise, signature, toolkit, unification, zonk,
 };
 use crate::error::{ErrorCrumb, ErrorKind, TypeErrorKind, UnificationErrorKind};
 use crate::evidence::SuperclassId;
@@ -33,6 +34,7 @@ pub(super) struct PendingType {
 }
 
 struct PendingDataType {
+    signature: Option<signature::DecomposedSignature>,
     parameters: Vec<ForallBinder>,
     annotations: Vec<Option<lowering::TypeId>>,
     constructors: Vec<(TermItemId, Vec<PendingType>)>,
@@ -40,11 +42,13 @@ struct PendingDataType {
 }
 
 struct PendingSynonymType {
+    signature: Option<signature::DecomposedSignature>,
     parameters: Vec<ForallBinder>,
     synonym: Option<PendingType>,
 }
 
 struct PendingClassType {
+    signature: Option<signature::DecomposedSignature>,
     parameters: Vec<ForallBinder>,
     superclasses: Vec<CheckedSuperclass>,
     functional_dependencies: Arc<[fd::Fd]>,
@@ -402,9 +406,15 @@ where
                 let scc = Scc::Base(*item);
                 let items = scc.as_slice();
                 let mut scc_state = TypeSccState::default();
-                let depth = state.depth;
 
-                finalise_type_binding_group(state, context, &scc, items, &mut scc_state, depth)?;
+                finalise_type_binding_group(
+                    state,
+                    context,
+                    &scc,
+                    items,
+                    &mut scc_state,
+                    KindSource::Signature,
+                )?;
                 continue;
             }
             TypeGroup::Declarations(scc) => scc,
@@ -412,6 +422,8 @@ where
 
         let (items, skipped) = partition_type_items(context, scc);
         populate_skipped_items(state, context, &skipped);
+
+        let mut scc_state = TypeSccState::default();
 
         for &item in &items {
             if state.checked.type_item_kinds.contains_key(&item) {
@@ -421,13 +433,19 @@ where
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
                 check_type_signature(state, context, item)
             })?;
+            finalise_type_binding_group(
+                state,
+                context,
+                scc,
+                &[item],
+                &mut scc_state,
+                KindSource::Signature,
+            )?;
         }
 
         if scc.is_recursive() {
             prepare_binding_group(state, context, &items)?;
         }
-
-        let mut scc_state = TypeSccState::default();
 
         for &item in &items {
             state.with_error_crumb(ErrorCrumb::TypeDeclaration(item), |state| {
@@ -435,9 +453,14 @@ where
             })?;
         }
 
-        let depth = state.depth.increment();
-        let apply_kinds =
-            finalise_type_binding_group(state, context, scc, &items, &mut scc_state, depth)?;
+        let apply_kinds = finalise_type_binding_group(
+            state,
+            context,
+            scc,
+            &items,
+            &mut scc_state,
+            KindSource::Declaration,
+        )?;
         apply_group_kinds(state, context, &items, &mut scc_state, apply_kinds)?;
         finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
 
@@ -482,13 +505,19 @@ where
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KindSource {
+    Signature,
+    Declaration,
+}
+
 fn finalise_type_binding_group<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     scc: &Scc<TypeItemId>,
     items: &[TypeItemId],
     scc_state: &mut TypeSccState,
-    depth: Depth,
+    source: KindSource,
 ) -> QueryResult<ApplyKinds>
 where
     Q: ExternalQueries,
@@ -522,8 +551,16 @@ where
     let mut apply_kinds = ApplyKinds::default();
 
     for (item_id, kind, unsolved) in pending {
-        let generalise::GeneralisedType { type_id: kind, parameters } =
-            generalise::generalise_unsolved_at_depth(state, context, kind, &unsolved, depth)?;
+        let generalise::GeneralisedType { type_id: kind, parameters } = match source {
+            KindSource::Signature => {
+                let type_id = generalise::generalise_signature(state, context, kind, &unsolved)?;
+
+                generalise::GeneralisedType { type_id, parameters: Vec::new() }
+            }
+            KindSource::Declaration => {
+                generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?
+            }
+        };
 
         state.checked.type_item_kinds.insert(item_id, kind);
 
@@ -894,20 +931,28 @@ fn check_data_equation<Q>(
 where
     Q: ExternalQueries,
 {
-    let (parameters, annotations) = if let Some(signature_id) = signature
+    let (renaming, signature, parameters, annotations) = if let Some(signature_id) = signature
         && let Some(signature_kind) = state.checked.lookup_type_item_kind(item_id)
     {
         let signature = (signature_id, signature_kind);
-        (check_data_equation_check(state, context, signature, variables)?, Vec::new())
+        let (opened, parameters) = check_data_equation_check(state, context, signature, variables)?;
+        let signature::OpenedSignature { renaming, signature } = opened;
+
+        (renaming, Some(signature), parameters, Vec::new())
     } else {
         let annotations = variables.iter().map(|variable| variable.kind).collect_vec();
-        (check_data_equation_infer(state, context, item_id, variables)?, annotations)
+        let parameters = check_data_equation_infer(state, context, item_id, variables)?;
+
+        (Rc::default(), None, parameters, annotations)
     };
 
-    let constructors = check_data_constructors(state, context, item_id)?;
+    let constructors = state.with_source_type_renaming(&renaming, |state| {
+        check_data_constructors(state, context, item_id)
+    })?;
     let declared_roles = Arc::clone(declared_roles);
 
-    let pending = PendingDataType { parameters, annotations, constructors, declared_roles };
+    let pending =
+        PendingDataType { signature, parameters, annotations, constructors, declared_roles };
     scc.data.push((item_id, pending));
 
     Ok(())
@@ -916,22 +961,28 @@ where
 fn check_data_equation_check<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    signature: (lowering::TypeId, TypeId),
+    (signature_id, signature_kind): (lowering::TypeId, TypeId),
     bindings: &[TypeVariableBinding],
-) -> QueryResult<Vec<ForallBinder>>
+) -> QueryResult<(signature::OpenedSignature, Vec<ForallBinder>)>
 where
     Q: ExternalQueries,
 {
+    let opened = signature::open_type_signature(state, context, signature_kind)?;
     let signature = signature::expect_type_signature(
         state,
         context,
-        signature,
+        (signature_id, signature_kind),
+        &opened.signature,
         bindings,
         signature::SignatureDeclaration::Data,
     )?;
 
     let arguments = signature.arguments().collect_vec();
-    check_type_variable_bindings(state, context, bindings, &arguments)
+    let parameters = state.with_source_type_renaming(&opened.renaming, |state| {
+        check_type_variable_bindings(state, context, bindings, &arguments)
+    })?;
+
+    Ok((opened, parameters))
 }
 
 fn check_type_variable_bindings<Q>(
@@ -1161,6 +1212,27 @@ where
     Ok(false)
 }
 
+fn finalised_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: Option<signature::DecomposedSignature>,
+    kind: TypeId,
+) -> QueryResult<signature::DecomposedSignature>
+where
+    Q: ExternalQueries,
+{
+    if let Some(signature) = signature {
+        Ok(signature)
+    } else {
+        signature::decompose_signature(
+            state,
+            context,
+            kind,
+            signature::DecomposeSignatureMode::Full,
+        )
+    }
+}
+
 fn finalise_data_declarations<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -1169,7 +1241,7 @@ fn finalise_data_declarations<Q>(
 where
     Q: ExternalQueries,
 {
-    for (item_id, PendingDataType { parameters, annotations, constructors, .. }) in
+    for (item_id, PendingDataType { signature, parameters, annotations, constructors, .. }) in
         mem::take(&mut scc.data)
     {
         // constructor_kind should have already been generalised by the
@@ -1179,12 +1251,7 @@ where
             continue;
         };
 
-        let signature = signature::decompose_signature(
-            state,
-            context,
-            constructor_kind,
-            signature::DecomposeSignatureMode::Full,
-        )?;
+        let signature = finalised_signature(state, context, signature, constructor_kind)?;
 
         if !constructors.is_empty() && annotations.iter().any(Option::is_some) {
             let parameter_kinds = signature.arguments().collect_vec();
@@ -1344,13 +1411,13 @@ where
 
     let mut kind_variables = Vec::with_capacity(scc.data.len());
 
-    for (item_id, PendingDataType { parameters, declared_roles, .. }) in &scc.data {
+    for (item_id, pending) in &scc.data {
+        let PendingDataType { signature, parameters, declared_roles, .. } = pending;
         let initial_roles = roles::declared_roles(parameters.len(), declared_roles, Role::Phantom);
         let mut variables = Vec::new();
 
         if let Some(kind) = state.checked.lookup_type_item_kind(*item_id) {
-            let mode = signature::DecomposeSignatureMode::Full;
-            let signature = signature::decompose_signature(state, context, kind, mode)?;
+            let signature = finalised_signature(state, context, signature.clone(), kind)?;
 
             variables = roles::kind_variables(context, &signature);
 
@@ -1437,11 +1504,29 @@ where
     Ok(changed)
 }
 
+fn leading_kind_binders<Q>(
+    context: &CheckContext<Q>,
+    signature: &signature::DecomposedSignature,
+) -> Arc<[ForallBinder]>
+where
+    Q: ExternalQueries,
+{
+    let binders = signature.abstractions.iter().map_while(|abstraction| {
+        let signature::DecomposedAbstraction::Type { binder } = abstraction else {
+            return None;
+        };
+
+        Some(context.lookup_forall_binder(*binder))
+    });
+
+    binders.collect()
+}
+
 fn insert_provisional_synonym<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     item_id: TypeItemId,
-    PendingSynonymType { parameters, synonym }: &PendingSynonymType,
+    PendingSynonymType { signature, parameters, synonym }: &PendingSynonymType,
 ) -> QueryResult<()>
 where
     Q: ExternalQueries,
@@ -1454,8 +1539,8 @@ where
         return Ok(());
     };
 
-    let quantified = toolkit::inspect_quantified(state, context, kind)?;
-    let kind_binders = Arc::from(quantified.binders);
+    let signature = finalised_signature(state, context, signature.clone(), kind)?;
+    let kind_binders = leading_kind_binders(context, &signature);
 
     let parameters = Vec::clone(parameters);
     let expansion = zonk::zonk(state, context, *type_id)?;
@@ -1487,17 +1572,26 @@ fn check_synonym_equation<Q>(
 where
     Q: ExternalQueries,
 {
-    let (parameters, result) = if let Some(signature_id) = signature
+    let (renaming, signature, parameters, result) = if let Some(signature_id) = signature
         && let Some(signature_kind) = state.checked.lookup_type_item_kind(item_id)
     {
-        check_synonym_equation_check(state, context, bindings, (signature_id, signature_kind))?
+        let signature = (signature_id, signature_kind);
+        let (opened, parameters, result) =
+            check_synonym_equation_check(state, context, bindings, signature)?;
+        let signature::OpenedSignature { renaming, signature } = opened;
+
+        (renaming, Some(signature), parameters, result)
     } else {
-        check_synonym_equation_infer(state, context, item_id, bindings)?
+        let (parameters, result) = check_synonym_equation_infer(state, context, item_id, bindings)?;
+
+        (Rc::default(), None, parameters, result)
     };
 
     let synonym = if let Some(source_id) = synonym {
         let allow_bundle = mem::replace(&mut state.allow_bundle_synonym, true);
-        let checked = types::check_kind(state, context, source_id, result);
+        let checked = state.with_source_type_renaming(&renaming, |state| {
+            types::check_kind(state, context, source_id, result)
+        });
         state.allow_bundle_synonym = allow_bundle;
         let (type_id, _) = checked?;
         Some(PendingType { source_id, type_id })
@@ -1505,7 +1599,7 @@ where
         None
     };
 
-    scc.synonym.push((item_id, PendingSynonymType { parameters, synonym }));
+    scc.synonym.push((item_id, PendingSynonymType { signature, parameters, synonym }));
 
     Ok(())
 }
@@ -1515,21 +1609,26 @@ fn check_synonym_equation_check<Q>(
     context: &CheckContext<Q>,
     bindings: &[TypeVariableBinding],
     (signature_id, signature_kind): (lowering::TypeId, TypeId),
-) -> QueryResult<(Vec<ForallBinder>, TypeId)>
+) -> QueryResult<(signature::OpenedSignature, Vec<ForallBinder>, TypeId)>
 where
     Q: ExternalQueries,
 {
+    let opened = signature::open_type_signature(state, context, signature_kind)?;
     let signature = signature::expect_type_signature(
         state,
         context,
         (signature_id, signature_kind),
+        &opened.signature,
         bindings,
         signature::SignatureDeclaration::Synonym,
     )?;
 
     let arguments = signature.arguments().collect_vec();
-    let parameters = check_type_variable_bindings(state, context, bindings, &arguments)?;
-    Ok((parameters, signature.result))
+    let parameters = state.with_source_type_renaming(&opened.renaming, |state| {
+        check_type_variable_bindings(state, context, bindings, &arguments)
+    })?;
+
+    Ok((opened, parameters, signature.result))
 }
 
 fn check_synonym_equation_infer<Q>(
@@ -1563,20 +1662,15 @@ fn finalise_synonym_replacements<Q>(
 where
     Q: ExternalQueries,
 {
-    for (item_id, PendingSynonymType { parameters, synonym }) in mem::take(&mut scc.synonym) {
+    for (item_id, PendingSynonymType { signature, parameters, synonym }) in
+        mem::take(&mut scc.synonym)
+    {
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
 
-        let quantified = toolkit::inspect_quantified(state, context, kind)?;
-        let kind_binders = Arc::from(quantified.binders);
-
-        let signature = signature::decompose_signature(
-            state,
-            context,
-            kind,
-            signature::DecomposeSignatureMode::Full,
-        )?;
+        let signature = finalised_signature(state, context, signature, kind)?;
+        let kind_binders = leading_kind_binders(context, &signature);
         let parameter_kinds = signature.arguments().collect_vec();
 
         let parameters = parameters.into_iter().enumerate().map(|(index, parameter)| {
@@ -1620,14 +1714,48 @@ where
 {
     let ClassDeclaration { constraints, variables, functional_dependencies } = declaration;
 
-    let parameters = if let Some(signature_id) = signature
+    let (renaming, signature, parameters) = if let Some(signature_id) = signature
         && let Some(signature_kind) = state.checked.lookup_type_item_kind(item_id)
     {
-        check_class_equation_check(state, context, variables, (signature_id, signature_kind))?
+        let signature = (signature_id, signature_kind);
+        let (opened, parameters) =
+            check_class_equation_check(state, context, variables, signature)?;
+        let signature::OpenedSignature { renaming, signature } = opened;
+
+        (renaming, Some(signature), parameters)
     } else {
-        check_class_equation_infer(state, context, item_id, variables)?
+        let parameters = check_class_equation_infer(state, context, item_id, variables)?;
+
+        (Rc::default(), None, parameters)
     };
 
+    let (superclasses, members) = state.with_source_type_renaming(&renaming, |state| {
+        let superclasses = check_superclasses(state, context, item_id, constraints)?;
+        let members = check_class_members(state, context, item_id)?;
+
+        Ok((superclasses, members))
+    })?;
+
+    let functional_dependencies =
+        functional_dependencies.iter().map(fd::Fd::from_lowering).collect();
+
+    scc.class.push((
+        item_id,
+        PendingClassType { signature, parameters, superclasses, functional_dependencies, members },
+    ));
+
+    Ok(())
+}
+
+fn check_superclasses<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    item_id: TypeItemId,
+    constraints: &[lowering::TypeId],
+) -> QueryResult<Vec<CheckedSuperclass>>
+where
+    Q: ExternalQueries,
+{
     let mut superclasses = Vec::new();
     for &source_id in constraints.iter() {
         let (constraint, _) =
@@ -1641,17 +1769,7 @@ where
         superclasses.push(CheckedSuperclass { source_id, constraint });
     }
 
-    let functional_dependencies =
-        functional_dependencies.iter().map(fd::Fd::from_lowering).collect();
-
-    let members = check_class_members(state, context, item_id)?;
-
-    scc.class.push((
-        item_id,
-        PendingClassType { parameters, superclasses, functional_dependencies, members },
-    ));
-
-    Ok(())
+    Ok(superclasses)
 }
 
 fn is_recursive_superclass<Q>(
@@ -1714,21 +1832,27 @@ fn check_class_equation_check<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     bindings: &[TypeVariableBinding],
-    signature: (lowering::TypeId, TypeId),
-) -> QueryResult<Vec<ForallBinder>>
+    (signature_id, signature_kind): (lowering::TypeId, TypeId),
+) -> QueryResult<(signature::OpenedSignature, Vec<ForallBinder>)>
 where
     Q: ExternalQueries,
 {
+    let opened = signature::open_type_signature(state, context, signature_kind)?;
     let signature = signature::expect_type_signature(
         state,
         context,
-        signature,
+        (signature_id, signature_kind),
+        &opened.signature,
         bindings,
         signature::SignatureDeclaration::Class,
     )?;
 
     let arguments = signature.arguments().collect_vec();
-    check_type_variable_bindings(state, context, bindings, &arguments)
+    let parameters = state.with_source_type_renaming(&opened.renaming, |state| {
+        check_type_variable_bindings(state, context, bindings, &arguments)
+    })?;
+
+    Ok((opened, parameters))
 }
 
 fn check_class_equation_infer<Q>(
@@ -1820,19 +1944,19 @@ where
     Q: ExternalQueries,
 {
     for (item_id, pending) in mem::take(&mut scc.class) {
-        let PendingClassType { parameters, superclasses, functional_dependencies, members } =
-            pending;
+        let PendingClassType {
+            signature,
+            parameters,
+            superclasses,
+            functional_dependencies,
+            members,
+        } = pending;
 
         let Some(class_kind) = state.checked.type_item_kinds.get(&item_id).copied() else {
             continue;
         };
 
-        let signature = signature::decompose_signature(
-            state,
-            context,
-            class_kind,
-            signature::DecomposeSignatureMode::Full,
-        )?;
+        let signature = finalised_signature(state, context, signature, class_kind)?;
         let class_parameters = signature.arguments().collect_vec();
         let abstractions = signature.abstractions;
         let class_binders = abstractions.into_iter().filter_map(|abstraction| {

@@ -18,6 +18,8 @@
 //! [universally quantified]: crate::core::Type::Forall
 //! [rigid type variables]: crate::core::Type::Rigid
 
+use std::{iter, mem};
+
 use building_types::QueryResult;
 use itertools::Itertools;
 use petgraph::algo;
@@ -29,8 +31,12 @@ use crate::context::CheckContext;
 use crate::core::constraint::{
     CanonicalConstraintId, ConstraintInScope, bundles, compiler, elaborate, matching,
 };
+use crate::core::fold::{FoldAction, TypeFold, fold_type};
+use crate::core::signature::{DecomposeSignatureMode, DecomposedAbstraction, DecomposedSignature};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{Depth, ForallBinder, Name, Type, TypeFlags, TypeId, normalise, toolkit, zonk};
+use crate::core::{
+    Depth, ForallBinder, Name, Type, TypeFlags, TypeId, normalise, signature, toolkit, zonk,
+};
 use crate::error::{ConstraintErrorKind, ErrorKind};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::state::{CheckState, UnificationEntry, UnificationState};
@@ -194,6 +200,529 @@ where
     Ok(generalised.type_id)
 }
 
+pub fn generalise_signature<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    unsolved: &[u32],
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    if unsolved.is_empty() {
+        return Ok(id);
+    }
+
+    let mut unbind = UnbindEscapingNames::default();
+    let id = unbind.fold_signature(state, context, id)?;
+
+    let ScopedBinders { scoped, outermost } = scope_binders(state, context, id, unsolved)?;
+    for &unification_id in &outermost {
+        let kind = state.unifications.get(unification_id).kind;
+        let kind = unbind.fold_inferred_kind(state, context, kind)?;
+        state.unifications.get_mut(unification_id).kind = kind;
+    }
+
+    if scoped.is_empty() {
+        return generalise_unsolved(state, context, id, &outermost);
+    }
+
+    let mut quantify = QuantifyScoped { next_forall: 0, scoped, introduced: FxHashSet::default() };
+    let id = fold_type(state, context, id, &mut quantify)?;
+
+    let QuantifyScoped { scoped, .. } = quantify;
+    assert!(scoped.is_empty(), "invariant violated: scoped variables without a forall");
+
+    let id = generalise_unsolved(state, context, id, &outermost)?;
+
+    zonk::zonk(state, context, id)
+}
+
+struct ScopedBinders {
+    scoped: FxHashMap<usize, Vec<u32>>,
+    outermost: Vec<u32>,
+}
+
+#[derive(Default)]
+struct UnbindEscapingNames {
+    kept: Vec<Name>,
+    bound: Vec<Name>,
+    unbound: FxHashMap<Name, Name>,
+}
+
+impl UnbindEscapingNames {
+    fn fold_signature<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let mode = DecomposeSignatureMode::Full;
+        let DecomposedSignature { mut abstractions, result } =
+            signature::decompose_signature(state, context, id, mode)?;
+
+        let mut leading = Vec::new();
+        let mut mentioned = FxHashSet::default();
+
+        for abstraction in &abstractions {
+            let DecomposedAbstraction::Type { binder } = *abstraction else { continue };
+            let ForallBinder { name, kind, .. } = context.lookup_forall_binder(binder);
+
+            let names = free_rigids(state, context, kind)?;
+            mentioned.extend(names.into_iter().filter(|name| !leading.contains(name)));
+            leading.push(name);
+        }
+
+        let kept = leading.iter().copied().filter(|name| mentioned.contains(name));
+        self.kept.extend(kept);
+
+        let mut scope = Vec::new();
+        for abstraction in &mut abstractions {
+            match abstraction {
+                DecomposedAbstraction::Type { binder } => {
+                    let mut opened = context.lookup_forall_binder(*binder);
+                    opened.kind = self.fold_within(state, context, &leading, opened.kind)?;
+
+                    *binder = context.intern_forall_binder(opened);
+                    scope.push(opened.name);
+                }
+                DecomposedAbstraction::Constraint { .. } => {}
+                DecomposedAbstraction::Argument { argument } => {
+                    *argument = self.fold_argument(state, context, &scope, *argument)?;
+                }
+            }
+        }
+
+        let result = self.fold_argument(state, context, &scope, result)?;
+
+        Ok(abstractions.into_iter().rfold(result, |result, abstraction| match abstraction {
+            DecomposedAbstraction::Type { binder } => context.intern_forall(binder, result),
+            DecomposedAbstraction::Constraint { constraint } => {
+                context.intern_constrained(constraint, result)
+            }
+            DecomposedAbstraction::Argument { argument } => {
+                context.intern_function(argument, result)
+            }
+        }))
+    }
+
+    fn fold_argument<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        scope: &[Name],
+        argument: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let mut nested = NestedBinders::default();
+        walk_type(state, context, argument, &mut nested)?;
+
+        let NestedBinders { names } = nested;
+        let bound = scope.iter().chain(&self.kept).copied();
+        let bound = bound.filter(|name| !names.contains(name)).collect_vec();
+
+        self.fold_within(state, context, &bound, argument)
+    }
+
+    fn fold_inferred_kind<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        kind: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let kept = Vec::clone(&self.kept);
+        self.fold_within(state, context, &kept, kind)
+    }
+
+    fn fold_within<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        bound: &[Name],
+        id: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        self.bound.extend(bound);
+        let id = fold_type(state, context, id, self)?;
+        self.bound.clear();
+
+        Ok(id)
+    }
+}
+
+#[derive(Default)]
+struct NestedBinders {
+    names: FxHashSet<Name>,
+}
+
+impl TypeWalker for NestedBinders {
+    fn visit<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        _id: TypeId,
+        _t: &Type,
+    ) -> QueryResult<WalkAction>
+    where
+        Q: ExternalQueries,
+    {
+        Ok(WalkAction::Continue)
+    }
+
+    fn visit_binder(&mut self, binder: &ForallBinder) {
+        self.names.insert(binder.name);
+    }
+
+    fn may_visit(&self, flags: TypeFlags) -> bool {
+        flags.has_variables()
+    }
+}
+
+impl TypeFold for UnbindEscapingNames {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_variables()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        let Type::Rigid(name, _, kind) = *t else {
+            return Ok(FoldAction::Continue);
+        };
+
+        if self.bound.contains(&name) {
+            return Ok(FoldAction::Replace(id));
+        }
+
+        let kind = fold_type(state, context, kind, self)?;
+        let unbound = *self.unbound.entry(name).or_insert_with(|| state.names.fresh());
+
+        if let Some(text) = toolkit::lookup_name(state, context, name)? {
+            state.checked.names.insert(unbound, text);
+        }
+
+        let rigid = context.intern_rigid(unbound, state.depth, kind);
+
+        Ok(FoldAction::Replace(rigid))
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        self.bound.push(name);
+        let body = fold_type(state, context, body, self)?;
+        self.bound.pop();
+
+        Ok(body)
+    }
+}
+
+fn scope_binders<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+    unsolved: &[u32],
+) -> QueryResult<ScopedBinders>
+where
+    Q: ExternalQueries,
+{
+    let mut dependencies = Vec::with_capacity(unsolved.len());
+    for &unification_id in unsolved {
+        let kind = state.unifications.get(unification_id).kind;
+        let names = free_rigids(state, context, kind)?;
+        dependencies.push((unification_id, kind, names));
+    }
+
+    let mut scoped = FxHashMap::<usize, Vec<u32>>::default();
+    let mut outermost = Vec::new();
+
+    if dependencies.iter().all(|(_, _, names)| names.is_empty()) {
+        outermost.extend(unsolved);
+
+        return Ok(ScopedBinders { scoped, outermost });
+    }
+
+    let mut collect = CollectScopes::default();
+    fold_type(state, context, id, &mut collect)?;
+
+    let CollectScopes { foralls, mut uses, .. } = collect;
+
+    for (unification_id, kind, names) in dependencies {
+        let scopes = uses.remove(&unification_id).unwrap_or_default();
+        let binding = scopes.iter().map(|&scope| binding_forall(&foralls, scope, &names));
+        let binding = binding.collect::<Option<FxHashSet<usize>>>().unwrap_or_default();
+
+        let is_repeated = binding.iter().map(|&forall| foralls[forall].name).all_equal();
+        let in_kind = binding.iter().any(|&forall| foralls[forall].in_kind);
+        let binding = if is_repeated || !in_kind { binding } else { FxHashSet::default() };
+
+        for &forall in &binding {
+            scoped.entry(forall).or_default().push(unification_id);
+        }
+
+        let binding = if binding.is_empty() {
+            outermost.push(unification_id);
+
+            FxHashSet::from_iter([None])
+        } else {
+            binding.into_iter().map(Some).collect()
+        };
+
+        for dependency in unsolved_unifications(state, context, kind)? {
+            uses.entry(dependency).or_default().extend(&binding);
+        }
+    }
+
+    Ok(ScopedBinders { scoped, outermost })
+}
+
+fn binding_forall(
+    foralls: &[ForallScope],
+    scope: Option<usize>,
+    names: &FxHashSet<Name>,
+) -> Option<usize> {
+    let mut enclosing = iter::successors(scope, |&forall| foralls[forall].parent);
+
+    enclosing.find(|&forall| names.contains(&foralls[forall].name))
+}
+
+struct ForallScope {
+    name: Name,
+    parent: Option<usize>,
+    in_kind: bool,
+}
+
+pub fn free_rigids<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<FxHashSet<Name>>
+where
+    Q: ExternalQueries,
+{
+    let mut free = FreeRigids::default();
+    fold_type(state, context, id, &mut free)?;
+
+    let FreeRigids { names, .. } = free;
+
+    Ok(names)
+}
+
+#[derive(Default)]
+struct FreeRigids {
+    bound: Vec<Name>,
+    names: FxHashSet<Name>,
+}
+
+impl TypeFold for FreeRigids {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_variables()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        match *t {
+            Type::Rigid(name, _, _) if !self.bound.contains(&name) => {
+                self.names.insert(name);
+            }
+            Type::Unification(unification_id) => {
+                let kind = state.unifications.get(unification_id).kind;
+                fold_type(state, context, kind, self)?;
+            }
+            _ => {}
+        }
+
+        Ok(FoldAction::Continue)
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        self.bound.push(name);
+        let body = fold_type(state, context, body, self)?;
+        self.bound.pop();
+
+        Ok(body)
+    }
+}
+
+#[derive(Default)]
+struct CollectScopes {
+    foralls: Vec<ForallScope>,
+    current: Option<usize>,
+    in_kind: bool,
+    uses: FxHashMap<u32, FxHashSet<Option<usize>>>,
+}
+
+impl CollectScopes {
+    fn collect_kind<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        kind: TypeId,
+    ) -> QueryResult<()>
+    where
+        Q: ExternalQueries,
+    {
+        let in_kind = mem::replace(&mut self.in_kind, true);
+        fold_type(state, context, kind, self)?;
+        self.in_kind = in_kind;
+
+        Ok(())
+    }
+}
+
+impl TypeFold for CollectScopes {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+        t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        match *t {
+            Type::Unification(unification_id) => {
+                self.uses.entry(unification_id).or_default().insert(self.current);
+
+                Ok(FoldAction::Continue)
+            }
+            Type::Forall(binder_id, inner) => {
+                let ForallBinder { name, kind, .. } = context.lookup_forall_binder(binder_id);
+                self.collect_kind(state, context, kind)?;
+                self.fold_forall_body(state, context, name, inner)?;
+
+                Ok(FoldAction::Replace(id))
+            }
+            Type::Rigid(_, _, kind) => {
+                self.collect_kind(state, context, kind)?;
+
+                Ok(FoldAction::Replace(id))
+            }
+            _ => Ok(FoldAction::Continue),
+        }
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let parent = self.current;
+        self.current = Some(self.foralls.len());
+        self.foralls.push(ForallScope { name, parent, in_kind: self.in_kind });
+
+        let body = fold_type(state, context, body, self)?;
+        self.current = parent;
+
+        Ok(body)
+    }
+}
+
+struct QuantifyScoped {
+    next_forall: usize,
+    scoped: FxHashMap<usize, Vec<u32>>,
+    introduced: FxHashSet<TypeId>,
+}
+
+impl TypeFold for QuantifyScoped {
+    fn may_change(&self, flags: TypeFlags) -> bool {
+        flags.has_unification()
+    }
+
+    fn transform<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        _context: &CheckContext<Q>,
+        id: TypeId,
+        _t: &Type,
+    ) -> QueryResult<FoldAction>
+    where
+        Q: ExternalQueries,
+    {
+        if self.introduced.contains(&id) {
+            Ok(FoldAction::Replace(id))
+        } else {
+            Ok(FoldAction::Continue)
+        }
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        let forall = self.next_forall;
+        self.next_forall += 1;
+
+        let body = fold_type(state, context, body, self)?;
+        let Some(unsolved) = self.scoped.remove(&forall) else {
+            return Ok(body);
+        };
+
+        let GeneralisedType { type_id, parameters } =
+            generalise_unsolved_with_parameters(state, context, body, &unsolved)?;
+        self.introduced.extend(parameters.iter().map(|parameter| parameter.rigid));
+
+        Ok(type_id)
+    }
+}
+
 pub struct GeneralisedType {
     pub type_id: TypeId,
     pub parameters: Vec<GeneralisedParameter>,
@@ -213,6 +742,13 @@ pub fn generalise_unsolved_with_parameters<Q>(
 where
     Q: ExternalQueries,
 {
+    if unsolved.is_empty() {
+        return Ok(GeneralisedType { type_id: id, parameters: Vec::new() });
+    }
+
+    let mut quantified = id;
+    let mut parameters = Vec::with_capacity(unsolved.len());
+
     // All rigid type variables in a single generalisation share the same
     // depth, one level deeper than the ambient scope. Note that the depth
     // refers to the nesting level of forall scopes with respect to higher
@@ -234,25 +770,6 @@ where
     //
     // See also: https://wiki.haskell.org/Rank-N_types
     let depth = state.depth.increment();
-    generalise_unsolved_at_depth(state, context, id, unsolved, depth)
-}
-
-pub fn generalise_unsolved_at_depth<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-    unsolved: &[u32],
-    depth: Depth,
-) -> QueryResult<GeneralisedType>
-where
-    Q: ExternalQueries,
-{
-    if unsolved.is_empty() {
-        return Ok(GeneralisedType { type_id: id, parameters: Vec::new() });
-    }
-
-    let mut quantified = id;
-    let mut parameters = Vec::with_capacity(unsolved.len());
 
     for &unification_id in unsolved.iter() {
         let entry = *state.unifications.get(unification_id);

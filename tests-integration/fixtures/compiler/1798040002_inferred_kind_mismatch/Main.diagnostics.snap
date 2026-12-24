@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:10:30
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data Data a p = Data (Same a p)
+  │                                ╰
+  │
+  • While matching 'Proxy @k (q :: k)' with 'Proxy @k1 ?7'
+  •
+
+Error! · [CannotUnify] · Main.purs:13:27
+  •
+  │
+  • Could not match 'k2' with 'k3'
+  │
+  │   type Synonym a p = Same a p
+  │                             ╰
+  │
+  • While matching 'Proxy @k2 (q1 :: k2)' with 'Proxy @k3 ?12'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:20
+  •
+  │
+  • Could not match 'k4' with 'k5'
+  │
+  │     member :: Same a p
+  │                      ╰
+  │
+  • While matching 'Proxy @k4 (q2 :: k4)' with 'Proxy @k5 ?17'
+  •

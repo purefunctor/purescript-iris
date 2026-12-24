@@ -24,7 +24,7 @@ Error! · [CannotUnify] · Main.purs:28:1
 Error! · [CannotUnify] · Main.purs:38:1
   •
   │
-  • Could not match '?68' with 't1'
+  • Could not match '?67' with 't1'
   │
   │   escapingInfix :: Int
   │   ╰───────────────────
@@ -33,10 +33,10 @@ Error! · [CannotUnify] · Main.purs:38:1
 Error! · [CannotUnify] · Main.purs:38:1
   •
   │
-  • Could not match '?68' with 't1'
+  • Could not match '?67' with 't1'
   │
   │   escapingInfix :: Int
   │   ╰───────────────────
   │
-  • While matching 'Any @?68' with 'Any @t1'
+  • While matching 'Any @?67' with 'Any @t1'
   •

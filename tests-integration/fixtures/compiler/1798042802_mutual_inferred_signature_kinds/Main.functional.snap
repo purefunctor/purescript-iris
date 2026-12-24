@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Left/2
+
+@export constructor Right/2
+
+@export first = \dictionary%0:Heap -> dictionary%0:Heap.first
+
+@export second = \dictionary%1:Heap -> dictionary%1:Heap.second

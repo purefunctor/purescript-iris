@@ -1,0 +1,39 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Pair :: forall k (@a :: k) (@b :: k). Main.Pair @k (a :: k) (b :: k)
+End ::
+  forall k (b :: k) (a :: k) (c :: Main.Pair @k (a :: k) (b :: k))
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k))
+      (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k)))).
+    Main.Recursive @k @(b :: k) @(a :: k) @(c :: Main.Pair @k (a :: k) (b :: k))
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k))
+        (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k))))
+Recursive ::
+  forall k (b :: k) (a :: k) (c :: Main.Pair @k (a :: k) (b :: k))
+    (@p :: Main.Proxy @(Main.Proxy @k (a :: k))
+      (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k)))).
+    Main.Recursive @k @(b :: k) @(a :: k) @(c :: Main.Pair @k (a :: k) (b :: k))
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k))
+        (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k)))) ->
+    Main.Recursive @k @(b :: k) @(a :: k) @(c :: Main.Pair @k (a :: k) (b :: k))
+      (p :: Main.Proxy @(Main.Proxy @k (a :: k))
+        (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k))))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Pair :: forall k. k -> k -> Prim.Type
+Any :: forall k (a :: k) (b :: k) (c :: Main.Pair @k (a :: k) (b :: k)). Main.Proxy @k (a :: k)
+Recursive ::
+  forall k (b :: k) (a :: k) (c :: Main.Pair @k (a :: k) (b :: k)).
+    Main.Proxy @(Main.Proxy @k (a :: k))
+      (Main.Any @k @(a :: k) @(b :: k) @(c :: Main.Pair @k (a :: k) (b :: k))) ->
+    Prim.Type
+
+Roles
+Proxy = [Phantom]
+Pair = [Phantom, Phantom]
+Any = []
+Recursive = [Phantom]

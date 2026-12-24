@@ -7,7 +7,7 @@ data Proxy @a
 
 data A :: forall k0 (a :: k0). Main.Proxy @k0 a -> Prim.Type
 data A @x
-  | A :: Main.A @k0 @a x -> Main.A x
+  | A :: Main.A @t0 @a1 x -> Main.A x
   | Stop :: Main.A x
 
 unwrap :: forall t0 a x. Main.A @t0 @a x -> Main.A @t0 @a x

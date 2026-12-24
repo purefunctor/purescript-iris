@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor Shadowed/3
+
+@export shadowed = Shadowed Proxy Proxy Proxy

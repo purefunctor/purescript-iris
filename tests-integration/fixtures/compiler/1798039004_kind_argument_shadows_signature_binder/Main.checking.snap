@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Shadowed ::
+  forall k (@a :: k) (@f :: forall k1. k1 -> Prim.Type).
+    Main.Proxy @k (a :: k) ->
+    Main.Proxy @Prim.Type ((f :: forall k1. k1 -> Prim.Type) @Prim.Int 1) ->
+    Main.Proxy @Prim.Type ((f :: forall k1. k1 -> Prim.Type) @Prim.Symbol "x") ->
+    Main.Shadowed @k (a :: k) (f :: forall k1. k1 -> Prim.Type)
+shadowed :: Main.Shadowed @Prim.Type Prim.Int Main.Proxy
+
+Types
+K :: Prim.Type -> Prim.Type
+Ignore :: forall ignored. ignored -> Prim.Type -> Prim.Type
+Proxy :: forall k. k -> Prim.Type
+Shadowed :: forall k. k -> (forall k. k -> Prim.Type) -> Prim.Type
+
+Synonyms
+type K r = forall k. k -> r
+type Ignore a b = b
+
+Roles
+Proxy = [Phantom]
+Shadowed = [Phantom, Phantom]

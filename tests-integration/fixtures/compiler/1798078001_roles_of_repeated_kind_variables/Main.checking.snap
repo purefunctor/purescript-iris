@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+SameKind :: forall k (@a :: k) (@b :: k). Main.SameKind @k (a :: k) (b :: k)
+Second ::
+  forall k (@a :: k) k1 (@b :: k1).
+    (forall (c :: k1). Main.SameKind @k1 (b :: k1) (c :: k1) -> Main.Indexed @k1 (c :: k1)) ->
+    Main.Second @k (a :: k) @k1 (b :: k1)
+changeFirst ::
+  Main.Second @Prim.Type Prim.Int @Prim.Type Prim.Int ->
+  Main.Second @(Prim.Type -> Prim.Type) Prim.Array @Prim.Type Prim.Int
+changeSecond ::
+  Main.Second @Prim.Type Prim.Int @Prim.Type Prim.Int ->
+  Main.Second @Prim.Type Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+
+Types
+Indexed :: forall k. k -> Prim.Type
+SameKind :: forall k. k -> k -> Prim.Type
+K :: Prim.Type -> Prim.Type
+Second :: Main.K (Main.K Prim.Type)
+
+Synonyms
+type K r = forall k. k -> r
+
+Roles
+Indexed = [Nominal]
+SameKind = [Phantom, Phantom]
+Second = [Phantom, Phantom]

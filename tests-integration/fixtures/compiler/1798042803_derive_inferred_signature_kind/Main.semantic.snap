@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Tree :: forall k (q :: k). Main.Proxy @k q -> Prim.Type -> Prim.Type
+data Tree @p @a
+  | Leaf :: Main.Tree p a
+  | Node :: Main.Tree @k1 @q1 p a -> a -> Main.Tree @k1 @q1 p a -> Main.Tree p a
+
+dictionary functorTree :: forall k q p. Data.Functor.Functor (Main.Tree @k @q p) where
+  map :: forall a b. (a -> b) -> Main.Tree @k @q p a -> Main.Tree @k @q p b
+  map = \function value ->
+    case value of
+      Leaf -> Leaf
+      (Node field0 field1 field2) -> Node (map {functorTree} (\element -> function element) field0)
+        (function field1)
+        (map {functorTree} (\element -> function element) field2)
+
+dictionary eqTree :: forall a k q p. { eqDict :: Data.Eq.Eq a } => Data.Eq.Eq (Main.Tree @k @q p a)
+  where
+  eq :: Main.Tree @k @q p a -> Main.Tree @k @q p a -> Prim.Boolean
+  eq = \left right ->
+    case left, right of
+      Leaf, Leaf -> true
+      (Node left0 left1 left2), (Node right0 right1 right2) ->
+        if eq {eqTree {eqDict}} left0 right0 then
+          if eq {eqDict} left1 right1 then
+            if eq {eqTree {eqDict}} left2 right2 then true else false
+          else
+            false
+        else
+          false
+      _, _ -> false

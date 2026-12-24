@@ -1,0 +1,50 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Proxy/0
+
+@export constructor AppliedEnd/0
+
+@export constructor Applied/1
+
+@export constructor UnscopedEnd/0
+
+@export constructor Unscoped/1
+
+@export constructor Use/1
+
+@export member = \dictionary%0:Heap -> dictionary%0:Heap.member
+
+@export constructor EscapingEnd/0
+
+@export constructor Escaping/1
+
+@export constructor InKindEnd/0
+
+@export constructor InKind/1
+
+@export constructor LaterBinderEnd/0
+
+@export constructor LaterBinder/1
+
+@export constructor RepeatedEnd/0
+
+@export constructor Repeated/1
+
+@export constructor KeptEnd/0
+
+@export constructor Kept/1
+
+@export constructor Same/0
+
+@export constructor WrittenLaterEnd/0
+
+@export constructor WrittenLater/2
+
+@export constructor InferredLaterEnd/0
+
+@export constructor InferredLater/2
+
+@export constructor WrittenNestedEnd/0
+
+@export constructor WrittenNested/1

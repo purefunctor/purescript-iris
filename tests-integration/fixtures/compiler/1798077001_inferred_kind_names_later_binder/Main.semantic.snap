@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Rec :: forall k (f :: Main.Proxy @k a -> Prim.Type) (a :: k). f (Main.W @k @a) -> Prim.Type
+data Rec @x
+  | End :: Main.Rec x
+  | Rec :: Main.Rec @k1 @f1 @a x -> Main.Rec x
+
+data Split ::
+  forall k (a :: Main.Proxy @k b).
+    Main.Proxy @(Main.Proxy @k b) a ->
+    (forall (b :: k). Main.Eql @(Main.Proxy @k b) a (Main.W @k @b) -> Prim.Type)
+data Split @x @y
+  | Split :: Main.Split @k1 @a1 x @b y -> Main.Split x y
+
+data Expanded :: Main.E Prim.Type
+data Expanded @x
+  | Expanded :: Main.Expanded @a @b x -> Main.Expanded x
+
+data Annotated :: forall (a :: Main.Q b) b. Main.Eql @(Main.Q b) a (Main.AnyQ @b) -> Prim.Type
+data Annotated @x
+  | Annotated :: Main.Annotated x
+
+data Fields ::
+  forall (r :: Main.Proxy @Prim.Type a -> Prim.Type) a.
+    r (Main.W @Prim.Type @a) -> Prim.Row Prim.Type -> Prim.Type
+data Fields @p @q
+  | Fields :: Main.Fields @r1 @a p q -> {| q } -> Main.Fields p q

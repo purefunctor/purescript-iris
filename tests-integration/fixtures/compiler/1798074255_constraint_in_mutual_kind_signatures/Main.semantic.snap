@@ -3,7 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 data First :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
 data First @p
-  | First :: Type.Proxy.Proxy @Prim.Type a -> Main.Second Prim.Int -> Main.First p
+  | First :: Type.Proxy.Proxy @Prim.Type a1 -> Main.Second Prim.Int -> Main.First p
 
 data Second :: Prim.Type -> Prim.Type
 data Second @b

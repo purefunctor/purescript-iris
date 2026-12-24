@@ -4,15 +4,15 @@ source: tests-integration/src/fixtures.rs
 data List :: Prim.Type -> (forall k. k -> Prim.Type)
 data List @a @b
   | Nil :: Main.List a b
-  | Cons :: a -> Main.List a @k b -> Main.List a @Prim.Symbol "other" -> Main.List a b
+  | Cons :: a -> Main.List a @k1 b -> Main.List a @Prim.Symbol "other" -> Main.List a b
 
 data Even :: Prim.Type -> (forall k. k -> Prim.Type)
 data Even @a @b
-  | Even :: a -> Main.Odd @k b -> Main.Even a b
+  | Even :: a -> Main.Odd @k1 b -> Main.Even a b
 
 data Odd :: forall k. k -> Prim.Type
 data Odd @b
-  | Odd :: Main.Even Prim.Int @k b -> Main.Odd b
+  | Odd :: Main.Even Prim.Int @k1 b -> Main.Odd b
   | One :: Main.Odd b
 
 list :: Main.List Prim.Int @Prim.Int 1

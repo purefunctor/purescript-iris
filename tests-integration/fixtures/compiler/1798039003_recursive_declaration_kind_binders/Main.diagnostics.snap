@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:54
+  •
+  │
+  • Could not match 'j' with 'k'
+  │
+  │   data Mismatched a b tag = Mismatched (Mismatched b a (MakeTag a))
+  │                                                        ╰──────────
+  │
+  • While matching 'Tag j' with 'Tag k'
+  •

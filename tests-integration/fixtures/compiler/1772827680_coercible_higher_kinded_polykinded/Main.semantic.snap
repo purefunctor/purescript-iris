@@ -8,7 +8,7 @@ data Maybe @n @a
 
 newtype MaybeAlias :: forall k. k -> Prim.Type -> Prim.Type
 newtype MaybeAlias @n @a
-  | MaybeAlias :: Main.Maybe @k n a -> Main.MaybeAlias n a
+  | MaybeAlias :: Main.Maybe @k1 n a -> Main.MaybeAlias n a
 
 coerceContainer :: Main.Container (Main.Maybe @Prim.Type) -> Main.Container (Main.MaybeAlias @Prim.Type)
 coerceContainer = coerce {trivial}

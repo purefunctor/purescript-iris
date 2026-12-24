@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Twice :: Main.E (Main.E Prim.Type)
+data Twice @x @y
+  | Twice :: Main.Twice @a @b x @a1 @b y -> Main.Twice x y

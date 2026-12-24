@@ -64,7 +64,7 @@ struct RigidReplacement {
 ///
 /// Unlike [`NameToType`], this representation cannot contain non-rigid
 /// replacement types.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct RigidRenaming {
     replacements: FxHashMap<Name, RigidReplacement>,
 }
@@ -248,6 +248,26 @@ impl TypeFold for SubstituteRigidName<'_> {
             Ok(FoldAction::Replace(replacement.type_id))
         } else {
             Ok(FoldAction::Continue)
+        }
+    }
+
+    fn fold_forall_body<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        name: Name,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        if self.renaming.replacements.contains_key(&name) {
+            let mut renaming = RigidRenaming::clone(self.renaming);
+            renaming.replacements.remove(&name);
+
+            renaming.substitute(state, context, body)
+        } else {
+            fold_type(state, context, body, self)
         }
     }
 }

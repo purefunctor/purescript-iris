@@ -1,0 +1,68 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+End ::
+  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k)
+    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k))) k1
+    (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (a :: k1)
+    (@y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1))).
+    Main.Data @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)))
+      @k1
+      @(f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type)
+      @(a :: k1)
+      (y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1)))
+Data ::
+  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k)
+    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k))) k1
+    (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (a :: k1)
+    (@y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1))).
+    Main.Data @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)))
+      @k1
+      @(f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type)
+      @(a :: k1)
+      (y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1))) ->
+    Main.Data @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)))
+      @k1
+      @(f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type)
+      @(a :: k1)
+      (y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1)))
+Newtype ::
+  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k)
+    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k))) k1
+    (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (a :: k1)
+    (@y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1))).
+    Main.Proxy @Prim.Type
+      (Main.Newtype @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+        (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)))
+        @k1
+        @(f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type)
+        @(a :: k1)
+        (y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1)))) ->
+    Main.Newtype @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)))
+      @k1
+      @(f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type)
+      @(a :: k1)
+      (y :: (f1 :: Main.Proxy @k1 (a :: k1) -> Prim.Type) (Main.Witness @k1 @(a :: k1)))
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Witness :: forall k (a :: k). Main.Proxy @k (a :: k)
+Later :: Prim.Type -> Prim.Type
+Data :: Main.Later (Main.Later Prim.Type)
+Newtype :: Main.Later (Main.Later Prim.Type)
+
+Synonyms
+type Later r = forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k).
+  (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.Witness @k @(a :: k)) -> r
+
+Roles
+Proxy = [Phantom]
+Witness = []
+Data = [Phantom, Phantom]
+Newtype = [Phantom, Phantom]

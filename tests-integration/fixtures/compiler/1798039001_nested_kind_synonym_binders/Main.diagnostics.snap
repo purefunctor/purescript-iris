@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:50
+  •
+  │
+  • Could not match 'k' with 'k1'
+  │
+  │   data DifferentKinds a b = DifferentKinds (Same a b)
+  │                                                    ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:12:67
+  •
+  │
+  • Could not match 'k2' with 'k3'
+  │
+  │   newtype DifferentKindsNewtype a b = DifferentKindsNewtype (Same a b)
+  │                                                                     ╰
+  •
