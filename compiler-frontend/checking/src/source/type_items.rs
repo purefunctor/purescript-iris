@@ -867,7 +867,7 @@ where
     match (signature, binding.kind) {
         (Some(signature_kind), Some(binding_kind)) => {
             let (binding_kind, _) = types::infer_kind(state, context, binding_kind)?;
-            let valid = unification::subtype(state, context, signature_kind, binding_kind)?;
+            let valid = unification::subkind(state, context, signature_kind, binding_kind)?;
             if valid { Ok(binding_kind) } else { Ok(context.unknown("invalid variable kind")) }
         }
         (Some(signature_kind), None) => {
@@ -900,7 +900,7 @@ where
     let inferred = context.intern_function_iter(kinds, context.prim.t);
 
     if let Some(expected) = state.checked.lookup_type_item_kind(item_id) {
-        unification::subtype(state, context, inferred, expected)?;
+        unification::subkind(state, context, inferred, expected)?;
     } else {
         state.checked.type_item_kinds.insert(item_id, inferred);
     }
@@ -1382,7 +1382,7 @@ where
     let inferred = context.intern_function_iter(kinds, result);
 
     if let Some(expected) = state.checked.lookup_type_item_kind(item_id) {
-        unification::subtype(state, context, inferred, expected)?;
+        unification::subkind(state, context, inferred, expected)?;
     } else {
         state.checked.type_item_kinds.insert(item_id, inferred);
     }
@@ -1580,7 +1580,7 @@ where
     let inferred = context.intern_function_iter(kinds, context.prim.constraint);
 
     if let Some(expected) = state.checked.lookup_type_item_kind(item_id) {
-        unification::subtype(state, context, inferred, expected)?;
+        unification::subkind(state, context, inferred, expected)?;
     } else {
         state.checked.type_item_kinds.insert(item_id, inferred);
     }

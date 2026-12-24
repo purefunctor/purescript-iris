@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface C :: forall k0. k0 -> Prim.Constraint
+interface C a where
+
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Wrap :: forall k. k -> Prim.Type
+data Wrap @a
+  | Wrap :: Main.Proxy @k a -> Main.Wrap a
+
+dictionary cTypeInt :: Main.C @Prim.Type Prim.Int
+
+direct :: forall t. Main.Proxy @(Main.C @Prim.Type Prim.Int => Prim.Type) t
+direct = Proxy
+
+wrapped :: forall t. Main.Wrap @(Main.C @Prim.Type Prim.Int => Prim.Type) t
+wrapped = Wrap Proxy

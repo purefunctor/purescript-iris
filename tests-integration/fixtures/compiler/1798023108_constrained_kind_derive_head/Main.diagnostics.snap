@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:8:1
+  •
+  │
+  • Could not match 'Show Int => Constraint' with 'Constraint'
+  │
+  │   derive instance Nullary
+  │   ╰──────────────────────
+  •
+
+Error! · [CannotDeriveClass] · Main.purs:8:1
+  •
+  │
+  • Cannot derive instances for class 'Nullary'
+  │
+  │   derive instance Nullary
+  │   ╰──────────────────────
+  •

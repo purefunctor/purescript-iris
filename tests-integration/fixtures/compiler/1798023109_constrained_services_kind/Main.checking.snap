@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+environment :: Iris.Effect.Environment ?[invalid service] -> Prim.Int
+
+Types
+Constrained :: Data.Show.Show Prim.Int => Iris.Effect.Services
+
+Roles
+Constrained = []

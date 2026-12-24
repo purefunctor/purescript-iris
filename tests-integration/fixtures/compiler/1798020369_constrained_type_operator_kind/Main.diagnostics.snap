@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidTypeApplication] · Main.purs:10:17
+  •
+  │
+  • Cannot apply type 'Pair' to 'Int'
+  │
+  │   data Box = Box (Int :*: String)
+  │                   ╰─────────────
+  │
+  • 'Pair' has kind 'Show Int => Type -> Type -> Type' and does not take type arguments
+  •

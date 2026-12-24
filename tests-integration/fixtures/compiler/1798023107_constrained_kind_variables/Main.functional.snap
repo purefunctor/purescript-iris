@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export instance cTypeInt = {  }
+
+@export constructor Proxy/0
+
+@export constructor Wrap/1
+
+@export direct = Proxy
+
+@export wrapped = Wrap Proxy

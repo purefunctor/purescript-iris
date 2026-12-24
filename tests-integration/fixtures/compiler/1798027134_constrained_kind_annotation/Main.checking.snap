@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+C :: forall t0. t0 -> Prim.Constraint
+T :: Main.C @Prim.Type Prim.Int => Prim.Type
+
+Synonyms
+type T = Prim.Int
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.C @t0 (a :: t0)

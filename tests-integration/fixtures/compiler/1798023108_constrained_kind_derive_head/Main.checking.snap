@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Nullary :: Data.Show.Show Prim.Int => Prim.Constraint
+
+Classes
+class Main.Nullary
+
+Derived
+derive Main.Nullary
