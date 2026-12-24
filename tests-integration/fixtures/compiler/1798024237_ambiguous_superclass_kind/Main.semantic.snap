@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-x :: forall a. Library.Measure a => a -> Prim.Int
-x = \{measureDict} -> measure {measureDict}

@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-test :: Prim.Int
-test = k {error} A B (d {dStringInt} "")

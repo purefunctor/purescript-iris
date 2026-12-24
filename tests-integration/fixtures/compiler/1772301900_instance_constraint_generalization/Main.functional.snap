@@ -11,7 +11,7 @@ source: tests-integration/src/fixtures.rs
       then eq eqADict%2:Heap x%3:Uniform x%3:Uniform
       else false
 
-@export test2 = \eqADict%4:Heap ordADict%6:Heap ->
+@export test2 = \ordADict%6:Heap eqADict%4:Heap ->
   \x%5:Uniform ->
     if eq eqADict%4:Heap x%5:Uniform x%5:Uniform
       then compare ordADict%6:Heap x%5:Uniform x%5:Uniform

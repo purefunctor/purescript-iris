@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-data Proxy :: forall k. k -> Prim.Type
-data Proxy @a
-  | Proxy :: Main.Proxy a

@@ -5,7 +5,6 @@ pub mod exhaustive;
 pub mod fd;
 pub mod fold;
 pub mod generalise;
-pub mod initialisation;
 pub mod normalise;
 pub mod pretty;
 pub mod signature;
@@ -47,7 +46,7 @@ impl Name {
 }
 
 /// A marker used to represent binding levels of variables.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Depth(pub u32);
 
 impl Depth {
@@ -149,7 +148,7 @@ impl ApplicationArgument {
 }
 
 impl Type {
-    pub(crate) fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
+    fn application(&self) -> Option<(TypeId, ApplicationArgument)> {
         match *self {
             Type::Application(function, argument) => {
                 Some((function, ApplicationArgument::Type(argument)))
@@ -170,7 +169,6 @@ pub struct CheckedDataDeclaration {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedSynonym {
     pub kind: TypeId,
-    pub kind_binders: Arc<[ForallBinder]>,
     pub parameters: Vec<ForallBinder>,
     pub expansion: TypeId,
     pub(crate) behaviour: SynonymBehaviour,
@@ -399,10 +397,6 @@ impl TypeFlags {
 
     pub(crate) fn has_synonym(self) -> bool {
         self.0 & TypeFlags::HAS_SYNONYM != 0
-    }
-
-    pub(crate) fn has_unknown(self) -> bool {
-        self.0 & TypeFlags::HAS_UNKNOWN != 0
     }
 
     pub fn may_contain_unknown(self) -> bool {

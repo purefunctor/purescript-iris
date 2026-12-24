@@ -4,16 +4,14 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use itertools::{EitherOrBoth, Itertools};
-use smallvec::SmallVec;
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
-use crate::core::substitute::SubstituteName;
 use crate::core::{RowField, RowType, Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, UnificationErrorKind};
-use crate::source::terms::{ElaboratedExpression, application};
+use crate::source::terms::application;
 use crate::source::{operator, types};
-use crate::state::{CheckState, SkolemOwner};
+use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -79,115 +77,49 @@ where
     })
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-enum PatternRequirement {
-    Unrestricted,
-    SpecificType,
-    NamedSpecificType,
-    PolymorphicType { constrained: bool },
-}
-
-fn pattern_requirement<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    binder_id: lowering::BinderId,
-) -> QueryResult<PatternRequirement>
+pub fn requires_instantiation<Q>(context: &CheckContext<Q>, binder_id: lowering::BinderId) -> bool
 where
     Q: ExternalQueries,
 {
     let Some(kind) = context.lowered.tree.get_binder_kind(binder_id) else {
-        return Ok(PatternRequirement::Unrestricted);
+        return false;
     };
-
     match kind {
-        lowering::BinderKind::Variable { .. } | lowering::BinderKind::Wildcard => {
-            Ok(PatternRequirement::Unrestricted)
-        }
+        lowering::BinderKind::Variable { .. } | lowering::BinderKind::Wildcard => false,
         lowering::BinderKind::Named { binder, .. } => {
-            let Some(binder_id) = *binder else {
-                return Ok(PatternRequirement::Unrestricted);
-            };
-
-            match pattern_requirement(state, context, binder_id)? {
-                PatternRequirement::SpecificType => Ok(PatternRequirement::NamedSpecificType),
-                requirement => Ok(requirement),
-            }
+            binder.is_some_and(|id| requires_instantiation(context, id))
         }
-        lowering::BinderKind::Parenthesized { parenthesized: binder } => {
-            let Some(binder_id) = *binder else {
-                return Ok(PatternRequirement::Unrestricted);
-            };
-
-            pattern_requirement(state, context, binder_id)
+        lowering::BinderKind::Parenthesized { parenthesized } => {
+            parenthesized.is_some_and(|id| requires_instantiation(context, id))
         }
-        lowering::BinderKind::Typed { binder: Some(_), type_: Some(type_id) } => {
-            let annotation = state
-                .with_error_crumb(ErrorCrumb::CheckingBinder(binder_id), |state| {
-                    infer_annotation(state, context, *type_id)
-                })?;
-            let annotation = normalise::expand(state, context, annotation)?;
-
-            if let Type::Forall(_, _) = context.lookup_type(annotation) {
-                let constrained = has_leading_constraint(state, context, annotation)?;
-
-                Ok(PatternRequirement::PolymorphicType { constrained })
-            } else {
-                Ok(PatternRequirement::SpecificType)
-            }
+        lowering::BinderKind::Typed { binder, type_ } => {
+            type_.is_some_and(|id| type_annotation_requires_instantiation(context, id))
+                || binder.is_some_and(|id| requires_instantiation(context, id))
         }
-        lowering::BinderKind::Typed { .. } => Ok(PatternRequirement::Unrestricted),
-        _ => Ok(PatternRequirement::SpecificType),
+        _ => true,
     }
 }
 
-pub fn requires_instantiation<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    binder_id: lowering::BinderId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    let requirement = pattern_requirement(state, context, binder_id)?;
-
-    Ok(matches!(
-        requirement,
-        PatternRequirement::SpecificType | PatternRequirement::NamedSpecificType
-    ))
-}
-
-fn infer_annotation<Q>(
-    state: &mut CheckState,
+fn type_annotation_requires_instantiation<Q>(
     context: &CheckContext<Q>,
     type_id: lowering::TypeId,
-) -> QueryResult<TypeId>
+) -> bool
 where
     Q: ExternalQueries,
 {
-    if let Some(&annotation) = state.checked.node_types.types.get(type_id) {
-        return Ok(annotation);
+    let Some(kind) = context.lowered.tree.get_type_kind(type_id) else {
+        return false;
+    };
+    match kind {
+        lowering::TypeKind::Forall { .. } => false,
+        lowering::TypeKind::Kinded { type_, .. } => {
+            type_.is_some_and(|id| type_annotation_requires_instantiation(context, id))
+        }
+        lowering::TypeKind::Parenthesized { parenthesized } => {
+            parenthesized.is_some_and(|id| type_annotation_requires_instantiation(context, id))
+        }
+        _ => true,
     }
-
-    let (annotation, _) = types::infer_kind(state, context, type_id)?;
-
-    Ok(annotation)
-}
-
-fn has_leading_constraint<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    type_id: TypeId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    let mut current = normalise::expand(state, context, type_id)?;
-
-    while let Type::Forall(_, inner) = *context.lookup_type(current) {
-        current = normalise::expand(state, context, inner)?;
-    }
-
-    Ok(matches!(context.lookup_type(current), Type::Constrained(_, _)))
 }
 
 /// Instantiates pattern types for binders that require instantiation.
@@ -201,7 +133,16 @@ where
 /// ```
 ///
 /// The argument `forall a. Box a` will be instantiated if at least one of its
-/// syntactic arguments demands it.
+/// syntactic arguments demands it. For case expressions, the `types` are the
+/// types of the scrutinees. For example:
+///
+/// ```purescript
+/// box :: forall a. Box a
+/// box = ...
+///
+/// case box of
+///   Box a -> a
+/// ```
 pub fn instantiate_pattern_column_types<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -211,10 +152,12 @@ pub fn instantiate_pattern_column_types<Q>(
 where
     Q: ExternalQueries,
 {
-    for (position, binder_id) in binders {
-        if let Some(column_type) = types.get_mut(position)
-            && requires_instantiation(state, context, binder_id)?
-        {
+    let columns = binders.into_iter().filter_map(|(position, binder_id)| {
+        requires_instantiation(context, binder_id).then_some(position)
+    });
+
+    for column in columns {
+        if let Some(column_type) = types.get_mut(column) {
             *column_type = toolkit::instantiate_unifications(state, context, *column_type)?;
         }
     }
@@ -222,155 +165,7 @@ where
     Ok(())
 }
 
-/// For example:
-///
-/// ```purescript
-/// box :: forall a. Box a
-/// box = ...
-///
-/// case box of
-///   Box a -> a
-/// ```
-pub fn instantiate_scrutinee<Q, I>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    scrutinee: ElaboratedExpression,
-    binders: I,
-) -> QueryResult<ElaboratedExpression>
-where
-    Q: ExternalQueries,
-    I: IntoIterator<Item = lowering::BinderId>,
-{
-    let scrutinee = application::collect_expression_wanteds(state, context, scrutinee)?;
-    let mut omits_constraints = false;
-
-    for binder_id in binders {
-        match pattern_requirement(state, context, binder_id)? {
-            PatternRequirement::Unrestricted => {}
-            PatternRequirement::SpecificType | PatternRequirement::NamedSpecificType => {
-                return application::instantiate_expression(state, context, scrutinee);
-            }
-            PatternRequirement::PolymorphicType { constrained } => {
-                omits_constraints |= !constrained;
-            }
-        }
-    }
-
-    if omits_constraints && has_leading_constraint(state, context, scrutinee.type_id)? {
-        application::instantiate_expression(state, context, scrutinee)
-    } else {
-        Ok(scrutinee)
-    }
-}
-
-pub fn instantiate_guard<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    guard: ElaboratedExpression,
-    binder_id: lowering::BinderId,
-) -> QueryResult<ElaboratedExpression>
-where
-    Q: ExternalQueries,
-{
-    let requirement = pattern_requirement(state, context, binder_id)?;
-
-    if requirement != PatternRequirement::NamedSpecificType {
-        return instantiate_scrutinee(state, context, guard, [binder_id]);
-    }
-
-    let guard = application::collect_expression_wanteds(state, context, guard)?;
-
-    if has_leading_constraint(state, context, guard.type_id)? {
-        application::instantiate_expression(state, context, guard)
-    } else {
-        Ok(guard)
-    }
-}
-
-pub fn own_instantiated_binder<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    value_type: TypeId,
-    pattern_type: TypeId,
-    binder: tree::BinderId,
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    if value_type == pattern_type {
-        return Ok(());
-    }
-
-    let value_type = normalise::expand(state, context, value_type)?;
-    if let Type::Forall(_, _) = context.lookup_type(value_type) {
-        state.own_matched_binder(binder);
-    }
-
-    Ok(())
-}
-
-pub fn share_column_skolems<I>(state: &mut CheckState, binders: I)
-where
-    I: IntoIterator<Item = tree::BinderId>,
-{
-    if state.owned_skolems.is_empty() {
-        return;
-    }
-
-    let owners = binders.into_iter().collect_vec();
-    let mut pending = owners.clone();
-    let mut skolems = Vec::new();
-
-    while let Some(binder_id) = pending.pop() {
-        if let Some(owned) = state.owned_skolems.get(&SkolemOwner::Binder(binder_id)) {
-            skolems.extend_from_slice(&owned.introduced);
-        }
-
-        match &state.checked.tree[binder_id].kind {
-            tree::BinderKind::Typed { binder, .. } | tree::BinderKind::Named { binder, .. } => {
-                pending.push(*binder);
-            }
-            tree::BinderKind::Array { elements: children }
-            | tree::BinderKind::Constructor { arguments: children, .. } => {
-                pending.extend_from_slice(children);
-            }
-            tree::BinderKind::Record { fields } => {
-                let binders = fields.iter().filter_map(|field| match field {
-                    tree::RecordBinderField::Field { binder, .. } => Some(*binder),
-                    tree::RecordBinderField::Pun { .. } => None,
-                });
-                pending.extend(binders);
-            }
-            _ => {}
-        }
-    }
-
-    if skolems.is_empty() {
-        return;
-    }
-
-    for binder_id in owners {
-        let owner = SkolemOwner::Binder(binder_id);
-        state.owned_skolems.entry(owner).or_default().introduced.extend(&skolems);
-    }
-}
-
 fn binder_core<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    binder_id: lowering::BinderId,
-    mode: BinderMode,
-) -> QueryResult<ElaboratedBinder>
-where
-    Q: ExternalQueries,
-{
-    state.with_introduced_skolems(
-        |state| elaborate_binder(state, context, binder_id, mode),
-        |elaborated| [SkolemOwner::Binder(elaborated.binder)],
-    )
-}
-
-fn elaborate_binder<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     binder_id: lowering::BinderId,
@@ -409,7 +204,7 @@ where
                 ));
             };
 
-            let type_id = infer_annotation(state, context, *type_id)?;
+            let (type_id, _) = types::infer_kind(state, context, *type_id)?;
             let binder = match mode {
                 BinderMode::Check { elaborating: false, .. } => {
                     check_argument_binder(state, context, *nested_binder, type_id)?
@@ -417,8 +212,8 @@ where
                 _ => check_binder(state, context, *nested_binder, type_id)?,
             };
 
-            if let BinderMode::Check { expected_type, .. } = mode {
-                check_annotation(state, context, expected_type, type_id)?;
+            if let BinderMode::Check { expected_type, elaborating } = mode {
+                subtype_for_mode(state, context, type_id, expected_type, elaborating)?;
             }
 
             let binder_kind =
@@ -427,12 +222,12 @@ where
         }
 
         lowering::BinderKind::OperatorChain { .. } => {
-            let (elaborated, inferred_type) = match mode {
-                BinderMode::Infer => operator::infer_operator_chain(state, context, binder_id)?,
-                BinderMode::Check { expected_type, .. } => {
-                    operator::check_operator_chain(state, context, binder_id, expected_type)?
-                }
-            };
+            let (elaborated, inferred_type) =
+                operator::infer_operator_chain(state, context, binder_id)?;
+
+            if let BinderMode::Check { expected_type, elaborating } = mode {
+                subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
+            }
 
             let Some(elaborated) = elaborated else {
                 return Ok(allocate_checked_binder(
@@ -482,22 +277,21 @@ where
             };
 
             let mut constructor_t = toolkit::lookup_file_term(state, context, *file_id, *term_id)?;
-            let mut argument_types = SmallVec::<[_; 4]>::new();
+            let mut checked_arguments = Vec::new();
 
             let inferred_type = if arguments.is_empty() {
                 constructor_t = toolkit::instantiate_unifications(state, context, constructor_t)?;
                 toolkit::without_constraints(state, context, constructor_t)?
             } else {
-                for _ in arguments.iter() {
-                    let callable =
-                        application::resolve_callable(state, context, constructor_t, |_, _| {})?;
-                    let (argument_type, result) = if let Some((argument, result)) = callable {
-                        (Some(argument), result)
-                    } else {
-                        (None, unknown("invalid function application"))
-                    };
+                for &argument in arguments.iter() {
+                    let (result, checked_argument) = check_constructor_binder_application(
+                        state,
+                        context,
+                        constructor_t,
+                        argument,
+                    )?;
                     constructor_t = result;
-                    argument_types.push(argument_type);
+                    checked_arguments.push(checked_argument.binder);
                 }
                 constructor_t
             };
@@ -508,21 +302,9 @@ where
             } else {
                 inferred_type
             };
-
-            let mut checked_arguments = SmallVec::<[_; 4]>::new();
-            for (&argument, &argument_type) in arguments.iter().zip(&argument_types) {
-                let checked_argument = if let Some(argument_type) = argument_type {
-                    check_binder(state, context, argument, argument_type)?
-                } else {
-                    let unknown = unknown("invalid function application");
-                    allocate_checked_binder(state, argument, unknown, tree::BinderKind::Error)
-                };
-                checked_arguments.push(checked_argument.binder);
-            }
-
             let binder_kind = tree::BinderKind::Constructor {
                 resolution: (*file_id, *term_id),
-                arguments: Arc::from(checked_arguments.as_slice()),
+                arguments: Arc::from(checked_arguments),
             };
             (binder_type, binder_kind)
         }
@@ -558,39 +340,20 @@ where
                 ));
             };
 
-            let (binder_type, binder) = match mode {
-                BinderMode::Infer => {
-                    let ElaboratedBinder { type_id, binder } =
-                        infer_binder(state, context, *binder)?;
-
-                    (type_id, binder)
-                }
+            let binder = match mode {
+                BinderMode::Infer => infer_binder(state, context, *binder)?,
                 BinderMode::Check { expected_type, elaborating } => {
-                    let requirement = pattern_requirement(state, context, *binder)?;
-                    let pattern_type = if requirement == PatternRequirement::SpecificType {
-                        toolkit::instantiate_unifications(state, context, expected_type)?
+                    if elaborating {
+                        check_binder(state, context, *binder, expected_type)?
                     } else {
-                        expected_type
-                    };
-
-                    let ElaboratedBinder { type_id, binder } = if elaborating {
-                        check_binder(state, context, *binder, pattern_type)?
-                    } else {
-                        check_argument_binder(state, context, *binder, pattern_type)?
-                    };
-
-                    own_instantiated_binder(state, context, expected_type, pattern_type, binder)?;
-
-                    if pattern_type == expected_type {
-                        (type_id, binder)
-                    } else {
-                        (expected_type, binder)
+                        check_argument_binder(state, context, *binder, expected_type)?
                     }
                 }
             };
 
-            let binder_kind = tree::BinderKind::Named { name: SmolStr::clone(name), binder };
-            (binder_type, binder_kind)
+            let binder_kind =
+                tree::BinderKind::Named { name: SmolStr::clone(name), binder: binder.binder };
+            (binder.type_id, binder_kind)
         }
 
         lowering::BinderKind::Wildcard => {
@@ -641,7 +404,13 @@ where
             let mut elements = Vec::new();
 
             for binder in array.iter() {
-                let binder = check_argument_binder(state, context, *binder, element_type)?;
+                let binder = infer_binder(state, context, *binder)?;
+                unification::subtype_with::<unification::NonElaborating, Q>(
+                    state,
+                    context,
+                    binder.type_id,
+                    element_type,
+                )?;
                 elements.push(binder.binder);
             }
 
@@ -725,41 +494,25 @@ where
     }
 }
 
-fn check_annotation<Q>(
+fn check_constructor_binder_application<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    value_type: TypeId,
-    annotation: TypeId,
-) -> QueryResult<bool>
+    constructor: TypeId,
+    binder_id: lowering::BinderId,
+) -> QueryResult<(TypeId, ElaboratedBinder)>
 where
     Q: ExternalQueries,
 {
-    let value_expanded = normalise::expand(state, context, value_type)?;
-    let mut annotation_expanded = normalise::expand(state, context, annotation)?;
-
-    let quantified = matches!(
-        (context.lookup_type(value_expanded), context.lookup_type(annotation_expanded)),
-        (Type::Forall(_, _), Type::Forall(_, _))
-    );
-
-    if !quantified {
-        return unification::unify(state, context, value_type, annotation);
+    if let Some((argument, result)) =
+        application::resolve_callable(state, context, constructor, |_, _| {})?
+    {
+        let binder = check_binder(state, context, binder_id, argument)?;
+        Ok((result, binder))
+    } else {
+        let unknown = context.unknown("invalid function application");
+        let binder = allocate_checked_binder(state, binder_id, unknown, tree::BinderKind::Error);
+        Ok((unknown, binder))
     }
-
-    while let Type::Forall(forall_binder_id, inner) = *context.lookup_type(annotation_expanded) {
-        let forall_binder = context.lookup_forall_binder(forall_binder_id);
-        let text = toolkit::lookup_name(state, context, forall_binder.name)?;
-        let skolem = state.fresh_introduced_rigid(context.queries, &forall_binder, inner, text);
-
-        let inner = SubstituteName::one(state, context, forall_binder.name, skolem, inner)?;
-        annotation_expanded = normalise::expand(state, context, inner)?;
-    }
-
-    let value_instantiated = toolkit::instantiate_unifications(state, context, value_expanded)?;
-
-    state.with_depth(|state| {
-        unification::unify(state, context, value_instantiated, annotation_expanded)
-    })
 }
 
 enum PatternItem {
@@ -862,7 +615,7 @@ where
     Ok((record_type, checked_fields.into()))
 }
 
-pub fn extract_expected_row<'q, Q>(
+fn extract_expected_row<'q, Q>(
     state: &mut CheckState,
     context: &CheckContext<'q, Q>,
     expected_type: TypeId,
@@ -916,18 +669,8 @@ where
     {
         match pair {
             EitherOrBoth::Both((label, item), expected) => {
-                let field_type = normalise::expand(state, context, expected.id)?;
-                let field_type = if let Type::Forall(_, _) = context.lookup_type(field_type) {
-                    let unification = state.fresh_unification(context.queries, context.prim.t);
-                    unification::unify(state, context, unification, expected.id)?;
-
-                    unification
-                } else {
-                    expected.id
-                };
-
                 let field =
-                    check_pattern_item(state, context, label, item, field_type, elaborating)?;
+                    check_pattern_item(state, context, label, item, expected.id, elaborating)?;
                 checked_fields.push(field);
             }
             EitherOrBoth::Left((label, item)) => {

@@ -8,7 +8,7 @@ data Outer :: forall left right. left -> right -> Prim.Type
 data Outer @left1 @right1
 
 interface Test :: forall input. input -> Prim.Type -> Prim.Constraint
-interface Test input2 output where
+interface Test input1 output where
 
 dictionary testTypeOuterResultA ::
   forall left right left1 right1.

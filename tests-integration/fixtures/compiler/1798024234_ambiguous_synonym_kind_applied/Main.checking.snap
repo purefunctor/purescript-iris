@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-x :: forall (z :: ?[unsolved]). Library.S @(z :: ?[unsolved]) Prim.Int -> Prim.Int
-
-Types

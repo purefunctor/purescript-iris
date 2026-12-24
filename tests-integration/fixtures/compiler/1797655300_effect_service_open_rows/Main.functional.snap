@@ -7,14 +7,14 @@ source: tests-integration/src/fixtures.rs
 
 @export http = \hasHttpServicesDict%2:Heap -> hasHttpServicesDict%2:Heap.getService
 
-@export segment = \hasHttpInputDict%3:Heap freshConsoleInputDict%5:Heap ->
+@export segment = \freshConsoleInputDict%5:Heap hasHttpInputDict%3:Heap ->
   \environment%4:Heap ->
     http hasHttpInputDict%3:Heap
       (insert <trivial evidence> (symbol "Main.Console") <trivial evidence> <trivial evidence> 1
         environment%4:Heap)
 
-@export closed = segment { getService: \environment%6:Heap -> environment%6:Heap."Main.Http" }
-  <trivial evidence>
+@export closed = segment <trivial evidence>
+  { getService: \environment%6:Heap -> environment%6:Heap."Main.Http" }
   (singleton <trivial evidence> (symbol "Main.Http") <trivial evidence> 2)
 
 @export fromTail = delegated { getService: \environment%7:Heap -> environment%7:Heap."Main.Http" }

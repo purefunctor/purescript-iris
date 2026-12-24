@@ -11,8 +11,8 @@ export function backwardLeft(unionLRowRowDict) {
 export function backwardRight(unionRowRRowDict) {
   return "Proxy";
 }
-export function forceSolve(unionRRowDict) {
-  return (unionLRowRowDict) => {
+export function forceSolve(unionLRowRowDict) {
+  return (unionRRowDict) => {
     return {
       openLeft: /* @__PURE__ */ openLeft({}),
       openRight: /* @__PURE__ */ openRight({}),

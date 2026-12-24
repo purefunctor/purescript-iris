@@ -26,10 +26,7 @@ where
 {
     let inferred = super::infer_expression(state, context, expression)?;
 
-    let should_instantiate = should_instantiate_record_field(context, expression)
-        && !super::is_polymorphic_pattern_variable(state, context, inferred)?;
-
-    let (elaborated, expand) = if should_instantiate {
+    let (elaborated, expand) = if should_instantiate_record_field(context, expression) {
         let crumb = ErrorCrumb::InferringExpression(expression);
         let elaborated = state.with_error_crumb(crumb, |state| {
             super::application::instantiate_expression(state, context, inferred)
@@ -177,11 +174,7 @@ where
         let checked = match mode {
             ArrayMode::Infer => {
                 let inferred = super::infer_expression(state, context, *expression)?;
-                if super::unify_polymorphic_pattern_variable(state, context, inferred, element)? {
-                    inferred
-                } else {
-                    super::application::subtype_expression(state, context, inferred, element)?
-                }
+                super::application::subtype_expression(state, context, inferred, element)?
             }
             ArrayMode::Check => super::check_expression(state, context, *expression, element)?,
         };
@@ -307,17 +300,10 @@ where
     let variable = record_pun_expression(state, context, pun, resolution)?;
 
     let (id, expression) = if let Some(expected_type) = expected_record_field(mode, &label) {
-        let checked =
-            super::check_elaborated_expression(state, context, variable, expected_type, |_| {})?;
-        let checked = super::retain_expression_judgment(state, checked);
+        let checked = super::check_elaborated_expression(state, context, variable, expected_type)?;
         (expected_type, checked.expression)
     } else {
-        let inferred = if super::is_polymorphic_pattern_variable(state, context, variable)? {
-            variable
-        } else {
-            super::application::instantiate_expression(state, context, variable)?
-        };
-
+        let inferred = super::application::instantiate_expression(state, context, variable)?;
         let field_type = normalise::expand(state, context, inferred.type_id)?;
         (field_type, inferred.expression)
     };
@@ -380,10 +366,11 @@ pub fn infer_record_access<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut current = super::infer_expression(state, context, record)?;
+    let record = super::infer_expression(state, context, record)?;
+    let mut current_type = record.type_id;
+    let mut checked_labels = Vec::with_capacity(labels.len());
 
     for label in labels.iter() {
-        let record = super::application::instantiate_expression(state, context, current)?;
         let name = SmolStr::clone(&label.name);
 
         let field_type = state.fresh_unification(context.queries, context.prim.t);
@@ -393,20 +380,15 @@ where
         let row_type = context.intern_row([field], Some(tail_type));
         let record_type = context.intern_application(context.prim.record, row_type);
 
-        unification::subtype_with::<unification::NonElaborating, Q>(
-            state,
-            context,
-            record.type_id,
-            record_type,
-        )?;
+        unification::subtype(state, context, current_type, record_type)?;
         state.checked.node_types.record_access_labels.insert(label.id, field_type);
-
-        let labels = Arc::from([name]);
-        let kind = tree::ExpressionKind::RecordAccess { record: record.expression, labels };
-        current = super::allocate_expression(state, field_type, kind);
+        current_type = field_type;
+        checked_labels.push(name);
     }
 
-    Ok(current)
+    let labels = Arc::from(checked_labels);
+    let kind = tree::ExpressionKind::RecordAccess { record: record.expression, labels };
+    Ok(super::allocate_expression(state, current_type, kind))
 }
 
 pub fn infer_record_update<Q>(

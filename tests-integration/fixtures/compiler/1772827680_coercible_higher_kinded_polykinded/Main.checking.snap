@@ -17,5 +17,5 @@ Container :: (Prim.Type -> Prim.Type -> Prim.Type) -> Prim.Type
 
 Roles
 Maybe = [Phantom, Representational]
-MaybeAlias = [Phantom, Representational]
+MaybeAlias = [Representational, Representational]
 Container = [Representational]

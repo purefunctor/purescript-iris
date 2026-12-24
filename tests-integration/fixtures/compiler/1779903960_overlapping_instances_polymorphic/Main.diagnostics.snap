@@ -13,16 +13,3 @@ Error! · [OverlappingInstances] · Main.purs:13:1
   │   forall k1 (a1 :: k1). ShowP @k1 (a1 :: k1)
   │   forall k (a :: k). ShowP @k (a :: k)
   •
-
-Error! · [OverlappingInstances] · Main.purs:17:9
-  •
-  │
-  • Overlapping type class instances found for 'ShowP @Type Int'
-  │
-  │   value = showP (Proxy :: Proxy Int)
-  │           ╰─────────────────────────
-  │
-  • Matching instances:
-  │   forall k1 (a1 :: k1). ShowP @k1 (a1 :: k1)
-  │   forall k (a :: k). ShowP @k (a :: k)
-  •

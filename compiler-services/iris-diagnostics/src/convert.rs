@@ -21,7 +21,7 @@ use javascript::{
     ModuleDiagnostic as JavaScriptModuleDiagnostic, ModuleError as JavaScriptModuleError,
     UnsupportedState as JavaScriptUnsupportedState,
 };
-use lowering::{Associativity, LoweringError, RecursiveGroup};
+use lowering::{Associativity, LoweringError, TypeKind};
 use parsing::ParseError;
 use resolving::{ExportSource, ResolvingError};
 use smol_str::SmolStr;
@@ -708,27 +708,6 @@ impl ToDiagnostics for LoweringError {
                 "RecursiveKinds",
                 "Cycle in kind declarations",
             )),
-
-            LoweringError::RecursiveSuperclasses(RecursiveGroup { group }) => {
-                let spans = group.iter().filter_map(|&id| {
-                    let IndexedTypeItemKind::Class { declaration, .. } =
-                        context.indexed.items[id].kind
-                    else {
-                        unreachable!("invariant violated: superclass cycle outside classes");
-                    };
-
-                    let ptr = context.stabilized.syntax_ptr(declaration?)?;
-                    context.span_from_syntax_ptr(&ptr)
-                });
-
-                Ok(recursive_spans_diagnostic(
-                    context,
-                    self.severity(),
-                    &spans.collect_vec(),
-                    "RecursiveSuperclasses",
-                    "Cycle in type class declarations",
-                ))
-            }
         }
     }
 }
@@ -761,19 +740,8 @@ where
         context.span_from_syntax_ptr(&ptr)
     });
 
-    recursive_spans_diagnostic(context, severity, &spans.collect_vec(), code, message)
-}
+    let spans = spans.collect_vec();
 
-fn recursive_spans_diagnostic<Q>(
-    context: &DiagnosticsContext<'_, Q>,
-    severity: Severity,
-    spans: &[Span],
-    code: &'static str,
-    message: &'static str,
-) -> Vec<Diagnostic>
-where
-    Q: ExternalQueries,
-{
     let primary = spans.first().copied().unwrap_or_else(|| context.fallback_span());
 
     let mut diagnostic = Diagnostic::new(severity, code, message, primary, "lowering");
@@ -1262,6 +1230,35 @@ where
     Ok(indexed.items[item_id].name.clone())
 }
 
+fn partial_synonym_name<Q>(
+    context: &DiagnosticsContext<'_, Q>,
+    mut id: lowering::TypeId,
+) -> QueryResult<Option<SmolStr>>
+where
+    Q: ExternalQueries,
+{
+    loop {
+        match context.lowered.tree.get_type_kind(id) {
+            Some(TypeKind::ApplicationChain { function: Some(function), .. }) => id = *function,
+            Some(TypeKind::Parenthesized { parenthesized: Some(inner) }) => id = *inner,
+            Some(TypeKind::Kinded { type_: Some(inner), .. }) => id = *inner,
+            Some(
+                TypeKind::Constructor { resolution: Some((file_id, type_id)) }
+                | TypeKind::Operator { resolution: Some((file_id, type_id)) },
+            ) => return type_item_name(context, *file_id, *type_id),
+            _ => {
+                let name = context
+                    .stabilized
+                    .syntax_ptr(id)
+                    .and_then(|pointer| context.span_from_syntax_ptr(&pointer))
+                    .map(|span| SmolStr::new(context.text_of(span).trim()))
+                    .filter(|text| !text.is_empty());
+                return Ok(name);
+            }
+        }
+    }
+}
+
 fn role_name(role: Role) -> &'static str {
     match role {
         Role::Nominal => "nominal",
@@ -1335,14 +1332,6 @@ where
                 items.push(context.render_type(given)?.to_string());
             }
             Ok(diagnostic.with_list("Constraints in scope:", items))
-        }
-        ConstraintErrorKind::PossiblyInfiniteConstraint { constraint } => {
-            let constraint = context.render_type(*constraint)?;
-            let message = format!(
-                "Iris stopped solving the type class constraint '{constraint}' because it may \
-                 never finish"
-            );
-            checking_diagnostic(context, error, span, "PossiblyInfiniteConstraint", message)
         }
         ConstraintErrorKind::OverlappingInstances { constraint, instances } => {
             let constraint = context.render_type(*constraint)?;
@@ -1546,7 +1535,7 @@ where
             let diagnostic =
                 checking_diagnostic(context, error, span, "InstanceHeadLabeledRow", message)?;
             Ok(diagnostic.with_context(
-                "This parameter can select the instance, so only a row variable like '( | r )' is allowed",
+                "This parameter is not determined by a functional dependency, so only a row variable like '( | r )' is allowed",
             ))
         }
         InstanceErrorKind::InstanceMemberTypeMismatch { expected, actual } => {
@@ -1555,14 +1544,6 @@ where
             let message =
                 format!("Instance member has type '{actual}', but the class requires '{expected}'");
             checking_diagnostic(context, error, span, "InstanceMemberTypeMismatch", message)
-        }
-        InstanceErrorKind::InvalidCoercibleInstance => {
-            let message = "Cannot declare instances for class 'Coercible'";
-            let diagnostic =
-                checking_diagnostic(context, error, span, "InvalidCoercibleInstance", message)?;
-            Ok(diagnostic.with_context(
-                "The compiler solves 'Coercible' constraints using newtypes and type roles",
-            ))
         }
         InstanceErrorKind::MissingInstanceMembers { members } => {
             let (message, heading) = if members.len() == 1 {
@@ -1742,32 +1723,6 @@ where
     Q: ExternalQueries,
 {
     match kind {
-        TypeErrorKind::AmbiguousTypeOrKind { type_id, parameter_of } => {
-            let type_id = context.render_type(*type_id)?;
-            let message = format!("Ambiguous type or kind in '{type_id}'");
-            let diagnostic =
-                checking_diagnostic(context, error, span, "AmbiguousTypeOrKind", message)?;
-            let note = "Iris could not determine the parts marked '?[unsolved]'";
-            let diagnostic = diagnostic.with_context(note);
-
-            let Some(item_id) = *parameter_of else {
-                return Ok(diagnostic.with_hint(
-                    "Add a kind annotation, such as '(a :: Type)' or '(Proxy :: Type -> Type)', \
-                     add a kind signature, or replace '_' with a type.",
-                ));
-            };
-
-            let hint = match &context.indexed.items[item_id].name {
-                Some(name) => format!("Add a kind signature for '{name}'."),
-                None => "Add a kind signature.".to_owned(),
-            };
-            Ok(diagnostic.with_hint(hint))
-        }
-        TypeErrorKind::ConstraintInKind { constrained } => {
-            let constrained = context.render_type(*constrained)?;
-            let message = format!("Kind '{constrained}' cannot contain a constraint");
-            checking_diagnostic(context, error, span, "ConstraintInKind", message)
-        }
         TypeErrorKind::InvalidTypeApplication { function_type, function_kind, argument_type } => {
             let function_type = context.render_type(*function_type)?;
             let argument_type = context.render_type(*argument_type)?;
@@ -1786,8 +1741,8 @@ where
                 checking_diagnostic(context, error, span, "NoVisibleTypeVariable", message)?;
             Ok(diagnostic.with_context("This type has no remaining visible 'forall' binder"))
         }
-        TypeErrorKind::PartialSynonymApplication { file_id, type_id } => {
-            let message = match type_item_name(context, *file_id, *type_id)? {
+        TypeErrorKind::PartialSynonymApplication { id } => {
+            let message = match partial_synonym_name(context, *id)? {
                 Some(name) => format!("Type synonym '{name}' is partially applied"),
                 None => "Type synonym is partially applied".to_owned(),
             };
@@ -1829,15 +1784,6 @@ where
     Q: ExternalQueries,
 {
     match kind {
-        TermErrorKind::CycleInDeclaration { name } => {
-            let message = format!("The value of '{name}' is undefined here");
-            checking_diagnostic(context, error, span, "CycleInDeclaration", message)
-        }
-        TermErrorKind::CycleInInstance { instance } => {
-            let instance = context.render_type(*instance)?;
-            let message = format!("The instance '{instance}' is undefined here");
-            checking_diagnostic(context, error, span, "CycleInDeclaration", message)
-        }
         TermErrorKind::EmptyAdoBlock => {
             let message = "An 'ado' block cannot be empty";
             checking_diagnostic(context, error, span, "EmptyAdoBlock", message)

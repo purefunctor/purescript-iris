@@ -14,5 +14,5 @@ Box :: Prim.Type -> Prim.Type
 
 Roles
 Aff = [Nominal]
-Z3 = [Phantom, Phantom, Nominal]
+Z3 = [Phantom, Phantom, Representational]
 Box = [Representational]

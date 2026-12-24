@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Proxy/0
-
-@export constructor End/0
-
-@export constructor D/1

@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-branch :: forall a. Prim.Boolean -> a -> Data.Maybe.Maybe a
-nestedBranch :: forall a. Prim.Boolean -> Prim.Boolean -> a -> Data.Maybe.Maybe a
-nestedCase :: forall a. Prim.Boolean -> Prim.Boolean -> a -> Data.Maybe.Maybe a
-
-Types

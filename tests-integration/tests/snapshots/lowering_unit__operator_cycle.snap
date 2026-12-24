@@ -11,13 +11,11 @@ source: tests-integration/tests/lowering_unit.rs
         ),
     ],
     [
-        Declarations(
-            Mutual(
-                [
-                    Idx::<IndexedTypeItem>(1),
-                    Idx::<IndexedTypeItem>(0),
-                ],
-            ),
+        Mutual(
+            [
+                Idx::<IndexedTypeItem>(1),
+                Idx::<IndexedTypeItem>(0),
+            ],
         ),
     ],
 )

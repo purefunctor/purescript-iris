@@ -14,4 +14,4 @@ dictionary testInt :: Main.Test Prim.Int where
   test = \_ -> 0
 
 value :: Prim.Int
-value = test {error} 1
+value = test {testRefl} 1

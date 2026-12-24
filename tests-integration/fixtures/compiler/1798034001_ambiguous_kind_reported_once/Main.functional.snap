@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Field/1
-
-@export constructor Parameter/0
-
-@export member = \dictionary%0:Heap -> dictionary%0:Heap.member

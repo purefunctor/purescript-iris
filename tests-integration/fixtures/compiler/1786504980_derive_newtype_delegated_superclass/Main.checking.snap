@@ -37,4 +37,4 @@ derive forall (parameter :: Prim.Type -> Prim.Type).
 
 Roles
 Representation = [Phantom, Phantom]
-Wrapper = [Phantom, Phantom]
+Wrapper = [Representational, Representational]

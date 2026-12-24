@@ -12,7 +12,7 @@ inferred ::
     Iris.Effect.Environment (services :: Iris.Effect.Services) -> Prim.Int
 multiple ::
   forall (services :: Iris.Effect.Services).
-    Iris.Effect.Has (Services.Console & Services.Http) (services :: Iris.Effect.Services) =>
+    Iris.Effect.Has (Services.Http & Services.Console) (services :: Iris.Effect.Services) =>
     Iris.Effect.Environment (services :: Iris.Effect.Services) ->
     { console :: Services.Console, http :: Services.Http }
 delayed ::

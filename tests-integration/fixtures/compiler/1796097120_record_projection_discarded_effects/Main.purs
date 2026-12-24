@@ -20,7 +20,4 @@ strictCycle :: Boolean -> Int
 strictCycle _ = value
   where
   value :: Int
-  value = { first: force \_ -> value, second: 1 }.second
-
-force :: (Boolean -> Int) -> Int
-force thunk = thunk true
+  value = { first: value, second: 1 }.second

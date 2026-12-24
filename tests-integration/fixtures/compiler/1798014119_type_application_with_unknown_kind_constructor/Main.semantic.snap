@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-x :: ?[cannot apply function type] -> ?[cannot apply function type]
-x = \a -> a

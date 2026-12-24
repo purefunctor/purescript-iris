@@ -5,16 +5,16 @@ source: tests-integration/tests/lowering_unit.rs
     RecursiveKinds(
         RecursiveGroup {
             group: [
-                Idx::<IndexedTypeItem>(0),
                 Idx::<IndexedTypeItem>(1),
+                Idx::<IndexedTypeItem>(0),
             ],
         },
     ),
     RecursiveKinds(
         RecursiveGroup {
             group: [
-                Idx::<IndexedTypeItem>(2),
                 Idx::<IndexedTypeItem>(3),
+                Idx::<IndexedTypeItem>(2),
             ],
         },
     ),

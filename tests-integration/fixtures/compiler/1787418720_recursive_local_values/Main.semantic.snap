@@ -25,12 +25,7 @@ recordRecursive :: Prim.Boolean
 recordRecursive =
   let
     first :: { value :: Prim.Boolean -> Prim.Int }
-    first =
-      let
-        label :: Prim.String
-        label = "second"
-      in
-        { value: observe label second }
+    first = { value: second }
     second :: Prim.Boolean -> Prim.Int
     second = \condition ->
       if condition then first.value false else 20
@@ -63,7 +58,7 @@ strictCycle :: Prim.Boolean -> Prim.Int
 strictCycle = \_ -> value
   where
   value :: Prim.Int
-  value = force \_ -> value
+  value = wrap value
 
-force :: forall value. (Prim.Boolean -> value) -> value
-force = \thunk -> thunk true
+wrap :: forall value. value -> value
+wrap = \value -> value

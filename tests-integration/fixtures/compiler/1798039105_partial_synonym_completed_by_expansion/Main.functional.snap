@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export runs = 1
-
-@export applies = 1
-
-@export discarded = 1

@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-value :: Prim.Int
-value = 1

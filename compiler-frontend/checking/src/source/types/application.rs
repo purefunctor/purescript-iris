@@ -3,7 +3,7 @@ use building_types::QueryResult;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::SubstituteName;
-use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::core::{Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::state::CheckState;
 
@@ -20,11 +20,29 @@ pub enum Argument {
 #[derive(Debug, Clone, Copy)]
 pub struct Options {
     pub message: &'static str,
+    pub expand: bool,
 }
 
 impl Options {
-    pub const TYPES: Options = Options { message: "cannot apply function type" };
-    pub const SYNONYM: Options = Options { message: "cannot apply synonym type" };
+    pub const TYPES: Options = Options { message: "cannot apply function type", expand: true };
+    pub const SYNONYM: Options = Options { message: "cannot apply synonym type", expand: false };
+    pub const OPERATOR: Options = Options { message: "cannot apply operator type", expand: true };
+
+    fn normalise<Q>(
+        self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        id: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Q: ExternalQueries,
+    {
+        if self.expand {
+            normalise::expand(state, context, id)
+        } else {
+            Ok(normalise::normalise(state, context, id))
+        }
+    }
 }
 
 pub fn infer_application_kind<Q>(
@@ -37,48 +55,52 @@ pub fn infer_application_kind<Q>(
 where
     Q: ExternalQueries,
 {
-    function_kind = normalise::expand(state, context, function_kind)?;
+    function_kind = options.normalise(state, context, function_kind)?;
     while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(function_kind) {
         let binder = context.lookup_forall_binder(binder_id);
-        let binder_kind = normalise::expand(state, context, binder.kind)?;
+        let binder_kind = options.normalise(state, context, binder.kind)?;
         let kind_argument =
             state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
         function_type = context.intern_kind_application(function_type, kind_argument);
         function_kind =
             SubstituteName::one(state, context, binder.name, kind_argument, inner_kind)?;
-        function_kind = normalise::expand(state, context, function_kind)?;
+        function_kind = options.normalise(state, context, function_kind)?;
     }
 
-    let function_parts = match *context.lookup_type(function_kind) {
-        Type::Unification(_) => toolkit::decompose_function(state, context, function_kind)?,
-        _ => toolkit::function_parts(state, context, function_kind)?,
-    };
+    let (argument_kind, result_kind) = match *context.lookup_type(function_kind) {
+        Type::Function(expected_kind, result_kind) => (expected_kind, result_kind),
 
-    let Some((argument_kind, result_kind)) = function_parts else {
-        // The argument type must still be inferred even with an
-        // invalid function type. This is important for implicit
-        // type variables as checking them also binds them.
-        let argument_type = infer_invalid_application_argument(state, context, argument)?;
+        Type::Unification(unification_id) => {
+            let argument_kind = state.fresh_unification(context.queries, context.prim.t);
+            let result_kind = state.fresh_unification(context.queries, context.prim.t);
 
-        if let Type::Unknown(_) = context.lookup_type(function_kind) {
-            state.absorb_unknown(function_kind);
-        } else {
+            let function = context.intern_function(argument_kind, result_kind);
+            unification::solve(state, context, function_kind, unification_id, function)?;
+
+            (argument_kind, result_kind)
+        }
+
+        _ => {
+            // The argument type must still be inferred even with an
+            // invalid function type. This is important for implicit
+            // type variables as checking them also binds them.
+            let argument_type = infer_invalid_application_argument(state, context, argument)?;
+
             state.insert_error(TypeErrorKind::InvalidTypeApplication {
                 function_type,
                 function_kind,
                 argument_type,
             });
+
+            // Keeping the ill-kinded application would report it again
+            // wherever the type is used, unlike an unknown type.
+            let unknown = context.unknown(options.message);
+            return Ok((unknown, unknown));
         }
-
-        // Keeping the ill-kinded application would report it again
-        // wherever the type is used, unlike an unknown type.
-        let unknown = context.unknown(options.message);
-        return Ok((unknown, unknown));
     };
-
     let argument_type = check_application_argument_kind(state, context, argument, argument_kind)?;
     let result_type = context.intern_application(function_type, argument_type);
-    let result_kind = normalise::expand(state, context, result_kind)?;
+    let result_kind = options.normalise(state, context, result_kind)?;
     Ok((result_type, result_kind))
 }
 
@@ -121,7 +143,7 @@ where
                 argument_kind,
                 expected_kind,
             )?;
-            unification::subkind(state, context, argument_kind, expected_kind)?;
+            unification::subtype(state, context, argument_kind, expected_kind)?;
             Ok(argument_type)
         }
     }

@@ -1,6 +1,5 @@
 //! Implements searching for instance chains.
 
-use std::iter;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -9,18 +8,13 @@ use files::FileId;
 use indexing::{
     DeriveId, IndexedModule, InstanceChainId, InstanceId, InstanceSourceItemId, TypeItemId,
 };
-use rustc_hash::{FxHashMap, FxHashSet};
-use smallvec::{SmallVec, smallvec};
+use rustc_hash::FxHashSet;
 
 use crate::context::CheckContext;
 use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
-use crate::core::fd::{self, Positions, get_functional_dependencies};
-use crate::core::substitute::{NameToType, SubstituteName};
+use crate::core::fd::{self, Positions, get_all_determined, get_functional_dependencies};
 use crate::core::walk::{TypeWalker, WalkAction, walk_type};
-use crate::core::{
-    ApplicationArgument, CheckedInstance, InstanceHead, Name, SynonymBehaviour, Type, TypeId,
-    constraint, normalise, toolkit,
-};
+use crate::core::{CheckedInstance, InstanceHead, Type, TypeId, constraint, normalise, toolkit};
 use crate::error::{ConstraintErrorKind, InstanceErrorKind};
 use crate::state::CheckState;
 use crate::{CheckedModule, ExternalQueries};
@@ -59,23 +53,19 @@ pub struct InstanceChains {
 
 impl InstanceChains {
     fn new(mut candidates: Vec<InstanceCandidate>, blocking: Vec<u32>) -> InstanceChains {
-        sort_candidates(&mut candidates);
+        candidates.sort_by_key(|candidate| {
+            (
+                candidate.chain,
+                candidate.position,
+                candidate.chain.is_none().then_some(candidate.instance.signature),
+            )
+        });
         InstanceChains { candidates, blocking }
     }
 
     pub fn chains(&self) -> impl Iterator<Item = &[InstanceCandidate]> {
         self.candidates.chunk_by(|left, right| left.chain.is_some() && left.chain == right.chain)
     }
-}
-
-fn sort_candidates(candidates: &mut [InstanceCandidate]) {
-    candidates.sort_by_key(|candidate| {
-        (
-            candidate.chain,
-            candidate.position,
-            candidate.chain.is_none().then_some(candidate.instance.signature),
-        )
-    });
 }
 
 pub fn checked_instance<Q>(
@@ -411,8 +401,7 @@ where
                 constraint.file_id,
                 constraint.type_id,
             );
-            let mut candidates = without_unknown_chains(state, context, candidates)?;
-            sort_candidates(&mut candidates);
+            let candidates = without_unknown_chains(state, context, candidates)?;
             instances.extend_from_slice(&candidates);
             context.dependency_instance_candidates.borrow_mut().insert(key, candidates);
         }
@@ -533,22 +522,17 @@ pub fn validate_rows<Q>(
 where
     Q: ExternalQueries,
 {
-    let mut covering_positions = None;
+    let functional_dependencies =
+        get_functional_dependencies(state, context, class_file, class_item)?;
+    let all_determined = get_all_determined(&functional_dependencies);
 
     for (position, &argument_type) in arguments.iter().enumerate() {
-        let Some(type_id) = find_labelled_row(state, context, argument_type)? else {
+        if all_determined.contains(position) {
             continue;
-        };
-
-        if covering_positions.is_none() {
-            let class = toolkit::lookup_file_class(state, context, class_file, class_item)?;
-            covering_positions = class.map(|class| {
-                let argument_count = class.type_parameters.len();
-                fd::get_covering_positions(&class.functional_dependencies, argument_count)
-            });
         }
 
-        if covering_positions.as_ref().is_some_and(|positions| positions.contains(position)) {
+        if HasLabeledRole::contains(state, context, argument_type)? {
+            let type_id = argument_type;
             state.insert_error(InstanceErrorKind::InstanceHeadLabeledRow {
                 class_file,
                 class_item,
@@ -606,205 +590,44 @@ impl TypeWalker for CollectFileReferences<'_> {
     }
 }
 
-type Scoped = (TypeId, Option<usize>);
-
-#[derive(Clone, PartialEq, Eq, Hash)]
-struct SynonymArgument {
-    is_kind: bool,
-    argument: Scoped,
+struct HasLabeledRole {
+    contains: bool,
 }
 
-struct SynonymExpansion {
-    synonym: (FileId, TypeItemId),
-    enclosing: Option<usize>,
-    bindings: SmallVec<[(Name, Scoped); 4]>,
-}
-
-#[derive(Default)]
-struct SynonymExpansions {
-    expansions: Vec<SynonymExpansion>,
-}
-
-impl SynonymExpansions {
-    fn is_enclosed_by(&self, mut scope: Option<usize>, target: (FileId, TypeItemId)) -> bool {
-        while let Some(index) = scope {
-            let expansion = &self.expansions[index];
-            if expansion.synonym == target {
-                return true;
-            }
-
-            scope = expansion.enclosing;
-        }
-
-        false
-    }
-
-    fn resolve<Q>(
-        &self,
+impl HasLabeledRole {
+    fn contains<Q>(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        (id, mut scope): Scoped,
-    ) -> Scoped
+        id: TypeId,
+    ) -> QueryResult<bool>
     where
         Q: ExternalQueries,
     {
-        let mut id = normalise::normalise(state, context, id);
-
-        while let Some(index) = scope
-            && let Type::Rigid(name, ..) = *context.lookup_type(id)
-        {
-            let mut bindings = self.expansions[index].bindings.iter();
-            let Some(&(_, (argument, enclosing))) = bindings.find(|(bound, _)| *bound == name)
-            else {
-                break;
-            };
-
-            id = normalise::normalise(state, context, argument);
-            scope = enclosing;
-        }
-
-        (id, scope)
-    }
-
-    fn instantiate<Q>(
-        &self,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        instantiated: &mut FxHashMap<Scoped, TypeId>,
-        (id, scope): Scoped,
-    ) -> QueryResult<TypeId>
-    where
-        Q: ExternalQueries,
-    {
-        let Some(index) = scope else {
-            return Ok(id);
-        };
-
-        if let Some(&type_id) = instantiated.get(&(id, scope)) {
-            return Ok(type_id);
-        }
-
-        let mut bindings = NameToType::default();
-        for &(name, argument) in &self.expansions[index].bindings {
-            let argument = self.instantiate(state, context, instantiated, argument)?;
-            bindings.insert(name, argument);
-        }
-
-        let type_id = SubstituteName::many(state, context, &bindings, id)?;
-        instantiated.insert((id, scope), type_id);
-
-        Ok(type_id)
+        let mut walker = HasLabeledRole { contains: false };
+        walk_type(state, context, id, &mut walker)?;
+        Ok(walker.contains)
     }
 }
 
-fn find_labelled_row<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-) -> QueryResult<Option<TypeId>>
-where
-    Q: ExternalQueries,
-{
-    let mut pending: SmallVec<[Scoped; 8]> = smallvec![(id, None)];
-    let mut visited = FxHashSet::default();
-    let mut expanded = FxHashSet::default();
-    let mut scopes = SynonymExpansions::default();
-
-    'pending: while let Some(next) = pending.pop() {
-        let (mut id, mut scope) = scopes.resolve(state, context, next);
-        if scope.is_some() && !visited.insert((id, scope)) {
-            continue;
+impl TypeWalker for HasLabeledRole {
+    fn visit<Q>(
+        &mut self,
+        _state: &mut CheckState,
+        context: &CheckContext<Q>,
+        _id: TypeId,
+        t: &Type,
+    ) -> QueryResult<WalkAction>
+    where
+        Q: ExternalQueries,
+    {
+        if let Type::Row(row_id) = t {
+            let row = context.lookup_row_type(*row_id);
+            if !row.fields.is_empty() {
+                self.contains = true;
+                return Ok(WalkAction::Break);
+            }
         }
 
-        let mut arguments: SmallVec<[SynonymArgument; 4]> = SmallVec::new();
-        loop {
-            if let Some((function, argument)) = context.lookup_type(id).application() {
-                let is_kind = matches!(argument, ApplicationArgument::Kind(_));
-                let argument = scopes.resolve(state, context, (argument.type_id(), scope));
-                arguments.push(SynonymArgument { is_kind, argument });
-                (id, scope) = scopes.resolve(state, context, (function, scope));
-                continue;
-            }
-
-            let Type::Synonym(file_id, type_id) = *context.lookup_type(id) else {
-                break;
-            };
-            let Some(synonym) = toolkit::lookup_file_synonym(state, context, file_id, type_id)?
-            else {
-                break;
-            };
-
-            let kinds = synonym.kind_binders.iter().map(|binder| (binder.name, true));
-            let types = synonym.parameters.iter().map(|binder| (binder.name, false));
-            let binders = kinds.chain(types).collect::<SmallVec<[_; 4]>>();
-
-            let is_applied = arguments.len() >= binders.len()
-                && iter::zip(&binders, arguments.iter().rev())
-                    .all(|((_, is_kind), argument)| *is_kind == argument.is_kind);
-            if synonym.behaviour == SynonymBehaviour::Recursive || !is_applied {
-                break;
-            }
-
-            let target = (file_id, type_id);
-            if scopes.is_enclosed_by(scope, target) || !expanded.insert((target, arguments.clone()))
-            {
-                continue 'pending;
-            }
-
-            let applied = arguments.drain(arguments.len() - binders.len()..).rev();
-            let bindings = iter::zip(binders, applied)
-                .map(|((name, _), SynonymArgument { argument, .. })| (name, argument));
-            let bindings = bindings.collect();
-
-            let expansion = SynonymExpansion { synonym: target, enclosing: scope, bindings };
-            scopes.expansions.push(expansion);
-
-            let expansion_scope = Some(scopes.expansions.len() - 1);
-            (id, scope) = scopes.resolve(state, context, (synonym.expansion, expansion_scope));
-        }
-
-        pending.extend(arguments.into_iter().map(|SynonymArgument { argument, .. }| argument));
-
-        match *context.lookup_type(id) {
-            Type::Row(row_id) => {
-                let row = context.lookup_row_type(row_id);
-                if !row.fields.is_empty() {
-                    let mut instantiated = FxHashMap::default();
-                    let row = scopes.instantiate(state, context, &mut instantiated, (id, scope))?;
-
-                    return Ok(Some(row));
-                }
-
-                pending.extend(row.tail.map(|tail| (tail, scope)));
-            }
-            Type::Services(set_id) => {
-                let set = context.lookup_service_set(set_id);
-                let members = set.members.iter().rev().map(|member| (member.service, scope));
-                pending.extend(set.tail.map(|tail| (tail, scope)));
-                pending.extend(members);
-            }
-            Type::Function(left, right) | Type::Constrained(left, right) => {
-                pending.extend([(right, scope), (left, scope)]);
-            }
-            Type::Forall(binder_id, inner) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                pending.extend([(inner, scope), (binder.kind, scope)]);
-            }
-            Type::Kinded(inner, _) | Type::ConstraintOrigin(inner, _) => {
-                pending.push((inner, scope));
-            }
-            Type::Application(..)
-            | Type::KindApplication(..)
-            | Type::Constructor(..)
-            | Type::Synonym(..)
-            | Type::Integer(_)
-            | Type::String(..)
-            | Type::Rigid(..)
-            | Type::Unification(_)
-            | Type::Free(_)
-            | Type::Unknown(_) => {}
-        }
+        Ok(WalkAction::Continue)
     }
-
-    Ok(None)
 }

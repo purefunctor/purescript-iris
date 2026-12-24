@@ -91,12 +91,6 @@ where
     }
 
     let derived_type = arguments[0];
-
-    if let Type::Unknown(_) = context.lookup_type(derived_type) {
-        state.absorb_unknown(derived_type);
-        return Ok(None);
-    }
-
     let local_type = if dispatch.accepts_foreign_data() {
         tools::extract_local_type_constructor(state, context, derived_type)?
     } else {
@@ -198,9 +192,7 @@ where
     };
 
     let class_arity_matches = expected_kinds.len() == arguments.len();
-    if let Type::Unknown(_) = context.lookup_type(class_kind) {
-        state.absorb_unknown(class_kind);
-    } else if !class_arity_matches {
+    if !class_arity_matches {
         state.insert_error(DeriveErrorKind::DeriveInvalidArity {
             class_file,
             class_id,
@@ -228,7 +220,7 @@ where
         }
     }
 
-    unification::subkind(state, context, class_kind, context.prim.constraint)?;
+    unification::subtype(state, context, class_kind, context.prim.constraint)?;
 
     let mut checked_constraints = Vec::with_capacity(constraints.len());
     for &constraint in constraints {
@@ -244,10 +236,7 @@ where
 
     constraint::instances::validate_rows(state, context, class_file, class_id, &checked_arguments)?;
 
-    let is_clause = matches!(kind, lowering::DeriveItemKind::Clause { .. });
-    let strategy = if !class_arity_matches && !is_clause {
-        None
-    } else if newtype {
+    let strategy = if newtype {
         newtype::check_derive_newtype(state, context, class_file, class_id, &checked_arguments)?
     } else {
         let item = CheckKnownClassDerive {
@@ -268,19 +257,10 @@ where
         constraint::instances::checked_instance(state, context, resolution, signature, matchable)?;
     state.checked.derived_instances.insert(derive_id, checked);
 
-    let Some(strategy) = strategy else {
-        return Ok(None);
-    };
-
-    let Some(instance) = toolkit::instance_info(state, context, signature, resolution)? else {
-        return Ok(None);
-    };
-
-    Ok(Some(DeriveHeadResult {
+    Ok(strategy.map(|strategy| DeriveHeadResult {
         derive_id,
         item_id,
         signature,
-        instance,
         constraints: checked_constraints,
         class_file,
         class_id,

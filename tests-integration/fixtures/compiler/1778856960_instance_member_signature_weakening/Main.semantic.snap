@@ -22,13 +22,13 @@ interface TransformPlain t where
   liftPlain :: forall (f :: Prim.Type -> Prim.Type) a. f a -> t f a
 
 dictionary transformWrap :: Main.Transform Main.Wrap where
-  lift :: forall (f :: Prim.Type -> Prim.Type) a. Data.Functor.Functor f => f a -> Main.Wrap f a
-  lift = \{functorDict} -> Wrap
+  lift :: forall (f :: Prim.Type -> Prim.Type) a. f a -> Main.Wrap f a
+  lift = Wrap
 
 dictionary rendererString :: Main.Renderer Prim.String where
   renderer :: forall a. Main.Render a => a -> Prim.String
   renderer = \{renderDict} -> render {renderDict}
 
 dictionary transformPlainWrap :: Main.TransformPlain Main.Wrap where
-  liftPlain :: forall (f :: Prim.Type -> Prim.Type) a. f a -> Main.Wrap f a
-  liftPlain = Wrap
+  liftPlain :: forall (f :: Prim.Type -> Prim.Type) a. Data.Functor.Functor f => f a -> Main.Wrap f a
+  liftPlain = \{functorDict} -> Wrap

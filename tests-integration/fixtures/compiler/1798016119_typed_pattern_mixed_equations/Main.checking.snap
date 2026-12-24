@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-annotatedFirst :: (forall a. Prim.Array a) -> Prim.Int -> Prim.String
-annotatedLast :: (forall a. Prim.Array a) -> Prim.Int -> Prim.String
-results :: Prim.Array Prim.String
-
-Types

@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Declared/1
-
-@export constructor OverDeclared/1
-
-@export constructor OverForeign/1

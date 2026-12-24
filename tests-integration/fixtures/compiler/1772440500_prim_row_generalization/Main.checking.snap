@@ -70,15 +70,15 @@ multiMerge ::
     {| (r5 :: Prim.Row Prim.Type) } ->
     {| (r6 :: Prim.Row Prim.Type) }
 testMulti1 ::
-  forall (r2 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type) (r5 :: Prim.Row Prim.Type)
-    (r6 :: Prim.Row Prim.Type).
-    Prim.Row.Nub @Prim.Type
-      ( a :: Prim.Int | (r2 :: Prim.Row Prim.Type) )
-      (r4 :: Prim.Row Prim.Type) =>
+  forall (r4 :: Prim.Row Prim.Type) (r5 :: Prim.Row Prim.Type) (r6 :: Prim.Row Prim.Type)
+    (r2 :: Prim.Row Prim.Type).
     Prim.Row.Union @Prim.Type
       (r4 :: Prim.Row Prim.Type)
       (r5 :: Prim.Row Prim.Type)
       (r6 :: Prim.Row Prim.Type) =>
+    Prim.Row.Nub @Prim.Type
+      ( a :: Prim.Int | (r2 :: Prim.Row Prim.Type) )
+      (r4 :: Prim.Row Prim.Type) =>
     {| (r5 :: Prim.Row Prim.Type) } -> {| (r6 :: Prim.Row Prim.Type) }
 testMulti2 ::
   forall (r2 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type) (r6 :: Prim.Row Prim.Type).

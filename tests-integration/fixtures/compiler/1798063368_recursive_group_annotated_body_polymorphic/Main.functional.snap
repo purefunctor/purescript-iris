@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export keep = \value%0:Uniform $b%1:Uniform@(_) -> value%0:Uniform
-
-@export recursive[1] zeta = \x%2:Uniform -> keep x%2:Uniform (start 0)
-
-@export recursive[1] start = \n%3:Unboxed(Int) ->
-  boolean.and (zeta true) (integer.equal (zeta n%3:Unboxed(Int)) 0)

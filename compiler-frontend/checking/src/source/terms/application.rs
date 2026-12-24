@@ -5,20 +5,18 @@ use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
-use crate::implication::{ImplicationEntries, ImplicationId};
 use crate::source::types;
-use crate::state::{CheckState, SkolemOwner};
+use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
 use super::ElaboratedExpression;
 
-pub struct UnanchoredApplication<Implicit = ImplicitApplication> {
-    pub implicit: Vec<Implicit>,
+pub struct UnanchoredApplication {
+    pub implicit: Vec<ImplicitApplication>,
     pub argument: TypeId,
     pub result: TypeId,
 }
 
-#[derive(Clone, Copy)]
 pub enum ImplicitApplication {
     Type { result: TypeId },
     Evidence { evidence: EvidenceVarId, constraint: TypeId, result: TypeId },
@@ -272,171 +270,18 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let position = state.implications.position();
-    let entries = state.implications.entries_since(position);
-    let (checked, _) = subtype_inferred_expression(state, context, expression, entries, expected)?;
-    Ok(checked)
-}
-
-pub fn subtype_inferred_expression<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    expression: ElaboratedExpression,
-    entries: ImplicationEntries,
-    expected: TypeId,
-) -> QueryResult<(ElaboratedExpression, Option<ImplicationId>)>
-where
-    Q: ExternalQueries,
-{
-    let inferred = SkolemOwner::Expression(expression.expression);
-    subtype_owned_expression(state, context, expression, entries, expected, |checked| {
-        [inferred, SkolemOwner::Expression(checked.expression)]
-    })
-}
-
-pub fn subtype_matched_expression<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    expression: ElaboratedExpression,
-    entries: ImplicationEntries,
-    expected: TypeId,
-    binder: tree::BinderId,
-) -> QueryResult<ElaboratedExpression>
-where
-    Q: ExternalQueries,
-{
-    let (expression, _) =
-        subtype_owned_expression(state, context, expression, entries, expected, |_| {
-            [SkolemOwner::Binder(binder)]
-        })?;
-
-    own_matched_results(state, expression.expression);
-
-    Ok(expression)
-}
-
-fn own_matched_results(state: &mut CheckState, expression: tree::ExpressionId) {
-    let mut pending = vec![expression];
-
-    while let Some(expression) = pending.pop() {
-        match &state.checked.tree[expression].kind {
-            tree::ExpressionKind::Variable { .. } => continue,
-            tree::ExpressionKind::IfThenElse { then, else_, .. } => {
-                pending.extend([*then, *else_]);
-            }
-            tree::ExpressionKind::Let { expression, .. }
-            | tree::ExpressionKind::EvidenceAbstraction { expression, .. } => {
-                pending.push(*expression);
-            }
-            tree::ExpressionKind::Case { alternatives, .. } => {
-                let guarded = alternatives
-                    .iter()
-                    .flat_map(|alternative| alternative.guarded_expression.alternatives.iter());
-                let results = guarded.map(|guarded| guarded.where_expression.expression);
-                pending.extend(results);
-            }
-            _ => {}
-        }
-
-        state.own_matched_expression(expression);
-    }
-}
-
-pub(crate) fn subtype_owned_expression<Q, O, I>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    expression: ElaboratedExpression,
-    entries: ImplicationEntries,
-    expected: TypeId,
-    owners: O,
-) -> QueryResult<(ElaboratedExpression, Option<ImplicationId>)>
-where
-    Q: ExternalQueries,
-    O: FnOnce(&ElaboratedExpression) -> I,
-    I: IntoIterator<Item = SkolemOwner>,
-{
-    let mut implication = None;
-
-    let checked = state.with_introduced_skolems(
-        |state| {
-            if requires_abstraction(state, context, expression.type_id, expected)? {
-                let enter = |state: &mut CheckState| {
-                    implication = state.implications.adopt(entries);
-                };
-                return super::check_elaborated_expression(
-                    state, context, expression, expected, enter,
-                );
-            }
-
-            let implicit = subtype_implicit(state, context, expression.type_id, expected)?;
-            Ok(materialize_implicit_applications(state, expression, implicit))
-        },
-        owners,
-    )?;
-
-    Ok((checked, implication))
-}
-
-pub fn requires_abstraction<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    inferred: TypeId,
-    expected: TypeId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    let expected = normalise::expand(state, context, expected)?;
-    let (Type::Forall(_, _) | Type::Constrained(_, _)) = context.lookup_type(expected) else {
-        return Ok(false);
-    };
-
-    let inferred = normalise::expand(state, context, inferred)?;
-    if inferred == expected || matches!(context.lookup_type(inferred), Type::Unification(_)) {
-        return Ok(false);
-    }
-
-    Ok(has_leading_constraint(state, context, inferred)?
-        || has_leading_constraint(state, context, expected)?)
-}
-
-fn has_leading_constraint<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    mut type_id: TypeId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    while let Type::Forall(_, inner) = *context.lookup_type(type_id) {
-        type_id = normalise::expand(state, context, inner)?;
-    }
-
-    Ok(matches!(context.lookup_type(type_id), Type::Constrained(_, _)))
-}
-
-pub fn subtype_implicit<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    inferred: TypeId,
-    expected: TypeId,
-) -> QueryResult<Vec<ImplicitApplication>>
-where
-    Q: ExternalQueries,
-{
-    let applications = unification::subtype_with_applications(state, context, inferred, expected)?;
-
-    let implicit = applications.into_iter().map(|application| match application {
+    let applications =
+        unification::subtype_with_applications(state, context, expression.type_id, expected)?;
+    let applications = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {
             ImplicitApplication::Evidence { evidence, constraint, result }
         }
     });
-
-    Ok(implicit.collect())
+    Ok(materialize_implicit_applications(state, expression, applications))
 }
 
-pub fn materialize_implicit_applications(
+fn materialize_implicit_applications(
     state: &mut CheckState,
     mut expression: ElaboratedExpression,
     implicit: impl IntoIterator<Item = ImplicitApplication>,
@@ -612,7 +457,6 @@ pub fn infer_infix_chain<Q>(
 where
     Q: ExternalQueries,
 {
-    let position = state.implications.position();
     let mut infix = super::infer_expression(state, context, head)?;
 
     for lowering::InfixPair { tick, element } in tail.iter() {
@@ -625,7 +469,6 @@ where
             return Ok(super::allocate_error_expression(state, unknown));
         };
 
-        let entries = state.implications.entries_since(position);
         let tick = super::infer_expression(state, context, *tick)?;
         let Some(UnanchoredApplication { implicit, argument, result }) =
             check_unanchored_application(state, context, tick.type_id)?
@@ -633,8 +476,8 @@ where
             let unknown = context.unknown("invalid function application");
             return Ok(super::allocate_error_expression(state, unknown));
         };
-        let (operand, _) = subtype_inferred_expression(state, context, infix, entries, argument)?;
-        let applied_tick = materialize_application(state, tick, implicit, result, operand);
+        infix = subtype_expression(state, context, infix, argument)?;
+        let applied_tick = materialize_application(state, tick, implicit, result, infix);
 
         let Some(UnanchoredApplication { implicit, argument, result }) =
             check_unanchored_application(state, context, applied_tick.type_id)?
@@ -644,7 +487,6 @@ where
         };
         let element = super::check_expression(state, context, *element, argument)?;
         infix = materialize_application(state, applied_tick, implicit, result, element);
-        state.retain_expression_judgment(infix.expression);
     }
 
     Ok(infix)

@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [NoInstanceFound] · Main.purs:14:1
   •
   │
-  • No type class instance found for 'Eq1 (f :: Type -> Type)'
+  • No type class instance found for 'Ord1 (f :: Type -> Type)'
   │
   │   derive instance Ord a => Ord (WrapNoOrd1 f a)
   │   ╰────────────────────────────────────────────
@@ -17,7 +17,7 @@ Error! · [NoInstanceFound] · Main.purs:14:1
 Error! · [NoInstanceFound] · Main.purs:14:1
   •
   │
-  • No type class instance found for 'Ord1 (f :: Type -> Type)'
+  • No type class instance found for 'Eq1 (f :: Type -> Type)'
   │
   │   derive instance Ord a => Ord (WrapNoOrd1 f a)
   │   ╰────────────────────────────────────────────

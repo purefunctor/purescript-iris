@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-bound :: Effect.Effect Prim.Int
-discarded :: Effect.Effect Data.Unit.Unit
-
-Types

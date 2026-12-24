@@ -7,7 +7,6 @@ pub mod synonym;
 pub mod terms;
 pub mod types;
 
-pub(crate) mod binding_groups;
 mod derive;
 mod term_items;
 mod type_items;

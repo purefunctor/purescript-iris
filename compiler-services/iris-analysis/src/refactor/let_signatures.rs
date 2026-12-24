@@ -1,9 +1,9 @@
 use std::collections::hash_map::Entry;
 
+use checking::core::Name;
 use checking::core::pretty::{
     ModuleScopeResolver, OutOfScopePolicy, Pretty, PrettyConfig, PrettyState,
 };
-use checking::core::{ApplicationArgument, Name};
 use checking::{CheckedModule, Type, TypeId};
 use files::FileId;
 use indexing::TypeItemId;
@@ -180,7 +180,8 @@ where
     fn can_elide_kind_applications(
         &self,
         head: TypeId,
-        arguments: &[ApplicationArgument],
+        kind_argument_count: usize,
+        type_argument_count: usize,
     ) -> Result<bool, AnalyzerError> {
         let head_kind = match *self.engine.lookup_type(head) {
             Type::Constructor(file_id, type_item_id) | Type::Synonym(file_id, type_item_id) => {
@@ -193,30 +194,22 @@ where
             return Ok(false);
         };
 
-        let mut kind_binders = Vec::new();
-        let mut parameter_kinds = Vec::new();
+        let mut kind_binders = Vec::with_capacity(kind_argument_count);
+        for _ in 0..kind_argument_count {
+            let Type::Forall(binder_id, inner_kind) = *self.engine.lookup_type(current_kind) else {
+                return Ok(false);
+            };
+            kind_binders.push(self.engine.lookup_forall_binder(binder_id));
+            current_kind = inner_kind;
+        }
 
-        for argument in arguments {
-            match argument {
-                ApplicationArgument::Kind(_) => {
-                    let Type::Forall(binder_id, inner_kind) =
-                        *self.engine.lookup_type(current_kind)
-                    else {
-                        return Ok(false);
-                    };
-                    kind_binders.push(self.engine.lookup_forall_binder(binder_id));
-                    current_kind = inner_kind;
-                }
-                ApplicationArgument::Type(_) => {
-                    let Some((parameter_kind, result_kind)) =
-                        self.split_function_kind(current_kind)
-                    else {
-                        continue;
-                    };
-                    parameter_kinds.push(parameter_kind);
-                    current_kind = result_kind;
-                }
-            }
+        let mut parameter_kinds = Vec::with_capacity(type_argument_count);
+        for _ in 0..type_argument_count {
+            let Some((parameter_kind, result_kind)) = self.split_function_kind(current_kind) else {
+                break;
+            };
+            parameter_kinds.push(parameter_kind);
+            current_kind = result_kind;
         }
 
         let mut determined = FxHashSet::default();
@@ -601,40 +594,36 @@ where
                 }
             }
             Type::Application(_, _) | Type::KindApplication(_, _) => {
-                let mut arguments = Vec::new();
+                let mut type_arguments = Vec::new();
+                let mut kind_arguments = Vec::new();
                 let mut current = id;
-
-                loop {
-                    match *self.context.engine.lookup_type(current) {
-                        Type::Application(function, argument) => {
-                            arguments.push(ApplicationArgument::Type(argument));
-                            current = function;
-                        }
-                        Type::KindApplication(function, argument) => {
-                            arguments.push(ApplicationArgument::Kind(argument));
-                            current = function;
-                        }
-                        _ => break,
-                    }
+                while let Type::Application(function, argument) =
+                    *self.context.engine.lookup_type(current)
+                {
+                    type_arguments.push(argument);
+                    current = function;
                 }
+                while let Type::KindApplication(function, argument) =
+                    *self.context.engine.lookup_type(current)
+                {
+                    kind_arguments.push(argument);
+                    current = function;
+                }
+                type_arguments.reverse();
 
-                arguments.reverse();
-
-                let has_kind_argument = arguments
-                    .iter()
-                    .any(|argument| matches!(argument, ApplicationArgument::Kind(_)));
-
-                if has_kind_argument
-                    && !self.context.can_elide_kind_applications(current, &arguments)?
+                if !kind_arguments.is_empty()
+                    && !self.context.can_elide_kind_applications(
+                        current,
+                        kind_arguments.len(),
+                        type_arguments.len(),
+                    )?
                 {
                     self.has_unsolved_or_ambiguous = true;
                 }
 
                 self.visit(current)?;
-                for argument in arguments {
-                    if let ApplicationArgument::Type(argument) = argument {
-                        self.visit(argument)?;
-                    }
+                for argument in type_arguments {
+                    self.visit(argument)?;
                 }
             }
             Type::Forall(binder_id, inner) => {

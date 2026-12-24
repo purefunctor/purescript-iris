@@ -20,16 +20,16 @@ http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Envir
 http = \{hasDict} -> getService {hasDict}
 
 segment :: forall input.
-  Iris.Effect.Has Main.Http input =>
   Iris.Effect.Fresh Main.Console input =>
+  Iris.Effect.Has Main.Http input =>
   Iris.Effect.Environment input -> Main.Http
-segment = \{hasDict} -> \{freshDict} -> \environment ->
+segment = \{freshDict} -> \{hasDict} -> \environment ->
   http {hasDict}
     (insert {trivial} {isSymbol("Main.Console")} {trivial} {trivial} (Console 1) environment)
 
 closed :: Main.Http
 closed =
-  segment {service("Main.Http")} {trivial}
+  segment {trivial} {service("Main.Http")}
     (singleton {trivial} {isSymbol("Main.Http")} {trivial} (Http 2))
 
 fromTail :: Main.Http

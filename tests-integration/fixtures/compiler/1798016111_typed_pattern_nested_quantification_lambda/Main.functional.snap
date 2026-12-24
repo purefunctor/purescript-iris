@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export withRecord = \record%0:Heap -> record%0:Heap.function "ok"
-
-@export result = withRecord { function: \value%1:Uniform -> value%1:Uniform }

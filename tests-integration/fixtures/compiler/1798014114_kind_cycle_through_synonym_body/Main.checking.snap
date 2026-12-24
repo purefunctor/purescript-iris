@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-
-Types
-A :: ?[invalid recursive type]
-B :: ?[invalid recursive type]

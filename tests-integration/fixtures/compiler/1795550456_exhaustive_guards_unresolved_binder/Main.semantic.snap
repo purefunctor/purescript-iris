@@ -15,7 +15,7 @@ unresolvedConstructorGuard = \{partialDict} ->
           | <error> <- n -> m
         Nothing -> 0) {partialDict}
 
-unresolvedOperatorGuard :: forall a. Prim.Partial => Main.Maybe a -> ?[unresolved binder]
+unresolvedOperatorGuard :: Prim.Partial => Main.Maybe ?[invalid operator chain] -> ?[unresolved binder]
 unresolvedOperatorGuard = \{partialDict} ->
   \v40 ->
     (\{partialDict1} ->

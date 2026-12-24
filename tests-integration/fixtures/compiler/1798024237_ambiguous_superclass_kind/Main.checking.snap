@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-x :: forall a. Library.Measure a => a -> Prim.Int
-
-Types

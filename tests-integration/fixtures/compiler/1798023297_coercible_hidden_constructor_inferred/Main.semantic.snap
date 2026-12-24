@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-coerceInt :: forall a. Prim.Coerce.Coercible @Prim.Type a Prim.Int => a -> Prim.Int
-coerceInt = \{coercibleDict} -> \_ -> 0
-
-age :: Prim.Int
-age = coerceInt {error} (makeAge 0)

@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-parameter :: Library.UsesParameter
-parameter = Parameter Proxy
-
-signature :: Library.UsesSignature
-signature = Signature

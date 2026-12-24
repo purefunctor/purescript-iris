@@ -36,7 +36,7 @@ summary = \hasBundleUsersOrdersServicesDict%18:Heap ->
             environment%28:Heap
         in string.append fromUsers%21:Heap (string.append "+" fromOrders%24:Heap)))())
 
-services = \freshOrdersServicesDict%35:Heap freshUsersServicesDict%36:Heap hasPoolServicesDict%30:Heap freshSummaryServicesDict%37:Heap ->
+services = \hasPoolServicesDict%30:Heap freshOrdersServicesDict%35:Heap freshUsersServicesDict%36:Heap freshSummaryServicesDict%37:Heap ->
   \log%31:Heap ->
     discard
       (parallel
@@ -63,8 +63,9 @@ app = \log%38:Heap ->
         (acquire log%38:Heap)
         (release log%38:Heap))
       (\$unit%39:Uniform@(_) ->
-        services <trivial evidence> <trivial evidence>
-          { getService: \environment%40:Heap -> environment%40:Heap."Pool.Pool" }
+        services { getService: \environment%40:Heap -> environment%40:Heap."Pool.Pool" }
+          <trivial evidence>
+          <trivial evidence>
           <trivial evidence>
           log%38:Heap))
 
@@ -73,8 +74,9 @@ test = \log%43:Heap ->
     (discard
       (provide <trivial evidence> (symbol "Pool.Pool") <trivial evidence> <trivial evidence> "mock")
       (\$unit%41:Uniform@(_) ->
-        services <trivial evidence> <trivial evidence>
-          { getService: \environment%42:Heap -> environment%42:Heap."Pool.Pool" }
+        services { getService: \environment%42:Heap -> environment%42:Heap."Pool.Pool" }
+          <trivial evidence>
+          <trivial evidence>
           <trivial evidence>
           log%43:Heap))
 

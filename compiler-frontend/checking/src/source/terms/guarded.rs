@@ -1,14 +1,12 @@
 //! Implements checking and inference rules for guarded and where expressions.
 
-use std::sync::Arc;
-
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::TypeId;
-use crate::source::terms::{application, form_let};
+use crate::source::terms::form_let;
 use crate::source::{binder, terms};
-use crate::state::{CheckState, SkolemOwner};
+use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
 pub struct ElaboratedGuardedExpression {
@@ -72,69 +70,6 @@ where
     Q: ExternalQueries,
 {
     guarded_expression_core(state, context, guarded, GuardedExpressionMode::Subsume { expected })
-}
-
-pub fn subsume_inferred_guarded_expression<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    inferred: ElaboratedGuardedExpression,
-    expected: TypeId,
-) -> QueryResult<tree::GuardedExpression>
-where
-    Q: ExternalQueries,
-{
-    state.with_peer_skolems(
-        |state| subsume_guarded_alternatives(state, context, inferred, expected),
-        |_| [],
-    )
-}
-
-pub(crate) fn guarded_results(guarded_expression: &tree::GuardedExpression) -> Vec<SkolemOwner> {
-    let alternatives = guarded_expression.alternatives.iter();
-    let results = alternatives
-        .map(|alternative| SkolemOwner::Expression(alternative.where_expression.expression));
-
-    results.collect()
-}
-
-fn subsume_guarded_alternatives<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    inferred: ElaboratedGuardedExpression,
-    expected: TypeId,
-) -> QueryResult<tree::GuardedExpression>
-where
-    Q: ExternalQueries,
-{
-    let ElaboratedGuardedExpression { type_id, guarded_expression } = inferred;
-
-    let implicit = if application::requires_abstraction(state, context, type_id, expected)? {
-        None
-    } else {
-        Some(application::subtype_implicit(state, context, type_id, expected)?)
-    };
-
-    let mut alternatives = Vec::new();
-    for alternative in guarded_expression.alternatives.iter() {
-        let tree::GuardedAlternative { pattern_guards, where_expression } = alternative;
-        let tree::WhereExpression { bindings, expression } = where_expression;
-
-        let expression = terms::ElaboratedExpression { type_id, expression: *expression };
-        let terms::ElaboratedExpression { expression, .. } = if let Some(implicit) = &implicit {
-            let implicit = implicit.iter().copied();
-            application::materialize_implicit_applications(state, expression, implicit)
-        } else {
-            application::subtype_expression(state, context, expression, expected)?
-        };
-
-        let bindings = tree::LetBindings { chunks: Arc::clone(&bindings.chunks) };
-        let where_expression = tree::WhereExpression { bindings, expression };
-
-        let pattern_guards = Arc::clone(pattern_guards);
-        alternatives.push(tree::GuardedAlternative { pattern_guards, where_expression });
-    }
-
-    Ok(tree::GuardedExpression { alternatives: alternatives.into() })
 }
 
 fn guarded_expression_core<Q>(
@@ -227,15 +162,9 @@ where
     if let Some(binder_id) = guard.binder {
         if let Some(expression) = expression {
             let expression = terms::infer_expression(state, context, expression)?;
-            let value_type = expression.type_id;
-            let expression = binder::instantiate_guard(state, context, expression, binder_id)?;
-
-            let pattern_type = expression.type_id;
-            let binder = binder::check_binder(state, context, binder_id, pattern_type)?;
-            let checked = binder.binder;
-            binder::own_instantiated_binder(state, context, value_type, pattern_type, checked)?;
-            binder::share_column_skolems(state, [checked]);
-
+            let expression =
+                super::application::instantiate_expression(state, context, expression)?;
+            let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
             Ok(tree::PatternGuard::Pattern {
                 source: guard.source,
                 binder: binder.binder,
@@ -327,23 +256,12 @@ where
         return Ok(ElaboratedWhereExpression { type_id, where_expression });
     };
 
-    let is_inferred = match mode {
-        _ if bindings.chunks.is_empty() => false,
-        WhereExpressionMode::Infer => true,
-        WhereExpressionMode::Check { expected } => form_let::is_unsolved(state, context, expected)?,
-    };
-
     let terms::ElaboratedExpression { type_id, expression } = match mode {
         WhereExpressionMode::Infer => terms::infer_expression(state, context, expression)?,
         WhereExpressionMode::Check { expected } => {
             terms::check_expression(state, context, expression, expected)?
         }
     };
-
-    if is_inferred {
-        state.inferred_bodies.push(expression);
-    }
-
     let where_expression = tree::WhereExpression { bindings, expression };
     Ok(ElaboratedWhereExpression { type_id, where_expression })
 }

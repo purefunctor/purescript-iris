@@ -34,13 +34,10 @@ export function strictCycle($boolean) {
   let $lazy_value;
   $lazy_value = $runtime.binding("value", () => {
     return {
-      first: force(($boolean$1) => $lazy_value()),
+      first: $lazy_value(),
       second: 1 | 0
     }.second;
   });
   const value = $lazy_value();
   return value;
-}
-export function force(thunk) {
-  return thunk(true);
 }

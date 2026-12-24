@@ -9,7 +9,7 @@ use smallvec::SmallVec;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::instances::InstanceCandidate;
-use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId};
+use crate::core::constraint::{CanonicalConstraint, CanonicalConstraintId, canonical};
 use crate::core::fd::{
     Fd, Positions, compute_closure, get_all_determined, get_functional_dependencies,
     positions_cover_all,
@@ -23,21 +23,6 @@ use crate::core::{
 };
 use crate::source::types;
 use crate::state::CheckState;
-
-#[derive(Clone, Copy)]
-pub enum MatchPattern<'a> {
-    Given,
-    Quantified(&'a FxHashSet<Name>),
-}
-
-impl MatchPattern<'_> {
-    fn contains(self, name: &Name) -> bool {
-        match self {
-            MatchPattern::Given => false,
-            MatchPattern::Quantified(names) => names.contains(name),
-        }
-    }
-}
 
 #[derive(PartialEq, Eq)]
 pub enum MatchType {
@@ -95,7 +80,7 @@ impl MatchType {
 pub fn types_match<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    pattern: MatchPattern<'_>,
+    pattern: &FxHashSet<Name>,
     left: TypeId,
     right: TypeId,
 ) -> QueryResult<MatchType>
@@ -187,37 +172,6 @@ where
         ) => {
             let argument = types_match(state, context, pattern, *left_argument, *right_argument)?;
             argument.and_then(|| types_match(state, context, pattern, *left_result, *right_result))
-        }
-
-        (Type::Forall(left_binder, left_inner), Type::Forall(right_binder, right_inner))
-            if matches!(pattern, MatchPattern::Given) =>
-        {
-            let left_binder = context.lookup_forall_binder(*left_binder);
-            let right_binder = context.lookup_forall_binder(*right_binder);
-
-            let kind = types_match(state, context, pattern, left_binder.kind, right_binder.kind)?;
-            kind.and_then(|| {
-                let skolem = state.fresh_rigid(context.queries, left_binder.kind);
-
-                let left_name = left_binder.name;
-                let left = SubstituteName::one(state, context, left_name, skolem, *left_inner)?;
-
-                let right_name = right_binder.name;
-                let right = SubstituteName::one(state, context, right_name, skolem, *right_inner)?;
-
-                types_match(state, context, pattern, left, right)
-            })
-        }
-
-        (
-            Type::Constrained(left_constraint, left_constrained),
-            Type::Constrained(right_constraint, right_constrained),
-        ) if matches!(pattern, MatchPattern::Given) => {
-            let constraint =
-                types_match(state, context, pattern, *left_constraint, *right_constraint)?;
-            constraint.and_then(|| {
-                types_match(state, context, pattern, *left_constrained, *right_constrained)
-            })
         }
 
         (Type::Row(left), Type::Row(right)) => compare_row_types_with(
@@ -520,7 +474,7 @@ where
 pub fn match_instance<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    pattern: MatchPattern<'_>,
+    patterns: &FxHashSet<Name>,
     wanted: &Wanted,
     given_arguments: &[TypeId],
 ) -> QueryResult<MatchType>
@@ -531,7 +485,7 @@ where
     let mut arguments = Vec::new();
 
     for (index, (&wanted, &given)) in iter::zip(expanded_arguments, given_arguments).enumerate() {
-        let argument = types_match(state, context, pattern, wanted, given)?;
+        let argument = types_match(state, context, patterns, wanted, given)?;
         // An apart argument that is not determined by functional dependencies
         // is combined into the outcome whether or not the matches cover it.
         if argument.is_apart() && !determined.contains(index) {
@@ -573,8 +527,8 @@ fn covers(fd: &[Fd], types: &[MatchType]) -> QueryResult<bool> {
     Ok(types.iter().enumerate().all(|(index, _)| determined.contains(index)))
 }
 
-pub enum MatchInstance<Constraint = CanonicalConstraintId> {
-    Match { unifications: Vec<(TypeId, TypeId)>, constraints: Vec<Constraint> },
+pub enum MatchInstance {
+    Match { unifications: Vec<(TypeId, TypeId)>, constraints: Vec<CanonicalConstraintId> },
     Apart,
     Stuck { stuck: Vec<u32>, skolem: bool },
 }
@@ -726,62 +680,6 @@ impl Wanted {
 
         Ok(Wanted { id, functional_dependencies, determined, type_arguments, expanded_arguments })
     }
-
-    #[inline]
-    fn constructors_apart<Q>(
-        &self,
-        context: &CheckContext<Q>,
-        declared_arguments: &[TypeId],
-    ) -> bool
-    where
-        Q: ExternalQueries,
-    {
-        let mut arguments = iter::zip(&self.expanded_arguments, declared_arguments).enumerate();
-        arguments.any(|(index, (&wanted, &declared))| {
-            constructors_apart(context, wanted, declared) && !self.determined.contains(index)
-        })
-    }
-}
-
-fn constructors_apart<Q>(context: &CheckContext<Q>, wanted: TypeId, declared: TypeId) -> bool
-where
-    Q: ExternalQueries,
-{
-    if wanted == declared {
-        return false;
-    }
-
-    match context.lookup_type(declared) {
-        Type::Constructor(_, _) => matches!(
-            context.lookup_type(wanted),
-            Type::Constructor(_, _) | Type::Application(_, _) | Type::Function(_, _)
-        ),
-        Type::Application(_, _) | Type::KindApplication(_, _) => {
-            let Some(declared_head) = spine_constructor(context, declared) else {
-                return false;
-            };
-
-            let Some(wanted_head) = spine_constructor(context, wanted) else {
-                return false;
-            };
-
-            wanted_head != declared_head
-        }
-        _ => false,
-    }
-}
-
-fn spine_constructor<Q>(context: &CheckContext<Q>, mut id: TypeId) -> Option<TypeId>
-where
-    Q: ExternalQueries,
-{
-    loop {
-        match context.lookup_type(id) {
-            Type::Application(function, _) | Type::KindApplication(function, _) => id = *function,
-            Type::Constructor(_, _) => return Some(id),
-            _ => return None,
-        }
-    }
 }
 
 pub fn match_provided<Q>(
@@ -804,7 +702,7 @@ where
 
     let provided_arguments = type_arguments(&provided.arguments);
 
-    match match_instance(state, context, MatchPattern::Given, wanted, &provided_arguments)? {
+    match match_instance(state, context, &FxHashSet::default(), wanted, &provided_arguments)? {
         MatchType::Match { .. } => {
             let wanted_arguments = wanted.type_arguments.iter().copied();
             let unifications = iter::zip(wanted_arguments, provided_arguments).collect_vec();
@@ -820,7 +718,7 @@ pub fn match_declared<Q>(
     context: &CheckContext<Q>,
     wanted: &Wanted,
     candidate: &InstanceCandidate,
-) -> QueryResult<MatchInstance<TypeId>>
+) -> QueryResult<MatchInstance>
 where
     Q: ExternalQueries,
 {
@@ -841,22 +739,7 @@ where
 
     let declared_arguments = &declared.type_arguments;
 
-    let pattern = MatchPattern::Quantified(&declared.pattern_variables);
-
-    if wanted.constructors_apart(context, declared_arguments) {
-        #[cfg(debug_assertions)]
-        {
-            let matched = match_instance(state, context, pattern, wanted, declared_arguments)?;
-            debug_assert!(
-                matched.is_apart(),
-                "invariant violated: constructors are apart but the instance is not",
-            );
-        }
-
-        return Ok(MatchInstance::Apart);
-    }
-
-    match match_instance(state, context, pattern, wanted, declared_arguments)? {
+    match match_instance(state, context, &declared.pattern_variables, wanted, declared_arguments)? {
         MatchType::Match { bindings } => {
             let matched_names: FxHashSet<_> = bindings.iter().map(|(name, _)| *name).collect();
 
@@ -896,10 +779,13 @@ where
                 unifications.push((wanted, declared));
             }
 
-            let constraints = declared.constraints.iter();
-            let constraints = constraints
-                .map(|&constraint| SubstituteName::many(state, context, &substitution, constraint));
-            let constraints = constraints.collect::<QueryResult<Vec<_>>>()?;
+            let mut constraints = Vec::new();
+            for &constraint in &declared.constraints {
+                let constraint = SubstituteName::many(state, context, &substitution, constraint)?;
+                if let Some(constraint) = canonical::canonicalise(state, context, constraint)? {
+                    constraints.push(constraint);
+                }
+            }
 
             Ok(MatchInstance::Match { unifications, constraints })
         }

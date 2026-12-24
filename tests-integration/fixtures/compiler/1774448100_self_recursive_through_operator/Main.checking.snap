@@ -11,4 +11,4 @@ Types
 List :: Prim.Type -> Prim.Type
 
 Roles
-List = [Phantom]
+List = [Representational]

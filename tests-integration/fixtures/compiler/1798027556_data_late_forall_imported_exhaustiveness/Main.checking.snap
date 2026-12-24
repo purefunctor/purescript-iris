@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-complete :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
-missingField :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
-missingConstructor :: Library.Tagged Prim.Boolean @Prim.Symbol "label" -> Prim.Int
-
-Types

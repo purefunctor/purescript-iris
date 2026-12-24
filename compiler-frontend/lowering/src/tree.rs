@@ -279,11 +279,7 @@ pub enum LetBindingChunk {
         where_expression: Option<WhereExpression>,
     },
     /// Group of name bindings with SCC ordering for type checking
-    Names {
-        bindings: Arc<[LetBindingNameGroupId]>,
-        scc: Vec<Scc<LetBindingNameGroupId>>,
-        checking_scc: Option<Vec<Scc<LetBindingNameGroupId>>>,
-    },
+    Names { bindings: Arc<[LetBindingNameGroupId]>, scc: Vec<Scc<LetBindingNameGroupId>> },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -449,19 +445,6 @@ pub enum TypeItemKind {
         precedence: Option<u8>,
         resolution: Option<(FileId, TypeItemId)>,
     },
-}
-
-impl TypeItemKind {
-    pub fn signature(&self) -> Option<TypeId> {
-        match self {
-            TypeItemKind::Data { signature, .. }
-            | TypeItemKind::Newtype { signature, .. }
-            | TypeItemKind::Synonym { signature, .. }
-            | TypeItemKind::Class { signature, .. }
-            | TypeItemKind::Foreign { signature, .. } => *signature,
-            TypeItemKind::Operator { .. } => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

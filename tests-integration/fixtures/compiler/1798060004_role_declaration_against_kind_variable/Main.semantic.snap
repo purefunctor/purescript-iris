@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-data Explicit :: Prim.Type -> Prim.Type
-data Explicit @k
-  | Explicit :: (forall (a :: k). Main.Indexed @k a) -> Main.Explicit k

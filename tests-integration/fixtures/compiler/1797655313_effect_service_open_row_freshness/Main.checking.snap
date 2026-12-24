@@ -14,8 +14,8 @@ http ::
     Iris.Effect.Environment (services :: Iris.Effect.Services) -> Main.Http
 segment ::
   forall (input :: Iris.Effect.Services).
-    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
     Iris.Effect.Fresh Main.Console (input :: Iris.Effect.Services) =>
+    Iris.Effect.Has Main.Http (input :: Iris.Effect.Services) =>
     Iris.Effect.Environment (input :: Iris.Effect.Services) -> Main.Http
 repeated :: Main.Http
 visible ::

@@ -1,4 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export x = \measureADict%0:Heap -> measure measureADict%0:Heap

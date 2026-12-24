@@ -13,16 +13,3 @@ Error! · [OverlappingInstances] · Main.purs:9:1
   │   forall a. Test a
   │   Test Int
   •
-
-Error! · [OverlappingInstances] · Main.purs:13:9
-  •
-  │
-  • Overlapping type class instances found for 'Test Int'
-  │
-  │   value = test 1
-  │           ╰─────
-  │
-  • Matching instances:
-  │   forall a. Test a
-  │   Test Int
-  •

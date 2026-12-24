@@ -42,8 +42,6 @@ pub(crate) struct State {
     pub(crate) type_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) kind_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     pub(crate) synonym_edges: FxHashSet<(TypeItemId, TypeItemId)>,
-    synonym_operators: Vec<(TypeItemId, TypeItemId)>,
-    pub(crate) superclass_edges: FxHashSet<(TypeItemId, TypeItemId)>,
     let_binding_contexts: Vec<LetBindingContext>,
 
     term_lookups: NameLookups<Option<(FileId, TermItemId)>>,
@@ -370,38 +368,20 @@ impl State {
         if context.file_id == file_id
             && let Some(current_id) = self.current_type
         {
-            if let Some(synonym_id) = self.current_synonym {
-                match context.indexed.items[type_id].kind {
-                    IndexedTypeItemKind::Synonym { .. } => {
-                        self.synonym_edges.insert((synonym_id, type_id));
-                    }
-                    IndexedTypeItemKind::Operator { .. } => {
-                        self.synonym_operators.push((synonym_id, type_id));
-                    }
-                    _ => {}
-                }
+            self.type_edges.insert((current_id, type_id));
+
+            if let Some(synonym_id) = self.current_synonym
+                && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[type_id].kind
+            {
+                self.synonym_edges.insert((synonym_id, type_id));
             }
 
             if let Some(kind_id) = self.current_kind {
                 self.kind_edges.insert((kind_id, type_id));
-            } else {
-                self.type_edges.insert((current_id, type_id));
             }
         }
 
         Some((file_id, type_id))
-    }
-
-    fn record_synonym_operator_edges(&mut self, context: &Context) {
-        for (synonym_id, operator_id) in mem::take(&mut self.synonym_operators) {
-            if let Some(TypeItemKind::Operator { resolution: Some((file_id, type_id)), .. }) =
-                self.tree.get_type_item_kind(operator_id)
-                && context.file_id == *file_id
-                && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[*type_id].kind
-            {
-                self.synonym_edges.insert((synonym_id, *type_id));
-            }
-        }
     }
 
     fn resolve_class_reference(
@@ -417,6 +397,8 @@ impl State {
         if context.file_id == file_id
             && let Some(current_id) = self.current_type
         {
+            self.type_edges.insert((current_id, type_id));
+
             if let Some(synonym_id) = self.current_synonym
                 && let IndexedTypeItemKind::Synonym { .. } = context.indexed.items[type_id].kind
             {
@@ -425,39 +407,10 @@ impl State {
 
             if let Some(kind_id) = self.current_kind {
                 self.kind_edges.insert((kind_id, type_id));
-            } else {
-                self.type_edges.insert((current_id, type_id));
             }
         }
 
         Some((file_id, type_id))
-    }
-
-    fn record_superclass_edges(
-        &mut self,
-        context: &Context,
-        class_id: TypeItemId,
-        constraints: &[TypeId],
-    ) {
-        let mut pending = constraints.to_vec();
-
-        while let Some(constraint) = pending.pop() {
-            match self.tree.get_type_kind(constraint) {
-                Some(TypeKind::ApplicationChain { function, .. }) => pending.extend(*function),
-                Some(TypeKind::Kinded { type_, .. }) => pending.extend(*type_),
-                Some(TypeKind::Parenthesized { parenthesized }) => pending.extend(*parenthesized),
-                Some(TypeKind::OperatorChain { head, tail }) => {
-                    pending.extend(*head);
-                    pending.extend(tail.iter().filter_map(|&OperatorPair { element, .. }| element));
-                }
-                Some(&TypeKind::Constructor { resolution: Some((file_id, superclass_id)) })
-                    if context.file_id == file_id =>
-                {
-                    self.superclass_edges.insert((class_id, superclass_id));
-                }
-                _ => {}
-            }
-        }
     }
 
     fn resolve_type_variable(
@@ -577,8 +530,6 @@ pub(super) fn lower_module(
             lower_type_item(state, &context, id, item);
         })
     }
-
-    state.record_synonym_operator_edges(&context);
 
     state
 }
@@ -944,15 +895,13 @@ fn lower_type_item(
                 };
 
                 state.in_constraint = true;
-                let constraints: Arc<[_]> = recover! {
+                let constraints = recover! {
                     cst.class_constraints()?
                         .children()
                         .map(|cst| recursive::lower_type(state, context, &cst))
                         .collect_arc()
                 };
                 state.in_constraint = false;
-
-                state.record_superclass_edges(context, item_id, &constraints);
 
                 let variable_map: FxHashMap<&str, u8> = variables
                     .iter()

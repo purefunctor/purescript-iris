@@ -498,8 +498,9 @@ function Main.second$closure(v0: Heap) -> Uniform closure/0
     drop v5
     v7: Int = integer.add v4, v6
     v8: Heap = constant 19
+    v9: Uniform = foreign Effect_Console__log(v8) unwind [v0]
     drop v0
-    tail call Main.traced(v8, v7)
+    tail call Control.Monad.lambda(v9, v7)
 
 function Main.first$closure(v0: Heap) -> Uniform closure/0
   b0():
@@ -512,13 +513,9 @@ function Main.first$closure(v0: Heap) -> Uniform closure/0
     drop v5
     v7: Int = integer.add v4, v6
     v8: Heap = constant 20
+    v9: Uniform = foreign Effect_Console__log(v8) unwind [v0]
     drop v0
-    tail call Main.traced(v8, v7)
-
-function Main.traced(v0: &Heap, v1: Int) -> Uniform
-  b0():
-    v2: Uniform = foreign Effect_Console__log(v0)
-    tail call Control.Monad.lambda(v2, v1)
+    tail call Control.Monad.lambda(v9, v7)
 
 function Control.Monad.lambda(v0: Uniform, v1: Int) -> Uniform
   b0():

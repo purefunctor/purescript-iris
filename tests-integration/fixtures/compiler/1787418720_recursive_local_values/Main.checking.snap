@@ -10,6 +10,6 @@ recordRecursive :: Prim.Boolean
 caseRecursive :: Prim.Boolean -> Prim.Int
 letRecursive :: Prim.Boolean -> Prim.Int
 strictCycle :: Prim.Boolean -> Prim.Int
-force :: forall value. (Prim.Boolean -> value) -> value
+wrap :: forall value. value -> value
 
 Types
