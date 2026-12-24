@@ -32,4 +32,7 @@ map = \function -> \effect ->
     (Effect value) -> Effect (function value)
 
 result :: Prim.Int
-result = run (map (\box -> useIdentity box) if true then newBox else newBox)
+result =
+  run
+    (map (\box -> useIdentity box) \{offsetDict} ->
+      if true then newBox else newBox)

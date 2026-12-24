@@ -11,6 +11,6 @@ source: tests-integration/src/fixtures.rs
 
 @export map = \next%5:Heap function%6:Uniform -> next%5:Heap (function%6:Uniform "map")
 
-@export bound = bind constant (\value%7:Unboxed(Int) -> value%7:Unboxed(Int))
+@export bound = bind (constant offset1) (\value%7:Unboxed(Int) -> value%7:Unboxed(Int))
 
-@export mapped = map (\value%8:Unboxed(Int) -> value%8:Unboxed(Int)) constant
+@export mapped = map (\value%8:Unboxed(Int) -> value%8:Unboxed(Int)) (constant offset1)
