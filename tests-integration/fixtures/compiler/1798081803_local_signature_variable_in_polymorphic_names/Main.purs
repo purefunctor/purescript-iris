@@ -71,13 +71,13 @@ escapingElement _ = Array.length (single 1)
 escapingAnnotation :: Unit -> Int
 escapingAnnotation _ = Array.length (single 1)
   where
-  none _ = (mempty :: Array _)
+  none = (mempty :: Array _)
 
   single :: forall a. a -> Array a
-  single value = none unit <> [ value ]
+  single value = none <> [ value ]
 
-escapingPattern :: Unit -> Int
-escapingPattern _ = Array.length (single 1)
+patternBody :: Unit -> Int
+patternBody _ = Array.length (single 1)
   where
   none _ = let { size: _ } = { size: 1 } in mempty
 
@@ -87,10 +87,10 @@ escapingPattern _ = Array.length (single 1)
 escapingGuard :: Unit -> Int
 escapingGuard _ = Array.length (single 1)
   where
-  none _ | true = mempty
+  none | true = mempty
 
   single :: forall a. a -> Array a
-  single value = none unit <> [ value ]
+  single value = none <> [ value ]
 
 annotatedLocal :: Unit -> Int
 annotatedLocal _ = Array.length (single 1)

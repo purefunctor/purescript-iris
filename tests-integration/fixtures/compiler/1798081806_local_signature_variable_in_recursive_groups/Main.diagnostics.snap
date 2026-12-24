@@ -1,57 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:15:3
+Error! · [EscapedSkolem] · Main.purs:20:1
   •
   │
   • Rigid type variable 'a' escaped its scope
   │
-  │     first value = second value
-  │     ╰─────────────────────────
-  │
-  • Appears in type 'a'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:20:1
-  •
-  │
-  • Rigid type variable 'a1' escaped its scope
-  │
   │   sharedCell = keep (newRef Nothing) (\_ -> exchanges)
   │   ╰───────────────────────────────────────────────────
   │
-  • Appears in type 'Ref (Maybe a1)'
+  • Appears in type 'Ref (Maybe a)'
   •
 
 Error! · [EscapedSkolem] · Main.purs:35:3
   •
   │
-  • Rigid type variable 'a2' escaped its scope
+  • Rigid type variable 'a1' escaped its scope
   │
   │     innerPeer value = keep (exchange cell value) (\_ -> inner value)
   │     ╰───────────────────────────────────────────────────────────────
   │
-  • Appears in type 'a2'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:43:3
-  •
-  │
-  • Rigid type variable 'a3' escaped its scope
-  │
-  │     innerPeer value = keep value (\_ -> inner value)
-  │     ╰───────────────────────────────────────────────
-  │
-  • Appears in type 'a3'
-  •
-
-Error! · [EscapedSkolem] · Main.purs:53:3
-  •
-  │
-  • Rigid type variable 'a4' escaped its scope
-  │
-  │     other value = size value
-  │     ╰───────────────────────
-  │
-  • Appears in type 'a4'
+  • Appears in type 'a1'
   •

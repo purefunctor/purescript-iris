@@ -79,13 +79,13 @@ escapingElement = \_ -> length (single 1)
 escapingAnnotation :: Data.Unit.Unit -> Prim.Int
 escapingAnnotation = \_ -> length (single 1)
   where
-  none :: Data.Unit.Unit -> Prim.Array a
-  none = \_ -> mempty {monoidArray}
+  none :: Prim.Array a
+  none = mempty {monoidArray}
   single :: forall a. a -> Prim.Array a
-  single = \value -> append {semigroupArray} (none unit) [value]
+  single = \value -> append {semigroupArray} none [value]
 
-escapingPattern :: Data.Unit.Unit -> Prim.Int
-escapingPattern = \_ -> length (single 1)
+patternBody :: Data.Unit.Unit -> Prim.Int
+patternBody = \_ -> length (single 1)
   where
   none :: Data.Unit.Unit -> Prim.Array a
   none = \_ ->
@@ -99,10 +99,10 @@ escapingPattern = \_ -> length (single 1)
 escapingGuard :: Data.Unit.Unit -> Prim.Int
 escapingGuard = \_ -> length (single 1)
   where
-  none :: Data.Unit.Unit -> Prim.Array a
-  none = \_ -> | true -> mempty {monoidArray}
+  none :: Prim.Array a
+  none = | true -> mempty {monoidArray}
   single :: forall a. a -> Prim.Array a
-  single = \value -> append {semigroupArray} (none unit) [value]
+  single = \value -> append {semigroupArray} none [value]
 
 annotatedLocal :: Data.Unit.Unit -> Prim.Int
 annotatedLocal = \_ -> length (single 1)

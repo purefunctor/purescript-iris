@@ -11,7 +11,7 @@ annotatedBody :: Data.Unit.Unit -> Prim.Int
 escapingField :: Data.Unit.Unit -> Prim.Int
 escapingElement :: Data.Unit.Unit -> Prim.Int
 escapingAnnotation :: Data.Unit.Unit -> Prim.Int
-escapingPattern :: Data.Unit.Unit -> Prim.Int
+patternBody :: Data.Unit.Unit -> Prim.Int
 escapingGuard :: Data.Unit.Unit -> Prim.Int
 annotatedLocal :: Data.Unit.Unit -> Prim.Int
 

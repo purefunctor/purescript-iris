@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+helper :: Prim.Array Prim.Int
+chain :: Prim.Array Prim.Int
+usesConcreteVariable :: Prim.Int -> Prim.Int
+mutuallyRecursive :: Prim.Array Prim.Int
+callsSignature :: Prim.Int
+usedInSignedFunction :: Prim.Int
+
+Types
