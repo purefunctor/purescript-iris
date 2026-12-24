@@ -13,12 +13,16 @@ source: tests-integration/src/fixtures.rs
 
 @export renderer = \renderADict%4:Heap -> { run: render renderADict%4:Heap }
 
-@export size = config.size
+@export size = configDictConfig.size
 
-@export depth = config.nested.depth
+@export depth = configDictConfig.nested.depth
 
-@export solved = renderer.run 1
+@export solved = (renderer renderInt).run 1
 
-@export given = \renderADict%6:Heap -> \value%5:Uniform -> renderer.run value%5:Uniform
+@export given = \renderADict%5:Heap ->
+  \value%6:Uniform -> (renderer renderADict%5:Heap).run value%6:Uniform
 
-@export inferred = \renderADict%8:Heap -> \value%7:Uniform -> renderer.run value%7:Uniform
+@export inferred = \renderADict%7:Heap ->
+  \value%8:Uniform -> (renderer renderADict%7:Heap).run value%8:Uniform
+
+configDictConfig = config config1

@@ -12,6 +12,6 @@ source: tests-integration/src/fixtures.rs
   general: \renderADict%4:Heap -> { run: render renderADict%4:Heap }
 }
 
-@export solved = renderers.solved.run 1
+@export solved = (renderers.solved renderInt).run 1
 
-@export general = [renderers.general.run 1, renderers.general.run true]
+@export general = [(renderers.general renderInt).run 1, (renderers.general renderBoolean).run true]
