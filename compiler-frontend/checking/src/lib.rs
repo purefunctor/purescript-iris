@@ -78,6 +78,7 @@ pub struct CheckedModule {
     pub instances: FxHashMap<InstanceId, CheckedInstance>,
     pub derived_instances: FxHashMap<DeriveId, CheckedInstance>,
     pub roles: FxHashMap<TypeItemId, Arc<[Role]>>,
+    pub kind_roles: FxHashMap<TypeItemId, Arc<[Role]>>,
     pub node_types: CheckedNodeTypes,
     pub tree: tree::CheckedTree,
     pub holes: CheckedHoles,
@@ -148,6 +149,10 @@ impl CheckedModule {
 
     pub fn lookup_roles(&self, id: TypeItemId) -> Option<Arc<[Role]>> {
         self.roles.get(&id).cloned()
+    }
+
+    pub fn lookup_kind_roles(&self, id: TypeItemId) -> Option<Arc<[Role]>> {
+        self.kind_roles.get(&id).cloned()
     }
 
     pub fn lookup_name(&self, name: Name) -> Option<SmolStrId> {

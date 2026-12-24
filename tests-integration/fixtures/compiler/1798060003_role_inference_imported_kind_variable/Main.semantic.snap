@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Wrapped :: forall k. k -> Prim.Type
+data Wrapped @a
+  | Wrapped :: Library.Inferred @k a -> Main.Wrapped a
+
+data Phantom :: forall k. k -> Prim.Type
+data Phantom @a
+  | Phantom :: Library.SameKind @k a a -> Main.Phantom a
+
+direct :: Library.Inferred @Prim.Type Prim.Int -> Library.Inferred @(Prim.Type -> Prim.Type) Prim.Array
+direct = coerce {error}
+
+wrapped :: Main.Wrapped @Prim.Type Prim.Int -> Main.Wrapped @(Prim.Type -> Prim.Type) Prim.Array
+wrapped = coerce {error}
+
+phantom :: Main.Phantom @Prim.Type Prim.Int -> Main.Phantom @(Prim.Type -> Prim.Type) Prim.Array
+phantom = coerce {trivial}

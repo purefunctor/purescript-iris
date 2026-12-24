@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Holder :: forall @k. (forall (a :: k). Main.Harmless @k (a :: k) -> Prim.Int) -> Main.Holder k
+holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
+
+Types
+K1 :: Prim.Type
+K2 :: Prim.Type
+Harmless :: forall k. k -> Prim.Type
+Holder :: Prim.Type -> Prim.Type
+
+Roles
+K1 = []
+K2 = []
+Harmless = [Nominal]
+Holder = [Nominal]

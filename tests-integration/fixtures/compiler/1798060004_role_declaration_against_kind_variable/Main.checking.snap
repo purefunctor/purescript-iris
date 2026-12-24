@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Explicit :: forall @k. (forall (a :: k). Main.Indexed @k (a :: k)) -> Main.Explicit k
+
+Types
+Indexed :: forall k. k -> Prim.Type
+Explicit :: Prim.Type -> Prim.Type
+
+Roles
+Indexed = [Nominal]
+Explicit = [Nominal]

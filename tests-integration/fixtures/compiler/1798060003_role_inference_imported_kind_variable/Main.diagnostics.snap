@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:11:10
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Inferred @Type Int) (Inferred @(Type -> Type)
+  │ Array)'
+  │
+  │   direct = coerce
+  │            ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:11
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Wrapped @Type Int) (Wrapped @(Type -> Type)
+  │ Array)'
+  │
+  │   wrapped = coerce
+  │             ╰─────
+  •

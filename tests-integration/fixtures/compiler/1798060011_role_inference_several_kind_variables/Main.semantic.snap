@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data SameKind :: forall k. k -> k -> Prim.Type
+data SameKind @a @b
+  | SameKind :: Main.SameKind a b
+
+data Prefix :: forall j k. j -> k -> Prim.Type
+data Prefix @a @b
+  | Prefix :: (forall (c :: k). Main.SameKind @k b c -> Main.Indexed @k c) -> Main.Prefix a b
+
+data Late :: forall j. j -> (forall k. k -> Prim.Type)
+data Late @a @b
+  | Late :: (forall (c :: k). Main.SameKind @k b c -> Main.Indexed @k c) -> Main.Late a b
+
+prefixFirst :: Main.Prefix @Prim.Type @Prim.Type Prim.Int Prim.Int ->
+Main.Prefix @(Prim.Type -> Prim.Type) @Prim.Type Prim.Array Prim.Int
+prefixFirst = coerce {trivial}
+
+prefixSecond :: Main.Prefix @Prim.Type @Prim.Type Prim.Int Prim.Int ->
+Main.Prefix @Prim.Type @(Prim.Type -> Prim.Type) Prim.Int Prim.Array
+prefixSecond = coerce {error}
+
+lateFirst :: Main.Late @Prim.Type Prim.Int @Prim.Type Prim.Int ->
+Main.Late @(Prim.Type -> Prim.Type) Prim.Array @Prim.Type Prim.Int
+lateFirst = coerce {trivial}
+
+lateSecond :: Main.Late @Prim.Type Prim.Int @Prim.Type Prim.Int ->
+Main.Late @Prim.Type Prim.Int @(Prim.Type -> Prim.Type) Prim.Array
+lateSecond = coerce {error}

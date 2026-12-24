@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+HoldsAny :: forall @k. (forall (a :: k). Main.Any @(k -> Prim.Type) (a :: k)) -> Main.HoldsAny k
+HoldsResult ::
+  forall @k.
+    (forall (a :: k). Main.Result @(k -> Prim.Type) Prim.Int (a :: k)) -> Main.HoldsResult k
+holdsAny :: Main.HoldsAny Main.K1 -> Main.HoldsAny Main.K2
+holdsResult :: Main.HoldsResult Main.K1 -> Main.HoldsResult Main.K2
+
+Types
+K1 :: Prim.Type
+K2 :: Prim.Type
+Any :: forall k. k
+Result :: forall k. Prim.Type -> k
+HoldsAny :: Prim.Type -> Prim.Type
+HoldsResult :: Prim.Type -> Prim.Type
+
+Roles
+K1 = []
+K2 = []
+Any = []
+Result = [Nominal]
+HoldsAny = [Nominal]
+HoldsResult = [Nominal]

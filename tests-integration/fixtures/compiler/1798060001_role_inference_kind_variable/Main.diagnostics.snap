@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:19:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Explicit K1) (Explicit K2)'
+  │
+  │   explicit = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Inferred @Type Int) (Inferred @(Type -> Type)
+  │ Array)'
+  │
+  │   inferred = coerce
+  │              ╰─────
+  •

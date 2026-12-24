@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data K1 :: Prim.Type
+data K1
+
+data K2 :: Prim.Type
+data K2
+
+data Unsafe :: Prim.Type -> Prim.Type
+data Unsafe @k
+  | Unsafe ::
+    (forall (f :: forall j. j -> Prim.Type) (a :: k). (forall (c :: Main.K1). f @Main.K1 c) -> f @k a) ->
+      Main.Unsafe k
+
+data Harmless :: Prim.Type -> Prim.Type
+data Harmless @k
+  | Harmless ::
+    (forall (f :: forall j. j -> Prim.Type) (a :: k). f @k a -> f @k a) -> Main.Harmless k
+
+data Monomorphic :: Prim.Type -> Prim.Type
+data Monomorphic @k
+  | Monomorphic :: (forall (f :: k -> Prim.Type) (a :: k). f a -> f a) -> Main.Monomorphic k
+
+unsafe :: Main.Unsafe Main.K1 -> Main.Unsafe Main.K2
+unsafe = coerce {error}
+
+harmless :: Main.Harmless Main.K1 -> Main.Harmless Main.K2
+harmless = coerce {error}
+
+monomorphic :: Main.Monomorphic Main.K1 -> Main.Monomorphic Main.K2
+monomorphic = coerce {trivial}

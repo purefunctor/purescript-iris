@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data K1 :: Prim.Type
+data K1
+
+data K2 :: Prim.Type
+data K2
+
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+data Holder :: Prim.Type -> Prim.Type
+data Holder @k
+  | Holder :: (forall (f :: k -> Prim.Type). Main.Exists @k f -> Prim.Int) -> Main.Holder k
+
+data Same :: Prim.Type -> Prim.Type -> Prim.Type
+data Same @a @k
+  | Same :: a -> (forall (f :: k -> Prim.Type). Main.Exists @k f -> Prim.Int) -> Main.Same a k
+
+holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
+holder = coerce {error}
+
+sameKind :: Main.Same Prim.Int Main.K1 -> Main.Same Main.Age Main.K1
+sameKind = coerce {trivial}
