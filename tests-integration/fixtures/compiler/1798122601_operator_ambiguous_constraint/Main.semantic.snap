@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Name :: Prim.Type -> Prim.Constraint
+interface Name a where
+  name :: Prim.String
+
+dictionary nameInt :: Main.Name Prim.Int where
+  name :: Prim.String
+  name = "int"
+
+useNamed :: Main.Named -> Prim.Int -> Prim.String
+useNamed = \named -> \_ -> named {nameInt}
+
+makeNamed :: Prim.Int -> Prim.Int -> Main.Named
+makeNamed = \_ -> \_ -> \{nameDict} -> "named"
+
+apply :: forall a b. (a -> b) -> a -> b
+apply = \function -> \value -> function value
+
+direct :: Prim.String
+direct = useNamed (makeNamed 1 2) 1
+
+inferred :: Prim.String
+inferred = (\function -> useNamed (apply function 1) 2) (makeNamed 1)

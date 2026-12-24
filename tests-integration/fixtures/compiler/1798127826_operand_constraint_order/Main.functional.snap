@@ -1,0 +1,77 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export first = \dictionary%0:Heap -> dictionary%0:Heap.first
+
+@export instance firstInt = { first: \value%1:Unboxed(Int) -> value%1:Unboxed(Int) }
+
+@export second = \dictionary%2:Heap -> dictionary%2:Heap.second
+
+@export instance secondString = { second: \$string%3:Heap@(_) -> 20 }
+
+@export combine = \dictionary%4:Heap -> dictionary%4:Heap.combine
+
+@export instance combineInt = {
+  combine: \left%5:Unboxed(Int) $int%6:Unboxed(Int)@(_) -> left%5:Unboxed(Int)
+}
+
+@export bind = \dictionary%7:Heap -> dictionary%7:Heap.bind
+
+@export wrap = \dictionary%8:Heap -> dictionary%8:Heap.wrap
+
+@export constructor Box/1
+
+@export instance bindBox = {
+  bind: \$box%11:Heap@(Box value%10:Uniform) next%9:Heap -> next%9:Heap value%10:Uniform
+}
+
+@export instance wrapBox = { wrap: Box }
+
+@export constructor Pair/2
+
+@export map = \function%12:Heap $box%14:Heap@(Box value%13:Uniform) ->
+  Box (function%12:Heap value%13:Uniform)
+
+@export apply = \$box%17:Heap@(Box function%15:Heap) $box%18:Heap@(Box value%16:Uniform) ->
+  Box (function%15:Heap value%16:Uniform)
+
+@export keep = \$int%20:Unboxed(Int)@(_) value%19:Uniform -> value%19:Uniform
+
+@export usePolymorphic = \function%21:Uniform value%22:Unboxed(Int) ->
+  function%21:Uniform value%22:Unboxed(Int)
+
+@export infix_ = \firstADict%23:Heap secondADict%25:Heap ->
+  \x%24:Uniform y%26:Uniform ->
+    combine combineInt (first firstADict%23:Heap x%24:Uniform)
+      (second secondADict%25:Heap y%26:Uniform)
+
+@export bound = \firstADict%29:Heap bindMDict%27:Heap wrapMDict%28:Heap ->
+  \x%30:Uniform ->
+    bind bindMDict%27:Heap (wrap wrapMDict%28:Heap (first firstADict%29:Heap x%30:Uniform))
+      (\value%31:Unboxed(Int) -> wrap wrapMDict%28:Heap value%31:Unboxed(Int))
+
+@export mapped = \firstADict%34:Heap secondADict%36:Heap ->
+  \x%35:Uniform y%37:Uniform ->
+    apply
+      (map
+        (\left%32:Unboxed(Int) right%33:Unboxed(Int) ->
+          Pair left%32:Unboxed(Int) right%33:Unboxed(Int))
+        (Box (first firstADict%34:Heap x%35:Uniform)))
+      (Box (second secondADict%36:Heap y%37:Uniform))
+
+@export polymorphic = \firstADict%38:Heap secondADict%40:Heap ->
+  \x%39:Uniform y%41:Uniform ->
+    usePolymorphic (keep (first firstADict%38:Heap x%39:Uniform))
+      (second secondADict%40:Heap y%41:Uniform)
+
+@export infixResult = infix_ firstInt secondString 1 "a"
+
+@export boundResult = case bound firstInt bindBox wrapBox 2 of
+  Box value%42:Unboxed(Int) ->
+    value%42:Unboxed(Int)
+
+@export mappedResult = case mapped firstInt secondString 3 "a" of
+  Box (Pair left%43:Unboxed(Int) _) ->
+    left%43:Unboxed(Int)
+
+@export polymorphicResult = polymorphic firstInt secondString 1 "a"

@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.String
+  render = \_ -> "int"
+
+constrained :: (Main.Offset => Prim.Int) -> Prim.Int -> Prim.Array Prim.Int
+constrained = \value -> \other -> [value {offset1}, other]
+
+polymorphic :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.String
+polymorphic = \function -> \value -> function {renderInt} value
+
+unconstrained :: Prim.Array Prim.Int
+unconstrained = constrained 3 1
+
+monomorphic :: Prim.String
+monomorphic = polymorphic (\_ -> "constant") 1
