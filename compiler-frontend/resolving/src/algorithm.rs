@@ -267,30 +267,6 @@ fn export_class_members(state: &mut State, indexed: &IndexedModule, file: FileId
     }
 }
 
-fn add_local_terms<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TermItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.terms.extend(iterator);
-}
-
-fn add_local_types<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TypeItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.types.extend(iterator);
-}
-
-fn add_local_classes<'k>(
-    items: &mut ResolvedLocals,
-    iterator: impl Iterator<Item = (&'k SmolStr, FileId, TypeItemId)>,
-) {
-    let iterator = iterator.map(|(name, file, id)| (SmolStr::clone(name), (file, id)));
-    items.classes.extend(iterator);
-}
-
 fn first_entries<ItemId>(names: &NameIndex<ItemId>) -> impl Iterator<Item = (&SmolStr, ItemId)>
 where
     ItemId: Copy + Eq,
@@ -299,52 +275,31 @@ where
 }
 
 fn export_module_items(state: &mut State, indexed: &IndexedModule, file: FileId) {
-    let local_terms = first_entries(&indexed.names.terms).map(|(name, id)| (name, file, id));
-
-    let local_types = first_entries(&indexed.names.types).map(|(name, id)| {
-        let item = &indexed.items[id];
-        (name, file, id, &item.kind)
-    });
-
-    let (local_class_items, local_type_items): (Vec<_>, Vec<_>) =
-        local_types.partition(|(_, _, _, kind)| matches!(kind, IndexedTypeItemKind::Class { .. }));
-
-    let local_types = local_type_items.into_iter().map(|(name, file, id, _)| (name, file, id));
-    let local_classes = local_class_items.into_iter().map(|(name, file, id, _)| (name, file, id));
-
-    add_local_terms(&mut state.locals, local_terms);
-    add_local_types(&mut state.locals, local_types);
-    add_local_classes(&mut state.locals, local_classes);
-
-    let exported_terms = first_entries(&indexed.names.terms).filter_map(|(name, id)| {
-        let item = &indexed.items[id];
-        if matches!(indexed.kind, ExportKind::Explicit) && !item.exported {
-            return None;
+    let export_all = matches!(indexed.kind, ExportKind::Implicit | ExportKind::ExplicitSelf);
+    let (terms, _) = indexed.names.terms.iter().size_hint();
+    state.locals.terms.reserve(terms);
+    if export_all {
+        state.exports.terms.reserve(terms);
+    }
+    for (name, id) in first_entries(&indexed.names.terms) {
+        state.locals.terms.insert(SmolStr::clone(name), (file, id));
+        if export_all || indexed.items[id].exported {
+            state.exports.terms.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
         }
-        Some((name, file, id, ExportSource::Local))
-    });
+    }
 
-    let exported_types = first_entries(&indexed.names.types).filter_map(|(name, id)| {
+    for (name, id) in first_entries(&indexed.names.types) {
         let item = &indexed.items[id];
-        if matches!(indexed.kind, ExportKind::Explicit) && !item.exported {
-            return None;
+        let (locals, exports) = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
+            (&mut state.locals.classes, &mut state.exports.classes)
+        } else {
+            (&mut state.locals.types, &mut state.exports.types)
+        };
+        locals.insert(SmolStr::clone(name), (file, id));
+        if export_all || item.exported {
+            exports.insert(SmolStr::clone(name), (file, id, ExportSource::Local));
         }
-        Some((name, file, id, ExportSource::Local, &item.kind))
-    });
-
-    let (exported_class_items, exported_type_items): (Vec<_>, Vec<_>) = exported_types
-        .partition(|(_, _, _, _, kind)| matches!(kind, IndexedTypeItemKind::Class { .. }));
-
-    let exported_types =
-        exported_type_items.into_iter().map(|(name, file, id, source, _)| (name, file, id, source));
-
-    let exported_classes = exported_class_items
-        .into_iter()
-        .map(|(name, file, id, source, _)| (name, file, id, source));
-
-    add_export_terms(&mut state.exports, &mut state.errors, exported_terms);
-    add_export_types(&mut state.exports, &mut state.errors, exported_types);
-    add_export_classes(&mut state.exports, &mut state.errors, exported_classes);
+    }
 }
 
 fn export_module_imports(state: &mut State, indexed: &IndexedModule) {
