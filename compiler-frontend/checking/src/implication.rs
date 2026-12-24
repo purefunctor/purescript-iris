@@ -85,9 +85,11 @@ impl Implications {
 
     pub fn pop(&mut self, implication: ImplicationId) {
         debug_assert_eq!(implication, self.current);
-        let parent =
-            self[implication].parent.expect("invariant violated: missing implication parent");
-        self.current = parent;
+        self.current = self.parent(implication);
+    }
+
+    pub fn parent(&self, implication: ImplicationId) -> ImplicationId {
+        self[implication].parent.expect("invariant violated: missing implication parent")
     }
 
     pub fn enter(&mut self, implication: ImplicationId) {

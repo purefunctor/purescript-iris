@@ -1,4 +1,19 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constructor Box/1
+
+@export map = \function%1:Uniform $box%3:Heap@(Box value%2:Uniform) ->
+  Box (function%1:Uniform offset1 value%2:Uniform)
+
+@export pair = \left%4:Unboxed(Int) right%5:Unboxed(Int) ->
+  [left%4:Unboxed(Int), right%5:Unboxed(Int)]
+
+@export applied = map
+  (\offsetDict%6:Heap ->
+    \value%7:Unboxed(Int) -> pair value%7:Unboxed(Int) (offset offsetDict%6:Heap))
+  (Box 1)

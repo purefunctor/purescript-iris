@@ -12,4 +12,4 @@ export function apply($function) {
   };
 }
 export const offset1 = { offset: 10 | 0 };
-export const applied = apply(map((first) => (second) => first)(1 | 0))(2 | 0);
+export const applied = apply(/* @__PURE__ */ map((first) => (second) => first)(1 | 0)(offset1))(2 | 0);
