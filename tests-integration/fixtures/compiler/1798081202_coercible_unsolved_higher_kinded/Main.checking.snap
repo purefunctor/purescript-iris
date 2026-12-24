@@ -18,11 +18,9 @@ hold ::
   forall (f :: Prim.Type -> Prim.Type).
     Main.Holder (f :: Prim.Type -> Prim.Type) ->
     Main.Holder (Main.Applied @Prim.Type (f :: Prim.Type -> Prim.Type))
-unsolvedArgument ::
-  forall x. Prim.Coerce.Coercible @Prim.Type x (Main.Shared t0) => x -> Main.Holder Main.Shared
+unsolvedArgument :: forall x. x -> Main.Holder Main.Shared
 unsolvedConstructor ::
   forall (f :: Prim.Type -> Prim.Type).
-    Prim.Coerce.Coercible @Prim.Type ((f :: Prim.Type -> Prim.Type) t0) (Main.Varying t0) =>
     Main.Holder (f :: Prim.Type -> Prim.Type) -> Main.Holder Main.Varying
 solvedLater :: Main.Holder Main.Shared -> Main.Holder Main.Varying
 
