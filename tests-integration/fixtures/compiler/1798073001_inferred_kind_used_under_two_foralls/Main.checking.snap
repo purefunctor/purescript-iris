@@ -4,38 +4,36 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 End ::
-  forall (b :: Main.Q @k p (a :: k)) k1 (a1 :: k1) p1
+  forall (b :: Main.Q @k p (a :: k)) k1 (a1 :: k1) p
     (f :: forall k (a :: k).
-      Main.Proxy @(Main.Q @k p1 (a :: k))
-        (Main.AnyQ @k @p1 @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
+      Main.Proxy @(Main.Q @k p (a :: k)) (Main.AnyQ @k @p @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
       Prim.Type)
     (@x :: (f :: forall k (a :: k).
-      Main.Proxy @(Main.Q @k p1 (a :: k))
-        (Main.AnyQ @k @p1 @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
+      Main.Proxy @(Main.Q @k p (a :: k)) (Main.AnyQ @k @p @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
       Prim.Type)
       @k1
       @(a1 :: k1)
       (Main.W
-        @(Main.Q @k1 p1 (a1 :: k1))
-        @(Main.AnyQ @k1 @p1 @(a1 :: k1) @(b :: Main.Q @k p (a :: k))))).
+        @(Main.Q @k1 p (a1 :: k1))
+        @(Main.AnyQ @k1 @p @(a1 :: k1) @(b :: Main.Q @k p (a :: k))))).
     Main.D
       @(b :: Main.Q @k p (a :: k))
       @k1
       @(a1 :: k1)
-      @p1
+      @p
       @(f :: forall k (a :: k).
-        Main.Proxy @(Main.Q @k p1 (a :: k))
-          (Main.AnyQ @k @p1 @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
+        Main.Proxy @(Main.Q @k p (a :: k))
+          (Main.AnyQ @k @p @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
         Prim.Type)
       (x :: (f :: forall k (a :: k).
-        Main.Proxy @(Main.Q @k p1 (a :: k))
-          (Main.AnyQ @k @p1 @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
+        Main.Proxy @(Main.Q @k p (a :: k))
+          (Main.AnyQ @k @p @(a :: k) @(b :: Main.Q @k p (a :: k))) ->
         Prim.Type)
         @k1
         @(a1 :: k1)
         (Main.W
-          @(Main.Q @k1 p1 (a1 :: k1))
-          @(Main.AnyQ @k1 @p1 @(a1 :: k1) @(b :: Main.Q @k p (a :: k)))))
+          @(Main.Q @k1 p (a1 :: k1))
+          @(Main.AnyQ @k1 @p @(a1 :: k1) @(b :: Main.Q @k p (a :: k)))))
 M ::
   forall (b :: Main.Q @k p (a :: k)) p1
     (f :: forall k (a :: k).

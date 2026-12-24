@@ -2,11 +2,14 @@ use std::rc::Rc;
 
 use building_types::QueryResult;
 use lowering::TypeVariableBinding;
+use rustc_hash::FxHashSet;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::RigidRenaming;
-use crate::core::{ForallBinder, ForallBinderId, Type, TypeId, normalise, toolkit, unification};
+use crate::core::{
+    ForallBinder, ForallBinderId, Name, Type, TypeId, generalise, normalise, toolkit, unification,
+};
 use crate::error::{ErrorCrumb, TypeErrorKind, UnificationErrorKind};
 use crate::state::CheckState;
 
@@ -221,6 +224,7 @@ where
     let signature =
         decompose_signature(state, context, signature_type, DecomposeSignatureMode::Full)?;
 
+    let kept = names_before_binders(state, context, &signature)?;
     let mut renaming = RigidRenaming::default();
     let mut abstractions = Vec::with_capacity(signature.abstractions.len());
 
@@ -230,13 +234,15 @@ where
                 let ForallBinder { visible, name, kind } = context.lookup_forall_binder(binder);
                 let kind = renaming.substitute(state, context, kind)?;
 
-                let opened = state.names.fresh();
+                let opened = if kept.contains(&name) { name } else { state.names.fresh() };
                 if let Some(text) = toolkit::lookup_name(state, context, name)? {
                     state.checked.names.insert(opened, text);
                 }
 
-                let rigid = context.intern_rigid(opened, state.depth, kind);
-                renaming.insert(context, name, rigid);
+                if opened != name {
+                    let rigid = context.intern_rigid(opened, state.depth, kind);
+                    renaming.insert(context, name, rigid);
+                }
 
                 let binder = ForallBinder { visible, name: opened, kind };
 
@@ -261,6 +267,43 @@ where
     let signature = DecomposedSignature { abstractions, result };
 
     Ok(OpenedSignature { renaming: Rc::new(renaming), signature })
+}
+
+fn names_before_binders<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    signature: &DecomposedSignature,
+) -> QueryResult<FxHashSet<Name>>
+where
+    Q: ExternalQueries,
+{
+    let is_binder = |abstraction: &DecomposedAbstraction| {
+        matches!(abstraction, DecomposedAbstraction::Type { .. })
+    };
+
+    let mut mentioned = FxHashSet::default();
+    let Some(last) = signature.abstractions.iter().rposition(is_binder) else {
+        return Ok(mentioned);
+    };
+
+    let mut bound = FxHashSet::default();
+
+    for abstraction in &signature.abstractions[..last] {
+        let (type_id, name) = match *abstraction {
+            DecomposedAbstraction::Type { binder } => {
+                let ForallBinder { name, kind, .. } = context.lookup_forall_binder(binder);
+                (kind, Some(name))
+            }
+            DecomposedAbstraction::Constraint { constraint } => (constraint, None),
+            DecomposedAbstraction::Argument { argument } => (argument, None),
+        };
+
+        let names = generalise::free_rigids(state, context, type_id)?;
+        mentioned.extend(names.difference(&bound));
+        bound.extend(name);
+    }
+
+    Ok(mentioned)
 }
 
 fn check_class_result<Q>(

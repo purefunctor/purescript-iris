@@ -240,9 +240,8 @@ where
     let mut dependencies = Vec::with_capacity(unsolved.len());
     for &unification_id in unsolved {
         let kind = state.unifications.get(unification_id).kind;
-        let mut free = FreeRigids::default();
-        fold_type(state, context, kind, &mut free)?;
-        dependencies.push((unification_id, kind, free.names));
+        let names = free_rigids(state, context, kind)?;
+        dependencies.push((unification_id, kind, names));
     }
 
     let mut scoped = FxHashMap::<usize, Vec<u32>>::default();
@@ -302,6 +301,22 @@ struct ForallScope {
     name: Name,
     parent: Option<usize>,
     in_kind: bool,
+}
+
+pub fn free_rigids<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<FxHashSet<Name>>
+where
+    Q: ExternalQueries,
+{
+    let mut free = FreeRigids::default();
+    fold_type(state, context, id, &mut free)?;
+
+    let FreeRigids { names, .. } = free;
+
+    Ok(names)
 }
 
 #[derive(Default)]

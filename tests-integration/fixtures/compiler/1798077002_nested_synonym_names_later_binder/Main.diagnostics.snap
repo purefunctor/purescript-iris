@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:13:31
-  •
-  │
-  • Could not match 'b' with 'b1'
-  │
-  │   data Twice x y = Twice (Twice x y)
-  │                                 ╰
-  │
-  • While matching 'Q b' with 'Q b1'
-  •
 
-Error! · [CannotUnify] · Main.purs:13:33
-  •
-  │
-  • Could not match 'b' with 'b2'
-  │
-  │   data Twice x y = Twice (Twice x y)
-  │                                   ╰
-  │
-  • While matching 'Q b' with 'Q b2'
-  •

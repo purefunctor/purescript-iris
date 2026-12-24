@@ -7,4 +7,4 @@ data Proxy @a
 
 data Twice :: Main.E (Main.E Prim.Type)
 data Twice @x @y
-  | Twice :: Main.Twice @a @b x @a1 @b1 y -> Main.Twice x y
+  | Twice :: Main.Twice @a @b x @a1 @b y -> Main.Twice x y

@@ -4,53 +4,48 @@ source: tests-integration/src/fixtures.rs
 Terms
 Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
 End ::
-  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a1 :: k)
-    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a1 :: k))).
-    Main.Rec @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a1 :: k)
-      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a1 :: k)))
+  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k)
+    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a :: k))).
+    Main.Rec @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a :: k)))
 Rec ::
-  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a1 :: k)
-    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a1 :: k))).
-    Main.Rec @k @(f :: Main.Proxy @k (a1 :: k) -> Prim.Type) @(a1 :: k)
-      (x :: (f :: Main.Proxy @k (a1 :: k) -> Prim.Type) (Main.W @k @(a1 :: k))) ->
-    Main.Rec @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a1 :: k)
-      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a1 :: k)))
+  forall k (f :: Main.Proxy @k (a :: k) -> Prim.Type) (a :: k)
+    (@x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a :: k))).
+    Main.Rec @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a :: k))) ->
+    Main.Rec @k @(f :: Main.Proxy @k (a :: k) -> Prim.Type) @(a :: k)
+      (x :: (f :: Main.Proxy @k (a :: k) -> Prim.Type) (Main.W @k @(a :: k)))
 Split ::
   forall k (a :: Main.Proxy @k (b :: k))
-    (@x :: Main.Proxy @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k))) (b1 :: k)
-    (@y :: Main.Eql @(Main.Proxy @k (b1 :: k))
-      (a :: Main.Proxy @k (b :: k))
-      (Main.W @k @(b1 :: k))).
-    Main.Split @k @(a :: Main.Proxy @k (b1 :: k))
-      (x :: Main.Proxy @(Main.Proxy @k (b1 :: k)) (a :: Main.Proxy @k (b1 :: k)))
-      @(b1 :: k)
-      (y :: Main.Eql @(Main.Proxy @k (b1 :: k))
-        (a :: Main.Proxy @k (b1 :: k))
-        (Main.W @k @(b1 :: k))) ->
+    (@x :: Main.Proxy @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k))) (b :: k)
+    (@y :: Main.Eql @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k)) (Main.W @k @(b :: k))).
     Main.Split @k @(a :: Main.Proxy @k (b :: k))
       (x :: Main.Proxy @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k)))
-      @(b1 :: k)
-      (y :: Main.Eql @(Main.Proxy @k (b1 :: k))
+      @(b :: k)
+      (y :: Main.Eql @(Main.Proxy @k (b :: k))
         (a :: Main.Proxy @k (b :: k))
-        (Main.W @k @(b1 :: k)))
+        (Main.W @k @(b :: k))) ->
+    Main.Split @k @(a :: Main.Proxy @k (b :: k))
+      (x :: Main.Proxy @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k)))
+      @(b :: k)
+      (y :: Main.Eql @(Main.Proxy @k (b :: k)) (a :: Main.Proxy @k (b :: k)) (Main.W @k @(b :: k)))
 Expanded ::
-  forall (a :: Main.Q b) b1 (@x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1)).
-    Main.Expanded @(a :: Main.Q b1) @b1
-      (x :: Main.Eql @(Main.Q b1) (a :: Main.Q b1) (Main.AnyQ @b1)) ->
-    Main.Expanded @(a :: Main.Q b) @b1 (x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1))
+  forall (a :: Main.Q b) b (@x :: Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b)).
+    Main.Expanded @(a :: Main.Q b) @b (x :: Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b)) ->
+    Main.Expanded @(a :: Main.Q b) @b (x :: Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b))
 Annotated ::
-  forall (a :: Main.Q b) b1 (@x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1)).
-    Main.Annotated @(a :: Main.Q b) @b1 (x :: Main.Eql @(Main.Q b1) (a :: Main.Q b) (Main.AnyQ @b1))
+  forall (a :: Main.Q b) b (@x :: Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b)).
+    Main.Annotated @(a :: Main.Q b) @b (x :: Main.Eql @(Main.Q b) (a :: Main.Q b) (Main.AnyQ @b))
 Fields ::
-  forall (r :: Main.Proxy @Prim.Type a -> Prim.Type) a1
-    (@p :: (r :: Main.Proxy @Prim.Type a -> Prim.Type) (Main.W @Prim.Type @a1))
+  forall (r :: Main.Proxy @Prim.Type a -> Prim.Type) a
+    (@p :: (r :: Main.Proxy @Prim.Type a -> Prim.Type) (Main.W @Prim.Type @a))
     (@q :: Prim.Row Prim.Type).
-    Main.Fields @(r :: Main.Proxy @Prim.Type a1 -> Prim.Type) @a1
-      (p :: (r :: Main.Proxy @Prim.Type a1 -> Prim.Type) (Main.W @Prim.Type @a1))
+    Main.Fields @(r :: Main.Proxy @Prim.Type a -> Prim.Type) @a
+      (p :: (r :: Main.Proxy @Prim.Type a -> Prim.Type) (Main.W @Prim.Type @a))
       (q :: Prim.Row Prim.Type) ->
     {| (q :: Prim.Row Prim.Type) } ->
-    Main.Fields @(r :: Main.Proxy @Prim.Type a -> Prim.Type) @a1
-      (p :: (r :: Main.Proxy @Prim.Type a -> Prim.Type) (Main.W @Prim.Type @a1))
+    Main.Fields @(r :: Main.Proxy @Prim.Type a -> Prim.Type) @a
+      (p :: (r :: Main.Proxy @Prim.Type a -> Prim.Type) (Main.W @Prim.Type @a))
       (q :: Prim.Row Prim.Type)
 
 Types

@@ -8,8 +8,8 @@ data Proxy @a
 data Data :: Main.Later (Main.Later Prim.Type)
 data Data @x @y
   | End :: Main.Data x y
-  | Data :: Main.Data @k @f @a x @k1 @f1 @a1 y -> Main.Data x y
+  | Data :: Main.Data @k @f @a x @k1 @f1 @a y -> Main.Data x y
 
 newtype Newtype :: Main.Later (Main.Later Prim.Type)
 newtype Newtype @x @y
-  | Newtype :: Main.Proxy @Prim.Type (Main.Newtype @k @f @a x @k1 @f1 @a1 y) -> Main.Newtype x y
+  | Newtype :: Main.Proxy @Prim.Type (Main.Newtype @k @f @a x @k1 @f1 @a y) -> Main.Newtype x y
