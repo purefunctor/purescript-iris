@@ -1,0 +1,152 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:48
+  •
+  │
+  • Could not match '?22' with '(f :: Proxy @Type a -> k)'
+  │
+  │   data Applied x = AppliedEnd | Applied (Applied x)
+  │                                                  ╰
+  │
+  • While matching 'Proxy @((forall a1. Proxy @k ((f :: Proxy @Type a1 -> k) (Witness @Type @a1)) ->
+  │ Type) -> Type)
+  │   (Proxy @(f :: Proxy @Type a1 -> k))' with 'Proxy @((forall a1. Proxy @k (?22 (Witness @Type
+  │ @a1)) -> Type) -> Type) (Proxy @?22)'
+  •
+
+Error! · [CannotUnify] · Main.purs:16:52
+  •
+  │
+  • Could not match '?33' with '(b :: k1)'
+  │
+  │   data Unscoped x = UnscopedEnd | Unscoped (Unscoped x)
+  │                                                      ╰
+  │
+  • While matching 'Proxy
+  │   @((forall k2 (a2 :: k2).
+  │     Proxy @(Proxy @k2 (a2 :: k2)) (Any @k2 @(a2 :: k2) @(b :: k2)) -> Type) ->
+  │   Type)
+  │   (Proxy @(Proxy @(Proxy @k3 (a3 :: k3)) (Any @k3 @(a3 :: k3) @(b :: k2)) -> Type))' with 'Proxy
+  │   @((forall k2 (a2 :: k2). Proxy @(Proxy @k2 (a2 :: k2)) (Any @k2 @(a2 :: k2) @?33) -> Type) ->
+  │   Type)
+  │   (Proxy @(Proxy @(Proxy @?34 ?35) (Any @?34 @?35 @?33) -> Type))'
+  •
+
+Error! · [CannotUnify] · Main.purs:22:19
+  •
+  │
+  • Could not match '?50' with '(b1 :: k4)'
+  │
+  │     member :: Class x => Int
+  │                     ╰
+  │
+  • While matching 'Proxy
+  │   @((forall k5 (a4 :: k5).
+  │     Proxy @(Proxy @k5 (a4 :: k5)) (Any @k5 @(a4 :: k5) @(b1 :: k5)) -> Type) ->
+  │   Type)
+  │   (Proxy @(Proxy @(Proxy @k6 (a5 :: k6)) (Any @k6 @(a5 :: k6) @(b1 :: k5)) -> Type))' with
+  │ 'Proxy
+  │   @((forall k5 (a4 :: k5). Proxy @(Proxy @k5 (a4 :: k5)) (Any @k5 @(a4 :: k5) @?50) -> Type) ->
+  │   Type)
+  │   (Proxy @(Proxy @(Proxy @?51 ?52) (Any @?51 @?52 @?50) -> Type))'
+  •
+
+Error! · [CannotUnify] · Main.purs:25:52
+  •
+  │
+  • Could not match '?61' with '(x :: k7)'
+  │
+  │   data Escaping x = EscapingEnd | Escaping (Escaping x)
+  │                                                      ╰
+  │
+  • While matching 'Proxy @((forall k8 (a6 :: k8). Equal @k8 (x :: k8) (a6 :: k8) -> Type) -> Type)
+  │ (Proxy @(x :: k8))' with 'Proxy @((forall k8 (a6 :: k8). Equal @k8 ?61 (a6 :: k8) -> Type) ->
+  │ Type) (Proxy @?61)'
+  •
+
+Error! · [CannotUnify] · Main.purs:28:48
+  •
+  │
+  • Could not match '?78' with '(b2 :: k9)'
+  │
+  │   data InKind x y = InKindEnd | InKind (InKind x y)
+  │                                                  ╰
+  │
+  • While matching 'Proxy
+  │   @(Proxy
+  │     @((forall k10 (a7 :: k10).
+  │       Proxy @(Proxy @k10 (a7 :: k10)) (Any @k10 @(a7 :: k10) @(b2 :: k10)) -> Type) ->
+  │     Type)
+  │     (y :: (forall k10 (a7 :: k10).
+  │       Proxy @(Proxy @k10 (a7 :: k10)) (Any @k10 @(a7 :: k10) @(b2 :: k10)) -> Type) ->
+  │     Type) ->
+  │   Type)
+  │   (Proxy
+  │     @(y :: (forall k10 (a7 :: k10).
+  │       Proxy @(Proxy @k10 (a7 :: k10)) (Any @k10 @(a7 :: k10) @(b2 :: k10)) -> Type) ->
+  │     Type))' with 'Proxy
+  │   @(Proxy
+  │     @((forall k10 (a7 :: k10).
+  │       Proxy @(Proxy @k10 (a7 :: k10)) (Any @k10 @(a7 :: k10) @?78) -> Type) ->
+  │     Type)
+  │     ?79 ->
+  │   Type)
+  │   (Proxy @?79)'
+  •
+
+Error! · [CannotUnify] · Main.purs:31:64
+  •
+  │
+  • Could not match 'a8' with 'a9'
+  │
+  │   data LaterBinder x = LaterBinderEnd | LaterBinder (LaterBinder x)
+  │                                                                  ╰
+  │
+  • While matching 'Proxy @Type a8 -> k11' with 'Proxy @Type a9 -> k11'
+  •
+
+Error! · [CannotUnify] · Main.purs:41:54
+  •
+  │
+  • Could not match 'a10' with 'a11'
+  │
+  │   data Repeated x y = RepeatedEnd | Repeated (Repeated x y)
+  │                                                        ╰
+  │
+  • While matching 'forall a11. Proxy @k12 ((f1 :: Proxy @Type a11 -> k12) (Witness @Type @a11))
+  │ -> Type' with 'forall a11. Proxy @k12 ((f1 :: Proxy @Type a11 -> k12) (Witness @Type @a11))
+  │ -> Type'
+  •
+
+Error! · [CannotUnify] · Main.purs:44:40
+  •
+  │
+  • Could not match 'h' with 'h1'
+  │
+  │   data Kept x y = KeptEnd | Kept (Kept x y)
+  │                                          ╰
+  •
+
+Error! · [CannotUnify] · Main.purs:44:40
+  •
+  │
+  • Could not match 'h' with 'h1'
+  │
+  │   data Kept x y = KeptEnd | Kept (Kept x y)
+  │                                          ╰
+  │
+  • While matching 'Proxy @k13 ((g :: Proxy @h1 (b3 :: h1) -> k13) (Witness @h @(b3 :: h)))' with
+  │ 'Proxy @k13 ((g :: Proxy @h1 (b3 :: h1) -> k13) (Witness @h @(b3 :: h1)))'
+  •
+
+Error! · [CannotUnify] · Main.purs:56:72
+  •
+  │
+  • Could not match 'a12' with 'a13'
+  │
+  │   data WrittenNested x = WrittenNestedEnd | WrittenNested (WrittenNested x)
+  │                                                                          ╰
+  │
+  • While matching 'Proxy @Type a12 -> k14' with 'Proxy @Type a13 -> k14'
+  •
