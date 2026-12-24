@@ -1,0 +1,35 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Cell/0
+
+@export exchange = \$cell%1:Heap@(_) value%0:Uniform -> value%0:Uniform
+
+@export keep = \value%2:Uniform $b%3:Uniform@(_) -> value%2:Uniform
+
+@export recursive[3] annotated = \value%4:Uniform -> annotatedPeer value%4:Uniform
+
+@export recursive[3] annotatedPeer = \value%5:Uniform ->
+  keep value%5:Uniform (\$argument0%6:Uniform@(_) -> annotated value%5:Uniform)
+
+@export recursive[4] signed = \value%7:Uniform -> signedPeer value%7:Uniform
+
+@export recursive[4] signedPeer = \value%8:Uniform ->
+  keep value%8:Uniform (\$argument0%9:Uniform@(_) -> signed value%8:Uniform)
+
+@export recursive[5] cell = keep Cell (\$argument0%10:Uniform@(_) -> swap)
+
+@export recursive[5] swap = \value%11:Uniform -> exchange cell value%11:Uniform
+
+@export show = \dictionary%12:Heap -> dictionary%12:Heap.show
+
+@export instance showInt = { show: \$int%13:Unboxed(Int)@(_) -> "int" }
+
+@export recursive[7] contained = \showADict%17:Heap ->
+  \value%15:Uniform count%16:Unboxed(Int) ->
+    let
+      inner%14:Heap = show showADict%17:Heap
+    in keep (inner%14:Heap value%15:Uniform) (containedPeer count%16:Unboxed(Int))
+
+@export recursive[7] containedPeer = \count%18:Unboxed(Int) ->
+  keep count%18:Unboxed(Int) (contained showInt 1 count%18:Unboxed(Int))

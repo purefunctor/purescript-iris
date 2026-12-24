@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Cell :: forall k0. k0 -> Prim.Type
+data Cell @a
+  | Cell :: Main.Cell a
+
+interface Show :: Prim.Type -> Prim.Constraint
+interface Show a where
+  show :: a -> Prim.String
+
+exchange :: forall a. Main.Cell @Prim.Type a -> a -> a
+exchange = \_ -> \value -> value
+
+keep :: forall a b. a -> b -> a
+keep = \value -> \_ -> value
+
+annotated :: forall a. a -> a
+annotated = \value -> annotatedPeer value
+
+annotatedPeer :: a -> a
+annotatedPeer = \value -> keep value \_ -> annotated value
+
+signed :: forall a. a -> a
+signed = \value -> signedPeer value
+
+signedPeer :: a -> a
+signedPeer = \value -> keep value \_ -> signed value
+
+cell :: Main.Cell @Prim.Type a
+cell = keep Cell \_ -> swap
+
+swap :: forall a. a -> a
+swap = \value -> exchange cell value
+
+dictionary showInt :: Main.Show Prim.Int where
+  show :: Prim.Int -> Prim.String
+  show = \_ -> "int"
+
+contained :: forall a. Main.Show a => a -> Prim.Int -> Prim.String
+contained = \{showDict} -> \value -> \count -> keep (inner value) (containedPeer count)
+  where
+  inner :: a -> Prim.String
+  inner = show {showDict}
+
+containedPeer :: Prim.Int -> Prim.Int
+containedPeer = \count -> keep count (contained {showInt} 1 count)
