@@ -1354,14 +1354,8 @@ where
 
             variables = roles::kind_variables(context, &signature);
 
-            let nominal_roles = initial_roles.iter().map(|&role| match role {
-                Role::Nominal => Role::Nominal,
-                Role::Representational | Role::Phantom => Role::Phantom,
-            });
-
-            let nominal_roles = nominal_roles.collect_vec();
             let kind_roles =
-                roles::declared_kind_roles(state, context, &signature, &nominal_roles)?;
+                roles::declared_kind_roles(state, context, &signature, &initial_roles)?;
 
             insert_kind_roles(state, *item_id, kind_roles);
         }

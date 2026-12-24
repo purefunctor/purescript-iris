@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+Key :: forall k (@a :: k). Prim.Int -> Main.Key @k (a :: k)
+Holder :: forall @k. (forall (a :: k). Main.Key @k (a :: k)) -> Main.Holder k
+Pair :: forall j k (@a :: j) (@b :: k). Prim.Int -> Main.Pair @j @k (a :: j) (b :: k)
+First ::
+  forall @j.
+    (forall (a :: j) (b :: Main.K1). Main.Pair @j @Main.K1 (a :: j) (b :: Main.K1)) -> Main.First j
+Second ::
+  forall @k.
+    (forall (a :: Main.K1) (b :: k). Main.Pair @Main.K1 @k (a :: Main.K1) (b :: k)) -> Main.Second k
+Apply ::
+  forall t0 (@f :: t0 -> Prim.Type) (@a :: t0).
+    (f :: t0 -> Prim.Type) (a :: t0) -> Main.Apply @t0 (f :: t0 -> Prim.Type) (a :: t0)
+Inferred ::
+  forall @k.
+    (forall (f :: k -> Prim.Type) (a :: k).
+      Main.Apply @k (f :: k -> Prim.Type) (a :: k) -> (f :: k -> Prim.Type) (a :: k)) ->
+    Main.Inferred k
+holder :: Main.Holder Main.K1 -> Main.Holder Main.K2
+sameKind :: Main.Key @Prim.Type Prim.Int -> Main.Key @Prim.Type Main.Age
+first :: Main.First Main.K1 -> Main.First Main.K2
+second :: Main.Second Main.K1 -> Main.Second Main.K2
+inferred :: Main.Inferred Main.K1 -> Main.Inferred Main.K2
+
+Types
+K1 :: Prim.Type
+K2 :: Prim.Type
+Age :: Prim.Type
+Key :: forall k. k -> Prim.Type
+Holder :: Prim.Type -> Prim.Type
+Pair :: forall j k. j -> k -> Prim.Type
+First :: Prim.Type -> Prim.Type
+Second :: Prim.Type -> Prim.Type
+Apply :: forall t0. (t0 -> Prim.Type) -> t0 -> Prim.Type
+Inferred :: Prim.Type -> Prim.Type
+
+Roles
+K1 = []
+K2 = []
+Age = []
+Key = [Representational]
+Holder = [Nominal]
+Pair = [Representational, Phantom]
+First = [Nominal]
+Second = [Phantom]
+Apply = [Representational, Nominal]
+Inferred = [Phantom]
