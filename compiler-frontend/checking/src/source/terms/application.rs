@@ -17,6 +17,7 @@ pub struct UnanchoredApplication {
     pub result: TypeId,
 }
 
+#[derive(Clone, Copy)]
 pub enum ImplicitApplication {
     Type { result: TypeId },
     Evidence { evidence: EvidenceVarId, constraint: TypeId, result: TypeId },
@@ -270,18 +271,32 @@ pub fn subtype_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let applications =
-        unification::subtype_with_applications(state, context, expression.type_id, expected)?;
-    let applications = applications.into_iter().map(|application| match application {
+    let implicit = subtype_implicit(state, context, expression.type_id, expected)?;
+    Ok(materialize_implicit_applications(state, expression, implicit))
+}
+
+pub fn subtype_implicit<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    inferred: TypeId,
+    expected: TypeId,
+) -> QueryResult<Vec<ImplicitApplication>>
+where
+    Q: ExternalQueries,
+{
+    let applications = unification::subtype_with_applications(state, context, inferred, expected)?;
+
+    let implicit = applications.into_iter().map(|application| match application {
         unification::SubtypeApplication::Type { result } => ImplicitApplication::Type { result },
         unification::SubtypeApplication::Evidence { evidence, constraint, result } => {
             ImplicitApplication::Evidence { evidence, constraint, result }
         }
     });
-    Ok(materialize_implicit_applications(state, expression, applications))
+
+    Ok(implicit.collect())
 }
 
-fn materialize_implicit_applications(
+pub fn materialize_implicit_applications(
     state: &mut CheckState,
     mut expression: ElaboratedExpression,
     implicit: impl IntoIterator<Item = ImplicitApplication>,

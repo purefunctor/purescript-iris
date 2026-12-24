@@ -24,9 +24,10 @@ choose = \condition -> \function ->
   let
     chosen :: Prim.Int -> Prim.Int
     chosen =
-      | condition -> function
-      | never (Box function) \value -> chosen value -> \{offsetDict} -> function {offsetDict}
-      | true -> \{offsetDict1} -> function {offsetDict1}
+      | condition -> function {offset1}
+      | never (Box function) \value -> chosen value -> (\{offsetDict} ->
+        function {offsetDict}) {offset1}
+      | true -> (\{offsetDict1} -> function {offsetDict1}) {offset1}
   in
     chosen 1
 

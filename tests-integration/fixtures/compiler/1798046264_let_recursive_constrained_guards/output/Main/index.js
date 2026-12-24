@@ -19,16 +19,16 @@ export function choose(condition) {
     let $lazy_chosen;
     $lazy_chosen = $runtime.binding("chosen", () => {
       if (condition) {
-        return $function;
+        return /* @__PURE__ */ $function(offset1);
       }
       if (never({
         tag: "Box",
         _1: $function
       })((value) => $lazy_chosen()(value))) {
-        return (offsetDict) => /* @__PURE__ */ $function(offsetDict);
+        return /* @__PURE__ */ $function(offset1);
       }
       if (true) {
-        return (offsetDict$1) => /* @__PURE__ */ $function(offsetDict$1);
+        return /* @__PURE__ */ $function(offset1);
       }
       throw new Error("Pattern match failure");
     });
