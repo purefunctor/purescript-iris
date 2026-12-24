@@ -1,0 +1,79 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [EscapedSkolem] · Main.purs:36:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   cellInCase :: Effect Unit
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Cell a'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:42:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   cellInRecord :: Effect Unit
+  │   ╰──────────────────────────
+  │
+  • Appears in type 'Effect (Cell a1) -> Effect { cell :: Cell a1 }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:48:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   cellFromFunction :: Effect Unit
+  │   ╰──────────────────────────────
+  │
+  • Appears in type 'Effect (Cell a2) -> Effect (Unit -> Cell a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:54:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   functionArgument :: Effect Unit
+  │   ╰──────────────────────────────
+  │
+  • Appears in type 'Access a3'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:62:1
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │   keeper :: Effect Unit
+  │   ╰────────────────────
+  │
+  • Appears in type 'a4 -> Effect a4'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:79:1
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │   cellFromItems :: Effect Unit
+  │   ╰───────────────────────────
+  │
+  • Appears in type 'Array a5'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:87:1
+  •
+  │
+  • Rigid type variable 'a6' escaped its scope
+  │
+  │   cellBesideItems :: Effect Unit
+  │   ╰─────────────────────────────
+  │
+  • Appears in type 'Array a6'
+  •

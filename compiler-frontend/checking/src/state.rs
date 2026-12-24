@@ -21,7 +21,7 @@ use crate::error::{
 };
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
 use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
-use crate::{CheckedModule, ExternalQueries, tree};
+use crate::{CheckedModule, ExternalQueries, ForallBinder, tree};
 
 /// Manages [`Name`] values for [`CheckState`].
 #[derive(Clone)]
@@ -256,6 +256,13 @@ pub(crate) enum SkolemOwner {
     Binder(tree::BinderId),
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct IntroducingForall {
+    pub(crate) skolem: Name,
+    pub(crate) binder: Name,
+    pub(crate) inner: TypeId,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct OwnedSkolems {
     pub(crate) introduced: Vec<SkolemScope>,
@@ -291,6 +298,7 @@ pub struct CheckState {
     zonk_cache: Option<FxHashMap<TypeId, TypeId>>,
     pub(crate) judgments: FxHashSet<tree::ExpressionId>,
     introduced_skolems: Vec<SkolemScope>,
+    pub(crate) introducing_foralls: Vec<IntroducingForall>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
@@ -328,6 +336,7 @@ impl CheckState {
             zonk_cache: None,
             judgments: Default::default(),
             introduced_skolems: Default::default(),
+            introducing_foralls: Default::default(),
             owned_skolems: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
@@ -469,14 +478,20 @@ impl CheckState {
     pub fn fresh_introduced_rigid<Q>(
         &mut self,
         queries: &Q,
-        kind: TypeId,
+        binder: &ForallBinder,
+        inner: TypeId,
         text: Option<SmolStrId>,
     ) -> TypeId
     where
         Q: ExternalQueries,
     {
-        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, binder.kind, text);
         self.introduced_skolems.extend(name.scope());
+        self.introducing_foralls.push(IntroducingForall {
+            skolem: name,
+            binder: binder.name,
+            inner,
+        });
 
         rigid
     }

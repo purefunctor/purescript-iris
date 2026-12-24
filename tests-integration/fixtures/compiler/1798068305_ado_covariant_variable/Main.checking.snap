@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+both :: (forall a. Prim.Array a) -> Prim.String
+newItems :: forall a. Effect.Effect (Prim.Array a)
+newNested :: forall a. Effect.Effect (Prim.Array (Prim.Array a))
+newRecord :: forall a. Effect.Effect { count :: Prim.Int, items :: Prim.Array a }
+newThunk :: forall a. Effect.Effect (Data.Unit.Unit -> Prim.Array a)
+newSynonym :: forall a. Effect.Effect (Main.Items a)
+inCase :: Effect.Effect Prim.String
+inLet :: Effect.Effect Prim.String
+inGuard :: Effect.Effect Prim.String
+nested :: Effect.Effect Prim.String
+recordField :: Effect.Effect Prim.String
+wholeRecord :: Effect.Effect Prim.String
+functionResult :: Effect.Effect Prim.String
+synonym :: Effect.Effect Prim.String
+otherStatement :: Effect.Effect Prim.String
+none :: forall a. Data.Unit.Unit -> Prim.Array a
+localAdo :: Effect.Effect Prim.String
+
+Types
+Items :: Prim.Type -> Prim.Type
+
+Synonyms
+type Items a = Prim.Array a

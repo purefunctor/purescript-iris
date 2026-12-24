@@ -40,6 +40,20 @@ export const binding = /* @__PURE__ */ (() => {
   const numbers = none;
   return /* @__PURE__ */ showArrayIntDictShow(items) + /* @__PURE__ */ showArrayIntDictShow(numbers);
 })();
+export const pairN = {
+  tag: "Tuple",
+  _1: [],
+  _2: 2 | 0
+};
+export const nestedGuard = (() => {
+  if (pairN.tag === "Tuple") {
+    const a = pairN;
+    const b = pairN;
+    const { _2: n } = pairN;
+    return /* @__PURE__ */ showTupleArrayIntIntDictShow(a) + /* @__PURE__ */ Data_Show.show(/* @__PURE__ */ Data_Tuple.showTuple(/* @__PURE__ */ Data_Show.showArray(Data_Show.showString))(Data_Show.showInt))(b);
+  }
+  throw new Error("Pattern match failure");
+})();
 export const results = [
   constructor,
   annotation,
@@ -53,5 +67,6 @@ export const results = [
     _1: [],
     _2: 2 | 0
   }),
-  binding
+  binding,
+  nestedGuard
 ];

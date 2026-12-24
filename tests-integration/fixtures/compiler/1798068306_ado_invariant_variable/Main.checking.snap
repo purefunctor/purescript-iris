@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newCell :: forall a. Effect.Effect (Main.Cell a)
+newAccess :: forall a. Effect.Effect (Main.Access a)
+newKeeper :: forall a. Effect.Effect (a -> Effect.Effect a)
+use :: (forall a. Main.Cell a) -> Effect.Effect Data.Unit.Unit
+cellInCase :: Effect.Effect Data.Unit.Unit
+cellInRecord :: Effect.Effect Data.Unit.Unit
+cellFromFunction :: Effect.Effect Data.Unit.Unit
+functionArgument :: Effect.Effect Data.Unit.Unit
+keeper :: Effect.Effect Data.Unit.Unit
+Box :: forall @a. a -> Main.Box a
+newItems :: forall a. Effect.Effect (Prim.Array a)
+same :: forall a. a -> a -> Data.Unit.Unit
+cellFromItems :: Effect.Effect Data.Unit.Unit
+cellBesideItems :: Effect.Effect Data.Unit.Unit
+
+Types
+Cell :: Prim.Type -> Prim.Type
+Access :: Prim.Type -> Prim.Type
+Box :: Prim.Type -> Prim.Type
+
+Synonyms
+type Cell a = Effect.Ref.Ref (Prim.Array a)
+type Access a = { get :: Data.Unit.Unit -> Prim.Array a, set :: Prim.Array a -> Effect.Effect Data.Unit.Unit }
+
+Roles
+Box = [Representational]
