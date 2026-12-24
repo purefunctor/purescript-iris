@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Opaque :: Prim.Type
+data Opaque
+  | Opaque :: Main.Opaque
+
+data Needs :: Prim.Type -> Prim.Type -> Prim.Type
+data Needs @a @b
+  | Needs :: (Main.Show a => a -> Prim.String) -> b -> Main.Needs a b
+
+interface Show :: Prim.Type -> Prim.Constraint
+interface Show a where
+  show :: a -> Prim.String
+
+unwrap :: Main.Needs Main.Opaque Prim.Int -> Main.Opaque -> Prim.String
+unwrap = \(Needs function _) -> function {error}
+
+invent :: Main.Needs Main.Opaque Prim.Int -> Main.Opaque -> Prim.String
+invent = \(Needs _ _) -> show {error}

@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:12:27
+  •
+  │
+  • No type class instance found for 'Show Opaque'
+  │
+  │   unwrap (function :*: _) = function
+  │                             ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:15:20
+  •
+  │
+  • No type class instance found for 'Show Opaque'
+  │
+  │   invent (_ :*: _) = show
+  │                      ╰───
+  •

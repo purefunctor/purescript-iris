@@ -1,0 +1,5 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Class :: Prim.Type -> Prim.Constraint
+interface Class a where

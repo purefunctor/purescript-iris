@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Class :: Prim.Type -> Prim.Constraint
+Apply :: (Main.Class Prim.Int => Prim.Type) -> Prim.Type -> Prim.Type
+:*: :: (Main.Class Prim.Int => Prim.Type) -> Prim.Type -> Prim.Type
+Prefix :: Prim.Type
+Operator :: Prim.Type
+
+Synonyms
+type Prefix = Main.Apply Prim.Int Prim.String
+type Operator = Main.Apply Prim.Int Prim.String
+
+Classes
+class forall (a :: Prim.Type). Main.Class a
+
+Roles
+Apply = [Nominal, Nominal]

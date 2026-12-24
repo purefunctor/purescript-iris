@@ -281,8 +281,7 @@ where
                 let result = match mode {
                     OperatorKindMode::Infer => E::infer_surface(state, context, *id)?,
                     OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_surface(state, context, *id, expected)?
+                        E::check_surface(state, context, *id, expected_type)?
                     }
                 };
                 results.push(result);
