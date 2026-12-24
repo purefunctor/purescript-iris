@@ -1,0 +1,64 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InstanceHeadMismatch] · Main.purs:9:1
+  •
+  │
+  • Class 'Coercible' expects 2 type arguments, but this instance provides 1
+  │
+  │   instance Coercible (Box Int)
+  │   ╰───────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:9:1
+  •
+  │
+  • Could not match 'Type -> Constraint' with 'Constraint'
+  │
+  │   instance Coercible (Box Int)
+  │   ╰───────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:11:30
+  •
+  │
+  • Could not match 'Type -> Type' with 'Type'
+  │
+  │   instance Coercible (Box Int) Array
+  │                                ╰────
+  •
+
+Error! · [InstanceHeadLabeledRow] · Main.purs:13:1
+  •
+  │
+  • Instance argument 1 of 'Coercible' cannot contain labelled row '( a :: Int )'
+  │
+  │   instance Coercible { a :: Int } (Box Int)
+  │   ╰────────────────────────────────────────
+  │
+  • This parameter can select the instance, so only a row variable like '( | r )' is allowed
+  •
+
+Error! · [OrphanInstance] · Main.purs:7:1
+  •
+  │
+  • Orphan instance for 'Coercible @Type Int String'
+  │
+  │   instance Coercible Int String
+  │   ╰────────────────────────────
+  │
+  • Instances must be defined in the same module as either the class or one of its head types
+  •
+
+Error! · [OverlappingInstances] · Main.purs:17:1
+  •
+  │
+  • Overlapping type class instances found for 'Coercible @Type (Box Int) (Box String)'
+  │
+  │   instance Coercible (Box Int) (Box String)
+  │   ╰────────────────────────────────────────
+  │
+  • Matching instances:
+  │   Coercible @Type (Box Int) (Box String)
+  │   Coercible @Type (Box Int) (Box String)
+  •

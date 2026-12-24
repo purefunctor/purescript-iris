@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+unbox :: forall a. Main.Box a -> a
+wrong :: Prim.String
+
+Types
+Box :: Prim.Type -> Prim.Type
+
+Instances
+instance Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
+
+Roles
+Box = [Nominal]

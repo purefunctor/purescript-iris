@@ -1,0 +1,10 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Box/1
+
+@export instance coercibleTypeBoxIntBoxString = {  }
+
+@export unbox = \$box%1:Heap@(Box a%0:Uniform) -> a%0:Uniform
+
+@export wrong = unbox (Box 1)

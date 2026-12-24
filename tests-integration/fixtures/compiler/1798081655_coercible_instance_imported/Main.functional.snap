@@ -1,0 +1,6 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export toString = coerce coercibleTypeBoxIntBoxString
+
+@export toBoolean = coerce coercibleTypeBoxIntBoxBoolean
