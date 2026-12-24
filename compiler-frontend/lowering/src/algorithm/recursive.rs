@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use itertools::Itertools;
 use num_bigint::BigInt;
-use petgraph::algo::tarjan_scc;
 use rustc_hash::FxHashMap;
 use smol_str::{SmolStr, StrExt};
 use stabilizing::ExpectId;
@@ -916,19 +915,14 @@ fn lower_equation_chunk(
         .pop()
         .expect("invariant violated: expected let binding dependency context");
     let mut graph = dependency_context.dependencies;
-    for &id in &groups {
-        graph.add_node(id);
-    }
-
-    let sccs = tarjan_scc(&graph);
-    let scc = sccs
-        .into_iter()
-        .map(|scc| match scc[..] {
-            [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-            [single] => Scc::Recursive(single),
-            _ => Scc::Mutual(scc),
-        })
-        .collect();
+    let scc = if graph.edge_count() == 0 {
+        groups.iter().copied().map(Scc::Base).collect()
+    } else {
+        for &id in &groups {
+            graph.add_node(id);
+        }
+        graph_components(&graph)
+    };
 
     LetBindingChunk::Names { bindings: groups.into(), scc }
 }

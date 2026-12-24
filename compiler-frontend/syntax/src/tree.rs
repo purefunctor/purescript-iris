@@ -249,6 +249,16 @@ impl SyntaxNode {
         }
     }
 
+    pub(crate) fn child<N: crate::ast::AstNode>(&self) -> Option<N> {
+        self.owner.children(self.id).find_map(|id| {
+            if self.owner.at(id).category == ElementCategory::Node {
+                N::cast(SyntaxNode { owner: Arc::clone(&self.owner), id })
+            } else {
+                None
+            }
+        })
+    }
+
     pub(crate) fn token(&self, kind: SyntaxKind) -> Option<SyntaxToken> {
         let id = self.owner.children(self.id).find(|&id| {
             let child = self.owner.at(id);
@@ -544,6 +554,7 @@ pub struct PreorderPointers {
 impl Iterator for PreorderPointers {
     type Item = SyntaxNodePtr;
 
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         let id = self.ids.find(|&id| self.owner.at(id).category == ElementCategory::Node)?;
         Some(SyntaxNodePtr::from_element(id, self.owner.at(id)))
@@ -643,11 +654,18 @@ fn token_at_offset(node: &SyntaxNode, offset: TextSize) -> TokenAtOffset<SyntaxT
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SyntaxNodePtr {
     id: u32,
     kind: SyntaxKind,
     range: TextRange,
+}
+
+impl Hash for SyntaxNodePtr {
+    #[inline]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+    }
 }
 
 impl SyntaxNodePtr {

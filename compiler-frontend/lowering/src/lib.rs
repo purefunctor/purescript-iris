@@ -25,7 +25,7 @@ use files::FileId;
 use indexing::{
     DeriveItemId, IndexedModule, InstanceItemId, InstanceSourceItemId, TermItemId, TypeItemId,
 };
-use petgraph::algo::tarjan_scc;
+use petgraph::algo::TarjanScc;
 use petgraph::prelude::DiGraphMap;
 use resolving::ResolvedModule;
 use rustc_hash::{FxBuildHasher, FxHashSet};
@@ -93,7 +93,7 @@ struct TypeOrder {
 
 impl TypeOrder {
     fn extend(&mut self, lowered: &LoweredModule, graph: &VertexGraph, on_cycle: KindCycles) {
-        for scc in compute_graph_scc(graph) {
+        for scc in graph_components(graph) {
             let vertices = match scc {
                 Scc::Base(TypeVertex::Signature(item)) => {
                     self.type_groups.push(TypeGroup::Signature(item));
@@ -432,15 +432,12 @@ fn compute_scc<'e, N>(
 where
     N: Copy + Ord + Hash + 'e,
 {
-    let graph = build_graph(nodes, edges);
-    compute_graph_scc(&graph)
-}
+    let edges = edges.into_iter();
+    if edges.size_hint().1 == Some(0) {
+        return nodes.map(Scc::Base).collect();
+    }
 
-fn compute_graph_scc<N>(graph: &DiGraphMap<N, (), FxBuildHasher>) -> Vec<Scc<N>>
-where
-    N: Copy + Ord + Hash,
-{
-    tarjan_scc(graph).into_iter().map(|scc| into_scc(graph, scc)).collect()
+    graph_components(&build_graph(nodes, edges))
 }
 
 fn find_cycles<N>(nodes: impl Iterator<Item = N>, edges: &FxHashSet<(N, N)>) -> Vec<Arc<[N]>>
@@ -453,12 +450,16 @@ where
 
     let graph = build_graph(nodes, edges);
 
-    let components = tarjan_scc(&graph).into_iter().filter_map(|scc| match scc.as_slice() {
-        [single] if !graph.contains_edge(*single, *single) => None,
-        _ => Some(Arc::from(scc)),
+    let mut cycles = Vec::new();
+    TarjanScc::new().run(&graph, |component| {
+        if let [single] = component
+            && !graph.contains_edge(*single, *single)
+        {
+            return;
+        }
+        cycles.push(Arc::from(component));
     });
-
-    components.collect()
+    cycles
 }
 
 fn build_graph<'e, N>(
@@ -468,7 +469,8 @@ fn build_graph<'e, N>(
 where
     N: Copy + Ord + Hash + 'e,
 {
-    let mut graph = DiGraphMap::default();
+    let edges = edges.into_iter();
+    let mut graph = DiGraphMap::with_capacity(nodes.size_hint().0, edges.size_hint().0);
     for node in nodes {
         graph.add_node(node);
     }
@@ -478,13 +480,17 @@ where
     graph
 }
 
-fn into_scc<N>(graph: &DiGraphMap<N, (), FxBuildHasher>, scc: Vec<N>) -> Scc<N>
+fn graph_components<N>(graph: &DiGraphMap<N, (), FxBuildHasher>) -> Vec<Scc<N>>
 where
     N: Copy + Ord + Hash,
 {
-    match scc[..] {
-        [single] if !graph.contains_edge(single, single) => Scc::Base(single),
-        [single] => Scc::Recursive(single),
-        _ => Scc::Mutual(scc),
-    }
+    let mut components = Vec::with_capacity(graph.node_count());
+    TarjanScc::new().run(graph, |component| {
+        components.push(match *component {
+            [single] if !graph.contains_edge(single, single) => Scc::Base(single),
+            [single] => Scc::Recursive(single),
+            _ => Scc::Mutual(component.to_vec()),
+        });
+    });
+    components
 }
