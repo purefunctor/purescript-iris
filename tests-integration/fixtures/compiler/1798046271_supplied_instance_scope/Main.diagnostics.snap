@@ -1,0 +1,78 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:52:3
+  •
+  │
+  • Could not match 'Int' with 'Secret => Int'
+  │
+  │     value <- add secret 1
+  │     ╰────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:52:3
+  •
+  │
+  • Could not match '?27 -> String' with 'Render a => a -> String'
+  │
+  │     value <- add secret 1
+  │     ╰────────────────────
+  │
+  • While matching '?27 -> String' with 'forall a1. Render a1 => a1 -> String'
+  •
+
+Error! · [NoInstanceFound] · Main.purs:52:16
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- add secret 1
+  │                  ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:53:16
+  •
+  │
+  • No type class instance found for 'Render ?27'
+  │
+  │     let result = render value
+  │                  ╰───────────
+  •
+
+Error! · [CannotUnify] · Main.purs:58:3
+  •
+  │
+  • Could not match '?31 -> String' with 'Render a2 => a2 -> String'
+  │
+  │     value <- add secret 1
+  │     ╰────────────────────
+  │
+  • While matching '?31 -> String' with 'forall a3. Render a3 => a3 -> String'
+  •
+
+Error! · [CannotUnify] · Main.purs:58:3
+  •
+  │
+  • Could not match 'Int' with 'Secret => Int'
+  │
+  │     value <- add secret 1
+  │     ╰────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:58:16
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- add secret 1
+  │                  ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:59:16
+  •
+  │
+  • No type class instance found for 'Render ?31'
+  │
+  │     let result = render value
+  │                  ╰───────────
+  •
