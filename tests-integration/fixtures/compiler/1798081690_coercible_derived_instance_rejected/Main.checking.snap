@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Age :: Prim.Int -> Main.Age
+toString :: Main.Box Prim.Int -> Main.Box Prim.String
+toAge :: Main.Box Prim.Int -> Main.Box Main.Age
+
+Types
+Box :: Prim.Type -> Prim.Type
+Age :: Prim.Type
+
+Derived
+derive Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Prim.String)
+derive Prim.Coerce.Coercible @Prim.Type (Main.Box Prim.Int) (Main.Box Main.Age)
+
+Roles
+Box = [Nominal]
+Age = []

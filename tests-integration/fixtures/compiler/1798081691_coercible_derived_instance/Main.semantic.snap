@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Age :: Prim.Type
+newtype Age
+  | Age :: Prim.Int -> Main.Age
+
+newtype Wrap :: Prim.Type -> Prim.Type
+newtype Wrap @a
+  | Wrap :: a -> Main.Wrap a
+
+dictionary coercibleTypeIntAge :: Prim.Coerce.Coercible @Prim.Type Prim.Int Main.Age = trivial
+
+dictionary coercibleTypeWrap ::
+  forall a b.
+  { coercibleDict :: Prim.Coerce.Coercible @Prim.Type a b } =>
+  Prim.Coerce.Coercible @Prim.Type a (Main.Wrap b) = coercibleDict
+
+age :: Main.Age
+age = coerce {trivial} 1
+
+wrap :: Main.Wrap Prim.Int
+wrap = coerce {trivial} (Age 1)
