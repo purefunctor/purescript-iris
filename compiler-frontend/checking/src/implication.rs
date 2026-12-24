@@ -55,6 +55,16 @@ pub struct ImplicationMark {
     children: usize,
 }
 
+impl ImplicationMark {
+    pub fn after_enclosing(self, Range { start, end }: Range<ImplicationMark>) -> ImplicationMark {
+        ImplicationMark {
+            wanted: self.wanted - (end.wanted - start.wanted),
+            patterns: self.patterns - (end.patterns - start.patterns),
+            children: self.children - (end.children - start.children) + 1,
+        }
+    }
+}
+
 /// Keeps track of implications for the type checker.
 pub struct Implications {
     nodes: Vec<Implication>,

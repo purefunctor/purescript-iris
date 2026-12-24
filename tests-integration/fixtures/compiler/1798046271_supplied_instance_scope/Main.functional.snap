@@ -1,4 +1,51 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
+
+@export instance renderInt = { render: \$int%1:Unboxed(Int)@(_) -> "int" }
+
+@export instance renderBoolean = { render: \$boolean%2:Unboxed(Boolean)@(_) -> "boolean" }
+
+@export secret = \dictionary%3:Heap -> dictionary%3:Heap.secret
+
+@export constructor Box/1
+
+@export renderer = \renderADict%4:Heap -> { run: render renderADict%4:Heap }
+
+@export both = \function%5:Uniform value%6:Unboxed(Int) ->
+  [function%5:Uniform renderInt value%6:Unboxed(Int), function%5:Uniform renderBoolean true]
+
+@export choose = \renderADict%7:Heap ->
+  \$int%8:Unboxed(Int)@(_) $int%9:Unboxed(Int)@(_) -> render renderADict%7:Heap
+
+@export ignore = \$int%11:Uniform@(_) value%10:Unboxed(Int) -> value%10:Unboxed(Int)
+
+@export add = \left%12:Unboxed(Int) $int%13:Unboxed(Int)@(_) -> left%12:Unboxed(Int)
+
+@export bind = \$int%15:Uniform@(_) next%14:Uniform ->
+  [next%14:Uniform renderInt 1, next%14:Uniform renderBoolean true]
+
+@export map = \function%16:Uniform $int%17:Uniform@(_) ->
+  Box [function%16:Uniform renderInt 1, function%16:Uniform renderBoolean true]
+
+@export infixAccess = both (\renderADict%18:Heap -> (renderer renderADict%18:Heap).run) 1
+
+@export infixSecret = ignore (\secretDict%19:Heap -> add (secret secretDict%19:Heap) 1) 2
+
+@export operatorBranch = both (\renderADict%20:Heap -> choose renderADict%20:Heap 1 2) 3
+
+@export doBlock = bind (\secretDict%21:Heap -> add (secret secretDict%21:Heap) 1)
+  (\renderADict%22:Heap ->
+    \value%23:Uniform ->
+      let
+        result%24:Heap = render renderADict%22:Heap value%23:Uniform
+      in result%24:Heap)
+
+@export adoBlock = map
+  (\renderADict%25:Heap ->
+    \value%26:Uniform ->
+      let
+        result%27:Heap = render renderADict%25:Heap value%26:Uniform
+      in result%27:Heap)
+  (\secretDict%28:Heap -> add (secret secretDict%28:Heap) 1)
