@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+value :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int
+number :: Main.Box Prim.Int
+first :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int
+second :: Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+T :: forall t0. (t0 -> Prim.Type) -> Prim.Type -> Prim.Type
+
+Synonyms
+type T f x = forall (b :: t0). x -> (f :: t0 -> Prim.Type) (b :: t0)
+
+Roles
+Box = [Representational]

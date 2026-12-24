@@ -1,0 +1,32 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+two :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int -> Main.Box Prim.Boolean
+three ::
+  Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int ->
+  Main.Box Prim.Boolean
+partial ::
+  Main.T @Prim.Type (Main.T @Prim.Type (Main.T @Prim.Type Main.Box)) Prim.Int ->
+  Main.T @Prim.Type Main.Box Prim.String
+expanded ::
+  Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int ->
+  (forall b. Prim.Int -> (forall c. b -> Main.Box c))
+polymorphic ::
+  forall (f :: Prim.Type -> Prim.Type) x y.
+    Main.T @Prim.Type (Main.T @Prim.Type (f :: Prim.Type -> Prim.Type)) x ->
+    x ->
+    y ->
+    (f :: Prim.Type -> Prim.Type) Prim.Boolean
+specialised :: Main.T @Prim.Type (Main.T @Prim.Type Main.Box) Prim.Int -> Main.Box Prim.Boolean
+
+Types
+Box :: Prim.Type -> Prim.Type
+T :: forall t0. (t0 -> Prim.Type) -> Prim.Type -> Prim.Type
+
+Synonyms
+type T f x = forall (b :: t0). x -> (f :: t0 -> Prim.Type) (b :: t0)
+
+Roles
+Box = [Representational]

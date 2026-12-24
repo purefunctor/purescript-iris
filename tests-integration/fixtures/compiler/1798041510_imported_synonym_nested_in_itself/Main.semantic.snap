@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+value :: Library.T @Prim.Type (Library.T @Prim.Type Library.Box) Prim.Int
+value = \_ -> \x -> Box x
+
+applied :: (forall a. a) -> Library.Box Prim.Int
+applied = \x -> make x 0 "text"

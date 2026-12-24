@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+data Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+data Triple @a @b @c
+  | Triple :: a -> b -> c -> Main.Triple a b c
+
+pair :: Main.T @Prim.Type @Prim.Type (Main.T @Prim.Type @Prim.Type Main.Pair) Prim.Int Prim.Int
+pair = \_ -> \_ -> \x -> \y -> Pair x y
+
+ordered :: Main.U @Prim.Type @Prim.Type
+  (Main.V @Prim.Type @Prim.Type @Prim.Type Main.Triple)
+  Prim.Int
+  Prim.String
+ordered = \x -> \y -> Triple "text" x y
+
+swapped :: Main.U @Prim.Type @Prim.Type
+  (Main.V @Prim.Type @Prim.Type @Prim.Type Main.Triple)
+  Prim.Int
+  Prim.String
+swapped = \x -> \y -> Triple "text" y x

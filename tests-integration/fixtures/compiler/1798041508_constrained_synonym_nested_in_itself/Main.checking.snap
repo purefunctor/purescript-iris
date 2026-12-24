@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+show :: forall @a. Main.Show a => a -> Prim.String
+value :: Main.T (Main.T Main.Box) Prim.Int
+shown :: (Prim.String -> (forall a. a)) -> Main.T (Main.T Main.Box) Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+Show :: Prim.Type -> Prim.Constraint
+T :: (Prim.Type -> Prim.Type) -> Prim.Type -> Prim.Type
+
+Synonyms
+type T f x = forall b. Main.Show b => x -> (f :: Prim.Type -> Prim.Type) b
+
+Classes
+class forall (a :: Prim.Type). Main.Show a
+  show :: forall @a. Main.Show a => a -> Prim.String
+
+Roles
+Box = [Representational]
