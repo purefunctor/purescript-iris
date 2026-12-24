@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+Box :: forall @a. a -> Main.Box a
+constant :: Main.Offset => Prim.Int -> Prim.Int
+never :: Main.Box (Main.Offset => Prim.Int -> Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Boolean
+choose :: Prim.Boolean -> (Main.Offset => Prim.Int -> Prim.Int) -> Prim.Int
+results :: Prim.Array Prim.Int
+
+Types
+Offset :: Prim.Constraint
+Box :: Prim.Type -> Prim.Type
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+
+Instances
+instance Main.Offset
+
+Roles
+Box = [Representational]
