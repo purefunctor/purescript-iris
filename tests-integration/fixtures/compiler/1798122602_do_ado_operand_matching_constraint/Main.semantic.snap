@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Secret :: Prim.Constraint
+interface Secret where
+  secret :: Prim.Int
+
+plus :: Prim.Int -> (Main.Secret => Prim.Int)
+plus = \value -> \{secretDict} -> value
+
+bind :: (Main.Secret => Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+bind = \_ -> \next -> next 1
+
+map :: (Prim.Int -> Prim.Int) -> (Main.Secret => Prim.Int) -> Prim.Int
+map = \function -> \_ -> function 2
+
+bound :: Prim.Int
+bound = bind (plus (secret {error})) \value -> value
+
+mapped :: Prim.Int
+mapped = map (\value -> value) (plus (secret {error}))

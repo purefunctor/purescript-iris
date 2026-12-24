@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:17:17
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- plus secret
+  │                   ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:22:17
+  •
+  │
+  • No type class instance found for 'Secret'
+  │
+  │     value <- plus secret
+  │                   ╰─────
+  •

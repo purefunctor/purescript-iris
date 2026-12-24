@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+secret :: Main.Secret => Prim.Int
+plus :: Prim.Int -> (Main.Secret => Prim.Int)
+bind :: (Main.Secret => Prim.Int) -> (Prim.Int -> Prim.Int) -> Prim.Int
+map :: (Prim.Int -> Prim.Int) -> (Main.Secret => Prim.Int) -> Prim.Int
+bound :: Prim.Int
+mapped :: Prim.Int
+
+Types
+Secret :: Prim.Constraint
+
+Classes
+class Main.Secret
+  secret :: Main.Secret => Prim.Int
