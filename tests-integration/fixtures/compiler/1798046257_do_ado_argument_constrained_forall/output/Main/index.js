@@ -15,5 +15,5 @@ export function map(next) {
   };
 }
 export const offset1 = { offset: 10 | 0 };
-export const bound = bind(constant)((value) => value);
-export const mapped = map((value) => value)(constant);
+export const bound = bind(/* @__PURE__ */ constant(offset1))((value) => value);
+export const mapped = map((value) => value)(/* @__PURE__ */ constant(offset1));

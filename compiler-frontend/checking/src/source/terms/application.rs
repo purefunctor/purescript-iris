@@ -297,6 +297,22 @@ where
     Ok(implicit.collect())
 }
 
+pub fn expected_implication<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    expected: TypeId,
+) -> QueryResult<ImplicationId>
+where
+    Q: ExternalQueries,
+{
+    let expected = normalise::expand(state, context, expected)?;
+    if matches!(context.lookup_type(expected), Type::Forall(_, _) | Type::Constrained(_, _)) {
+        Ok(state.fresh_implication())
+    } else {
+        Ok(state.implications.current())
+    }
+}
+
 pub fn subtype_scoped_expression<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

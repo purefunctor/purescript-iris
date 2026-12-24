@@ -475,13 +475,15 @@ where
             forms::infer_case_of(state, context, trunk, branches)
         }
 
-        lowering::ExpressionKind::Do { bind, discard, statements } => {
-            form_do::infer_do(state, context, *bind, *discard, statements)
-        }
+        lowering::ExpressionKind::Do { bind, discard, statements } => state
+            .within_implication(state.implications.current(), |state| {
+                form_do::infer_do(state, context, *bind, *discard, statements)
+            }),
 
-        lowering::ExpressionKind::Ado { map, apply, pure, statements, expression } => {
-            form_ado::infer_ado(state, context, *map, *apply, *pure, statements, *expression)
-        }
+        lowering::ExpressionKind::Ado { map, apply, pure, statements, expression } => state
+            .within_implication(state.implications.current(), |state| {
+                form_ado::infer_ado(state, context, *map, *apply, *pure, statements, *expression)
+            }),
 
         lowering::ExpressionKind::Constructor { resolution } => {
             let Some((file_id, term_id)) = resolution else {

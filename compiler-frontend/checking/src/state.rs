@@ -496,6 +496,12 @@ impl CheckState {
         result
     }
 
+    pub fn fresh_implication(&mut self) -> ImplicationId {
+        let implication = self.implications.push();
+        self.implications.pop(implication);
+        implication
+    }
+
     pub fn within_implication<T>(
         &mut self,
         implication: ImplicationId,
