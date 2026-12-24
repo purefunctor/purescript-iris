@@ -44,16 +44,22 @@
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
 //! by that declaration, by the signature of a declaration in a top-level group
-//! of several declarations, or by comparing the inferred type of a recursive
-//! declaration with the type of its uses. Constraints are checked for every
-//! skolem, except the variables of local signatures.
+//! of several declarations, by comparing the inferred type of a recursive
+//! declaration with the type of its uses, or by a local signature as described
+//! below. Constraints are checked for every skolem not described below.
 //!
-//! The variables of a local signature or annotated body are checked in the
-//! types of all expressions outside of that declaration. As in `purs`, a local
-//! without either may mention them in its own type, in its patterns, and in the
-//! type of its whole definition, and so may a matched expression. If the body
-//! of an inferred `let` only names such a declaration, the bindings beside it
-//! may mention its variables too.
+//! The variables of a local signature or annotated body are checked if the
+//! solution of an older unification variable mentions them. They may appear
+//! outside of that declaration in these types only:
+//! - as in `purs`, the type of a pattern, of a local without a signature, of
+//!   its whole definition, and of a matched expression. If the definition is a
+//!   polymorphic name, its type may mention them where it is instantiated. If
+//!   it is a call, they may not appear in the types of its function and
+//!   argument;
+//! - as in `purs`, the types in the bindings of an inferred `let` whose body
+//!   names that declaration, directly or through other locals. The bindings
+//!   up to the last pattern are excluded, and so is a `let` that is the whole
+//!   definition of a local without arguments, or a matched expression.
 
 use std::iter;
 use std::sync::Arc;

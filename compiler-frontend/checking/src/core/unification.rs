@@ -865,7 +865,8 @@ enum PromoteResult {
 /// - the [skolem escape check], where a solution that contains a rigid
 ///   type variable deeper than the unification variable is rejected;
 /// - recording the variables of local signatures that appear in the solution
-///   of an older unification variable, which the skolem check then reports;
+///   of an older unification variable, which the skolem check then inspects,
+///   and treating the unification variables in that solution as older too;
 /// - lastly, promotion which solves deeper unification variables into
 ///   fresh unification variables as shallow as the one being solved.
 ///
