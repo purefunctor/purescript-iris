@@ -134,10 +134,16 @@ impl UnificationEntry {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnificationAge(u32);
+
 /// Manages unification variables for [`CheckState`].
 #[derive(Debug, Default)]
 pub struct Unifications {
     entries: Vec<UnificationEntry>,
+    signatures: Vec<UnificationAge>,
+    shared_ages: FxHashMap<u32, UnificationAge>,
+    first_unaffected: u32,
     unique: u32,
     deepest: Depth,
     frozen: bool,
@@ -162,6 +168,41 @@ impl Unifications {
         self.entries.push(UnificationEntry::new(depth, kind, origin));
 
         unique
+    }
+
+    pub fn may_precede_signature(&self, index: u32) -> bool {
+        index < self.first_unaffected
+    }
+
+    pub fn age(&self, index: u32) -> UnificationAge {
+        self.shared_ages.get(&index).copied().unwrap_or(UnificationAge(index))
+    }
+
+    fn enter_signature(&mut self) -> UnificationAge {
+        let age = UnificationAge(self.unique);
+        if self.signatures.last() != Some(&age) {
+            self.signatures.push(age);
+            self.first_unaffected = self.unique;
+        }
+
+        age
+    }
+
+    #[inline(never)]
+    pub fn share_age(&mut self, index: u32, solved: u32) {
+        let age = self.age(solved);
+
+        if self.signatures.last().is_none_or(|&signature| signature <= age) {
+            return;
+        }
+
+        let current = self.age(index);
+        let position = self.signatures.partition_point(|&signature| signature <= age);
+
+        if self.signatures[position] <= current {
+            self.shared_ages.insert(index, age);
+            self.first_unaffected = self.first_unaffected.max(index + 1);
+        }
     }
 
     pub fn next_index(&self) -> u32 {
@@ -306,7 +347,8 @@ pub struct CheckState {
     pub(crate) introducing_foralls: Vec<IntroducingForall>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
     pub(crate) peer_skolems: FxHashSet<SkolemScope>,
-    pub(crate) signature_skolems: FxHashSet<SkolemScope>,
+    pub(crate) signature_skolems: FxHashMap<SkolemScope, UnificationAge>,
+    pub(crate) escaping_skolems: FxHashSet<SkolemScope>,
     pub(crate) annotated_expressions: FxHashSet<tree::ExpressionId>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
@@ -349,6 +391,7 @@ impl CheckState {
             owned_skolems: Default::default(),
             peer_skolems: Default::default(),
             signature_skolems: Default::default(),
+            escaping_skolems: Default::default(),
             annotated_expressions: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
@@ -557,9 +600,23 @@ impl CheckState {
         Q: ExternalQueries,
     {
         let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
-        self.signature_skolems.extend(name.scope());
+
+        if let Some(scope) = name.scope() {
+            let age = self.unifications.enter_signature();
+            self.signature_skolems.insert(scope, age);
+        }
 
         rigid
+    }
+
+    #[inline(never)]
+    pub(crate) fn record_escaping_skolem(&mut self, solved: u32, name: Name) {
+        if let Some(scope) = name.scope()
+            && let Some(&signature) = self.signature_skolems.get(&scope)
+            && self.unifications.age(solved) < signature
+        {
+            self.escaping_skolems.insert(scope);
+        }
     }
 
     pub(crate) fn with_introduced_skolems<T, F, O, I>(&mut self, f: F, owners: O) -> QueryResult<T>

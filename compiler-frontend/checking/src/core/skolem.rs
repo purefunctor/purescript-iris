@@ -127,7 +127,7 @@ where
     expected_skolems: &'c FxHashSet<SkolemScope>,
     local_skolems: FxHashSet<(LocalDeclarationId, SkolemScope)>,
     peer_skolems: &'c FxHashSet<SkolemScope>,
-    signature_skolems: &'c FxHashSet<SkolemScope>,
+    escaping_skolems: &'c FxHashSet<SkolemScope>,
     annotated_expressions: &'c FxHashSet<ExpressionId>,
     unchecked_expressions: FxHashSet<ExpressionId>,
     tasks: Vec<Task<'c>>,
@@ -153,7 +153,7 @@ where
     let introduced = state.owned_skolems.values().flat_map(|owned| &owned.introduced);
     expected_skolems.extend(introduced);
     expected_skolems.extend(&state.peer_skolems);
-    expected_skolems.extend(&state.signature_skolems);
+    expected_skolems.extend(&state.escaping_skolems);
 
     if expected_skolems.is_empty() {
         return Ok(());
@@ -195,7 +195,7 @@ where
         judgments,
         owned_skolems,
         peer_skolems,
-        signature_skolems,
+        escaping_skolems,
         annotated_expressions,
         pattern_parts,
         ..
@@ -233,7 +233,7 @@ where
         expected_skolems,
         local_skolems: FxHashSet::default(),
         peer_skolems,
-        signature_skolems,
+        escaping_skolems,
         annotated_expressions,
         unchecked_expressions: FxHashSet::default(),
         tasks: declaration_tasks(checked),
@@ -358,7 +358,7 @@ fn check_local_declaration<Q>(
 
     inspect_abstractions(checker, &declaration.value.abstractions, crumb);
 
-    if checker.signature_skolems.is_empty() || is_annotated(checker, declaration) {
+    if checker.escaping_skolems.is_empty() || is_annotated(checker, declaration) {
         inspect_type(checker, declaration.type_id, crumb);
     } else {
         enter_local_definition(checker, declaration);
@@ -402,7 +402,7 @@ fn enter_where_definition<Q>(
 ) where
     Q: ExternalQueries,
 {
-    if checker.signature_skolems.is_empty() {
+    if checker.escaping_skolems.is_empty() {
         return;
     }
 
@@ -417,7 +417,7 @@ fn enter_definition<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, expression: E
 where
     Q: ExternalQueries,
 {
-    if checker.signature_skolems.is_empty()
+    if checker.escaping_skolems.is_empty()
         || checker.annotated_expressions.contains(&expression)
         || without_evidence(checker.checked, expression) != expression
     {
@@ -1140,7 +1140,7 @@ fn inspect_application<Q>(
 ) where
     Q: ExternalQueries,
 {
-    if checker.signature_skolems.is_empty() {
+    if checker.escaping_skolems.is_empty() {
         return;
     }
 
@@ -1186,7 +1186,7 @@ fn inspect_type_with<Q>(
     Q: ExternalQueries,
 {
     if let Inspection::Signature = inspection
-        && checker.signature_skolems.is_empty()
+        && checker.escaping_skolems.is_empty()
     {
         return;
     }
@@ -1275,7 +1275,7 @@ fn is_inspected<Q>(
 where
     Q: ExternalQueries,
 {
-    let from_signature = checker.signature_skolems.contains(&scope);
+    let from_signature = checker.escaping_skolems.contains(&scope);
 
     match inspection {
         Inspection::Constraint => !from_signature,
