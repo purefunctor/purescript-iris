@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constructor Box/2
+
+@export bind = \$box%5:Heap@(Box _ value%2:Uniform) next%1:Heap ->
+  \offsetDict%4:Heap ->
+    case next%1:Heap value%2:Uniform of
+      Box _ result%3:Uniform ->
+        Box (offset offsetDict%4:Heap) result%3:Uniform
+
+@export discard = bind
+
+@export bound = bind (Box 0 1)
+  (\$int%6:Unboxed(Int)@(_) ->
+    bind (Box 0 2) (\second%7:Unboxed(Int) -> Box 0 second%7:Unboxed(Int)) offset1)
+  offset1
+
+@export discarded = discard (Box 0 1)
+  (\$int%8:Unboxed(Int)@(_) -> discard (Box 0 2) (\$int%9:Unboxed(Int)@(_) -> Box 0 3) offset1)
+  offset1

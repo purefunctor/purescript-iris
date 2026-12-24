@@ -7,7 +7,7 @@ use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unificati
 use crate::error::ErrorCrumb;
 use crate::source::terms::{ElaboratedExpression, equations, guarded};
 use crate::source::{binder, types};
-use crate::state::{CheckState, SkolemOwner};
+use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
 #[derive(Copy, Clone, Debug)]
@@ -245,21 +245,20 @@ where
             let inferred_type = inferred.type_id;
             // Keep simple let bindings e.g. `appendLocal = append` polymorphic.
             let expanded_name_type = normalise::expand(state, context, name_type)?;
-            if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
-                unification::unify(state, context, expanded_name_type, inferred_type)?;
-            } else {
-                let alternatives = inferred.guarded_expression.alternatives.iter();
-                let owners = alternatives.map(|alternative| {
-                    SkolemOwner::Expression(alternative.where_expression.expression)
-                });
+            let guarded_expression =
+                if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
+                    unification::unify(state, context, expanded_name_type, inferred_type)?;
+                    inferred.guarded_expression
+                } else {
+                    guarded::subsume_inferred_guarded_expression(
+                        state,
+                        context,
+                        inferred,
+                        expanded_name_type,
+                    )?
+                };
 
-                state.with_introduced_skolems(
-                    |state| unification::subtype(state, context, inferred_type, expanded_name_type),
-                    |_| owners,
-                )?;
-            }
-
-            if let [alternative] = inferred.guarded_expression.alternatives.as_ref()
+            if let [alternative] = guarded_expression.alternatives.as_ref()
                 && alternative.pattern_guards.is_empty()
                 && super::is_pattern_variable(state, alternative.where_expression.expression)
             {
@@ -274,7 +273,7 @@ where
                 id,
                 name_type,
                 *equation_source,
-                inferred.guarded_expression,
+                guarded_expression,
             );
             return Ok(declaration);
         } else {

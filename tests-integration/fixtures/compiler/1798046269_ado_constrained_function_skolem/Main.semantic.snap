@@ -1,0 +1,33 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+data Effect :: Prim.Type -> Prim.Type
+data Effect @a
+  | Effect :: a -> Main.Effect a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+newBox :: forall a. Main.Effect (Main.Box (a -> a))
+newBox = Effect (Box \value -> value)
+
+useIdentity :: Main.Box (forall a. a -> a) -> Prim.Int
+useIdentity = \(Box function) -> function 5
+
+run :: forall a. Main.Effect a -> a
+run = \(Effect value) -> value
+
+map :: forall a b. (Main.Offset => a -> b) -> Main.Effect a -> Main.Effect b
+map = \function -> \(Effect value) -> Effect (function {offset1} value)
+
+result :: Prim.Int
+result = run (map (\{offsetDict} -> \box -> useIdentity box) newBox)

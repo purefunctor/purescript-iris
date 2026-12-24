@@ -150,8 +150,9 @@ where
 /// Checks subtyping and returns implicit applications introduced by outer
 /// `forall` and constrained types on the inferred side.
 ///
-/// Applications introduced while checking an expected `forall` are omitted,
-/// because the inferred expression remains polymorphic at that boundary.
+/// Applications are not collected when the expected type is a `forall`. Any
+/// constraints of the inferred type are then solved without returning their
+/// evidence, so the caller must instantiate the expression before this check.
 pub fn subtype_with_applications<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

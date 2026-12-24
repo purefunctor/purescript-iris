@@ -1,0 +1,97 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export discardLeft = \$function%1:Uniform@(_) value%0:Unboxed(Int) -> value%0:Unboxed(Int)
+
+@export discardForall = \$function%3:Uniform@(_) value%2:Unboxed(Int) -> value%2:Unboxed(Int)
+
+@export choose = \function%4:Heap $function%5:Heap@(_) -> function%4:Heap
+
+@export bind = \$int%6:Uniform@(_) $function%7:Heap@(_) -> 5
+
+@export map = \function%8:Heap $int%9:Uniform@(_) -> function%8:Heap 1
+
+@export apply = \$function%10:Uniform@(_) $int%11:Uniform@(_) -> 6
+
+@export infix_ = discardLeft
+  (\partialDict%12:Heap ->
+    \value%13:Unboxed(Int) ->
+      case value%13:Unboxed(Int) of
+        1 ->
+          2)
+  1
+
+@export operator = discardLeft
+  (\partialDict%15:Heap ->
+    \value%16:Unboxed(Int) ->
+      case value%16:Unboxed(Int) of
+        1 ->
+          2)
+  2
+
+@export operatorBranch = discardForall
+  (\partialDict%17:Heap ->
+    choose (\$a%18:Uniform@(_) -> 3)
+      (\value%19:Unboxed(Int) ->
+        case value%19:Unboxed(Int) of
+          1 ->
+            2))
+  3
+
+@export doBlock = bind
+  (\partialDict%20:Heap ->
+    case 1 of
+      1 ->
+        2)
+  (\first%22:Unboxed(Int) ->
+    \partialDict%23:Heap ->
+      bind
+        (\partialDict%24:Heap ->
+          case first%22:Unboxed(Int) of
+            1 ->
+              2)
+        (\second%26:Unboxed(Int) ->
+          \partialDict%27:Heap ->
+            case second%26:Unboxed(Int) of
+              1 ->
+                2))
+
+@export adoBlock = apply
+  (\partialDict%28:Heap ->
+    map
+      (\first%29:Unboxed(Int) second%30:Unboxed(Int) ->
+        case first%29:Unboxed(Int) of
+          1 ->
+            second%30:Unboxed(Int))
+      (\partialDict%31:Heap ->
+        case 1 of
+          1 ->
+            2))
+  (\partialDict%33:Heap ->
+    case 1 of
+      1 ->
+        2)
+
+@export infixUnsigned = discardLeft
+  (\partialDict%35:Heap ->
+    \value%36:Unboxed(Int) ->
+      case value%36:Unboxed(Int) of
+        1 ->
+          2)
+  4
+
+@export doUnsigned = bind
+  (\partialDict%38:Heap ->
+    case 1 of
+      1 ->
+        2)
+  (\first%40:Unboxed(Int) -> \partialDict%41:Heap -> first%40:Unboxed(Int))
+
+@export adoUnsigned = apply
+  (\partialDict%42:Heap ->
+    map (\first%43:Unboxed(Int) second%44:Unboxed(Int) -> second%44:Unboxed(Int))
+      (\partialDict%45:Heap ->
+        case 1 of
+          1 ->
+            2))
+  (\partialDict%47:Heap -> 3)

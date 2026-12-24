@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Constraint
+interface Offset where
+  offset :: Prim.Int
+
+dictionary offset1 :: Main.Offset where
+  offset :: Prim.Int
+  offset = 10
+
+identity :: forall a. a -> a
+identity = \value -> value
+
+polymorphic :: (forall a. a -> a) -> Prim.Int -> Prim.Int
+polymorphic = \function -> \value -> function value
+
+constrained :: (Main.Offset => Prim.Int) -> Prim.Int -> Prim.Array Prim.Int
+constrained = \value -> \other -> [value {offset1}, other]
+
+withIdentity :: ((forall a. a -> a) -> Prim.Int) -> Prim.Int -> Prim.Int
+withIdentity = \continue -> \_ -> continue identity
+
+withOffset :: ((Main.Offset => Prim.Int) -> Prim.Array Prim.Int) -> Prim.Array Prim.Int
+withOffset = \continue -> continue \{offsetDict} -> offset {offsetDict}
+
+infixOperand :: Prim.Int
+infixOperand = withIdentity (\function -> polymorphic function 1) 2
+
+blockOperand :: Prim.Array Prim.Int
+blockOperand = withOffset \value -> constrained value 1

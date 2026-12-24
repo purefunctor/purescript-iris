@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constructor Box/2
+
+@export map = \function%2:Heap $box%4:Heap@(Box _ value%3:Uniform) ->
+  \offsetDict%1:Heap -> Box (offset offsetDict%1:Heap) (function%2:Heap value%3:Uniform)
+
+@export apply = \$box%8:Heap@(Box count%5:Unboxed(Int) function%6:Heap) $box%9:Heap@(Box _ value%7:Uniform) ->
+  \offsetDict%10:Heap -> Box count%5:Unboxed(Int) (function%6:Heap value%7:Uniform)
+
+@export applied = apply
+  (apply
+    (map
+      (\first%11:Unboxed(Int) second%12:Unboxed(Int) third%13:Unboxed(Int) ->
+        [first%11:Unboxed(Int), second%12:Unboxed(Int), third%13:Unboxed(Int)])
+      (Box 0 1)
+      offset1)
+    (Box 0 2)
+    offset1)
+  (Box 0 3)
+  offset1

@@ -14,7 +14,7 @@ use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, TypeErrorKind};
 use crate::evidence::EvidenceBinderId;
-use crate::implication::ImplicationId;
+use crate::implication::{ImplicationEntries, ImplicationId, ImplicationPosition};
 use crate::source::synonym::{self, OperatorSaturation};
 use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
 use crate::source::{binder, terms, types};
@@ -38,6 +38,7 @@ pub struct OperatorBranch<OperatorId, Item, Implicit, Elaborated> {
     operator: ((FileId, Item), TypeId),
     left: OperatorApplication<Implicit, Elaborated>,
     right: OperatorApplication<Implicit, Elaborated>,
+    entries: ImplicationEntries,
     deferred_start: usize,
 }
 
@@ -132,6 +133,7 @@ where
             left: UnanchoredApplication<Implicit>,
             right_tree: &'a OperatorTree<E>,
             mode: OperatorKindMode,
+            position: ImplicationPosition,
             defer_expansion: bool,
             deferred_start: usize,
         },
@@ -141,6 +143,7 @@ where
             left: UnanchoredApplication<Implicit>,
             right: UnanchoredApplication<Implicit>,
             mode: OperatorKindMode,
+            position: ImplicationPosition,
             defer_expansion: bool,
             deferred_start: usize,
         },
@@ -180,6 +183,7 @@ where
                 left,
                 right_tree,
                 mode,
+                position,
                 defer_expansion,
                 deferred_start,
             } => {
@@ -211,6 +215,7 @@ where
                     left,
                     right,
                     mode,
+                    position,
                     defer_expansion,
                     deferred_start,
                 });
@@ -232,6 +237,7 @@ where
                 left,
                 right,
                 mode,
+                position,
                 defer_expansion,
                 deferred_start,
             } => {
@@ -253,6 +259,7 @@ where
                         argument: (right_value, right.argument),
                         result_type: right.result,
                     },
+                    entries: state.implications.entries_since(position),
                     deferred_start,
                 };
                 let result = match mode {
@@ -295,6 +302,7 @@ where
                 let left_defers =
                     E::should_defer_expansion(state, context, operator, operator_type)?;
 
+                let position = state.implications.position();
                 let Some(left) = E::check_application(state, context, operator_type)? else {
                     results.push(unknown(mode, "invalid operator kind"));
                     continue;
@@ -311,6 +319,7 @@ where
                     left,
                     right_tree: &children[1],
                     mode,
+                    position,
                     defer_expansion: state.defer_expansion,
                     deferred_start: state.deferred_synonyms.len(),
                 });
@@ -493,12 +502,15 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
         expected: TypeId,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let expected = toolkit::collect_givens(state, context, expected)?;
+        let entries = branch.entries;
         let (elaborated, inferred) = Self::build(state, context, branch)?;
         let Some(expression) = elaborated else {
             unification::subtype(state, context, inferred, expected)?;
             return Ok((None, inferred));
         };
-        let checked = terms::application::subtype_expression(state, context, expression, expected)?;
+        let (checked, _) = terms::application::subtype_inferred_expression(
+            state, context, expression, entries, expected,
+        )?;
         Ok((Some(checked), checked.type_id))
     }
 
@@ -719,12 +731,9 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::TypeId {
     fn build(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        OperatorBranch { operator_id, operator: (operator, _), left, right, deferred_start }: OperatorBranch<
-            Self::OperatorId,
-            Self::ItemId,
-            Self::Implicit,
-            Self::Elaborated,
-        >,
+        OperatorBranch {
+            operator_id, operator: (operator, _), left, right, deferred_start, ..
+        }: OperatorBranch<Self::OperatorId, Self::ItemId, Self::Implicit, Self::Elaborated>,
     ) -> QueryResult<(Self::Elaborated, TypeId)> {
         let (file_id, item_id) = operator;
         let Some((target_file_id, target_item_id)) =

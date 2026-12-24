@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export keep = \dictionary%0:Heap -> dictionary%0:Heap.keep
+
+@export instance keep1 = { keep: \$int%2:Unboxed(Int)@(_) value%1:Uniform -> value%1:Uniform }
+
+@export apply = \function%3:Uniform value%4:Unboxed(Int) ->
+  function%3:Uniform true value%4:Unboxed(Int)
+
+@export keepSecond = \keepBDict%5:Heap ->
+  \$a%7:Uniform@(_) value%6:Uniform -> keep keepBDict%5:Heap 0 value%6:Uniform
+
+@export result = apply (keepSecond keep1) 7

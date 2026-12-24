@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Keep :: Prim.Type -> Prim.Constraint
+interface Keep a where
+  keep :: Prim.Int -> a -> a
+
+dictionary keep1 :: forall a. Main.Keep a where
+  keep :: Prim.Int -> a -> a
+  keep = \_ -> \value -> value
+
+apply :: (forall a. a -> (forall b. b -> b)) -> Prim.Int -> Prim.Int
+apply = \function -> \value -> function true value
+
+keepSecond :: forall a b. Main.Keep b => a -> b -> b
+keepSecond = \{keepDict} -> \_ -> \value -> keep {keepDict} 0 value
+
+result :: Prim.Int
+result = apply (keepSecond {keep1}) 7

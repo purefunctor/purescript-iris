@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+config :: Main.Config => { nested :: { depth :: Prim.Int }, size :: Prim.Int }
+render :: forall @a. Main.Render a => a -> Prim.String
+renderer :: forall a. Main.Render a => { run :: a -> Prim.String }
+size :: Prim.Int
+depth :: Prim.Int
+solved :: Prim.String
+given :: forall a. Main.Render a => a -> Prim.String
+inferred :: forall a. Main.Render a => a -> Prim.String
+
+Types
+Config :: Prim.Constraint
+Render :: Prim.Type -> Prim.Constraint
+
+Classes
+class Main.Config
+  config :: Main.Config => { nested :: { depth :: Prim.Int }, size :: Prim.Int }
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.String
+
+Instances
+instance Main.Config
+instance Main.Render Prim.Int
+instance Main.Render Prim.Boolean

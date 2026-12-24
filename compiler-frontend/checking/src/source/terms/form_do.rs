@@ -6,6 +6,7 @@ use itertools::Itertools;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, normalise, toolkit, unification};
 use crate::error::{ErrorCrumb, TermErrorKind};
+use crate::implication::{ImplicationId, ImplicationPosition};
 use crate::source::binder;
 use crate::source::terms::{ElaboratedExpression, application, form_let};
 use crate::state::{CheckState, SkolemOwner};
@@ -56,10 +57,9 @@ impl DoStep<'_> {
 }
 
 struct CheckedDoApplication {
-    function: ElaboratedExpression,
-    implicit: Vec<application::ImplicitApplication>,
-    result: TypeId,
-    lambda_type: TypeId,
+    lambda: ElaboratedExpression,
+    expression: ElaboratedExpression,
+    body: Option<ImplicationId>,
 }
 
 enum CheckedDoStep {
@@ -399,6 +399,7 @@ where
 
     let mut continuations = continuation_types.iter().tuple_windows::<(_, _)>();
     let mut checked_steps = Vec::new();
+    let enclosing = state.implications.current();
 
     for step in &steps {
         match step {
@@ -426,8 +427,9 @@ where
                 let function = bind_function
                     .as_ref()
                     .expect("invariant violated: desugared bind function was not initialised");
-                let mut application =
+                let application =
                     state.with_error_crumb(ErrorCrumb::InferringDoBind(*statement), |state| {
+                        let position = state.implications.position();
                         let application = infer_do_bind_core(
                             state,
                             context,
@@ -436,10 +438,14 @@ where
                             expression,
                             (*binder, *binder_type),
                         )?;
-                        unification::subtype(state, context, application.result, now_type)?;
+                        let application =
+                            check_do_application(state, context, application, position, now_type)?;
                         Ok(application)
                     })?;
-                application.result = now_type;
+                if let Some(body) = application.body {
+                    state.implications.enter(body);
+                }
+
                 checked_steps.push(CheckedDoStep::Application {
                     statement: *statement,
                     application,
@@ -469,17 +475,22 @@ where
                 let function = discard_function
                     .as_ref()
                     .expect("invariant violated: desugared discard function was not initialised");
-                let (binder, mut application) = state.with_error_crumb(
+                let (binder, application) = state.with_error_crumb(
                     ErrorCrumb::InferringDoDiscard(*statement),
                     |state| {
+                        let position = state.implications.position();
                         let (binder, application) = infer_do_discard_core(
                             state, context, function, next_type, expression, *statement,
                         )?;
-                        unification::subtype(state, context, application.result, now_type)?;
+                        let application =
+                            check_do_application(state, context, application, position, now_type)?;
                         Ok((binder, application))
                     },
                 )?;
-                application.result = now_type;
+                if let Some(body) = application.body {
+                    state.implications.enter(body);
+                }
+
                 checked_steps.push(CheckedDoStep::Application {
                     statement: *statement,
                     application,
@@ -504,25 +515,22 @@ where
     } else {
         super::allocate_error_expression(state, final_continuation)
     };
+    state.implications.enter(enclosing);
+
     let mut continuation = ElaboratedExpression { type_id: final_continuation, ..final_expression };
 
     for step in checked_steps.into_iter().rev() {
         let statement = match step {
             CheckedDoStep::Application { statement, application, binder } => {
                 state.checked.tree.insert_binder_statement(binder, statement);
+                let CheckedDoApplication { lambda, expression, .. } = application;
                 let kind = tree::ExpressionKind::Lambda {
                     binders: vec![binder].into(),
                     expression: continuation.expression,
                 };
-                let lambda = super::allocate_expression(state, application.lambda_type, kind);
+                state.checked.tree.set_expression_kind(lambda.expression, kind);
                 attribute_do_statement(state, lambda.expression, statement);
-                continuation = application::materialize_application(
-                    state,
-                    application.function,
-                    application.implicit,
-                    application.result,
-                    lambda,
-                );
+                continuation = expression;
                 statement
             }
             CheckedDoStep::MissingApplication { statement, binder, lambda_type, result } => {
@@ -566,6 +574,25 @@ pub fn attribute_do_statement(
     state.checked.tree.attribute_expression(expression, source);
 }
 
+fn check_do_application<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    application: CheckedDoApplication,
+    position: ImplicationPosition,
+    expected: TypeId,
+) -> QueryResult<CheckedDoApplication>
+where
+    Q: ExternalQueries,
+{
+    let CheckedDoApplication { lambda, expression, body } = application;
+
+    let entries = state.implications.entries_since(position);
+    let (expression, implication) =
+        application::subtype_inferred_expression(state, context, expression, entries, expected)?;
+
+    Ok(CheckedDoApplication { lambda, expression, body: body.or(implication) })
+}
+
 fn infer_do_bind_core<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -580,16 +607,20 @@ where
     let function_type = normalise::expand(state, context, function.type_id())?;
     let is_unsolved = matches!(context.lookup_type(function_type), Type::Unification(_));
 
-    let (application, expression) = if is_unsolved {
+    let (application, expression, entries) = if is_unsolved {
+        let position = state.implications.position();
         let expression = super::infer_expression(state, context, expression)?;
+        let entries = state.implications.entries_since(position);
         let application =
             application::check_unanchored_application(state, context, function.type_id())?;
-        (application, expression)
+        (application, expression, entries)
     } else {
         let application =
             application::check_unanchored_application(state, context, function.type_id())?;
+        let position = state.implications.position();
         let expression = super::infer_expression(state, context, expression)?;
-        (application, expression)
+        let entries = state.implications.entries_since(position);
+        (application, expression, entries)
     };
 
     let lambda_type = context.intern_function(binder_type, continuation_type);
@@ -598,7 +629,8 @@ where
     else {
         return Ok(invalid_do_application(state, context, lambda_type));
     };
-    let expression = application::subtype_expression(state, context, expression, argument)?;
+    let (expression, _) =
+        application::subtype_inferred_expression(state, context, expression, entries, argument)?;
     let function = function.allocate_expression(state);
     let function =
         application::materialize_application(state, function, implicit, result, expression);
@@ -615,16 +647,21 @@ where
     }
 
     let introduced_scope = state.next_skolem_scope();
-    state.with_introduced_skolems(
-        |state| unification::subtype(state, context, lambda_type, argument),
-        |_| [SkolemOwner::Binder(binder)],
-    )?;
+    let lambda = super::allocate_error_expression(state, lambda_type);
+    let position = state.implications.position();
+    let entries = state.implications.entries_since(position);
+    let (checked_lambda, body) =
+        application::subtype_owned_expression(state, context, lambda, entries, argument, |_| {
+            [SkolemOwner::Binder(binder)]
+        })?;
 
     if state.next_skolem_scope() != introduced_scope {
         state.retain_expression_judgment(function.expression);
     }
 
-    Ok(CheckedDoApplication { function, implicit, result, lambda_type })
+    let expression =
+        application::materialize_application(state, function, implicit, result, checked_lambda);
+    Ok(CheckedDoApplication { lambda, expression, body })
 }
 
 fn preserve_polymorphic_fields<Q>(
@@ -692,5 +729,8 @@ fn invalid_do_application(
     let result = context.unknown("invalid function application");
     let function_type = context.intern_function(lambda_type, result);
     let function = super::allocate_error_expression(state, function_type);
-    CheckedDoApplication { function, implicit: Vec::new(), result, lambda_type }
+    let lambda = super::allocate_error_expression(state, lambda_type);
+    let expression =
+        application::materialize_application(state, function, Vec::new(), result, lambda);
+    CheckedDoApplication { lambda, expression, body: None }
 }

@@ -20,7 +20,9 @@ use crate::error::{
     CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, TypeErrorKind, UnificationErrorKind,
 };
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId};
-use crate::implication::{GivenConstraint, Implications, Patterns, WantedConstraint};
+use crate::implication::{
+    GivenConstraint, ImplicationId, Implications, Patterns, WantedConstraint,
+};
 use crate::{CheckedModule, ExternalQueries, ForallBinder, tree};
 
 /// Manages [`Name`] values for [`CheckState`].
@@ -678,6 +680,18 @@ impl CheckState {
         let id = self.implications.push();
         let result = f(self);
         self.implications.pop(id);
+        result
+    }
+
+    pub fn within_implication<T>(
+        &mut self,
+        implication: Option<ImplicationId>,
+        f: impl FnOnce(&mut CheckState) -> T,
+    ) -> T {
+        let enclosing = self.implications.current();
+        self.implications.enter(implication.unwrap_or(enclosing));
+        let result = f(self);
+        self.implications.enter(enclosing);
         result
     }
 

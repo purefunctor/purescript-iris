@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constructor Box/1
+
+@export constant = \offsetDict%1:Heap -> \$int%2:Unboxed(Int)@(_) -> offset offsetDict%1:Heap
+
+@export never = \$box%3:Heap@(_) $function%4:Heap@(_) -> false
+
+@export choose = \condition%6:Unboxed(Boolean) function%7:Uniform ->
+  let
+    rec chosen%5:Heap = | condition%6:Unboxed(Boolean) -> function%7:Uniform offset1
+    | never (Box function%7:Uniform)
+      (\value%8:Unboxed(Int) -> chosen%5:Heap value%8:Unboxed(Int)) ->
+      function%7:Uniform offset1
+    | true -> function%7:Uniform offset1
+  in chosen%5:Heap 1
+
+@export results = [choose true (\offsetDict%11:Heap -> constant offsetDict%11:Heap),
+  choose false (\offsetDict%12:Heap -> constant offsetDict%12:Heap)]

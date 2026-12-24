@@ -130,20 +130,22 @@ where
     })
 }
 
-pub(super) fn check_elaborated_expression<Q>(
+pub(super) fn check_elaborated_expression<Q, F>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     inferred: ElaboratedExpression,
     expected: TypeId,
+    enter: F,
 ) -> QueryResult<ElaboratedExpression>
 where
     Q: ExternalQueries,
+    F: FnOnce(&mut CheckState),
 {
     let expected = normalise::normalise(state, context, expected);
-    let checked = check_expected_expression(state, context, expected, |state, expected| {
+    check_expected_expression(state, context, expected, |state, expected| {
+        enter(state);
         check_elaborated_expression_quiet(state, context, inferred, expected)
-    })?;
-    Ok(retain_expression_judgment(state, checked))
+    })
 }
 
 fn check_expected_expression<Q, F>(

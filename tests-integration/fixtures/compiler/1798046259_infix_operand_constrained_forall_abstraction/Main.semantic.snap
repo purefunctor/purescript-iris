@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.String
+  render = \_ -> "int"
+
+dictionary renderBoolean :: Main.Render Prim.Boolean where
+  render :: Prim.Boolean -> Prim.String
+  render = \_ -> "boolean"
+
+constrained :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.Array Prim.String
+constrained = \function -> \value -> [function {renderInt} value, function {renderBoolean} true]
+
+abstracted :: Prim.Array Prim.String
+abstracted = constrained (\{renderDict} -> render {renderDict}) 1

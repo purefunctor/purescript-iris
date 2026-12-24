@@ -44,25 +44,25 @@ escapingApplication :: Prim.Int
 escapingApplication = consume (escaping {trivial}) 0
 
 escapingInfix :: Prim.Int
-escapingInfix = consume escaping 0
+escapingInfix = consume (escaping {trivial}) 0
 
 escapingWrapApplication :: Prim.Int
 escapingWrapApplication = consume (escapingWrap {trivial}) 0
 
 escapingWrapInfix :: Prim.Int
-escapingWrapInfix = consume escapingWrap 0
+escapingWrapInfix = consume (escapingWrap {trivial}) 0
 
 escapingDo :: Prim.Int
-escapingDo = bind escaping \x -> x
+escapingDo = bind (escaping {trivial}) \x -> x
 
 escapingAdo :: Prim.Int
-escapingAdo = map (\x -> x) escaping
+escapingAdo = map (\x -> x) (escaping {trivial})
 
 solvableInfix :: Prim.Int
-solvableInfix = consume solvable 0
+solvableInfix = consume (solvable {trivial}) 0
 
 solvableDo :: Prim.Int
-solvableDo = bind solvable \x -> x
+solvableDo = bind (solvable {trivial}) \x -> x
 
 solvableAdo :: Prim.Int
-solvableAdo = map (\x -> x) solvable
+solvableAdo = map (\x -> x) (solvable {trivial})

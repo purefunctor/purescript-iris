@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constant = \offsetDict%1:Heap -> \$a%2:Uniform@(_) -> offset offsetDict%1:Heap
+
+@export select = \$int%4:Unboxed(Int)@(_) $int%5:Unboxed(Int)@(_) ->
+  \offsetDict%3:Heap -> constant offsetDict%3:Heap
+
+@export polymorphic = \function%6:Uniform value%7:Unboxed(Int) ->
+  function%6:Uniform value%7:Unboxed(Int)
+
+@export backticks = polymorphic (constant offset1) 1
+
+@export operators = polymorphic (select 1 2 offset1) 3

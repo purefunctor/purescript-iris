@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Render :: Prim.Type -> Prim.Constraint
+interface Render a where
+  render :: a -> Prim.String
+
+dictionary renderInt :: Main.Render Prim.Int where
+  render :: Prim.Int -> Prim.String
+  render = \_ -> "int"
+
+dictionary renderBoolean :: Main.Render Prim.Boolean where
+  render :: Prim.Boolean -> Prim.String
+  render = \_ -> "boolean"
+
+renderers :: { general :: forall a. Main.Render a => Main.Renderer a
+, solved :: Main.Render Prim.Int => Main.Renderer Prim.Int
+}
+renderers =
+  { solved: \{renderDict} -> { run: render {renderDict} }, general: \{renderDict1} ->
+    { run: render {renderDict1} } }
+
+solved :: Prim.String
+solved = (renderers.solved {renderInt}).run 1
+
+general :: Prim.Array Prim.String
+general = [(renderers.general {renderInt}).run 1, (renderers.general {renderBoolean}).run true]
