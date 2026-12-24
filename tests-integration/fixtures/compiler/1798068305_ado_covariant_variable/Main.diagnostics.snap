@@ -1,4 +1,57 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [EscapedSkolem] · Main.purs:96:7
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │         run _ = ado
+  │         ╰──────────
+  │
+  • Appears in type 'Semigroup (Array a)'
+  •
 
+Error! · [EscapedSkolem] · Main.purs:111:1
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │   writtenToCell :: Effect String
+  │   ╰─────────────────────────────
+  │
+  • Appears in type 'Ref (Array a1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:120:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   writtenToOuterCell :: Effect String
+  │   ╰──────────────────────────────────
+  │
+  • Appears in type 'Ref (Array a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:131:1
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │   writtenInLocalAdo :: Effect String
+  │   ╰─────────────────────────────────
+  │
+  • Appears in type 'Ref (Array a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:149:1
+  •
+  │
+  • Rigid type variable '(a4 :: Kind)' escaped its scope
+  │
+  │   kindSynonym :: Effect String
+  │   ╰───────────────────────────
+  │
+  • Appears in type 'Array (a4 :: Kind)'
+  •

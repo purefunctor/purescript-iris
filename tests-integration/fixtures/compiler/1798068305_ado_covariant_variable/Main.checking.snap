@@ -20,9 +20,16 @@ otherStatement :: Effect.Effect Prim.String
 none :: forall a. Data.Unit.Unit -> Prim.Array a
 localAdo :: Effect.Effect Prim.String
 twoForalls :: Effect.Effect Prim.String
+newCell :: forall a. Effect.Effect (Effect.Ref.Ref (Prim.Array a))
+writtenToCell :: Effect.Effect Prim.String
+writtenToOuterCell :: Effect.Effect Prim.String
+writtenInLocalAdo :: Effect.Effect Prim.String
+kindSynonym :: Effect.Effect Prim.String
 
 Types
 Items :: Prim.Type -> Prim.Type
+Kind :: Prim.Type
 
 Synonyms
 type Items a = Prim.Array a
+type Kind = Prim.Type
