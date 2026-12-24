@@ -866,8 +866,11 @@ where
                 pending.extend(set.tail.map(|tail| (tail, false)));
             }
             Type::Rigid(name, _, kind) => {
-                if name == variable && !(covariant && kind == context.prim.t) {
-                    return Ok(false);
+                if name == variable {
+                    let kind = normalise::expand(state, context, kind)?;
+                    if !(covariant && kind == context.prim.t) {
+                        return Ok(false);
+                    }
                 }
                 pending.push((kind, false));
             }
