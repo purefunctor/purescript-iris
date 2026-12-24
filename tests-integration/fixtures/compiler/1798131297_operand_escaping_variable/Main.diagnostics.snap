@@ -9,16 +9,16 @@ Error! · [CannotUnify] · Main.purs:12:10
   │   both z = (\_ y -> same y z) `useBoth` 1
   │            ╰─────────────────────────────
   │
-  • While matching 'a1 -> a -> Int' with 'forall a2 b1. a2 -> b1 -> Int'
+  • While matching 'a1 -> a -> Int' with 'a1 -> b -> Int'
   •
 
 Error! · [CannotUnify] · Main.purs:14:12
   •
   │
-  • Could not match 'a3' with 'b2'
+  • Could not match 'a2' with 'b1'
   │
   │   nested z = (\_ y -> same y z) `useNested` 1
   │              ╰───────────────────────────────
   │
-  • While matching 'a4 -> a3 -> Int' with 'forall a5. a5 -> (forall b3. b3 -> Int)'
+  • While matching 'a3 -> a2 -> Int' with 'a3 -> (forall b2. b2 -> Int)'
   •

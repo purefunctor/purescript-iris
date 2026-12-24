@@ -1,10 +1,13 @@
+use std::ops::Range;
+
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{ForallBinderId, Type, TypeId, normalise, unification};
+use crate::core::{ForallBinderId, Type, TypeId, normalise, toolkit, unification};
 use crate::error::TypeErrorKind;
 use crate::evidence::EvidenceVarId;
+use crate::implication::{ImplicationId, ImplicationMark};
 use crate::source::types;
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -296,6 +299,95 @@ where
     Ok(implicit.collect())
 }
 
+pub fn subtype_operand<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    Range { start, end }: Range<ImplicationMark>,
+    expression: ElaboratedExpression,
+    mut expected: TypeId,
+) -> QueryResult<(ElaboratedExpression, ImplicationId)>
+where
+    Q: ExternalQueries,
+{
+    let enclosing = state.implications.current();
+    let mut expanded = normalise::expand(state, context, expected)?;
+
+    if !matches!(context.lookup_type(expanded), Type::Forall(_, _) | Type::Constrained(_, _)) {
+        let checked = subtype_expression(state, context, expression, expected)?;
+        return Ok((checked, enclosing));
+    }
+
+    let inferred = normalise::expand(state, context, expression.type_id)?;
+    let mut givens = Vec::new();
+    let depth = state.depth;
+
+    while expanded != inferred && !matches!(context.lookup_type(inferred), Type::Unification(_)) {
+        expected = match *context.lookup_type(expanded) {
+            Type::Forall(binder_id, inner) => {
+                let binder = context.lookup_forall_binder(binder_id);
+                let text = toolkit::lookup_name(state, context, binder.name)?;
+                let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);
+                state.depth = state.depth.increment();
+                SubstituteName::one(state, context, binder.name, rigid, inner)?
+            }
+            Type::Constrained(constraint, constrained) => {
+                if givens.is_empty() {
+                    if instantiates_to(state, context, inferred, expanded)? {
+                        break;
+                    }
+                    let implication = state.implications.enclose(start..end);
+                    state.implications.enter(implication);
+                }
+                givens.push((state.push_given(constraint), expanded));
+                constrained
+            }
+            _ => break,
+        };
+        expanded = normalise::expand(state, context, expected)?;
+    }
+
+    let mut checked = subtype_expression(state, context, expression, expected)?;
+    state.depth = depth;
+    for (binder, constrained) in givens.into_iter().rev() {
+        let expression = checked.expression;
+        let kind = tree::ExpressionKind::EvidenceAbstraction { binder, expression };
+        checked = super::allocate_expression(state, constrained, kind);
+    }
+
+    let implication = state.implications.current();
+    state.implications.enter(enclosing);
+
+    Ok((checked, implication))
+}
+
+fn instantiates_to<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut inferred: TypeId,
+    expected: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut bound = Vec::new();
+
+    while inferred != expected {
+        let instantiated = match *context.lookup_type(inferred) {
+            Type::Forall(binder_id, inner) => {
+                bound.push(context.lookup_forall_binder(binder_id).name);
+                inner
+            }
+            Type::Constrained(_, constrained) => constrained,
+            Type::Unification(_) => return Ok(true),
+            Type::Rigid(name, _, _) => return Ok(bound.contains(&name)),
+            _ => return Ok(false),
+        };
+        inferred = normalise::expand(state, context, instantiated)?;
+    }
+
+    Ok(true)
+}
+
 pub fn materialize_implicit_applications(
     state: &mut CheckState,
     mut expression: ElaboratedExpression,
@@ -472,9 +564,12 @@ pub fn infer_infix_chain<Q>(
 where
     Q: ExternalQueries,
 {
+    let start = state.implications.mark();
     let mut infix = super::infer_expression(state, context, head)?;
 
     for lowering::InfixPair { tick, element } in tail.iter() {
+        let operand = start..state.implications.mark();
+
         let Some(tick) = tick else {
             let unknown = context.unknown("missing infix tick");
             return Ok(super::allocate_error_expression(state, unknown));
@@ -491,8 +586,8 @@ where
             let unknown = context.unknown("invalid function application");
             return Ok(super::allocate_error_expression(state, unknown));
         };
-        infix = subtype_expression(state, context, infix, argument)?;
-        let applied_tick = materialize_application(state, tick, implicit, result, infix);
+        let (operand, _) = subtype_operand(state, context, operand, infix, argument)?;
+        let applied_tick = materialize_application(state, tick, implicit, result, operand);
 
         let Some(UnanchoredApplication { implicit, argument, result }) =
             check_unanchored_application(state, context, applied_tick.type_id)?

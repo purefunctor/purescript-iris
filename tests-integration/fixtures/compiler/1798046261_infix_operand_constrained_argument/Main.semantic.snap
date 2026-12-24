@@ -24,7 +24,7 @@ polymorphic :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim
 polymorphic = \function -> \value -> function {renderInt} value
 
 unconstrained :: Prim.Array Prim.Int
-unconstrained = constrained 3 1
+unconstrained = constrained (\{offsetDict} -> 3) 1
 
 monomorphic :: Prim.String
-monomorphic = polymorphic (\_ -> "constant") 1
+monomorphic = polymorphic (\{renderDict} -> \_ -> "constant") 1
