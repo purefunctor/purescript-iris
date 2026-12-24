@@ -70,9 +70,9 @@ use crate::state::{
 };
 use crate::tree::{
     BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
-    ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
-    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclaration,
-    LocalDeclarationId, PatternGuard, RecordBinderField, RecordExpressionField,
+    ExpressionId, ExpressionKind, ExpressionSource, GuardedAlternative, GuardedExpression,
+    InstanceDeclaration, InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings,
+    LocalDeclaration, LocalDeclarationId, PatternGuard, RecordBinderField, RecordExpressionField,
     RecordExpressionUpdate, TermDeclaration, TermDeclarationKind, VariableResolution,
     WhereExpression,
 };
@@ -541,6 +541,17 @@ fn without_evidence(checked: &CheckedModule, expression: ExpressionId) -> Expres
     evidence_applications(checked, expression).last().unwrap_or(expression)
 }
 
+fn instantiated_type(checked: &CheckedModule, expression: ExpressionId) -> TypeId {
+    let expression = &checked.tree[expression];
+
+    let instantiated = expression.source.and_then(|source| match source {
+        ExpressionSource::Expression(source) => checked.node_types.lookup_expression(source),
+        ExpressionSource::DoStatement(_) => None,
+    });
+
+    instantiated.unwrap_or(expression.type_id)
+}
+
 fn check_equation<'c, Q>(
     checker: &mut SkolemChecker<'c, '_, '_, Q>,
     equation: &'c Equation,
@@ -785,7 +796,7 @@ fn check_expression<Q>(
                 inspect_partial_applications(checker, *function, crumb);
             }
 
-            inspect_application(checker, expression_id, *function, crumb);
+            inspect_application(checker, expression_id, *function, *argument, crumb);
 
             checker.tasks.push(Task::Expression(*function, crumb));
             checker.tasks.push(Task::Expression(*argument, crumb));
@@ -1236,6 +1247,7 @@ fn inspect_application<Q>(
     checker: &mut SkolemChecker<'_, '_, '_, Q>,
     application: ExpressionId,
     function: ExpressionId,
+    argument: ExpressionId,
     crumb: ErrorCrumb,
 ) where
     Q: ExternalQueries,
@@ -1250,8 +1262,15 @@ fn inspect_application<Q>(
         checker.unchecked_expressions.extend(evidence_applications(checked, function));
     }
 
-    let type_id = checked.tree[application].type_id;
-    inspect_type_with(checker, type_id, crumb, Inspection::Signature);
+    if checker.unchecked_expressions.contains(&application) {
+        for expression in [argument, without_evidence(checked, function)] {
+            let type_id = instantiated_type(checked, expression);
+            inspect_type_with(checker, type_id, crumb, Inspection::Signature);
+        }
+    } else {
+        let type_id = checked.tree[application].type_id;
+        inspect_type_with(checker, type_id, crumb, Inspection::Signature);
+    }
 }
 
 fn inspect_binder_type<Q>(

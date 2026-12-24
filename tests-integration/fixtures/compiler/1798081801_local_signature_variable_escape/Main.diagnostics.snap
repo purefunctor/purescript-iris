@@ -20,7 +20,7 @@ Error! · [EscapedSkolem] · Main.purs:26:3
   │     cell = newRef Nothing
   │     ╰────────────────────
   │
-  • Appears in type 'Ref (Maybe a1)'
+  • Appears in type 'Maybe a1'
   •
 
 Error! · [EscapedSkolem] · Main.purs:31:1
@@ -75,5 +75,5 @@ Error! · [EscapedSkolem] · Main.purs:74:3
   │     cell = newRef Nothing
   │     ╰────────────────────
   │
-  • Appears in type 'Ref (Maybe a5)'
+  • Appears in type 'Maybe a5'
   •

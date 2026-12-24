@@ -1,0 +1,19 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+newRef :: forall a. a -> Effect.Ref.Ref a
+none :: forall a. Data.Unit.Unit -> Prim.Array a
+localName :: Data.Unit.Unit -> Prim.Int
+partialApplication :: Data.Unit.Unit -> Prim.Int
+matched :: Data.Unit.Unit -> Prim.Int
+letPattern :: Data.Unit.Unit -> Prim.Int
+escapingArgument ::
+  (forall a. Effect.Ref.Ref (Data.Maybe.Maybe a)) -> Effect.Ref.Ref (Data.Maybe.Maybe Prim.Int)
+escapingFunction :: Data.Unit.Unit -> Prim.Int
+escapingAnnotation :: Data.Unit.Unit -> Prim.Int
+constrainedFunction :: Data.Unit.Unit -> Prim.Int
+escapingFunctionAnnotation :: Data.Unit.Unit -> Prim.Int
+escapingSignature :: Data.Unit.Unit -> Prim.Int
+
+Types
