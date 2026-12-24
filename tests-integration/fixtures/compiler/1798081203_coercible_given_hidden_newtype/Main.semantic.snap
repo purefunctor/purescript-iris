@@ -1,0 +1,40 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Partial :: forall k0. Prim.Row Prim.Type -> k0 -> Prim.Type
+newtype Partial @row @a
+  | Partial :: Prim.Int -> Main.Partial row a
+
+data Data :: Prim.Row Prim.Type -> Prim.Type
+data Data @row
+  | Data :: Main.Data row
+
+interface Convert :: Prim.Type -> Prim.Type -> Prim.Constraint
+interface Convert a b where
+  convert :: a -> b
+
+dictionary convert1 :: forall a. Main.Convert a a where
+  convert :: a -> a
+  convert = \a -> a
+
+hidden :: forall a b.
+  Prim.Coerce.Coercible @Prim.Type (Hidden.Hidden ( x :: a )) (Hidden.Hidden ( x :: b )) => a -> b
+hidden = \{coercibleDict} -> \a -> convert {convert1} a
+
+partial :: forall t0 a b.
+  Prim.Coerce.Coercible @(t0 -> Prim.Type)
+    (Main.Partial @t0 ( x :: a ))
+    (Main.Partial @t0 ( x :: b )) =>
+  a -> b
+partial = \{coercibleDict} -> \a -> convert {convert1} a
+
+wrong :: Prim.String
+wrong = run 1 \{coercibleDict} -> hidden {coercibleDict}
+
+given :: forall a b.
+  Prim.Coerce.Coercible @Prim.Type (Hidden.Hidden ( x :: a )) (Hidden.Hidden ( x :: b )) =>
+  Hidden.Hidden ( x :: a ) -> Hidden.Hidden ( x :: b )
+given = \{coercibleDict} -> \a -> coerce {coercibleDict} a
+
+injective :: forall a b. Prim.Coerce.Coercible @Prim.Type (Main.Data ( x :: a )) (Main.Data ( x :: b )) => a -> b
+injective = \{coercibleDict} -> \a -> convert {convert1} a
