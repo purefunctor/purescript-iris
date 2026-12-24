@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+applied :: Prim.Int
+applied = size 1
+  where
+  one :: a -> Prim.Int
+  one = \_ -> 1
+  size :: forall a. a -> Prim.Int
+  size = \value ->
+    if true then one value else other value
+  other :: forall b. b -> Prim.Int
+  other = \value -> size value
+
+abstracted :: Prim.Int
+abstracted = size 1
+  where
+  one :: a -> Prim.Int
+  one = \_ -> 1
+  size :: forall a. a -> Prim.Int
+  size = \value ->
+    if true then one value else other value
+  other :: forall b. b -> Prim.Int
+  other = \value -> size value
