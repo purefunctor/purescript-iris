@@ -1,0 +1,17 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export render = \dictionary%0:Heap -> dictionary%0:Heap.render
+
+@export instance renderInt = { render: \$int%1:Unboxed(Int)@(_) -> "int" }
+
+@export instance renderBoolean = { render: \$boolean%2:Unboxed(Boolean)@(_) -> "boolean" }
+
+@export renderers = {
+  solved: \renderIntDict%3:Heap -> { run: render renderIntDict%3:Heap },
+  general: \renderADict%4:Heap -> { run: render renderADict%4:Heap }
+}
+
+@export solved = renderers.solved.run 1
+
+@export general = [renderers.general.run 1, renderers.general.run true]
