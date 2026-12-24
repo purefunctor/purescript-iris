@@ -1,0 +1,54 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offsetInt = { offset: \value%1:Unboxed(Int) -> value%1:Unboxed(Int) }
+
+@export label = \dictionary%2:Heap -> dictionary%2:Heap.label
+
+@export instance labelString = { label: \$string%3:Heap@(_) -> 20 }
+
+@export combine = \dictionary%4:Heap -> dictionary%4:Heap.combine
+
+@export instance combineInt = {
+  combine: \left%5:Unboxed(Int) $int%6:Unboxed(Int)@(_) -> left%5:Unboxed(Int)
+}
+
+@export bind = \dictionary%7:Heap -> dictionary%7:Heap.bind
+
+@export wrap = \dictionary%8:Heap -> dictionary%8:Heap.wrap
+
+@export constructor Box/1
+
+@export instance bindBox = {
+  bind: \$box%11:Heap@(Box value%10:Uniform) next%9:Heap -> next%9:Heap value%10:Uniform
+}
+
+@export instance wrapBox = { wrap: Box }
+
+@export constructor Pair/2
+
+@export foreign coerce
+
+@export anything = \$int%14:Unboxed(Int)@(_) ->
+  coerce (\$argument0%12:Uniform@(_) value%13:Uniform -> value%13:Uniform)
+
+@export useOffset = \function%15:Uniform value%16:Unboxed(Int) ->
+  function%15:Uniform offsetInt value%16:Unboxed(Int)
+
+@export anyOperand = useOffset (anything 1) 2
+
+@export later = \offsetADict%19:Heap bindMDict%17:Heap labelADict%22:Heap offsetADict%28:Heap combineADict%25:Heap wrapMDict%18:Heap ->
+  \x%20:Uniform y%23:Uniform z%26:Uniform w%29:Uniform ->
+    bind bindMDict%17:Heap (wrap wrapMDict%18:Heap (offset offsetADict%19:Heap x%20:Uniform))
+      (\left%21:Unboxed(Int) ->
+        bind bindMDict%17:Heap (wrap wrapMDict%18:Heap (label labelADict%22:Heap y%23:Uniform))
+          (\middle%24:Unboxed(Int) ->
+            bind bindMDict%17:Heap
+              (wrap wrapMDict%18:Heap (combine combineADict%25:Heap z%26:Uniform z%26:Uniform))
+              (\right%27:Uniform ->
+                wrap wrapMDict%18:Heap
+                  (Pair (Pair left%21:Unboxed(Int) middle%24:Unboxed(Int)) (Pair right%27:Uniform (offset
+                    offsetADict%28:Heap
+                    w%29:Uniform))))))

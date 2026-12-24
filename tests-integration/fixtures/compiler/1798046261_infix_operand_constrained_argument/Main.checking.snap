@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: Main.Offset => Prim.Int
+render :: forall @a. Main.Render a => a -> Prim.String
+constrained :: (Main.Offset => Prim.Int) -> Prim.Int -> Prim.Array Prim.Int
+polymorphic :: (forall a. Main.Render a => a -> Prim.String) -> Prim.Int -> Prim.String
+unconstrained :: Prim.Array Prim.Int
+monomorphic :: Prim.String
+
+Types
+Offset :: Prim.Constraint
+Render :: Prim.Type -> Prim.Constraint
+
+Classes
+class Main.Offset
+  offset :: Main.Offset => Prim.Int
+class forall (a :: Prim.Type). Main.Render a
+  render :: forall @a. Main.Render a => a -> Prim.String
+
+Instances
+instance Main.Offset
+instance Main.Render Prim.Int

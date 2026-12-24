@@ -1,0 +1,76 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+offset :: forall @a. Main.Offset a => a -> Prim.Int
+label :: forall @a. Main.Label a => a -> Prim.Int
+combine :: forall @a. Main.Combine a => a -> a -> a
+bind ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Bind (m :: Prim.Type -> Prim.Type) =>
+    (forall a b.
+      (m :: Prim.Type -> Prim.Type) a ->
+      (a -> (m :: Prim.Type -> Prim.Type) b) ->
+      (m :: Prim.Type -> Prim.Type) b)
+wrap ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Wrap (m :: Prim.Type -> Prim.Type) => (forall a. a -> (m :: Prim.Type -> Prim.Type) a)
+Box :: forall @a. a -> Main.Box a
+Pair :: forall @a @b. a -> b -> Main.Pair a b
+coerce :: forall a b. a -> b
+anything :: Prim.Int -> (forall a. a)
+useOffset :: (forall a. Main.Offset a => a -> a) -> Prim.Int -> Prim.Int
+anyOperand :: Prim.Int
+later ::
+  forall a (m :: Prim.Type -> Prim.Type) a1 a2 a3.
+    Main.Offset a =>
+    Main.Bind (m :: Prim.Type -> Prim.Type) =>
+    Main.Label a1 =>
+    Main.Offset a2 =>
+    Main.Combine a3 =>
+    Main.Wrap (m :: Prim.Type -> Prim.Type) =>
+    a ->
+    a1 ->
+    a3 ->
+    a2 ->
+    (m :: Prim.Type -> Prim.Type) (Main.Pair (Main.Pair Prim.Int Prim.Int) (Main.Pair a3 Prim.Int))
+
+Types
+Offset :: Prim.Type -> Prim.Constraint
+Label :: Prim.Type -> Prim.Constraint
+Combine :: Prim.Type -> Prim.Constraint
+Bind :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+Wrap :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+Box :: Prim.Type -> Prim.Type
+Pair :: Prim.Type -> Prim.Type -> Prim.Type
+
+Classes
+class forall (a :: Prim.Type). Main.Offset a
+  offset :: forall @a. Main.Offset a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Label a
+  label :: forall @a. Main.Label a => a -> Prim.Int
+class forall (a :: Prim.Type). Main.Combine a
+  combine :: forall @a. Main.Combine a => a -> a -> a
+class forall (m :: Prim.Type -> Prim.Type). Main.Bind (m :: Prim.Type -> Prim.Type)
+  bind ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Bind (m :: Prim.Type -> Prim.Type) =>
+    (forall a b.
+      (m :: Prim.Type -> Prim.Type) a ->
+      (a -> (m :: Prim.Type -> Prim.Type) b) ->
+      (m :: Prim.Type -> Prim.Type) b)
+class forall (m :: Prim.Type -> Prim.Type). Main.Wrap (m :: Prim.Type -> Prim.Type)
+  wrap ::
+  forall (@m :: Prim.Type -> Prim.Type).
+    Main.Wrap (m :: Prim.Type -> Prim.Type) => (forall a. a -> (m :: Prim.Type -> Prim.Type) a)
+
+Instances
+instance Main.Offset Prim.Int
+instance Main.Label Prim.String
+instance Main.Combine Prim.Int
+instance Main.Bind Main.Box
+instance Main.Wrap Main.Box
+
+Roles
+Box = [Representational]
+Pair = [Representational, Representational]

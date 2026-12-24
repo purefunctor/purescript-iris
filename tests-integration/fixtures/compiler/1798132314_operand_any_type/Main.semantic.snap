@@ -1,0 +1,76 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Offset :: Prim.Type -> Prim.Constraint
+interface Offset a where
+  offset :: a -> Prim.Int
+
+interface Label :: Prim.Type -> Prim.Constraint
+interface Label a where
+  label :: a -> Prim.Int
+
+interface Combine :: Prim.Type -> Prim.Constraint
+interface Combine a where
+  combine :: a -> a -> a
+
+interface Bind :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Bind m where
+  bind :: forall a b. m a -> (a -> m b) -> m b
+
+interface Wrap :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Wrap m where
+  wrap :: forall a. a -> m a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+dictionary offsetInt :: Main.Offset Prim.Int where
+  offset :: Prim.Int -> Prim.Int
+  offset = \value -> value
+
+dictionary labelString :: Main.Label Prim.String where
+  label :: Prim.String -> Prim.Int
+  label = \_ -> 20
+
+dictionary combineInt :: Main.Combine Prim.Int where
+  combine :: Prim.Int -> Prim.Int -> Prim.Int
+  combine = \left -> \_ -> left
+
+dictionary bindBox :: Main.Bind Main.Box where
+  bind :: forall a b. Main.Box a -> (a -> Main.Box b) -> Main.Box b
+  bind = \(Box value) -> \next -> next value
+
+dictionary wrapBox :: Main.Wrap Main.Box where
+  wrap :: forall a. a -> Main.Box a
+  wrap = Box
+
+foreign import coerce :: forall a b. a -> b
+
+anything :: Prim.Int -> (forall a. a)
+anything = \_ -> coerce \_ value -> value
+
+useOffset :: (forall a. Main.Offset a => a -> a) -> Prim.Int -> Prim.Int
+useOffset = \function -> \value -> function {offsetInt} value
+
+anyOperand :: Prim.Int
+anyOperand = useOffset (anything 1) 2
+
+later :: forall a m a1 a2 a3.
+  Main.Offset a =>
+  Main.Bind m =>
+  Main.Label a1 =>
+  Main.Offset a2 =>
+  Main.Combine a3 =>
+  Main.Wrap m =>
+  a -> a1 -> a3 -> a2 -> m (Main.Pair (Main.Pair Prim.Int Prim.Int) (Main.Pair a3 Prim.Int))
+later = \{offsetDict} -> \{bindDict} -> \{labelDict} -> \{offsetDict1} -> \{combineDict} ->
+  \{wrapDict} -> \x -> \y -> \z -> \w ->
+  bind {bindDict} (wrap {wrapDict} (offset {offsetDict} x)) \left ->
+    bind {bindDict} (wrap {wrapDict} (label {labelDict} y)) \middle ->
+      bind {bindDict} (wrap {wrapDict} (combine {combineDict} z z)) \right ->
+        wrap {wrapDict} (Pair (Pair left middle) (Pair right (offset {offsetDict1} w)))

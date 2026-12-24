@@ -1,0 +1,95 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface First :: Prim.Type -> Prim.Constraint
+interface First a where
+  first :: a -> Prim.Int
+
+interface Second :: Prim.Type -> Prim.Constraint
+interface Second a where
+  second :: a -> Prim.Int
+
+interface Combine :: Prim.Type -> Prim.Constraint
+interface Combine a where
+  combine :: a -> a -> a
+
+interface Bind :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Bind m where
+  bind :: forall a b. m a -> (a -> m b) -> m b
+
+interface Wrap :: (Prim.Type -> Prim.Type) -> Prim.Constraint
+interface Wrap m where
+  wrap :: forall a. a -> m a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+dictionary firstInt :: Main.First Prim.Int where
+  first :: Prim.Int -> Prim.Int
+  first = \value -> value
+
+dictionary secondString :: Main.Second Prim.String where
+  second :: Prim.String -> Prim.Int
+  second = \_ -> 20
+
+dictionary combineInt :: Main.Combine Prim.Int where
+  combine :: Prim.Int -> Prim.Int -> Prim.Int
+  combine = \left -> \_ -> left
+
+dictionary bindBox :: Main.Bind Main.Box where
+  bind :: forall a b. Main.Box a -> (a -> Main.Box b) -> Main.Box b
+  bind = \(Box value) -> \next -> next value
+
+dictionary wrapBox :: Main.Wrap Main.Box where
+  wrap :: forall a. a -> Main.Box a
+  wrap = Box
+
+map :: forall a b. (a -> b) -> Main.Box a -> Main.Box b
+map = \function -> \(Box value) -> Box (function value)
+
+apply :: forall a b. Main.Box (a -> b) -> Main.Box a -> Main.Box b
+apply = \(Box function) -> \(Box value) -> Box (function value)
+
+keep :: forall a. Prim.Int -> a -> a
+keep = \_ -> \value -> value
+
+usePolymorphic :: (forall a. a -> a) -> Prim.Int -> Prim.Int
+usePolymorphic = \function -> \value -> function value
+
+infix_ :: forall a a1. Main.First a => Main.Second a1 => a -> a1 -> Prim.Int
+infix_ = \{firstDict} -> \{secondDict} -> \x -> \y ->
+  combine {combineInt} (first {firstDict} x) (second {secondDict} y)
+
+bound :: forall a m. Main.First a => Main.Bind m => Main.Wrap m => a -> m Prim.Int
+bound = \{firstDict} -> \{bindDict} -> \{wrapDict} -> \x ->
+  bind {bindDict} (wrap {wrapDict} (first {firstDict} x)) \value -> wrap {wrapDict} value
+
+mapped :: forall a a1. Main.First a => Main.Second a1 => a -> a1 -> Main.Box (Main.Pair Prim.Int Prim.Int)
+mapped = \{firstDict} -> \{secondDict} -> \x -> \y ->
+  apply (map (\left right -> Pair left right) (Box (first {firstDict} x)))
+    (Box (second {secondDict} y))
+
+polymorphic :: forall a a1. Main.First a => Main.Second a1 => a -> a1 -> Prim.Int
+polymorphic = \{firstDict} -> \{secondDict} -> \x -> \y ->
+  usePolymorphic (keep (first {firstDict} x)) (second {secondDict} y)
+
+infixResult :: Prim.Int
+infixResult = infix_ {firstInt} {secondString} 1 "a"
+
+boundResult :: Prim.Int
+boundResult =
+  case bound {firstInt} {bindBox} {wrapBox} 2 of
+    (Box value) -> value
+
+mappedResult :: Prim.Int
+mappedResult =
+  case mapped {firstInt} {secondString} 3 "a" of
+    (Box (Pair left _)) -> left
+
+polymorphicResult :: Prim.Int
+polymorphicResult = polymorphic {firstInt} {secondString} 1 "a"
