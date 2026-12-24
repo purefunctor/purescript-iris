@@ -51,7 +51,9 @@
 //! The variables of a local signature or annotated body are checked in the
 //! types of all expressions outside of that declaration. As in `purs`, a local
 //! without either may mention them in its own type, in its patterns, and in the
-//! type of its whole definition, and so may a matched expression.
+//! type of its whole definition, and so may a matched expression. If the body
+//! of an inferred `let` only names such a declaration, the bindings beside it
+//! may mention its variables too.
 
 use std::iter;
 use std::sync::Arc;
@@ -130,6 +132,8 @@ where
     escaping_skolems: &'c FxHashSet<SkolemScope>,
     annotated_expressions: &'c FxHashSet<ExpressionId>,
     unchecked_expressions: FxHashSet<ExpressionId>,
+    inferred_bodies: FxHashSet<ExpressionId>,
+    defining_bodies: FxHashSet<ExpressionId>,
     tasks: Vec<Task<'c>>,
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
@@ -197,6 +201,7 @@ where
         peer_skolems,
         escaping_skolems,
         annotated_expressions,
+        inferred_bodies,
         pattern_parts,
         ..
     } = state;
@@ -222,6 +227,12 @@ where
         }
     }
 
+    let inferred_bodies = if escaping_skolems.is_empty() {
+        FxHashSet::default()
+    } else {
+        inferred_bodies.iter().copied().collect()
+    };
+
     SkolemChecker {
         checked,
         context,
@@ -236,6 +247,8 @@ where
         escaping_skolems,
         annotated_expressions,
         unchecked_expressions: FxHashSet::default(),
+        inferred_bodies,
+        defining_bodies: FxHashSet::default(),
         tasks: declaration_tasks(checked),
         locals: Vec::new(),
         active: FxHashMap::default(),
@@ -411,6 +424,8 @@ fn enter_where_definition<Q>(
     if checker.escaping_skolems.is_empty() {
         return;
     }
+
+    enter_defining_where(checker, where_expression);
 
     let WhereExpression { bindings, expression } = where_expression;
 
@@ -610,18 +625,27 @@ fn check_where<'c, Q>(
 ) where
     Q: ExternalQueries,
 {
-    check_bindings(checker, &where_expression.bindings, crumb);
+    check_bindings(checker, &where_expression.bindings, where_expression.expression, crumb);
     checker.tasks.push(Task::Expression(where_expression.expression, crumb));
 }
 
 fn check_bindings<'c, Q>(
     checker: &mut SkolemChecker<'c, '_, '_, Q>,
     bindings: &'c LetBindings,
+    body: ExpressionId,
     crumb: ErrorCrumb,
 ) where
     Q: ExternalQueries,
 {
-    for chunk in bindings.chunks.iter() {
+    let mut chunks = bindings.chunks.iter();
+    let last_pattern = chunks.rposition(|chunk| !matches!(chunk, LetBindingChunk::Names { .. }));
+    let enclosed = last_pattern.map_or(0, |index| index + 1);
+
+    for (index, chunk) in bindings.chunks.iter().enumerate() {
+        if index == enclosed {
+            enter_named_signature(checker, body);
+        }
+
         match chunk {
             LetBindingChunk::Pattern { binder, where_expression, .. } => {
                 enter_where_definition(checker, where_expression);
@@ -641,6 +665,130 @@ fn check_bindings<'c, Q>(
             }
         }
     }
+}
+
+fn enter_defining_where<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    where_expression: &WhereExpression,
+) where
+    Q: ExternalQueries,
+{
+    let WhereExpression { bindings, expression } = where_expression;
+
+    if bindings.chunks.is_empty() {
+        enter_defining_let(checker, *expression);
+    } else {
+        checker.defining_bodies.insert(without_evidence(checker.checked, *expression));
+    }
+}
+
+fn enter_defining_let<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, expression: ExpressionId)
+where
+    Q: ExternalQueries,
+{
+    if checker.escaping_skolems.is_empty() {
+        return;
+    }
+
+    let checked = checker.checked;
+
+    let definition = without_evidence(checked, expression);
+    if let ExpressionKind::Let { expression, .. } = checked.tree[definition].kind {
+        checker.defining_bodies.insert(without_evidence(checked, expression));
+    }
+}
+
+fn enter_named_signature<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, body: ExpressionId)
+where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+
+    if checker.escaping_skolems.is_empty()
+        || !evidence_applications(checked, body)
+            .any(|expression| checker.inferred_bodies.contains(&expression))
+        || checker.defining_bodies.contains(&without_evidence(checked, body))
+    {
+        return;
+    }
+
+    let mut visited = FxHashSet::default();
+    let mut named = named_local(checker, body);
+
+    while let Some(declaration) = named
+        && visited.insert(declaration.source)
+    {
+        if is_annotated(checker, declaration) {
+            enter_signature(checker, &declaration.value.abstractions);
+            return;
+        }
+
+        named = match declaration.value.equations.as_ref() {
+            [equation] if equation.binders.is_empty() => {
+                match equation.guarded_expression.alternatives.as_ref() {
+                    [alternative]
+                        if alternative.pattern_guards.is_empty()
+                            && alternative.where_expression.bindings.binds_only_names() =>
+                    {
+                        named_local(checker, alternative.where_expression.expression)
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+    }
+}
+
+fn enter_signature<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    abstractions: &[DeclarationAbstraction],
+) where
+    Q: ExternalQueries,
+{
+    for abstraction in abstractions {
+        let DeclarationAbstraction::Type { rigid, .. } = abstraction else { return };
+
+        if let Type::Rigid(name, _, _) = *checker.context.lookup_type(*rigid)
+            && let Some(scope) = name.scope()
+        {
+            enter_scope(checker, scope);
+        }
+    }
+}
+
+fn named_local<'c, Q>(
+    checker: &SkolemChecker<'c, '_, '_, Q>,
+    expression: ExpressionId,
+) -> Option<&'c LocalDeclaration>
+where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+    let mut body = expression;
+
+    while let ExpressionKind::Let { bindings, expression } =
+        &checked.tree[without_evidence(checked, body)].kind
+        && bindings.binds_only_names()
+    {
+        body = *expression;
+    }
+
+    if evidence_applications(checked, body)
+        .any(|expression| checker.annotated_expressions.contains(&expression))
+    {
+        return None;
+    }
+
+    let ExpressionKind::Variable {
+        resolution: VariableResolution::Source(TermVariableResolution::Let(source)),
+    } = checked.tree[without_evidence(checked, body)].kind
+    else {
+        return None;
+    };
+
+    let declaration = checked.tree.lookup_let(source)?;
+    Some(&checked.tree[declaration])
 }
 
 fn check_alternative<'c, Q>(
@@ -837,6 +985,7 @@ fn check_expression<Q>(
         }
         ExpressionKind::Case { scrutinees, alternatives } => {
             for &scrutinee in scrutinees.iter() {
+                enter_defining_let(checker, scrutinee);
                 enter_definition(checker, scrutinee);
             }
 
@@ -850,7 +999,7 @@ fn check_expression<Q>(
             checker.tasks.extend(alternatives);
         }
         ExpressionKind::Let { bindings, expression } => {
-            check_bindings(checker, bindings, crumb);
+            check_bindings(checker, bindings, *expression, crumb);
             checker.tasks.push(Task::Expression(*expression, crumb));
         }
     }

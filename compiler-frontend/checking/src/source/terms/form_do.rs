@@ -510,12 +510,20 @@ where
     let final_continuation =
         *continuation_types.last().expect("invariant violated: empty continuation_types");
 
+    let is_inferred = !has_bind_step
+        && !has_discard_step
+        && form_let::is_unsolved(state, context, final_continuation)?;
+
     let final_expression = if let Some(final_expression) = final_expression {
         super::check_expression(state, context, final_expression, final_continuation)?
     } else {
         super::allocate_error_expression(state, final_continuation)
     };
     state.implications.enter(enclosing);
+
+    if is_inferred {
+        state.inferred_bodies.push(final_expression.expression);
+    }
 
     let mut continuation = ElaboratedExpression { type_id: final_continuation, ..final_expression };
 

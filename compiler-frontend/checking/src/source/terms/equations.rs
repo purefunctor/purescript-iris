@@ -179,6 +179,8 @@ where
         } else {
             missing_guarded_expression(state, result_type)
         };
+        state.record_inferred_bodies(&guarded);
+
         elaborated_equations.push(ElaboratedEquation {
             source: equation.source,
             binders: elaborated_binders.into(),

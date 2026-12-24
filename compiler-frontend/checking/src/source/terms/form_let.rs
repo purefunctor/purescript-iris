@@ -56,6 +56,11 @@ where
 {
     let bindings = check_let_chunks(state, context, bindings)?;
 
+    let is_inferred = match mode {
+        LetInMode::Infer => true,
+        LetInMode::Check { expected } => is_unsolved(state, context, expected)?,
+    };
+
     let ElaboratedExpression { type_id, expression } = if let Some(expression) = expression {
         match mode {
             LetInMode::Infer => super::infer_expression(state, context, expression)?,
@@ -70,8 +75,24 @@ where
         ElaboratedExpression { type_id, expression }
     };
 
+    if is_inferred {
+        state.inferred_bodies.push(expression);
+    }
+
     let kind = tree::ExpressionKind::Let { bindings, expression };
     Ok(super::allocate_expression(state, type_id, kind))
+}
+
+pub fn is_unsolved<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    type_id: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let type_id = normalise::expand(state, context, type_id)?;
+    Ok(matches!(context.lookup_type(type_id), Type::Unification(_)))
 }
 
 pub fn check_let_chunks<Q>(

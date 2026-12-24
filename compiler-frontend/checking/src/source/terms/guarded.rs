@@ -327,12 +327,23 @@ where
         return Ok(ElaboratedWhereExpression { type_id, where_expression });
     };
 
+    let is_inferred = match mode {
+        _ if bindings.chunks.is_empty() => false,
+        WhereExpressionMode::Infer => true,
+        WhereExpressionMode::Check { expected } => form_let::is_unsolved(state, context, expected)?,
+    };
+
     let terms::ElaboratedExpression { type_id, expression } = match mode {
         WhereExpressionMode::Infer => terms::infer_expression(state, context, expression)?,
         WhereExpressionMode::Check { expected } => {
             terms::check_expression(state, context, expression, expected)?
         }
     };
+
+    if is_inferred {
+        state.inferred_bodies.push(expression);
+    }
+
     let where_expression = tree::WhereExpression { bindings, expression };
     Ok(ElaboratedWhereExpression { type_id, where_expression })
 }

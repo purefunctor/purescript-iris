@@ -350,6 +350,7 @@ pub struct CheckState {
     pub(crate) signature_skolems: FxHashMap<SkolemScope, UnificationAge>,
     pub(crate) escaping_skolems: FxHashSet<SkolemScope>,
     pub(crate) annotated_expressions: FxHashSet<tree::ExpressionId>,
+    pub(crate) inferred_bodies: Vec<tree::ExpressionId>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
 
@@ -393,6 +394,7 @@ impl CheckState {
             signature_skolems: Default::default(),
             escaping_skolems: Default::default(),
             annotated_expressions: Default::default(),
+            inferred_bodies: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
             unifications: Default::default(),
@@ -616,6 +618,50 @@ impl CheckState {
             && self.unifications.age(solved) < signature
         {
             self.escaping_skolems.insert(scope);
+        }
+    }
+
+    pub(crate) fn record_inferred_body(&mut self, expression: tree::ExpressionId) {
+        if self.signature_skolems.is_empty() {
+            return;
+        }
+
+        match &self.checked.tree[expression].kind {
+            &tree::ExpressionKind::EvidenceApplication { function, .. } => {
+                self.record_inferred_body(function);
+            }
+            &tree::ExpressionKind::Let { expression, .. } => {
+                self.inferred_bodies.push(expression);
+                self.record_inferred_body(expression);
+            }
+            &tree::ExpressionKind::IfThenElse { then, else_, .. } => {
+                self.record_inferred_body(then);
+                self.record_inferred_body(else_);
+            }
+            tree::ExpressionKind::Case { alternatives, .. } => {
+                let alternatives = Arc::clone(alternatives);
+
+                for alternative in alternatives.iter() {
+                    self.record_inferred_bodies(&alternative.guarded_expression);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn record_inferred_bodies(&mut self, guarded: &tree::GuardedExpression) {
+        if self.signature_skolems.is_empty() {
+            return;
+        }
+
+        for alternative in guarded.alternatives.iter() {
+            let tree::WhereExpression { bindings, expression } = &alternative.where_expression;
+
+            if !bindings.chunks.is_empty() {
+                self.inferred_bodies.push(*expression);
+            }
+
+            self.record_inferred_body(*expression);
         }
     }
 
