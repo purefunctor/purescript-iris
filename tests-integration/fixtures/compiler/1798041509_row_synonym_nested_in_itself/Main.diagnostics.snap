@@ -1,4 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [CannotUnify] · Main.purs:12:24
+  •
+  │
+  • Could not match 'b' with 'b1'
+  │
+  │   previous _ { value } = Box value
+  │                          ╰────────
+  │
+  • While matching 'Box b' with 'Box b1'
+  •
 
+Error! · [CannotUnify] · Main.purs:18:11
+  •
+  │
+  • Could not match '(t :: Row Type)' with '(t1 :: Row Type)'
+  │
+  │   row _ x = RowBox x
+  │             ╰───────
+  │
+  • While matching 'RowBox (t :: Row Type)' with 'RowBox (t1 :: Row Type)'
+  •

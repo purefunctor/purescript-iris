@@ -1,13 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export constructor RowBox/1
-
-@export previous = \$record%1:Heap@(_) $record%2:Heap@({ value: value%0:Uniform }) ->
-  Box value%0:Uniform
-
-@export next = \$record%4:Heap@(_) $record%5:Heap@({ next: next%3:Uniform }) -> Box next%3:Uniform
-
-@export row = \$record%7:Heap@(_) x%6:Heap -> RowBox x%6:Heap
+Module Main rejected; see Main.diagnostics.snap

@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export through = \$int%1:Unboxed(Int)@(_) x%0:Uniform -> Box x%0:Uniform
-
-@export mixed = \$int%3:Unboxed(Int)@(_) x%2:Uniform -> Box x%2:Uniform
-
-@export applied = \f%4:Uniform -> f%4:Uniform 0 "text"
+Module Main rejected; see Main.diagnostics.snap

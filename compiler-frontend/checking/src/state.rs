@@ -15,7 +15,9 @@ use crate::core::exhaustive::{
     ExhaustivenessReport, Pattern, PatternConstructor, PatternId, PatternInterner, PatternKind,
 };
 use crate::core::substitute::RigidRenaming;
-use crate::core::{Depth, ForallBinderId, Name, SkolemScope, SmolStrId, Type, TypeId, constraint};
+use crate::core::{
+    Depth, ForallBinderId, Name, SkolemScope, SmolStrId, Type, TypeId, constraint, toolkit,
+};
 use crate::error::{
     CheckingError, ErrorCrumb, ErrorKind, TermErrorKind, TypeErrorKind, UnificationErrorKind,
 };
@@ -294,6 +296,7 @@ pub struct CheckState {
     pub checked: CheckedModule,
 
     pub names: Names,
+    alternate_names: FxHashMap<Name, Vec<Name>>,
     pub bindings: Bindings,
     pub patterns: PatternInterner,
 
@@ -333,6 +336,7 @@ impl CheckState {
         CheckState {
             checked: Default::default(),
             names: Names::new(file_id),
+            alternate_names: Default::default(),
             bindings: Default::default(),
             patterns: Default::default(),
             zonk_cache: None,
@@ -429,6 +433,30 @@ impl CheckState {
         let result = f(self);
         self.crumbs.pop();
         result
+    }
+
+    pub(crate) fn alternate_name<Q>(
+        &mut self,
+        context: &CheckContext<Q>,
+        original: Name,
+        index: usize,
+    ) -> QueryResult<Name>
+    where
+        Q: ExternalQueries,
+    {
+        if let Some(alternates) = self.alternate_names.get(&original)
+            && let Some(&alternate) = alternates.get(index)
+        {
+            return Ok(alternate);
+        }
+
+        let alternate = self.names.fresh();
+        if let Some(text) = toolkit::lookup_name(self, context, original)? {
+            self.checked.names.insert(alternate, text);
+        }
+        self.alternate_names.entry(original).or_default().push(alternate);
+
+        Ok(alternate)
     }
 
     pub fn fresh_unification(&mut self, queries: &impl ExternalQueries, kind: TypeId) -> TypeId {

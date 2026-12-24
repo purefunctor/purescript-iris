@@ -4,7 +4,9 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{Name, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise};
+use crate::core::{
+    ForallBinder, Name, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
+};
 use crate::state::CheckState;
 
 pub enum FoldAction {
@@ -21,6 +23,21 @@ pub trait TypeFold {
         id: TypeId,
         t: &Type,
     ) -> QueryResult<FoldAction>;
+
+    #[inline]
+    fn fold_forall<Q>(
+        &mut self,
+        state: &mut CheckState,
+        context: &CheckContext<Q>,
+        binder: &mut ForallBinder,
+        body: TypeId,
+    ) -> QueryResult<TypeId>
+    where
+        Self: Sized,
+        Q: ExternalQueries,
+    {
+        self.fold_forall_body(state, context, binder.name, body)
+    }
 
     fn fold_forall_body<Q>(
         &mut self,
@@ -123,7 +140,7 @@ where
             let original_binder = context.lookup_forall_binder(binder_id);
             let mut binder = original_binder;
             binder.kind = fold_type(state, context, binder.kind, folder)?;
-            let folded_inner = folder.fold_forall_body(state, context, binder.name, inner)?;
+            let folded_inner = folder.fold_forall(state, context, &mut binder, inner)?;
             if binder == original_binder && folded_inner == inner {
                 id
             } else {

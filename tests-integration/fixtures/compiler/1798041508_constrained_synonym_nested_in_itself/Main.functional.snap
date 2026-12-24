@@ -1,14 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export show = \dictionary%0:Heap -> dictionary%0:Heap.show
-
-@export value = \showBDict%3:Heap ->
-  \$int%2:Unboxed(Int)@(_) -> \showBDict%4:Heap -> \x%1:Uniform -> Box x%1:Uniform
-
-@export shown = \crash%5:Heap ->
-  \showBDict%9:Heap ->
-    \$int%8:Unboxed(Int)@(_) ->
-      \showBDict%6:Heap -> \x%7:Uniform -> Box (crash%5:Heap (show showBDict%6:Heap x%7:Uniform))
+Module Main rejected; see Main.diagnostics.snap

@@ -13,4 +13,4 @@ value :: Main.T (Main.T Main.Box) Prim.Int
 value = \{showDict} -> \_ -> \{showDict1} -> \x -> Box x
 
 shown :: (Prim.String -> (forall a. a)) -> Main.T (Main.T Main.Box) Prim.Int
-shown = \crash -> \{showDict} -> \_ -> \{showDict1} -> \x -> Box (crash (show {showDict1} x))
+shown = \crash -> \{showDict} -> \_ -> \{showDict1} -> \x -> Box (crash (show {showDict} x))

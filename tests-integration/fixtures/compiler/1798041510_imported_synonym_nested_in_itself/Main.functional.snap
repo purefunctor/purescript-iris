@@ -1,6 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export value = \$int%1:Unboxed(Int)@(_) x%0:Uniform -> Box x%0:Uniform
-
-@export applied = \x%2:Uniform -> make x%2:Uniform 0 "text"
+Module Main rejected; see Main.diagnostics.snap

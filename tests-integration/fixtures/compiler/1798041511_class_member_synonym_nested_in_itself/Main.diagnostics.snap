@@ -1,4 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [CannotUnify] · Main.purs:11:14
+  •
+  │
+  • Could not match 'b' with 'b1'
+  │
+  │     make _ x = Box x
+  │                ╰────
+  │
+  • While matching 'Box b' with 'Box b1'
+  •

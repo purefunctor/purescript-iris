@@ -1,10 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Box/1
-
-@export make = \dictionary%0:Heap -> dictionary%0:Heap.make
-
-@export instance makeInt = { make: \$int%2:Unboxed(Int)@(_) x%1:Uniform -> Box x%1:Uniform }
-
-@export applied = make makeInt 0 "text"
+Module Main rejected; see Main.diagnostics.snap

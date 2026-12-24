@@ -4,11 +4,11 @@ source: tests-integration/src/fixtures.rs
 Terms
 Same :: forall k (@a :: k) (@b :: k). Main.Same @k (a :: k) (b :: k)
 D ::
-  forall i j (@a :: i) j1 (@b :: j1) (@c :: j1).
-    Main.Same @j1 (b :: j1) (b :: j1) -> Main.D @i @j (a :: i) @j1 (b :: j1) (c :: j1)
+  forall i j (@a :: i) j1 (@b :: j) (@c :: j1).
+    Main.Same @j (b :: j) (b :: j) -> Main.D @i @j (a :: i) @j1 (b :: j) (c :: j1)
 E ::
-  forall i j (@a :: i) j1 (@b :: j1) (@c :: j1).
-    Main.Same @j1 (b :: j1) (c :: j1) -> Main.E @i @j (a :: i) @j1 (b :: j1) (c :: j1)
+  forall i j (@a :: i) j1 (@b :: j) (@c :: j1).
+    Main.Same @j (b :: j) (c :: j1) -> Main.E @i @j (a :: i) @j1 (b :: j) (c :: j1)
 
 Types
 Same :: forall k. k -> k -> Prim.Type
