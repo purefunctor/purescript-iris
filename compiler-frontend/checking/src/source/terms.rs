@@ -480,6 +480,8 @@ where
 
             let (t, _) = types::infer_kind(state, context, *t)?;
             let ElaboratedExpression { expression, .. } = check_expression(state, context, *e, t)?;
+            state.annotated_expressions.insert(expression);
+
             Ok(ElaboratedExpression { type_id: t, expression })
         }
 

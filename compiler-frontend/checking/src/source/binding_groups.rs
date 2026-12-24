@@ -94,14 +94,18 @@ impl AnnotatedBody {
         let mut enclosing = Vec::new();
 
         while let Some(id) = expression {
-            if context.sectioned.expressions.contains_key(&id) {
-                return None;
-            }
-
-            enclosing.push(id);
             match context.lowered.tree.get_expression_kind(id)? {
-                ExpressionKind::Parenthesized { parenthesized } => expression = *parenthesized,
+                ExpressionKind::Parenthesized { .. } | ExpressionKind::Typed { .. }
+                    if context.sectioned.expressions.contains_key(&id) =>
+                {
+                    return None;
+                }
+                ExpressionKind::Parenthesized { parenthesized } => {
+                    enclosing.push(id);
+                    expression = *parenthesized;
+                }
                 ExpressionKind::Typed { expression, type_: Some(signature) } => {
+                    enclosing.push(id);
                     return Some(AnnotatedBody {
                         signature: *signature,
                         enclosing,

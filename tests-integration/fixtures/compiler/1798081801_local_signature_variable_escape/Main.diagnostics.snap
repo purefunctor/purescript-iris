@@ -1,4 +1,79 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [EscapedSkolem] · Main.purs:15:1
+  •
+  │
+  • Rigid type variable 'a' escaped its scope
+  │
+  │   statement :: Effect Unit
+  │   ╰───────────────────────
+  │
+  • Appears in type '(Ref (Maybe a) -> Effect Unit) -> Effect Unit'
+  •
 
+Error! · [EscapedSkolem] · Main.purs:26:3
+  •
+  │
+  • Rigid type variable 'a1' escaped its scope
+  │
+  │     cell = newRef Nothing
+  │     ╰────────────────────
+  │
+  • Appears in type 'Ref (Maybe a1)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:31:1
+  •
+  │
+  • Rigid type variable 'a2' escaped its scope
+  │
+  │   lambda :: Effect Unit
+  │   ╰────────────────────
+  │
+  • Appears in type 'Ref (Maybe a2)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:40:3
+  •
+  │
+  • Rigid type variable 'b' escaped its scope
+  │
+  │     record = { cell: newRef Nothing }
+  │     ╰────────────────────────────────
+  │
+  • Appears in type 'Ref (Maybe b)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:49:3
+  •
+  │
+  • Rigid type variable 'a3' escaped its scope
+  │
+  │     record = { cell }
+  │     ╰────────────────
+  │
+  • Appears in type 'Ref (Maybe a3)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:65:3
+  •
+  │
+  • Rigid type variable 'a4' escaped its scope
+  │
+  │     cell :: Ref (Maybe _)
+  │     ╰────────────────────
+  │
+  • Appears in type 'Ref (Maybe a4)'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:74:3
+  •
+  │
+  • Rigid type variable 'a5' escaped its scope
+  │
+  │     cell = newRef Nothing
+  │     ╰────────────────────
+  │
+  • Appears in type 'Ref (Maybe a5)'
+  •

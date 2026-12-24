@@ -1,0 +1,51 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export ignoredParameter = \$unit%4:Uniform@(_) ->
+  let
+    size%0:Uniform = \value%2:Uniform -> (\$a%3:Uniform@(_) -> 1) value%2:Uniform
+  in integer.add (size%0:Uniform 1) (size%0:Uniform "a")
+
+@export lambda = \$unit%9:Uniform@(_) ->
+  let
+    size%5:Uniform = \value%7:Uniform -> (\$a%8:Uniform@(_) -> 1) value%7:Uniform
+  in integer.add (size%5:Uniform 1) (size%5:Uniform "a")
+
+@export literal = \$unit%13:Uniform@(_) ->
+  let
+    none%11:Heap = []
+  in array.length ((\value%12:Uniform -> [...none%11:Heap, value%12:Uniform]) 1)
+
+@export matched = \$unit%18:Uniform@(_) ->
+  case \$a%14:Uniform@(_) -> 1 of
+    one%15:Heap ->
+      let
+        size%16:Uniform = \value%17:Uniform -> one%15:Heap value%17:Uniform
+      in integer.add (size%16:Uniform 1) (size%16:Uniform "a")
+
+@export recursiveGroup = \$unit%25:Uniform@(_) ->
+  let
+    rec other%20:Heap = \value%21:Unboxed(Int) ->
+      size%19:Uniform (integer.add value%21:Unboxed(Int) 1)
+    rec size%19:Uniform = \value%23:Uniform ->
+      if true then (\$a%24:Uniform@(_) -> 1) value%23:Uniform else other%20:Heap 1
+  in integer.add (size%19:Uniform 1) (size%19:Uniform "a")
+
+@export annotatedBody = \$unit%32:Uniform@(_) ->
+  let
+    rec other%27:Uniform = \value%28:Uniform -> size%26:Uniform value%28:Uniform
+    rec size%26:Uniform = \value%29:Uniform ->
+      if true then (\$a%31:Uniform@(_) -> 1) value%29:Uniform else other%27:Uniform value%29:Uniform
+  in integer.add (size%26:Uniform 1) (size%26:Uniform "a")
+
+@export ignoredPeerParameter = \$unit%37:Uniform@(_) ->
+  let
+    rec size%33:Uniform = \value%35:Uniform -> one%34:Heap value%35:Uniform
+    rec one%34:Heap = \$a%36:Uniform@(_) ->
+      if true then 1 else size%33:Uniform 1
+  in integer.add (size%33:Uniform 1) (size%33:Uniform "a")
+
+@export unusedWildcard = \$unit%40:Uniform@(_) ->
+  let
+    identity%38:Uniform = \value%39:Uniform -> value%39:Uniform
+  in 1

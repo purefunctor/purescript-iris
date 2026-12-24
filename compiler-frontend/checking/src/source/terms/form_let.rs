@@ -172,9 +172,7 @@ where
     }
 
     for item in checking_scc {
-        if item.is_recursive() {
-            check_let_annotations(state, context, item.as_slice())?;
-        }
+        check_let_annotations(state, context, item.as_slice())?;
 
         match item {
             lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
@@ -294,7 +292,7 @@ where
             context,
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
-            SignatureVariables::Contained,
+            SignatureVariables::Local,
             &name.equations,
         )?
     } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, &name.equations)
@@ -307,7 +305,7 @@ where
             context,
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
-            SignatureVariables::Contained,
+            SignatureVariables::Local,
             slice::from_ref(&equation),
         )?
     } else {

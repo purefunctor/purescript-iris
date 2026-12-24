@@ -1,12 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
-
-@export instance same = { convert: \value%1:Uniform -> value%1:Uniform }
-
-@export functionalDependency = effect.bind (reference.new Nothing)
-  \cell%2:Uniform -> let
-    write%3:Uniform = \value%5:Uniform ->
-      reference.write.unit cell%2:Uniform (Just (convert same value%5:Uniform))
-  in effect.bind (write%3:Uniform 1) \$unit%4:Uniform -> write%3:Uniform "text"
+Module Main rejected; see Main.diagnostics.snap

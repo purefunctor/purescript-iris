@@ -330,6 +330,7 @@ where
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SignatureVariables {
     Contained,
+    Local,
     MayEscape,
 }
 
@@ -445,6 +446,9 @@ where
                 let rigid = match variables {
                     SignatureVariables::Contained => {
                         state.fresh_rigid_named(context.queries, kind, text)
+                    }
+                    SignatureVariables::Local => {
+                        state.fresh_signature_rigid(context.queries, kind, text)
                     }
                     SignatureVariables::MayEscape => {
                         state.fresh_peer_rigid(context.queries, kind, text)

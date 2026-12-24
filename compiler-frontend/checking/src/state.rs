@@ -306,6 +306,8 @@ pub struct CheckState {
     pub(crate) introducing_foralls: Vec<IntroducingForall>,
     pub(crate) owned_skolems: FxHashMap<SkolemOwner, OwnedSkolems>,
     pub(crate) peer_skolems: FxHashSet<SkolemScope>,
+    pub(crate) signature_skolems: FxHashSet<SkolemScope>,
+    pub(crate) annotated_expressions: FxHashSet<tree::ExpressionId>,
     pub(crate) pattern_parts: FxHashMap<tree::ExpressionId, Vec<PatternPart>>,
     pub(crate) pattern_aliases: FxHashSet<lowering::LetBindingNameGroupId>,
 
@@ -346,6 +348,8 @@ impl CheckState {
             introducing_foralls: Default::default(),
             owned_skolems: Default::default(),
             peer_skolems: Default::default(),
+            signature_skolems: Default::default(),
+            annotated_expressions: Default::default(),
             pattern_parts: Default::default(),
             pattern_aliases: Default::default(),
             unifications: Default::default(),
@@ -539,6 +543,21 @@ impl CheckState {
     {
         let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
         self.peer_skolems.extend(name.scope());
+
+        rigid
+    }
+
+    pub(crate) fn fresh_signature_rigid<Q>(
+        &mut self,
+        queries: &Q,
+        kind: TypeId,
+        text: Option<SmolStrId>,
+    ) -> TypeId
+    where
+        Q: ExternalQueries,
+    {
+        let (rigid, name) = self.fresh_scoped_rigid_named(queries, kind, text);
+        self.signature_skolems.extend(name.scope());
 
         rigid
     }

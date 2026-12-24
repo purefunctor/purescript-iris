@@ -46,7 +46,12 @@
 //! by that declaration, by the signature of a declaration in a top-level group
 //! of several declarations, or by comparing the inferred type of a recursive
 //! declaration with the type of its uses. Constraints are checked for every
-//! skolem.
+//! skolem, except the variables of local signatures.
+//!
+//! The variables of a local signature or annotated body are checked in the
+//! types of all expressions outside of that declaration. As in `purs`, a local
+//! without either may mention them in its own type, in its patterns, and in the
+//! type of its whole definition, and so may a matched expression.
 
 use std::iter;
 use std::sync::Arc;
@@ -59,15 +64,17 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::context::CheckContext;
 use crate::core::{Name, SkolemScope, Type, TypeId, generalise, normalise, zonk};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
+use crate::source::binding_groups::AnnotatedBody;
 use crate::state::{
     CheckState, IntroducingForall, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner,
 };
 use crate::tree::{
     BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
     ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
-    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId,
-    PatternGuard, RecordBinderField, RecordExpressionField, RecordExpressionUpdate,
-    TermDeclaration, TermDeclarationKind, VariableResolution, WhereExpression,
+    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclaration,
+    LocalDeclarationId, PatternGuard, RecordBinderField, RecordExpressionField,
+    RecordExpressionUpdate, TermDeclaration, TermDeclarationKind, VariableResolution,
+    WhereExpression,
 };
 use crate::{CheckedModule, ExternalQueries};
 
@@ -96,6 +103,14 @@ enum Pass {
     Precise,
 }
 
+#[derive(Clone, Copy)]
+enum Inspection {
+    Constraint,
+    Judgment,
+    Declaration,
+    Signature,
+}
+
 struct SkolemChecker<'c, 'context, 'queries, Q>
 where
     Q: ExternalQueries,
@@ -112,6 +127,9 @@ where
     expected_skolems: &'c FxHashSet<SkolemScope>,
     local_skolems: FxHashSet<(LocalDeclarationId, SkolemScope)>,
     peer_skolems: &'c FxHashSet<SkolemScope>,
+    signature_skolems: &'c FxHashSet<SkolemScope>,
+    annotated_expressions: &'c FxHashSet<ExpressionId>,
+    unchecked_expressions: FxHashSet<ExpressionId>,
     tasks: Vec<Task<'c>>,
     locals: Vec<LocalDeclarationId>,
     active: FxHashMap<SkolemScope, u32>,
@@ -135,6 +153,7 @@ where
     let introduced = state.owned_skolems.values().flat_map(|owned| &owned.introduced);
     expected_skolems.extend(introduced);
     expected_skolems.extend(&state.peer_skolems);
+    expected_skolems.extend(&state.signature_skolems);
 
     if expected_skolems.is_empty() {
         return Ok(());
@@ -171,7 +190,16 @@ fn new_checker<'c, 'context, 'queries, Q>(
 where
     Q: ExternalQueries,
 {
-    let CheckState { checked, judgments, owned_skolems, peer_skolems, pattern_parts, .. } = state;
+    let CheckState {
+        checked,
+        judgments,
+        owned_skolems,
+        peer_skolems,
+        signature_skolems,
+        annotated_expressions,
+        pattern_parts,
+        ..
+    } = state;
 
     let reported = checked.errors.iter().filter_map(|error| {
         let ErrorKind::Unification(UnificationErrorKind::EscapedSkolem { skolem, .. }) = error.kind
@@ -205,6 +233,9 @@ where
         expected_skolems,
         local_skolems: FxHashSet::default(),
         peer_skolems,
+        signature_skolems,
+        annotated_expressions,
+        unchecked_expressions: FxHashSet::default(),
         tasks: declaration_tasks(checked),
         locals: Vec::new(),
         active: FxHashMap::default(),
@@ -324,12 +355,90 @@ fn check_local_declaration<Q>(
     let checked = checker.checked;
     let declaration = &checked.tree[declaration_id];
     let crumb = ErrorCrumb::CheckingLetName(declaration.source);
-    inspect_type(checker, declaration.type_id, crumb);
+
     inspect_abstractions(checker, &declaration.value.abstractions, crumb);
+
+    if checker.signature_skolems.is_empty() || is_annotated(checker, declaration) {
+        inspect_type(checker, declaration.type_id, crumb);
+    } else {
+        enter_local_definition(checker, declaration);
+        inspect_declared_type(checker, declaration.type_id, crumb);
+    }
 
     let equations =
         declaration.value.equations.iter().map(|equation| Task::Equation(equation, crumb));
     checker.tasks.extend(equations);
+}
+
+fn is_annotated<Q>(checker: &SkolemChecker<'_, '_, '_, Q>, declaration: &LocalDeclaration) -> bool
+where
+    Q: ExternalQueries,
+{
+    let lowered = &checker.context.lowered.tree;
+
+    lowered.get_let_binding(declaration.source).is_some_and(|binding| {
+        binding.signature.is_some()
+            || AnnotatedBody::find(checker.context, &binding.equations).is_some()
+    })
+}
+
+fn enter_local_definition<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    declaration: &LocalDeclaration,
+) where
+    Q: ExternalQueries,
+{
+    let [equation] = declaration.value.equations.as_ref() else { return };
+    let [alternative] = equation.guarded_expression.alternatives.as_ref() else { return };
+
+    if equation.binders.is_empty() && alternative.pattern_guards.is_empty() {
+        enter_where_definition(checker, &alternative.where_expression);
+    }
+}
+
+fn enter_where_definition<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    where_expression: &WhereExpression,
+) where
+    Q: ExternalQueries,
+{
+    if checker.signature_skolems.is_empty() {
+        return;
+    }
+
+    let WhereExpression { bindings, expression } = where_expression;
+
+    if bindings.chunks.is_empty() {
+        enter_definition(checker, *expression);
+    }
+}
+
+fn enter_definition<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, expression: ExpressionId)
+where
+    Q: ExternalQueries,
+{
+    if checker.signature_skolems.is_empty()
+        || checker.annotated_expressions.contains(&expression)
+        || without_evidence(checker.checked, expression) != expression
+    {
+        return;
+    }
+
+    checker.unchecked_expressions.insert(expression);
+}
+
+fn evidence_applications(
+    checked: &CheckedModule,
+    expression: ExpressionId,
+) -> impl Iterator<Item = ExpressionId> {
+    iter::successors(Some(expression), |&expression| match checked.tree[expression].kind {
+        ExpressionKind::EvidenceApplication { function, .. } => Some(function),
+        _ => None,
+    })
+}
+
+fn without_evidence(checked: &CheckedModule, expression: ExpressionId) -> ExpressionId {
+    evidence_applications(checked, expression).last().unwrap_or(expression)
 }
 
 fn check_equation<'c, Q>(
@@ -371,6 +480,8 @@ fn check_guarded_alternative<'c, Q>(
                 checker.tasks.push(Task::Expression(*expression, crumb));
             }
             PatternGuard::Pattern { binder, expression, .. } => {
+                enter_definition(checker, *expression);
+
                 checker.tasks.push(Task::Binder(*binder, crumb));
                 checker.tasks.push(Task::Expression(*expression, crumb));
                 enter_owner(checker, SkolemOwner::Binder(*binder));
@@ -402,6 +513,8 @@ fn check_bindings<'c, Q>(
     for chunk in bindings.chunks.iter() {
         match chunk {
             LetBindingChunk::Pattern { binder, where_expression, .. } => {
+                enter_where_definition(checker, where_expression);
+
                 checker.tasks.push(Task::Binder(*binder, crumb));
                 checker.tasks.push(Task::Where(where_expression, crumb));
                 enter_owner(checker, SkolemOwner::Binder(*binder));
@@ -523,7 +636,11 @@ fn check_expression<Q>(
     let matched = enter_owner(checker, SkolemOwner::Expression(expression_id));
 
     if !matched && checker.judgments.contains(&expression_id) {
-        inspect_type(checker, expression.type_id, crumb);
+        if checker.unchecked_expressions.contains(&expression_id) {
+            inspect_declared_type(checker, expression.type_id, crumb);
+        } else {
+            inspect_type(checker, expression.type_id, crumb);
+        }
     }
 
     match &expression.kind {
@@ -546,9 +663,13 @@ fn check_expression<Q>(
         ExpressionKind::Record { fields } => {
             for field in fields.iter() {
                 let expression = match field {
-                    RecordExpressionField::Field { expression, .. }
-                    | RecordExpressionField::Pun { expression, .. } => *expression,
+                    RecordExpressionField::Field { expression, .. } => *expression,
+                    RecordExpressionField::Pun { expression, .. } => {
+                        inspect_record_pun(checker, *expression, crumb);
+                        *expression
+                    }
                 };
+
                 checker.tasks.push(Task::Expression(expression, crumb));
             }
         }
@@ -564,12 +685,18 @@ fn check_expression<Q>(
                 inspect_partial_applications(checker, *function, crumb);
             }
 
+            inspect_application(checker, expression_id, *function, crumb);
+
             checker.tasks.push(Task::Expression(*function, crumb));
             checker.tasks.push(Task::Expression(*argument, crumb));
         }
         ExpressionKind::EvidenceApplication { function, constraint, .. } => {
             if !matched {
                 inspect_evidence(checker, *constraint, crumb);
+            }
+
+            if !checker.unchecked_expressions.contains(&expression_id) {
+                inspect_type_with(checker, expression.type_id, crumb, Inspection::Signature);
             }
 
             checker.tasks.push(Task::Expression(*function, crumb));
@@ -598,6 +725,10 @@ fn check_expression<Q>(
             checker.tasks.push(Task::Expression(*else_, crumb));
         }
         ExpressionKind::Case { scrutinees, alternatives } => {
+            for &scrutinee in scrutinees.iter() {
+                enter_definition(checker, scrutinee);
+            }
+
             let scrutinees = scrutinees.iter().copied().filter(|&scrutinee| {
                 !matches!(checked.tree[scrutinee].kind, ExpressionKind::Variable { .. })
             });
@@ -975,8 +1106,52 @@ fn inspect_type<Q>(
 ) where
     Q: ExternalQueries,
 {
-    let local = checker.locals.last().copied();
-    inspect_type_within(checker, annotation, crumb, local);
+    inspect_type_with(checker, annotation, crumb, Inspection::Judgment);
+}
+
+fn inspect_declared_type<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    annotation: TypeId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    inspect_type_with(checker, annotation, crumb, Inspection::Declaration);
+}
+
+fn inspect_record_pun<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    expression: ExpressionId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    let checked = checker.checked;
+
+    let type_id = checked.tree[expression].type_id;
+    inspect_type_with(checker, type_id, crumb, Inspection::Signature);
+}
+
+fn inspect_application<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    application: ExpressionId,
+    function: ExpressionId,
+    crumb: ErrorCrumb,
+) where
+    Q: ExternalQueries,
+{
+    if checker.signature_skolems.is_empty() {
+        return;
+    }
+
+    let checked = checker.checked;
+
+    if let ExpressionKind::EvidenceApplication { .. } = checked.tree[function].kind {
+        checker.unchecked_expressions.extend(evidence_applications(checked, function));
+    }
+
+    let type_id = checked.tree[application].type_id;
+    inspect_type_with(checker, type_id, crumb, Inspection::Signature);
 }
 
 fn inspect_binder_type<Q>(
@@ -987,7 +1162,7 @@ fn inspect_binder_type<Q>(
     Q: ExternalQueries,
 {
     if checker.matched_binders == 0 {
-        inspect_type(checker, annotation, crumb);
+        inspect_declared_type(checker, annotation, crumb);
     }
 }
 
@@ -998,21 +1173,39 @@ fn inspect_evidence<Q>(
 ) where
     Q: ExternalQueries,
 {
-    inspect_type_within(checker, constraint, crumb, None);
+    inspect_type_with(checker, constraint, crumb, Inspection::Constraint);
 }
 
-fn inspect_type_within<Q>(
+#[inline]
+fn inspect_type_with<Q>(
     checker: &mut SkolemChecker<'_, '_, '_, Q>,
     annotation: TypeId,
     crumb: ErrorCrumb,
-    local: Option<LocalDeclarationId>,
+    inspection: Inspection,
 ) where
     Q: ExternalQueries,
 {
+    if let Inspection::Signature = inspection
+        && checker.signature_skolems.is_empty()
+    {
+        return;
+    }
+
     if checker.pass == Pass::Discovery || !has_scoped_rigid(checker, annotation) {
         return;
     }
 
+    inspect_scoped_type(checker, annotation, crumb, inspection);
+}
+
+fn inspect_scoped_type<Q>(
+    checker: &mut SkolemChecker<'_, '_, '_, Q>,
+    annotation: TypeId,
+    crumb: ErrorCrumb,
+    inspection: Inspection,
+) where
+    Q: ExternalQueries,
+{
     let mut pending = vec![annotation];
     let mut visited = FxHashSet::default();
 
@@ -1050,11 +1243,7 @@ fn inspect_type_within<Q>(
             Type::Rigid(name, _, kind) => {
                 if let Some(scope) = name.scope()
                     && checker.expected_skolems.contains(&scope)
-                    && local.is_none_or(|local| {
-                        checker.pass == Pass::Conservative
-                            || checker.local_skolems.contains(&(local, scope))
-                            || checker.peer_skolems.contains(&scope)
-                    })
+                    && is_inspected(checker, inspection, scope)
                     && !checker.active.contains_key(&scope)
                     && !(checker.ado_depth > 0 && checker.covariant_scopes.contains(&scope))
                     && checker.reported.insert(scope)
@@ -1075,6 +1264,32 @@ fn inspect_type_within<Q>(
             | Type::Free(_)
             | Type::Unknown(_) => {}
         }
+    }
+}
+
+fn is_inspected<Q>(
+    checker: &SkolemChecker<'_, '_, '_, Q>,
+    inspection: Inspection,
+    scope: SkolemScope,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    let from_signature = checker.signature_skolems.contains(&scope);
+
+    match inspection {
+        Inspection::Constraint => !from_signature,
+        Inspection::Judgment if from_signature => true,
+        Inspection::Judgment | Inspection::Declaration => {
+            let introduced_within = checker.peer_skolems.contains(&scope)
+                || checker.locals.last().is_none_or(|&local| {
+                    checker.pass == Pass::Conservative
+                        || checker.local_skolems.contains(&(local, scope))
+                });
+
+            !from_signature && introduced_within
+        }
+        Inspection::Signature => from_signature,
     }
 }
 
