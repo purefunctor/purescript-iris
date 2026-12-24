@@ -1,0 +1,34 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+Wrap :: forall @a. a -> Main.Wrap a
+Holder ::
+  forall (@f :: Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type) Prim.Int ->
+    (f :: Prim.Type -> Prim.Type) Prim.String ->
+    Main.Holder (f :: Prim.Type -> Prim.Type)
+Constant :: forall t0 @x (@a :: t0). Main.Box { f :: x -> x } -> Main.Constant @t0 x (a :: t0)
+Polymorphic :: forall @a. Main.Box { f :: forall b. b -> b } -> Main.Polymorphic a
+box :: forall x. (x -> x) -> Main.Box { f :: x -> x }
+wrap :: forall x. (x -> x) -> Main.Wrap (Main.Box { f :: x -> x })
+hold :: forall x. (x -> x) -> Main.Holder (Main.Constant @Prim.Type x)
+escapingNominal :: (a -> a) -> Main.Box { f :: forall a1. a1 -> a1 }
+escapingRepresentational :: (a -> a) -> Main.Wrap (Main.Box { f :: forall a1. a1 -> a1 })
+escapingHigherKinded :: (b -> b) -> Main.Holder Main.Polymorphic
+solvable :: (Prim.Int -> Prim.Int) -> Main.Box { f :: Prim.Int -> Prim.Int }
+
+Types
+Box :: Prim.Type -> Prim.Type
+Wrap :: Prim.Type -> Prim.Type
+Holder :: (Prim.Type -> Prim.Type) -> Prim.Type
+Constant :: forall t0. Prim.Type -> t0 -> Prim.Type
+Polymorphic :: Prim.Type -> Prim.Type
+
+Roles
+Box = [Nominal]
+Wrap = [Representational]
+Holder = [Representational]
+Constant = [Nominal, Phantom]
+Polymorphic = [Phantom]
