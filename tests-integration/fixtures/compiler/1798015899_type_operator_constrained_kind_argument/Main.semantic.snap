@@ -3,3 +3,7 @@ source: tests-integration/src/fixtures.rs
 ---
 interface Class :: Prim.Type -> Prim.Constraint
 interface Class a where
+
+data Apply :: (Main.Class Prim.Int => Prim.Type) -> Prim.Type -> Prim.Type
+data Apply @a @b
+  | Apply :: Main.Apply a b

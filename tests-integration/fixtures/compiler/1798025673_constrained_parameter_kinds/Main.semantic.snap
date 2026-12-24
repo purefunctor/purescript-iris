@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+newtype Derived :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+newtype Derived @field
+  | Derived :: field -> Main.Derived field
+
+environment :: forall services. Iris.Effect.Environment ?[invalid service] -> Prim.Int
+environment = \_ -> 1

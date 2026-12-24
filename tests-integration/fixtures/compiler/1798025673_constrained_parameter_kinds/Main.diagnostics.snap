@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:7:53
+  •
+  │
+  • Could not match 'Show Int => Row Type' with 'Row ?1'
+  │
+  │   type RecordTail (row :: Show Int => Row Type) = { | row }
+  │                                                       ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:7:49
+  •
+  │
+  • Could not match 'Show Int => Row Type' with 'Row Type'
+  │
+  │   type RecordTail (row :: Show Int => Row Type) = { | row }
+  │                                                   ╰────────
+  •
+
+Error! · [CannotUnify] · Main.purs:12:55
+  •
+  │
+  • Could not match 'Show Int => Type' with 'Type'
+  │
+  │   newtype Derived (field :: Show Int => Type) = Derived field
+  │                                                         ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:14:1
+  •
+  │
+  • Could not match 'Show Int => Type' with 'Type'
+  │
+  │   derive newtype instance Show (Derived field)
+  │   ╰───────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:9:71
+  •
+  │
+  • Could not match 'Show Int => Services' with 'Services'
+  │
+  │   environment :: forall (services :: Show Int => Services). Environment services -> Int
+  │                                                                         ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:1
+  •
+  │
+  • No type class instance found for 'Show (field :: Show Int => Type)'
+  │
+  │   derive newtype instance Show (Derived field)
+  │   ╰───────────────────────────────────────────
+  •

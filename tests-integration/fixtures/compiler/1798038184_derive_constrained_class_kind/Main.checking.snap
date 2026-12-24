@@ -8,7 +8,7 @@ Types
 Wrapper :: Prim.Type
 
 Derived
-derive ?[cannot apply function type]
+derive forall t0. Data.Newtype.Newtype Main.Wrapper t0 Prim.Int
 
 Roles
 Wrapper = []

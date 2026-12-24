@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constructor Data/0
+
+@export member = \dictionary%0:Heap -> dictionary%0:Heap.member
+
+@export value = Proxy

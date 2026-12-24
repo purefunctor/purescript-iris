@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+First ::
+  forall t0. (Data.Show.Show Prim.Int => Prim.Type) -> t0 -> (Data.Show.Show Prim.Int => Prim.Type)
+:<: ::
+  forall t0. (Data.Show.Show Prim.Int => Prim.Type) -> t0 -> (Data.Show.Show Prim.Int => Prim.Type)
+Result :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+Apply ::
+  (Data.Show.Show Prim.Int => Prim.Type -> Prim.Type) ->
+  (Data.Show.Show Prim.Int => Prim.Type -> Prim.Type)
+:$: ::
+  (Data.Show.Show Prim.Int => Prim.Type -> Prim.Type) ->
+  (Data.Show.Show Prim.Int => Prim.Type -> Prim.Type)
+Applied :: (Data.Show.Show Prim.Int => Prim.Type -> Prim.Type) -> ?[cannot apply operator type]
+
+Synonyms
+type First a b = (a :: Data.Show.Show Prim.Int => Prim.Type)
+type Result a = Prim.Array (Main.First @Prim.Type (a :: Data.Show.Show Prim.Int => Prim.Type) Prim.Int)
+type Apply f = (f :: Data.Show.Show Prim.Int => Prim.Type -> Prim.Type)
+type Applied f = ?[cannot apply operator type]

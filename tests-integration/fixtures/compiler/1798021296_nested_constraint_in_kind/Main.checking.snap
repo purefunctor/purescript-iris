@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Argument :: Prim.Type -> Prim.Type
+Result :: Prim.Type -> Prim.Type
+Applied :: Type.Proxy.Proxy @Prim.Type Prim.Type -> Prim.Type
+Field :: { field :: Prim.Type } -> Prim.Type
+Binder :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
+
+Roles
+Argument = [Nominal]
+Result = [Nominal]
+Applied = [Nominal]
+Field = [Nominal]
+Binder = [Nominal]

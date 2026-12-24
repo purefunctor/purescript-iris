@@ -1755,6 +1755,11 @@ where
             };
             Ok(diagnostic.with_hint(hint))
         }
+        TypeErrorKind::ConstraintInKind { constrained } => {
+            let constrained = context.render_type(*constrained)?;
+            let message = format!("Kind '{constrained}' cannot contain a constraint");
+            checking_diagnostic(context, error, span, "ConstraintInKind", message)
+        }
         TypeErrorKind::InvalidTypeApplication { function_type, function_kind, argument_type } => {
             let function_type = context.render_type(*function_type)?;
             let argument_type = context.render_type(*argument_type)?;

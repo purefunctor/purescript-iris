@@ -170,6 +170,9 @@ pub enum TypeErrorKind {
         type_id: TypeId,
         parameter_of: Option<indexing::TypeItemId>,
     },
+    ConstraintInKind {
+        constrained: TypeId,
+    },
     InvalidTypeApplication {
         function_type: TypeId,
         function_kind: TypeId,

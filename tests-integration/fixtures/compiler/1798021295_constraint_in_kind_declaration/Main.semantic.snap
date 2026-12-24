@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Data :: Prim.Type -> Prim.Type
+data Data @a
+  | Data :: Main.Data a
+
+newtype Newtype :: Prim.Type -> Prim.Type
+newtype Newtype @a
+  | Newtype :: a -> Main.Newtype a
+
+interface Class :: Prim.Type -> Prim.Constraint
+interface Class a where

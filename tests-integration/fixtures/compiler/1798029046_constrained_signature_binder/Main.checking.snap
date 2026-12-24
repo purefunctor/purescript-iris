@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Data ::
+  forall a (@p :: Type.Proxy.Proxy @Prim.Type a).
+    Type.Proxy.Proxy @Prim.Type a -> Main.Data @a (p :: Type.Proxy.Proxy @Prim.Type a)
+value ::
+  forall (p :: Type.Proxy.Proxy @Prim.Type Prim.Int).
+    Main.Data @Prim.Int (p :: Type.Proxy.Proxy @Prim.Type Prim.Int)
+synonym ::
+  forall (p :: Type.Proxy.Proxy @Prim.Type Prim.Int).
+    Main.Synonym @Prim.Int (p :: Type.Proxy.Proxy @Prim.Type Prim.Int)
+Annotated ::
+  forall a (@p :: Type.Proxy.Proxy @Prim.Type a).
+    Main.Annotated @a (p :: Type.Proxy.Proxy @Prim.Type a)
+
+Types
+Data :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
+Synonym :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
+Annotated :: forall a. Type.Proxy.Proxy @Prim.Type a -> Prim.Type
+
+Synonyms
+type Synonym p = Type.Proxy.Proxy @Prim.Type a
+
+Roles
+Data = [Phantom]
+Annotated = [Phantom]

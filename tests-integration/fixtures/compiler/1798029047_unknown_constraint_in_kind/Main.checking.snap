@@ -1,0 +1,14 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+
+Types
+Constrained :: Prim.Type -> Prim.Type
+Use :: Prim.Type
+
+Synonyms
+type Use = Main.Constrained Prim.Int
+
+Roles
+Constrained = [Nominal]

@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:45
+  •
+  │
+  • Could not match 'Show Int => Type' with 'Type'
+  │
+  │   type Result (a :: Show Int => Type) = Array (a :<: Int)
+  │                                               ╰──────────
+  •
+
+Error! · [InvalidTypeApplication] · Main.purs:15:48
+  •
+  │
+  • Cannot apply type 'Apply (f :: Show Int => Type -> Type)' to 'Int'
+  │
+  │   type Applied (f :: Show Int => Type -> Type) = f :$: Int
+  │                                                  ╰────────
+  │
+  • 'Apply (f :: Show Int => Type -> Type)' has kind 'Show Int => Type -> Type' and does not take
+  │ type arguments
+  •

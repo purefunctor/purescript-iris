@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:39
+  •
+  │
+  • Could not match 'Show Int => Type' with 'Type'
+  │
+  │   type Nested (a :: Show Int => Type) = a :<: Int :+: Int
+  │                                         ╰────────────────
+  •

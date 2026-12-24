@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Data :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+data Data @a
+  | Data :: Main.Data a
+
+interface Class :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Constraint
+interface Class a where
+  member :: Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a
+
+value :: forall a. Type.Proxy.Proxy @(Data.Show.Show Prim.Int => Prim.Type) a
+value = Proxy
