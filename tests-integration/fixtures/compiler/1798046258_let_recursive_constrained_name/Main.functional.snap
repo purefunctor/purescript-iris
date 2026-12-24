@@ -10,5 +10,5 @@ source: tests-integration/src/fixtures.rs
     if continue%3:Unboxed(Boolean) then renderer%4:Heap 1 else "end"
   rec renderer%4:Heap = let
     unused%5:Heap = \value%6:Unboxed(Boolean) -> choose%2:Heap value%6:Unboxed(Boolean)
-  in render
+  in render renderInt
 in choose%2:Heap true

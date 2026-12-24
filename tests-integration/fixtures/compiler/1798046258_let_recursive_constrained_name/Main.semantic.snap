@@ -13,7 +13,7 @@ rendered :: Prim.String
 rendered =
   let
     renderer :: Prim.Int -> Prim.String
-    renderer = render
+    renderer = render {renderInt}
       where
       unused :: Prim.Boolean -> Prim.String
       unused = \value -> choose value

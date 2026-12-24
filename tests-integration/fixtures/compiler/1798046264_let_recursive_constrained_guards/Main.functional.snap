@@ -13,11 +13,11 @@ source: tests-integration/src/fixtures.rs
 
 @export choose = \condition%6:Unboxed(Boolean) function%7:Uniform ->
   let
-    rec chosen%5:Heap = | condition%6:Unboxed(Boolean) -> function%7:Uniform
+    rec chosen%5:Heap = | condition%6:Unboxed(Boolean) -> function%7:Uniform offset1
     | never (Box function%7:Uniform)
       (\value%8:Unboxed(Int) -> chosen%5:Heap value%8:Unboxed(Int)) ->
-      \offsetDict%9:Heap -> function%7:Uniform offsetDict%9:Heap
-    | true -> \offsetDict%10:Heap -> function%7:Uniform offsetDict%10:Heap
+      function%7:Uniform offset1
+    | true -> function%7:Uniform offset1
   in chosen%5:Heap 1
 
 @export results = [choose true (\offsetDict%11:Heap -> constant offsetDict%11:Heap),
