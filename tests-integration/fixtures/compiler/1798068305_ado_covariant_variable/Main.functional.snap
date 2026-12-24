@@ -96,6 +96,13 @@ source: tests-integration/src/fixtures.rs
             effect.map (\others%28:Heap -> others%28:Heap) (effect.pure items%24:Heap))
             unit)
 
+@export twoForalls = effect.map
+  (\items%30:Heap ->
+    case { items: items%30:Heap, nothing: Nothing } of
+      shared%31:Uniform ->
+        both shared%31:Uniform.items)
+  newItems
+
 showArrayIntDict = showArray showInt
 
 showArrayStringDict = showArray showString

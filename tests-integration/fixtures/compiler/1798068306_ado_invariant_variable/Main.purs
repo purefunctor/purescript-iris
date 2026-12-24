@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Console (log)
 import Effect.Ref (Ref)
@@ -93,3 +94,59 @@ cellBesideItems = join ado
       go other _ 1 = const (pure unit) (same other (Box cell))
       go (Box (shared :: forall a. Ref (Array a))) (_ :: forall a. Array a) _ = use shared
     go (Box cell) [] 0
+
+twoForalls :: Effect Unit
+twoForalls = join ado
+  cell <- newCell
+  in case { cell, nothing: Nothing } of
+    (shared :: forall a b. { cell :: Ref (Array a), nothing :: Maybe b }) -> use shared.cell
+
+mixed :: Effect Unit
+mixed = join ado
+  items <- newItems
+  cell <- newCell
+  in case { items, cell } of
+    (shared :: forall a b. { items :: Array a, cell :: Ref (Array b) }) -> use shared.cell
+
+rowTail :: (forall r. Effect { count :: Int | r }) -> Effect Int
+rowTail action = ado
+  record <- action
+  in case record of
+    (shared :: forall r. { count :: Int | r }) -> shared.count
+
+rowKind :: (forall r. Effect (Record r)) -> Effect Int
+rowKind action = ado
+  record <- action
+  in case record of
+    (shared :: forall r. Record r) -> shared.count
+
+both :: (forall a. Array a) -> String
+both items = show (items <> [ 1 ]) <> show (items <> [ "a" ])
+
+data Tagged :: forall k. k -> Type
+data Tagged a = Tagged
+
+kindOnly :: Effect String
+kindOnly = ado
+  items <- newItems
+  in case { items, tag: Tagged } of
+    (shared :: forall a. { items :: Array a, tag :: Tagged (Tagged :: a -> Type) }) -> both shared.items
+
+wrap :: forall a. Array a -> Array (Array a)
+wrap items = [ items ]
+
+count :: Array (forall a. Array a) -> Int
+count _ = 1
+
+withoutPattern :: Effect Int
+withoutPattern = ado
+  items <- newItems
+  in count (wrap items)
+
+onlyLet :: Effect String
+onlyLet = join ado
+  let one = 1
+  in do
+    items <- newItems
+    case items of
+      (shared :: forall a. Array a) -> pure (both shared <> show one)

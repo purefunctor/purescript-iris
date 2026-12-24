@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
 
 type Items a = Array a
@@ -94,3 +95,9 @@ localAdo = case none unit of
         in others
     in case items of
       (empty :: forall a. Array a) -> map (\others -> both empty <> show (map (const 1) others)) (run unit)
+
+twoForalls :: Effect String
+twoForalls = ado
+  items <- newItems
+  in case { items, nothing: Nothing } of
+    (shared :: forall a b. { items :: Array a, nothing :: Maybe b }) -> both shared.items

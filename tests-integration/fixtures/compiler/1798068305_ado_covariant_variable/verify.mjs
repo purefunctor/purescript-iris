@@ -12,3 +12,4 @@ assert.equal(Main.functionResult(), both);
 assert.equal(Main.synonym(), both);
 assert.equal(Main.otherStatement(), `${both}1`);
 assert.equal(Main.localAdo(), `${both}[]`);
+assert.equal(Main.twoForalls(), both);

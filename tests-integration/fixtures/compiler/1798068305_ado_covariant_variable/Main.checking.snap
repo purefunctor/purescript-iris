@@ -19,6 +19,7 @@ synonym :: Effect.Effect Prim.String
 otherStatement :: Effect.Effect Prim.String
 none :: forall a. Data.Unit.Unit -> Prim.Array a
 localAdo :: Effect.Effect Prim.String
+twoForalls :: Effect.Effect Prim.String
 
 Types
 Items :: Prim.Type -> Prim.Type

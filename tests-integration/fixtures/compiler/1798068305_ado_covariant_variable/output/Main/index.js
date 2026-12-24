@@ -145,3 +145,15 @@ export const localAdo = /* @__PURE__ */ (() => {
     return $function($action());
   };
 })();
+export const twoForalls = /* @__PURE__ */ (() => {
+  return () => {
+    return ((items) => {
+      const $scrutinee = {
+        items,
+        nothing: "Nothing"
+      };
+      const shared = $scrutinee;
+      return both(shared.items);
+    })(newItems());
+  };
+})();

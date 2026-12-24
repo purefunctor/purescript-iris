@@ -1,7 +1,7 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [EscapedSkolem] · Main.purs:36:1
+Error! · [EscapedSkolem] · Main.purs:37:1
   •
   │
   • Rigid type variable 'a' escaped its scope
@@ -12,7 +12,7 @@ Error! · [EscapedSkolem] · Main.purs:36:1
   • Appears in type 'Cell a'
   •
 
-Error! · [EscapedSkolem] · Main.purs:42:1
+Error! · [EscapedSkolem] · Main.purs:43:1
   •
   │
   • Rigid type variable 'a1' escaped its scope
@@ -23,7 +23,7 @@ Error! · [EscapedSkolem] · Main.purs:42:1
   • Appears in type 'Effect (Cell a1) -> Effect { cell :: Cell a1 }'
   •
 
-Error! · [EscapedSkolem] · Main.purs:48:1
+Error! · [EscapedSkolem] · Main.purs:49:1
   •
   │
   • Rigid type variable 'a2' escaped its scope
@@ -34,7 +34,7 @@ Error! · [EscapedSkolem] · Main.purs:48:1
   • Appears in type 'Effect (Cell a2) -> Effect (Unit -> Cell a2)'
   •
 
-Error! · [EscapedSkolem] · Main.purs:54:1
+Error! · [EscapedSkolem] · Main.purs:55:1
   •
   │
   • Rigid type variable 'a3' escaped its scope
@@ -45,7 +45,7 @@ Error! · [EscapedSkolem] · Main.purs:54:1
   • Appears in type 'Access a3'
   •
 
-Error! · [EscapedSkolem] · Main.purs:62:1
+Error! · [EscapedSkolem] · Main.purs:63:1
   •
   │
   • Rigid type variable 'a4' escaped its scope
@@ -56,7 +56,7 @@ Error! · [EscapedSkolem] · Main.purs:62:1
   • Appears in type 'a4 -> Effect a4'
   •
 
-Error! · [EscapedSkolem] · Main.purs:79:1
+Error! · [EscapedSkolem] · Main.purs:80:1
   •
   │
   • Rigid type variable 'a5' escaped its scope
@@ -67,7 +67,7 @@ Error! · [EscapedSkolem] · Main.purs:79:1
   • Appears in type 'Array a5'
   •
 
-Error! · [EscapedSkolem] · Main.purs:87:1
+Error! · [EscapedSkolem] · Main.purs:88:1
   •
   │
   • Rigid type variable 'a6' escaped its scope
@@ -76,4 +76,81 @@ Error! · [EscapedSkolem] · Main.purs:87:1
   │   ╰─────────────────────────────
   │
   • Appears in type 'Array a6'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:98:1
+  •
+  │
+  • Rigid type variable 'a7' escaped its scope
+  │
+  │   twoForalls :: Effect Unit
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Cell a7'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:104:1
+  •
+  │
+  • Rigid type variable 'b' escaped its scope
+  │
+  │   mixed :: Effect Unit
+  │   ╰───────────────────
+  │
+  • Appears in type 'Cell b'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:111:1
+  •
+  │
+  • Rigid type variable '(r :: Row Type)' escaped its scope
+  │
+  │   rowTail :: (forall r. Effect { count :: Int | r }) -> Effect Int
+  │   ╰───────────────────────────────────────────────────────────────
+  │
+  • Appears in type '{ count :: Int | (r :: Row Type) }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:117:1
+  •
+  │
+  • Rigid type variable '(r1 :: Row Type)' escaped its scope
+  │
+  │   rowKind :: (forall r. Effect (Record r)) -> Effect Int
+  │   ╰─────────────────────────────────────────────────────
+  │
+  • Appears in type '{| (r1 :: Row Type) }'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:129:1
+  •
+  │
+  • Rigid type variable 'a8' escaped its scope
+  │
+  │   kindOnly :: Effect String
+  │   ╰────────────────────────
+  │
+  • Appears in type 'Array a8'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:141:1
+  •
+  │
+  • Rigid type variable 'a9' escaped its scope
+  │
+  │   withoutPattern :: Effect Int
+  │   ╰───────────────────────────
+  │
+  • Appears in type 'Array a9'
+  •
+
+Error! · [EscapedSkolem] · Main.purs:146:1
+  •
+  │
+  • Rigid type variable 'a10' escaped its scope
+  │
+  │   onlyLet :: Effect String
+  │   ╰───────────────────────
+  │
+  • Appears in type 'Array a10'
   •

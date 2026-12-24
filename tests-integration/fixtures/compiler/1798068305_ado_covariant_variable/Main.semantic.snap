@@ -120,3 +120,12 @@ localAdo =
             append {semigroupString} (both empty)
               (show {showArray {showInt}} (map {functorArray} (const 1) others)))
           (run unit)
+
+twoForalls :: Effect.Effect Prim.String
+twoForalls =
+  map {functorEffect}
+    (\items ->
+      case { items, nothing: Nothing } of
+        (shared :: forall a b. { items :: Prim.Array a, nothing :: Data.Maybe.Maybe b }) -> both
+          shared.items)
+    newItems

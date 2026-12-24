@@ -16,11 +16,28 @@ newItems :: forall a. Effect.Effect (Prim.Array a)
 same :: forall a. a -> a -> Data.Unit.Unit
 cellFromItems :: Effect.Effect Data.Unit.Unit
 cellBesideItems :: Effect.Effect Data.Unit.Unit
+twoForalls :: Effect.Effect Data.Unit.Unit
+mixed :: Effect.Effect Data.Unit.Unit
+rowTail ::
+  (forall (r :: Prim.Row Prim.Type).
+    Effect.Effect { count :: Prim.Int | (r :: Prim.Row Prim.Type) }) ->
+  Effect.Effect Prim.Int
+rowKind ::
+  (forall (r :: Prim.Row Prim.Type). Effect.Effect {| (r :: Prim.Row Prim.Type) }) ->
+  Effect.Effect Prim.Int
+both :: (forall a. Prim.Array a) -> Prim.String
+Tagged :: forall k (@a :: k). Main.Tagged @k (a :: k)
+kindOnly :: Effect.Effect Prim.String
+wrap :: forall a. Prim.Array a -> Prim.Array (Prim.Array a)
+count :: Prim.Array (forall a. Prim.Array a) -> Prim.Int
+withoutPattern :: Effect.Effect Prim.Int
+onlyLet :: Effect.Effect Prim.String
 
 Types
 Cell :: Prim.Type -> Prim.Type
 Access :: Prim.Type -> Prim.Type
 Box :: Prim.Type -> Prim.Type
+Tagged :: forall k. k -> Prim.Type
 
 Synonyms
 type Cell a = Effect.Ref.Ref (Prim.Array a)
@@ -28,3 +45,4 @@ type Access a = { get :: Data.Unit.Unit -> Prim.Array a, set :: Prim.Array a -> 
 
 Roles
 Box = [Representational]
+Tagged = [Phantom]
