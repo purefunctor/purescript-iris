@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:21:1
+  •
+  │
+  • Could not match 'b' with 'a'
+  │
+  │   hidden :: forall a b. Coercible (Hidden (x :: a)) (Hidden (x :: b)) => a -> b
+  │   ╰────────────────────────────────────────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:24:1
+  •
+  │
+  • Could not match 'b1' with 'a1'
+  │
+  │   partial :: forall a b. Coercible (Partial (x :: a)) (Partial (x :: b)) => a -> b
+  │   ╰───────────────────────────────────────────────────────────────────────────────
+  •

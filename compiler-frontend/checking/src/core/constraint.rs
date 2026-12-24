@@ -64,6 +64,7 @@ where
 
 pub struct Work {
     unifications: Vec<(TypeId, TypeId)>,
+    coercions: Vec<(TypeId, TypeId)>,
     unclassified: VecDeque<ConstraintInScope>,
     constraints: VecDeque<ConstraintInScope>,
     derivations: FxHashMap<EvidenceVarId, Derivation>,
@@ -74,6 +75,7 @@ impl Work {
     fn new(unclassified: VecDeque<ConstraintInScope>) -> Work {
         Work {
             unifications: Vec::new(),
+            coercions: Vec::new(),
             unclassified,
             constraints: VecDeque::default(),
             derivations: FxHashMap::default(),
@@ -460,6 +462,12 @@ where
             has_unification |= unification::unify(state, context, t1, t2)?;
         }
 
+        for (t1, t2) in mem::take(&mut work.coercions) {
+            has_unification |= state.with_depth_below_unifications(|state| {
+                unification::unify(state, context, t1, t2)
+            })?;
+        }
+
         if has_unification {
             wake_constraints(&mut work, &mut stuck, state);
             work.extend_constraints(mem::take(&mut skolem));
@@ -554,8 +562,14 @@ where
                     }
                 }
 
+                if compiler::is_coercible_constraint(state, context, constraint.key.wanted) {
+                    work.coercions.extend(unifications);
+                } else {
+                    work.unifications.extend(unifications);
+                }
+
                 let constraints = fresh_scoped_constraints(state, &constraint, constraints);
-                work.extend_from_parts(unifications, constraints);
+                work.extend_constraints(constraints);
                 continue 'work;
             }
             Some(compiler::CompilerMatch::Stuck { stuck, skolem }) => {

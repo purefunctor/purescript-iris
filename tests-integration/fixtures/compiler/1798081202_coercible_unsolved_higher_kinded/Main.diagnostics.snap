@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:22:27
+  •
+  │
+  • No type class instance found for 'Coercible @Type x (Shared t0)'
+  │
+  │   unsolvedArgument = \x -> (coerce (make x) :: Holder Shared)
+  │                             ╰──────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:24:30
+  •
+  │
+  • No type class instance found for 'Coercible @Type ((f :: Type -> Type) t1) (Varying t1)'
+  │
+  │   unsolvedConstructor = \x -> (coerce (hold x) :: Holder Varying)
+  │                                ╰──────────────
+  •

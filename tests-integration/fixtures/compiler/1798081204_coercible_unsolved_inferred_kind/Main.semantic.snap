@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Holder :: (forall k. k -> Prim.Type) -> Prim.Type
+data Holder @f
+  | Holder :: f @Prim.Type Prim.Int -> Main.Holder f
+
+data Tag :: (forall k. k -> Prim.Type) -> Prim.Type
+data Tag @f
+  | Tag :: Main.Tag f
+
+newtype Inferred :: forall k0. k0 -> Prim.Type
+newtype Inferred @a
+  | Inferred :: Prim.Int -> Main.Inferred a
+
+holder :: Main.Holder Main.Inferred
+holder = Holder (Inferred 1)
+
+tag :: forall f. Main.Holder f -> Main.Tag f
+tag = \_ -> Tag
+
+unsolved :: forall f. Prim.Coerce.Coercible @(forall t0. t0 -> Prim.Type) Main.Inferred f => Main.Tag f
+unsolved = \{coercibleDict} -> tag (coerce {trivial} holder)
+
+solved :: Main.Tag Main.Inferred
+solved = unsolved {trivial}

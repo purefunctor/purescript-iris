@@ -401,7 +401,7 @@ where
 
         // A residual without unification variables is unsatisfied.
         // Mark its evidence as an error and queue a diagnostic.
-        if unification.is_empty() {
+        if unification.is_empty() || mentions_deeper_rigid(state, context, canonical)? {
             errors.unsatisfied.push(constraint);
         } else {
             residuals.push((constraint, unification));
@@ -409,6 +409,57 @@ where
     }
 
     Ok(residuals)
+}
+
+fn mentions_deeper_rigid<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    id: TypeId,
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    struct MentionsDeeperRigid {
+        depth: Depth,
+        bound: FxHashSet<Name>,
+        mentions: bool,
+    }
+
+    impl TypeWalker for MentionsDeeperRigid {
+        fn visit<Q>(
+            &mut self,
+            _state: &mut CheckState,
+            _context: &CheckContext<Q>,
+            _id: TypeId,
+            t: &Type,
+        ) -> QueryResult<WalkAction>
+        where
+            Q: ExternalQueries,
+        {
+            if let Type::Rigid(name, depth, _) = t
+                && *depth > self.depth
+                && !self.bound.contains(name)
+            {
+                self.mentions = true;
+                Ok(WalkAction::Break)
+            } else {
+                Ok(WalkAction::Continue)
+            }
+        }
+
+        fn visit_binder(&mut self, binder: &ForallBinder) {
+            self.bound.insert(binder.name);
+        }
+
+        fn may_visit(&self, flags: TypeFlags) -> bool {
+            flags.has_variables()
+        }
+    }
+
+    let mut walker =
+        MentionsDeeperRigid { depth: state.depth, bound: FxHashSet::default(), mentions: false };
+    walk_type(state, context, id, &mut walker)?;
+    Ok(walker.mentions)
 }
 
 type PrunedAmbiguous = Vec<ConstraintInScope>;
