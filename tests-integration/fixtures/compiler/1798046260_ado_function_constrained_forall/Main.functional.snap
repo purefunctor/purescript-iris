@@ -11,5 +11,5 @@ source: tests-integration/src/fixtures.rs
 @export apply = \function%5:Uniform $int%6:Unboxed(Int)@(_) -> function%5:Uniform "apply"
 
 @export applied = apply
-  (map (\first%7:Unboxed(Int) second%8:Unboxed(Int) -> first%7:Unboxed(Int)) 1)
+  (map (\first%7:Unboxed(Int) second%8:Unboxed(Int) -> first%7:Unboxed(Int)) 1 offset1)
   2
