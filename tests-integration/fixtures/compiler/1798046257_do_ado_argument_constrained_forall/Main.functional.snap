@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export offset = \dictionary%0:Heap -> dictionary%0:Heap.offset
+
+@export instance offset1 = { offset: 10 }
+
+@export constant = \offsetDict%1:Heap -> \$a%2:Uniform@(_) -> offset offsetDict%1:Heap
+
+@export bind = \function%4:Uniform next%3:Heap -> next%3:Heap (function%4:Uniform "bind")
+
+@export map = \next%5:Heap function%6:Uniform -> next%5:Heap (function%6:Uniform "map")
+
+@export bound = bind constant (\value%7:Unboxed(Int) -> value%7:Unboxed(Int))
+
+@export mapped = map (\value%8:Unboxed(Int) -> value%8:Unboxed(Int)) constant
