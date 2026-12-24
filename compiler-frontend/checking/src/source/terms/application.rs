@@ -17,6 +17,7 @@ pub struct UnanchoredApplication<Implicit = ImplicitApplication> {
     pub result: TypeId,
 }
 
+#[derive(Clone, Copy)]
 pub enum ImplicitApplication {
     Type { result: TypeId },
     Evidence { evidence: EvidenceVarId, constraint: TypeId, result: TypeId },
@@ -347,7 +348,7 @@ where
     )
 }
 
-fn requires_abstraction<Q>(
+pub fn requires_abstraction<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     inferred: TypeId,
