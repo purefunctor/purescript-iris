@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-gamma :: Prim.Int -> Prim.Int
-delta :: Prim.Int -> Prim.Int
-
-Types

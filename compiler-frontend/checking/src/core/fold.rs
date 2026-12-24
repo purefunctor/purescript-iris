@@ -5,7 +5,7 @@ use building_types::QueryResult;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::{
-    ForallBinder, Name, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
+    ForallBinder, RowField, RowTypeId, ServiceSetId, Type, TypeFlags, TypeId, normalise,
 };
 use crate::state::CheckState;
 
@@ -24,34 +24,7 @@ pub trait TypeFold {
         t: &Type,
     ) -> QueryResult<FoldAction>;
 
-    #[inline]
-    fn fold_forall<Q>(
-        &mut self,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        binder: &mut ForallBinder,
-        body: TypeId,
-    ) -> QueryResult<TypeId>
-    where
-        Self: Sized,
-        Q: ExternalQueries,
-    {
-        self.fold_forall_body(state, context, binder.name, body)
-    }
-
-    fn fold_forall_body<Q>(
-        &mut self,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        _name: Name,
-        body: TypeId,
-    ) -> QueryResult<TypeId>
-    where
-        Self: Sized,
-        Q: ExternalQueries,
-    {
-        fold_type(state, context, body, self)
-    }
+    fn transform_binder(&mut self, _binder: &mut ForallBinder) {}
 
     /// Whether the folder may change a type with the given flags.
     fn may_change(&self, _flags: TypeFlags) -> bool {
@@ -139,8 +112,9 @@ where
         Type::Forall(binder_id, inner) => {
             let original_binder = context.lookup_forall_binder(binder_id);
             let mut binder = original_binder;
+            folder.transform_binder(&mut binder);
             binder.kind = fold_type(state, context, binder.kind, folder)?;
-            let folded_inner = folder.fold_forall(state, context, &mut binder, inner)?;
+            let folded_inner = fold_type(state, context, inner, folder)?;
             if binder == original_binder && folded_inner == inner {
                 id
             } else {

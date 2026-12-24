@@ -1,4 +1,3 @@
-use std::iter;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -168,70 +167,6 @@ pub fn positions_cover_all(
     all_positions: &Positions,
 ) -> bool {
     compute_closure(functional_dependencies, positions) == *all_positions
-}
-
-pub fn get_covering_positions(functional_dependencies: &[Fd], argument_count: usize) -> Positions {
-    let mut positions = Vec::new();
-    let mut dependencies = Vec::new();
-
-    for Fd { determiners, determined } in functional_dependencies {
-        for position in (0..argument_count).filter(|&position| determined.contains(position)) {
-            let mut determiners = determiners.clone();
-            determiners.remove(position);
-
-            let determined = Positions::from_iter([position]);
-            positions.push(position);
-            dependencies.push(Fd { determiners, determined });
-        }
-    }
-
-    let all_positions = Positions::all(argument_count);
-    let minimise = |mut covering_set: Positions| {
-        for position in 0..argument_count {
-            let mut remaining = covering_set.clone();
-            remaining.remove(position);
-
-            if positions_cover_all(&dependencies, &remaining, &all_positions) {
-                covering_set = remaining;
-            }
-        }
-
-        covering_set
-    };
-
-    let first = minimise(all_positions.clone());
-    let mut covering_positions = first.clone();
-    let mut possible_positions = first.clone();
-
-    for Fd { determiners, .. } in &dependencies {
-        possible_positions.union_with(determiners);
-    }
-
-    let mut covering_sets = vec![first.clone()];
-    let mut pending = vec![first];
-
-    while let Some(covering_set) = pending.pop() {
-        if covering_positions == possible_positions {
-            break;
-        }
-
-        for (&position, Fd { determiners, .. }) in iter::zip(&positions, &dependencies) {
-            let mut candidate = covering_set.clone();
-            candidate.remove(position);
-            candidate.union_with(determiners);
-
-            if covering_sets.iter().any(|known| known.is_subset(&candidate)) {
-                continue;
-            }
-
-            let candidate = minimise(candidate);
-            covering_positions.union_with(&candidate);
-            covering_sets.push(candidate.clone());
-            pending.push(candidate);
-        }
-    }
-
-    covering_positions
 }
 
 #[cfg(test)]

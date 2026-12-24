@@ -3,7 +3,7 @@ use building_types::QueryResult;
 use crate::context::CheckContext;
 use crate::core::{Type, TypeId, exhaustive, normalise, toolkit, unification};
 use crate::source::binder;
-use crate::source::terms::{ElaboratedExpression, application, form_let, guarded};
+use crate::source::terms::{ElaboratedExpression, application, guarded};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
@@ -68,8 +68,6 @@ where
         IfThenElseMode::Check { expected } => expected,
     };
 
-    let is_inferred = form_let::is_unsolved(state, context, result_type)?;
-
     let then = if let Some(then) = then {
         super::check_expression(state, context, then, result_type)?.expression
     } else {
@@ -81,10 +79,6 @@ where
     } else {
         state.allocate_error_expression(result_type)
     };
-
-    if is_inferred {
-        state.record_inferred_body(else_);
-    }
 
     let kind = tree::ExpressionKind::IfThenElse { condition, then, else_ };
     Ok(super::allocate_expression(state, result_type, kind))
@@ -105,7 +99,6 @@ where
     for &binder_id in binders.iter() {
         let argument_type = state.fresh_unification(context.queries, context.prim.t);
         let checked_binder = binder::check_binder(state, context, binder_id, argument_type)?;
-        binder::share_column_skolems(state, [checked_binder.binder]);
         argument_types.push(argument_type);
         checked_binders.push(checked_binder.binder);
     }
@@ -171,8 +164,13 @@ where
 
         let decomposed = toolkit::decompose_function(state, context, remaining)?;
         let argument = if let Some((argument, result)) = decomposed {
+            let argument = if binder::requires_instantiation(context, binder_id) {
+                toolkit::instantiate_unifications(state, context, argument)?
+            } else {
+                argument
+            };
             remaining = result;
-            normalise::normalise(state, context, argument)
+            argument
         } else {
             let argument = state.fresh_unification(context.queries, context.prim.t);
             let result = state.fresh_unification(context.queries, context.prim.t);
@@ -182,19 +180,9 @@ where
             remaining = result;
             argument
         };
-
-        let pattern = if binder::requires_instantiation(state, context, binder_id)? {
-            toolkit::instantiate_unifications(state, context, argument)?
-        } else {
-            argument
-        };
-        let checked_binder = binder::check_binder(state, context, binder_id, pattern)?;
-        let checked = checked_binder.binder;
-        binder::own_instantiated_binder(state, context, argument, pattern, checked)?;
-        binder::share_column_skolems(state, [checked]);
-
+        let checked_binder = binder::check_binder(state, context, binder_id, argument)?;
         arguments.push(argument);
-        checked_binders.push(checked);
+        checked_binders.push(checked_binder.binder);
     }
 
     let (current_binders, remaining_binders) = binders.split_at(arguments.len());
@@ -210,7 +198,7 @@ where
         ElaboratedExpression { type_id, expression }
     };
 
-    let function_type = context.intern_function_list(&arguments, remaining);
+    let function_type = context.intern_function_list(&arguments, body.type_id);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &arguments, current_binders)?;
@@ -229,6 +217,23 @@ where
     } else {
         Ok(super::allocate_expression(state, function_type, kind))
     }
+}
+
+pub fn instantiate_trunk_types<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    trunk_types: &mut [TypeId],
+    branches: &[lowering::CaseBranch],
+) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    binder::instantiate_pattern_column_types(
+        state,
+        context,
+        trunk_types,
+        branches.iter().flat_map(|branch| branch.binders.iter().copied().enumerate()),
+    )
 }
 
 pub fn infer_case_of<Q>(
@@ -273,20 +278,16 @@ where
 
     let mut scrutinees = Vec::new();
     let mut trunk_types = Vec::new();
-    for (position, &scrutinee_id) in trunk.iter().enumerate() {
+    for &scrutinee_id in trunk.iter() {
         let scrutinee = super::infer_expression(state, context, scrutinee_id)?;
-
-        let binders = branches.iter().filter_map(|branch| branch.binders.get(position).copied());
-        let scrutinee = binder::instantiate_scrutinee(state, context, scrutinee, binders)?;
-
+        let scrutinee = application::instantiate_expression(state, context, scrutinee)?;
         trunk_types.push(scrutinee.type_id);
         scrutinees.push(scrutinee.expression);
     }
 
-    let is_inferred = form_let::is_unsolved(state, context, expected)?;
+    instantiate_trunk_types(state, context, &mut trunk_types, branches)?;
 
-    let matched_scope = state.next_skolem_scope();
-    let mut alternatives: Vec<tree::CaseAlternative> = Vec::new();
+    let mut alternatives = Vec::new();
     for branch in branches.iter() {
         let mut binders = Vec::new();
         for (&binder_id, &trunk_type) in branch.binders.iter().zip(&trunk_types) {
@@ -310,32 +311,11 @@ where
             let where_expression = tree::WhereExpression::new(expression);
             tree::GuardedExpression::unconditional(where_expression)
         };
-
-        if is_inferred {
-            state.record_inferred_bodies(&guarded_expression);
-        }
-
         alternatives.push(tree::CaseAlternative {
             source: Some(branch.source),
             binders: binders.into(),
             guarded_expression,
         });
-    }
-
-    if state.next_skolem_scope() != matched_scope {
-        for &scrutinee in &scrutinees {
-            state.own_matched_expression(scrutinee);
-        }
-
-        for &binder in alternatives.iter().flat_map(|alternative| alternative.binders.iter()) {
-            state.own_matched_binder(binder);
-        }
-
-        for position in 0..trunk.len() {
-            let binders = alternatives.iter();
-            let binders = binders.filter_map(|branch| branch.binders.get(position).copied());
-            binder::share_column_skolems(state, binders);
-        }
     }
 
     let exhaustiveness = exhaustive::check_case_patterns(state, context, &trunk_types, branches)?;

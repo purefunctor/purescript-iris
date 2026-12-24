@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-checked :: forall x. x -> Prim.Int
-
-Types

@@ -44,7 +44,7 @@ where
         return Ok((services, services_kind));
     }
 
-    if unification::subkind(state, context, k, services_kind)? {
+    if unification::subtype(state, context, k, services_kind)? {
         Ok((t, services_kind))
     } else {
         Ok((context.unknown("invalid service"), services_kind))

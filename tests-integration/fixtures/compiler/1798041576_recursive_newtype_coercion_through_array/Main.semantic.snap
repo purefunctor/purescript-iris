@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-newtype Rec :: forall k0. k0 -> Prim.Type
-newtype Rec @a
-  | Rec :: Prim.Array (Main.Rec @k0 a) -> Main.Rec a
-
-test :: Main.Rec @Prim.Type Prim.Int -> Main.Rec @Prim.Type Prim.String
-test = coerce {trivial}

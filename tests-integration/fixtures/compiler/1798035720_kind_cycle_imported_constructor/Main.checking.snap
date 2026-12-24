@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-f :: ?[invalid term item]
-
-Types

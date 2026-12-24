@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-loopA :: Prim.Int
-loopB :: Prim.Int
-
-Types

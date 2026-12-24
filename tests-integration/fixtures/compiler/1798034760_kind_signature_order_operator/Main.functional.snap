@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor First/1
-
-@export constructor Second/0
-
-@export constructor Pair/2

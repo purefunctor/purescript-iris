@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-data D :: forall k0. Main.K -> k0 -> Prim.Type
-data D @f @a
-  | D :: f Prim.Int -> Main.D f a

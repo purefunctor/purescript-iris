@@ -3,7 +3,6 @@
 pub mod application;
 pub mod services;
 
-use std::mem;
 use std::sync::Arc;
 
 use building_types::QueryResult;
@@ -62,24 +61,8 @@ where
     let (inferred_type, inferred_kind) =
         instantiate_kind_applications(state, context, inferred_type, inferred_kind, expected_kind)?;
 
-    unification::subkind(state, context, inferred_kind, expected_kind)?;
+    unification::subtype(state, context, inferred_kind, expected_kind)?;
     Ok((inferred_type, inferred_kind))
-}
-
-fn check_saturated_kind<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    source_type: lowering::TypeId,
-    expected_kind: TypeId,
-) -> QueryResult<(TypeId, TypeId)>
-where
-    Q: ExternalQueries,
-{
-    let defer_expansion = mem::replace(&mut state.defer_expansion, false);
-    let checked = check_kind(state, context, source_type, expected_kind);
-    state.defer_expansion = defer_expansion;
-
-    checked
 }
 
 pub fn infer_kind<Q>(
@@ -128,20 +111,29 @@ where
                 return Ok(unknown("missing application function"));
             };
 
-            infer_application_chain(state, context, *function, arguments)
+            if let Some(synonym) = synonym::parse_synonym(state, context, *function)? {
+                return synonym::infer_synonym_application(state, context, id, synonym, arguments);
+            }
+
+            let (mut t, mut k) = infer_kind(state, context, *function)?;
+
+            for argument in arguments.iter() {
+                (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
+            }
+
+            Ok((t, k))
         }
 
         lowering::TypeKind::Arrow { argument, result } => {
             let argument = if let Some(argument) = argument {
-                let (argument, _) =
-                    check_saturated_kind(state, context, *argument, context.prim.t)?;
+                let (argument, _) = check_kind(state, context, *argument, context.prim.t)?;
                 argument
             } else {
                 context.unknown("missing function argument")
             };
 
             let result = if let Some(result) = result {
-                let (result, _) = check_saturated_kind(state, context, *result, context.prim.t)?;
+                let (result, _) = check_kind(state, context, *result, context.prim.t)?;
                 result
             } else {
                 context.unknown("missing function result")
@@ -163,8 +155,7 @@ where
             };
 
             let constrained = if let Some(constrained) = constrained {
-                let (constrained, _) =
-                    check_saturated_kind(state, context, *constrained, context.prim.t)?;
+                let (constrained, _) = infer_kind(state, context, *constrained)?;
                 constrained
             } else {
                 context.unknown("missing constrained")
@@ -183,18 +174,11 @@ where
             };
 
             if let Some(synonym) = synonym::parse_synonym(state, context, id)? {
-                return synonym::infer_synonym_constructor(state, context, synonym);
+                return synonym::infer_synonym_constructor(state, context, synonym, id);
             }
 
             let t = toolkit::intern_type_reference(context, file_id, type_id)?;
             let k = toolkit::lookup_file_type(state, context, file_id, type_id)?;
-
-            if let Type::Synonym(..) = context.lookup_type(t)
-                && let Type::Unknown(_) = context.lookup_type(k)
-            {
-                state.absorb_unknown(k);
-                return Ok((k, k));
-            }
 
             if t == context.iris_effect.none {
                 return Ok((context.intern_services([], None), k));
@@ -210,7 +194,7 @@ where
                 .collect::<QueryResult<Vec<_>>>()?;
 
             let inner = if let Some(inner) = inner {
-                let (inner, _) = check_saturated_kind(state, context, *inner, context.prim.t)?;
+                let (inner, _) = check_kind(state, context, *inner, context.prim.t)?;
                 inner
             } else {
                 context.unknown("missing forall inner")
@@ -247,8 +231,7 @@ where
 
         lowering::TypeKind::Kinded { type_, kind } => {
             let k = if let Some(kind) = kind {
-                let (k, _) =
-                    state.with_defer_expansion(false, |state| infer_kind(state, context, *kind))?;
+                let (k, _) = infer_kind(state, context, *kind)?;
                 k
             } else {
                 context.unknown("missing kinded kind")
@@ -259,11 +242,6 @@ where
             } else {
                 context.unknown("missing kinded type")
             };
-
-            if toolkit::contains_unknown(state, context, k)? {
-                state.invalid_kind_annotation = true;
-            }
-
             Ok((t, k))
         }
 
@@ -271,10 +249,6 @@ where
             let Some((file_id, type_id)) = *resolution else {
                 return Ok(unknown("missing operator"));
             };
-
-            if let Some(synonym) = synonym::parse_synonym(state, context, id)? {
-                return synonym::infer_synonym_constructor(state, context, synonym);
-            }
 
             let Some((file_id, type_id)) =
                 toolkit::resolve_type_operator_target(context, file_id, type_id)?
@@ -288,13 +262,8 @@ where
             Ok((t, k))
         }
 
-        lowering::TypeKind::OperatorChain { head, tail } => {
-            let inferred = operator::infer_operator_chain(state, context, id)?;
-
-            let operands = tail.iter().filter_map(|pair| pair.element);
-            infer_unvisited_types(state, context, head.iter().copied().chain(operands))?;
-
-            Ok(inferred)
+        lowering::TypeKind::OperatorChain { .. } => {
+            operator::infer_operator_chain(state, context, id)
         }
 
         lowering::TypeKind::String { kind, value } => {
@@ -369,10 +338,9 @@ where
         }
 
         lowering::TypeKind::Record { items, tail } => {
-            let (row_type, row_kind) = state.with_defer_expansion(false, |state| {
-                infer_row_kind(state, context, items, tail, EmptyRowTail::Check)
-            })?;
-            unification::subkind(state, context, row_kind, context.prim.row_type)?;
+            let (row_type, row_kind) =
+                infer_row_kind(state, context, items, tail, EmptyRowTail::Check)?;
+            unification::subtype(state, context, row_kind, context.prim.row_type)?;
 
             let t = context.intern_application(context.prim.record, row_type);
             let k = context.prim.t;
@@ -392,64 +360,6 @@ where
             }
         }
     }
-}
-
-#[inline(never)]
-fn infer_application_chain<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    function: lowering::TypeId,
-    arguments: &[lowering::TypeId],
-) -> QueryResult<(TypeId, TypeId)>
-where
-    Q: ExternalQueries,
-{
-    if let Some(synonym) = synonym::parse_synonym(state, context, function)? {
-        return synonym::infer_synonym_application(state, context, synonym, arguments);
-    }
-
-    let deferred_start = state.deferred_synonyms.len();
-    let defer_expansion = mem::replace(&mut state.defer_expansion, true);
-
-    let (mut t, mut k) = infer_kind(state, context, function)?;
-    let deferring_head = synonym::is_deferring_head(state, context, t);
-
-    for argument in arguments {
-        state.defer_expansion =
-            deferring_head || (defer_expansion && synonym::is_unsolved_kind(state, context, k)?);
-
-        (t, k) = infer_application_kind(state, context, (t, k), *argument)?;
-    }
-
-    state.defer_expansion = defer_expansion;
-
-    synonym::check_saturation(state, context, deferred_start, (t, k))
-}
-
-pub fn infer_unvisited_types<Q, I>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    source_types: I,
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-    I: IntoIterator<Item = lowering::TypeId>,
-{
-    let deferred_start = state.deferred_synonyms.len();
-
-    state.with_defer_expansion(true, |state| {
-        for source_type in source_types {
-            if state.checked.node_types.types.get(source_type).is_none() {
-                infer_kind(state, context, source_type)?;
-            }
-        }
-
-        Ok(())
-    })?;
-
-    state.deferred_synonyms.truncate(deferred_start);
-
-    Ok(())
 }
 
 fn type_hole_bindings<Q>(
@@ -547,11 +457,11 @@ fn collect_implicit_binding<'a>(
 ///
 /// If the inferred kind is polymorphic and the expected kind is monomorphic,
 /// this function adds the necessary kind applications to the inferred type.
-pub fn instantiate_kind_applications<Q>(
+fn instantiate_kind_applications<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut t: TypeId,
-    k: TypeId,
+    mut k: TypeId,
     expected_kind: TypeId,
 ) -> QueryResult<(TypeId, TypeId)>
 where
@@ -563,37 +473,19 @@ where
         return Ok((t, k));
     }
 
-    let k = instantiate_kind_foralls(state, context, k, |argument| {
-        t = context.intern_kind_application(t, argument);
-    })?;
-
-    Ok((t, k))
-}
-
-pub fn instantiate_kind_foralls<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    k: TypeId,
-    mut visit: impl FnMut(TypeId),
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let mut k = normalise::expand(state, context, k)?;
-
+    k = normalise::expand(state, context, k)?;
     while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(k) {
         let binder = context.lookup_forall_binder(binder_id);
         let binder_kind = normalise::expand(state, context, binder.kind)?;
 
         let argument_type =
             state.fresh_unification_from_binder(context.queries, binder_kind, binder_id);
-        visit(argument_type);
-
+        t = context.intern_kind_application(t, argument_type);
         k = SubstituteName::one(state, context, binder.name, argument_type, inner_kind)?;
         k = normalise::expand(state, context, k)?;
     }
 
-    Ok(k)
+    Ok((t, k))
 }
 
 fn check_type_variable_binding<Q>(
@@ -605,7 +497,7 @@ where
     Q: ExternalQueries,
 {
     let kind = if let Some(kind_id) = binding.kind {
-        let (kind, _) = check_saturated_kind(state, context, kind_id, context.prim.t)?;
+        let (kind, _) = check_kind(state, context, kind_id, context.prim.t)?;
         kind
     } else {
         state.fresh_unification(context.queries, context.prim.t)
@@ -705,26 +597,17 @@ pub fn elaborate_kind<Q>(
 where
     Q: ExternalQueries,
 {
-    let expanded = normalise::expand(state, context, id)?;
-    elaborate_expanded_kind(state, context, expanded)
-}
-
-pub fn elaborate_expanded_kind<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    expanded: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
     let unknown = || context.unknown("invalid kind");
+    let id = normalise::expand(state, context, id)?;
 
-    let kind = match *context.lookup_type(expanded) {
+    let kind = match *context.lookup_type(id) {
         Type::Application(function, _) => {
             let function_kind = elaborate_kind(state, context, function)?;
             let function_kind = normalise::expand(state, context, function_kind)?;
 
             match *context.lookup_type(function_kind) {
+                Type::Function(_, result_kind) => result_kind,
+
                 Type::Unification(unification_id) => {
                     let depth = state.unifications.get(unification_id).depth();
 
@@ -740,14 +623,7 @@ where
                     result_u
                 }
 
-                _ => {
-                    let function_parts = toolkit::function_parts(state, context, function_kind)?;
-                    if let Some((_, result_kind)) = function_parts {
-                        result_kind
-                    } else {
-                        unknown()
-                    }
-                }
+                _ => unknown(),
             }
         }
 

@@ -146,7 +146,6 @@ pub struct InstanceSuperclass {
 pub struct InstanceMember {
     pub resolution: (FileId, TermItemId),
     pub implementation_type: TypeId,
-    pub evidences: Vec<EvidenceVarId>,
     pub abstractions: Arc<[DeclarationAbstraction]>,
     pub equations: Arc<[Equation]>,
 }
@@ -268,13 +267,6 @@ pub struct WhereExpression {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct LetBindings {
     pub chunks: Arc<[LetBindingChunk]>,
-}
-
-impl LetBindings {
-    pub fn binds_only_names(&self) -> bool {
-        let mut chunks = self.chunks.iter();
-        chunks.all(|chunk| matches!(chunk, LetBindingChunk::Names { .. }))
-    }
 }
 
 impl WhereExpression {
@@ -413,10 +405,6 @@ impl CheckedTree {
         self.arena.expressions[expression].type_id = type_id;
     }
 
-    pub(crate) fn set_expression_kind(&mut self, expression: ExpressionId, kind: ExpressionKind) {
-        self.arena.expressions[expression].kind = kind;
-    }
-
     pub(crate) fn attribute_expression(
         &mut self,
         expression: ExpressionId,
@@ -522,6 +510,10 @@ impl CheckedTree {
 
     pub fn lookup_let(&self, source: LetBindingNameGroupId) -> Option<LocalDeclarationId> {
         self.lets.get(source).copied()
+    }
+
+    pub(crate) fn set_let_type(&mut self, declaration: LocalDeclarationId, type_id: TypeId) {
+        self.arena.lets[declaration].type_id = type_id;
     }
 
     pub fn insert_type_declaration(

@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-newtype Wrapper :: forall k0. k0 -> Prim.Type
-newtype Wrapper @a
-  | Wrapper :: Main.Recursive @k0 a -> Main.Wrapper a

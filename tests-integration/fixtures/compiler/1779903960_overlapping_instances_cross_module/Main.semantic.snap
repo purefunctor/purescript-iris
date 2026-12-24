@@ -8,4 +8,4 @@ data Y
 dictionary cxy :: Lib.C Lib.X Main.Y
 
 value :: Prim.Int
-value = test {error} X Y
+value = test {cxx} X Y

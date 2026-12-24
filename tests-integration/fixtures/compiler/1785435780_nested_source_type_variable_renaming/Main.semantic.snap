@@ -12,10 +12,10 @@ interface Grouped left right where
 
 dictionary grouped1 :: forall t0 function left right. Main.Grouped (function left) (function right)
   where
-  grouped :: forall value.
-  Main.Proxy @Prim.Type value ->
+  grouped :: forall left1.
+  Main.Proxy @Prim.Type left1 ->
   Main.Proxy @Prim.Type (function right) ->
-  Main.Proxy @Prim.Type value
+  Main.Proxy @Prim.Type left1
   grouped = \(value :: Main.Proxy @Prim.Type left1) ->
     \(_ :: Main.Proxy @Prim.Type (function right)) ->
     let

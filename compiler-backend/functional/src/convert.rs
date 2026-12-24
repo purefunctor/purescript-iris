@@ -73,11 +73,6 @@ pub fn convert_module(
     match convert_module_inner(queries, file_id) {
         Ok(module) => Ok(Ok(module)),
         Err(ConversionError::Query(error)) => Err(error),
-        Err(ConversionError::Module(ModuleError::Unsupported { state, .. }))
-            if state.follows_source_error() && checking::imports_have_errors(queries, file_id)? =>
-        {
-            Ok(Err(ModuleError::SourceErrors { file_id }))
-        }
         Err(ConversionError::Module(error)) => Ok(Err(error)),
     }
 }

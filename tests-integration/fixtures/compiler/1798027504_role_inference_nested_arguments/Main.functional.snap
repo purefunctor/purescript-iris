@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Phantom/0
-
-@export constructor PhantomInNominal/1
-
-@export constructor NominalInPhantom/1

@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-value :: Library.T @Prim.Type (Library.T @Prim.Type Library.Box) Prim.Int
-applied :: (forall a. a) -> Library.Box Prim.Int
-
-Types

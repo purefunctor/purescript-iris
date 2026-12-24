@@ -1,4 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export x = \$s%0:Uniform@(_) -> 0

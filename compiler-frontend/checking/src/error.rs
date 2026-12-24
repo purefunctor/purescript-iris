@@ -15,7 +15,6 @@ pub enum ErrorCrumb {
     DeriveDeclaration(indexing::DeriveItemId),
     ConstructorArgument(lowering::TypeId),
     ServiceBundle(TypeId),
-    TypeOperator(lowering::TypeOperatorId),
 
     InferringKind(lowering::TypeId),
     CheckingKind(lowering::TypeId),
@@ -55,7 +54,6 @@ pub enum ErrorKind {
 pub enum ConstraintErrorKind {
     AmbiguousConstraint { constraint: TypeId },
     NoInstanceFound { given: Arc<[TypeId]>, constraint: TypeId },
-    PossiblyInfiniteConstraint { constraint: TypeId },
     OverlappingInstances { constraint: TypeId, instances: Arc<[TypeId]> },
     CoercibleConstructorNotInScope { file_id: files::FileId, item_id: indexing::TypeItemId },
     CustomWarning { message_id: SmolStrId },
@@ -96,7 +94,6 @@ pub enum InstanceErrorKind {
         expected: TypeId,
         actual: TypeId,
     },
-    InvalidCoercibleInstance,
     MissingInstanceMembers {
         members: Arc<[SmolStr]>,
     },
@@ -167,13 +164,6 @@ pub enum UnificationErrorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeErrorKind {
-    AmbiguousTypeOrKind {
-        type_id: TypeId,
-        parameter_of: Option<indexing::TypeItemId>,
-    },
-    ConstraintInKind {
-        constrained: TypeId,
-    },
     InvalidTypeApplication {
         function_type: TypeId,
         function_kind: TypeId,
@@ -183,8 +173,7 @@ pub enum TypeErrorKind {
         function_type: TypeId,
     },
     PartialSynonymApplication {
-        file_id: files::FileId,
-        type_id: indexing::TypeItemId,
+        id: lowering::TypeId,
     },
     RecursiveSynonymExpansion {
         file_id: files::FileId,
@@ -204,8 +193,6 @@ pub enum TypeErrorKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TermErrorKind {
-    CycleInDeclaration { name: SmolStr },
-    CycleInInstance { instance: TypeId },
     EmptyAdoBlock,
     EmptyDoBlock,
     InvalidFinalBind,

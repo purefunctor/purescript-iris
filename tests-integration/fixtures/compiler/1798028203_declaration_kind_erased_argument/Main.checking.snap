@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-parameter :: Library.UsesParameter
-signature :: Library.UsesSignature
-
-Types

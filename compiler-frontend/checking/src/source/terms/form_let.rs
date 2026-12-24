@@ -1,14 +1,11 @@
-use std::slice;
 use std::sync::Arc;
 
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::signature::SignatureVariables;
-use crate::core::{Type, TypeId, exhaustive, initialisation, normalise, unification};
+use crate::core::{Type, TypeId, exhaustive, normalise, skolem, unification};
 use crate::error::ErrorCrumb;
-use crate::source::binding_groups::{self, AnnotatedBody, Member};
-use crate::source::terms::{ElaboratedExpression, equations, guarded};
+use crate::source::terms::{ElaboratedExpression, application, equations, guarded};
 use crate::source::{binder, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -56,17 +53,11 @@ where
 {
     let bindings = check_let_chunks(state, context, bindings)?;
 
-    let is_inferred = match mode {
-        LetInMode::Infer => true,
-        LetInMode::Check { expected } => is_unsolved(state, context, expected)?,
-    };
-
     let ElaboratedExpression { type_id, expression } = if let Some(expression) = expression {
         match mode {
             LetInMode::Infer => super::infer_expression(state, context, expression)?,
             LetInMode::Check { expected } => {
-                let checked = super::check_expression(state, context, expression, expected)?;
-                ElaboratedExpression { type_id: expected, ..checked }
+                super::check_expression(state, context, expression, expected)?
             }
         }
     } else {
@@ -75,24 +66,8 @@ where
         ElaboratedExpression { type_id, expression }
     };
 
-    if is_inferred {
-        state.inferred_bodies.push(expression);
-    }
-
     let kind = tree::ExpressionKind::Let { bindings, expression };
     Ok(super::allocate_expression(state, type_id, kind))
-}
-
-pub fn is_unsolved<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    type_id: TypeId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    let type_id = normalise::expand(state, context, type_id)?;
-    Ok(matches!(context.lookup_type(type_id), Type::Unification(_)))
 }
 
 pub fn check_let_chunks<Q>(
@@ -107,9 +82,8 @@ where
         lowering::LetBindingChunk::Pattern { source, binder, where_expression } => {
             check_pattern_let_binding(state, context, *source, binder, where_expression)
         }
-        lowering::LetBindingChunk::Names { bindings, scc, checking_scc } => {
-            let checking_scc = checking_scc.as_ref().unwrap_or(scc);
-            check_names_chunk(state, context, bindings, scc, checking_scc)
+        lowering::LetBindingChunk::Names { bindings, scc } => {
+            check_names_chunk(state, context, bindings, scc)
         }
     });
     let chunks = checked_chunks.collect::<QueryResult<Arc<[_]>>>()?;
@@ -146,15 +120,15 @@ where
     };
 
     let expression = ElaboratedExpression { type_id, expression: where_expression.expression };
-    let expression = binder::instantiate_scrutinee(state, context, expression, [binder_id])?;
+    let expression = if binder::requires_instantiation(context, binder_id) {
+        application::instantiate_expression(state, context, expression)?
+    } else {
+        application::collect_expression_wanteds(state, context, expression)?
+    };
     let where_expression =
         tree::WhereExpression { expression: expression.expression, ..where_expression };
 
     let binder = binder::check_binder(state, context, binder_id, expression.type_id)?;
-
-    state.own_matched_expression(expression.expression);
-    state.own_matched_binder(binder.binder);
-    binder::share_column_skolems(state, [binder.binder]);
 
     let exhaustiveness =
         exhaustive::check_lambda_patterns(state, context, &[binder.type_id], &[binder_id])?;
@@ -174,7 +148,6 @@ pub fn check_names_chunk<Q>(
     context: &CheckContext<Q>,
     bindings: &[lowering::LetBindingNameGroupId],
     scc: &[lowering::Scc<lowering::LetBindingNameGroupId>],
-    checking_scc: &[lowering::Scc<lowering::LetBindingNameGroupId>],
 ) -> QueryResult<tree::LetBindingChunk>
 where
     Q: ExternalQueries,
@@ -192,24 +165,20 @@ where
         }
     }
 
-    for item in checking_scc {
-        check_let_annotations(state, context, item.as_slice())?;
-
+    for item in scc {
         match item {
             lowering::Scc::Base(id) | lowering::Scc::Recursive(id) => {
                 let declaration = check_let_name_binding(state, context, *id)?;
-                state.checked.tree.insert_let(declaration);
+                let declaration = state.checked.tree.insert_let(declaration);
+                skolem::check_local(state, context, declaration)?;
             }
             lowering::Scc::Mutual(mutual) => {
-                for id in order_let_group(context, mutual) {
+                for &id in mutual {
                     let declaration = check_let_name_binding(state, context, id)?;
-                    state.checked.tree.insert_let(declaration);
+                    let declaration = state.checked.tree.insert_let(declaration);
+                    skolem::check_local(state, context, declaration)?;
                 }
             }
-        }
-
-        if item.is_recursive() {
-            initialisation::check_local(state, context, item.as_slice());
         }
     }
 
@@ -226,50 +195,6 @@ where
     let groups = Arc::from(scc);
 
     Ok(tree::LetBindingChunk::Names { declarations, groups })
-}
-
-fn check_let_annotations<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    group: &[lowering::LetBindingNameGroupId],
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    for &id in group {
-        if let Some(name) = context.lowered.tree.get_let_binding(id)
-            && name.signature.is_none()
-            && let Some(annotated) = AnnotatedBody::find(context, &name.equations)
-        {
-            let (name_type, _) =
-                types::check_kind(state, context, annotated.signature, context.prim.t)?;
-            state.checked.node_types.lets.insert(id, name_type);
-        }
-    }
-
-    Ok(())
-}
-
-fn order_let_group<Q>(
-    context: &CheckContext<Q>,
-    group: &[lowering::LetBindingNameGroupId],
-) -> Vec<lowering::LetBindingNameGroupId>
-where
-    Q: ExternalQueries,
-{
-    let members = group.iter().map(|&id| {
-        let name = context.lowered.tree.get_let_binding_group(id).name.as_ref();
-        let binding = context.lowered.tree.get_let_binding(id);
-
-        let equations = binding.map_or(&[][..], |binding| &binding.equations[..]);
-        let signed = binding.is_some_and(|binding| binding.signature.is_some())
-            || AnnotatedBody::find(context, equations).is_some();
-
-        Member { id, name, signed, equations }
-    });
-
-    let members = members.collect();
-    binding_groups::order_members(context, members)
 }
 
 pub fn check_let_name_binding<Q>(
@@ -301,7 +226,7 @@ where
         .tree
         .get_let_binding(id)
         .expect("invariant violated: let binding group has no lowered binding");
-    let mut name_type = state
+    let name_type = state
         .checked
         .node_types
         .lookup_let(id)
@@ -313,21 +238,7 @@ where
             context,
             equations::EquationTypeOrigin::Explicit(signature_id),
             name_type,
-            SignatureVariables::Local,
             &name.equations,
-        )?
-    } else if let Some(annotated) = AnnotatedBody::find_registered(state, context, &name.equations)
-    {
-        let signature_id = annotated.signature;
-        let equation = annotated.into_equation(state, name_type);
-
-        equations::check_value_equations(
-            state,
-            context,
-            equations::EquationTypeOrigin::Explicit(signature_id),
-            name_type,
-            SignatureVariables::Local,
-            slice::from_ref(&equation),
         )?
     } else {
         if let [equation] = name.equations.as_ref()
@@ -339,24 +250,10 @@ where
             let inferred_type = inferred.type_id;
             // Keep simple let bindings e.g. `appendLocal = append` polymorphic.
             let expanded_name_type = normalise::expand(state, context, name_type)?;
-            let guarded_expression =
-                if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
-                    unification::unify(state, context, expanded_name_type, inferred_type)?;
-                    inferred.guarded_expression
-                } else {
-                    guarded::subsume_inferred_guarded_expression(
-                        state,
-                        context,
-                        inferred,
-                        expanded_name_type,
-                    )?
-                };
-
-            if let [alternative] = guarded_expression.alternatives.as_ref()
-                && alternative.pattern_guards.is_empty()
-                && super::is_pattern_variable(state, alternative.where_expression.expression)
-            {
-                state.pattern_aliases.insert(id);
+            if matches!(context.lookup_type(expanded_name_type), Type::Unification(_)) {
+                unification::unify(state, context, expanded_name_type, inferred_type)?;
+            } else {
+                unification::subtype(state, context, inferred_type, expanded_name_type)?;
             }
 
             let exhaustiveness =
@@ -367,30 +264,11 @@ where
                 id,
                 name_type,
                 *equation_source,
-                guarded_expression,
+                inferred.guarded_expression,
             );
             return Ok(declaration);
         } else {
-            let placeholder = normalise::expand(state, context, name_type)?;
-
-            if matches!(context.lookup_type(placeholder), Type::Unification(_)) {
-                equations::infer_value_equations(state, context, name_type, &name.equations)?
-            } else {
-                name_type = state.fresh_unification(context.queries, context.prim.t);
-                state.checked.node_types.lets.insert(id, name_type);
-
-                let checked_equations =
-                    equations::infer_value_equations(state, context, name_type, &name.equations)?;
-                equations::check_inferred_type(
-                    state,
-                    context,
-                    name_type,
-                    placeholder,
-                    &checked_equations.equations,
-                )?;
-
-                checked_equations
-            }
+            equations::infer_value_equations(state, context, name_type, &name.equations)?
         }
     };
 

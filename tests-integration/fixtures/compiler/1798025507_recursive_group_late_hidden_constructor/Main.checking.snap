@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-same :: forall a. a -> a -> a
-advance :: Prim.Int -> Prim.Int
-convert :: Prim.Int -> Hidden.Age -> Prim.Int
-
-Types

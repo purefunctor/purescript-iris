@@ -10,5 +10,5 @@ F :: forall k. k -> Prim.Type
 G :: forall k. k -> Prim.Type
 
 Roles
-F = [Phantom]
-G = [Phantom]
+F = [Representational]
+G = [Representational]

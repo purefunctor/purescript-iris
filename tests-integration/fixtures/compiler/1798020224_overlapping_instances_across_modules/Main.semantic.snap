@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-test :: ?[overlapping instances]
-test = c {error} A B
-
-annotated :: Prim.Int
-annotated = c {error} A B

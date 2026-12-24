@@ -8,7 +8,7 @@ use smol_str::SmolStr;
 
 use crate::core::TypeId;
 use crate::error::ErrorCrumb;
-use crate::evidence::{Evidence, EvidenceVarId};
+use crate::evidence::{EvidenceBinderId, EvidenceVarId};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Patterns {
@@ -19,10 +19,10 @@ pub struct Patterns {
 /// A unique identifier for an implication scope.
 pub type ImplicationId = u32;
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct GivenConstraint {
     pub constraint: TypeId,
-    pub evidence: Evidence,
+    pub evidence: EvidenceBinderId,
 }
 
 #[derive(Clone)]
@@ -45,36 +45,6 @@ pub struct Implication {
 impl Implication {
     pub fn new(parent: Option<ImplicationId>) -> Implication {
         Implication { parent, ..Implication::default() }
-    }
-}
-
-#[derive(Clone, Copy)]
-pub struct ImplicationPosition {
-    implication: ImplicationId,
-    wanted: usize,
-    patterns: usize,
-    children: usize,
-}
-
-#[derive(Clone, Copy)]
-pub struct ImplicationEntries {
-    start: ImplicationPosition,
-    end: ImplicationPosition,
-}
-
-impl ImplicationEntries {
-    pub fn after_adopting(self, preceding: ImplicationEntries) -> ImplicationEntries {
-        let ImplicationEntries { start, end } = self;
-        let ImplicationEntries { start: removed_start, end: removed_end } = preceding;
-
-        let shift = |position: ImplicationPosition| ImplicationPosition {
-            implication: position.implication,
-            wanted: position.wanted - (removed_end.wanted - removed_start.wanted),
-            patterns: position.patterns - (removed_end.patterns - removed_start.patterns),
-            children: position.children - (removed_end.children - removed_start.children),
-        };
-
-        ImplicationEntries { start: shift(start), end: shift(end) }
     }
 }
 
@@ -111,51 +81,6 @@ impl Implications {
         let parent =
             self[implication].parent.expect("invariant violated: missing implication parent");
         self.current = parent;
-    }
-
-    pub fn enter(&mut self, implication: ImplicationId) {
-        self.current = implication;
-    }
-
-    pub fn position(&self) -> ImplicationPosition {
-        let implication = &self[self.current];
-        ImplicationPosition {
-            implication: self.current,
-            wanted: implication.wanted.len(),
-            patterns: implication.patterns.len(),
-            children: implication.children.len(),
-        }
-    }
-
-    pub fn entries_since(&self, start: ImplicationPosition) -> ImplicationEntries {
-        let end = self.position();
-        debug_assert_eq!(start.implication, end.implication);
-        ImplicationEntries { start, end }
-    }
-
-    pub fn adopt(&mut self, entries: ImplicationEntries) -> Option<ImplicationId> {
-        let ImplicationEntries { start, end } = entries;
-        let current = self.current;
-
-        if start.implication == current {
-            return None;
-        }
-
-        let source = &mut self[start.implication];
-        let wanted = source.wanted.drain(start.wanted..end.wanted).collect::<Vec<_>>();
-        let patterns = source.patterns.drain(start.patterns..end.patterns).collect::<Vec<_>>();
-        let children = source.children.drain(start.children..end.children).collect::<Vec<_>>();
-
-        for &child in &children {
-            self[child].parent = Some(current);
-        }
-
-        let target = &mut self[current];
-        target.wanted.extend(wanted);
-        target.patterns.extend(patterns);
-        target.children.extend(children);
-
-        Some(current)
     }
 }
 

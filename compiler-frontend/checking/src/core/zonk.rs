@@ -174,12 +174,6 @@ where
     }
     state.checked.tree.arena.expressions = expressions;
 
-    let mut pattern_parts = mem::take(&mut state.pattern_parts);
-    for part in pattern_parts.values_mut().flatten() {
-        part.type_id = zonk(state, context, part.type_id)?;
-    }
-    state.pattern_parts = pattern_parts;
-
     let mut binders = mem::take(&mut state.checked.tree.arena.binders);
     for (_, binder) in binders.iter_mut() {
         binder.type_id = zonk(state, context, binder.type_id)?;
@@ -351,10 +345,6 @@ where
             let given = zonk_types(state, context, &given)?.unwrap_or(given);
             ConstraintErrorKind::NoInstanceFound { given, constraint }
         }
-        ConstraintErrorKind::PossiblyInfiniteConstraint { constraint } => {
-            let constraint = zonk(state, context, constraint)?;
-            ConstraintErrorKind::PossiblyInfiniteConstraint { constraint }
-        }
         ConstraintErrorKind::OverlappingInstances { constraint, instances } => {
             let constraint = zonk(state, context, constraint)?;
             let instances = zonk_types(state, context, &instances)?.unwrap_or(instances);
@@ -447,7 +437,6 @@ where
             InstanceErrorKind::OrphanInstance { constraint }
         }
         kind @ (InstanceErrorKind::InstanceHeadMismatch { .. }
-        | InstanceErrorKind::InvalidCoercibleInstance
         | InstanceErrorKind::MissingInstanceMembers { .. }) => kind,
     })
 }
@@ -528,10 +517,6 @@ where
     Q: ExternalQueries,
 {
     Ok(match kind {
-        TypeErrorKind::ConstraintInKind { constrained } => {
-            let constrained = zonk(state, context, constrained)?;
-            TypeErrorKind::ConstraintInKind { constrained }
-        }
         TypeErrorKind::InvalidTypeApplication { function_type, function_kind, argument_type } => {
             let function_type = zonk(state, context, function_type)?;
             let function_kind = zonk(state, context, function_kind)?;
@@ -542,8 +527,7 @@ where
             let function_type = zonk(state, context, function_type)?;
             TypeErrorKind::NoVisibleTypeVariable { function_type }
         }
-        kind @ (TypeErrorKind::AmbiguousTypeOrKind { .. }
-        | TypeErrorKind::PartialSynonymApplication { .. }
+        kind @ (TypeErrorKind::PartialSynonymApplication { .. }
         | TypeErrorKind::RecursiveSynonymExpansion { .. }
         | TypeErrorKind::TypeSignatureVariableMismatch { .. }
         | TypeErrorKind::InvalidRoleDeclaration { .. }) => kind,

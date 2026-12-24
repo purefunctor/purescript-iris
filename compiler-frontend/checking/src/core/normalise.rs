@@ -307,15 +307,8 @@ where
         return Ok(id);
     }
 
-    let arity = checked_synonym.kind_binders.len() + checked_synonym.parameters.len();
-    if matches!(expansion, Expansion::Promote)
-        && arguments.len() <= arity
-        && checked_synonym.behaviour == SynonymBehaviour::Preserving
-    {
-        return Ok(id);
-    }
-
     let mut bindings = NameToType::default();
+    let mut kind = checked_synonym.kind;
     arguments.reverse();
     let mut arguments = arguments.into_iter();
 
@@ -335,11 +328,16 @@ where
     // which is later substituted into the synonym body. Without this step,
     // expansion would leave `k` rigid inside the synonym body causing
     // unification errors downstream.
-    for binder in checked_synonym.kind_binders.iter() {
+    while let Type::Forall(binder_id, inner) = *context.lookup_type(normalise(state, context, kind))
+    {
         let Some(ApplicationArgument::Kind(argument)) = arguments.next() else {
             return Ok(id);
         };
+
+        let binder = context.lookup_forall_binder(binder_id);
         bindings.insert(binder.name, argument);
+
+        kind = inner;
     }
 
     // Create substitutions for type arguments.
@@ -348,6 +346,13 @@ where
             return Ok(id);
         };
         bindings.insert(parameter.name, argument);
+    }
+
+    if matches!(expansion, Expansion::Promote)
+        && arguments.len() == 0
+        && checked_synonym.behaviour == SynonymBehaviour::Preserving
+    {
+        return Ok(id);
     }
 
     // Apply the substitutions if there are any.

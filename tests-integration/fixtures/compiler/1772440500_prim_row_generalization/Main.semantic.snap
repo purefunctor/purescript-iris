@@ -35,11 +35,11 @@ multiMerge :: forall r1 r2 r3 r4 r5 r6.
   {| r1 } -> {| r5 } -> {| r6 }
 multiMerge = \{unionDict} -> \{nubDict} -> \{unionDict1} -> \_ -> \_ -> unsafeCoerce { }
 
-testMulti1 :: forall r2 r4 r5 r6.
-  Prim.Row.Nub @Prim.Type ( a :: Prim.Int | r2 ) r4 =>
+testMulti1 :: forall r4 r5 r6 r2.
   Prim.Row.Union @Prim.Type r4 r5 r6 =>
+  Prim.Row.Nub @Prim.Type ( a :: Prim.Int | r2 ) r4 =>
   {| r5 } -> {| r6 }
-testMulti1 = \{nubDict} -> \{unionDict} -> multiMerge {trivial} {nubDict} {unionDict} { a: 1 }
+testMulti1 = \{unionDict} -> \{nubDict} -> multiMerge {trivial} {nubDict} {unionDict} { a: 1 }
 
 testMulti2 :: forall r2 r4 r6.
   Prim.Row.Nub @Prim.Type ( a :: Prim.Int | r2 ) r4 =>

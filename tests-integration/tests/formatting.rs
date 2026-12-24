@@ -472,7 +472,6 @@ fn has_missing_expression(root: syntax::SyntaxNode) -> bool {
             | SyntaxKind::ExpressionOperatorPair
             | SyntaxKind::RecordUpdateLeaf
             | SyntaxKind::WhereExpression => support::child::<cst::Expression>(&node).is_none(),
-            SyntaxKind::TypeForall => support::child::<cst::Type>(&node).is_none(),
             SyntaxKind::RecordField => {
                 node.parent().is_some_and(|parent| parent.kind() == SyntaxKind::ExpressionRecord)
                     && cst::RecordField::cast(node).unwrap().expression().is_none()

@@ -28,8 +28,8 @@ export function multiMerge(unionR1R2R3Dict) {
     };
   };
 }
-export function testMulti1(nubRowR4Dict) {
-  return (unionR4R5R6Dict) => {
+export function testMulti1(unionR4R5R6Dict) {
+  return (nubRowR4Dict) => {
     return /* @__PURE__ */ multiMerge({})(nubRowR4Dict)(unionR4R5R6Dict)({ a: 1 | 0 });
   };
 }

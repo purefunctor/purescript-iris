@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-givenExact :: Class.K First.A Second.B Prim.Int => Prim.Int
-
-Types

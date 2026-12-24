@@ -20,28 +20,28 @@ source: tests-integration/src/fixtures.rs
 @export recordRecursive = let
   rec second%6:Heap = \condition%7:Unboxed(Boolean) ->
     if condition%7:Unboxed(Boolean) then first%5:Heap.value false else 20
-  rec first%5:Heap = { value: observe "second" second%6:Heap }
+  rec first%5:Heap = { value: second%6:Heap }
 in same first%5:Heap.value second%6:Heap
 
-@export caseRecursive = \condition%10:Unboxed(Boolean) ->
+@export caseRecursive = \condition%9:Unboxed(Boolean) ->
   let
-    rec go%9:Heap = case condition%10:Unboxed(Boolean) of
+    rec go%8:Heap = case condition%9:Unboxed(Boolean) of
       true ->
-        \current%11:Unboxed(Boolean) ->
-          if current%11:Unboxed(Boolean) then go%9:Heap false else 30
+        \current%10:Unboxed(Boolean) ->
+          if current%10:Unboxed(Boolean) then go%8:Heap false else 30
       false ->
-        \$boolean%12:Unboxed(Boolean)@(_) -> 31
-  in go%9:Heap true
+        \$boolean%11:Unboxed(Boolean)@(_) -> 31
+  in go%8:Heap true
 
-@export letRecursive = \condition%14:Unboxed(Boolean) ->
+@export letRecursive = \condition%13:Unboxed(Boolean) ->
   let
-    rec go%13:Heap = \current%16:Unboxed(Boolean) ->
-      if current%16:Unboxed(Boolean) then go%13:Heap false else 40
-  in go%13:Heap condition%14:Unboxed(Boolean)
+    rec go%12:Heap = \current%15:Unboxed(Boolean) ->
+      if current%15:Unboxed(Boolean) then go%12:Heap false else 40
+  in go%12:Heap condition%13:Unboxed(Boolean)
 
-@export strictCycle = \$boolean%19:Unboxed(Boolean)@(_) ->
+@export strictCycle = \$boolean%17:Unboxed(Boolean)@(_) ->
   let
-    rec value%17:Unboxed(Int) = force (\$boolean%18:Unboxed(Boolean)@(_) -> value%17:Unboxed(Int))
-  in value%17:Unboxed(Int)
+    rec value%16:Unboxed(Int) = wrap value%16:Unboxed(Int)
+  in value%16:Unboxed(Int)
 
-@export force = \thunk%20:Heap -> thunk%20:Heap true
+@export wrap = \value%18:Uniform -> value%18:Uniform

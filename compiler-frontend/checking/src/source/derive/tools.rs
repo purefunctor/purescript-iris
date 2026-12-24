@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use building_types::QueryResult;
 use files::FileId;
 use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
@@ -5,7 +7,8 @@ use indexing::{IndexedTypeItemKind, TermItemId, TypeItemId};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::substitute::{NameToType, SubstituteName};
-use crate::core::{CheckedClass, Type, TypeId, constraint, toolkit};
+use crate::core::{CheckedClass, Type, TypeId, toolkit};
+use crate::error::CheckingError;
 use crate::state::CheckState;
 
 pub fn emit_constraint<Q>(
@@ -130,26 +133,20 @@ pub fn solve_and_report_constraints<Q>(
 where
     Q: ExternalQueries,
 {
-    let previous_errors = state.checked.errors.len();
     let residuals = state.solve_constraints(context)?;
-
-    let mut solver_errors = state.checked.errors[previous_errors..].iter();
-    let has_solver_error = solver_errors.any(|error| error.severity().is_error());
-
-    let mut residual_constraints = residuals.iter();
-    let has_residual_error = residual_constraints.any(|residual| {
-        !constraint::compiler::is_warn_constraint(state, context, residual.key.wanted)
-    });
-
-    let report = if !has_residual_error && !has_solver_error {
-        ConstraintReport::Solved
-    } else {
-        ConstraintReport::Unsolved
-    };
-
+    let report =
+        if residuals.is_empty() { ConstraintReport::Solved } else { ConstraintReport::Unsolved };
     for residual in residuals {
-        residual.report(state, context)?;
-    }
+        state.checked.evidence.mark_error(residual.evidence.wanted);
+        let attached = state.canonical_errors.remove(&residual.key.wanted);
+        for kind in attached.into_iter().flatten() {
+            let crumbs = Arc::clone(&residual.evidence.crumbs);
+            state.checked.errors.push(CheckingError { kind, crumbs });
+        }
 
+        let kind = residual.unsatisfied_error(state, context);
+        let crumbs = residual.evidence.crumbs;
+        state.checked.errors.push(CheckingError { kind, crumbs });
+    }
     Ok(report)
 }

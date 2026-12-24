@@ -578,13 +578,11 @@ fn peel_constraints<Q>(
 where
     Q: ExternalQueries,
 {
-    while let Type::Constrained(constraint, inner) =
-        *context.lookup_type(normalise::expand(state, context, id)?)
-    {
+    id = normalise::expand(state, context, id)?;
+    while let Type::Constrained(constraint, inner) = *context.lookup_type(id) {
         visit(state, constraint);
-        id = inner;
+        id = normalise::expand(state, context, inner)?;
     }
-
     Ok(id)
 }
 
@@ -710,40 +708,6 @@ where
     }
 
     let mut walker = ContainsRigid { name, contains: false };
-    walk::walk_type(state, context, id, &mut walker)?;
-    Ok(walker.contains)
-}
-
-pub fn contains_free<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
-    struct ContainsFree {
-        contains: bool,
-    }
-
-    impl TypeWalker for ContainsFree {
-        fn visit<Q: ExternalQueries>(
-            &mut self,
-            _state: &mut CheckState,
-            _context: &CheckContext<Q>,
-            _id: TypeId,
-            t: &Type,
-        ) -> QueryResult<walk::WalkAction> {
-            if let Type::Free(_) = t {
-                self.contains = true;
-                Ok(walk::WalkAction::Break)
-            } else {
-                Ok(walk::WalkAction::Continue)
-            }
-        }
-    }
-
-    let mut walker = ContainsFree { contains: false };
     walk::walk_type(state, context, id, &mut walker)?;
     Ok(walker.contains)
 }
@@ -876,23 +840,6 @@ where
     } else {
         let checked = context.checked_dependency(file_id)?;
         Ok(checked.lookup_roles(item_id))
-    }
-}
-
-pub fn lookup_file_kind_roles<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    file_id: FileId,
-    item_id: TypeItemId,
-) -> QueryResult<Option<Arc<[Role]>>>
-where
-    Q: ExternalQueries,
-{
-    if file_id == context.id {
-        Ok(state.checked.lookup_kind_roles(item_id))
-    } else {
-        let checked = context.checked_dependency(file_id)?;
-        Ok(checked.lookup_kind_roles(item_id))
     }
 }
 

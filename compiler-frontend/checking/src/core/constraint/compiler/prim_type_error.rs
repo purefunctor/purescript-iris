@@ -6,7 +6,7 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::matching;
 use crate::core::pretty::Pretty;
-use crate::core::{SmolStrId, Type, TypeId, normalise, toolkit, zonk};
+use crate::core::{Type, TypeId, normalise, toolkit, zonk};
 use crate::error::ConstraintErrorKind;
 use crate::state::CheckState;
 
@@ -91,17 +91,12 @@ fn render_label(kind: StringKind, value: &lowering::StringLiteral) -> SmolStr {
 /// Renders a `Doc` type into a string for custom type error messages.
 ///
 /// Returns `Ok(Some(text))` on success, `Ok(None)` if the doc structure is
-/// unrecognised, [`RenderStuck::Blocked`] if stuck on an unsolved unification
-/// variable, and [`RenderStuck::Query`] if a query fails.
-///
-/// `undetermined` only affects types inside `Quote`. An unsolved variable in
-/// one blocks under [`Undetermined::Wait`], and is printed as it is under
-/// [`Undetermined::Render`]. Anywhere else in the doc, it always blocks.
+/// unrecognised, and `Err(id)` if stuck on an unsolved unification variable
+/// with the given ID.
 fn render_doc<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     doc: TypeId,
-    undetermined: Undetermined,
 ) -> Result<Option<SmolStr>, RenderStuck>
 where
     Q: ExternalQueries,
@@ -123,9 +118,7 @@ where
         Ok(extract_symbol_text(state, context, symbol)?)
     } else if constructor == prim.quote {
         let &[quoted_type] = arguments.as_slice() else { return Ok(None) };
-        if let Undetermined::Wait = undetermined
-            && let Some(u) = first_blocking_unification(state, context, quoted_type)?
-        {
+        if let Some(u) = first_blocking_unification(state, context, quoted_type)? {
             return Err(RenderStuck::Blocked(u));
         }
         let quoted_type = zonk::zonk(state, context, quoted_type)?;
@@ -140,31 +133,25 @@ where
             .map(|(kind, value)| render_label(kind, &value)))
     } else if constructor == prim.beside {
         let &[left, right] = arguments.as_slice() else { return Ok(None) };
-        let Some(left_rendered) = render_doc(state, context, left, undetermined)? else {
+        let Some(left_rendered) = render_doc(state, context, left)? else {
             return Ok(None);
         };
-        let Some(right_rendered) = render_doc(state, context, right, undetermined)? else {
+        let Some(right_rendered) = render_doc(state, context, right)? else {
             return Ok(None);
         };
         Ok(Some(format_smolstr!("{left_rendered}{right_rendered}")))
     } else if constructor == prim.above {
         let &[upper, lower] = arguments.as_slice() else { return Ok(None) };
-        let Some(upper_rendered) = render_doc(state, context, upper, undetermined)? else {
+        let Some(upper_rendered) = render_doc(state, context, upper)? else {
             return Ok(None);
         };
-        let Some(lower_rendered) = render_doc(state, context, lower, undetermined)? else {
+        let Some(lower_rendered) = render_doc(state, context, lower)? else {
             return Ok(None);
         };
         Ok(Some(format_smolstr!("{upper_rendered}\n{lower_rendered}")))
     } else {
         Ok(None)
     }
-}
-
-#[derive(Clone, Copy)]
-pub enum Undetermined {
-    Wait,
-    Render,
 }
 
 enum RenderStuck {
@@ -188,7 +175,7 @@ where
 {
     let &[doc] = arguments else { return Ok(None) };
 
-    let message = match render_doc(state, context, doc, Undetermined::Wait) {
+    let message = match render_doc(state, context, doc) {
         Ok(Some(message)) => message,
         Ok(None) => return Ok(Some(CompilerMatch::Stuck { stuck: Vec::new(), skolem: false })),
         Err(RenderStuck::Blocked(u)) => {
@@ -202,38 +189,17 @@ where
     Ok(Some(CompilerMatch::resolved(resolution)))
 }
 
-pub fn render_residual_warning<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    message: TypeId,
-) -> QueryResult<SmolStrId>
-where
-    Q: ExternalQueries,
-{
-    let rendered = match render_doc(state, context, message, Undetermined::Render) {
-        Ok(Some(rendered)) => rendered,
-        Ok(None) | Err(RenderStuck::Blocked(_)) => {
-            let message = zonk::zonk(state, context, message)?;
-            Pretty::new(context.queries, &state.checked).render(message)?
-        }
-        Err(RenderStuck::Query(error)) => return Err(error),
-    };
-
-    Ok(context.queries.intern_smol_str(rendered))
-}
-
 pub fn match_fail<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     arguments: &[TypeId],
-    undetermined: Undetermined,
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
     let &[doc] = arguments else { return Ok(None) };
 
-    let message = match render_doc(state, context, doc, undetermined) {
+    let message = match render_doc(state, context, doc) {
         Ok(Some(message)) => message,
         Ok(None) => return Ok(Some(CompilerMatch::Stuck { stuck: Vec::new(), skolem: false })),
         Err(RenderStuck::Blocked(u)) => {

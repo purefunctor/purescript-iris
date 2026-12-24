@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Dict/1
-
-@export name = \dictionary%0:Heap -> dictionary%0:Heap.name
-
-@export instance nameDict = \dictionary%1:Heap ->
-  { name: \$dict%3:Heap@(Dict inner%2:Uniform) -> inner%2:Uniform dictionary%1:Heap }

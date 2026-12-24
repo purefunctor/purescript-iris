@@ -18,4 +18,4 @@ derive forall (f :: Prim.Type -> Prim.Type).
   Data.Ord.Ord (Main.Mu (f :: Prim.Type -> Prim.Type))
 
 Roles
-Mu = [Nominal]
+Mu = [Representational]

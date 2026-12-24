@@ -62,5 +62,5 @@ derive Data.Ord.Ord1 Main.NoOrd
 Roles
 Id = [Representational]
 Wrap = [Representational, Nominal]
-Compose = [Representational, Nominal, Nominal]
+Compose = [Representational, Representational, Nominal]
 NoOrd = [Representational]

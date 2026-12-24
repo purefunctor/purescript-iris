@@ -78,7 +78,6 @@ pub struct CheckedModule {
     pub instances: FxHashMap<InstanceId, CheckedInstance>,
     pub derived_instances: FxHashMap<DeriveId, CheckedInstance>,
     pub roles: FxHashMap<TypeItemId, Arc<[Role]>>,
-    pub kind_roles: FxHashMap<TypeItemId, Arc<[Role]>>,
     pub node_types: CheckedNodeTypes,
     pub tree: tree::CheckedTree,
     pub holes: CheckedHoles,
@@ -149,10 +148,6 @@ impl CheckedModule {
 
     pub fn lookup_roles(&self, id: TypeItemId) -> Option<Arc<[Role]>> {
         self.roles.get(&id).cloned()
-    }
-
-    pub fn lookup_kind_roles(&self, id: TypeItemId) -> Option<Arc<[Role]>> {
-        self.kind_roles.get(&id).cloned()
     }
 
     pub fn lookup_name(&self, name: Name) -> Option<SmolStrId> {
@@ -251,14 +246,12 @@ fn check_source(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<
 
     source::check_type_items(&mut state, &context)?;
     source::check_term_items(&mut state, &context)?;
-    core::initialisation::check_terms(&mut state, &context);
-    core::initialisation::check_instances(&mut state, &context);
     state.with_zonk_cache(|state| {
         core::zonk::zonk_nodes(state, &context)?;
         core::zonk::zonk_tree(state, &context)?;
         core::zonk::zonk_evidence(state, &context)?;
         core::zonk::zonk_holes(state, &context)?;
-        core::skolem::check(state, &context)?;
+        core::skolem::check(state, &context);
         core::zonk::zonk_errors(state, &context)
     })?;
     report_unexplained_unknown(&mut state, &context)?;
@@ -289,33 +282,21 @@ where
         return Ok(());
     }
 
-    if imports_have_errors(context.queries, context.id)? {
-        return Ok(());
-    }
-
-    state.checked.errors.push(error);
-    Ok(())
-}
-
-pub fn imports_have_errors(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<bool> {
-    let resolved = queries.resolved(file_id)?;
     let mut visited = FxHashSet::default();
-    let mut pending = imported_files(&resolved).collect_vec();
-
+    let mut pending = imported_files(&context.resolved).collect_vec();
     while let Some(file_id) = pending.pop() {
         if !visited.insert(file_id) {
             continue;
         }
-
-        if has_frontend_errors(queries, file_id)? {
-            return Ok(true);
+        if has_frontend_errors(context.queries, file_id)? {
+            return Ok(());
         }
-
-        let resolved = queries.resolved(file_id)?;
+        let resolved = context.queries.resolved(file_id)?;
         pending.extend(imported_files(&resolved));
     }
 
-    Ok(false)
+    state.checked.errors.push(error);
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

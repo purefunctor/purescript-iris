@@ -65,17 +65,17 @@ lacksPresent ::
     Prim.Row.Lacks @Prim.Type "a" ( a :: Prim.Int | (r :: Prim.Row Prim.Type) ) =>
     Type.Proxy.Proxy @(Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) -> Prim.Int
 forceSolve ::
-  forall (r :: Prim.Row Prim.Type) (t0 :: Prim.Row Prim.Type) (l :: Prim.Row Prim.Type)
-    (r1 :: Prim.Row Prim.Type) (u :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type)
+  forall (l :: Prim.Row Prim.Type) (r :: Prim.Row Prim.Type) (r1 :: Prim.Row Prim.Type)
+    (t0 :: Prim.Row Prim.Type) (u :: Prim.Row Prim.Type) (r2 :: Prim.Row Prim.Type)
     (r3 :: Prim.Row Prim.Type) (r4 :: Prim.Row Prim.Type).
-    Prim.Row.Union @Prim.Type
-      (r :: Prim.Row Prim.Type)
-      ( b :: Prim.String )
-      (t0 :: Prim.Row Prim.Type) =>
     Prim.Row.Union @Prim.Type
       (l :: Prim.Row Prim.Type)
       ( b :: Prim.String )
-      ( a :: Prim.Int, b :: Prim.String | (r1 :: Prim.Row Prim.Type) ) =>
+      ( a :: Prim.Int, b :: Prim.String | (r :: Prim.Row Prim.Type) ) =>
+    Prim.Row.Union @Prim.Type
+      (r1 :: Prim.Row Prim.Type)
+      ( b :: Prim.String )
+      (t0 :: Prim.Row Prim.Type) =>
     { backwardLeft :: Type.Proxy.Proxy @(Prim.Row Prim.Type) (l :: Prim.Row Prim.Type)
     , backwardRight ::
         Type.Proxy.Proxy @(Prim.Row Prim.Type) ( b :: Prim.String | (u :: Prim.Row Prim.Type) )

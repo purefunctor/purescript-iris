@@ -10,10 +10,10 @@ use building_types::QueryResult;
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::fold::{FoldAction, TypeFold, fold_type};
-use crate::core::{Depth, ForallBinder, Name, Type, TypeFlags, TypeId};
-use crate::state::{CheckState, UnificationState};
+use crate::core::{Depth, Name, Type, TypeFlags, TypeId};
+use crate::state::CheckState;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct NameToType {
     bindings: SmallVec<[(Name, TypeId); 4]>,
 }
@@ -64,7 +64,7 @@ struct RigidReplacement {
 ///
 /// Unlike [`NameToType`], this representation cannot contain non-rigid
 /// replacement types.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct RigidRenaming {
     replacements: FxHashMap<Name, RigidReplacement>,
 }
@@ -100,38 +100,16 @@ impl RigidRenaming {
 
 /// Implements [`Name`]-based substitution for [`Type::Rigid`] variables.
 ///
-/// Names are globally unique to the binder that introduced them. This property
-/// is extremely useful for for instantiation, but it does not remove the need
-/// for scope tracking. Instantiation can nest a type inside another copy of
-/// itself, so that two enclosing foralls bind the same name. Substitution
-/// leaves a name alone where a nested forall binds it again.
-///
-/// Substitution renames a nested binder when a replacement mentions its name,
-/// so that the binder does not capture it. This does not cover a replacement
-/// that is an unsolved unification variable which is later solved to a type
-/// that mentions the name.
+/// Names are globally unique, removing the need for scope tracking and
+/// removing the need for capture-avoiding substitutions. This property
+/// is extremely useful for for instantiation.
 pub struct SubstituteName<'a> {
     bindings: NameBindings<'a>,
-    may_capture: Option<bool>,
 }
 
 enum NameBindings<'a> {
     One(Name, TypeId),
     Many(&'a NameToType),
-}
-
-impl NameBindings<'_> {
-    fn any<F>(&self, mut predicate: F) -> bool
-    where
-        F: FnMut(Name, TypeId) -> bool,
-    {
-        match *self {
-            NameBindings::One(name, replacement) => predicate(name, replacement),
-            NameBindings::Many(NameToType { bindings }) => {
-                bindings.iter().any(|&(name, replacement)| predicate(name, replacement))
-            }
-        }
-    }
 }
 
 impl SubstituteName<'_> {
@@ -170,7 +148,7 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::One(name, replacement);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings, may_capture: None })
+        fold_type(state, context, in_type, &mut SubstituteName { bindings })
     }
 
     pub fn many<Q>(
@@ -183,7 +161,7 @@ impl SubstituteName<'_> {
         Q: ExternalQueries,
     {
         let bindings = NameBindings::Many(bindings);
-        fold_type(state, context, in_type, &mut SubstituteName { bindings, may_capture: None })
+        fold_type(state, context, in_type, &mut SubstituteName { bindings })
     }
 }
 
@@ -215,155 +193,6 @@ impl TypeFold for SubstituteName<'_> {
 
         Ok(FoldAction::Continue)
     }
-
-    #[inline(never)]
-    fn fold_forall<Q>(
-        &mut self,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        binder: &mut ForallBinder,
-        mut body: TypeId,
-    ) -> QueryResult<TypeId>
-    where
-        Q: ExternalQueries,
-    {
-        let SubstituteName { bindings, may_capture } = self;
-        let may_capture = *may_capture.get_or_insert_with(|| {
-            bindings.any(|_, replacement| may_have_free(state, context, replacement))
-        });
-
-        if may_capture {
-            body = rename_captured_binder(state, context, bindings, binder, body)?;
-        }
-
-        match self.bindings {
-            NameBindings::One(original, _) if original == binder.name => Ok(body),
-            NameBindings::Many(bindings) if bindings.contains_key(&binder.name) => {
-                let mut bindings = NameToType::clone(bindings);
-                bindings.remove(&binder.name);
-                SubstituteName::many(state, context, &bindings, body)
-            }
-            NameBindings::One(_, _) | NameBindings::Many(_) => {
-                fold_type(state, context, body, self)
-            }
-        }
-    }
-}
-
-fn rename_captured_binder<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    bindings: &NameBindings,
-    binder: &mut ForallBinder,
-    body: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let original = binder.name;
-    let is_captured = bindings.any(|name, replacement| {
-        name != original
-            && find_free(state, context, original, replacement).is_some()
-            && find_free(state, context, name, body).is_some()
-    });
-
-    if !is_captured {
-        return Ok(body);
-    }
-
-    let mut index = 0;
-    let alternate = loop {
-        let alternate = state.alternate_name(context, original, index)?;
-        let is_mentioned = find_free(state, context, alternate, body).is_some()
-            || bindings
-                .any(|_, replacement| find_free(state, context, alternate, replacement).is_some());
-
-        if !is_mentioned {
-            break alternate;
-        }
-        index += 1;
-    };
-
-    binder.name = alternate;
-
-    if let Some(FreeVariable { depth, kind }) = find_free(state, context, original, body) {
-        let replacement = context.intern_rigid(alternate, depth, kind);
-        SubstituteName::one(state, context, original, replacement, body)
-    } else {
-        Ok(body)
-    }
-}
-
-fn may_have_free<Q>(state: &CheckState, context: &CheckContext<Q>, id: TypeId) -> bool
-where
-    Q: ExternalQueries,
-{
-    if let Type::Unification(id) = *context.lookup_type(id) {
-        matches!(state.unifications.get(id).state(), UnificationState::Solved(_))
-    } else {
-        context.lookup_type_flags(id).has_variables()
-    }
-}
-
-struct FreeVariable {
-    depth: Depth,
-    kind: TypeId,
-}
-
-fn find_free<Q>(
-    state: &CheckState,
-    context: &CheckContext<Q>,
-    name: Name,
-    mut id: TypeId,
-) -> Option<FreeVariable>
-where
-    Q: ExternalQueries,
-{
-    while context.lookup_type_flags(id).has_variables() {
-        let find_child = |id: TypeId| find_free(state, context, name, id);
-
-        let (found, next) = match *context.lookup_type(id) {
-            Type::Rigid(rigid, depth, kind) if rigid == name => {
-                return Some(FreeVariable { depth, kind });
-            }
-            Type::Rigid(_, _, kind) => (None, Some(kind)),
-            Type::Unification(id) => match state.unifications.get(id).state() {
-                UnificationState::Unsolved => (None, None),
-                UnificationState::Solved(solution) => (None, Some(solution)),
-            },
-            Type::Forall(binder_id, inner) => {
-                let binder = context.lookup_forall_binder(binder_id);
-                (find_child(binder.kind), (binder.name != name).then_some(inner))
-            }
-            Type::Application(first, second)
-            | Type::KindApplication(first, second)
-            | Type::Constrained(first, second)
-            | Type::ConstraintOrigin(first, second)
-            | Type::Function(first, second)
-            | Type::Kinded(first, second) => (find_child(first), Some(second)),
-            Type::Row(row_id) => {
-                let row = context.lookup_row_type(row_id);
-                (row.fields.iter().find_map(|field| find_child(field.id)), row.tail)
-            }
-            Type::Services(set_id) => {
-                let set = context.lookup_service_set(set_id);
-                (set.members.iter().find_map(|member| find_child(member.service)), set.tail)
-            }
-            Type::Constructor(_, _)
-            | Type::Synonym(_, _)
-            | Type::Integer(_)
-            | Type::String(_, _)
-            | Type::Free(_)
-            | Type::Unknown(_) => (None, None),
-        };
-
-        if found.is_some() {
-            return found;
-        }
-        id = next?;
-    }
-
-    None
 }
 
 struct SubstituteRigidName<'a> {
@@ -391,26 +220,6 @@ impl TypeFold for SubstituteRigidName<'_> {
             Ok(FoldAction::Replace(replacement.type_id))
         } else {
             Ok(FoldAction::Continue)
-        }
-    }
-
-    fn fold_forall_body<Q>(
-        &mut self,
-        state: &mut CheckState,
-        context: &CheckContext<Q>,
-        name: Name,
-        body: TypeId,
-    ) -> QueryResult<TypeId>
-    where
-        Q: ExternalQueries,
-    {
-        if self.renaming.replacements.contains_key(&name) {
-            let mut renaming = RigidRenaming::clone(self.renaming);
-            renaming.replacements.remove(&name);
-
-            renaming.substitute(state, context, body)
-        } else {
-            fold_type(state, context, body, self)
         }
     }
 }

@@ -66,7 +66,6 @@ impl DecodedTraversalMember {
             state,
             context,
             member.implementation_type,
-            signature::SignatureVariables::Contained,
             argument_count,
         )?;
         let arguments = signature.arguments().collect_vec();
@@ -276,13 +275,8 @@ where
         else {
             return Ok(None);
         };
-        let signature = signature::expect_term_signature(
-            state,
-            context,
-            member.implementation_type,
-            signature::SignatureVariables::Contained,
-            1,
-        )?;
+        let signature =
+            signature::expect_term_signature(state, context, member.implementation_type, 1)?;
         let arguments = signature.arguments().collect_vec();
         let signature::SkolemisedSignature { renaming, abstractions, result: body_type } =
             signature;

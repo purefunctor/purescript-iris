@@ -9,8 +9,6 @@ pub mod prim_type_error;
 
 use std::sync::Arc;
 
-use files::FileId;
-use indexing::TypeItemId;
 use lowering::StringLiteral;
 use num_bigint::BigInt;
 
@@ -20,9 +18,7 @@ use crate::core::fold::{FoldAction, TypeFold, fold_type};
 use crate::core::unification::{CanUnify, can_unify};
 use crate::core::{RowField, RowType, SmolStrId, Type, TypeId, normalise};
 use crate::error::ErrorKind;
-use crate::evidence::{
-    EvidenceVarId, ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence,
-};
+use crate::evidence::{ReflectableEvidence, ReflectableOrdering, SynthesizedEvidence};
 use crate::state::CheckState;
 use building_types::QueryResult;
 
@@ -35,7 +31,6 @@ pub enum CompilerResolution {
     Delegated(CanonicalConstraintId),
     Warning { message_id: SmolStrId },
     Failure(ErrorKind),
-    Unsatisfiable,
 }
 
 pub enum CompilerMatch {
@@ -126,7 +121,7 @@ impl TypeFold for RecursivelyNormalise {
     }
 }
 
-pub(crate) fn recursively_normalise<Q>(
+fn recursively_normalise<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     mut id: TypeId,
@@ -240,7 +235,6 @@ pub fn match_compiler_instance<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     wanted: CanonicalConstraintId,
-    wanted_evidence: Option<EvidenceVarId>,
     given: impl IntoIterator<Item = CanonicalConstraintId>,
 ) -> QueryResult<Option<CompilerMatch>>
 where
@@ -302,8 +296,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<1>() else {
                 return Ok(None);
             };
-            let undetermined = prim_type_error::Undetermined::Wait;
-            return prim_type_error::match_fail(state, context, &arguments, undetermined);
+            return prim_type_error::match_fail(state, context, &arguments);
         } else {
             return Ok(None);
         }
@@ -357,8 +350,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-
-            return prim_row::match_union(state, context, &arguments);
+            prim_row::match_union(state, context, &arguments)?
         } else if item_id == context.prim_row.cons {
             let Some(arguments) = canonical.expect_type_arguments::<4>() else {
                 return Ok(None);
@@ -391,7 +383,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_coerce::match_coercible(state, context, wanted_evidence, &arguments)?
+            prim_coerce::match_coercible(state, context, wanted, &arguments)?
         } else {
             None
         }
@@ -431,42 +423,6 @@ where
     let canonical = &state.canonicals[constraint];
     canonical.file_id == context.prim_type_error.file_id
         && canonical.type_id == context.prim_type_error.fail
-}
-
-pub fn is_warn_constraint<Q>(
-    state: &CheckState,
-    context: &CheckContext<Q>,
-    constraint: CanonicalConstraintId,
-) -> bool
-where
-    Q: ExternalQueries,
-{
-    let canonical = &state.canonicals[constraint];
-    canonical.file_id == context.prim_type_error.file_id
-        && canonical.type_id == context.prim_type_error.warn
-}
-
-pub fn is_coercible_class<Q>(
-    context: &CheckContext<Q>,
-    class_file: FileId,
-    class_id: TypeItemId,
-) -> bool
-where
-    Q: ExternalQueries,
-{
-    class_file == context.prim_coerce.file_id && class_id == context.prim_coerce.coercible
-}
-
-pub fn is_coercible_constraint<Q>(
-    state: &CheckState,
-    context: &CheckContext<Q>,
-    constraint: CanonicalConstraintId,
-) -> bool
-where
-    Q: ExternalQueries,
-{
-    let canonical = &state.canonicals[constraint];
-    is_coercible_class(context, canonical.file_id, canonical.type_id)
 }
 
 pub fn synthesized_evidence_for_constraint<Q>(

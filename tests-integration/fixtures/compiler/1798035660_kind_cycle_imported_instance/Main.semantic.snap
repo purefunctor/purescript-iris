@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-data T :: Prim.Type
-data T
-  | T :: Main.T

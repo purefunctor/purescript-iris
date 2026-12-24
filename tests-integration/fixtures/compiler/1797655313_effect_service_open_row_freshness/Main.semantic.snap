@@ -17,16 +17,16 @@ http :: forall services. Iris.Effect.Has Main.Http services => Iris.Effect.Envir
 http = \{hasDict} -> getService {hasDict}
 
 segment :: forall input.
-  Iris.Effect.Has Main.Http input =>
   Iris.Effect.Fresh Main.Console input =>
+  Iris.Effect.Has Main.Http input =>
   Iris.Effect.Environment input -> Main.Http
-segment = \{hasDict} -> \{freshDict} -> \environment ->
+segment = \{freshDict} -> \{hasDict} -> \environment ->
   http {hasDict}
     (insert {trivial} {isSymbol("Main.Console")} {trivial} {trivial} (Console 1) environment)
 
 repeated :: Main.Http
 repeated =
-  segment {service("Main.Http")} {error}
+  segment {error} {service("Main.Http")}
     (join {join1 {trivial} {isSymbol("Main.Console")} {trivial} {trivial} {isSymbol("Main.Http")} {trivial} {trivial}}
       (Console 2)
       (Http 3))

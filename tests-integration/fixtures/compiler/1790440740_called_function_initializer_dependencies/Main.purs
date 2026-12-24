@@ -20,9 +20,7 @@ test = case plusParser.empty of
   Parser parser -> parser 42
 
 conditional :: Int
-conditional = choose condition
-  where
-  condition = false
+conditional = choose false
 
 choose :: Boolean -> Int
 choose condition = if condition then conditional else 19

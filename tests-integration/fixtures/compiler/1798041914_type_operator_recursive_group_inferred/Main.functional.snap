@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Box/1
-
-@export constructor Apply/2
-
-@export apply = \$apply%1:Heap@(Apply a%0:Heap _) -> a%0:Heap

@@ -37,7 +37,7 @@ fibonacci limit = numbers
 countdown :: Int -> Stream Int
 countdown limit = first
   where
-  first = let start = limit in follow start
+  first = follow limit
   follow value = if value == 0 then last else Stream value (DataLazy.defer \_ -> follow (value - 1))
   last = Stream 0 (DataLazy.defer \_ -> Stream (length first) (DataLazy.defer \_ -> End))
   length End = 0
@@ -46,7 +46,7 @@ countdown limit = first
 premature :: Int -> Stream Int
 premature start = stream
   where
-  stream = (\offset -> Stream (offset + second stream) (DataLazy.defer \_ -> stream)) start
+  stream = Stream (start + second stream) (DataLazy.defer \_ -> stream)
   second End = 0
   second (Stream value _) = value
 

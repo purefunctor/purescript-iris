@@ -3,4 +3,4 @@ source: tests-integration/src/fixtures.rs
 ---
 newtype Fix :: forall k. ((k -> Prim.Type) -> k -> Prim.Type) -> k -> Prim.Type
 newtype Fix @f @a
-  | Fix :: f (Main.Fix @k1 f) a -> Main.Fix f a
+  | Fix :: f (Main.Fix @k f) a -> Main.Fix f a

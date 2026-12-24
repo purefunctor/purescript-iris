@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-inferred :: forall x. x -> Prim.Int
-inferred = \x -> k {kB} A B x
-
-checked :: forall x. x -> Prim.Int
-checked = \x -> k {kB} A B x

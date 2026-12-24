@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-interface C :: forall k0. k0 -> Prim.Constraint
-interface C a where

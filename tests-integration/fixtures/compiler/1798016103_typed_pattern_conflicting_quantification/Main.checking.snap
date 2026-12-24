@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-identity :: forall a. a -> a
-casePattern :: Prim.Int -> Prim.String
-equation :: (forall a. a -> a) -> Prim.Int -> Prim.String
-
-Types

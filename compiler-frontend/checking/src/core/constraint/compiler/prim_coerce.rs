@@ -11,13 +11,10 @@ use crate::core::constraint::canonical;
 use crate::core::constraint::matching::MatchInstance;
 use crate::core::substitute::SubstituteName;
 use crate::core::unification::{CanUnify, can_unify, unify};
-use crate::core::{ApplicationArgument, Role, Type, TypeId, normalise, toolkit};
+use crate::core::{Role, Type, TypeId, normalise, toolkit};
 use crate::error::ConstraintErrorKind;
-use crate::evidence::EvidenceVarId;
 use crate::source::types;
 use crate::state::CheckState;
-
-use super::match_equality;
 
 enum NewtypeCoercionResult {
     Success(MatchInstance),
@@ -28,7 +25,7 @@ enum NewtypeCoercionResult {
 pub fn match_coercible<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    wanted_evidence: Option<EvidenceVarId>,
+    wanted: canonical::CanonicalConstraintId,
     arguments: &[TypeId],
 ) -> QueryResult<Option<MatchInstance>>
 where
@@ -53,13 +50,6 @@ where
         return Ok(Some(MatchInstance::Stuck { stuck: vec![stuck], skolem: false }));
     }
 
-    let left_core = context.lookup_type(left);
-    let right_core = context.lookup_type(right);
-
-    if let (Type::Forall(_, _), Type::Forall(_, _)) = (left_core, right_core) {
-        return match_equality(state, context, left, right).map(Some);
-    }
-
     if try_refl(state, context, left, right)? {
         return Ok(Some(MatchInstance::empty()));
     }
@@ -69,8 +59,7 @@ where
         return Ok(Some(result));
     }
 
-    let is_given = wanted_evidence.is_none();
-    if let Some(result) = try_application_coercion(state, context, left, right, is_given)? {
+    if let Some(result) = try_application_coercion(state, context, left, right)? {
         return Ok(Some(result));
     }
 
@@ -86,11 +75,9 @@ where
         return Ok(Some(result));
     }
 
-    if let Some(wanted_evidence) = wanted_evidence
-        && let NewtypeCoercionResult::ConstructorNotInScope { file_id, item_id } = newtype_result
-    {
+    if let NewtypeCoercionResult::ConstructorNotInScope { file_id, item_id } = newtype_result {
         let error = ConstraintErrorKind::CoercibleConstructorNotInScope { file_id, item_id };
-        state.constraint_errors.insert(wanted_evidence, error.into());
+        state.canonical_errors.entry(wanted).or_default().push(error.into());
     }
 
     Ok(Some(MatchInstance::Apart))
@@ -177,7 +164,6 @@ fn try_application_coercion<Q>(
     context: &CheckContext<Q>,
     left: TypeId,
     right: TypeId,
-    is_given: bool,
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
@@ -195,12 +181,8 @@ where
         return Ok(None);
     }
 
-    if is_given && toolkit::is_newtype(context, left_file, left_id)? {
-        return Ok(Some(MatchInstance::Apart));
-    }
-
-    let (_, left_arguments) = toolkit::extract_all_applications(state, context, left)?;
-    let (_, right_arguments) = toolkit::extract_all_applications(state, context, right)?;
+    let (_, left_arguments) = toolkit::extract_type_application(state, context, left)?;
+    let (_, right_arguments) = toolkit::extract_type_application(state, context, right)?;
 
     if left_arguments.len() != right_arguments.len() {
         return Ok(Some(MatchInstance::Apart));
@@ -210,27 +192,15 @@ where
         return Ok(Some(MatchInstance::Apart));
     };
 
-    let kind_roles = toolkit::lookup_file_kind_roles(state, context, left_file, left_id)?;
-    let kind_roles = kind_roles.unwrap_or_default();
-
-    let mut kind_roles = kind_roles.iter().copied();
-    let mut roles = roles.iter().copied();
+    debug_assert_eq!(roles.len(), left_arguments.len(), "critical failure: mismatched lengths");
+    debug_assert_eq!(roles.len(), right_arguments.len(), "critical failure: mismatched lengths");
 
     let mut unifications = Vec::new();
     let mut constraints = Vec::new();
 
-    for arguments in iter::zip(left_arguments, right_arguments) {
-        let (role, left_argument, right_argument) = match arguments {
-            (ApplicationArgument::Kind(left), ApplicationArgument::Kind(right)) => {
-                (kind_roles.next(), left, right)
-            }
-            (ApplicationArgument::Type(left), ApplicationArgument::Type(right)) => {
-                (roles.next(), left, right)
-            }
-            _ => return Ok(Some(MatchInstance::Apart)),
-        };
-
-        match role.unwrap_or(Role::Nominal) {
+    for (role, &left_argument, &right_argument) in izip!(&*roles, &left_arguments, &right_arguments)
+    {
+        match role {
             Role::Phantom => (),
             Role::Representational => {
                 let constraint =
@@ -390,9 +360,7 @@ where
         return Ok(Some(MatchInstance::Apart));
     }
 
-    let argument = state
-        .with_depth_below_unifications(|state| state.fresh_rigid(context.queries, left_domain));
-
+    let argument = state.fresh_rigid(context.queries, left_domain);
     let left_saturated = context.intern_application(left_applied, argument);
     let right_saturated = context.intern_application(right_applied, argument);
     let constraint = make_coercible_constraint(state, context, left_saturated, right_saturated)?;
@@ -414,8 +382,7 @@ where
     kind_id = normalise::expand(state, context, kind_id)?;
     while let Type::Forall(binder_id, inner_kind) = *context.lookup_type(kind_id) {
         let binder = context.lookup_forall_binder(binder_id);
-        let fresh = state
-            .with_depth_below_unifications(|state| state.fresh_rigid(context.queries, binder.kind));
+        let fresh = state.fresh_rigid(context.queries, binder.kind);
         type_id = context.intern_kind_application(type_id, fresh);
         kind_id = SubstituteName::one(state, context, binder.name, fresh, inner_kind)?;
         kind_id = normalise::expand(state, context, kind_id)?;
@@ -469,16 +436,8 @@ where
         (Type::Forall(t1_binder_id, t1_inner), Type::Forall(t2_binder_id, t2_inner)) => {
             let t1_binder = context.lookup_forall_binder(*t1_binder_id);
             let t2_binder = context.lookup_forall_binder(*t2_binder_id);
-
-            if !try_refl(state, context, t1_binder.kind, t2_binder.kind)? {
-                return Ok(false);
-            }
-
-            let skolem = state.fresh_rigid(context.queries, t1_binder.kind);
-            let t1_inner = SubstituteName::one(state, context, t1_binder.name, skolem, *t1_inner)?;
-            let t2_inner = SubstituteName::one(state, context, t2_binder.name, skolem, *t2_inner)?;
-
-            try_refl(state, context, t1_inner, t2_inner)
+            Ok(try_refl(state, context, t1_binder.kind, t2_binder.kind)?
+                && try_refl(state, context, *t1_inner, *t2_inner)?)
         }
 
         (Type::Row(t1_row_id), Type::Row(t2_row_id)) => {

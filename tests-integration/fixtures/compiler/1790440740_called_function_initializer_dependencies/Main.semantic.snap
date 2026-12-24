@@ -26,10 +26,7 @@ test =
     (Parser parser) -> parser 42
 
 conditional :: Prim.Int
-conditional = choose condition
-  where
-  condition :: Prim.Boolean
-  condition = false
+conditional = choose false
 
 choose :: Prim.Boolean -> Prim.Int
 choose = \condition ->

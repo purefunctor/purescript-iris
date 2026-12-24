@@ -13,4 +13,4 @@ Types
 Fix :: forall k. ((k -> Prim.Type) -> k -> Prim.Type) -> k -> Prim.Type
 
 Roles
-Fix = [Nominal, Nominal]
+Fix = [Representational, Representational]

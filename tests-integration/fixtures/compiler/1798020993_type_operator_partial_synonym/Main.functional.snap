@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export use = 1
-
-@export viaOperator = 1

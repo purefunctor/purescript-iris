@@ -13,16 +13,3 @@ Error! · [OverlappingInstances] · Main.purs:11:1
   │   Convert String Bar
   │   Convert String String
   •
-
-Error! · [OverlappingInstances] · Main.purs:15:9
-  •
-  │
-  • Overlapping type class instances found for 'Convert String String'
-  │
-  │   value = convert "value"
-  │           ╰──────────────
-  │
-  • Matching instances:
-  │   Convert String Bar
-  │   Convert String String
-  •

@@ -195,7 +195,6 @@ where
     pub fn span_from_error_crumb(&self, crumb: &ErrorCrumb) -> Option<Span> {
         let ptr = match crumb {
             ErrorCrumb::ServiceBundle(_) => return None,
-            ErrorCrumb::TypeOperator(id) => self.stabilized.syntax_ptr(*id)?,
             ErrorCrumb::ConstructorArgument(id) => self.stabilized.syntax_ptr(*id)?,
             ErrorCrumb::InferringKind(id) | ErrorCrumb::CheckingKind(id) => {
                 self.stabilized.syntax_ptr(*id)?

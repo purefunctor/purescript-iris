@@ -17,4 +17,4 @@ derive forall (p :: Prim.Type -> Prim.Type -> Prim.Type).
     (Main.Nested @Prim.Type @Prim.Type (p :: Prim.Type -> Prim.Type -> Prim.Type))
 
 Roles
-Nested = [Representational, Nominal, Nominal]
+Nested = [Representational, Nominal, Representational]

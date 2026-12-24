@@ -1,4 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export apply = \a%0:Heap -> a%0:Heap

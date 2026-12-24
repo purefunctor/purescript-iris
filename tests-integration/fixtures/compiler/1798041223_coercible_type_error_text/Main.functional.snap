@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export constructor Box/0
-
-@export coercible = \coercibleABDict%2:Heap -> \$a%0:Uniform@(_) $b%1:Uniform@(_) -> 1
-
-@export main = coercible <trivial evidence> Box Box

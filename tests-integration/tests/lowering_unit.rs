@@ -50,7 +50,7 @@ type Triple3 a = Triple1 a
     let groups = engine.grouped(id).unwrap();
 
     let terms = &groups.term_scc;
-    let types = &groups.type_groups;
+    let types = &groups.type_scc;
 
     insta::assert_debug_snapshot!((terms, types));
 }
@@ -83,7 +83,7 @@ infix 5 type Add as +
     let groups = engine.grouped(id).unwrap();
 
     let terms = &groups.term_scc;
-    let types = &groups.type_groups;
+    let types = &groups.type_scc;
 
     insta::assert_debug_snapshot!((terms, types));
 }
@@ -112,64 +112,9 @@ c _ = 0
     let groups = engine.grouped(id).unwrap();
 
     let terms = &groups.term_scc;
-    let types = &groups.type_groups;
+    let types = &groups.type_scc;
 
     insta::assert_debug_snapshot!((terms, types));
-}
-
-#[test]
-fn test_kind_signature_ordering() {
-    let _settings = snapshot_settings().bind_to_scope();
-    let mut engine = QueryEngine::default();
-    let mut files = Files::default();
-    prim::configure(&mut engine, &mut files);
-
-    let id = files.insert(
-        "Main.purs",
-        r#"
-module Main where
-
-data First :: Type -> Type
-data First a = First (forall (x :: First Int). Second x)
-
-data Second :: First Int -> Type
-data Second a = Second
-"#,
-    );
-    let content = files.content(id);
-
-    engine.set_content(id, content);
-
-    let groups = engine.grouped(id).unwrap();
-
-    insta::assert_debug_snapshot!(groups.type_groups);
-}
-
-#[test]
-fn test_foreign_kind_ordering() {
-    let _settings = snapshot_settings().bind_to_scope();
-    let mut engine = QueryEngine::default();
-    let mut files = Files::default();
-    prim::configure(&mut engine, &mut files);
-
-    let id = files.insert(
-        "Main.purs",
-        r#"
-module Main where
-
-data First :: Type -> Type
-data First a = First (forall (x :: First Int). Second x)
-
-foreign import data Second :: First Int -> Type
-"#,
-    );
-    let content = files.content(id);
-
-    engine.set_content(id, content);
-
-    let groups = engine.grouped(id).unwrap();
-
-    insta::assert_debug_snapshot!(groups.type_groups);
 }
 
 #[test]
@@ -188,40 +133,6 @@ type F = G
 type G = F
 
 type H = H
-"#,
-    );
-    let content = files.content(id);
-
-    engine.set_content(id, content);
-
-    let groups = engine.grouped(id).unwrap();
-
-    insta::assert_debug_snapshot!(groups.cycle_errors);
-}
-
-#[test]
-fn test_recursive_superclasses_errors() {
-    let _settings = snapshot_settings().bind_to_scope();
-    let mut engine = QueryEngine::default();
-    let mut files = Files::default();
-    prim::configure(&mut engine, &mut files);
-
-    let id = files.insert(
-        "Main.purs",
-        r#"
-module Main where
-
-class Kinded :: Type -> Constraint
-class ((Kinded (Array a) :: Constraint)) <= Kinded a
-
-class Parenthesized :: Type -> Constraint
-class (((Parenthesized) (Array a))) <= Parenthesized a
-
-class Top :: Type -> Constraint
-class Top a
-
-class Quantified :: Type -> Constraint
-class Top (Quantified a => a) <= Quantified a
 "#,
     );
     let content = files.content(id);

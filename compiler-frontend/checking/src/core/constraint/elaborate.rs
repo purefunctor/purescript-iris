@@ -11,7 +11,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::constraint::canonical::CanonicalConstraint;
-use crate::core::constraint::{CanonicalConstraintId, bundles, canonical, compiler, matching};
+use crate::core::constraint::{CanonicalConstraintId, bundles, canonical, compiler};
 use crate::core::substitute::{NameToType, SubstituteName};
 use crate::core::{
     ApplicationArgument, CheckedClass, CheckedSuperclass, Name, Type, TypeId, normalise, toolkit,
@@ -304,16 +304,9 @@ where
         let mut changed = false;
 
         for &(constraint, _) in &given_evidence {
-            let first_introduced = state.unifications.next_index();
-
             let given_constraints = given_evidence.iter().map(|&(constraint, _)| constraint);
-            let Some(matched) = compiler::match_compiler_instance(
-                state,
-                context,
-                constraint,
-                None,
-                given_constraints,
-            )?
+            let Some(matched) =
+                compiler::match_compiler_instance(state, context, constraint, given_constraints)?
             else {
                 continue;
             };
@@ -325,13 +318,7 @@ where
             for (left, right) in unifications {
                 let improvements =
                     extract_improvements(state, context, &substitution, left, right)?;
-
                 for (name, replacement) in improvements {
-                    let unsolved = matching::collect_blocking(state, context, &[replacement])?;
-                    if unsolved.iter().any(|&unification| unification >= first_introduced) {
-                        continue;
-                    }
-
                     if register_improvement(
                         state,
                         context,

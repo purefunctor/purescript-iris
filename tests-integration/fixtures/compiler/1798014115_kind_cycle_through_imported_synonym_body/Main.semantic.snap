@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-x :: ?[invalid recursive type]
-x = 1

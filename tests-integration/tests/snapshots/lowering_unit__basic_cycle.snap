@@ -39,32 +39,24 @@ source: tests-integration/tests/lowering_unit.rs
         ),
     ],
     [
-        Declarations(
-            Base(
-                Idx::<IndexedTypeItem>(0),
-            ),
+        Base(
+            Idx::<IndexedTypeItem>(0),
         ),
-        Declarations(
-            Recursive(
-                Idx::<IndexedTypeItem>(1),
-            ),
+        Recursive(
+            Idx::<IndexedTypeItem>(1),
         ),
-        Declarations(
-            Mutual(
-                [
-                    Idx::<IndexedTypeItem>(3),
-                    Idx::<IndexedTypeItem>(2),
-                ],
-            ),
+        Mutual(
+            [
+                Idx::<IndexedTypeItem>(3),
+                Idx::<IndexedTypeItem>(2),
+            ],
         ),
-        Declarations(
-            Mutual(
-                [
-                    Idx::<IndexedTypeItem>(6),
-                    Idx::<IndexedTypeItem>(5),
-                    Idx::<IndexedTypeItem>(4),
-                ],
-            ),
+        Mutual(
+            [
+                Idx::<IndexedTypeItem>(6),
+                Idx::<IndexedTypeItem>(5),
+                Idx::<IndexedTypeItem>(4),
+            ],
         ),
     ],
 )

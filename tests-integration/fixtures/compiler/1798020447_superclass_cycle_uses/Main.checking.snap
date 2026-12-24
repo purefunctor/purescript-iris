@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-importedGrowing :: forall a. Library.Growing a => a -> Prim.Int
-importedMeasure :: forall a. Library.Second a => a -> Prim.Int
-
-Types
