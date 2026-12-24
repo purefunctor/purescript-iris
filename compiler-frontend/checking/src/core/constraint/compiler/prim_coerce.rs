@@ -69,7 +69,8 @@ where
         return Ok(Some(result));
     }
 
-    if let Some(result) = try_application_coercion(state, context, left, right)? {
+    let is_given = wanted_evidence.is_none();
+    if let Some(result) = try_application_coercion(state, context, left, right, is_given)? {
         return Ok(Some(result));
     }
 
@@ -176,6 +177,7 @@ fn try_application_coercion<Q>(
     context: &CheckContext<Q>,
     left: TypeId,
     right: TypeId,
+    is_given: bool,
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
@@ -191,6 +193,10 @@ where
 
     if left_file != right_file || left_id != right_id {
         return Ok(None);
+    }
+
+    if is_given && toolkit::is_newtype(context, left_file, left_id)? {
+        return Ok(Some(MatchInstance::Apart));
     }
 
     let (_, left_arguments) = toolkit::extract_all_applications(state, context, left)?;

@@ -1,24 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export constructor Data/0
-
-@export convert = \dictionary%0:Heap -> dictionary%0:Heap.convert
-
-@export instance convert1 = { convert: \a%1:Uniform -> a%1:Uniform }
-
-@export hidden = \coercibleHiddenRowHiddenRowDict%3:Heap ->
-  \a%2:Uniform -> convertABDictConvert a%2:Uniform
-
-@export partial = \coerciblePartialRowPartialRowDict%5:Heap ->
-  \a%4:Uniform -> convertABDictConvert a%4:Uniform
-
-@export wrong = run 1
-  (\coercibleHiddenRowHiddenRowDict%6:Heap -> hidden coercibleHiddenRowHiddenRowDict%6:Heap)
-
-@export given = \coercibleHiddenRowHiddenRowDict%7:Heap -> \a%8:Unboxed(Int) -> a%8:Unboxed(Int)
-
-@export injective = \coercibleDataRowDataRowDict%10:Heap ->
-  \a%9:Uniform -> convertABDictConvert a%9:Uniform
-
-convertABDictConvert = convert convert1
+Module Main rejected; see Main.diagnostics.snap
