@@ -11,7 +11,7 @@ use sugar::OperatorTree;
 use sugar::bracketing::BracketingResult;
 
 use crate::context::CheckContext;
-use crate::core::{Type, TypeId, normalise, toolkit, unification};
+use crate::core::{TypeId, normalise, toolkit, unification};
 use crate::evidence::EvidenceBinderId;
 use crate::implication::ImplicationId;
 use crate::source::terms::application::{UnanchoredApplication, check_unanchored_application};
@@ -174,14 +174,16 @@ where
             }
         };
         let mode = match mode {
-            OperatorKindMode::Infer => OperatorKindMode::Infer,
-            OperatorKindMode::Check { expected_type } => {
+            OperatorKindMode::Check { expected_type }
+                if matches!(tree, OperatorTree::Branch(_, _)) =>
+            {
                 let expected_type =
                     E::enter_expected(state, context, expected_type, |id, binder, expected| {
                         pending.push(Step::Abstract(id, binder, expected));
                     })?;
                 OperatorKindMode::Check { expected_type }
             }
+            OperatorKindMode::Infer | OperatorKindMode::Check { .. } => mode,
         };
         let unknown = |reason| {
             let type_id = match mode {
@@ -196,8 +198,7 @@ where
                 let result = match mode {
                     OperatorKindMode::Infer => E::infer_surface(state, context, *id)?,
                     OperatorKindMode::Check { expected_type } => {
-                        let expected = toolkit::collect_givens(state, context, expected_type)?;
-                        E::check_surface(state, context, *id, expected)?
+                        E::check_surface(state, context, *id, expected_type)?
                     }
                 };
                 results.push(result);
@@ -398,19 +399,14 @@ impl<Q: ExternalQueries> IsOperator<Q> for lowering::ExpressionId {
     fn enter_expected(
         state: &mut CheckState,
         context: &CheckContext<Q>,
-        mut expected: TypeId,
+        expected: TypeId,
         mut enter: impl FnMut(ImplicationId, EvidenceBinderId, TypeId),
     ) -> QueryResult<TypeId> {
-        loop {
-            expected = normalise::expand(state, context, expected)?;
-            let Type::Constrained(constraint, constrained) = *context.lookup_type(expected) else {
-                return Ok(expected);
-            };
+        toolkit::peel_expected(state, context, expected, |state, constraint, expected| {
             let implication = state.implications.push();
             let binder = state.push_given(constraint);
             enter(implication, binder, expected);
-            expected = constrained;
-        }
+        })
     }
 
     fn abstract_given(

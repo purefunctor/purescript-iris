@@ -19,7 +19,7 @@ polymorphic :: (forall a. a -> Prim.Int) -> Prim.Int -> Prim.Int
 polymorphic = \function -> \value -> function value
 
 backticks :: Prim.Int
-backticks = polymorphic constant 1
+backticks = polymorphic (constant {offset1}) 1
 
 operators :: Prim.Int
-operators = polymorphic (select 1 2) 3
+operators = polymorphic (select 1 2 {offset1}) 3

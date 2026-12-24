@@ -421,7 +421,9 @@ where
             let Some(head) = *head else {
                 return Ok(allocate_error_expression(state, unknown("missing infix chain head")));
             };
-            application::infer_infix_chain(state, context, head, tail)
+            state.within_implication(state.implications.current(), |state| {
+                application::infer_infix_chain(state, context, head, tail)
+            })
         }
 
         lowering::ExpressionKind::Negate { negate, expression } => {

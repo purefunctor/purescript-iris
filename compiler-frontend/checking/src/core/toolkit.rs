@@ -614,6 +614,33 @@ where
     })
 }
 
+pub fn peel_expected<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut expected: TypeId,
+    mut visit: impl FnMut(&mut CheckState, TypeId, TypeId),
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    loop {
+        expected = normalise::expand(state, context, expected)?;
+        match *context.lookup_type(expected) {
+            Type::Forall(binder_id, inner) => {
+                let binder = context.lookup_forall_binder(binder_id);
+                let text = lookup_name(state, context, binder.name)?;
+                let rigid = state.fresh_rigid_named(context.queries, binder.kind, text);
+                expected = SubstituteName::one(state, context, binder.name, rigid, inner)?;
+            }
+            Type::Constrained(constraint, inner) => {
+                visit(state, constraint, expected);
+                expected = inner;
+            }
+            _ => return Ok(expected),
+        }
+    }
+}
+
 /// Peels constraint layers without introducing givens or wanteds.
 pub fn without_constraints<Q>(
     state: &mut CheckState,
