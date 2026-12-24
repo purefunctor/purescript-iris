@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:23:21
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box (forall a b. a -> b -> a)) (Box (forall c
+  │ d. c -> d -> d))'
+  │
+  │   coerceDifferent x = coerce x
+  │                       ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:26:23
+  •
+  │
+  • No type class instance found for 'Coercible @Type (forall (a1 :: Type -> Type). Int) (forall
+  │ b1. Int)'
+  │
+  │   coerceBinderKinds x = coerce x
+  │                         ╰───────
+  •

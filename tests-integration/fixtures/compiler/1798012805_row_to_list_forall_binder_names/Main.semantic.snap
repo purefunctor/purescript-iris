@@ -1,0 +1,21 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+rowToList :: forall k row list.
+  Prim.RowList.RowToList @k row list =>
+  Main.Proxy @(Prim.Row k) row -> Main.Proxy @(Prim.RowList.RowList k) list
+rowToList = \{rowToListDict} -> \_ -> Proxy
+
+same :: Main.Proxy @(Prim.Row Prim.Type) ( identity :: forall a. a -> a ) ->
+Main.Proxy @(Prim.RowList.RowList Prim.Type)
+  (Prim.RowList.Cons @Prim.Type "identity" (forall b. b -> b) (Prim.RowList.Nil @Prim.Type))
+same = \row -> rowToList {trivial} row
+
+different :: Main.Proxy @(Prim.Row Prim.Type) ( constant :: forall a b. a -> b -> a ) ->
+Main.Proxy @(Prim.RowList.RowList Prim.Type)
+  (Prim.RowList.Cons @Prim.Type "constant" (forall c d. c -> d -> d) (Prim.RowList.Nil @Prim.Type))
+different = \row -> rowToList {error} row

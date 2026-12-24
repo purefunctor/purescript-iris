@@ -1,0 +1,24 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:28:1
+  •
+  │
+  • Could not match 'j' with 't0'
+  │
+  │   escaping = \proxy -> (coerce (make proxy) :: Holder Varying)
+  │   ╰───────────────────────────────────────────────────────────
+  │
+  • While matching 'Any @j' with 'Any @t0'
+  •
+
+Error! · [CannotUnify] · Main.purs:38:1
+  •
+  │
+  • Could not match '?68' with 't1'
+  │
+  │   escapingInfix :: Int
+  │   ╰───────────────────
+  │
+  • While matching 'Any @?68' with 'Any @t1'
+  •

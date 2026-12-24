@@ -1,0 +1,43 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Wrap :: Prim.Type -> Prim.Type
+data Wrap @a
+  | Wrap :: a -> Main.Wrap a
+
+makeBox :: forall t. t -> Main.Box (forall a. a -> t)
+makeBox = \t -> Box \_ -> t
+
+makeWrap :: forall t. t -> Main.Wrap (forall a. a -> t)
+makeWrap = \t -> Wrap \_ -> t
+
+makeRow :: forall t. t -> Main.Proxy @(Prim.Row Prim.Type) ( field :: forall a. a -> t )
+makeRow = \_ -> Proxy
+
+rowToList :: forall k row list.
+  Prim.RowList.RowToList @k row list =>
+  Main.Proxy @(Prim.Row k) row -> Main.Proxy @(Prim.RowList.RowList k) list
+rowToList = \{rowToListDict} -> \_ -> Proxy
+
+escapingNominal :: forall t. t -> Main.Box (forall b. b -> b)
+escapingNominal = \t -> coerce {trivial} (makeBox t)
+
+escapingRepresentational :: forall t. t -> Main.Wrap (forall b. b -> b)
+escapingRepresentational = \t -> coerce {trivial} (makeWrap t)
+
+escapingRowToList :: forall t.
+  t ->
+  Main.Proxy @(Prim.RowList.RowList Prim.Type)
+    (Prim.RowList.Cons @Prim.Type "field" (forall b. b -> b) (Prim.RowList.Nil @Prim.Type))
+escapingRowToList = \t -> rowToList {trivial} (makeRow t)
+
+solvable :: Prim.Int -> Main.Box (forall b. b -> Prim.Int)
+solvable = \t -> coerce {trivial} (makeBox t)

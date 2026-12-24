@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall k (@a :: k). Main.Proxy @k (a :: k)
+Constant ::
+  forall t0 j (@p :: j) (k :: t0) @a.
+    Main.Proxy @j (Main.Any @j) -> Main.Constant @t0 @j (p :: j) @(k :: t0) a
+Varying :: forall k @a. Main.Proxy @k (Main.Any @k) -> Main.Varying @k a
+Same ::
+  forall t0 j (@p :: j) (k :: t0) @a.
+    Main.Proxy @j (Main.Any @j) -> Main.Same @t0 @j (p :: j) @(k :: t0) a
+make ::
+  forall t0 t1 j (p :: j). Main.Proxy @j (p :: j) -> Main.Holder @t0 (Main.Constant @t1 @j (p :: j))
+escaping :: forall j (p :: j) t0. Main.Proxy @j (p :: j) -> Main.Holder @t0 Main.Varying
+solvable ::
+  forall p t0 t1. Main.Proxy @Prim.Type p -> Main.Holder @t0 (Main.Same @t1 @Prim.Type Prim.Int)
+constrained ::
+  forall t0 t1 t2 j (p :: j) z.
+    Prim.Coerce.Coercible @Prim.Type
+      (Main.Holder @t0 (Main.Constant @t1 @j (p :: j)))
+      (Main.Holder @t2 Main.Varying) =>
+    z -> Prim.Int
+consume :: (forall z. z -> Prim.Int) -> Prim.Int -> Prim.Int
+escapingInfix :: Prim.Int
+
+Types
+Proxy :: forall k. k -> Prim.Type
+Any :: forall k. k
+Holder :: forall t0. (forall (k :: t0). Prim.Type -> Prim.Type) -> Prim.Type
+Constant :: forall t0 j. j -> (forall (k :: t0). Prim.Type -> Prim.Type)
+Varying :: forall k. Prim.Type -> Prim.Type
+Same :: forall t0 j. j -> (forall (k :: t0). Prim.Type -> Prim.Type)
+
+Roles
+Proxy = [Nominal]
+Any = []
+Holder = [Representational]
+Constant = [Phantom, Phantom]
+Varying = [Phantom]
+Same = [Phantom, Phantom]

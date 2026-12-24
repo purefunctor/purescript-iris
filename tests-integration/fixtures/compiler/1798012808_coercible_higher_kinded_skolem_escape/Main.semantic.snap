@@ -1,0 +1,48 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+data Shared :: Prim.Type -> Prim.Type
+data Shared @a
+  | Shared :: a -> Main.Shared a
+
+newtype Constant :: forall k0. Prim.Type -> k0 -> Prim.Type
+newtype Constant @x @a
+  | Constant :: Main.Shared (x -> x) -> Main.Constant x a
+
+newtype Varying :: Prim.Type -> Prim.Type
+newtype Varying @a
+  | Varying :: Main.Shared (a -> a) -> Main.Varying a
+
+newtype Integer :: forall k0. k0 -> Prim.Type
+newtype Integer @a
+  | Integer :: Main.Shared (Prim.Int -> Prim.Int) -> Main.Integer a
+
+data Holder :: (Prim.Type -> Prim.Type) -> Prim.Type
+data Holder @f
+  | Holder :: f Prim.Int -> f Prim.String -> Main.Holder f
+
+make :: forall x. Main.Proxy @Prim.Type x -> Main.Holder (Main.Constant @Prim.Type x)
+make = \_ -> Holder (Constant (Shared \x -> x)) (Constant (Shared \x -> x))
+
+escaping :: forall x. Main.Proxy @Prim.Type x -> Main.Holder Main.Varying
+escaping = \proxy -> coerce {trivial} (make proxy)
+
+solvable :: Main.Proxy @Prim.Type Prim.Int -> Main.Holder (Main.Integer @Prim.Type)
+solvable = \proxy -> coerce {trivial} (make proxy)
+
+constrained :: forall x z.
+  Prim.Coerce.Coercible @Prim.Type
+    (Main.Holder (Main.Constant @Prim.Type x))
+    (Main.Holder Main.Varying) =>
+  z -> Prim.Int
+constrained = \{coercibleDict} -> \_ -> 0
+
+consume :: (forall z. z -> Prim.Int) -> Prim.Int -> Prim.Int
+consume = \f -> \n -> f n
+
+escapingInfix :: Prim.Int
+escapingInfix = consume constrained 0

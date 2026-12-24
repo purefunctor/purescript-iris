@@ -1,0 +1,13 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:28:26
+  •
+  │
+  • No type class instance found for 'Coercible @Type
+  │   (forall (a :: Type -> Type). Proxy @(Type -> Type) (a :: Type -> Type))
+  │   (forall b. Proxy @Type b)'
+  │
+  │   coerceDifferentKinds x = coerce x
+  │                            ╰───────
+  •

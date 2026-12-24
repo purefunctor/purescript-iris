@@ -1,0 +1,41 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+Shared :: forall @a. a -> Main.Shared a
+Constant :: forall t0 @x (@a :: t0). Main.Shared (x -> x) -> Main.Constant @t0 x (a :: t0)
+Varying :: forall @a. Main.Shared (a -> a) -> Main.Varying a
+Integer :: forall t0 (@a :: t0). Main.Shared (Prim.Int -> Prim.Int) -> Main.Integer @t0 (a :: t0)
+Holder ::
+  forall (@f :: Prim.Type -> Prim.Type).
+    (f :: Prim.Type -> Prim.Type) Prim.Int ->
+    (f :: Prim.Type -> Prim.Type) Prim.String ->
+    Main.Holder (f :: Prim.Type -> Prim.Type)
+make :: forall x. Main.Proxy @Prim.Type x -> Main.Holder (Main.Constant @Prim.Type x)
+escaping :: forall x. Main.Proxy @Prim.Type x -> Main.Holder Main.Varying
+solvable :: Main.Proxy @Prim.Type Prim.Int -> Main.Holder (Main.Integer @Prim.Type)
+constrained ::
+  forall x z.
+    Prim.Coerce.Coercible @Prim.Type
+      (Main.Holder (Main.Constant @Prim.Type x))
+      (Main.Holder Main.Varying) =>
+    z -> Prim.Int
+consume :: (forall z. z -> Prim.Int) -> Prim.Int -> Prim.Int
+escapingInfix :: Prim.Int
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+Shared :: Prim.Type -> Prim.Type
+Constant :: forall t0. Prim.Type -> t0 -> Prim.Type
+Varying :: Prim.Type -> Prim.Type
+Integer :: forall t0. t0 -> Prim.Type
+Holder :: (Prim.Type -> Prim.Type) -> Prim.Type
+
+Roles
+Proxy = [Phantom]
+Shared = [Nominal]
+Constant = [Nominal, Phantom]
+Varying = [Nominal]
+Integer = [Phantom]
+Holder = [Representational]
