@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+interface Class :: forall k. k -> k
+interface Class a where
+
+dictionary classTypeAnyType ::
+  Main.Class @(Data.Show.Show Prim.Int => Prim.Type)
+  (Main.Any @(Data.Show.Show Prim.Int => Prim.Type))

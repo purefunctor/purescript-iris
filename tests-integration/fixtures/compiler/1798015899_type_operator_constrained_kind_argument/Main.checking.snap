@@ -2,6 +2,9 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
+Apply ::
+  forall (@a :: Main.Class Prim.Int => Prim.Type) @b.
+    Main.Apply (a :: Main.Class Prim.Int => Prim.Type) b
 
 Types
 Class :: Prim.Type -> Prim.Constraint
@@ -18,4 +21,4 @@ Classes
 class forall (a :: Prim.Type). Main.Class a
 
 Roles
-Apply = [Nominal, Nominal]
+Apply = [Phantom, Phantom]

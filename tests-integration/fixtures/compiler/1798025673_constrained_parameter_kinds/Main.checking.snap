@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+environment ::
+  forall (services :: Data.Show.Show Prim.Int => Iris.Effect.Services).
+    Iris.Effect.Environment ?[invalid service] -> Prim.Int
+Derived ::
+  forall (@field :: Data.Show.Show Prim.Int => Prim.Type).
+    (field :: Data.Show.Show Prim.Int => Prim.Type) ->
+    Main.Derived (field :: Data.Show.Show Prim.Int => Prim.Type)
+
+Types
+RecordTail :: (Data.Show.Show Prim.Int => Prim.Row Prim.Type) -> Prim.Type
+Derived :: (Data.Show.Show Prim.Int => Prim.Type) -> Prim.Type
+
+Synonyms
+type RecordTail row = {| (row :: Data.Show.Show Prim.Int => Prim.Row Prim.Type) }
+
+Derived
+derive forall (field :: Data.Show.Show Prim.Int => Prim.Type).
+  Data.Show.Show (Main.Derived (field :: Data.Show.Show Prim.Int => Prim.Type))
+
+Roles
+Derived = [Representational]

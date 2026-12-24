@@ -3,7 +3,7 @@ module Main where
 class Class :: Type -> Constraint
 class Class a
 
-foreign import data Apply :: (Class Int => Type) -> Type -> Type
+data Apply (a :: Class Int => Type) (b :: Type) = Apply
 
 infixr 6 type Apply as :*:
 

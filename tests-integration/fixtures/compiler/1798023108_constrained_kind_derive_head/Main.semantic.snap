@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-interface Nullary :: Data.Show.Show Prim.Int => Prim.Constraint
-interface Nullary where
