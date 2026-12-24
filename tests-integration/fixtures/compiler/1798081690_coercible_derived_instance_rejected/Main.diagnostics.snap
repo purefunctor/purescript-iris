@@ -18,3 +18,21 @@ Error! · [ExpectedNewtype] · Main.purs:14:1
   │   derive newtype instance Coercible (Box Int) (Box Age)
   │   ╰────────────────────────────────────────────────────
   •
+
+Error! · [NoInstanceFound] · Main.purs:17:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box String)'
+  │
+  │   toString = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:9
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box Age)'
+  │
+  │   toAge = coerce
+  │           ╰─────
+  •

@@ -584,7 +584,13 @@ where
         let search = instances::collect_instance_chains(state, context, constraint.key.wanted)?;
         let mut matches = SmallVec::<[_; 1]>::new();
 
+        let is_coercible = compiler::is_coercible_constraint(state, context, constraint.key.wanted);
+
         'chain: for chain in search.chains() {
+            if is_coercible {
+                break 'chain;
+            }
+
             for candidate in chain {
                 match matching::match_declared(state, context, &wanted, candidate)? {
                     matching::MatchInstance::Match { unifications, constraints } => {

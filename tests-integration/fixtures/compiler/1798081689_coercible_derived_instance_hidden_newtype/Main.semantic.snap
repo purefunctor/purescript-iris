@@ -2,4 +2,4 @@
 source: tests-integration/src/fixtures.rs
 ---
 hidden :: Library.Hidden
-hidden = coerce {coercibleTypeIntHidden} 1
+hidden = coerce {error} 1

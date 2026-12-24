@@ -10,7 +10,7 @@ newtype Age
   | Age :: Prim.Int -> Main.Age
 
 toString :: Main.Box Prim.Int -> Main.Box Prim.String
-toString = coerce {<instance>}
+toString = coerce {error}
 
 toAge :: Main.Box Prim.Int -> Main.Box Main.Age
-toAge = coerce {<instance>}
+toAge = coerce {error}
