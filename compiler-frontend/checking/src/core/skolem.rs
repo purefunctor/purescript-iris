@@ -18,8 +18,8 @@
 //!   statement's action with the argument that `map` or `apply` expects;
 //! - the patterns of an equation own the skolems from comparing the equation
 //!   with the type of its group;
-//! - the bodies of a recursive local without arguments or a signature own the
-//!   skolems from comparing its inferred type with the type of its uses.
+//! - the patterns and bodies of a recursive declaration without a signature own
+//!   the skolems from comparing its inferred type with the type of its uses.
 //!
 //! A pattern in a `case` or `let`, or one that instantiates a polymorphic
 //! argument or guard, can introduce skolems into the type of the expression it
@@ -42,7 +42,10 @@
 //! function.
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
-//! by that declaration, while constraints are checked for every skolem.
+//! by that declaration, by the signature of a declaration in a top-level group
+//! of several declarations, or by comparing the inferred type of a recursive
+//! declaration with the type of its uses. Constraints are checked for every
+//! skolem.
 
 use std::iter;
 use std::sync::Arc;
