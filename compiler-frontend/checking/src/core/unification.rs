@@ -363,7 +363,7 @@ where
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, &binder, *inner, text);
 
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             state.with_depth(|state| subtype_core::<P, Q>(state, context, t1, inner))
@@ -605,14 +605,14 @@ where
         (Type::Forall(binder_id, inner), _) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, &binder, *inner, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, inner, t2)?
         }
         (_, Type::Forall(binder_id, inner)) => {
             let binder = context.lookup_forall_binder(*binder_id);
             let text = toolkit::lookup_name(state, context, binder.name)?;
-            let skolem = state.fresh_introduced_rigid(context.queries, binder.kind, text);
+            let skolem = state.fresh_introduced_rigid(context.queries, &binder, *inner, text);
             let inner = SubstituteName::one(state, context, binder.name, skolem, *inner)?;
             unify_core(state, context, t1, inner)?
         }

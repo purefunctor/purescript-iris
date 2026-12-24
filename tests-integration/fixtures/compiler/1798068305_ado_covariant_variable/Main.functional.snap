@@ -1,4 +1,105 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export both = \items%0:Uniform ->
+  string.append (showArrayIntDictShow [...items%0:Uniform, 1]) (show showArrayStringDict
+    [...items%0:Uniform, "a"])
+
+@export newItems = effect.pure []
+
+@export newNested = effect.pure [[]]
+
+@export newRecord = effect.pure { items: [], count: 1 }
+
+@export newThunk = effect.pure (\$unit%1:Uniform@(_) -> [])
+
+@export newSynonym = effect.pure []
+
+@export inCase = effect.map
+  (\items%2:Heap ->
+    case items%2:Heap of
+      empty%3:Uniform ->
+        both empty%3:Uniform)
+  newItems
+
+@export inLet = effect.map
+  (\items%4:Heap ->
+    let
+      empty%5:Uniform = items%4:Heap
+    in both empty%5:Uniform)
+  newItems
+
+@export inGuard = effect.map
+  (\items%6:Heap ->
+    case unit of
+      _ ->
+        | empty%7:Uniform <- items%6:Heap -> both empty%7:Uniform)
+  newItems
+
+@export nested = effect.map
+  (\items%8:Heap ->
+    case items%8:Heap of
+      empty%9:Uniform ->
+        string.append (show (showArray showArrayIntDict) [...empty%9:Uniform, [1]]) (show
+          (showArray showArrayStringDict)
+          [...empty%9:Uniform, ["a"]]))
+  newNested
+
+@export recordField = effect.map
+  (\$record%12:Heap@({ items: items%10:Heap, count: count%11:Unboxed(Int) }) ->
+    case items%10:Heap of
+      empty%13:Uniform ->
+        string.append (both empty%13:Uniform) (showIntDictShow count%11:Unboxed(Int)))
+  newRecord
+
+@export wholeRecord = effect.map
+  (\record%14:Heap ->
+    case record%14:Heap of
+      empty%15:Uniform ->
+        string.append (both empty%15:Uniform.items) (showIntDictShow empty%15:Uniform.count))
+  newRecord
+
+@export functionResult = effect.map
+  (\thunk%16:Heap ->
+    case thunk%16:Heap of
+      make%17:Uniform ->
+        both (make%17:Uniform unit))
+  newThunk
+
+@export synonym = effect.map
+  (\items%18:Heap ->
+    case items%18:Heap of
+      empty%19:Uniform ->
+        both empty%19:Uniform)
+  newSynonym
+
+@export otherStatement = effect.apply
+  (effect.map
+    (\items%20:Heap count%21:Unboxed(Int) ->
+      case items%20:Heap of
+        empty%22:Uniform ->
+          string.append (both empty%22:Uniform) (showIntDictShow count%21:Unboxed(Int)))
+    newItems)
+  (effect.pure 1)
+
+@export none = \$unit%23:Uniform@(_) -> []
+
+@export localAdo = case none unit of
+  items%24:Heap ->
+    case items%24:Heap of
+      empty%25:Uniform ->
+        effect.map
+          (\others%26:Heap ->
+            string.append (both empty%25:Uniform) (showArrayIntDictShow
+              (map functorArray (const 1) others%26:Heap)))
+          ((\$unit%29:Uniform@(_) ->
+            effect.map (\others%28:Heap -> others%28:Heap) (effect.pure items%24:Heap))
+            unit)
+
+showArrayIntDict = showArray showInt
+
+showArrayStringDict = showArray showString
+
+showIntDictShow = show showInt
+
+showArrayIntDictShow = show showArrayIntDict

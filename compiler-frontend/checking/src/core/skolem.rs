@@ -33,7 +33,10 @@
 //! skolems. These may appear throughout the `case` alternative or the body of
 //! the `ado`, and in the patterns of its other statements. In the pattern that
 //! binds the variable, they may appear only in the parts that the type of the
-//! variable mentions.
+//! variable mentions. The same holds for a skolem that a pattern in the body
+//! of an `ado` introduces, if both the forall that it comes from and the
+//! variables of the `ado` mention it only as the element of an array, the field
+//! of a record, or the result of a function.
 //!
 //! Inside a local declaration, types are checked only for skolems introduced
 //! by that declaration, while constraints are checked for every skolem.
@@ -47,9 +50,11 @@ use lowering::TermVariableResolution;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::context::CheckContext;
-use crate::core::{SkolemScope, Type, TypeId, generalise};
+use crate::core::{Name, SkolemScope, Type, TypeId, generalise, normalise, zonk};
 use crate::error::{CheckingError, ErrorCrumb, ErrorKind, UnificationErrorKind};
-use crate::state::{CheckState, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner};
+use crate::state::{
+    CheckState, IntroducingForall, OwnedSkolems, PatternPart, PatternVariable, SkolemOwner,
+};
 use crate::tree::{
     BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
     ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
@@ -83,6 +88,12 @@ enum Pass {
     Precise,
 }
 
+#[derive(Default)]
+struct VariableVariance {
+    covariant: FxHashSet<Name>,
+    invariant: FxHashSet<Name>,
+}
+
 struct SkolemChecker<'c, 'context, 'queries, Q>
 where
     Q: ExternalQueries,
@@ -103,11 +114,12 @@ where
     active: FxHashMap<SkolemScope, u32>,
     matched_binders: u32,
     variable_skolems: FxHashMap<PatternVariable, Vec<SkolemScope>>,
+    variable_variances: &'c FxHashMap<PatternVariable, VariableVariance>,
     reported: FxHashSet<SkolemScope>,
     errors: Vec<CheckingError>,
 }
 
-pub fn check<Q>(state: &mut CheckState, context: &CheckContext<Q>)
+pub fn check<Q>(state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
@@ -120,29 +132,35 @@ where
     expected_skolems.extend(introduced);
 
     if expected_skolems.is_empty() {
-        return;
+        return Ok(());
     }
 
-    let mut checker = new_checker(state, context, &expected_skolems, Pass::Conservative);
+    let variances = variable_variances(state, context)?;
+    let mut checker =
+        new_checker(state, context, &expected_skolems, &variances, Pass::Conservative);
     run_checker(&mut checker);
 
     if !checker.errors.is_empty() && !state.checked.tree.arena.lets.is_empty() {
-        let mut discovery = new_checker(state, context, &expected_skolems, Pass::Discovery);
+        let mut discovery =
+            new_checker(state, context, &expected_skolems, &variances, Pass::Discovery);
         run_checker(&mut discovery);
 
-        checker = new_checker(state, context, &expected_skolems, Pass::Precise);
+        checker = new_checker(state, context, &expected_skolems, &variances, Pass::Precise);
         checker.local_skolems = discovery.local_skolems;
         run_checker(&mut checker);
     }
 
     let SkolemChecker { errors, .. } = checker;
     state.checked.errors.extend(errors);
+
+    Ok(())
 }
 
 fn new_checker<'c, 'context, 'queries, Q>(
     state: &'c CheckState,
     context: &'context CheckContext<'queries, Q>,
     expected_skolems: &'c FxHashSet<SkolemScope>,
+    variable_variances: &'c FxHashMap<PatternVariable, VariableVariance>,
     pass: Pass,
 ) -> SkolemChecker<'c, 'context, 'queries, Q>
 where
@@ -186,6 +204,7 @@ where
         active: FxHashMap::default(),
         matched_binders: 0,
         variable_skolems,
+        variable_variances,
         reported,
         errors: Vec::new(),
     }
@@ -556,6 +575,11 @@ fn check_expression<Q>(
             if let Some(parts) = checker.pattern_parts.get(&expression_id) {
                 inspect_pattern_parts(checker, parts, crumb);
                 enter_variable_skolems(checker, binders);
+
+                let variables = parts.iter().flat_map(|part| &part.variables);
+                for scope in covariant_skolems(checker, variables) {
+                    activate_scope(checker, scope);
+                }
             }
             enter_binders(checker, binders);
 
@@ -743,7 +767,8 @@ fn inspect_pattern_parts<Q>(
         let other_statements = parts.iter().filter(|other| other.pattern != part.pattern);
         let variables = iter::once(part).chain(other_statements).flat_map(|part| &part.variables);
         let scopes = variables.filter_map(|variable| checker.variable_skolems.get(variable));
-        let scopes = scopes.flatten().copied().collect_vec();
+        let mut scopes = scopes.flatten().copied().collect_vec();
+        scopes.extend(covariant_skolems(checker, &part.variables));
 
         for &scope in &scopes {
             *checker.active.entry(scope).or_default() += 1;
@@ -755,6 +780,169 @@ fn inspect_pattern_parts<Q>(
             exit_scope(checker, scope);
         }
     }
+}
+
+fn covariant_skolems<'v, Q>(
+    checker: &SkolemChecker<'_, '_, '_, Q>,
+    variables: impl IntoIterator<Item = &'v PatternVariable>,
+) -> FxHashSet<SkolemScope>
+where
+    Q: ExternalQueries,
+{
+    let mut covariant = FxHashSet::default();
+    let mut invariant = FxHashSet::<Name>::default();
+
+    for variable in variables {
+        if let Some(variance) = checker.variable_variances.get(variable) {
+            covariant.extend(&variance.covariant);
+            invariant.extend(&variance.invariant);
+        }
+    }
+
+    let covariant = covariant.into_iter().filter(|name| !invariant.contains(name));
+
+    covariant.filter_map(Name::scope).collect()
+}
+
+fn variable_variances<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+) -> QueryResult<FxHashMap<PatternVariable, VariableVariance>>
+where
+    Q: ExternalQueries,
+{
+    let parts = state.pattern_parts.values().flatten();
+    let variables = parts.flat_map(|part| &part.variables).copied();
+    let variables = variables.collect::<FxHashSet<_>>();
+
+    let mut variances = FxHashMap::default();
+    if variables.is_empty() {
+        return Ok(variances);
+    }
+
+    let pattern_scopes = state.owned_skolems.iter().filter_map(|(owner, owned)| {
+        let is_pattern = matches!(owner, SkolemOwner::Binder(_));
+        is_pattern.then_some(&owned.introduced)
+    });
+    let pattern_scopes = pattern_scopes.flatten().copied();
+    let pattern_scopes = pattern_scopes.collect::<FxHashSet<_>>();
+
+    let introducing_foralls = state.introducing_foralls.iter().filter(|forall| {
+        let scope = forall.skolem.scope();
+        scope.is_some_and(|scope| pattern_scopes.contains(&scope))
+    });
+    let introducing_foralls = introducing_foralls.copied().collect_vec();
+
+    let mut pattern_skolems = FxHashSet::default();
+    for IntroducingForall { skolem, binder, inner } in introducing_foralls {
+        let bound = FxHashSet::from_iter([binder]);
+        let inner = zonk::zonk(state, context, inner)?;
+        let variance = type_variance(state, context, &bound, inner)?;
+        if variance.invariant.is_empty() {
+            pattern_skolems.insert(skolem);
+        }
+    }
+
+    if pattern_skolems.is_empty() {
+        return Ok(variances);
+    }
+
+    for variable in variables {
+        let type_id = match variable {
+            PatternVariable::Binder(binder) => {
+                let Some(
+                    lowering::BinderKind::Variable { .. } | lowering::BinderKind::Named { .. },
+                ) = context.lowered.tree.get_binder_kind(binder)
+                else {
+                    continue;
+                };
+                state.checked.node_types.lookup_binder(binder)
+            }
+            PatternVariable::RecordPun(pun) => state.checked.node_types.lookup_pun(pun),
+        };
+
+        if let Some(type_id) = type_id {
+            let variance = type_variance(state, context, &pattern_skolems, type_id)?;
+            variances.insert(variable, variance);
+        }
+    }
+
+    Ok(variances)
+}
+
+fn type_variance<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    names: &FxHashSet<Name>,
+    type_id: TypeId,
+) -> QueryResult<VariableVariance>
+where
+    Q: ExternalQueries,
+{
+    let mut variance = VariableVariance::default();
+    let mut pending = vec![(type_id, true)];
+    let mut visited = FxHashSet::default();
+
+    while let Some((type_id, covariant)) = pending.pop() {
+        if !context.lookup_type_flags(type_id).has_rigid() || !visited.insert((type_id, covariant))
+        {
+            continue;
+        }
+
+        let type_id = normalise::expand(state, context, type_id)?;
+        match *context.lookup_type(type_id) {
+            Type::Application(function, argument) => {
+                let preserves = function == context.prim.array || function == context.prim.record;
+                pending.push((function, false));
+                pending.push((argument, covariant && preserves));
+            }
+            Type::Function(argument, result) => {
+                pending.push((argument, false));
+                pending.push((result, covariant));
+            }
+            Type::KindApplication(function, argument)
+            | Type::Constrained(function, argument)
+            | Type::ConstraintOrigin(function, argument)
+            | Type::Kinded(function, argument) => {
+                pending.push((function, false));
+                pending.push((argument, false));
+            }
+            Type::Forall(binder, inner) => {
+                let binder = context.lookup_forall_binder(binder);
+                pending.push((binder.kind, false));
+                pending.push((inner, covariant));
+            }
+            Type::Row(row) => {
+                let row = context.lookup_row_type(row);
+                pending.extend(row.fields.iter().map(|field| (field.id, covariant)));
+                pending.extend(row.tail.map(|tail| (tail, false)));
+            }
+            Type::Services(set_id) => {
+                let set = context.lookup_service_set(set_id);
+                pending.extend(set.members.iter().map(|member| (member.service, false)));
+                pending.extend(set.tail.map(|tail| (tail, false)));
+            }
+            Type::Rigid(name, _, kind) => {
+                if names.contains(&name) {
+                    if covariant && kind == context.prim.t {
+                        variance.covariant.insert(name);
+                    } else {
+                        variance.invariant.insert(name);
+                    }
+                }
+                pending.push((kind, false));
+            }
+            Type::Constructor(_, _)
+            | Type::Synonym(_, _)
+            | Type::Integer(_)
+            | Type::String(_, _)
+            | Type::Unification(_)
+            | Type::Free(_)
+            | Type::Unknown(_) => {}
+        }
+    }
+
+    Ok(variance)
 }
 
 fn enter_binders<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, binders: &[BinderId])
@@ -775,6 +963,13 @@ where
         checker.local_skolems.extend(locals);
     }
 
+    activate_scope(checker, scope);
+}
+
+fn activate_scope<Q>(checker: &mut SkolemChecker<'_, '_, '_, Q>, scope: SkolemScope)
+where
+    Q: ExternalQueries,
+{
     *checker.active.entry(scope).or_default() += 1;
     checker.tasks.push(Task::ExitScope(scope));
 }

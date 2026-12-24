@@ -749,7 +749,7 @@ where
     while let Type::Forall(forall_binder_id, inner) = *context.lookup_type(annotation_expanded) {
         let forall_binder = context.lookup_forall_binder(forall_binder_id);
         let text = toolkit::lookup_name(state, context, forall_binder.name)?;
-        let skolem = state.fresh_introduced_rigid(context.queries, forall_binder.kind, text);
+        let skolem = state.fresh_introduced_rigid(context.queries, &forall_binder, inner, text);
 
         let inner = SubstituteName::one(state, context, forall_binder.name, skolem, inner)?;
         annotation_expanded = normalise::expand(state, context, inner)?;
