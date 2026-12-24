@@ -681,9 +681,11 @@ fn lower_pattern_guard(
     let source = context.stabilized.lookup_cst(cst).expect_id();
     match cst {
         cst::PatternGuard::PatternGuardBinder(cst) => {
+            let expression = cst.expression().map(|cst| lower_expression(state, context, &cst));
+
             state.push_binder_scope();
             let binder = cst.binder().map(|cst| lower_binder(state, context, &cst));
-            let expression = cst.expression().map(|cst| lower_expression(state, context, &cst));
+
             PatternGuard { source, binder, expression }
         }
         cst::PatternGuard::PatternGuardExpression(cst) => {
