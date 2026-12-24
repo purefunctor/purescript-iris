@@ -83,11 +83,9 @@ pub fn subsume_inferred_guarded_expression<Q>(
 where
     Q: ExternalQueries,
 {
-    let results = guarded_results(&inferred.guarded_expression);
-
     state.with_peer_skolems(
         |state| subsume_guarded_alternatives(state, context, inferred, expected),
-        |guarded_expression| results.into_iter().chain(guarded_results(guarded_expression)),
+        |_| [],
     )
 }
 

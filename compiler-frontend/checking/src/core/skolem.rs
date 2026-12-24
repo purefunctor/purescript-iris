@@ -19,7 +19,8 @@
 //! - the patterns of an equation own the skolems from comparing the equation
 //!   with the type of its group;
 //! - the patterns and bodies of a recursive declaration without a signature own
-//!   the skolems from comparing its inferred type with the type of its uses.
+//!   the skolems from comparing its inferred type with the type of its uses,
+//!   but nothing owns them if it is a local without arguments.
 //!
 //! A pattern in a `case` or `let`, or one that instantiates a polymorphic
 //! argument or guard, can introduce skolems into the type of the expression it
