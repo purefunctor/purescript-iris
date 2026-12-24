@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+polymorphic :: Main.Proxy @Prim.Type (forall a. a -> a) -> Main.Proxy @Prim.Type (forall b. b -> b)
+polymorphic = \candidate -> <error>

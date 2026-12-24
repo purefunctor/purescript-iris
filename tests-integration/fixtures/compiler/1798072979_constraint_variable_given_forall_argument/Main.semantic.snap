@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Show :: forall k0. k0 -> Prim.Constraint
+interface Show a where
+
+interface Eq :: forall k0. k0 -> Prim.Constraint
+interface Eq a where
+
+need :: forall c a.
+  c a => Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Main.Proxy @Prim.Type a -> Prim.Int
+need = \{evidenceDict} -> \_ -> \_ -> 0
+
+renamed :: forall c. c (forall a. a -> a) => Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Prim.Int
+renamed = \{evidenceDict} -> \proxy -> need {evidenceDict} proxy Proxy
+
+different :: forall c. c (forall a. a -> a) => Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Prim.Int
+different = \{evidenceDict} -> \proxy -> need {error} proxy Proxy
+
+differentConstraint :: forall c.
+  c (forall a. Main.Show @Prim.Type a => a -> a) =>
+  Main.Proxy @(Prim.Type -> Prim.Constraint) c -> Prim.Int
+differentConstraint = \{evidenceDict} -> \proxy -> need {error} proxy Proxy

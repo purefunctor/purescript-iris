@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Box :: forall @a. a -> Main.Box a
+value :: forall @a. Main.C a => Main.Box a -> Prim.Int
+wrap :: forall a. Main.Box a -> Main.Box (forall b. a -> b -> a)
+synonym ::
+  Main.C (forall x. x -> (forall y. y -> Prim.Int -> y) -> x) =>
+  Main.Box (Main.Keep (Main.Keep Prim.Int)) -> Prim.Int
+synonymDifferent ::
+  Main.C (forall x. x -> (forall y. x -> Prim.Int -> x) -> x) =>
+  Main.Box (Main.Keep (Main.Keep Prim.Int)) -> Prim.Int
+instantiated ::
+  Main.C
+    (forall c.
+      (forall d. Prim.Int -> d -> Prim.Int) -> c -> (forall d1. Prim.Int -> d1 -> Prim.Int)) =>
+  Prim.Int
+instantiatedDifferent ::
+  Main.C
+    (forall c.
+      (forall d. Prim.Int -> c -> Prim.Int) -> c -> (forall d1. Prim.Int -> c -> Prim.Int)) =>
+  Prim.Int
+
+Types
+Box :: Prim.Type -> Prim.Type
+C :: Prim.Type -> Prim.Constraint
+Keep :: Prim.Type -> Prim.Type
+
+Synonyms
+type Keep r = forall a. a -> r -> a
+
+Classes
+class forall (a :: Prim.Type). Main.C a
+  value :: forall @a. Main.C a => Main.Box a -> Prim.Int
+
+Roles
+Box = [Representational]

@@ -1,0 +1,25 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Determines :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Determines a b where
+
+determined :: forall t0 t1 a b. Main.Determines @t0 @t1 a b => Main.Proxy @t0 a -> Main.Proxy @t1 b
+determined = \{determinesDict} -> \_ -> Proxy
+
+solved :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) Prim.Int => Main.Proxy @Prim.Type Prim.Int
+solved = \{determinesDict} -> determined {determinesDict} Proxy
+
+mismatched :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) Prim.Int =>
+Main.Proxy @Prim.Type Prim.String
+mismatched = \{determinesDict} -> determined {determinesDict} Proxy
+
+result :: forall t0 a b. Main.Determines @t0 @Prim.Type a (forall c. c -> b) => Main.Proxy @t0 a -> b
+result = \{determinesDict} -> \proxy -> result {determinesDict} proxy
+
+escaping :: Main.Determines @Prim.Type @Prim.Type Prim.Int (forall a. a -> a) => Prim.String
+escaping = \{determinesDict} -> result {determinesDict} Proxy

@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Proxy :: forall t0 (@a :: t0). Main.Proxy @t0 (a :: t0)
+polymorphic :: Main.Proxy @Prim.Type (forall a. a -> a) -> Main.Proxy @Prim.Type (forall b. b -> b)
+
+Types
+Proxy :: forall t0. t0 -> Prim.Type
+
+Roles
+Proxy = [Phantom]

@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:17:24
+  •
+  │
+  • No type class instance found for 'C (Keep (Keep Int))'
+  │
+  │   synonymDifferent box = value box
+  │                          ╰────────
+  │
+  • Constraints in scope:
+  │   C (forall x. x -> (forall y. x -> Int -> x) -> x)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:27:25
+  •
+  │
+  • No type class instance found for 'C (forall b. (forall b. Int -> b -> Int) -> b -> (forall b.
+  │ Int -> b -> Int))'
+  │
+  │   instantiatedDifferent = value (wrap (wrap (Box 1)))
+  │                           ╰──────────────────────────
+  │
+  • Constraints in scope:
+  │   C (forall c. (forall d. Int -> c -> Int) -> c -> (forall d1. Int -> c -> Int))
+  •

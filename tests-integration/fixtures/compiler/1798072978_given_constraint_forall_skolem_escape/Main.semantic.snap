@@ -1,0 +1,37 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k0. k0 -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+interface Determines :: forall k0 k1. k0 -> k1 -> Prim.Constraint
+interface Determines a b where
+
+result :: forall t0 a b.
+  Main.Determines @t0 @Prim.Type a (forall c. c -> b) => Main.Proxy @t0 a -> Main.Proxy @Prim.Type b
+result = \{determinesDict} -> \_ -> Proxy
+
+value :: forall t0 a b. Main.Determines @t0 @Prim.Type a (forall c. c -> b) => Main.Proxy @t0 a -> b
+value = \{determinesDict} -> \proxy -> value {determinesDict} proxy
+
+whole :: forall t0 t1 a b. Main.Determines @t0 @t1 a b => Main.Proxy @t0 a -> Main.Proxy @t1 b
+whole = \{determinesDict} -> \_ -> Proxy
+
+solved :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> Prim.Int) =>
+Main.Proxy @Prim.Type Prim.Int
+solved = \{determinesDict} -> result {determinesDict} Proxy
+
+solvedWhole :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) =>
+Main.Proxy @Prim.Type (forall d. d -> d)
+solvedWhole = \{determinesDict} -> whole {determinesDict} Proxy
+
+escapingResult :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) => Prim.Int
+escapingResult = \{determinesDict} ->
+  case result {determinesDict} Proxy of
+    _ -> 0
+
+escapingValue :: Main.Determines @Prim.Type @Prim.Type (forall a. a -> a) (forall c. c -> c) => Prim.Int
+escapingValue = \{determinesDict} ->
+  case value {determinesDict} Proxy of
+    _ -> 0

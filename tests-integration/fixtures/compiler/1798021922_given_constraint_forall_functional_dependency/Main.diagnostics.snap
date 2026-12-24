@@ -1,0 +1,22 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:13:1
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   mismatched :: Determines (forall a. a -> a) Int => Proxy String
+  │   ╰──────────────────────────────────────────────────────────────
+  •
+
+Error! · [CannotUnify] · Main.purs:19:1
+  •
+  │
+  • Could not match 'String' with 'c'
+  │
+  │   escaping :: Determines Int (forall a. a -> a) => String
+  │   ╰──────────────────────────────────────────────────────
+  │
+  • While matching 'forall c1. c1 -> String' with 'forall a. a -> a'
+  •

@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:16:19
+  •
+  │
+  • No type class instance found for '(c :: Type -> Constraint) (forall b. b -> Int)'
+  │
+  │   different proxy = need proxy (Proxy :: Proxy (forall b. b -> Int))
+  │                     ╰───────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   (c :: Type -> Constraint) (forall a. a -> a)
+  •
+
+Error! · [NoInstanceFound] · Main.purs:19:29
+  •
+  │
+  • No type class instance found for '(c1 :: Type -> Constraint) (forall a1. Eq @Type a1 => a1 ->
+  │ a1)'
+  │
+  │   differentConstraint proxy = need proxy (Proxy :: Proxy (forall a. Eq a => a -> a))
+  │                               ╰─────────────────────────────────────────────────────
+  │
+  • Constraints in scope:
+  │   (c1 :: Type -> Constraint) (forall a2. Show @Type a2 => a2 -> a2)
+  •
