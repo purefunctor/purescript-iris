@@ -11,8 +11,38 @@ use crate::AstId;
 
 pub struct StabilizedModule {
     arena: Vec<SyntaxNodePtr>,
-    table: HashTable<NonZeroU32>,
+    index: PointerIndex,
     counts: NodeCounts,
+}
+
+enum PointerIndex {
+    Preorder { start: usize, blocks: Box<[NodeBlock]> },
+    Arbitrary(HashTable<NonZeroU32>),
+}
+
+#[derive(Clone, Copy)]
+struct NodeBlock {
+    first: u32,
+    offsets: [u8; NodeBlock::WIDTH],
+}
+
+impl NodeBlock {
+    const WIDTH: usize = u8::MAX as usize + 1;
+    const EMPTY: NodeBlock = NodeBlock { first: 0, offsets: [0; NodeBlock::WIDTH] };
+
+    fn insert(&mut self, offset: usize, id: u32) {
+        if self.first == 0 {
+            self.first = id;
+        }
+        let distance = id - self.first;
+        debug_assert!(distance < NodeBlock::WIDTH as u32);
+        self.offsets[offset % NodeBlock::WIDTH] = distance as u8;
+    }
+
+    fn lookup(&self, offset: usize) -> Option<NonZeroU32> {
+        let distance = self.offsets[offset % NodeBlock::WIDTH];
+        NonZeroU32::new(self.first + u32::from(distance))
+    }
 }
 
 #[derive(Default)]
@@ -35,46 +65,51 @@ impl NodeCounts {
 impl Default for StabilizedModule {
     fn default() -> StabilizedModule {
         let arena = Vec::new();
-        let table = HashTable::default();
+        let index = PointerIndex::Arbitrary(HashTable::default());
         let counts = NodeCounts::default();
-        StabilizedModule { arena, table, counts }
+        StabilizedModule { arena, index, counts }
     }
 }
 
 impl StabilizedModule {
     pub(crate) fn from_arena(mut arena: Vec<SyntaxNodePtr>) -> StabilizedModule {
         arena.shrink_to_fit();
-        let mut table = HashTable::with_capacity(arena.len());
+        let Some((first, rest)) = arena.split_first() else { return StabilizedModule::default() };
+        let start = first.element_index();
+        let last = rest.last().unwrap_or(first).element_index();
+        let block_count = (last - start) / NodeBlock::WIDTH + 1;
+        let mut blocks = vec![NodeBlock::EMPTY; block_count];
         let mut counts = NodeCounts::default();
 
         for (index, &ptr) in arena.iter().enumerate() {
             counts.record(ptr);
-            let id = NonZeroU32::MIN.saturating_add(index as u32);
-            let hash = FxBuildHasher.hash_one(ptr);
-            table.insert_unique(hash, id, |&id| arena_hasher(&arena, id));
+            let offset = ptr.element_index() - start;
+            blocks[offset / NodeBlock::WIDTH].insert(offset, index as u32 + 1);
         }
 
-        StabilizedModule { arena, table, counts }
+        let index = PointerIndex::Preorder { start, blocks: blocks.into_boxed_slice() };
+        StabilizedModule { arena, index, counts }
     }
 
     pub fn allocate(&mut self, node: &SyntaxNode) {
         let ptr = SyntaxNodePtr::new(node);
-        self.allocate_ptr(ptr);
-    }
-
-    pub(crate) fn allocate_ptr(&mut self, ptr: SyntaxNodePtr) {
-        let hash = FxBuildHasher.hash_one(ptr);
         self.counts.record(ptr);
-
-        let id = {
-            self.arena.push(ptr);
-            let index = self.arena.len();
-            // SAFETY: Vec::push ensures that the subsequent Vec::len
-            // returns a non-zero value to be used as a 1-based index.
-            unsafe { NonZeroU32::new_unchecked(index as u32) }
-        };
-
-        self.table.insert_unique(hash, id, |&id| arena_hasher(&self.arena, id));
+        self.arena.push(ptr);
+        let hasher = |&id: &NonZeroU32| arena_hasher(&self.arena, id);
+        match &mut self.index {
+            PointerIndex::Arbitrary(table) => {
+                let id = NonZeroU32::new(self.arena.len() as u32).unwrap();
+                table.insert_unique(FxBuildHasher.hash_one(ptr), id, hasher);
+            }
+            PointerIndex::Preorder { .. } => {
+                let mut table = HashTable::with_capacity(self.arena.len());
+                for (index, &existing) in self.arena.iter().enumerate() {
+                    let id = NonZeroU32::new(index as u32 + 1).unwrap();
+                    table.insert_unique(FxBuildHasher.hash_one(existing), id, hasher);
+                }
+                self.index = PointerIndex::Arbitrary(table);
+            }
+        }
     }
 
     pub fn lookup_cst<N: AstNode>(&self, cst: &N) -> Option<AstId<N>> {
@@ -84,15 +119,16 @@ impl StabilizedModule {
 
     pub fn lookup_ptr<N: AstNode>(&self, ptr: &AstPtr<N>) -> Option<AstId<N>> {
         let ptr = ptr.syntax_node_ptr();
-        let hash = FxBuildHasher.hash_one(ptr);
-        self.table
-            .find(hash, |&id| {
-                let inner_ptr = arena_index(&self.arena, id).unwrap_or_else(|| {
-                    unreachable!("invariant violated: {id} is not a valid index");
-                });
-                inner_ptr == ptr
-            })
-            .map(|&id| AstId::new(id))
+        match &self.index {
+            PointerIndex::Preorder { start, blocks } => {
+                let offset = ptr.element_index().checked_sub(*start)?;
+                let id = blocks.get(offset / NodeBlock::WIDTH)?.lookup(offset)?;
+                (arena_index(&self.arena, id) == Some(ptr)).then(|| AstId::new(id))
+            }
+            PointerIndex::Arbitrary(table) => table
+                .find(FxBuildHasher.hash_one(ptr), |&id| arena_index(&self.arena, id) == Some(ptr))
+                .map(|&id| AstId::new(id)),
+        }
     }
 
     pub fn ast_ptr<N: AstNode>(&self, id: AstId<N>) -> Option<AstPtr<N>> {
@@ -117,7 +153,9 @@ impl StabilizedModule {
 
     pub fn shrink_to_fit(&mut self) {
         self.arena.shrink_to_fit();
-        self.table.shrink_to_fit(|&id| arena_hasher(&self.arena, id));
+        if let PointerIndex::Arbitrary(table) = &mut self.index {
+            table.shrink_to_fit(|&id| arena_hasher(&self.arena, id));
+        }
     }
 }
 
@@ -170,6 +208,42 @@ mod tests {
         builder.token(SyntaxKind::TEXT, text_length.try_into().unwrap());
         builder.close();
         SyntaxNode::new_root(builder.build())
+    }
+
+    #[test]
+    fn stable_positions_skip_tokens_and_wrappers_across_blocks() {
+        let mut builder = TreeBuilder::with_capacity(770);
+        builder.open(SyntaxKind::Module);
+        for _ in 0..256 {
+            builder.open(SyntaxKind::Module);
+            builder.close();
+        }
+        builder.open(SyntaxKind::Annotation);
+        builder.close();
+        for _ in 0..510 {
+            builder.token(SyntaxKind::TEXT, 1);
+        }
+        builder.open(SyntaxKind::Module);
+        builder.close();
+        builder.close();
+        let root = SyntaxNode::new_root(builder.build());
+        let mut stable = crate::stabilize_module(&root);
+        let modules = root.preorder_pointers().filter_map(|ptr| ptr.cast::<cst::Module>());
+        let skipped =
+            root.preorder_pointers().find_map(|ptr| ptr.cast::<cst::Annotation>()).unwrap();
+        assert!(stable.lookup_ptr(&skipped).is_none());
+        let foreign = annotation(1);
+        let foreign_ptr = SyntaxNodePtr::new(&foreign).cast::<cst::Annotation>().unwrap();
+        assert!(stable.lookup_ptr(&foreign_ptr).is_none());
+        for (index, ptr) in modules.enumerate() {
+            let id = stable.lookup_ptr(&ptr).unwrap();
+            assert_eq!(id.into_raw().get(), index as u32 + 1);
+            assert_eq!(stable.ast_ptr(id), Some(ptr));
+        }
+        let root_ptr = SyntaxNodePtr::new(&root).cast::<cst::Module>().unwrap();
+        stable.allocate(&foreign);
+        assert_eq!(stable.lookup_ptr(&foreign_ptr).unwrap().into_raw().get(), 259);
+        assert_eq!(stable.lookup_ptr(&root_ptr).unwrap().into_raw().get(), 1);
     }
 
     #[test]
