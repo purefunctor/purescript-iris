@@ -106,8 +106,10 @@ impl RigidRenaming {
 /// itself, so that two enclosing foralls bind the same name. Substitution
 /// leaves a name alone where a nested forall binds it again.
 ///
-/// Substitution does not rename binders to avoid capture. A replacement must
-/// not mention a name that is bound around the variable it replaces.
+/// Substitution renames a nested binder when a replacement mentions its name,
+/// so that the binder does not capture it. This does not cover a replacement
+/// that is an unsolved unification variable which is later solved to a type
+/// that mentions the name.
 pub struct SubstituteName<'a> {
     bindings: NameBindings<'a>,
     may_capture: Option<bool>,
