@@ -447,6 +447,7 @@ where
             InstanceErrorKind::OrphanInstance { constraint }
         }
         kind @ (InstanceErrorKind::InstanceHeadMismatch { .. }
+        | InstanceErrorKind::InvalidCoercibleInstance
         | InstanceErrorKind::MissingInstanceMembers { .. }) => kind,
     })
 }

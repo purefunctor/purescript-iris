@@ -114,6 +114,12 @@ where
         return Ok(());
     };
 
+    if constraint::compiler::is_coercible_class(context, class_file, class_id) {
+        state.insert_error(InstanceErrorKind::InvalidCoercibleInstance);
+
+        return Ok(());
+    }
+
     let instance_id = context.indexed.items[item_id].id;
 
     let class_kind = toolkit::lookup_file_type(state, context, class_file, class_id)?;

@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+toString :: Library.Box Prim.Int -> Library.Box Prim.String
+toString = coerce {error}
+
+toBoolean :: Library.Box Prim.Int -> Library.Box Prim.Boolean
+toBoolean = coerce {error}

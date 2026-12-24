@@ -1,0 +1,20 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+Wrap :: forall @a. a -> Main.Wrap a
+age :: Main.Age
+wrap :: Main.Wrap Prim.Int
+
+Types
+Age :: Prim.Type
+Wrap :: Prim.Type -> Prim.Type
+
+Derived
+derive Prim.Coerce.Coercible @Prim.Type Prim.Int Main.Age
+derive forall a b. Prim.Coerce.Coercible @Prim.Type a b => Prim.Coerce.Coercible @Prim.Type a (Main.Wrap b)
+
+Roles
+Age = []
+Wrap = [Representational]

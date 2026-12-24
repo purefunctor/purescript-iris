@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+toString :: Library.Box Prim.Int -> Library.Box Prim.String
+toBoolean :: Library.Box Prim.Int -> Library.Box Prim.Boolean
+
+Types

@@ -9,6 +9,8 @@ pub mod prim_type_error;
 
 use std::sync::Arc;
 
+use files::FileId;
+use indexing::TypeItemId;
 use lowering::StringLiteral;
 use num_bigint::BigInt;
 
@@ -444,6 +446,17 @@ where
         && canonical.type_id == context.prim_type_error.warn
 }
 
+pub fn is_coercible_class<Q>(
+    context: &CheckContext<Q>,
+    class_file: FileId,
+    class_id: TypeItemId,
+) -> bool
+where
+    Q: ExternalQueries,
+{
+    class_file == context.prim_coerce.file_id && class_id == context.prim_coerce.coercible
+}
+
 pub fn is_coercible_constraint<Q>(
     state: &CheckState,
     context: &CheckContext<Q>,
@@ -453,8 +466,7 @@ where
     Q: ExternalQueries,
 {
     let canonical = &state.canonicals[constraint];
-    canonical.file_id == context.prim_coerce.file_id
-        && canonical.type_id == context.prim_coerce.coercible
+    is_coercible_class(context, canonical.file_id, canonical.type_id)
 }
 
 pub fn synthesized_evidence_for_constraint<Q>(

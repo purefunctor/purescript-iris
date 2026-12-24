@@ -1,0 +1,12 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+unbox :: forall a. Main.Box a -> a
+unbox = \(Box a) -> a
+
+wrong :: Prim.String
+wrong = unbox (coerce {error} (Box 1))

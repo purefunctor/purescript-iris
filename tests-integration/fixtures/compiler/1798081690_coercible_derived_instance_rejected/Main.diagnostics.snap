@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotDeriveClass] · Main.purs:12:1
+  •
+  │
+  • Cannot derive instances for class 'Coercible'
+  │
+  │   derive instance Coercible (Box Int) (Box String)
+  │   ╰───────────────────────────────────────────────
+  •
+
+Error! · [ExpectedNewtype] · Main.purs:14:1
+  •
+  │
+  • Expected a newtype, but found 'Box Age'
+  │
+  │   derive newtype instance Coercible (Box Int) (Box Age)
+  │   ╰────────────────────────────────────────────────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box String)'
+  │
+  │   toString = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:20:9
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box Age)'
+  │
+  │   toAge = coerce
+  │           ╰─────
+  •

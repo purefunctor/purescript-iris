@@ -1,0 +1,42 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [InvalidCoercibleInstance] · Main.purs:10:1
+  •
+  │
+  • Cannot declare instances for class 'Coercible'
+  │
+  │   instance first :: Coercible (Box Int) (Box String)
+  │   ╰─────────────────────────────────────────────────
+  │
+  • The compiler solves 'Coercible' constraints using newtypes and type roles
+  •
+
+Error! · [InvalidCoercibleInstance] · Main.purs:11:6
+  •
+  │
+  • Cannot declare instances for class 'Coercible'
+  │
+  │   else instance second :: Coercible (Box Int) (Box Boolean)
+  │        ╰───────────────────────────────────────────────────
+  │
+  • The compiler solves 'Coercible' constraints using newtypes and type roles
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box String)'
+  │
+  │   toString = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:17:13
+  •
+  │
+  • No type class instance found for 'Coercible @Type (Box Int) (Box Boolean)'
+  │
+  │   toBoolean = coerce
+  │               ╰─────
+  •

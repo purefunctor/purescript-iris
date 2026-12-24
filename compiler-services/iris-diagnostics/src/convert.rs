@@ -1556,6 +1556,14 @@ where
                 format!("Instance member has type '{actual}', but the class requires '{expected}'");
             checking_diagnostic(context, error, span, "InstanceMemberTypeMismatch", message)
         }
+        InstanceErrorKind::InvalidCoercibleInstance => {
+            let message = "Cannot declare instances for class 'Coercible'";
+            let diagnostic =
+                checking_diagnostic(context, error, span, "InvalidCoercibleInstance", message)?;
+            Ok(diagnostic.with_context(
+                "The compiler solves 'Coercible' constraints using newtypes and type roles",
+            ))
+        }
         InstanceErrorKind::MissingInstanceMembers { members } => {
             let (message, heading) = if members.len() == 1 {
                 ("Instance is missing a class member", "Missing member:")
