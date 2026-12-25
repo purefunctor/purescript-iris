@@ -661,7 +661,8 @@ function Main.mutableSteps(v0: Int, v1: &Heap) -> Uniform
     v2: Heap = constant 18
     v3: Uniform = convert v2
     v4: Uniform = convert v1
-    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, v4)
+    dup v4
+    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, owned v4)
     v6: Int = 8
     v15: Int = call Main.below(v6, v0) unwind [v5]
     v7: Uniform = convert v15
@@ -674,8 +675,7 @@ function Main.mutableSteps(v0: Int, v1: &Heap) -> Uniform
     drop v11
     v12: Heap = constant 20
     v13: Uniform = convert v12
-    v14: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v13, v5) unwind [v5]
-    drop v5
+    v14: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v13, owned v5)
     return v14
 
 function Data.Array.drop(v0: Int, v1: Heap) -> Uniform
@@ -727,25 +727,22 @@ function Data.Array.ST.withArray(v0: Heap, v1: Heap) -> Uniform
     v2: Heap = constant 18
     v3: Uniform = convert v2
     v4: Uniform = convert v0
-    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, v4) unwind [v1, v4]
-    drop v4
+    v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, owned v4) unwind [v1]
     v6: Heap = constant 19
     v7: Uniform = convert v6
     v8: Uniform = convert v1
-    v9: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, v8, v5) unwind [v5, v8]
-    drop v8
+    dup v5
+    v9: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, owned v8, owned v5) unwind [v5]
     drop v9
     v10: Heap = constant 20
     v11: Uniform = convert v10
-    v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v11, v5) unwind [v5]
-    drop v5
+    v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v11, owned v5)
     return v12
 
 function Data.Array.ST.thawImpl$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Uniform = foreign Data_Array_ST__thawImpl(v2) unwind [v0, v2]
-    drop v2
+    v3: Uniform = foreign Data_Array_ST__thawImpl(owned v2) unwind [v0]
     drop v0
     return v3
 
@@ -1315,7 +1312,9 @@ function closure$12(v0: Heap) -> Uniform closure/0
     v4: Heap = constant 19
     v5: Uniform = convert v4
     v6: Uniform = convert v2
-    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, v6, v3) unwind [v0]
+    dup v6
+    dup v3
+    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, owned v6, owned v3) unwind [v0]
     v8: Uniform = unit
     drop v0
     tail call Data.Function.const$3(v8, v7)
@@ -1329,7 +1328,8 @@ function closure$13(v0: Heap) -> Uniform closure/0
     v5: Uniform = convert v4
     v6: Heap = constant 26
     v7: Uniform = convert v6
-    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v3, v5, v7, v1) unwind [v0]
+    dup v1
+    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v3, owned v5, owned v7, owned v1) unwind [v0]
     drop v8
     v9: Uniform = unit
     drop v0
@@ -1344,7 +1344,8 @@ function closure$14(v0: Heap) -> Uniform closure/0
     v5: Uniform = convert v4
     v6: Heap = constant 26
     v7: Uniform = convert v6
-    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v3, v5, v7, v1) unwind [v0]
+    dup v1
+    v8: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v3, owned v5, owned v7, owned v1) unwind [v0]
     drop v8
     v9: Uniform = unit
     drop v0
@@ -1383,7 +1384,10 @@ function closure$16(v0: Heap) -> Uniform closure/0
     v8: Uniform = convert v7
     v9: Uniform = convert v2
     v10: Uniform = convert v5
-    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn4(v8, v9, v3, v10, v6) unwind [v0]
+    dup v3
+    dup v10
+    dup v6
+    v11: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn4(v8, owned v9, owned v3, owned v10, owned v6) unwind [v0]
     drop v11
     v12: Uniform = unit
     drop v0
@@ -1400,7 +1404,9 @@ function closure$17(v0: Heap) -> Uniform closure/0
     v7: Uniform = convert v6
     v8: Uniform = convert v2
     v9: Uniform = convert v4
-    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v7, v8, v9, v5) unwind [v0]
+    dup v9
+    dup v5
+    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v7, owned v8, owned v9, owned v5) unwind [v0]
     drop v10
     v11: Uniform = unit
     drop v0
@@ -1455,8 +1461,8 @@ function closure$19(v0: Heap) -> Uniform closure/0
     v11: Uniform = convert v10
     v12: Heap = constant 52
     v13: Uniform = convert v12
-    v14: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v7, v11, v13, v5) unwind [v0, v11]
-    drop v11
+    dup v5
+    v14: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn3(v7, owned v11, owned v13, owned v5) unwind [v0]
     drop v14
     v15: Uniform = unit
     drop v0
@@ -1470,7 +1476,9 @@ function closure$20(v0: Heap) -> Uniform closure/0
     v4: Heap = constant 49
     v5: Uniform = convert v4
     v6: Uniform = convert v2
-    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, v6, v3) unwind [v0]
+    dup v6
+    dup v3
+    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, owned v6, owned v3) unwind [v0]
     drop v7
     v8: Uniform = unit
     drop v0
@@ -1484,7 +1492,9 @@ function closure$21(v0: Heap) -> Uniform closure/0
     v4: Heap = constant 50
     v5: Uniform = convert v4
     v6: Uniform = convert v2
-    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, v6, v3) unwind [v0]
+    dup v6
+    dup v3
+    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, owned v6, owned v3) unwind [v0]
     drop v7
     v8: Uniform = unit
     drop v0
@@ -1495,14 +1505,15 @@ function Main.lambda$closure$3(v0: Heap) -> Uniform closure/0
     v1: Uniform = capture v0.0
     v2: Heap = constant 48
     v3: Uniform = convert v2
-    v4: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, v1) unwind [v0]
+    dup v1
+    v4: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, owned v1) unwind [v0]
     v5: Heap = convert v4
     v6: Int = 2
     v7: Uniform = call Data.Array.take(v6, v5) unwind [v0]
     v8: Heap = constant 49
     v9: Uniform = convert v8
-    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v9, v7, v1) unwind [v0, v7]
-    drop v7
+    dup v1
+    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v9, owned v7, owned v1) unwind [v0]
     drop v10
     v11: Uniform = unit
     drop v0
@@ -2022,7 +2033,9 @@ function Control.Monad.ST.Uncurried.runSTFn2$closure$2(v0: Heap) -> Uniform clos
     v4: Heap = constant 50
     v5: Uniform = convert v4
     v6: Uniform = convert v2
-    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, v6, v3) unwind [v0]
+    dup v6
+    dup v3
+    v7: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v5, owned v6, owned v3) unwind [v0]
     drop v0
     return v7
 
@@ -2223,8 +2236,7 @@ function Data.Array.nubBy(v0: Heap) -> Uniform
     drop v18
     v20: Heap = constant 85
     v21: Uniform = convert v20
-    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, v19) unwind [v5, v19]
-    drop v19
+    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, owned v19) unwind [v5]
     v23: Int = array.length v5
     v24: Int = 0
     jump b5(v24)
@@ -2233,6 +2245,7 @@ function Data.Array.nubBy(v0: Heap) -> Uniform
     branch v26 b6 b7
   b6():
     v27: Uniform = index v5[v25]
+    dup v22
     v28: Uniform = call Data.Array.lambda(v27, v22) unwind [v5, v22]
     drop v28
     v29: Int = 1
@@ -2242,8 +2255,7 @@ function Data.Array.nubBy(v0: Heap) -> Uniform
     drop v5
     v31: Heap = constant 20
     v32: Uniform = convert v31
-    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, v22) unwind [v22]
-    drop v22
+    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, owned v22)
     v34: Heap = constant 86
     v35: Heap = constant 81
     v36: Heap = convert v33
@@ -2449,7 +2461,7 @@ function Data.Array.ST.unsafeThawImpl$closure(v0: Heap, v1: Uniform) -> Uniform 
     drop v0
     return v3
 
-function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
+function Data.Array.lambda(v0: &Uniform, v1: Uniform) -> Uniform
   b0():
     v2: Heap = convert v0
     v3: Heap = convert v0
@@ -2458,13 +2470,15 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b1
   b1():
+    drop v1
     fail "pattern match failure"
   b2():
     v7: Uniform = field v3.1
     v8: Heap = constant 20
     v9: Uniform = convert v8
-    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v9, v1)
-    v11: Uniform = call Data.Array.lambda$2(v10) unwind [v10]
+    dup v1
+    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v9, owned v1) unwind [v1]
+    v11: Uniform = call Data.Array.lambda$2(v10) unwind [v1, v10]
     drop v10
     v12: Heap = convert v11
     v13: Heap = convert v7
@@ -2485,7 +2499,7 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v19: Heap = constant 36
     jump b7(v19)
   b7(v16: Heap):
-    v29: Boolean = call Data.Eq.notEq(v16) unwind [v16]
+    v29: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
     drop v16
     v20: Uniform = convert v29
     v21: Boolean = convert v20
@@ -2494,12 +2508,14 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v22: Heap = constant 19
     v23: Uniform = convert v22
     v24: Uniform = convert v2
-    v25: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v23, v24, v1)
+    dup v24
+    v25: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v23, owned v24, owned v1)
     v26: Uniform = unit
     v27: Uniform = call Data.Function.const$3(v26, v25)
     drop v27
     jump b10()
   b9():
+    drop v1
     jump b10()
   b10():
     v28: Uniform = unit
@@ -2776,4 +2792,4 @@ function Main.lambda$2(v0: &Heap) -> Uniform
 2999 -236883640
 
 -- statistics
-allocations=163739 reuses=0 peak_bytes=14744 immortal_bytes=1304 live_bytes=0 live_objects=0
+allocations=163612 reuses=0 peak_bytes=14744 immortal_bytes=1304 live_bytes=0 live_objects=0
