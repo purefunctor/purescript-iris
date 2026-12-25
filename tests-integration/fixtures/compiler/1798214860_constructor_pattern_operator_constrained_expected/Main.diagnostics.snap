@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:11:3
+  •
+  │
+  • Could not match 'Pair ?5 ?4' with 'C Int => Pair Int Int'
+  │
+  │   f (a /\ _) = c a
+  │     ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:11:14
+  •
+  │
+  • No type class instance found for 'C ?5'
+  │
+  │   f (a /\ _) = c a
+  │                ╰──
+  •
+
+Error! · [CannotUnify] · Main.purs:14:3
+  •
+  │
+  • Could not match 'Pair ?8 ?7' with 'C Int => Pair Int Int'
+  │
+  │   g (Pair a _) = c a
+  │     ╰─────────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:14:16
+  •
+  │
+  • No type class instance found for 'C ?8'
+  │
+  │   g (Pair a _) = c a
+  │                  ╰──
+  •

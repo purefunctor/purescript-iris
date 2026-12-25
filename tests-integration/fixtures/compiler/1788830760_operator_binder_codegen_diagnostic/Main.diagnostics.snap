@@ -1,10 +1,10 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:7:6
+Error! · [IncorrectConstructorArity] · Main.purs:7:6
   •
   │
-  • Could not match 'N' with '?2 -> ?3'
+  • Constructor 'N' expects 1 argument, but was given 2
   │
   │   test (a :+ b) = 1
   │        ╰───────

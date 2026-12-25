@@ -12,7 +12,7 @@ newtype N
 f :: (Prim.Int -> Main.T) -> Prim.Int
 f = \(T a) -> a
 
-g :: (Prim.Int -> Main.T) -> Prim.Int
+g :: Main.T -> Prim.Int
 g = \(T a) -> a
 
 h :: (Prim.Int -> Main.N) -> Prim.Int

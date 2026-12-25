@@ -1,29 +1,56 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:25:3
+Error! · [IncorrectConstructorArity] · Main.purs:20:3
   •
   │
-  • Could not match 'Int -> T' with 'T'
+  • Constructor 'T' expects 3 arguments, but was given 2
+  │
+  │   f (a :> b) = a
+  │     ╰───────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:22:3
+  •
+  │
+  • Constructor 'T' expects 3 arguments, but was given 2
+  │
+  │   g (a :> b) = a
+  │     ╰───────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:25:3
+  •
+  │
+  • Constructor 'T' expects 3 arguments, but was given 2
   │
   │   h (a :> b) = a
   │     ╰───────
   •
 
-Error! · [CannotUnify] · Main.purs:27:3
+Error! · [IncorrectConstructorArity] · Main.purs:27:3
   •
   │
-  • Could not match 'U' with '?6 -> ?7'
+  • Constructor 'U' expects 1 argument, but was given 2
   │
   │   i (a :< b) = a
   │     ╰───────
   •
 
-Error! · [CannotUnify] · Main.purs:29:3
+Error! · [IncorrectConstructorArity] · Main.purs:29:3
   •
   │
-  • Could not match 'Z' with '?10 -> ?11'
+  • Constructor 'Z' expects 0 arguments, but was given 2
   │
   │   j (a :! b) = a
   │     ╰───────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:32:3
+  •
+  │
+  • Constructor 'T' expects 3 arguments, but was given 2
+  │
+  │   k (_ /\ a :> b) = a
+  │     ╰────────────
   •

@@ -3,12 +3,14 @@
 use std::sync::Arc;
 
 use building_types::QueryResult;
+use files::FileId;
+use indexing::TermItemId;
 use itertools::{EitherOrBoth, Itertools};
 use smol_str::SmolStr;
 
 use crate::context::CheckContext;
 use crate::core::{RowField, RowType, Type, TypeId, normalise, toolkit, unification};
-use crate::error::{ErrorCrumb, UnificationErrorKind};
+use crate::error::{ErrorCrumb, TermErrorKind, UnificationErrorKind};
 use crate::source::terms::application;
 use crate::source::{operator, types};
 use crate::state::CheckState;
@@ -222,22 +224,28 @@ where
         }
 
         lowering::BinderKind::OperatorChain { .. } => {
-            let (elaborated, inferred_type) =
-                operator::infer_operator_chain(state, context, binder_id)?;
-
-            if let BinderMode::Check { expected_type, elaborating } = mode {
-                subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
-            }
+            let (elaborated, binder_type) = match mode {
+                BinderMode::Infer => operator::infer_operator_chain(state, context, binder_id)?,
+                BinderMode::Check { expected_type, elaborating } => {
+                    operator::check_binder_operator_chain(
+                        state,
+                        context,
+                        binder_id,
+                        expected_type,
+                        elaborating,
+                    )?
+                }
+            };
 
             let Some(elaborated) = elaborated else {
                 return Ok(allocate_checked_binder(
                     state,
                     binder_id,
-                    inferred_type,
+                    binder_type,
                     tree::BinderKind::Error,
                 ));
             };
-            state.checked.node_types.binders.insert(binder_id, inferred_type);
+            state.checked.node_types.binders.insert(binder_id, binder_type);
             return Ok(elaborated);
         }
 
@@ -275,38 +283,7 @@ where
                     tree::BinderKind::Error,
                 ));
             };
-
-            let mut constructor_t = toolkit::lookup_file_term(state, context, *file_id, *term_id)?;
-            let mut checked_arguments = Vec::new();
-
-            let inferred_type = if arguments.is_empty() {
-                constructor_t = toolkit::instantiate_unifications(state, context, constructor_t)?;
-                toolkit::without_constraints(state, context, constructor_t)?
-            } else {
-                for &argument in arguments.iter() {
-                    let (result, checked_argument) = check_constructor_binder_application(
-                        state,
-                        context,
-                        constructor_t,
-                        argument,
-                    )?;
-                    constructor_t = result;
-                    checked_arguments.push(checked_argument.binder);
-                }
-                constructor_t
-            };
-
-            let binder_type = if let BinderMode::Check { expected_type, elaborating } = mode {
-                subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
-                expected_type
-            } else {
-                inferred_type
-            };
-            let binder_kind = tree::BinderKind::Constructor {
-                resolution: (*file_id, *term_id),
-                arguments: Arc::from(checked_arguments),
-            };
-            (binder_type, binder_kind)
+            check_constructor_binder(state, context, *file_id, *term_id, arguments, mode)?
         }
 
         lowering::BinderKind::Variable { variable } => {
@@ -474,7 +451,7 @@ fn allocate_checked_binder(
     ElaboratedBinder { type_id, binder }
 }
 
-fn subtype_for_mode<Q>(
+pub(super) fn subtype_for_mode<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     t1: TypeId,
@@ -489,6 +466,115 @@ where
     } else {
         unification::subtype_with::<unification::NonElaborating, Q>(state, context, t1, t2)
     }
+}
+
+fn check_constructor_binder<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    term_id: TermItemId,
+    arguments: &[lowering::BinderId],
+    mode: BinderMode,
+) -> QueryResult<(TypeId, tree::BinderKind)>
+where
+    Q: ExternalQueries,
+{
+    let actual_arity = arguments.len();
+    let expected_arity = check_constructor_arity(state, context, file_id, term_id, actual_arity)?;
+    let arity_matches = expected_arity.is_none_or(|expected| expected == actual_arity);
+
+    let mut constructor_t = toolkit::lookup_file_term(state, context, file_id, term_id)?;
+    let mut checked_arguments = Vec::new();
+    let checked_count = expected_arity.map_or(actual_arity, |expected| actual_arity.min(expected));
+
+    let mut inferred_type = if checked_count == 0 {
+        constructor_t = toolkit::instantiate_unifications(state, context, constructor_t)?;
+        toolkit::without_constraints(state, context, constructor_t)?
+    } else {
+        for &argument in &arguments[..checked_count] {
+            let (result, checked_argument) =
+                check_constructor_binder_application(state, context, constructor_t, argument)?;
+            constructor_t = result;
+            checked_arguments.push(checked_argument.binder);
+        }
+        constructor_t
+    };
+
+    if let Some(expected) = expected_arity
+        && actual_arity < expected
+    {
+        inferred_type = peel_remaining_constructor_arguments(
+            state,
+            context,
+            inferred_type,
+            actual_arity,
+            expected,
+        )?;
+    }
+
+    for &argument in &arguments[checked_count..] {
+        let checked_argument = infer_binder(state, context, argument)?;
+        checked_arguments.push(checked_argument.binder);
+    }
+
+    let binder_type = if let BinderMode::Check { expected_type, elaborating } = mode {
+        if arity_matches {
+            subtype_for_mode(state, context, inferred_type, expected_type, elaborating)?;
+        }
+        expected_type
+    } else {
+        inferred_type
+    };
+    let binder_kind = tree::BinderKind::Constructor {
+        resolution: (file_id, term_id),
+        arguments: Arc::from(checked_arguments),
+    };
+    Ok((binder_type, binder_kind))
+}
+
+pub(super) fn check_constructor_arity<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    file_id: FileId,
+    term_id: TermItemId,
+    actual: usize,
+) -> QueryResult<Option<usize>>
+where
+    Q: ExternalQueries,
+{
+    let expected_arity = toolkit::constructor_arity(context, file_id, term_id)?;
+    if let Some(expected) = expected_arity
+        && expected != actual
+    {
+        state.insert_error(TermErrorKind::IncorrectConstructorArity {
+            constructor_file: file_id,
+            constructor_item: term_id,
+            expected,
+            actual,
+        });
+    }
+    Ok(expected_arity)
+}
+
+pub(super) fn peel_remaining_constructor_arguments<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    mut constructor_t: TypeId,
+    actual: usize,
+    expected: usize,
+) -> QueryResult<TypeId>
+where
+    Q: ExternalQueries,
+{
+    for _ in actual..expected {
+        let Some((_, result)) =
+            application::resolve_callable(state, context, constructor_t, |_, _| {})?
+        else {
+            break;
+        };
+        constructor_t = result;
+    }
+    Ok(constructor_t)
 }
 
 fn check_constructor_binder_application<Q>(

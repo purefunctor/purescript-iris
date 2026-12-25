@@ -1,15 +1,13 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:5:1
+Error! · [IncorrectConstructorArity] · Main.purs:6:6
   •
   │
-  • Could not match 'Box a' with '?4 -> Box ?4'
+  • Constructor 'Box' expects 1 argument, but was given 0
   │
-  │   test (Box _) = 0
-  │   ╰───────────────
-  │
-  • While matching '(?4 -> Box ?4) -> Int' with 'Box a -> Int'
+  │   test Box = 1
+  │        ╰──
   •
 
 Warning! · [RedundantPattern] · Main.purs:5:1
@@ -36,15 +34,13 @@ Warning! · [MissingPatterns] · Main.purs:5:1
   │   Other
   •
 
-Error! · [CannotUnify] · Main.purs:8:1
+Error! · [IncorrectConstructorArity] · Main.purs:8:7
   •
   │
-  • Could not match 'a1 -> Box a1' with 'Box ?8'
+  • Constructor 'Box' expects 1 argument, but was given 0
   │
   │   test2 Box = 0
-  │   ╰────────────
-  │
-  • While matching 'Box ?8 -> Int' with '(a1 -> Box a1) -> Int'
+  │         ╰──
   •
 
 Warning! · [RedundantPattern] · Main.purs:8:1

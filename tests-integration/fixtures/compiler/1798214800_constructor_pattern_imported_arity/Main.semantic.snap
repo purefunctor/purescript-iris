@@ -5,4 +5,4 @@ f :: (Prim.Int -> Lib.T) -> Prim.Int
 f = \(T a) -> a
 
 g :: Lib.T -> Prim.Int
-g = \(T a b <error>) -> a
+g = \(T a b c) -> a

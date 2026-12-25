@@ -197,9 +197,23 @@ pub enum TermErrorKind {
     EmptyDoBlock,
     InvalidFinalBind,
     InvalidFinalLet,
-    TooManyBinders { signature: Option<lowering::TypeId>, expected: u32, actual: u32 },
-    RedundantPatterns { patterns: Arc<[SmolStr]> },
-    MissingPatterns { patterns: Arc<[SmolStr]> },
+    IncorrectConstructorArity {
+        constructor_file: files::FileId,
+        constructor_item: indexing::TermItemId,
+        expected: usize,
+        actual: usize,
+    },
+    TooManyBinders {
+        signature: Option<lowering::TypeId>,
+        expected: u32,
+        actual: u32,
+    },
+    RedundantPatterns {
+        patterns: Arc<[SmolStr]>,
+    },
+    MissingPatterns {
+        patterns: Arc<[SmolStr]>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
