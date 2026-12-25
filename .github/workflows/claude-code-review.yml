@@ -84,11 +84,8 @@ jobs:
             workflow already builds and tests the whole workspace on Linux;
             do not run the entire workspace test suite.
 
-            CI does not check formatting, third-party licenses, or pending
-            snapshots, so always check these:
-            - `just format --check` for formatting.
-            - `just licenses`, then `git status` to see whether THIRDPARTY.toml
-              changed.
+            CI already checks formatting and third-party licenses in its Lint
+            job, but does not check pending snapshots locally, so always check:
             - `git status` after integration runs; runs rewrite expectations in
               place, so changed `.snap` or `output/` files mean they are stale.
 
@@ -104,4 +101,4 @@ jobs:
           claude_args: >-
             --model claude-opus-5-5
             --allowedTools
-            "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(cargo check:*),Bash(cargo nextest run:*),Bash(just t:*),Bash(just integration-prepare),Bash(just format --check),Bash(just licenses)"
+            "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(cargo check:*),Bash(cargo nextest run:*),Bash(just t:*),Bash(just integration-prepare)"

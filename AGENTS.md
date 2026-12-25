@@ -42,7 +42,7 @@ Acceptance, inference, diagnostics, elaboration and execution are distinct obser
 
 ### Preflight checks
 
-- Before shipping, push a temporary remote branch to run CI, then delete the remote branch once the change ships. CI runs on Linux only.
+- Before shipping, push a temporary remote branch and run CI on it with `gh workflow run ci.yml --ref <branch>`, then delete the remote branch once the change ships. Opening or updating a pull request triggers CI automatically. CI runs on Linux only.
 - Skip preflight CI when the change cannot affect a build or a test (such as documentation or agent-config edits), and tell the user why.
 - Test on macOS or Windows only when the change can behave differently there, such as native code generation, linking, paths, processes, or file watching. Start the tests by hand on the pushed branch and select the affected ones with a nextest filterset, or omit `filter` to run every test:
 
