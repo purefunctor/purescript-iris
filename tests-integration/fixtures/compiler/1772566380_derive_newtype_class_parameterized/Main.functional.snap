@@ -1,4 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export instance newtypeWrapper = { "Coercible0": \() -> <trivial evidence> }

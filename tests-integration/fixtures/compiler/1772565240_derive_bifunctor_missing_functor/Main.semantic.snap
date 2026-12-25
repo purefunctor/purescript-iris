@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-data WrapBoth :: forall k0 k1. (k0 -> Prim.Type) -> (k1 -> Prim.Type) -> k0 -> k1 -> Prim.Type
-data WrapBoth @f @g @a @b
-  | WrapBoth :: f a -> g b -> Main.WrapBoth f g a b

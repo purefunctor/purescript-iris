@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-coerceHidden :: Prim.Int -> Lib.HiddenAge
-coerceHidden = coerce {error}

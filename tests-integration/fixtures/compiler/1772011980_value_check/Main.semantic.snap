@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-const :: forall a b. a -> b -> a
-const = \a -> \_ -> a

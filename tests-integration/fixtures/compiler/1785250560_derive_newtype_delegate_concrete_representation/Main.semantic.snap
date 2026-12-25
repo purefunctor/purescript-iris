@@ -1,8 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-newtype NonZero :: Prim.Type
-newtype NonZero
-  | NonZero :: Prim.Int -> Main.NonZero
-
-dictionary showNonZero :: Data.Show.Show Main.NonZero = showInt

@@ -1,7 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-Terms
-identity :: forall t0. t0 -> t0
-
-Types

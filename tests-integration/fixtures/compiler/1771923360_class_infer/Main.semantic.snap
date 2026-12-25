@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-interface Eq :: Prim.Type -> Prim.Constraint
-interface Eq a where
-  eq :: a -> a -> Prim.Boolean

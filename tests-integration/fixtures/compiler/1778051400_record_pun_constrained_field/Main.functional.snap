@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export foreign fetch
-
-@export test = { fetch: \capabilityMDict%0:Heap -> fetch capabilityMDict%0:Heap }
