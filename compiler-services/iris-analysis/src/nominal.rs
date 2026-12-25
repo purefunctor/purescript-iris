@@ -164,12 +164,13 @@ pub fn references(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
     item: NamedItem,
 ) -> Result<Vec<Location>, AnalyzerError> {
+    let cache = &mut references::ImportersCache::default();
     let locations = match item {
         NamedItem::Term(file_id, term_id) => {
-            references::references_file_term(context, file_id, file_id, term_id)?
+            references::references_file_term(context, cache, file_id, file_id, term_id)?
         }
         NamedItem::Type(file_id, type_id) => {
-            references::references_file_type(context, file_id, file_id, type_id)?
+            references::references_file_type(context, cache, file_id, file_id, type_id)?
         }
     };
     Ok(locations.unwrap_or_default())

@@ -9,6 +9,8 @@ use lowering::{
     TermVariableResolution, TypeKind, TypeVariableBindingId, TypeVariableResolution,
 };
 use lsp_types::*;
+use references::ImportersCache;
+use rustc_hash::FxHashSet;
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SyntaxToken, TextRange, TextSize, TokenAtOffset, cst};
 
@@ -58,6 +60,7 @@ enum NameKind {
 
 pub fn implementation(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     uri: Uri,
     position: Position,
     new_name: String,
@@ -81,7 +84,18 @@ pub fn implementation(
         return Err(AnalyzerError::RenameRejected(message));
     }
 
-    let conflicts = rename_conflicts(context, target, &new_name)?;
+    let visible = match target {
+        RenameTarget::Term(file_id, term_id) => {
+            references::visible_files(context, cache, NamedItem::Term(file_id, term_id))?
+        }
+        RenameTarget::Type(file_id, type_id) => {
+            references::visible_files(context, cache, NamedItem::Type(file_id, type_id))?
+        }
+        _ => None,
+    };
+    let visible = visible.as_ref();
+
+    let conflicts = rename_conflicts(context, visible, target, &new_name)?;
     if conflicts && !context.capabilities().has_change_annotations() {
         let message = format!(
             "Cannot rename `{old_name}` to `{new_name}` because it would change name resolution"
@@ -98,10 +112,11 @@ pub fn implementation(
             edits.collect_module(file_id, &new_name)?;
         }
         RenameTarget::Term(_, _) | RenameTarget::Type(_, _) => {
-            let locations = references::implementation(context, uri, position)?.unwrap_or_default();
+            let locations =
+                references::implementation(context, cache, uri, position)?.unwrap_or_default();
             edits.collect_references(locations, name_kind, &new_name)?;
             edits.collect_declaration(target, &new_name)?;
-            edits.collect_item_surfaces(target, &old_name, &new_name)?;
+            edits.collect_item_surfaces(visible, target, &old_name, &new_name)?;
         }
         RenameTarget::Instance(_, _) | RenameTarget::Derive(_, _) => {
             edits.collect_declaration(target, &new_name)?;
@@ -110,7 +125,8 @@ pub fn implementation(
         | RenameTarget::TypeVariable(_, _)
         | RenameTarget::LetBinding(_, _)
         | RenameTarget::RecordPun(_, _) => {
-            let locations = references::implementation(context, uri, position)?.unwrap_or_default();
+            let locations =
+                references::implementation(context, cache, uri, position)?.unwrap_or_default();
             edits.collect_references(locations, name_kind, &new_name)?;
             edits.collect_declaration(target, &new_name)?;
         }
@@ -121,15 +137,16 @@ pub fn implementation(
 
 fn rename_conflicts(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    visible: Option<&FxHashSet<FileId>>,
     target: RenameTarget,
     new_name: &str,
 ) -> Result<bool, AnalyzerError> {
     match target {
         RenameTarget::Term(file_id, term_id) => {
-            term_item_conflicts(context, file_id, term_id, new_name)
+            term_item_conflicts(context, visible, file_id, term_id, new_name)
         }
         RenameTarget::Type(file_id, type_id) => {
-            type_item_conflicts(context, file_id, type_id, new_name)
+            type_item_conflicts(context, visible, file_id, type_id, new_name)
         }
         RenameTarget::Binder(file_id, binder_id) => {
             let target = TermVariableResolution::Binder(binder_id);
@@ -155,6 +172,7 @@ fn rename_conflicts(
 
 fn term_item_conflicts(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    visible: Option<&FxHashSet<FileId>>,
     target_file: FileId,
     target_term: TermItemId,
     new_name: &str,
@@ -163,7 +181,7 @@ fn term_item_conflicts(
         return Ok(true);
     }
 
-    for file_id in context.source_files() {
+    for file_id in visible_source_files(context, visible) {
         if file_id != target_file
             && term_item_conflicts_in_file(context, file_id, target_file, target_term, new_name)?
         {
@@ -172,6 +190,14 @@ fn term_item_conflicts(
     }
 
     Ok(false)
+}
+
+fn visible_source_files<'a>(
+    context: &'a AnalyzerContext<impl crate::AnalyzerHost>,
+    visible: Option<&'a FxHashSet<FileId>>,
+) -> impl Iterator<Item = FileId> + 'a {
+    let source_files = context.source_files();
+    source_files.filter(move |file_id| visible.is_none_or(|visible| visible.contains(file_id)))
 }
 
 fn term_item_conflicts_in_file(
@@ -297,6 +323,7 @@ fn expression_is_unqualified(
 
 fn type_item_conflicts(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    visible: Option<&FxHashSet<FileId>>,
     target_file: FileId,
     target_type: TypeItemId,
     new_name: &str,
@@ -305,7 +332,7 @@ fn type_item_conflicts(
         return Ok(true);
     }
 
-    for file_id in context.source_files() {
+    for file_id in visible_source_files(context, visible) {
         if file_id != target_file
             && type_item_conflicts_in_file(context, file_id, target_file, target_type, new_name)?
         {

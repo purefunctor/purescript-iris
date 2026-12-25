@@ -677,7 +677,8 @@ fn dispatch_cursor(
             }
         }
         CursorKind::References => {
-            let response = analyzer::references::implementation(&context, uri, position);
+            let cache = &mut analyzer::references::ImportersCache::default();
+            let response = analyzer::references::implementation(&context, cache, uri, position);
             if let Some(location) = answered(result, response) {
                 let location = location.into_iter().map(render_location).join("\n");
                 writeln!(result, "{location}").unwrap();
@@ -689,8 +690,14 @@ fn dispatch_cursor(
                 writeln!(result, "<empty>").unwrap();
                 return;
             };
-            let response =
-                analyzer::rename::implementation(&context, uri.clone(), position, new_name.clone());
+            let cache = &mut analyzer::references::ImportersCache::default();
+            let response = analyzer::rename::implementation(
+                &context,
+                cache,
+                uri.clone(),
+                position,
+                new_name.clone(),
+            );
             if let Some(edit) = answered(result, response) {
                 let annotated = edit.change_annotations.is_some();
                 let edit = render_rename_edit(edit, files, encoding);
@@ -702,7 +709,7 @@ fn dispatch_cursor(
                         AnalyzerCapabilities::default(),
                     );
                     let response =
-                        analyzer::rename::implementation(&context, uri, position, new_name);
+                        analyzer::rename::implementation(&context, cache, uri, position, new_name);
                     if let Err(error) = response {
                         writeln!(result, "\nWithout change annotations: {error}").unwrap();
                     }

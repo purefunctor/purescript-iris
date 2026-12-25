@@ -1,0 +1,368 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+References at Position { line: 4, character: 8 }
+
+```
+test1 = chained
+--      %  /
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 4:8..4:15
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 4:13..4:22
+
+
+Rename at Position { line: 4, character: 11 }
+
+```
+test1 = chained
+--      %  /
+```
+
+```diff
+--- Hidden.purs
++++ Hidden.purs
+@@ -1,6 +1,6 @@
+ module Hidden where
+
+-import Middle hiding (chained)
++import Middle hiding (renamed)
+
+ chained = 2
+
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -1,6 +1,6 @@
+ module Lib where
+
+-chained = 1
++renamed = 1
+
+ data Shape = Circle | Square
+
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -2,7 +2,7 @@
+
+ import Outer
+
+-test1 = chained
++test1 = renamed
+ --      %  /
+
+ test2 :: Shape
+```
+
+```diff
+--- Outer.purs
++++ Outer.purs
+@@ -1,3 +1,3 @@
+ module Outer (module Exports) where
+
+-import Middle (chained, Shape(..), class Sized, size, (+++)) as Exports
++import Middle (renamed, Shape(..), class Sized, size, (+++)) as Exports
+```
+
+```diff
+--- User.purs
++++ User.purs
+@@ -2,7 +2,7 @@
+
+ import Outer as O
+
+-useChained = O.chained
++useChained = O.renamed
+
+ useShape :: O.Shape
+ useShape = O.Circle
+```
+
+
+References at Position { line: 7, character: 9 }
+
+```
+test2 :: Shape
+--       % /
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 7:9..7:14
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 6:12..6:19
+
+
+Rename at Position { line: 7, character: 11 }
+
+```
+test2 :: Shape
+--       % /
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -2,7 +2,7 @@
+
+ chained = 1
+
+-data Shape = Circle | Square
++data Renamed = Circle | Square
+
+ class Sized a where
+   size :: a -> Int
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -5,7 +5,7 @@
+ test1 = chained
+ --      %  /
+
+-test2 :: Shape
++test2 :: Renamed
+ --       % /
+
+ test3 = Circle
+```
+
+```diff
+--- Outer.purs
++++ Outer.purs
+@@ -1,3 +1,3 @@
+ module Outer (module Exports) where
+
+-import Middle (chained, Shape(..), class Sized, size, (+++)) as Exports
++import Middle (chained, Renamed(..), class Sized, size, (+++)) as Exports
+```
+
+```diff
+--- User.purs
++++ User.purs
+@@ -4,7 +4,7 @@
+
+ useChained = O.chained
+
+-useShape :: O.Shape
++useShape :: O.Renamed
+ useShape = O.Circle
+
+ useSize :: forall a. O.Sized a => a -> Int
+```
+
+
+References at Position { line: 10, character: 8 }
+
+```
+test3 = Circle
+--      % /
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 10:8..10:14
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 7:11..7:19
+
+
+Rename at Position { line: 10, character: 10 }
+
+```
+test3 = Circle
+--      % /
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -2,7 +2,7 @@
+
+ chained = 1
+
+-data Shape = Circle | Square
++data Shape = Renamed | Square
+
+ class Sized a where
+   size :: a -> Int
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -8,7 +8,7 @@
+ test2 :: Shape
+ --       % /
+
+-test3 = Circle
++test3 = Renamed
+ --      % /
+
+ test4 :: forall a. Sized a => a -> Int
+```
+
+```diff
+--- User.purs
++++ User.purs
+@@ -5,7 +5,7 @@
+ useChained = O.chained
+
+ useShape :: O.Shape
+-useShape = O.Circle
++useShape = O.Renamed
+
+ useSize :: forall a. O.Sized a => a -> Int
+ useSize = O.size
+```
+
+
+References at Position { line: 13, character: 19 }
+
+```
+test4 :: forall a. Sized a => a -> Int
+--                 % /
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 13:19..13:24
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 9:21..9:28
+
+
+Rename at Position { line: 13, character: 21 }
+
+```
+test4 :: forall a. Sized a => a -> Int
+--                 % /
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -4,7 +4,7 @@
+
+ data Shape = Circle | Square
+
+-class Sized a where
++class Renamed a where
+   size :: a -> Int
+
+ add a b = a
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -11,7 +11,7 @@
+ test3 = Circle
+ --      % /
+
+-test4 :: forall a. Sized a => a -> Int
++test4 :: forall a. Renamed a => a -> Int
+ --                 % /
+ test4 = size
+ --      % /
+```
+
+```diff
+--- Outer.purs
++++ Outer.purs
+@@ -1,3 +1,3 @@
+ module Outer (module Exports) where
+
+-import Middle (chained, Shape(..), class Sized, size, (+++)) as Exports
++import Middle (chained, Shape(..), class Renamed, size, (+++)) as Exports
+```
+
+```diff
+--- User.purs
++++ User.purs
+@@ -7,7 +7,7 @@
+ useShape :: O.Shape
+ useShape = O.Circle
+
+-useSize :: forall a. O.Sized a => a -> Int
++useSize :: forall a. O.Renamed a => a -> Int
+ useSize = O.size
+
+ useOperator = 1 O.+++ 2
+```
+
+
+References at Position { line: 15, character: 8 }
+
+```
+test4 = size
+--      % /
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 15:8..15:12
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 10:10..10:16
+
+
+Rename at Position { line: 15, character: 10 }
+
+```
+test4 = size
+--      % /
+```
+
+```diff
+--- Lib.purs
++++ Lib.purs
+@@ -5,7 +5,7 @@
+ data Shape = Circle | Square
+
+ class Sized a where
+-  size :: a -> Int
++  renamed :: a -> Int
+
+ add a b = a
+
+```
+
+```diff
+--- Main.purs
++++ Main.purs
+@@ -13,7 +13,7 @@
+
+ test4 :: forall a. Sized a => a -> Int
+ --                 % /
+-test4 = size
++test4 = renamed
+ --      % /
+
+ test5 = 1 +++ 2
+```
+
+```diff
+--- Outer.purs
++++ Outer.purs
+@@ -1,3 +1,3 @@
+ module Outer (module Exports) where
+
+-import Middle (chained, Shape(..), class Sized, size, (+++)) as Exports
++import Middle (chained, Shape(..), class Sized, renamed, (+++)) as Exports
+```
+
+```diff
+--- User.purs
++++ User.purs
+@@ -8,6 +8,6 @@
+ useShape = O.Circle
+
+ useSize :: forall a. O.Sized a => a -> Int
+-useSize = O.size
++useSize = O.renamed
+
+ useOperator = 1 O.+++ 2
+```
+
+
+References at Position { line: 18, character: 10 }
+
+```
+test5 = 1 +++ 2
+--        %
+```
+
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/Main.purs @ 18:10..18:13
+file:///tests-integration/fixtures/lsp/1797700000_references_reexport_chain/User.purs @ 12:16..12:21
