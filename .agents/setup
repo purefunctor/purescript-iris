@@ -46,36 +46,8 @@ for startup_file in "$HOME/.bashrc" "$HOME/.profile" "$HOME/.bash_profile"; do
   append_hook_last "$startup_file" env
 done
 
-nix build --inputs-from . --out-link "$state_directory/sccache" nixpkgs#sccache
-sudo tee -a /etc/profile.d/iris-nix.sh > /dev/null <<EOF
-export RUSTC_WRAPPER="$state_directory/sccache/bin/sccache"
-export SCCACHE_CACHE_SIZE=3G
-export SCCACHE_IGNORE_SERVER_IO_ERROR=1
-EOF
-
 . /etc/profile.d/iris-nix.sh
 rustc --version
 node --version
-
-fill_compiler_cache() {
-  local target_directory="$state_directory/compiler-cache-target" status=0
-  CARGO_TARGET_DIR="$target_directory" cargo nextest run --workspace \
-    --exclude tests-compatibility --locked --no-run --cargo-quiet &&
-    CARGO_TARGET_DIR="$target_directory" cargo build --release --locked --quiet -p iris-cli || status=$?
-  rm -rf "$target_directory"
-  "$RUSTC_WRAPPER" --stop-server > /dev/null || true
-  return "$status"
-}
-
-cache_key="$(cat Cargo.lock Cargo.toml <(rustc -vV) | sha256sum | cut -d ' ' -f 1)"
-cache_key_file="$state_directory/compiler-cache-key"
-if [[ "$(cat "$cache_key_file" 2> /dev/null || true)" != "$cache_key" ]]; then
-  echo '--- Filling the compiler cache with dependencies'
-  if fill_compiler_cache; then
-    echo "$cache_key" > "$cache_key_file"
-  else
-    echo 'The compiler cache is incomplete; builds still work.' >&2
-  fi
-fi
 
 printf '\nSetup complete in %ss.\n' "$SECONDS"
