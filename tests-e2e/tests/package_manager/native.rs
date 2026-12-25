@@ -82,6 +82,32 @@ fn builds_a_native_executable_into_the_output_directory() {
 }
 
 #[test]
+fn rebuilds_foreign_code_when_an_included_header_changes() {
+    let foreign = GREETING_C.replace("count);", "count * SCALE);");
+    let foreign =
+        foreign.replace("#include <stdio.h>", "#include <stdio.h>\n\n#include \"scale.h\"");
+    let workspace = native_workspace(GREETING, &foreign, MANIFEST);
+    workspace.write("src/scale.h", "#define SCALE 2\n");
+
+    let first = workspace.command(&["run", "--backend", "native", "--quiet"]);
+    workspace.write("src/scale.h", "#define SCALE 7\n");
+    let second = workspace.command(&["run", "--backend", "native", "--quiet"]);
+
+    insta::assert_snapshot!(workspace.report(&first), @"
+    status: 0
+    --- stdout
+    hello from C, 6 times
+    --- stderr
+    ");
+    insta::assert_snapshot!(workspace.report(&second), @"
+    status: 0
+    --- stdout
+    hello from C, 21 times
+    --- stderr
+    ");
+}
+
+#[test]
 fn reports_the_exit_status_of_a_native_program() {
     let foreign = r#"#include "iris.h"
 

@@ -1,10 +1,13 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::{fs, io};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::UNIX_EPOCH;
+use std::{env, fs, io, process};
 
 use rayon::prelude::*;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use crate::configuration::{ForeignSource, ForeignUnit, Platform};
@@ -14,6 +17,19 @@ const RUNTIME_HEADER: &str = include_str!("../runtime/iris.h");
 const RUNTIME_SOURCE: &str = include_str!("../runtime/runtime.c");
 
 const COMPILER_HINT: &str = "native builds need clang with LLVM link-time optimization, and IRIS_CLANG selects the compiler";
+
+const COMPILER_ENVIRONMENT: &[&str] = &[
+    "CPATH",
+    "C_INCLUDE_PATH",
+    "CPLUS_INCLUDE_PATH",
+    "OBJC_INCLUDE_PATH",
+    "SDKROOT",
+    "MACOSX_DEPLOYMENT_TARGET",
+    "CCC_OVERRIDE_OPTIONS",
+    "CLANG_NO_DEFAULT_CONFIG",
+];
+
+static STAGED_OBJECTS: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug, Error)]
 pub enum ToolchainError {
@@ -112,33 +128,177 @@ impl Toolchain {
             }
         }
 
-        let compiled =
-            compilations.par_iter().map(|compilation| self.compile(directory, compilation));
-        compiled.collect::<Vec<_>>().into_iter().collect::<Result<(), _>>()?;
+        let mut probes = HashMap::new();
+        for compilation in &compilations {
+            if let Some(language) = language(&compilation.source) {
+                let flags = compilation.flags.as_slice();
+                let probe = || self.probe(directory, flags, language);
+                probes.entry((flags, language)).or_insert_with(probe);
+            }
+        }
+
+        let compiled = compilations.par_iter().map(|compilation| {
+            let language = language(&compilation.source);
+            let probe =
+                language.and_then(|language| probes[&(&*compilation.flags, language)].as_deref());
+            self.compile(directory, compilation, probe)
+        });
+        let compiled = compiled.collect::<Vec<_>>().into_iter().collect::<Result<Vec<_>, _>>()?;
 
         let mut inputs = vec![directory.join("program.ll")];
-        inputs.extend(compilations.into_iter().map(|compilation| compilation.object));
+        inputs.extend(compiled.iter().cloned());
         let mut command = Command::new(&self.compiler);
         command.args(["-O2", "-flto", "-Wno-override-module"]);
         if self.platform == Platform::Linux {
             command.arg("-fuse-ld=lld");
         }
         command.args(&inputs).arg("-o").arg(executable).args(&link).arg("-lm");
-        output(&mut command, "linking the executable", COMPILER_HINT).map(|_| ())
+        output(&mut command, "linking the executable", COMPILER_HINT)?;
+        prune_objects(&objects, &compiled)
     }
 
-    fn compile(&self, directory: &Path, compilation: &Compilation) -> Result<(), ToolchainError> {
+    fn compile(
+        &self,
+        directory: &Path,
+        compilation: &Compilation,
+        probe: Option<&[u8]>,
+    ) -> Result<PathBuf, ToolchainError> {
         let Compilation { source, headers, flags, object, step } = compilation;
-        let mut command = Command::new(&self.compiler);
-        command.args(["-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
-        if matches!(source.extension().and_then(OsStr::to_str), Some("c" | "m")) {
+        let mut arguments = vec![OsString::from("-O2"), "-flto".into(), "-fexceptions".into()];
+        arguments.extend(["-I".into(), directory.into()]);
+        if language(source).is_some() {
             for header in headers {
-                command.arg("-include").arg(header);
+                arguments.extend(["-include".into(), header.into()]);
             }
         }
-        command.args(flags).arg(source).arg("-o").arg(object);
+        arguments.extend(flags.iter().map(OsString::from));
+        arguments.push(source.into());
+
+        let Some(key) = probe.and_then(|probe| self.object_key(probe, &arguments)) else {
+            self.compile_object(&arguments, object, step)?;
+            return Ok(object.clone());
+        };
+
+        let cached = object.with_file_name(format!("{key}.o"));
+        if !cached.is_file() {
+            self.compile_object(&arguments, &cached, step)?;
+        } else if cfg!(debug_assertions) {
+            let fresh = staged_object(&cached);
+            self.compile_to(&arguments, &fresh, step)?;
+            let matches = fs::read(&fresh).ok() == fs::read(&cached).ok();
+            let _ = fs::remove_file(&fresh);
+            assert!(
+                matches,
+                "invariant violated: the cached object {} differs from a fresh compilation",
+                cached.display()
+            );
+        }
+        Ok(cached)
+    }
+
+    fn compile_object(
+        &self,
+        arguments: &[OsString],
+        object: &Path,
+        step: &str,
+    ) -> Result<(), ToolchainError> {
+        let staged = staged_object(object);
+        if let Err(error) = self.compile_to(arguments, &staged, step) {
+            let _ = fs::remove_file(&staged);
+            return Err(error);
+        }
+        fs::rename(&staged, object)
+            .map_err(|error| ToolchainError::Io { path: object.to_path_buf(), error })
+    }
+
+    fn compile_to(
+        &self,
+        arguments: &[OsString],
+        object: &Path,
+        step: &str,
+    ) -> Result<(), ToolchainError> {
+        let mut command = Command::new(&self.compiler);
+        command.arg("-c").args(arguments).arg("-o").arg(object);
         output(&mut command, step, COMPILER_HINT).map(|_| ())
     }
+
+    fn probe(&self, directory: &Path, flags: &[String], language: &str) -> Option<Vec<u8>> {
+        let mut command = Command::new(&self.compiler);
+        command.args(["-###", "-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
+        command.args(flags).args(["-x", language, "/dev/null", "-o", "probe.o"]);
+        let output = command.output().ok().filter(|output| output.status.success())?;
+
+        let driver = String::from_utf8_lossy(&output.stderr);
+        let frontend = driver.lines().find(|line| line.contains("\"-cc1\""))?;
+        let frontend = fs::metadata(frontend.split('"').nth(1)?).ok()?;
+        let modified = frontend.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+
+        let mut probe = Sha256::new();
+        probe.update(&output.stdout);
+        probe.update(&output.stderr);
+        probe.update(frontend.len().to_le_bytes());
+        probe.update(modified.as_nanos().to_le_bytes());
+        for variable in COMPILER_ENVIRONMENT {
+            match env::var_os(variable) {
+                Some(value) => update_field(&mut probe, value.as_encoded_bytes()),
+                None => probe.update(u64::MAX.to_le_bytes()),
+            }
+        }
+        Some(probe.finalize().to_vec())
+    }
+
+    fn object_key(&self, probe: &[u8], arguments: &[OsString]) -> Option<String> {
+        let mut command = Command::new(&self.compiler);
+        command.arg("-E").args(arguments);
+        let output = command.output().ok().filter(|output| output.status.success())?;
+        if output.stdout.windows(b".incbin".len()).any(|window| window == b".incbin") {
+            return None;
+        }
+
+        let mut key = Sha256::new();
+        update_field(&mut key, self.compiler.as_encoded_bytes());
+        update_field(&mut key, probe);
+        for argument in arguments {
+            update_field(&mut key, argument.as_encoded_bytes());
+        }
+        update_field(&mut key, &output.stdout);
+        Some(key.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+}
+
+fn language(source: &Path) -> Option<&'static str> {
+    match source.extension().and_then(OsStr::to_str) {
+        Some("c") => Some("c"),
+        Some("m") => Some("objective-c"),
+        _ => None,
+    }
+}
+
+fn update_field(hasher: &mut Sha256, bytes: &[u8]) {
+    hasher.update((bytes.len() as u64).to_le_bytes());
+    hasher.update(bytes);
+}
+
+fn staged_object(object: &Path) -> PathBuf {
+    let staged = STAGED_OBJECTS.fetch_add(1, Ordering::Relaxed);
+    object.with_extension(format!("{}-{staged}.tmp", process::id()))
+}
+
+fn prune_objects(objects: &Path, used: &[PathBuf]) -> Result<(), ToolchainError> {
+    let error = |error| ToolchainError::Io { path: objects.to_path_buf(), error };
+    for entry in fs::read_dir(objects).map_err(error)? {
+        let path = entry.map_err(error)?.path();
+        if path.extension() != Some(OsStr::new("o")) || used.contains(&path) {
+            continue;
+        }
+        match fs::remove_file(&path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                return Err(ToolchainError::Io { path, error });
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 struct Compilation {
