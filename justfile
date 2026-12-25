@@ -24,10 +24,11 @@ coverage-html:
 
 [doc("Prepare locked registry sources for integration tests")]
 @integration-prepare:
-  cargo run -q -p tests-support -- prepare tests-integration/packages.json target/integration-packages
+  cargo build -q --workspace --exclude tests-compatibility --bin tests-support
+  "${CARGO_TARGET_DIR:-target}/debug/tests-support" prepare tests-integration/packages.json target/integration-packages
 
 @integration *args="": integration-prepare
-  cargo nextest run -p tests-integration "$@" --status-level=fail --final-status-level=fail --failure-output=final
+  cargo nextest run --workspace --exclude tests-compatibility --profile integration "$@" --status-level=fail --final-status-level=fail --failure-output=final
 
 [doc("Install end-to-end test tools and populate the Spago registry cache")]
 @e2e-prepare:
@@ -50,7 +51,8 @@ t category *filters: integration-prepare
     lsp|docs|formatting|sourcemap|library|refactor|native) targets=(--test "{{category}}") ;;
     *) echo "unknown category '{{category}}', expected: compiler (c)|lowering (l)|resolving (r)|lsp|docs|formatting|sourcemap|library|refactor|native" >&2; exit 2 ;;
   esac
-  INSTA_UPDATE=always cargo nextest run -p tests-integration "${targets[@]}" "$@" \
+  INSTA_UPDATE=always cargo nextest run --workspace --exclude tests-compatibility \
+    --profile integration "${targets[@]}" "$@" \
     --status-level=fail --final-status-level=fail --failure-output=final
   status=$?
   git status --short -- tests-integration library

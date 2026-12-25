@@ -34,7 +34,7 @@ For direct nextest use, prepare the packages first:
 
 ```sh
 just integration-prepare
-cargo nextest run -p tests-integration
+cargo nextest run --workspace --exclude tests-compatibility --profile integration
 ```
 
 Preparation downloads digest-verified archives into `target/integration-packages`.

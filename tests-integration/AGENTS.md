@@ -24,8 +24,13 @@ fixture timestamp or name fragment. The direct equivalent is:
 ```bash
 just integration-prepare
 INSTA_UPDATE=always \
-  cargo nextest run -p tests-integration --test <target> [filters...]
+  cargo nextest run --workspace --exclude tests-compatibility --profile integration \
+    --test <target> [filters...]
 ```
+
+Select the workspace rather than `-p tests-integration`: Cargo resolves dependency features for the
+selected packages, so a different selection compiles the dependencies and most of the compiler
+again.
 
 A failing `verify.mjs` or harness check fails the run without writing goldens. Before pushing, run
 every affected category without filters; each must pass and leave no uncommitted expectation
