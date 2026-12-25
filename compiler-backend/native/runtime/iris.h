@@ -73,6 +73,20 @@ typedef struct iris_string {
   uint16_t units[];
 } iris_string;
 
+enum { IRIS_STRING_FLAT = 0, IRIS_STRING_VIEW = 1, IRIS_STRING_BUFFER = 2, IRIS_STRING_KIND_MASK = 3 };
+
+typedef struct iris_string_view {
+  iris_object header;
+  uint64_t length;
+  const uint16_t *units;
+  iris_object *owner;
+} iris_string_view;
+
+static inline const uint16_t *iris_string_units(const iris_string *string) {
+  bool view = string->header.meta & (uint32_t)IRIS_STRING_VIEW << 16;
+  return view ? ((const iris_string_view *)string)->units : string->units;
+}
+
 typedef struct iris_array {
   iris_object header;
   uint64_t length;
@@ -159,6 +173,7 @@ iris_string *iris_string_new(uint64_t length);
 iris_string *iris_string_from_utf8(const char *text, size_t length);
 iris_string *iris_string_from_ascii(const char *text);
 iris_string *iris_string_append(iris_string *left, iris_string *right);
+iris_string *iris_string_slice(iris_string *string, uint64_t from, uint64_t to);
 bool iris_string_equal(iris_string *left, iris_string *right);
 int32_t iris_string_compare(iris_string *left, iris_string *right);
 char *iris_string_to_utf8(iris_string *string, size_t *length);

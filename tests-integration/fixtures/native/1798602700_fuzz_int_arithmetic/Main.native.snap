@@ -1477,4 +1477,4 @@ function Data.Int.unsafeClamp(v0: Number) -> Uniform
 3999 -442191507
 
 -- statistics
-allocations=406732 reuses=0 peak_bytes=5664 immortal_bytes=216 live_bytes=0 live_objects=0
+allocations=410735 reuses=0 peak_bytes=5888 immortal_bytes=216 live_bytes=0 live_objects=0

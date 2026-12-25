@@ -21,36 +21,37 @@ static bool is_digit(uint16_t unit) { return unit >= '0' && unit <= '9'; }
 
 iris_object *Data_Number__fromStringImpl(iris_string *string, iris_object *is_finite, iris_value just,
                                          iris_value nothing) {
+  const uint16_t *units = iris_string_units(string);
   (void)is_finite;
   uint64_t index = 0;
-  while (index < string->length && is_space(string->units[index])) index++;
+  while (index < string->length && is_space(units[index])) index++;
 
   char *buffer = malloc(string->length + 2);
   if (buffer == NULL) iris_fail("out of memory");
   uint64_t length = 0;
-  if (index < string->length && (string->units[index] == '+' || string->units[index] == '-')) {
-    buffer[length++] = (char)string->units[index++];
+  if (index < string->length && (units[index] == '+' || units[index] == '-')) {
+    buffer[length++] = (char)units[index++];
   }
   uint64_t digits = 0;
-  while (index < string->length && is_digit(string->units[index])) {
-    buffer[length++] = (char)string->units[index++];
+  while (index < string->length && is_digit(units[index])) {
+    buffer[length++] = (char)units[index++];
     digits++;
   }
-  if (index < string->length && string->units[index] == '.') {
+  if (index < string->length && units[index] == '.') {
     buffer[length++] = '.';
     index++;
-    while (index < string->length && is_digit(string->units[index])) {
-      buffer[length++] = (char)string->units[index++];
+    while (index < string->length && is_digit(units[index])) {
+      buffer[length++] = (char)units[index++];
       digits++;
     }
   }
-  if (digits > 0 && index < string->length && (string->units[index] == 'e' || string->units[index] == 'E')) {
+  if (digits > 0 && index < string->length && (units[index] == 'e' || units[index] == 'E')) {
     uint64_t exponent = index + 1;
-    if (exponent < string->length && (string->units[exponent] == '+' || string->units[exponent] == '-')) exponent++;
-    if (exponent < string->length && is_digit(string->units[exponent])) {
-      for (uint64_t position = index; position < exponent; position++) buffer[length++] = (char)string->units[position];
+    if (exponent < string->length && (units[exponent] == '+' || units[exponent] == '-')) exponent++;
+    if (exponent < string->length && is_digit(units[exponent])) {
+      for (uint64_t position = index; position < exponent; position++) buffer[length++] = (char)units[position];
       index = exponent;
-      while (index < string->length && is_digit(string->units[index])) buffer[length++] = (char)string->units[index++];
+      while (index < string->length && is_digit(units[index])) buffer[length++] = (char)units[index++];
     }
   }
   buffer[length] = '\0';
