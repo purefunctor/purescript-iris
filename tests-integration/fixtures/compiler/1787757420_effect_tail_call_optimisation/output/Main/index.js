@@ -23,14 +23,21 @@ export function effectTail(value) {
   };
   const $initialStep = $tail_effectTail(0, value);
   return () => {
-    let $step;
-    $step = $initialStep;
+    const $result = $initialStep();
+    if (!$result[0]) {
+      return $result[1];
+    }
+    let $argument0$1 = $result[2];
     while (true) {
-      const $result = $step();
-      if (!$result[0]) {
-        return $result[1];
+      const $currentArgument0$1 = $argument0$1;
+      if (equalInt($currentArgument0$1)(0 | 0)) {
+        return $currentArgument0$1;
+      } else {
+        const $action$1 = constructTick($currentArgument0$1);
+        const $unit$1 = $action$1();
+        $argument0$1 = decrementInt($currentArgument0$1);
+        continue;
       }
-      $step = $tail_effectTail($result[1], $result[2]);
     }
   };
 }

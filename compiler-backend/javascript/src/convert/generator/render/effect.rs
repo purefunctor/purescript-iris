@@ -194,8 +194,10 @@ impl Generator<'_> {
                 None
             }
             Destination::TailEffectReturn
+            | Destination::DirectTailEffectReturn
             | Destination::EffectReturn
             | Destination::EffectTailEffectReturn
+            | Destination::EffectDirectTailEffectReturn
             | Destination::EffectAssign(_)
             | Destination::EffectAssignAndBreak { .. }
             | Destination::EffectDiscard

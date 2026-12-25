@@ -1,0 +1,18 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+mark :: forall value. Prim.String -> value -> value
+fresh :: Effect.Effect (Effect.Ref.Ref Prim.Int)
+closures :: Effect.Effect (Effect.Ref.Ref (Prim.Array (Data.Unit.Unit -> Prim.Int)))
+countdown :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+capture ::
+  Effect.Ref.Ref (Prim.Array (Data.Unit.Unit -> Prim.Int)) ->
+  Prim.Int ->
+  Effect.Effect Data.Unit.Unit
+swap :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+branches :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+optional :: Effect.Ref.Ref Prim.Int -> Data.Maybe.Maybe Prim.Int -> Effect.Effect Prim.Int
+optionalFrom :: Effect.Ref.Ref Prim.Int -> Prim.Int -> Effect.Effect Prim.Int
+
+Types

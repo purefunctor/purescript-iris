@@ -44,8 +44,10 @@ pub(super) fn render_case(
         Destination::Return
         | Destination::TailEffectThunkReturn
         | Destination::TailEffectReturn
+        | Destination::DirectTailEffectReturn
         | Destination::EffectReturn
         | Destination::EffectTailEffectReturn
+        | Destination::EffectDirectTailEffectReturn
         | Destination::AssignAndBreak { .. }
         | Destination::EffectAssignAndBreak { .. }
         | Destination::DiscardAndBreak { .. }
@@ -162,8 +164,10 @@ pub(super) fn render_guarded(
         Destination::Return
         | Destination::TailEffectThunkReturn
         | Destination::TailEffectReturn
+        | Destination::DirectTailEffectReturn
         | Destination::EffectReturn
         | Destination::EffectTailEffectReturn
+        | Destination::EffectDirectTailEffectReturn
         | Destination::AssignAndBreak { .. }
         | Destination::EffectAssignAndBreak { .. }
         | Destination::DiscardAndBreak { .. }
