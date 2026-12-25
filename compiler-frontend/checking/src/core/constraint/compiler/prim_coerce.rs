@@ -26,14 +26,12 @@ pub fn match_coercible<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     wanted: canonical::CanonicalConstraintId,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right] = arguments else {
-        return Ok(None);
-    };
+    let [left, right] = arguments;
 
     let left = normalise::expand(state, context, left)?;
     let right = normalise::expand(state, context, right)?;
@@ -422,11 +420,8 @@ where
         | (
             Type::KindApplication(t1_function, t1_argument),
             Type::KindApplication(t2_function, t2_argument),
-        )
-        | (Type::Kinded(t1_function, t1_argument), Type::Kinded(t2_function, t2_argument)) => {
-            Ok(try_refl(state, context, *t1_function, *t2_function)?
-                && try_refl(state, context, *t1_argument, *t2_argument)?)
-        }
+        ) => Ok(try_refl(state, context, *t1_function, *t2_function)?
+            && try_refl(state, context, *t1_argument, *t2_argument)?),
 
         (Type::Function(t1_argument, t1_result), Type::Function(t2_argument, t2_result)) => {
             Ok(try_refl(state, context, *t1_argument, *t2_argument)?

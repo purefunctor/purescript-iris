@@ -391,7 +391,7 @@ where
             if let (Type::Row(t1_row_id), Type::Row(t2_row_id)) =
                 (t1_argument_core, t2_argument_core)
             {
-                subtype_rows::<NonElaborating, Q>(state, context, *t1_row_id, *t2_row_id)
+                subtype_rows(state, context, *t1_row_id, *t2_row_id)
             } else {
                 unify_core(state, context, t1_expanded, t2_expanded)
             }
@@ -612,11 +612,6 @@ where
                 .and_then(|| unify_core(state, context, *t1_result, *t2_result))?
         }
 
-        (Type::Kinded(t1_inner, t1_kind), Type::Kinded(t2_inner, t2_kind)) => {
-            unify_core(state, context, *t1_inner, *t2_inner)?
-                .and_then(|| unify_core(state, context, *t1_kind, *t2_kind))?
-        }
-
         (
             Type::Constructor(t1_file, t1_item) | Type::Synonym(t1_file, t1_item),
             Type::Constructor(t2_file, t2_item) | Type::Synonym(t2_file, t2_item),
@@ -719,11 +714,6 @@ where
             Type::KindApplication(t2_function, t2_argument),
         ) => can_unify(state, context, *t1_function, *t2_function)?
             .and_then(|| can_unify(state, context, *t1_argument, *t2_argument)),
-
-        (Type::Kinded(t1_inner, t1_kind), Type::Kinded(t2_inner, t2_kind)) => {
-            can_unify(state, context, *t1_inner, *t2_inner)?
-                .and_then(|| can_unify(state, context, *t1_kind, *t2_kind))
-        }
 
         (
             Type::Constrained(t1_constraint, t1_constrained),
@@ -937,7 +927,6 @@ where
                     check_pair!(constraint, inner, intern_constrained)
                 }
                 Type::Function(argument, result) => check_pair!(argument, result, intern_function),
-                Type::Kinded(inner, kind) => check_pair!(inner, kind, intern_kinded),
                 Type::ConstraintOrigin(constraint, _) => check!(constraint),
                 Type::Forall(binder_id, inner) => {
                     let mut binder = context.lookup_forall_binder(binder_id);
@@ -1072,7 +1061,8 @@ where
     let t1_row = context.lookup_row_type(t1_row_id);
     let t2_row = context.lookup_row_type(t2_row_id);
 
-    let (left_only, right_only, unified) = partition_row_fields(state, context, t1_row, t2_row)?;
+    let (left_only, right_only, unified) =
+        partition_row_fields(state, context, t1_row, t2_row, unify_core)?;
 
     if unified != Unified::Success {
         return Ok(unified);
@@ -1220,26 +1210,20 @@ where
 ///
 /// [`PropertyIsMissing`]: UnificationErrorKind::PropertyIsMissing
 /// [`AdditionalProperty`]: UnificationErrorKind::AdditionalProperty
-fn subtype_rows<P, Q>(
+fn subtype_rows<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     t1: RowTypeId,
     t2: RowTypeId,
 ) -> QueryResult<Unified>
 where
-    P: SubtypePolicy<Q>,
     Q: ExternalQueries,
 {
     let t1_row = context.lookup_row_type(t1);
     let t2_row = context.lookup_row_type(t2);
 
-    let (left_only, right_only, unified) = partition_row_fields_with(
-        state,
-        context,
-        t1_row,
-        t2_row,
-        |state, context, left, right| subtype_core::<P, Q>(state, context, left, right),
-    )?;
+    let (left_only, right_only, unified) =
+        partition_row_fields(state, context, t1_row, t2_row, subtype_core::<NonElaborating, Q>)?;
 
     if unified != Unified::Success {
         return Ok(unified);
@@ -1260,19 +1244,7 @@ where
     unify_row_tails(state, context, t1_row.tail, t2_row.tail, extras)
 }
 
-fn partition_row_fields<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    t1_row: &RowType,
-    t2_row: &RowType,
-) -> QueryResult<(Vec<RowField>, Vec<RowField>, Unified)>
-where
-    Q: ExternalQueries,
-{
-    partition_row_fields_with(state, context, t1_row, t2_row, unify_core)
-}
-
-fn partition_row_fields_with<Q, F>(
+fn partition_row_fields<Q, F>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     t1_row: &RowType,

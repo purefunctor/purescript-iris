@@ -168,12 +168,12 @@ impl From<building_types::QueryError> for RenderStuck {
 pub fn match_warn<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 1],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[doc] = arguments else { return Ok(None) };
+    let [doc] = arguments;
 
     let message = match render_doc(state, context, doc) {
         Ok(Some(message)) => message,
@@ -192,12 +192,12 @@ where
 pub fn match_fail<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 1],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[doc] = arguments else { return Ok(None) };
+    let [doc] = arguments;
 
     let message = match render_doc(state, context, doc) {
         Ok(Some(message)) => message,

@@ -108,10 +108,6 @@ fn try_peel_trailing_rigids<Q>(
 where
     Q: ExternalQueries,
 {
-    if rigids.is_empty() {
-        return Ok(Some(type_id));
-    }
-
     for &rigid in rigids.iter().rev() {
         type_id = normalise::expand(state, context, type_id)?;
 

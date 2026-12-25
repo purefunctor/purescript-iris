@@ -67,9 +67,9 @@ impl CoreInterners {
             Type::ConstraintOrigin(left, right) => {
                 TypeFlags::MAY_EXPAND | transitive(left) | transitive(right)
             }
-            Type::Constrained(left, right)
-            | Type::Function(left, right)
-            | Type::Kinded(left, right) => transitive(left) | transitive(right),
+            Type::Constrained(left, right) | Type::Function(left, right) => {
+                transitive(left) | transitive(right)
+            }
             Type::Forall(binder_id, inner) => {
                 transitive(self.forall_binders[binder_id].kind) | transitive(inner)
             }
@@ -294,7 +294,7 @@ mod tests {
         );
         let nested_row = interners.intern_row_type(nested_row);
         let nested_row = interners.intern_type(Type::Row(nested_row));
-        let with_nested_row = interners.intern_type(Type::Kinded(integer, nested_row));
+        let with_nested_row = interners.intern_type(Type::Constrained(integer, nested_row));
         assert!(!interners.lookup_type_flags(with_nested_row).may_normalise());
         assert!(interners.lookup_type_flags(with_nested_row).may_zonk());
     }

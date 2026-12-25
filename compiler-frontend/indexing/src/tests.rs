@@ -102,10 +102,6 @@ fn instance_chain_metadata_preserves_chain_and_source_order() {
     assert_eq!(indexed.pairs.instance_chain_metadata(middle), Some((first_chain, 1)));
     assert_eq!(indexed.pairs.instance_chain_metadata(last), Some((first_chain, 2)));
     assert_eq!(indexed.pairs.instance_chain_metadata(standalone), Some((standalone_chain, 0)),);
-    assert_eq!(indexed.pairs.instance_chain_position(first), Some(0));
-    assert_eq!(indexed.pairs.instance_chain_position(middle), Some(1));
-    assert_eq!(indexed.pairs.instance_chain_position(last), Some(2));
-    assert_eq!(indexed.pairs.instance_chain_position(standalone), Some(0));
 }
 
 #[test]

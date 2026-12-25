@@ -155,10 +155,6 @@ impl Unifications {
         entry.set_solved(solution);
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = &UnificationEntry> {
-        self.entries.iter()
-    }
-
     fn freeze(&mut self) {
         self.frozen = true;
     }
@@ -477,14 +473,6 @@ impl CheckState {
         let previous = self.checked.node_types.sections.insert(source, type_id);
         assert!(previous.is_none(), "invariant violated: section type inserted twice");
         binder
-    }
-
-    pub fn allocate_error_binder(
-        &mut self,
-        source: lowering::BinderId,
-        type_id: TypeId,
-    ) -> tree::BinderId {
-        self.allocate_binder(source, type_id, tree::BinderKind::Error)
     }
 
     pub fn with_implication<T>(&mut self, f: impl FnOnce(&mut CheckState) -> T) -> T {

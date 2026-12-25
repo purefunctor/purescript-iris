@@ -255,29 +255,8 @@ fn lower_record_binder<Q>(
 where
     Q: ExternalQueries,
 {
-    match try_build_record_constructor(state, context, record, t)? {
-        Some((labels, fields)) => {
-            let constructor = PatternConstructor::Record { labels, fields };
-            Ok(state.allocate_constructor(constructor, t))
-        }
-        None => {
-            // Fallback: use a wildcard when we can't build a canonical record constructor
-            Ok(state.allocate_wildcard(t))
-        }
-    }
-}
-
-fn try_build_record_constructor<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    record: &[lowering::BinderRecordItem],
-    t: TypeId,
-) -> QueryResult<Option<(Vec<SmolStr>, Vec<PatternId>)>>
-where
-    Q: ExternalQueries,
-{
     let Some(row_fields) = record_row_fields(state, context, t)? else {
-        return Ok(None);
+        return Ok(state.allocate_wildcard(t));
     };
 
     let field_type_map: FxHashMap<SmolStr, TypeId> =
@@ -330,7 +309,8 @@ where
         fields.push(pattern);
     }
 
-    Ok(Some((labels, fields)))
+    let constructor = PatternConstructor::Record { labels, fields };
+    Ok(state.allocate_constructor(constructor, t))
 }
 
 fn record_row_fields<Q>(
@@ -341,7 +321,7 @@ fn record_row_fields<Q>(
 where
     Q: ExternalQueries,
 {
-    let expanded_t = normalise_expand_type(state, context, t)?;
+    let expanded_t = normalise::expand(state, context, t)?;
 
     let (constructor, arguments) =
         crate::core::toolkit::extract_type_application(state, context, expanded_t)?;
@@ -490,15 +470,4 @@ where
         let lowered = context.queries.lowered(file_id)?;
         Ok(on_lowered(&lowered))
     }
-}
-
-fn normalise_expand_type<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    type_id: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    normalise::expand(state, context, type_id)
 }

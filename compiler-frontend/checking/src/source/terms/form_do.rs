@@ -116,19 +116,6 @@ where
     Ok(DesugaredFunction { resolution, type_id })
 }
 
-/// Lookup `discard` from resolution, or synthesize `?m ?a -> (?a -> ?m ?b) -> ?m ?b`.
-pub fn lookup_or_synthesise_discard<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    resolution: Option<lowering::TermVariableResolution>,
-) -> QueryResult<DesugaredFunction>
-where
-    Q: ExternalQueries,
-{
-    // Same shape as bind
-    lookup_or_synthesise_bind(state, context, resolution)
-}
-
 /// Lookup `map` from resolution, or synthesize `(?a -> ?b) -> ?f ?a -> ?f ?b`.
 pub fn lookup_or_synthesise_map<Q>(
     state: &mut CheckState,
@@ -276,7 +263,7 @@ where
         if has_bind_step { Some(lookup_or_synthesise_bind(state, context, bind)?) } else { None };
 
     let discard_function = if has_discard_step {
-        Some(lookup_or_synthesise_discard(state, context, discard)?)
+        Some(lookup_or_synthesise_bind(state, context, discard)?)
     } else {
         None
     };

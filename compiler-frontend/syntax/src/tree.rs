@@ -321,14 +321,6 @@ impl SyntaxNode {
         Some(element(&self.owner, id))
     }
 
-    pub fn next_sibling(&self) -> Option<SyntaxNode> {
-        node_sibling(self, true)
-    }
-
-    pub fn prev_sibling(&self) -> Option<SyntaxNode> {
-        node_sibling(self, false)
-    }
-
     pub fn preorder(&self) -> Preorder {
         Preorder(Walk::new(self))
     }
@@ -336,10 +328,6 @@ impl SyntaxNode {
     /// Returns compact node metadata in preorder without materializing token events.
     pub fn preorder_pointers(&self) -> PreorderPointers {
         PreorderPointers { owner: Arc::clone(&self.owner), ids: self.owner.subtree(self.id) }
-    }
-
-    pub fn preorder_with_tokens(&self) -> PreorderWithTokens {
-        PreorderWithTokens(Walk::new(self))
     }
 
     pub fn tokens(&self) -> SyntaxTokens {
@@ -406,14 +394,6 @@ impl SyntaxElement {
     }
 
     pub fn into_token(self) -> Option<SyntaxToken> {
-        if let SyntaxElement::Token(value) = self { Some(value) } else { None }
-    }
-
-    pub fn as_node(&self) -> Option<&SyntaxNode> {
-        if let SyntaxElement::Node(value) = self { Some(value) } else { None }
-    }
-
-    pub fn as_token(&self) -> Option<&SyntaxToken> {
         if let SyntaxElement::Token(value) = self { Some(value) } else { None }
     }
 
@@ -561,17 +541,6 @@ impl Iterator for PreorderPointers {
     }
 }
 
-pub struct PreorderWithTokens(Walk);
-
-impl Iterator for PreorderWithTokens {
-    type Item = WalkEvent<SyntaxElement>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        let event = self.0.next()?;
-        Some(event.map(|id| element(&self.0.owner, id)))
-    }
-}
-
 pub struct SyntaxTokens {
     owner: Arc<TreeOwner>,
     ids: Range<u32>,
@@ -586,38 +555,11 @@ impl Iterator for SyntaxTokens {
     }
 }
 
-fn node_sibling(node: &SyntaxNode, next: bool) -> Option<SyntaxNode> {
-    let owner = &node.owner;
-    let mut id = node.id;
-    loop {
-        id = if next { owner.next_sibling(id)? } else { owner.prev_sibling(id)? };
-        if owner.at(id).category == ElementCategory::Node {
-            return Some(SyntaxNode { owner: Arc::clone(owner), id });
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenAtOffset<T> {
     None,
     Single(T),
     Between(T, T),
-}
-
-impl<T> TokenAtOffset<T> {
-    pub fn left_biased(self) -> Option<T> {
-        match self {
-            TokenAtOffset::None => None,
-            TokenAtOffset::Single(token) | TokenAtOffset::Between(token, _) => Some(token),
-        }
-    }
-
-    pub fn right_biased(self) -> Option<T> {
-        match self {
-            TokenAtOffset::None => None,
-            TokenAtOffset::Single(token) | TokenAtOffset::Between(_, token) => Some(token),
-        }
-    }
 }
 
 fn token_at_offset(node: &SyntaxNode, offset: TextSize) -> TokenAtOffset<SyntaxToken> {
@@ -941,10 +883,9 @@ mod tests {
         assert_eq!(error.kind(), SyntaxKind::ERROR);
         assert_eq!(error.text_range(), TextRange::empty(5.into()));
         assert_eq!(error.parent(), root);
-        assert_eq!(annotation.next_sibling().as_ref(), Some(header));
-        assert_eq!(header.next_sibling().as_ref(), Some(imports));
-        assert_eq!(error.prev_sibling_or_token().unwrap().as_node(), Some(header));
-        assert_eq!(imports.prev_sibling().as_ref(), Some(header));
+        assert_eq!(annotation.next_sibling_or_token().unwrap().into_node().as_ref(), Some(header));
+        assert_eq!(error.next_sibling_or_token().unwrap().into_node().as_ref(), Some(imports));
+        assert_eq!(error.prev_sibling_or_token().unwrap().into_node().as_ref(), Some(header));
         assert!(imports.next_sibling_or_token().is_none());
         assert_eq!(
             root.split_leading_annotation(),
@@ -975,7 +916,7 @@ mod tests {
 
         let deepest = root.preorder_pointers().last().unwrap().to_node(&root);
         assert_eq!(deepest.parent_ancestors().count(), depth - 1);
-        assert_eq!(root.preorder_with_tokens().count(), 2 * (depth + 1));
+        assert_eq!(root.preorder().count(), 2 * depth);
         assert_eq!(root.first_token().unwrap().text("abc"), "abc");
     }
 }

@@ -6,7 +6,7 @@ use building_types::QueryResult;
 
 use crate::ExternalQueries;
 use crate::context::CheckContext;
-use crate::core::{ForallBinder, Type, TypeFlags, TypeId, normalise};
+use crate::core::{Type, TypeFlags, TypeId, normalise};
 use crate::state::CheckState;
 
 pub enum WalkAction {
@@ -23,8 +23,6 @@ pub trait TypeWalker {
         id: TypeId,
         t: &Type,
     ) -> QueryResult<WalkAction>;
-
-    fn visit_binder(&mut self, _binder: &ForallBinder) {}
 
     /// Whether the walker may be interested in a type with the given flags.
     ///
@@ -101,7 +99,6 @@ where
         }
         Type::Forall(binder_id, inner) => {
             let binder = context.lookup_forall_binder(binder_id);
-            walker.visit_binder(&binder);
             walk_child!(binder.kind);
             walk_child!(inner);
         }
@@ -112,10 +109,6 @@ where
         Type::Function(argument, result) => {
             walk_child!(argument);
             walk_child!(result);
-        }
-        Type::Kinded(inner, kind) => {
-            walk_child!(inner);
-            walk_child!(kind);
         }
         Type::Constructor(_, _) | Type::Synonym(_, _) => {}
         Type::Integer(_) | Type::String(_, _) => {}

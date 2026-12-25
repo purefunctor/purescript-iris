@@ -291,7 +291,6 @@ pub struct IndexedPairs {
     derive_to_item: Vec<(DeriveId, DeriveItemId)>,
     instance_chain: Vec<(InstanceId, InstanceChainId, u32)>,
     instance_to_item: Vec<(InstanceId, InstanceItemId)>,
-    instance_members: Vec<(InstanceId, InstanceMemberId)>,
 
     declaration_to_term: Vec<(DeclarationId, TermItemId)>,
     declaration_to_type: Vec<(DeclarationId, TypeItemId)>,
@@ -354,10 +353,6 @@ impl IndexedPairs {
 
     pub fn instance_chain_id(&self, id: InstanceId) -> Option<InstanceChainId> {
         self.instance_chain_metadata(id).map(|(chain_id, _)| chain_id)
-    }
-
-    pub fn instance_chain_position(&self, id: InstanceId) -> Option<u32> {
-        self.instance_chain_metadata(id).map(|(_, position)| position)
     }
 
     pub fn instance_chain_metadata(&self, id: InstanceId) -> Option<(InstanceChainId, u32)> {

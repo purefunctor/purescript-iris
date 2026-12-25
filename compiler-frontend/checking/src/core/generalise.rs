@@ -81,10 +81,6 @@ where
                 aux(graph, state, context, argument, dependent, visited_kinds)?;
                 aux(graph, state, context, result, dependent, visited_kinds)?;
             }
-            Type::Kinded(inner, kind) => {
-                aux(graph, state, context, inner, dependent, visited_kinds)?;
-                aux(graph, state, context, kind, dependent, visited_kinds)?;
-            }
             Type::Row(row_id) => {
                 let row = context.lookup_row_type(row_id);
                 for field in row.fields.iter() {
@@ -173,26 +169,6 @@ where
     Ok(graph)
 }
 
-/// Generalise a type with the given unification variables.
-///
-/// The `unsolved` parameter should be sourced from [`unsolved_unifications`].
-/// This split is necessary for generalisation on mutually-recursive bindings.
-/// Note that while this function expects unsolved unification variables, it
-/// also handles solved ones gracefully in the event that they become solved
-/// before being generalised.
-pub fn generalise_unsolved<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-    unsolved: &[u32],
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let generalised = generalise_unsolved_with_parameters(state, context, id, unsolved)?;
-    Ok(generalised.type_id)
-}
-
 pub struct GeneralisedType {
     pub type_id: TypeId,
     pub parameters: Vec<GeneralisedParameter>,
@@ -203,6 +179,13 @@ pub struct GeneralisedParameter {
     pub rigid: TypeId,
 }
 
+/// Generalise a type with the given unification variables.
+///
+/// The `unsolved` parameter should be sourced from [`unsolved_unifications`].
+/// This split is necessary for generalisation on mutually-recursive bindings.
+/// Note that while this function expects unsolved unification variables, it
+/// also handles solved ones gracefully in the event that they become solved
+/// before being generalised.
 pub fn generalise_unsolved_with_parameters<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -276,19 +259,6 @@ where
     parameters.reverse();
     let type_id = zonk::zonk(state, context, quantified)?;
     Ok(GeneralisedType { type_id, parameters })
-}
-
-/// Generalises a given type. See also module-level documentation.
-pub fn generalise<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let unsolved = unsolved_unifications(state, context, id)?;
-    generalise_unsolved(state, context, id, &unsolved)
 }
 
 #[derive(Default)]
@@ -630,7 +600,6 @@ enum ImplicitOrUnification {
 struct GeneraliseImplicit {
     owner: Option<ImplicitOrUnification>,
     graph: DiGraphMap<ImplicitOrUnification, ()>,
-    bound: FxHashSet<Name>,
 }
 
 impl TypeWalker for GeneraliseImplicit {
@@ -674,10 +643,6 @@ impl TypeWalker for GeneraliseImplicit {
             _ => {}
         }
         Ok(WalkAction::Continue)
-    }
-
-    fn visit_binder(&mut self, binder: &ForallBinder) {
-        self.bound.insert(binder.name);
     }
 
     fn may_visit(&self, flags: TypeFlags) -> bool {

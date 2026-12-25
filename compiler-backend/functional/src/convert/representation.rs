@@ -65,7 +65,6 @@ impl Walk {
                     function
                 }
                 Type::KindApplication(function, _) => function,
-                Type::Kinded(inner, _) => inner,
                 Type::ConstraintOrigin(constraint, _) => constraint,
                 Type::Rigid(name, ..) => {
                     let Some(argument) = self.lookup(name) else {
@@ -138,7 +137,7 @@ where
         let mut parameters = Vec::new();
         while walk.expansions < MAX_EXPANSIONS {
             match *self.queries.lookup_type(walk.current) {
-                Type::Forall(_, inner) | Type::Kinded(inner, _) => {
+                Type::Forall(_, inner) => {
                     walk.current = inner;
                     continue;
                 }

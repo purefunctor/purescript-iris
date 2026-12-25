@@ -13,12 +13,12 @@ use super::{CompilerMatch, CompilerResolution, extract_integer, extract_symbol};
 pub fn match_reflectable<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[v, t] = arguments else { return Ok(None) };
+    let [v, t] = arguments;
 
     let v = normalise::expand(state, context, v)?;
 

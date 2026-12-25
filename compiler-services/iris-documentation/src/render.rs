@@ -103,10 +103,6 @@ impl<'a> TypeEncoder<'a> {
                 argument: self.encode_boxed_type(argument)?,
                 result: self.encode_boxed_type(result)?,
             },
-            checking::Type::Kinded(expression, kind) => schema::Type::Kinded {
-                expression: self.encode_boxed_type(expression)?,
-                kind: self.encode_boxed_type(kind)?,
-            },
             checking::Type::Constructor(file_id, type_id)
             | checking::Type::Synonym(file_id, type_id) => schema::Type::Constructor {
                 reference: self.resolve_type_reference(file_id, type_id)?,

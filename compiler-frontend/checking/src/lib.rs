@@ -219,13 +219,6 @@ impl CheckedNodeTypes {
         self.implicit_bindings.get(&(node, id)).copied()
     }
 
-    pub fn lookup_type_operator(
-        &self,
-        id: lowering::TypeOperatorId,
-    ) -> Option<OperatorBranchTypes> {
-        self.type_operators.get(&id).copied()
-    }
-
     pub fn lookup_term_operator(
         &self,
         id: lowering::TermOperatorId,

@@ -505,7 +505,6 @@ where
         let name = match *self.queries.lookup_type(type_id) {
             checking::Type::Application(function, _)
             | checking::Type::KindApplication(function, _)
-            | checking::Type::Kinded(function, _)
             | checking::Type::Forall(_, function)
             | checking::Type::Constrained(_, function)
             | checking::Type::ConstraintOrigin(function, _) => {
@@ -694,7 +693,6 @@ where
             match *self.queries.lookup_type(current) {
                 checking::Type::Application(function, _)
                 | checking::Type::KindApplication(function, _)
-                | checking::Type::Kinded(function, _)
                 | checking::Type::ConstraintOrigin(function, _) => current = function,
                 checking::Type::Constructor(file_id, type_id)
                 | checking::Type::Synonym(file_id, type_id) => {

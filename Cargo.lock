@@ -364,7 +364,6 @@ dependencies = [
  "la-arena",
  "lowering",
  "num-bigint 0.5.1",
- "parking_lot",
  "parsing",
  "petgraph",
  "pretty",
@@ -1639,7 +1638,6 @@ name = "indexing"
 version = "0.1.0"
 dependencies = [
  "building-types",
- "insta",
  "la-arena",
  "lexing",
  "parsing",
@@ -1647,7 +1645,6 @@ dependencies = [
  "smol_str",
  "stabilizing",
  "syntax",
- "test_each_file",
 ]
 
 [[package]]
@@ -2489,12 +2486,9 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexing",
  "indexmap",
- "insta",
  "itertools 0.15.0",
  "la-arena",
- "lexing",
  "num-bigint 0.5.1",
- "parsing",
  "petgraph",
  "resolving",
  "rustc-hash",
@@ -2502,7 +2496,6 @@ dependencies = [
  "smol_str",
  "stabilizing",
  "syntax",
- "test_each_file",
 ]
 
 [[package]]
@@ -3588,10 +3581,6 @@ dependencies = [
  "building-types",
  "files",
  "indexing",
- "itertools 0.15.0",
- "lexing",
- "lowering",
- "parsing",
  "rustc-hash",
  "smol_str",
 ]

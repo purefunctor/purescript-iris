@@ -174,15 +174,3 @@ where
     let arguments = arguments.collect::<QueryResult<Rc<[_]>>>()?;
     Ok(state.canonicals.intern(CanonicalConstraint { arguments, ..canonical }))
 }
-
-pub fn substitute_canonicals<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    substitution: &NameToType,
-    ids: &[CanonicalConstraintId],
-) -> QueryResult<Vec<CanonicalConstraintId>>
-where
-    Q: ExternalQueries,
-{
-    ids.iter().copied().map(|id| substitute_canonical(state, context, substitution, id)).collect()
-}

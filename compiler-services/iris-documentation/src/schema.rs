@@ -139,7 +139,6 @@ pub enum Type {
     Forall { binder: TypeBinder, body: Box<Type> },
     Constrained { constraint: Box<Type>, body: Box<Type> },
     Function { argument: Box<Type>, result: Box<Type> },
-    Kinded { expression: Box<Type>, kind: Box<Type> },
     Constructor { reference: TypeReference },
     Integer { value: String },
     String { kind: StringLiteralKind, value: StringLiteralValue },

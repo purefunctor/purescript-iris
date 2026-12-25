@@ -98,25 +98,6 @@ where
             collect_structural_improvements(state, context, left, right, seen, improvements)?;
         }
 
-        (Type::Kinded(left_inner, left_kind), Type::Kinded(right_inner, right_kind)) => {
-            collect_structural_improvements(
-                state,
-                context,
-                *left_inner,
-                *right_inner,
-                seen,
-                improvements,
-            )?;
-            collect_structural_improvements(
-                state,
-                context,
-                *left_kind,
-                *right_kind,
-                seen,
-                improvements,
-            )?;
-        }
-
         (Type::Row(left_row_id), Type::Row(right_row_id)) => {
             collect_row_improvements(
                 state,
@@ -240,17 +221,6 @@ where
     right_only.extend(right_fields[right_index..].iter().cloned());
 
     match (left_row.tail, right_row.tail) {
-        (Some(left_tail), Some(right_tail)) if left_only.is_empty() && right_only.is_empty() => {
-            collect_structural_improvements(
-                state,
-                context,
-                left_tail,
-                right_tail,
-                seen,
-                improvements,
-            )?;
-        }
-
         (Some(left_tail), right_tail) if right_only.is_empty() => {
             let right_remainder = context.intern_row(left_only, right_tail);
             collect_structural_improvements(

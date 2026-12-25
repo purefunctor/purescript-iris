@@ -622,8 +622,7 @@ fn inspect_type<Q>(
             | Type::KindApplication(function, argument)
             | Type::Constrained(function, argument)
             | Type::ConstraintOrigin(function, argument)
-            | Type::Function(function, argument)
-            | Type::Kinded(function, argument) => {
+            | Type::Function(function, argument) => {
                 pending.push(function);
                 pending.push(argument);
             }
@@ -701,8 +700,7 @@ where
             | Type::KindApplication(function, argument)
             | Type::Constrained(function, argument)
             | Type::ConstraintOrigin(function, argument)
-            | Type::Function(function, argument)
-            | Type::Kinded(function, argument) => {
+            | Type::Function(function, argument) => {
                 pending.push(function);
                 pending.push(argument);
             }

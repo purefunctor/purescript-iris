@@ -130,9 +130,7 @@ where
     let mut head = expanded;
     loop {
         match *context.lookup_type(head) {
-            Type::Application(function, _)
-            | Type::KindApplication(function, _)
-            | Type::Kinded(function, _) => head = function,
+            Type::Application(function, _) | Type::KindApplication(function, _) => head = function,
             Type::Unknown(_) => return Ok(head),
             Type::Constructor(file_id, type_id) if head != context.prim.record => {
                 let member = ServiceMember { constructor: (file_id, type_id), service };

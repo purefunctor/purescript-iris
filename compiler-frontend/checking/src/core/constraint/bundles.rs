@@ -387,10 +387,6 @@ impl Validation {
                 self.validate(state, context, left, false)?;
                 self.validate(state, context, right, false)?;
             }
-            Type::Kinded(inner, kind) => {
-                self.validate(state, context, inner, allow_bundle)?;
-                self.validate(state, context, kind, false)?;
-            }
             Type::ConstraintOrigin(constraint, _) => {
                 self.validate(state, context, constraint, false)?;
             }

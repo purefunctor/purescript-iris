@@ -419,10 +419,7 @@ fn collect_forall_binding<'a>(
     seen: &mut FxHashSet<&'a SmolStr>,
     result: &mut Vec<HoleBinding>,
 ) {
-    let Some(type_id) = state.checked.node_types.lookup_forall_binding(binding_id).or_else(|| {
-        let key = SourceTypeVariableKey::Forall(binding_id);
-        state.bindings.lookup(key).map(|variable| variable.kind)
-    }) else {
+    let Some(type_id) = state.checked.node_types.lookup_forall_binding(binding_id) else {
         return;
     };
 
@@ -439,11 +436,7 @@ fn collect_implicit_binding<'a>(
     seen: &mut FxHashSet<&'a SmolStr>,
     result: &mut Vec<HoleBinding>,
 ) {
-    let Some(type_id) =
-        state.checked.node_types.lookup_implicit_binding(node_id, binding_id).or_else(|| {
-            let key = SourceTypeVariableKey::Implicit { node: node_id, id: binding_id };
-            state.bindings.lookup(key).map(|variable| variable.kind)
-        })
+    let Some(type_id) = state.checked.node_types.lookup_implicit_binding(node_id, binding_id)
     else {
         return;
     };
@@ -663,7 +656,6 @@ where
 
         Type::Integer(_) => context.prim.int,
         Type::String(_, _) => context.prim.symbol,
-        Type::Kinded(_, kind) => kind,
 
         Type::Row(row_id) => {
             let row = context.lookup_row_type(row_id);

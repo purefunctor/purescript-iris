@@ -97,7 +97,9 @@ where
     let signature = ValueEquationSignature { signature, arguments, result };
 
     let mut arguments = ValueEquationPatterns::clone(&signature.arguments);
-    instantiate_pattern_arguments(state, context, &mut arguments, equations)?;
+    let patterns =
+        equations.iter().flat_map(|equation| equation.binders.iter().copied().enumerate());
+    binder::instantiate_pattern_column_types(state, context, &mut arguments, patterns)?;
 
     let equations = state.with_source_type_renaming(&renaming, |state| {
         check_equations(state, context, origin, &signature, &arguments, equations)
@@ -276,23 +278,6 @@ fn missing_guarded_expression(state: &mut CheckState, type_id: TypeId) -> tree::
     let expression = state.allocate_error_expression(type_id);
     let where_expression = tree::WhereExpression::new(expression);
     tree::GuardedExpression::unconditional(where_expression)
-}
-
-fn instantiate_pattern_arguments<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    pattern_arguments: &mut [TypeId],
-    equations: &[lowering::Equation],
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    binder::instantiate_pattern_column_types(
-        state,
-        context,
-        pattern_arguments,
-        equations.iter().flat_map(|equation| equation.binders.iter().copied().enumerate()),
-    )
 }
 
 fn expected_guarded_type<Q>(

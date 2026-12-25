@@ -177,12 +177,6 @@ fn index_declaration(state: &mut State, stabilized: &StabilizedModule, cst: &cst
                 state.pairs.instance_chain.push((instance_id, chain_id, position as u32));
                 state.pairs.instance_to_item.push((instance_id, item_id));
                 state.pairs.declaration_to_instance.push((declaration_id, item_id));
-                if let Some(cst) = cst.instance_statements() {
-                    for cst in cst.children() {
-                        let m_id = stabilized.lookup_cst(&cst).expect_id();
-                        state.pairs.instance_members.push((instance_id, m_id));
-                    }
-                }
             }
         }
         cst::Declaration::TypeSynonymSignature(cst) => {

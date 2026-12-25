@@ -184,7 +184,9 @@ where
     }
 
     for (item_id, kind, unsolved) in pending {
-        let kind = generalise::generalise_unsolved(state, context, kind, &unsolved)?;
+        let kind =
+            generalise::generalise_unsolved_with_parameters(state, context, kind, &unsolved)?
+                .type_id;
         state.checked.type_item_kinds.insert(item_id, kind);
     }
 
@@ -621,8 +623,7 @@ where
             _ => unreachable!("invariant violated: pending data type is not data or newtype"),
         };
 
-        let roles = state.checked.lookup_roles(item_id).unwrap_or_default();
-        let declaration = tree::TypeDeclaration { kind: constructor_kind, roles, declaration };
+        let declaration = tree::TypeDeclaration { kind: constructor_kind, declaration };
         state.checked.tree.insert_type_declaration(item_id, declaration);
     }
 
@@ -1012,7 +1013,6 @@ where
         };
         let declaration = tree::TypeDeclaration {
             kind: class_kind,
-            roles: Arc::default(),
             declaration: tree::TypeDeclarationKind::Class(class),
         };
         state.checked.tree.insert_type_declaration(item_id, declaration);

@@ -91,7 +91,7 @@ impl EvidenceKeys {
         let mut steps = vec![EvidenceKeyStep::Enter(root)];
         let mut results = Vec::new();
         let mut visiting = FxHashSet::default();
-        let variable_step = |&variable: &EvidenceVarId| match evidences[variable].state {
+        let variable_step = |&variable: &EvidenceVarId| match evidences[variable] {
             EvidenceState::Solved(evidence) => EvidenceKeyStep::Enter(evidence),
             EvidenceState::Unsolved | EvidenceState::Error => {
                 EvidenceKeyStep::InvalidVariable(variable)
@@ -350,7 +350,7 @@ pub(super) fn evidence_variable(
                 if !lowering.insert(variable) {
                     return Err(context.unsupported(UnsupportedState::CyclicEvidence(variable)));
                 }
-                match checked.evidence[variable].state {
+                match checked.evidence[variable] {
                     EvidenceState::Unsolved => {
                         return Err(
                             context.unsupported(UnsupportedState::UnsolvedEvidence(variable))
@@ -692,8 +692,7 @@ where
             return Ok(selection);
         };
 
-        let EvidenceState::Solved(evidence_id) = self.checked.evidence[evidence_variable].state
-        else {
+        let EvidenceState::Solved(evidence_id) = self.checked.evidence[evidence_variable] else {
             return Ok(selection);
         };
         let evidence = self.evidence_key(evidence_id);
@@ -909,8 +908,7 @@ where
                     arguments.push(argument);
                     current = function;
                 }
-                checking::Type::KindApplication(function, _)
-                | checking::Type::Kinded(function, _) => current = function,
+                checking::Type::KindApplication(function, _) => current = function,
                 checking::Type::Constructor(file_id, type_id)
                 | checking::Type::Synonym(file_id, type_id) => {
                     let Some(class_name) = self.type_item_name(file_id, type_id)? else {
@@ -945,7 +943,7 @@ where
                 self.append_evidence_type_name(name, function, fragments)?;
                 self.append_evidence_type_name(name, argument, fragments)?;
             }
-            checking::Type::KindApplication(function, _) | checking::Type::Kinded(function, _) => {
+            checking::Type::KindApplication(function, _) => {
                 self.append_evidence_type_name(name, function, fragments)?;
             }
             checking::Type::Forall(_, inner)

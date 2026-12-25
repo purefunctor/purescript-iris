@@ -109,18 +109,15 @@ pub struct Lexed<'s> {
 
 impl Lexed<'_> {
     pub fn kind(&self, index: usize) -> SyntaxKind {
-        assert!(index < self.kinds.len());
         self.kinds[index]
     }
 
     #[inline]
     pub fn info(&self, index: usize) -> SyntaxKindInfo {
-        assert!(index < self.infos.len());
         self.infos[index]
     }
 
     pub fn position(&self, index: usize) -> Position {
-        assert!(index < self.infos.len());
         self.infos[index].position
     }
 
@@ -136,8 +133,6 @@ impl Lexed<'_> {
     }
 
     pub fn annotation(&self, index: usize) -> Option<&str> {
-        assert!(index < self.infos.len());
-
         let low = if index > 0 { self.infos[index - 1].token as usize } else { 0 };
         let high = self.infos[index].annotation as usize;
 
@@ -150,8 +145,6 @@ impl Lexed<'_> {
     }
 
     pub fn qualifier(&self, index: usize) -> Option<&str> {
-        assert!(index < self.infos.len());
-
         let low = self.infos[index].annotation as usize;
         let high = self.infos[index].qualifier as usize;
 
@@ -167,8 +160,6 @@ impl Lexed<'_> {
     }
 
     pub fn text(&self, index: usize) -> &str {
-        assert!(index < self.infos.len());
-
         let low = self.infos[index].qualifier as usize;
         let high = self.infos[index].token as usize;
 

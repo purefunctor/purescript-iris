@@ -1,9 +1,7 @@
 use std::collections::hash_map::Entry;
 
 use checking::core::Name;
-use checking::core::pretty::{
-    ModuleScopeResolver, OutOfScopePolicy, Pretty, PrettyConfig, PrettyState,
-};
+use checking::core::pretty::{ModuleScopeResolver, Pretty, PrettyConfig, PrettyState};
 use checking::{CheckedModule, Type, TypeId};
 use files::FileId;
 use indexing::TypeItemId;
@@ -62,7 +60,7 @@ where
     Queries: AnalyzerQueries,
 {
     fn scope_resolver(&self) -> ModuleScopeResolver<'a> {
-        ModuleScopeResolver::new(self.resolved, self.prim, OutOfScopePolicy::RecordUnresolved)
+        ModuleScopeResolver::new(self.resolved, self.prim)
             .with_bundle_operator(self.bundle_operator)
     }
 
@@ -645,7 +643,7 @@ where
             Type::ConstraintOrigin(constraint, _) => {
                 self.visit(constraint)?;
             }
-            Type::Function(left, right) | Type::Kinded(left, right) => {
+            Type::Function(left, right) => {
                 self.visit(left)?;
                 self.visit(right)?;
             }
@@ -684,7 +682,6 @@ fn collect_rigid_names(engine: &impl AnalyzerQueries, id: TypeId, rigids: &mut F
         Type::Application(left, right)
         | Type::KindApplication(left, right)
         | Type::Function(left, right)
-        | Type::Kinded(left, right)
         | Type::Constrained(left, right)
         | Type::ConstraintOrigin(left, right) => {
             collect_rigid_names(engine, left, rigids);

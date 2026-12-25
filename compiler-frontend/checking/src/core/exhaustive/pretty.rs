@@ -87,10 +87,6 @@ where
             Ok(builder.finish())
         }
         PatternConstructor::Record { labels, fields } => {
-            if labels.len() != fields.len() {
-                return Ok(SmolStr::new_inline("{ <invalid> }"));
-            }
-
             let fields = labels.iter().zip(fields.iter()).map(|(label, field_id)| {
                 let field = pretty_pattern(context, state, *field_id)?;
                 Ok(format_smolstr!("{label}: {field}"))

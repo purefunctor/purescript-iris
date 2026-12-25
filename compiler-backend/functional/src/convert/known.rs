@@ -489,8 +489,7 @@ fn instance_head(
     loop {
         match *queries.lookup_type(current) {
             checking::Type::Application(function, _)
-            | checking::Type::KindApplication(function, _)
-            | checking::Type::Kinded(function, _) => current = function,
+            | checking::Type::KindApplication(function, _) => current = function,
             checking::Type::Constructor(file_id, type_id) => return Some((file_id, type_id)),
             _ => return None,
         }
