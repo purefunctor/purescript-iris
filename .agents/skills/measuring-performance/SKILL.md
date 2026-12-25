@@ -10,7 +10,7 @@ timing.
 
 ## Run the comparison
 
-From the repository root, on Linux with Valgrind installed:
+From the repository root, on Linux. The development shell provides Valgrind:
 
 ```bash
 just perf <base-ref>
