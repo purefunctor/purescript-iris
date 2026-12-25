@@ -3,7 +3,11 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
+use rayon::prelude::*;
+
 use crate::cli::{FormatMode, FormatOptions};
+
+const WORKER_STACK_SIZE: usize = 16 * 1024 * 1024;
 
 struct Input {
     path: Option<PathBuf>,
@@ -60,12 +64,20 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
             .map_err(|error| format!("standard input: {error}"))?;
         inputs.push(Input { path: None, source, formatted });
     }
-    for path in files {
+    rayon::ThreadPoolBuilder::new()
+        .stack_size(WORKER_STACK_SIZE)
+        .build_global()
+        .map_err(|error| format!("could not start formatter threads: {error}"))?;
+    let files = Vec::from_iter(files);
+    let results = files.into_par_iter().map(|path| {
         let source = fs::read_to_string(&path)
             .map_err(|error| format!("could not read {}: {error}", path.display()))?;
         let formatted = formatting::format_with_config(&source, &config)
             .map_err(|error| format!("{}: {error}", path.display()))?;
-        inputs.push(Input { path: Some(path), source, formatted });
+        Ok::<_, String>(Input { path: Some(path), source, formatted })
+    });
+    for result in results.collect::<Vec<_>>() {
+        inputs.push(result?);
     }
 
     match mode {

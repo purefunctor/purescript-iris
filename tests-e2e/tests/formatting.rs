@@ -201,6 +201,34 @@ fn writes_checks_and_is_idempotent() {
 }
 
 #[test]
+fn batch_survives_deep_nesting_and_reports_the_first_failure_by_path() {
+    let workspace = TestWorkspace::empty();
+    let nested = format!("{}1{}", "f (".repeat(1500), ")".repeat(1500));
+    workspace.write("src/ADeep.purs", &format!("module ADeep where\n\nvalue = {nested}\n"));
+    let declarations = "value = 1\n".repeat(20_000);
+    workspace
+        .write("src/BInvalid.purs", &format!("module BInvalid where\n{declarations}value = )\n"));
+    workspace.write("src/CInvalid.purs", "module");
+    let commands = workspace.transcript(&[&[
+        "format",
+        "--check",
+        "--file",
+        "src/ADeep.purs",
+        "--file",
+        "src/BInvalid.purs",
+        "--file",
+        "src/CInvalid.purs",
+    ]]);
+    insta::assert_snapshot!(commands, @"
+    $ iris format --check --file src/ADeep.purs --file src/BInvalid.purs --file src/CInvalid.purs
+    status: 2
+    --- stdout
+    --- stderr
+    error: src/BInvalid.purs: cannot format: 20002:9: Unexpected tokens at end of file
+    ");
+}
+
+#[test]
 fn malformed_batch_does_not_modify_valid_files() {
     let workspace = TestWorkspace::empty();
     workspace.write(

@@ -1821,6 +1821,7 @@ dependencies = [
  "iris-watch-server",
  "itertools 0.15.0",
  "mimalloc",
+ "rayon",
  "tracing",
  "tracing-subscriber",
  "usage-rs",

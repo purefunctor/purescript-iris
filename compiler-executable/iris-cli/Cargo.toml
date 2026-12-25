@@ -29,6 +29,7 @@ iris-watch-query = { version = "0.1.0", path = "../iris-watch-query" }
 iris-watch-server = { version = "0.1.0", path = "../iris-watch-server" }
 itertools = "0.15.0"
 mimalloc = "0.1.52"
+rayon = "1.12.0"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
 usage = { package = "usage-rs", version = "6.11.0" }
