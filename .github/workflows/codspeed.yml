@@ -35,7 +35,7 @@ jobs:
   benchmarks:
     name: Benchmarks (${{ matrix.name }})
     if: ${{ !github.event.deleted }}
-    runs-on: ubuntu-latest
+    runs-on: boat
     strategy:
       fail-fast: false
       matrix:
