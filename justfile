@@ -44,7 +44,7 @@ integration *args: integration-prepare
 
 [doc("Run end-to-end tests")]
 @e2e *args="":
-  cargo nextest run --workspace --exclude tests-compatibility -E 'package(tests-e2e)' -j 1 "$@"
+  cargo nextest run --workspace --exclude tests-compatibility -E 'package(tests-e2e)' "$@"
 
 [doc("Run integration tests and update expectations in place: compiler (c)|lowering (l)|resolving (r)|lsp|docs|formatting|sourcemap|library|refactor|native")]
 t category *filters: integration-prepare
