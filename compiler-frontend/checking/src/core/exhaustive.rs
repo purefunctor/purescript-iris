@@ -8,7 +8,7 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::TermItemId;
 use itertools::Itertools;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
 use crate::ExternalQueries;
@@ -192,6 +192,10 @@ impl PatternMatrix {
         self.rows == 0
     }
 
+    fn row(&self, index: usize) -> &[PatternId] {
+        &self.cells[index * self.columns..][..self.columns]
+    }
+
     fn iter(&self) -> PatternRows<'_> {
         PatternRows { matrix: self, remaining: self.rows, cell: 0 }
     }
@@ -351,8 +355,9 @@ fn algorithm_u_wildcard_complete<Q>(
 where
     Q: ExternalQueries,
 {
-    for constructor in sigma.constructors {
-        let specialised_matrix = specialise_matrix(state, &constructor, matrix);
+    let sigma_rows = SigmaRows::new(state, &sigma, matrix);
+    for (index, constructor) in sigma.constructors.into_iter().enumerate() {
+        let specialised_matrix = sigma_rows.specialise(state, index, &constructor);
 
         let Some(specialised_vector) = specialise_vector(state, &constructor, vector) else {
             unreachable!("invariant violated: vector contains constructor");
@@ -536,10 +541,11 @@ where
 {
     let mut all_witnesses = Vec::new();
 
-    for constructor in &sigma.constructors {
+    let sigma_rows = SigmaRows::new(state, sigma, matrix);
+    for (index, constructor) in sigma.constructors.iter().enumerate() {
         let arity = constructor.arity();
 
-        let specialised_matrix = specialise_matrix(state, constructor, matrix);
+        let specialised_matrix = sigma_rows.specialise(state, index, constructor);
 
         let Some(specialised_vector) = specialise_vector(state, constructor, vector) else {
             unreachable!("invariant violated: vector contains constructor");
@@ -675,14 +681,23 @@ fn specialise_matrix(
     matrix: &PatternMatrix,
 ) -> PatternMatrix {
     let columns = matrix.columns - 1 + expected.arity();
-    let mut specialised_matrix = if columns == 0 {
-        PatternMatrix::new(0)
+    let matching_rows = if columns == 0 {
+        0
     } else {
-        let matching_rows =
-            matrix.iter().filter(|row| vector_matches_constructor(state, expected, row)).count();
-        PatternMatrix::with_capacity(columns, matching_rows)
+        matrix.iter().filter(|row| vector_matches_constructor(state, expected, row)).count()
     };
-    for row in matrix {
+    specialise_rows(state, expected, columns, matching_rows, matrix.iter())
+}
+
+fn specialise_rows<'a>(
+    state: &mut CheckState,
+    expected: &PatternConstructor,
+    columns: usize,
+    capacity: usize,
+    rows: impl Iterator<Item = &'a [PatternId]>,
+) -> PatternMatrix {
+    let mut specialised_matrix = PatternMatrix::with_capacity(columns, capacity);
+    for row in rows {
         let initial_length = specialised_matrix.cells.len();
         if specialise_vector_into(state, expected, row, &mut specialised_matrix.cells) {
             assert_eq!(specialised_matrix.cells.len() - initial_length, specialised_matrix.columns);
@@ -692,6 +707,59 @@ fn specialise_matrix(
         }
     }
     specialised_matrix
+}
+
+const UNGROUPED_SIGMA_SIZE: usize = 4;
+
+struct SigmaRows<'a> {
+    matrix: &'a PatternMatrix,
+    constructors: Vec<Vec<usize>>,
+    wildcards: Vec<usize>,
+}
+
+impl<'a> SigmaRows<'a> {
+    fn new(state: &CheckState, sigma: &Sigma, matrix: &'a PatternMatrix) -> SigmaRows<'a> {
+        if sigma.constructors.len() <= UNGROUPED_SIGMA_SIZE {
+            return SigmaRows { matrix, constructors: Vec::new(), wildcards: Vec::new() };
+        }
+
+        let keys = sigma.constructors.iter().map(ConstructorKey::from_pattern_constructor);
+        let positions: FxHashMap<ConstructorKey, usize> = keys.zip(0..).collect();
+
+        let mut constructors = vec![Vec::new(); sigma.constructors.len()];
+        let mut wildcards = Vec::new();
+        for (index, row) in matrix.iter().enumerate() {
+            match &state.patterns[row[0]].kind {
+                PatternKind::Wildcard => wildcards.push(index),
+                PatternKind::Constructor { constructor } => {
+                    let key = ConstructorKey::from_pattern_constructor(constructor);
+                    constructors[positions[&key]].push(index);
+                }
+            }
+        }
+
+        SigmaRows { matrix, constructors, wildcards }
+    }
+
+    fn specialise(
+        &self,
+        state: &mut CheckState,
+        index: usize,
+        constructor: &PatternConstructor,
+    ) -> PatternMatrix {
+        let Some(own_rows) = self.constructors.get(index) else {
+            return specialise_matrix(state, constructor, self.matrix);
+        };
+        let rows = own_rows.iter().merge(&self.wildcards).map(|&row| self.matrix.row(row));
+        let columns = self.matrix.columns - 1 + constructor.arity();
+        let capacity = own_rows.len() + self.wildcards.len();
+        let specialised_matrix = specialise_rows(state, constructor, columns, capacity, rows);
+        debug_assert_eq!(
+            specialised_matrix.cells,
+            specialise_matrix(state, constructor, self.matrix).cells
+        );
+        specialised_matrix
+    }
 }
 
 fn vector_matches_constructor(
