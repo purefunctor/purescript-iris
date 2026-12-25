@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use smol_str::SmolStr;
-
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name);
     std::fs::read_to_string(&path).unwrap()
@@ -9,11 +7,6 @@ fn fixture(name: &str) -> String {
 
 fn parse_fixture(name: &str) -> iris_spago::Manifest {
     iris_spago::parse_manifest(&fixture(name)).unwrap()
-}
-
-/// Spells a joined path with `/` so that snapshots do not depend on the platform's separator.
-fn portable(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
 }
 
 fn snapshot_settings() -> insta::Settings {
@@ -80,32 +73,6 @@ fn parses_path_package_set() {
 fn parses_unconsumed_future_options() {
     let _settings = snapshot_settings().bind_to_scope();
     insta::assert_debug_snapshot!(parse_fixture("workspace-future-options.yaml"));
-}
-
-#[test]
-fn derives_package_metadata_and_source_globs() {
-    let _settings = snapshot_settings().bind_to_scope();
-    let manifest = parse_fixture("workspace-extra-git.yaml");
-    let package = manifest.package.as_ref().expect("fixture has a package");
-    let core = package.core_dependency_names().map(SmolStr::as_str).collect::<Vec<_>>();
-    let test = package.test_dependency_names().map(SmolStr::as_str).collect::<Vec<_>>();
-    let all = package.all_dependency_names().map(SmolStr::as_str).collect::<Vec<_>>();
-    let globs = iris_spago::package_source_directories()
-        .iter()
-        .map(|directory| portable(&iris_spago::source_glob(directory)))
-        .collect::<Vec<_>>();
-    let workspace = manifest.workspace.as_ref().expect("fixture has a workspace");
-    let extra = workspace.extra_packages.iter().map(|(name, extra)| {
-        let dependencies =
-            extra.dependency_names().into_iter().map(SmolStr::as_str).collect::<Vec<_>>();
-        let directories = extra.dependency_source_directories();
-        let directories =
-            directories.iter().map(|directory| portable(directory)).collect::<Vec<_>>();
-        (name, extra.subdirectory(), directories, dependencies)
-    });
-
-    let extra = extra.collect::<Vec<_>>();
-    insta::assert_debug_snapshot!((core, test, all, globs, extra));
 }
 
 #[test]

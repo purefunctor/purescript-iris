@@ -1,7 +1,7 @@
 //! Spago manifest parsing and package metadata for Iris.
 //!
 //! This crate owns the `spago.yaml` schema shared by `iris-build` and `iris-lsp`. It parses
-//! manifests into package metadata and produces the source globs that file traversal expands.
+//! manifests into package metadata, including the source directories that file traversal expands.
 //! Filesystem traversal itself lives with its consumers, notably `iris-build`.
 //!
 //! It also owns the Spago command invocation shared by `iris-build` and `iris-package`. Spago
@@ -18,9 +18,7 @@ pub use manifest::{
     Dependency, ExecutionConfig, ExtraPackage, GitPackage, LegacyPackage, LocalPackage, Manifest,
     ManifestError, Package, SetAddress, TestConfig, Workspace, parse_manifest, read_manifest,
 };
-pub use sources::{
-    PURS_GLOB, SRC_DIRECTORY, TEST_DIRECTORY, package_source_directories, source_glob,
-};
+pub use sources::{PURS_GLOB, SRC_DIRECTORY, TEST_DIRECTORY, package_source_directories};
 
 /// PureScript release whose package ecosystem Iris supports.
 pub const COMPILER_VERSION: &str = "0.15.17";

@@ -103,7 +103,6 @@ pub struct BuildSession {
     root: PathBuf,
     output: BuildOutput,
     inputs: Vec<PathBuf>,
-    source_roots: Vec<PathBuf>,
     ownership: SourceOwnership,
     source_paths: BTreeSet<PathBuf>,
     compilation: ProjectCompilation,
@@ -128,8 +127,6 @@ impl BuildSession {
     ) -> Result<BuildSession, SessionFailure> {
         let project = initialized.project;
         let ownership = SourceOwnership::new(&project.root, &project.packages)?;
-        let walked = walk::walk_filtered(&project.root, &project.source_globs, [&project.output])?;
-        let source_roots = walked.roots.into_iter().collect_vec();
         let initial = initialized.build.into_parts();
         let initial_inputs = initial.source_paths.iter().map(|path| {
             let source_path = PathBuf::clone(path);
@@ -143,7 +140,6 @@ impl BuildSession {
             root: project.root,
             output: BuildOutput::new(project.output, config.version),
             inputs: project.source_globs,
-            source_roots,
             ownership,
             source_paths: initial.source_paths,
             compilation: initial.compilation,
@@ -153,14 +149,6 @@ impl BuildSession {
             color: config.color,
             diagnostics: config.diagnostics,
         })
-    }
-
-    pub fn source_roots(&self) -> &[PathBuf] {
-        &self.source_roots
-    }
-
-    pub fn root_directory(&self) -> &Path {
-        &self.root
     }
 
     pub fn take_initial_inputs(&mut self) -> Vec<InputChange> {

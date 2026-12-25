@@ -33,13 +33,6 @@ const fn progress_region_height(package_count: usize) -> u16 {
 type ProgressTerminal = Terminal<CrosstermBackend<io::Stderr>>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ProgressOutcome {
-    Succeeded,
-    Diagnostics,
-    Failed,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum WatchOutcome {
     Succeeded,
     Diagnostics,
@@ -125,11 +118,10 @@ fn format_watch_duration(duration: Duration) -> String {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ProgressEvent {
-    Preparing,
     PlanReady { package_count: usize },
     PackageCompleted { package_name: SmolStr, duration: Duration },
     Finalizing { duration: Duration },
-    Finished { duration: Duration, outcome: ProgressOutcome },
+    Finished { duration: Duration },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -143,7 +135,7 @@ pub enum ProgressPhase {
     Preparing,
     Compiling,
     Finalizing { duration: Duration },
-    Finished { duration: Duration, outcome: ProgressOutcome },
+    Finished { duration: Duration },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -168,7 +160,6 @@ impl Default for ProgressModel {
 impl ProgressModel {
     pub fn apply(&mut self, event: ProgressEvent) {
         match event {
-            ProgressEvent::Preparing => *self = ProgressModel::default(),
             ProgressEvent::PlanReady { package_count } => {
                 self.package_count = package_count;
                 self.phase = ProgressPhase::Compiling;
@@ -183,8 +174,8 @@ impl ProgressModel {
             ProgressEvent::Finalizing { duration } => {
                 self.phase = ProgressPhase::Finalizing { duration };
             }
-            ProgressEvent::Finished { duration, outcome } => {
-                self.phase = ProgressPhase::Finished { duration, outcome };
+            ProgressEvent::Finished { duration } => {
+                self.phase = ProgressPhase::Finished { duration };
             }
         }
     }
@@ -268,7 +259,7 @@ impl Widget for ProgressView<'_> {
 
 enum RuntimeMessage {
     Event(ProgressEvent),
-    Finish { duration: Duration, outcome: ProgressOutcome, acknowledged: Sender<()> },
+    Finish { duration: Duration, acknowledged: Sender<()> },
     Stop,
 }
 
@@ -280,7 +271,7 @@ pub struct ProgressReporter {
 impl ProgressReporter {
     pub fn report(&self, event: ProgressEvent) {
         match event {
-            ProgressEvent::Finished { duration, outcome } => self.finish(duration, outcome),
+            ProgressEvent::Finished { duration } => self.finish(duration),
             event => {
                 if let Some(sender) = &self.sender {
                     let _ = sender.send(RuntimeMessage::Event(event));
@@ -290,11 +281,10 @@ impl ProgressReporter {
     }
 
     /// Commits the final inline frame and waits until stderr is safe for diagnostics.
-    fn finish(&self, duration: Duration, outcome: ProgressOutcome) {
+    fn finish(&self, duration: Duration) {
         let Some(sender) = &self.sender else { return };
         let (acknowledged_sender, acknowledged_receiver) = mpsc::channel();
-        let message =
-            RuntimeMessage::Finish { duration, outcome, acknowledged: acknowledged_sender };
+        let message = RuntimeMessage::Finish { duration, acknowledged: acknowledged_sender };
         if sender.send(message).is_ok() {
             let _ = acknowledged_receiver.recv();
         }
@@ -365,8 +355,8 @@ fn run(receiver: Receiver<RuntimeMessage>, color: bool) {
                 }
                 let _ = draw(&mut terminal, &model, appearance, started.elapsed());
             }
-            Ok(RuntimeMessage::Finish { duration, outcome, acknowledged }) => {
-                model.apply(ProgressEvent::Finished { duration, outcome });
+            Ok(RuntimeMessage::Finish { duration, acknowledged }) => {
+                model.apply(ProgressEvent::Finished { duration });
                 let _ = draw(&mut terminal, &model, appearance, started.elapsed());
                 let _ = finish_terminal(&mut terminal);
                 drop(terminal);

@@ -10,7 +10,7 @@ use thiserror::Error;
 use url::Url;
 
 use super::compile::{self, Backend, CompileError, Teardown};
-use super::events::{BuildEvent, BuildEventSink, ProgressEventSink, SilentBuildEvents};
+use super::events::{ProgressEventSink, SilentBuildEvents};
 use super::fetch::FetchStamp;
 use super::output::BuildOutput;
 use super::ownership::SourceOwner;
@@ -220,7 +220,6 @@ fn compile_project(
 ) -> Result<BTreeSet<String>, ProjectFailure> {
     let progress = ProgressRuntime::start(!config.quiet, config.color);
     let events = ProgressEventSink::new(progress.reporter());
-    events.send(BuildEvent::Preparing);
     let compiled = compile::build(compile::BuildConfig {
         root: project.root,
         output: BuildOutput::new(project.output, config.version),
@@ -241,7 +240,6 @@ fn compile_native_project(
 ) -> Result<Vec<PathBuf>, ProjectFailure> {
     let progress = ProgressRuntime::start(!config.quiet, config.color);
     let events = ProgressEventSink::new(progress.reporter());
-    events.send(BuildEvent::Preparing);
     let config = compile::BuildConfig {
         root: project.root,
         output: BuildOutput::new(project.output, config.version),

@@ -84,7 +84,7 @@ impl Actor {
         let settings = Settings::new();
         let state = WorkspaceState::Loading {
             pending: Vec::new(),
-            configuration: Arc::clone(&settings.default),
+            configuration: Arc::default(),
             attempt: None,
         };
         Actor::with_state(
@@ -118,7 +118,7 @@ impl Actor {
             .expect("invariant violated: failed to materialize the Prim modules");
         let compilation = CompilationState::new(prim, SourceMetadata::Builtin);
         let prepared = PreparedWorkspace { compilation, source_roots: Vec::new() };
-        let workspace = ReadyWorkspace::new(prepared, Arc::clone(&settings.default));
+        let workspace = ReadyWorkspace::new(prepared, Arc::default());
         let state = WorkspaceState::Ready(Box::new(workspace));
         Actor::with_state(
             config,
@@ -175,7 +175,7 @@ impl Actor {
         let settings = Settings::new();
         let state = WorkspaceState::Loading {
             pending: Vec::new(),
-            configuration: Arc::clone(&settings.default),
+            configuration: Arc::default(),
             attempt: None,
         };
         Actor::with_state(

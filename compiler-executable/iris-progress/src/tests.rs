@@ -219,10 +219,7 @@ fn representative_finalization() -> ProgressModel {
 
 fn representative_finished_compilation() -> ProgressModel {
     let mut model = representative_compilation();
-    model.apply(ProgressEvent::Finished {
-        duration: Duration::from_millis(3_210),
-        outcome: ProgressOutcome::Diagnostics,
-    });
+    model.apply(ProgressEvent::Finished { duration: Duration::from_millis(3_210) });
     model
 }
 
@@ -507,20 +504,11 @@ fn model_transitions_are_deterministic_and_finished_is_authoritative() {
         duration: Duration::from_millis(5),
     });
     model.apply(ProgressEvent::Finalizing { duration: Duration::from_millis(750) });
-    model.apply(ProgressEvent::Finished {
-        duration: Duration::from_secs(1),
-        outcome: ProgressOutcome::Diagnostics,
-    });
+    model.apply(ProgressEvent::Finished { duration: Duration::from_secs(1) });
 
     assert_eq!(model.completed_count, 1);
     assert_eq!(model.completed_packages[0].package_name, "diagnostic-package");
-    assert_eq!(
-        model.phase,
-        ProgressPhase::Finished {
-            duration: Duration::from_secs(1),
-            outcome: ProgressOutcome::Diagnostics,
-        }
-    );
+    assert_eq!(model.phase, ProgressPhase::Finished { duration: Duration::from_secs(1) });
 }
 
 #[test]
@@ -555,8 +543,5 @@ fn hidden_runtime_has_no_thread_and_barrier_is_a_no_op() {
     let reporter = runtime.reporter();
     assert!(!reporter.is_active());
     assert!(runtime.thread.is_none());
-    reporter.report(ProgressEvent::Finished {
-        duration: Duration::ZERO,
-        outcome: ProgressOutcome::Succeeded,
-    });
+    reporter.report(ProgressEvent::Finished { duration: Duration::ZERO });
 }

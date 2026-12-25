@@ -1,7 +1,7 @@
 use std::thread;
 use std::time::Duration;
 
-use iris_progress::{ProgressEvent, ProgressOutcome, ProgressRuntime};
+use iris_progress::{ProgressEvent, ProgressRuntime};
 
 fn main() {
     let packages = [
@@ -40,5 +40,5 @@ fn main() {
     let duration = Duration::from_millis(2_660);
     reporter.report(ProgressEvent::Finalizing { duration });
     thread::sleep(Duration::from_millis(500));
-    reporter.report(ProgressEvent::Finished { duration, outcome: ProgressOutcome::Succeeded });
+    reporter.report(ProgressEvent::Finished { duration });
 }

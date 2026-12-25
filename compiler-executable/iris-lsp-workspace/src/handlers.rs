@@ -283,12 +283,12 @@ fn did_change_watched_files(
             continue;
         }
         let uri = Uri::parse(unit.source())?;
-        if !workspace.source_editable(root, &unit, &uri) {
+        let metadata = workspace.source_metadata(root, &unit, &uri);
+        if !metadata.editable() {
             continue;
         }
         let disk = observe_disk(&uri);
         let source_found = matches!(disk, DiskObservation::Found(_));
-        let metadata = workspace.source_metadata(root, &unit, &uri);
         let event = LifecycleEvent::Source {
             unit: SourceUnitKey::clone(&unit),
             event: SourceEvent::DiskObserved { disk, metadata },
@@ -309,7 +309,7 @@ fn did_change_watched_files(
             continue;
         }
         let source_uri = Uri::parse(unit.source())?;
-        if !workspace.source_editable(root, &unit, &source_uri) {
+        if !workspace.source_metadata(root, &unit, &source_uri).editable() {
             continue;
         }
         let tracked = {

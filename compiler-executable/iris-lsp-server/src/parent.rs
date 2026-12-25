@@ -68,12 +68,6 @@ pub(crate) fn monitor(process_id: i32) -> Option<oneshot::Receiver<()>> {
     }
 }
 
-#[cfg(any(unix, windows))]
 fn already_exited(error: &io::Error) -> bool {
     error.raw_os_error() == Some(NO_SUCH_PROCESS)
-}
-
-#[cfg(not(any(unix, windows)))]
-fn already_exited(_: &io::Error) -> bool {
-    false
 }
