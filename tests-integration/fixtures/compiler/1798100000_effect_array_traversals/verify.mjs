@@ -37,7 +37,7 @@ throws(() => Main.forThrows(counter)(), { message: "two" });
 strictEqual(counter.value, 1);
 
 counter.value = 0;
-Main.forRange(counter)(1_000)();
-strictEqual(counter.value, 500_500);
+Main.forRange(counter)(100_000)();
+strictEqual(counter.value, 705_082_704);
 
 strictEqual(Main.stSum([1, 2, 3, 4]), 10);

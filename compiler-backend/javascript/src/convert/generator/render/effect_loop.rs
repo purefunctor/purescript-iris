@@ -2,17 +2,21 @@ use functional::tree::{
     EffectLoop, ExpressionId as FunctionalExpressionId, ExpressionKind, Parameter, PatternKind,
 };
 
+use smol_str::SmolStr;
+
 use super::effect::{
     CapturedEffectAction, capture_effect_action, capture_effect_value,
     execute_effect_action_destination, execute_effect_action_value,
 };
 use super::{Destination, FunctionRenderer};
 use crate::error::ModuleResult;
-use crate::tree::{ExpressionId, UnaryOperator};
+use crate::tree::{BinaryOperator, ExpressionId, Tree, UnaryOperator};
 
 pub(super) enum CapturedLoop {
     Range { start: ExpressionId, end: ExpressionId, body: CapturedFunction },
     Each { array: ExpressionId, body: CapturedFunction },
+    Sequence { array: ExpressionId },
+    Actions { actions: SmolStr, length: SmolStr },
     While { condition: CapturedEffectAction, body: CapturedEffectAction },
     Until { condition: CapturedEffectAction },
 }
@@ -38,6 +42,15 @@ pub(super) fn capture_loop(
             let body = capture_function(renderer, *body, "$body")?;
             CapturedLoop::Each { array, body }
         }
+        EffectLoop::Traverse { array, function: None } => {
+            let array = capture_stable_value(renderer, *array, "$array")?;
+            CapturedLoop::Sequence { array }
+        }
+        EffectLoop::Traverse { array, function: Some(function) } => {
+            let array = capture_stable_value(renderer, *array, "$array")?;
+            let function = capture_function(renderer, *function, "$function")?;
+            capture_actions(renderer, array, function)?
+        }
         EffectLoop::While { condition, body } => {
             let condition = capture_effect_action(renderer, *condition, "$condition")?;
             let body = capture_effect_action(renderer, *body, "$body")?;
@@ -49,6 +62,66 @@ pub(super) fn capture_loop(
         }
     };
     Ok(effect_loop)
+}
+
+fn capture_actions(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    array: ExpressionId,
+    function: CapturedFunction,
+) -> ModuleResult<CapturedLoop> {
+    let FunctionRenderer { generator, tree, writer, context } = renderer;
+    let length = context.allocate("$length");
+    let array_length = tree.duplicate(&array);
+    let array_length = tree.member(array_length, "length");
+    writer.constant(tree, &length, array_length, false);
+    let actions = context.allocate("$actions");
+    let empty = tree.array(Vec::new());
+    writer.constant(tree, &actions, empty, false);
+    let index = context.allocate("$index");
+    let last = last_index(tree, &length);
+    writer.descending_for_loop(tree, &index, last, |tree, writer| {
+        let mut renderer = generator.renderer(tree, writer, context);
+        let array = renderer.tree.duplicate(&array);
+        let position = renderer.tree.identifier(&index);
+        let element = renderer.tree.index(array, position);
+        let action = apply_function(&mut renderer, function, element)?;
+        let FunctionRenderer { tree, writer, .. } = renderer;
+        let actions = tree.identifier(&actions);
+        let push = tree.member(actions, "push");
+        let push = tree.call(push, vec![action]);
+        writer.expression_statement(tree, push);
+        ModuleResult::Ok(())
+    })?;
+    Ok(CapturedLoop::Actions { actions, length })
+}
+
+fn last_index(tree: &mut Tree<'_>, length: &str) -> ExpressionId {
+    let length = tree.identifier(length);
+    let one = tree.number("1");
+    tree.binary(BinaryOperator::Subtract, length, one)
+}
+
+fn apply_function(
+    renderer: &mut FunctionRenderer<'_, '_, '_>,
+    function: CapturedFunction,
+    argument: ExpressionId,
+) -> ModuleResult<ExpressionId> {
+    let FunctionRenderer { generator, tree, writer, context } = renderer;
+    match function {
+        CapturedFunction::Abstraction { parameter, body } => {
+            if let Some(parameter) = parameter {
+                let name = context.allocate(&parameter.name);
+                writer.constant(tree, &name, argument, false);
+                context.bind_direct(&parameter, name);
+            }
+            let value = generator.rendered_expression(tree, writer, body, context)?;
+            Ok(value.value)
+        }
+        CapturedFunction::Value(function) => {
+            let function = tree.duplicate(&function);
+            Ok(tree.call(function, vec![argument]))
+        }
+    }
 }
 
 fn capture_stable_value(
@@ -137,6 +210,35 @@ pub(super) fn execute_loop(
                 let position = renderer.tree.identifier(&index);
                 let element = renderer.tree.index(array, position);
                 execute_loop_body(&mut renderer, body, element)
+            })
+        }
+        CapturedLoop::Sequence { array } => {
+            let length = context.allocate("$length");
+            let array_length = tree.duplicate(&array);
+            let array_length = tree.member(array_length, "length");
+            writer.constant(tree, &length, array_length, false);
+            let index = context.allocate("$index");
+            let start = tree.number("0");
+            let end = tree.identifier(&length);
+            writer.for_loop(tree, &index, start, end, |tree, writer| {
+                let array = tree.duplicate(&array);
+                let position = tree.identifier(&index);
+                let action = tree.index(array, position);
+                let value = tree.call(action, Vec::new());
+                generator.render_destination(tree, writer, value, Destination::Continue);
+                Ok(())
+            })
+        }
+        CapturedLoop::Actions { actions, length } => {
+            let index = context.allocate("$index");
+            let last = last_index(tree, &length);
+            writer.descending_for_loop(tree, &index, last, |tree, writer| {
+                let actions = tree.identifier(&actions);
+                let position = tree.identifier(&index);
+                let action = tree.index(actions, position);
+                let value = tree.call(action, Vec::new());
+                generator.render_destination(tree, writer, value, Destination::Continue);
+                Ok(())
             })
         }
         CapturedLoop::While { condition, body } => {

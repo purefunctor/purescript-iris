@@ -8,31 +8,62 @@ import * as Effect_Exception from "../Effect.Exception/index.js";
 import * as $foreign from "./foreign.js";
 export function forConstruction(counter) {
   return (elements) => {
-    return /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableArray)(mark("elements")(elements))((element) => {
+    const $array = mark("elements")(elements);
+    const $length = $array.length;
+    const $actions = [];
+    for (let $index = $length - 1; $index >= 0; $index--) {
+      const element = $array[$index];
       const $function = mark("element " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)(element));
-      return $function(() => {
+      $actions.push($function(() => {
         const section124 = counter.value;
         const $value = section124 + element | 0;
         counter.value = $value;
         return Data_Unit.unit;
-      });
-    });
+      }));
+    }
+    return () => {
+      for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+        $actions[$index$1]();
+      }
+      return Data_Unit.unit;
+    };
   };
 }
 export function traverseArgumentOrder($function) {
   return (elements) => {
-    return /* @__PURE__ */ Data_Foldable.traverse_(Effect.applicativeEffect)(Data_Foldable.foldableArray)(mark("function")($function))(mark("elements")(elements));
+    const traverseFunction = mark("function")($function);
+    const $array = mark("elements")(elements);
+    const $length = $array.length;
+    const $actions = [];
+    for (let $index = $length - 1; $index >= 0; $index--) {
+      $actions.push(traverseFunction($array[$index]));
+    }
+    return () => {
+      for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+        $actions[$index$1]();
+      }
+      return Data_Unit.unit;
+    };
   };
 }
 export function traverseResults(counter) {
   return (elements) => {
-    return /* @__PURE__ */ Data_Foldable.traverse_(Effect.applicativeEffect)(Data_Foldable.foldableArray)((element) => {
-      return () => {
+    const $length = elements.length;
+    const $actions = [];
+    for (let $index = $length - 1; $index >= 0; $index--) {
+      const element = elements[$index];
+      $actions.push(() => {
         const section200 = counter.value;
         const $value = section200 + element | 0;
         return counter.value = $value;
-      };
-    })(elements);
+      });
+    }
+    return () => {
+      for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+        $actions[$index$1]();
+      }
+      return Data_Unit.unit;
+    };
   };
 }
 export function traversePartial(counter) {
@@ -46,17 +77,27 @@ export function traversePartial(counter) {
   });
 }
 export function sequenceSaturated(actions) {
-  return /* @__PURE__ */ Data_Foldable.sequence_(Effect.applicativeEffect)(Data_Foldable.foldableArray)(actions);
+  return () => {
+    const $length = actions.length;
+    for (let $index = 0; $index < $length; $index++) {
+      actions[$index]();
+    }
+    return Data_Unit.unit;
+  };
 }
 export function forThrows(counter) {
-  return /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableArray)([
+  const $array = [
     1 | 0,
     2 | 0,
     3 | 0
-  ])((element) => {
+  ];
+  const $length = $array.length;
+  const $actions = [];
+  for (let $index = $length - 1; $index >= 0; $index--) {
+    const element = $array[$index];
     const $condition = element === (2 | 0);
     const $action = Effect_Exception.throw("two");
-    return () => {
+    $actions.push(() => {
       if ($condition) {
         $action();
       }
@@ -64,33 +105,54 @@ export function forThrows(counter) {
       const $value = section312 + element | 0;
       counter.value = $value;
       return Data_Unit.unit;
-    };
-  });
+    });
+  }
+  return () => {
+    for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+      $actions[$index$1]();
+    }
+    return Data_Unit.unit;
+  };
 }
 export function forRange(counter) {
   return (count) => {
-    return /* @__PURE__ */ Data_Foldable.for_(Effect.applicativeEffect)(Data_Foldable.foldableArray)(Data_Array.range(1 | 0)(count))((element) => {
-      return () => {
+    const $array = Data_Array.range(1 | 0)(count);
+    const $length = $array.length;
+    const $actions = [];
+    for (let $index = $length - 1; $index >= 0; $index--) {
+      const element = $array[$index];
+      $actions.push(() => {
         const section355 = counter.value;
         const $value = section355 + element | 0;
         counter.value = $value;
         return Data_Unit.unit;
-      };
-    });
+      });
+    }
+    return () => {
+      for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+        $actions[$index$1]();
+      }
+      return Data_Unit.unit;
+    };
   };
 }
 export function stSum(elements) {
   const $function = Control_Monad_ST_Internal.run;
   return $function(() => {
     let total = 0 | 0;
-    const $action = /* @__PURE__ */ Data_Foldable.for_(Control_Monad_ST_Internal.applicativeST)(Data_Foldable.foldableArray)(elements)((element) => {
-      return () => {
+    const $length = elements.length;
+    const $actions = [];
+    for (let $index = $length - 1; $index >= 0; $index--) {
+      const element = elements[$index];
+      $actions.push(() => {
         const section400 = total;
         const $value = section400 + element | 0;
         return total = $value;
-      };
-    });
-    const $unit = $action();
+      });
+    }
+    for (let $index$1 = $length - 1; $index$1 >= 0; $index$1--) {
+      $actions[$index$1]();
+    }
     return total;
   });
 }

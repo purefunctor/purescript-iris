@@ -6,7 +6,8 @@ source: tests-integration/src/fixtures.rs
 @export fresh = reference.new 0
 
 @export forConstruction = \counter%3:Uniform elements%0:Heap ->
-  for_ applicativeEffect foldableArray (mark "elements" elements%0:Heap)
+  effect.traverse
+    (mark "elements" elements%0:Heap)
     (\element%1:Unboxed(Int) ->
       mark (string.append "element " (show showInt element%1:Unboxed(Int)))
         (effect.bind (reference.read counter%3:Uniform)
@@ -15,53 +16,56 @@ source: tests-integration/src/fixtures.rs
             (integer.add section124%2:Unboxed(Int) element%1:Unboxed(Int))))
 
 @export traverseArgumentOrder = \function%4:Heap elements%5:Heap ->
-  traverse_ applicativeEffect foldableArray (mark "function" function%4:Heap)
-    (mark "elements" elements%5:Heap)
+  let
+    traverseFunction%6:Heap = mark "function" function%4:Heap
+  in effect.traverse (mark "elements" elements%5:Heap) traverseFunction%6:Heap
 
-@export traverseResults = \counter%8:Uniform elements%9:Heap ->
+@export traverseResults = \counter%9:Uniform elements%10:Heap ->
+  effect.traverse
+    elements%10:Heap
+    (\element%7:Unboxed(Int) ->
+      effect.bind (reference.read counter%9:Uniform)
+        \section200%8:Unboxed(Int) -> reference.write
+          counter%9:Uniform
+          (integer.add section200%8:Unboxed(Int) element%7:Unboxed(Int)))
+
+@export traversePartial = \counter%13:Uniform ->
   traverse_ applicativeEffect foldableArray
-    (\element%6:Unboxed(Int) ->
-      effect.bind (reference.read counter%8:Uniform)
-        \section200%7:Unboxed(Int) -> reference.write
-          counter%8:Uniform
-          (integer.add section200%7:Unboxed(Int) element%6:Unboxed(Int)))
-    elements%9:Heap
+    (\element%11:Unboxed(Int) ->
+      effect.bind (reference.read counter%13:Uniform)
+        \section237%12:Unboxed(Int) -> reference.write.unit
+          counter%13:Uniform
+          (integer.add section237%12:Unboxed(Int) element%11:Unboxed(Int)))
 
-@export traversePartial = \counter%12:Uniform ->
-  traverse_ applicativeEffect foldableArray
-    (\element%10:Unboxed(Int) ->
-      effect.bind (reference.read counter%12:Uniform)
-        \section237%11:Unboxed(Int) -> reference.write.unit
-          counter%12:Uniform
-          (integer.add section237%11:Unboxed(Int) element%10:Unboxed(Int)))
+@export sequenceSaturated = \actions%14:Heap -> effect.traverse actions%14:Heap
 
-@export sequenceSaturated = \actions%13:Heap ->
-  sequence_ applicativeEffect foldableArray actions%13:Heap
+@export forThrows = \counter%18:Uniform ->
+  effect.traverse
+    [1, 2, 3]
+    (\element%15:Unboxed(Int) ->
+      effect.bind (effect.when (integer.equal element%15:Unboxed(Int) 2) (throw "two"))
+        \$unit%16:Uniform -> effect.bind (reference.read counter%18:Uniform)
+          \section312%17:Unboxed(Int) -> reference.write.unit
+            counter%18:Uniform
+            (integer.add section312%17:Unboxed(Int) element%15:Unboxed(Int)))
 
-@export forThrows = \counter%17:Uniform ->
-  for_ applicativeEffect foldableArray [1, 2, 3]
-    (\element%14:Unboxed(Int) ->
-      effect.bind (effect.when (integer.equal element%14:Unboxed(Int) 2) (throw "two"))
-        \$unit%15:Uniform -> effect.bind (reference.read counter%17:Uniform)
-          \section312%16:Unboxed(Int) -> reference.write.unit
-            counter%17:Uniform
-            (integer.add section312%16:Unboxed(Int) element%14:Unboxed(Int)))
+@export forRange = \counter%22:Uniform count%19:Unboxed(Int) ->
+  effect.traverse
+    (range 1 count%19:Unboxed(Int))
+    (\element%20:Unboxed(Int) ->
+      effect.bind (reference.read counter%22:Uniform)
+        \section355%21:Unboxed(Int) -> reference.write.unit
+          counter%22:Uniform
+          (integer.add section355%21:Unboxed(Int) element%20:Unboxed(Int)))
 
-@export forRange = \counter%21:Uniform count%18:Unboxed(Int) ->
-  for_ applicativeEffect foldableArray (range 1 count%18:Unboxed(Int))
-    (\element%19:Unboxed(Int) ->
-      effect.bind (reference.read counter%21:Uniform)
-        \section355%20:Unboxed(Int) -> reference.write.unit
-          counter%21:Uniform
-          (integer.add section355%20:Unboxed(Int) element%19:Unboxed(Int)))
-
-@export stSum = \elements%23:Heap ->
+@export stSum = \elements%24:Heap ->
   run
     (effect.bind (reference.new 0)
-      \total%22:Uniform -> effect.bind (for_ applicativeST foldableArray elements%23:Heap
-        (\element%24:Unboxed(Int) ->
-          effect.bind (reference.read total%22:Uniform)
-            \section400%25:Unboxed(Int) -> reference.write
-              total%22:Uniform
-              (integer.add section400%25:Unboxed(Int) element%24:Unboxed(Int))))
-        \$unit%26:Uniform -> reference.read total%22:Uniform)
+      \total%23:Uniform -> effect.bind (effect.traverse
+        elements%24:Heap
+        (\element%25:Unboxed(Int) ->
+          effect.bind (reference.read total%23:Uniform)
+            \section400%26:Unboxed(Int) -> reference.write
+              total%23:Uniform
+              (integer.add section400%26:Unboxed(Int) element%25:Unboxed(Int))))
+        \$unit%27:Uniform -> reference.read total%23:Uniform)
