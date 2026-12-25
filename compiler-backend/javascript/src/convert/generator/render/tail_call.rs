@@ -750,8 +750,56 @@ impl Generator<'_> {
         let initial_name = context.allocate("$initialStep");
         writer.constant(tree, &initial_name, initial, false);
         writer.return_arrow(Vec::new(), |writer| {
-            self.render_tail_effect_loop(tree, writer, group, &initial_name, context)
+            if group.is_singleton() {
+                self.render_direct_tail_effect_loop(tree, writer, group, &initial_name, context)
+            } else {
+                self.render_tail_effect_loop(tree, writer, group, &initial_name, context)
+            }
         })
+    }
+
+    fn render_direct_tail_effect_loop<'t>(
+        &self,
+        tree: &mut Tree<'t>,
+        writer: &mut Writer<'t>,
+        group: &TailCallGroup,
+        initial_name: &str,
+        context: &mut FunctionContext,
+    ) -> ModuleResult<()> {
+        let result_name = context.allocate("$result");
+        let initial = tree.identifier(initial_name);
+        let result = tree.call(initial, Vec::new());
+        writer.constant(tree, &result_name, result, false);
+        let result = tree.identifier(&result_name);
+        let marker_index = tree.number("0");
+        let marker = tree.index(result, marker_index);
+        let complete = tree.unary(UnaryOperator::LogicalNot, marker);
+        writer.if_block(tree, complete, |tree, writer| {
+            let result = tree.identifier(&result_name);
+            let value_index = tree.number("1");
+            let value = tree.index(result, value_index);
+            writer.return_expression(tree, value);
+        });
+        let mut argument_names = Vec::with_capacity(group.maximum_arity);
+        for position in 0..group.maximum_arity {
+            let name = context.allocate(format_smolstr!("$argument{position}"));
+            let result = tree.identifier(&result_name);
+            let index = tree.number((position + 2).to_string());
+            let value = tree.index(result, index);
+            writer.mutable_value(tree, &name, value);
+            argument_names.push(name);
+        }
+        let tail_calls = TailCallContext::singleton(group, argument_names.into());
+        let outer_tail_calls = context.tail_calls.replace(tail_calls);
+        let condition = tree.boolean(true);
+        let result = writer.while_loop(tree, condition, |tree, writer| {
+            let profile = &group.profiles[0];
+            let _origin = tree.enter_origin(profile.origin);
+            let destination = Destination::EffectDirectTailEffectReturn;
+            self.render_tail_call_parameters(tree, writer, profile, 0, destination, context)
+        });
+        context.tail_calls = outer_tail_calls;
+        result
     }
 
     fn render_singleton_tail_call_loop<'t>(

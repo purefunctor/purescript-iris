@@ -34,14 +34,28 @@ export function countdown(counter) {
     };
     const $initialStep = $tail_countdown(0, counter, n);
     return () => {
-      let $step;
-      $step = $initialStep;
+      const $result = $initialStep();
+      if (!$result[0]) {
+        return $result[1];
+      }
+      let $argument0$1 = $result[2];
+      let $argument1$1 = $result[3];
       while (true) {
-        const $result = $step();
-        if (!$result[0]) {
-          return $result[1];
+        const $currentArgument0$1 = $argument0$1;
+        const $currentArgument1$1 = $argument1$1;
+        const $scrutinee$1 = mark("pure " + /* @__PURE__ */ Data_Show.show(Data_Show.showInt)($currentArgument1$1))($currentArgument1$1);
+        if ($scrutinee$1 === (0 | 0)) {
+          return $currentArgument0$1.value;
         }
-        $step = $tail_countdown($result[1], $result[2], $result[3]);
+        const k$1 = $scrutinee$1;
+        let $unit$1;
+        const section134$1 = $currentArgument0$1.value;
+        const $value$1 = section134$1 + k$1 | 0;
+        $currentArgument0$1.value = $value$1;
+        $unit$1 = Data_Unit.unit;
+        $argument0$1 = $currentArgument0$1;
+        $argument1$1 = k$1 - (1 | 0) | 0;
+        continue;
       }
     };
   };
@@ -77,14 +91,27 @@ export function capture(store) {
     };
     const $initialStep = $tail_capture(0, store, n);
     return () => {
-      let $step;
-      $step = $initialStep;
+      const $result = $initialStep();
+      if (!$result[0]) {
+        return $result[1];
+      }
+      let $argument0$1 = $result[2];
+      let $argument1$1 = $result[3];
       while (true) {
-        const $result = $step();
-        if (!$result[0]) {
-          return $result[1];
+        const $currentArgument0$1 = $argument0$1;
+        const $currentArgument1$1 = $argument1$1;
+        if ($currentArgument1$1 <= (0 | 0)) {
+          return Data_Unit.unit;
+        } else {
+          let $unit$2;
+          const section196$1 = $currentArgument0$1.value;
+          const $value$2 = [...section196$1, ($unit$3) => $currentArgument1$1];
+          $currentArgument0$1.value = $value$2;
+          $unit$2 = Data_Unit.unit;
+          $argument0$1 = $currentArgument0$1;
+          $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
+          continue;
         }
-        $step = $tail_capture($result[1], $result[2], $result[3]);
       }
     };
   };
@@ -126,14 +153,33 @@ export function swap(counter) {
         };
         const $initialStep = $tail_swap(0, counter, a, b, n);
         return () => {
-          let $step;
-          $step = $initialStep;
+          const $result = $initialStep();
+          if (!$result[0]) {
+            return $result[1];
+          }
+          let $argument0$1 = $result[2];
+          let $argument1$1 = $result[3];
+          let $argument2$1 = $result[4];
+          let $argument3$1 = $result[5];
           while (true) {
-            const $result = $step();
-            if (!$result[0]) {
-              return $result[1];
+            const $currentArgument0$1 = $argument0$1;
+            const $currentArgument1$1 = $argument1$1;
+            const $currentArgument2$1 = $argument2$1;
+            const $currentArgument3$1 = $argument3$1;
+            if ($currentArgument3$1 <= (0 | 0)) {
+              return ($currentArgument1$1 * (10 | 0) | 0) + $currentArgument2$1 | 0;
+            } else {
+              let $unit$1;
+              const section270$1 = $currentArgument0$1.value;
+              const $value$2 = section270$1 + (1 | 0) | 0;
+              $currentArgument0$1.value = $value$2;
+              $unit$1 = Data_Unit.unit;
+              $argument0$1 = $currentArgument0$1;
+              $argument1$1 = $currentArgument2$1;
+              $argument2$1 = $currentArgument1$1;
+              $argument3$1 = $currentArgument3$1 - (1 | 0) | 0;
+              continue;
             }
-            $step = $tail_swap($result[1], $result[2], $result[3], $result[4], $result[5]);
           }
         };
       };
@@ -187,14 +233,42 @@ export function branches(counter) {
     };
     const $initialStep = $tail_branches(0, counter, n);
     return () => {
-      let $step;
-      $step = $initialStep;
+      const $result = $initialStep();
+      if (!$result[0]) {
+        return $result[1];
+      }
+      let $argument0$1 = $result[2];
+      let $argument1$1 = $result[3];
       while (true) {
-        const $result = $step();
-        if (!$result[0]) {
-          return $result[1];
+        const $currentArgument0$1 = $argument0$1;
+        const $currentArgument1$1 = $argument1$1;
+        const $condition$1 = $currentArgument1$1 === (5 | 0);
+        const $action$1 = Effect_Exception.throw("five");
+        if ($condition$1) {
+          $action$1();
         }
-        $step = $tail_branches($result[1], $result[2], $result[3]);
+        let $unit$1;
+        const section333$1 = $currentArgument0$1.value;
+        const $value$1 = section333$1 + (1 | 0) | 0;
+        $currentArgument0$1.value = $value$1;
+        $unit$1 = Data_Unit.unit;
+        const $scrutinee$1 = /* @__PURE__ */ $runtime.intMod($currentArgument1$1, 3 | 0);
+        if ($scrutinee$1 === (0 | 0)) {
+          if ($currentArgument1$1 === (0 | 0)) {
+            return $currentArgument0$1.value;
+          } else {
+            $argument0$1 = $currentArgument0$1;
+            $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
+            continue;
+          }
+        }
+        if ($scrutinee$1 === (1 | 0)) {
+          const next$1 = branches($currentArgument0$1)($currentArgument1$1 - (1 | 0) | 0);
+          return next$1();
+        }
+        $argument0$1 = $currentArgument0$1;
+        $argument1$1 = $currentArgument1$1 - (1 | 0) | 0;
+        continue;
       }
     };
   };
@@ -235,14 +309,33 @@ export function optional(counter) {
     };
     const $initialStep = $tail_optional(0, counter, m);
     return () => {
-      let $step;
-      $step = $initialStep;
+      const $result = $initialStep();
+      if (!$result[0]) {
+        return $result[1];
+      }
+      let $argument0$1 = $result[2];
+      let $argument1$1 = $result[3];
       while (true) {
-        const $result = $step();
-        if (!$result[0]) {
-          return $result[1];
+        const $currentArgument0$1 = $argument0$1;
+        const $currentArgument1$1 = $argument1$1;
+        if ($currentArgument1$1 === "Nothing") {
+          return $currentArgument0$1.value;
         }
-        $step = $tail_optional($result[1], $result[2], $result[3]);
+        if ($currentArgument1$1.tag === "Just") {
+          const { _1: n$1 } = $currentArgument1$1;
+          let $unit$1;
+          const section467$1 = $currentArgument0$1.value;
+          const $value$1 = section467$1 + n$1 | 0;
+          $currentArgument0$1.value = $value$1;
+          $unit$1 = Data_Unit.unit;
+          $argument0$1 = $currentArgument0$1;
+          $argument1$1 = n$1 <= (1 | 0) ? "Nothing" : {
+            tag: "Just",
+            _1: n$1 - (1 | 0) | 0
+          };
+          continue;
+        }
+        throw new Error("Pattern match failure");
       }
     };
   };

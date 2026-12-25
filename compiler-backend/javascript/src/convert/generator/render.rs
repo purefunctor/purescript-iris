@@ -81,8 +81,10 @@ enum Destination<'a> {
     Return,
     TailEffectThunkReturn,
     TailEffectReturn,
+    DirectTailEffectReturn,
     EffectReturn,
     EffectTailEffectReturn,
+    EffectDirectTailEffectReturn,
     Assign(&'a str),
     EffectAssign(&'a str),
     AssignAndBreak { name: &'a str, label: &'a str },
@@ -184,6 +186,7 @@ impl<'a> Destination<'a> {
         match self {
             Destination::Return => Destination::EffectReturn,
             Destination::TailEffectReturn => Destination::EffectTailEffectReturn,
+            Destination::DirectTailEffectReturn => Destination::EffectDirectTailEffectReturn,
             Destination::Assign(name) => Destination::EffectAssign(name),
             Destination::AssignAndBreak { name, label } => {
                 Destination::EffectAssignAndBreak { name, label }
@@ -194,6 +197,7 @@ impl<'a> Destination<'a> {
             Destination::TailEffectThunkReturn
             | Destination::EffectReturn
             | Destination::EffectTailEffectReturn
+            | Destination::EffectDirectTailEffectReturn
             | Destination::EffectAssign(_)
             | Destination::EffectAssignAndBreak { .. }
             | Destination::EffectDiscard
@@ -208,6 +212,7 @@ impl<'a> Destination<'a> {
         match self {
             Destination::EffectReturn => Destination::Return,
             Destination::EffectTailEffectReturn => Destination::TailEffectReturn,
+            Destination::EffectDirectTailEffectReturn => Destination::DirectTailEffectReturn,
             Destination::EffectAssign(name) => Destination::Assign(name),
             Destination::EffectAssignAndBreak { name, label } => {
                 Destination::AssignAndBreak { name, label }
@@ -218,6 +223,7 @@ impl<'a> Destination<'a> {
             Destination::Return
             | Destination::TailEffectThunkReturn
             | Destination::TailEffectReturn
+            | Destination::DirectTailEffectReturn
             | Destination::Assign(_)
             | Destination::AssignAndBreak { .. }
             | Destination::Discard
@@ -233,6 +239,7 @@ impl<'a> Destination<'a> {
             self,
             Destination::EffectReturn
                 | Destination::EffectTailEffectReturn
+                | Destination::EffectDirectTailEffectReturn
                 | Destination::EffectAssign(_)
                 | Destination::EffectAssignAndBreak { .. }
                 | Destination::EffectDiscard
@@ -250,8 +257,10 @@ impl<'a> Destination<'a> {
             Destination::Return
             | Destination::TailEffectThunkReturn
             | Destination::TailEffectReturn
+            | Destination::DirectTailEffectReturn
             | Destination::EffectReturn
             | Destination::EffectTailEffectReturn
+            | Destination::EffectDirectTailEffectReturn
             | Destination::AssignAndBreak { .. }
             | Destination::EffectAssignAndBreak { .. }
             | Destination::DiscardAndBreak { .. }

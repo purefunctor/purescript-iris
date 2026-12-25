@@ -48,6 +48,7 @@ impl Generator<'_> {
                 Destination::Return
                     | Destination::TailEffectThunkReturn
                     | Destination::EffectTailEffectReturn
+                    | Destination::EffectDirectTailEffectReturn
             ) && let Some(tail_call) = context
                 .tail_calls
                 .as_ref()
@@ -171,7 +172,9 @@ impl Generator<'_> {
         destination: Destination<'_>,
     ) {
         match destination {
-            Destination::Return => writer.return_expression(tree, value),
+            Destination::Return | Destination::DirectTailEffectReturn => {
+                writer.return_expression(tree, value)
+            }
             Destination::TailEffectReturn => {
                 let complete = tree.boolean(false);
                 let result = tree.array(vec![complete, value]);
@@ -204,6 +207,7 @@ impl Generator<'_> {
             Destination::TailEffectThunkReturn
             | Destination::EffectReturn
             | Destination::EffectTailEffectReturn
+            | Destination::EffectDirectTailEffectReturn
             | Destination::EffectAssign(_)
             | Destination::EffectAssignAndBreak { .. }
             | Destination::EffectDiscard
