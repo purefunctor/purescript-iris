@@ -554,12 +554,9 @@ pub fn lsp(path: &Path) -> FixtureResult {
         invalid_data(format!("fixture source was not loaded: {}", source_path.display()))
     })?;
 
-    let report = crate::generated::lsp::report(
-        &loaded.engine,
-        &loaded.files,
-        id,
-        loaded.prim_directory.path(),
-    );
+    let prim_directory = loaded.prim_directory.as_ref().expect("LSP fixtures materialize Prim");
+    let report =
+        crate::generated::lsp::report(&loaded.engine, &loaded.files, id, prim_directory.path());
     let mut settings = insta::Settings::clone_current();
     settings.set_snapshot_path(snapshot_path(folder));
     settings.set_prepend_module_to_snapshot(false);

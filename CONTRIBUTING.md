@@ -30,7 +30,10 @@ in place, so review changed expectations with `git diff`. Node.js 22 is required
 execution. Lowering, resolving, and LSP are unchanged and do not load registry
 packages.
 
-For direct nextest use, prepare the packages first:
+`just t <category>` and `just integration` without filters compile the registry
+packages once for all fixtures. Direct nextest use compiles them again for every
+fixture, so it takes about a minute for the compiler category instead of 5 seconds.
+Prepare the packages first:
 
 ```sh
 just integration-prepare

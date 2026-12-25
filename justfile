@@ -27,7 +27,14 @@ coverage-html:
   cargo build -q --workspace --exclude tests-compatibility --bin tests-support
   "${CARGO_TARGET_DIR:-target}/debug/tests-support" prepare tests-integration/packages.json target/integration-packages
 
-@integration *args="": integration-prepare
+integration *args: integration-prepare
+  #!/usr/bin/env bash
+  set -uo pipefail
+  if [[ $# -eq 0 ]]; then
+    bash tests-integration/run-shared.sh --lib --tests
+    status=$?
+    [[ $status -eq 75 ]] || exit $status
+  fi
   cargo nextest run --workspace --exclude tests-compatibility --profile integration "$@" --status-level=fail --final-status-level=fail --failure-output=final
 
 [doc("Install end-to-end test tools and populate the Spago registry cache")]
@@ -51,10 +58,18 @@ t category *filters: integration-prepare
     lsp|docs|formatting|sourcemap|library|refactor|native) targets=(--test "{{category}}") ;;
     *) echo "unknown category '{{category}}', expected: compiler (c)|lowering (l)|resolving (r)|lsp|docs|formatting|sourcemap|library|refactor|native" >&2; exit 2 ;;
   esac
-  INSTA_UPDATE=always cargo nextest run --workspace --exclude tests-compatibility \
-    --profile integration "${targets[@]}" "$@" \
-    --status-level=fail --final-status-level=fail --failure-output=final
-  status=$?
+  export INSTA_UPDATE=always
+  status=75
+  if [[ $# -eq 0 ]]; then
+    bash tests-integration/run-shared.sh "${targets[@]}"
+    status=$?
+  fi
+  if [[ $status -eq 75 ]]; then
+    cargo nextest run --workspace --exclude tests-compatibility \
+      --profile integration "${targets[@]}" "$@" \
+      --status-level=fail --final-status-level=fail --failure-output=final
+    status=$?
+  fi
   git status --short -- tests-integration library
   exit $status
 
