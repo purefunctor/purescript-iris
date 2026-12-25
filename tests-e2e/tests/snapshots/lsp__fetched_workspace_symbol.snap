@@ -1,0 +1,22 @@
+---
+source: tests-e2e/tests/lsp.rs
+---
+[
+  {
+    "kind": 12,
+    "location": {
+      "range": {
+        "end": {
+          "character": 19,
+          "line": 4
+        },
+        "start": {
+          "character": 0,
+          "line": 4
+        }
+      },
+      "uri": "[WORKSPACE]/src/Main.purs"
+    },
+    "name": "fromRegistry"
+  }
+]

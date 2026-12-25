@@ -12,13 +12,13 @@ const LOCK_FILE: &str = "spago.lock";
 const STAMP_FILE: &str = "iris-fetch-stamp";
 const INSTALLED_DIRECTORIES: [&str; 2] = ["p", "g"];
 
-pub(crate) struct FetchStamp {
+pub struct FetchStamp {
     path: PathBuf,
     content: String,
 }
 
 impl FetchStamp {
-    pub(crate) fn of(workspace: &Workspace) -> io::Result<FetchStamp> {
+    pub fn of(workspace: &Workspace) -> io::Result<FetchStamp> {
         let spago = workspace.root.join(SPAGO_DIRECTORY);
         let mut lines = vec![format!("selected {}", workspace.selected.as_deref().unwrap_or(""))];
         for manifest in manifests(workspace) {
@@ -32,11 +32,11 @@ impl FetchStamp {
         Ok(FetchStamp { path: spago.join(STAMP_FILE), content: lines.join("\n") })
     }
 
-    pub(crate) fn is_current(&self) -> bool {
+    pub fn is_current(&self) -> bool {
         fs::read_to_string(&self.path).is_ok_and(|recorded| recorded == self.content)
     }
 
-    pub(crate) fn record(&self) -> io::Result<()> {
+    pub fn record(&self) -> io::Result<()> {
         if !self.path.parent().is_some_and(Path::is_dir) {
             return Ok(());
         }

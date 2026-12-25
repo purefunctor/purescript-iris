@@ -1,8 +1,8 @@
 //! Workspace preparation: Spago fetch, initial build, progress messages, and retry.
 //!
-//! Each preparation attempt discovers the Spago workspace, runs `spago fetch` in its root, then
-//! runs the `iris-build` discovery and initial compilation. Attempts run as background tasks and
-//! report completion to the workspace actor.
+//! Each preparation attempt discovers the Spago workspace, runs `spago fetch` in its root unless
+//! the fetch stamp is current, then runs the `iris-build` discovery and initial compilation.
+//! Attempts run as background tasks and report completion to the workspace actor.
 
 use std::future::Future;
 use std::io;
@@ -11,7 +11,7 @@ use std::pin::Pin;
 
 use iris_build::compile::CompileError;
 use iris_build::events::{BuildEvent, BuildEventSink};
-use iris_build::{PackagesError, Workspace, WorkspaceError};
+use iris_build::{FetchStamp, PackagesError, Workspace, WorkspaceError};
 use iris_lsp_server::{WorkspaceEvent, WorkspaceEventSender};
 use iris_spago::{SpagoCommand, SpagoError};
 use parking_lot::Mutex;
@@ -128,13 +128,20 @@ async fn prepare(
     progress: ProgressSink,
 ) -> Result<PreparedWorkspace, PreparationError> {
     let client_root = PathBuf::clone(&root);
-    let workspace = task::spawn_blocking(move || Workspace::discover(&root, None)).await??;
+    let (workspace, fetched) = task::spawn_blocking(move || {
+        let workspace = Workspace::discover(&root, None)?;
+        let fetched = FetchStamp::of(&workspace).is_ok_and(|stamp| stamp.is_current());
+        Ok::<_, WorkspaceError>((workspace, fetched))
+    })
+    .await??;
     if *cancel.borrow() {
         return Err(PreparationError::Cancelled);
     }
-    progress.report(FETCHING);
-    let spago = SpagoCommand::new(&workspace.root)?;
-    fetch(&spago, workspace.selected.as_deref(), &mut cancel).await?;
+    if !fetched {
+        progress.report(FETCHING);
+        let spago = SpagoCommand::new(&workspace.root)?;
+        fetch(&spago, workspace.selected.as_deref(), &mut cancel).await?;
+    }
     if *cancel.borrow() {
         return Err(PreparationError::Cancelled);
     }
@@ -142,6 +149,12 @@ async fn prepare(
     let prepared = task::spawn_blocking(move || {
         if *cancel.borrow() {
             return Err(PreparationError::Cancelled);
+        }
+        if !fetched {
+            let recorded = FetchStamp::of(&workspace).and_then(|stamp| stamp.record());
+            if let Err(error) = recorded {
+                tracing::warn!("Failed to record the Spago fetch stamp: {error}");
+            }
         }
         build_prepared_workspace(workspace, client_root, &progress)
     })
