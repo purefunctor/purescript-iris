@@ -1,0 +1,36 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Empty :: forall @a. Main.Shape a
+Point :: forall @a. a -> Main.Shape a
+Line :: forall @a. a -> a -> Main.Shape a
+Named :: forall @a. { name :: Prim.String } -> Main.Shape a
+Full :: forall @a. Main.Shape a
+roundtrip :: Main.Shape Prim.Int -> Main.Shape Prim.Int
+describe :: Main.Shape Prim.Int -> Prim.String
+observed :: Prim.Array Prim.String
+
+Types
+Shape :: Prim.Type -> Prim.Type
+
+Derived
+derive forall a.
+  Data.Generic.Rep.Generic
+    (Main.Shape a)
+    (Data.Generic.Rep.Sum
+      (Data.Generic.Rep.Constructor "Empty" Data.Generic.Rep.NoArguments)
+      (Data.Generic.Rep.Sum
+        (Data.Generic.Rep.Constructor "Point" (Data.Generic.Rep.Argument a))
+        (Data.Generic.Rep.Sum
+          (Data.Generic.Rep.Constructor
+            "Line"
+            (Data.Generic.Rep.Product (Data.Generic.Rep.Argument a) (Data.Generic.Rep.Argument a)))
+          (Data.Generic.Rep.Sum
+            (Data.Generic.Rep.Constructor
+              "Named"
+              (Data.Generic.Rep.Argument { name :: Prim.String }))
+            (Data.Generic.Rep.Constructor "Full" Data.Generic.Rep.NoArguments)))))
+
+Roles
+Shape = [Representational]
