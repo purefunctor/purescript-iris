@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:25:3
+  •
+  │
+  • Could not match 'Int -> T' with 'T'
+  │
+  │   h (a :> b) = a
+  │     ╰───────
+  •
+
+Error! · [CannotUnify] · Main.purs:27:3
+  •
+  │
+  • Could not match 'U' with '?6 -> ?7'
+  │
+  │   i (a :< b) = a
+  │     ╰───────
+  •
+
+Error! · [CannotUnify] · Main.purs:29:3
+  •
+  │
+  • Could not match 'Z' with '?10 -> ?11'
+  │
+  │   j (a :! b) = a
+  │     ╰───────
+  •
