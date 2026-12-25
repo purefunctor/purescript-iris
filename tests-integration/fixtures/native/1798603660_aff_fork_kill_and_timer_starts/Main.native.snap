@@ -514,7 +514,7 @@ function Main.lambda$closure$17(v0: Heap, v1: Uniform) -> Uniform closure/1
     v2: Heap = convert v1
     v3: Heap = constant 26
     v4: Int = 0
-    v5: Int = 100000000
+    v5: Int = 10000000
     v14: Int = call Main.spin(v4, v5) unwind [v0, v2]
     v6: Uniform = convert v14
     v7: Int = convert v6
@@ -1088,7 +1088,7 @@ child finished killing its parent
 true
 1.5 ms
 1 ms
-busy 148536
+busy 619758
 5 ms timer, started first
 1 ms timer, started after busy work
 

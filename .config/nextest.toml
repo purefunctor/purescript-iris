@@ -8,3 +8,11 @@ slow-timeout = { period = "60s", terminate-after = 5 }
 [[profile.default.overrides]]
 filter = "package(tests-e2e)"
 test-group = "end-to-end"
+
+[[profile.default.overrides]]
+filter = "binary(native)"
+priority = 10
+
+[[profile.default.overrides]]
+filter = "binary(native) & test(1798604500_record_of_nested_recursive_functions)"
+priority = 20
