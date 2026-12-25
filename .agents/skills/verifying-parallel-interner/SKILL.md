@@ -65,10 +65,10 @@ TLC writes its logs, including counterexample traces, to `target/tla/runs/intern
 Compare the covered files with the sync commit:
 
 ```bash
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- \
+git diff 5711a30a0ff7657018efe1352c7fab7b131ed0aa -- \
   compiler-core/interner/src/parallel.rs compiler-core/interner/Cargo.toml
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- compiler-core/interner/src/lib.rs | rg -A6 'fn id_from_index'
-git diff 6741f8e24c4eed3fd28cfed39d910ee176d9f21a -- Cargo.lock | rg -A3 'name = "(boxcar|parking_lot)"'
+git diff 5711a30a0ff7657018efe1352c7fab7b131ed0aa -- compiler-core/interner/src/lib.rs | rg -A6 'fn id_from_index'
+git diff 5711a30a0ff7657018efe1352c7fab7b131ed0aa -- Cargo.lock | rg -A3 'name = "(boxcar|parking_lot)"'
 ```
 
 If the diff touches a function in the coverage table, the model may no longer describe the code.
@@ -76,7 +76,7 @@ Update the model first, then run the check.
 
 ## Coverage record
 
-Sync commit: `6741f8e24c4eed3fd28cfed39d910ee176d9f21a`. At this commit, the model describes the
+Sync commit: `5711a30a0ff7657018efe1352c7fab7b131ed0aa`. At this commit, the model describes the
 code below. Move the sync commit forward only after you confirm that the model still describes the
 code at the new commit.
 
