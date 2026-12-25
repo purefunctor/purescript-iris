@@ -150,7 +150,7 @@ impl Toolchain {
         let mut command = Command::new(&self.compiler);
         command.args(["-O2", "-flto", "-Wno-override-module"]);
         if self.platform == Platform::Linux {
-            command.arg("-fuse-ld=lld");
+            command.args(["-fuse-ld=lld", "-Wl,--lto-partitions=8"]);
         }
         command.args(&inputs).arg("-o").arg(executable).args(&link).arg("-lm");
         output(&mut command, "linking the executable", COMPILER_HINT)?;
