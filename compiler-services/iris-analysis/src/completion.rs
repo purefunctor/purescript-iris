@@ -100,12 +100,35 @@ pub fn implementation(
         collect(&context, cache)?
     };
     let is_incomplete = items.len() > 5;
+    let typed = typed_word(&content[..usize::from(offset)]);
+    let items = limit_items(items, typed);
 
     Ok(Some(CompletionResponse::CompletionList(CompletionList {
         is_incomplete,
         items,
         ..CompletionList::default()
     })))
+}
+
+const ITEM_LIMIT: usize = 200;
+
+fn typed_word(before: &str) -> &str {
+    let is_word = |character: char| character.is_alphanumeric() || matches!(character, '_' | '\'');
+    let start = before.char_indices().rev().take_while(|&(_, character)| is_word(character)).last();
+    start.map_or("", |(start, _)| &before[start..])
+}
+
+fn limit_items(mut items: Vec<CompletionItem>, typed: &str) -> Vec<CompletionItem> {
+    if items.len() <= ITEM_LIMIT {
+        return items;
+    }
+    items.sort_by_key(|item| {
+        let suggested = item.additional_text_edits.is_some();
+        let inexact = !item.label.starts_with(typed);
+        (suggested, inexact, item.label.len())
+    });
+    items.truncate(ITEM_LIMIT);
+    items
 }
 
 fn collect(
@@ -380,4 +403,34 @@ where
     });
 
     entries.collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(label: &str, suggested: bool) -> CompletionItem {
+        let additional_text_edits = suggested.then(Vec::new);
+        CompletionItem { label: label.to_string(), additional_text_edits, ..Default::default() }
+    }
+
+    #[test]
+    fn limited_items_keep_local_and_exact_prefix_matches() {
+        let mut items = vec![];
+        for index in 0..ITEM_LIMIT {
+            items.push(item(&format!("fromSuggested{index}"), true));
+        }
+        items.push(item("fromLocalWithALongName", false));
+        items.push(item("toFrom", false));
+        items.push(item("from", true));
+        items.push(item("aFromSuggested", true));
+
+        assert_eq!(typed_word("import Data.Map (from"), "from");
+        let limited = limit_items(items, typed_word("x = Map.from"));
+
+        let labels: Vec<_> = limited.iter().map(|item| item.label.as_str()).collect();
+        assert_eq!(limited.len(), ITEM_LIMIT);
+        assert_eq!(labels[..3], ["fromLocalWithALongName", "toFrom", "from"]);
+        assert!(!labels.contains(&"aFromSuggested"));
+    }
 }
