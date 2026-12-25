@@ -3,7 +3,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, toolkit};
+use crate::core::{TypeId, toolkit, unification};
 use crate::source::terms::{self, ElaboratedExpression, application};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -69,6 +69,17 @@ where
         expected: TypeId,
     ) -> QueryResult<ElaboratedExpression> {
         application::subtype_expression(self.state, self.context, expression, expected)
+    }
+
+    pub fn subtype_data(
+        &mut self,
+        mut expression: ElaboratedExpression,
+        expected: TypeId,
+    ) -> QueryResult<ElaboratedExpression> {
+        if unification::subtype(self.state, self.context, expression.type_id, expected)? {
+            expression.type_id = expected;
+        }
+        Ok(expression)
     }
 
     pub fn apply(
