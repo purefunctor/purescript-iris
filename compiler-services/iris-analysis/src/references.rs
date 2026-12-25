@@ -9,9 +9,9 @@ use lowering::{
 };
 use lsp_types::*;
 use parsing::ParsedModule;
-use resolving::ResolvedImport;
+use resolving::{ResolvedExports, ResolvedImport};
 use rustc_hash::{FxHashMap, FxHashSet};
-use smol_str::ToSmolStr;
+use smol_str::{SmolStr, ToSmolStr};
 use stabilizing::{AstId, StabilizedModule};
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SyntaxNode, TextRange, cst};
@@ -20,8 +20,134 @@ use crate::nominal::NamedItem;
 use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, common, locate};
 
+#[derive(Default)]
+pub struct ImportersCache {
+    imports: FxHashMap<FileId, Vec<SmolStr>>,
+    importers: FxHashMap<SmolStr, FxHashSet<FileId>>,
+}
+
+impl ImportersCache {
+    pub fn invalidate(&mut self, file_id: FileId) {
+        let Some(names) = self.imports.remove(&file_id) else { return };
+        for name in names {
+            if let Some(importers) = self.importers.get_mut(&name) {
+                importers.remove(&file_id);
+                if importers.is_empty() {
+                    self.importers.remove(&name);
+                }
+            }
+        }
+    }
+
+    fn refresh(
+        &mut self,
+        context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    ) -> Result<(), AnalyzerError> {
+        let mut source_count = 0;
+        for file_id in context.source_files() {
+            source_count += 1;
+            if self.imports.contains_key(&file_id) {
+                continue;
+            }
+            let names = imported_module_names(context, file_id)?;
+            for name in &names {
+                self.importers.entry(SmolStr::clone(name)).or_default().insert(file_id);
+            }
+            self.imports.insert(file_id, names);
+        }
+
+        if self.imports.len() != source_count {
+            let source_files = context.source_files().collect::<FxHashSet<_>>();
+            let removed = self.imports.keys().filter(|file_id| !source_files.contains(file_id));
+            for file_id in removed.copied().collect_vec() {
+                self.invalidate(file_id);
+            }
+        }
+
+        #[cfg(debug_assertions)]
+        {
+            let mut importers = FxHashMap::<SmolStr, FxHashSet<FileId>>::default();
+            for file_id in context.source_files() {
+                for name in imported_module_names(context, file_id)? {
+                    importers.entry(name).or_default().insert(file_id);
+                }
+            }
+            assert_eq!(self.importers, importers, "invariant violated: stale importers cache");
+        }
+
+        Ok(())
+    }
+
+    fn importers(&self, module_name: &str) -> impl Iterator<Item = FileId> + '_ {
+        self.importers.get(module_name).into_iter().flatten().copied()
+    }
+}
+
+fn imported_module_names(
+    context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    file_id: FileId,
+) -> Result<Vec<SmolStr>, AnalyzerError> {
+    let indexed = context.queries().indexed(file_id)?;
+    let names = indexed.imports.values().filter_map(|import| import.name.clone());
+    Ok(names.unique().collect())
+}
+
+pub(crate) fn visible_files(
+    context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
+    item: NamedItem,
+) -> Result<Option<FxHashSet<FileId>>, AnalyzerError> {
+    let engine = context.queries();
+    let (source_file, term_id, type_id) = match item {
+        NamedItem::Term(file_id, term_id) => (file_id, Some(term_id), None),
+        NamedItem::Type(file_id, type_id) => (file_id, None, Some(type_id)),
+    };
+    if source_file == engine.prim_id() {
+        return Ok(None);
+    }
+
+    let indexed = engine.indexed(source_file)?;
+    let type_id = type_id.or_else(|| indexed.constructor_type(term_id?));
+    let term = term_id.map(|term_id| Some((indexed.items[term_id].name.clone()?, term_id)));
+    let r#type = type_id.map(|type_id| Some((indexed.items[type_id].name.clone()?, type_id)));
+    if matches!(term, Some(None)) || matches!(r#type, Some(None)) {
+        return Ok(None);
+    }
+    let (term, r#type) = (term.flatten(), r#type.flatten());
+    let exports_item = |exports: &ResolvedExports| {
+        let term_exported = term.as_ref().is_some_and(|(name, term_id)| {
+            exports.lookup_term(name) == Some((source_file, *term_id))
+        });
+        let type_exported = r#type.as_ref().is_some_and(|(name, type_id)| {
+            let item = Some((source_file, *type_id));
+            exports.lookup_type(name) == item || exports.lookup_class(name) == item
+        });
+        term_exported || type_exported
+    };
+
+    cache.refresh(context)?;
+
+    let mut visible = FxHashSet::default();
+    visible.insert(source_file);
+    let mut exporters = vec![source_file];
+    while let Some(exporter) = exporters.pop() {
+        let Some(name) = engine.indexed(exporter)?.name.clone() else { continue };
+        for file_id in cache.importers(&name) {
+            if !visible.insert(file_id) {
+                continue;
+            }
+            if exports_item(&engine.resolved(file_id)?.exports) {
+                exporters.push(file_id);
+            }
+        }
+    }
+
+    Ok(Some(visible))
+}
+
 pub fn implementation(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     uri: Uri,
     position: Position,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -38,42 +164,44 @@ pub fn implementation(
 
     match located {
         locate::Located::ModuleName(module_name) => {
-            references_module_name(context, current_file, module_name)
+            references_module_name(context, cache, current_file, module_name)
         }
         locate::Located::ImportItem(import_id) => {
-            references_import(context, current_file, import_id)
+            references_import(context, cache, current_file, import_id)
         }
-        locate::Located::Binder(binder_id) => references_binder(context, current_file, binder_id),
+        locate::Located::Binder(binder_id) => {
+            references_binder(context, cache, current_file, binder_id)
+        }
         locate::Located::Expression(expression_id) => {
-            references_expression(context, current_file, expression_id)
+            references_expression(context, cache, current_file, expression_id)
         }
-        locate::Located::Type(type_id) => references_type(context, current_file, type_id),
+        locate::Located::Type(type_id) => references_type(context, cache, current_file, type_id),
         locate::Located::TermOperator(operator_id) => {
             let lowered = context.queries().lowered(current_file)?;
             let (f_id, t_id) =
                 lowered.tree.get_term_operator(operator_id).ok_or(AnalyzerError::NonFatal)?;
-            references_file_term(context, current_file, f_id, t_id)
+            references_file_term(context, cache, current_file, f_id, t_id)
         }
         locate::Located::TypeOperator(operator_id) => {
             let lowered = context.queries().lowered(current_file)?;
             let (f_id, t_id) =
                 lowered.tree.get_type_operator(operator_id).ok_or(AnalyzerError::NonFatal)?;
-            references_file_type(context, current_file, f_id, t_id)
+            references_file_type(context, cache, current_file, f_id, t_id)
         }
         locate::Located::TermReference(file_id, term_id) => {
-            references_file_term(context, current_file, file_id, term_id)
+            references_file_term(context, cache, current_file, file_id, term_id)
         }
         locate::Located::TypeReference(file_id, type_id) => {
-            references_file_type(context, current_file, file_id, type_id)
+            references_file_type(context, cache, current_file, file_id, type_id)
         }
         locate::Located::InstanceHead(file_id, type_id) => {
-            references_file_type(context, current_file, file_id, type_id)
+            references_file_type(context, cache, current_file, file_id, type_id)
         }
         locate::Located::TermItem(term_id) => {
-            references_file_term(context, current_file, current_file, term_id)
+            references_file_term(context, cache, current_file, current_file, term_id)
         }
         locate::Located::TypeItem(type_id) => {
-            references_file_type(context, current_file, current_file, type_id)
+            references_file_type(context, cache, current_file, current_file, type_id)
         }
         locate::Located::InstanceItem(item_id) => {
             let uri = common::file_uri(context, current_file)?;
@@ -92,7 +220,7 @@ pub fn implementation(
             references_local(context, current_file, TermVariableResolution::RecordPun(pun_id))
         }
         locate::Located::ExpressionPun(pun_id) => {
-            references_expression_pun(context, current_file, pun_id)
+            references_expression_pun(context, cache, current_file, pun_id)
         }
         locate::Located::InstanceMember(_, _) => Ok(None),
         locate::Located::RecordAccessLabel(_) => Ok(None),
@@ -108,6 +236,7 @@ pub fn implementation(
 
 fn references_module_name(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     module_name: AstPtr<cst::ModuleName>,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -121,7 +250,7 @@ fn references_module_name(
     let module_name = module_name.syntax().text(&content).to_smolstr();
     let module_id = engine.module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
 
-    let candidates = probe_imports_for(context, module_id)?;
+    let candidates = probe_imports_for(context, cache, &module_name, module_id)?;
     let mut candidates_by_file: FxHashMap<FileId, Vec<(usize, ImportId)>> = FxHashMap::default();
     for (position, (file_id, import_id)) in candidates.into_iter().enumerate() {
         candidates_by_file.entry(file_id).or_default().push((position, import_id));
@@ -154,17 +283,23 @@ fn references_module_name(
 
 fn references_import(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     import_id: ImportItemId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
     match common::import_item_target(context.queries(), current_file, import_id)? {
-        NamedItem::Term(f_id, t_id) => references_file_term(context, current_file, f_id, t_id),
-        NamedItem::Type(f_id, t_id) => references_file_type(context, current_file, f_id, t_id),
+        NamedItem::Term(f_id, t_id) => {
+            references_file_term(context, cache, current_file, f_id, t_id)
+        }
+        NamedItem::Type(f_id, t_id) => {
+            references_file_type(context, cache, current_file, f_id, t_id)
+        }
     }
 }
 
 fn references_binder(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     binder_id: BinderId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -174,7 +309,7 @@ fn references_binder(
     match kind {
         lowering::BinderKind::Constructor { resolution, .. } => {
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
-            references_file_term(context, current_file, *f_id, *t_id)
+            references_file_term(context, cache, current_file, *f_id, *t_id)
         }
         lowering::BinderKind::Named { .. } | lowering::BinderKind::Variable { .. } => {
             let target = TermVariableResolution::Binder(binder_id);
@@ -186,6 +321,7 @@ fn references_binder(
 
 fn references_expression(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     expression_id: ExpressionId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -194,25 +330,25 @@ fn references_expression(
     match kind {
         ExpressionKind::Constructor { resolution, .. } => {
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
-            references_file_term(context, current_file, *f_id, *t_id)
+            references_file_term(context, cache, current_file, *f_id, *t_id)
         }
         ExpressionKind::Variable { resolution, .. } => {
             let resolution = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
             match resolution {
                 TermVariableResolution::Binder(binder_id) => {
-                    references_binder(context, current_file, *binder_id)
+                    references_binder(context, cache, current_file, *binder_id)
                 }
                 TermVariableResolution::Let(_) | TermVariableResolution::RecordPun(_) => {
                     references_local(context, current_file, *resolution)
                 }
                 TermVariableResolution::Reference(f_id, t_id) => {
-                    references_file_term(context, current_file, *f_id, *t_id)
+                    references_file_term(context, cache, current_file, *f_id, *t_id)
                 }
             }
         }
         ExpressionKind::OperatorName { resolution, .. } => {
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
-            references_file_term(context, current_file, *f_id, *t_id)
+            references_file_term(context, cache, current_file, *f_id, *t_id)
         }
         _ => Ok(None),
     }
@@ -220,6 +356,7 @@ fn references_expression(
 
 fn references_type(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     type_id: TypeId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -228,11 +365,11 @@ fn references_type(
     match kind {
         TypeKind::Constructor { resolution, .. } => {
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
-            references_file_type(context, current_file, *f_id, *t_id)
+            references_file_type(context, cache, current_file, *f_id, *t_id)
         }
         TypeKind::Operator { resolution, .. } => {
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
-            references_file_type(context, current_file, *f_id, *t_id)
+            references_file_type(context, cache, current_file, *f_id, *t_id)
         }
         TypeKind::Variable {
             resolution: Some(TypeVariableResolution::Forall(binding_id)), ..
@@ -319,16 +456,19 @@ impl ReferenceSyntax for TypeReference {
 
 pub(crate) fn references_file_term(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     file_id: FileId,
     term_id: TermItemId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
     let indexed = context.queries().indexed(file_id)?;
     let name = indexed.items[term_id].name.as_deref();
+    let visible = visible_files(context, cache, NamedItem::Term(file_id, term_id))?;
     workspace_references(
         context,
         current_file,
         file_id,
+        visible,
         |lowered| lowered.references.of_term(file_id, term_id),
         |import| {
             let imported = name.and_then(|name| import.lookup_term(name));
@@ -341,16 +481,19 @@ pub(crate) fn references_file_term(
 
 pub(crate) fn references_file_type(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     file_id: FileId,
     type_id: TypeItemId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
     let indexed = context.queries().indexed(file_id)?;
     let name = indexed.items[type_id].name.as_deref();
+    let visible = visible_files(context, cache, NamedItem::Type(file_id, type_id))?;
     workspace_references(
         context,
         current_file,
         file_id,
+        visible,
         |lowered| lowered.references.of_type(file_id, type_id),
         |import| {
             let Some(name) = name else { return false };
@@ -367,6 +510,7 @@ fn workspace_references<Reference: ReferenceSyntax>(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
     current_file: FileId,
     source_file: FileId,
+    visible: Option<FxHashSet<FileId>>,
     references_in: impl Fn(&LoweredModule) -> &[Reference],
     imports_item: impl Fn(&ResolvedImport) -> bool,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -381,6 +525,9 @@ fn workspace_references<Reference: ReferenceSyntax>(
 
     for file_id in context.source_files() {
         if file_id == current_file || file_id == source_file {
+            continue;
+        }
+        if visible.as_ref().is_some_and(|visible| !visible.contains(&file_id)) {
             continue;
         }
 
@@ -442,11 +589,14 @@ fn push_reference_locations(
 
 fn probe_imports_for(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
+    module_name: &str,
     module_id: FileId,
 ) -> Result<FxHashSet<(FileId, ImportId)>, AnalyzerError> {
+    cache.refresh(context)?;
     let mut probe = FxHashSet::default();
 
-    for workspace_file_id in context.source_files() {
+    for workspace_file_id in cache.importers(module_name) {
         let resolved = context.queries().resolved(workspace_file_id)?;
 
         let unqualified = resolved.unqualified.values().flatten();
@@ -505,6 +655,7 @@ fn references_local(
 
 fn references_expression_pun(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    cache: &mut ImportersCache,
     current_file: FileId,
     pun_id: RecordPunId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
@@ -512,13 +663,13 @@ fn references_expression_pun(
     let target = lowered.tree.get_expression_pun(pun_id).ok_or(AnalyzerError::NonFatal)?;
     match target {
         TermVariableResolution::Binder(binder_id) => {
-            references_binder(context, current_file, binder_id)
+            references_binder(context, cache, current_file, binder_id)
         }
         TermVariableResolution::Let(_) | TermVariableResolution::RecordPun(_) => {
             references_local(context, current_file, target)
         }
         TermVariableResolution::Reference(file_id, term_id) => {
-            references_file_term(context, current_file, file_id, term_id)
+            references_file_term(context, cache, current_file, file_id, term_id)
         }
     }
 }

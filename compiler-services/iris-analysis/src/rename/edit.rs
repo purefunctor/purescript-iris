@@ -8,6 +8,7 @@ use indexing::{
 };
 use lowering::{BinderId, LetBindingNameGroupId, RecordPunId};
 use lsp_types::*;
+use rustc_hash::FxHashSet;
 use stabilizing::AstId;
 use syntax::ast::AstNode;
 use syntax::{SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, WalkEvent, cst};
@@ -596,11 +597,12 @@ where
 {
     pub(super) fn collect_item_surfaces(
         &mut self,
+        visible: Option<&FxHashSet<FileId>>,
         target: RenameTarget,
         old_name: &str,
         new_name: &str,
     ) -> Result<(), AnalyzerError> {
-        for file_id in self.context.source_files() {
+        for file_id in super::visible_source_files(self.context, visible) {
             if !self.context.is_editable(file_id) {
                 continue;
             }
