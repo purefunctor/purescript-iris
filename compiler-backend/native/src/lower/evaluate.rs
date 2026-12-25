@@ -223,7 +223,7 @@ impl Lowerer<'_> {
         }
 
         let value = self.evaluate(code, environment, fuel)?;
-        Some(self.without_inlining_value(value))
+        Some(self.without_inlining(value))
     }
 
     fn selects_effect(&self, code: Code, environment: &Environment) -> bool {
@@ -396,11 +396,7 @@ impl Lowerer<'_> {
         }
         let body = Code { module: code.module, expression: body };
         let result = self.evaluate(body, &environment, fuel)?;
-        if inline { Some(result) } else { Some(self.without_inlining_value(result)) }
-    }
-
-    pub(crate) fn without_inlining_value(&self, value: Value) -> Value {
-        self.without_inlining(value)
+        if inline { Some(result) } else { Some(self.without_inlining(result)) }
     }
 
     fn is_closed(&mut self, value: &Value, visited: &mut Vec<GroupScope>) -> bool {

@@ -225,11 +225,7 @@ where
     }
 
     pub(super) fn representation(&self, type_id: TypeId) -> QueryResult<Representation> {
-        self.representation_from(Walk::new(type_id))
-    }
-
-    fn representation_from(&self, walk: Walk) -> QueryResult<Representation> {
-        Ok(self.foreign_type_from(walk)?.representation())
+        Ok(self.foreign_type_from(Walk::new(type_id))?.representation())
     }
 
     fn foreign_type_from(&self, mut walk: Walk) -> QueryResult<ForeignType> {

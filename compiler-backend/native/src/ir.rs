@@ -216,7 +216,6 @@ pub enum Primitive {
     BooleanNot,
     Compare { operand: Operand, comparison: Comparison },
     StringAppend,
-    StringEqual,
     ArrayLength,
 }
 
@@ -246,7 +245,6 @@ pub enum Terminator {
     TailApply { closure: Variable, arguments: Vec<Variable> },
     Jump { target: BlockId, arguments: Vec<Variable> },
     Branch { condition: Variable, then: BlockId, otherwise: BlockId },
-    Switch { value: Variable, cases: Vec<(u32, BlockId)>, default: BlockId },
     Fail { message: SmolStr },
     Pending,
 }
@@ -256,11 +254,6 @@ impl Terminator {
         match self {
             Terminator::Jump { target, .. } => vec![*target],
             Terminator::Branch { then, otherwise, .. } => vec![*then, *otherwise],
-            Terminator::Switch { cases, default, .. } => {
-                let mut successors = cases.iter().map(|&(_, block)| block).collect::<Vec<_>>();
-                successors.push(*default);
-                successors
-            }
             Terminator::Return { .. }
             | Terminator::TailCall { .. }
             | Terminator::TailApply { .. }
@@ -276,7 +269,6 @@ pub enum Constant {
     Data { tag: u32, fields: Vec<Word> },
     Closure { function: FunctionId, arity: u32 },
     Record { shape: ShapeId, fields: Vec<Word> },
-    Array { elements: Vec<Word> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

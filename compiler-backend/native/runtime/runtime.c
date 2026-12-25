@@ -1365,20 +1365,6 @@ static void iris_run_event_loop(void) {
       }
     }
   }
-
-  free(iris_timers);
-  free(iris_immediates);
-  free(iris_pending);
-  iris_timers = NULL;
-  iris_immediates = NULL;
-  iris_pending = NULL;
-  iris_timer_capacity = 0;
-  iris_timer_count = 0;
-  iris_immediate_capacity = 0;
-  iris_immediate_count = 0;
-  iris_immediate_head = 0;
-  iris_pending_capacity = 0;
-  iris_pending_used = 0;
 }
 
 int main(void) {

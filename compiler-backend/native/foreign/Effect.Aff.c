@@ -861,7 +861,6 @@ typedef struct supervised_fiber {
 
 typedef struct supervisor {
   iris_foreign foreign;
-  iris_value util;
   supervised_fiber *fibers;
   uint32_t fiber_count;
   uint32_t fiber_capacity;
@@ -871,7 +870,6 @@ typedef struct supervisor {
 
 static void supervisor_release(iris_foreign *foreign, iris_release_context *context) {
   supervisor *self = (supervisor *)foreign;
-  iris_release_value(context, self->util);
   for (uint32_t index = 0; index < self->fiber_count; index++) {
     iris_release_value(context, self->fibers[index].fiber);
   }
@@ -1408,7 +1406,6 @@ static void par_join(par *self, iris_value result, uint32_t head) {
       if (fail == NONE) {
         iris_value function = iris_dup(current->function);
         iris_value mapped = make_right(self->util, iris_call_1(function, from_right(self->util, step)));
-        current = &self->nodes[head];
         current->result = mapped;
         replace(&step, iris_dup(mapped));
       } else {
@@ -1431,7 +1428,6 @@ static void par_join(par *self, iris_value result, uint32_t head) {
         iris_value function = from_right(self->util, left->result);
         iris_value argument = from_right(self->util, right->result);
         iris_value applied = make_right(self->util, iris_call_1(function, argument));
-        current = &self->nodes[head];
         current->result = iris_dup(applied);
         current->resolved = true;
         replace(&step, applied);
@@ -1446,16 +1442,12 @@ static void par_join(par *self, iris_value result, uint32_t head) {
       }
 
       if (left_failed && right_failed) {
-        left = &self->nodes[self->nodes[head].left];
-        right = &self->nodes[self->nodes[head].right];
         iris_value chosen = step != NONE && step == left->result ? right->result : left->result;
         replace(&fail, iris_dup(chosen));
         replace(&step, NONE);
         self->nodes[head].result = iris_dup(fail);
         self->nodes[head].resolved = true;
       } else {
-        left = &self->nodes[self->nodes[head].left];
-        current = &self->nodes[head];
         current->result = iris_dup(step);
         current->resolved = true;
         uint32_t target = step == left->result ? current->right : current->left;
@@ -1773,7 +1765,6 @@ iris_object *Effect_Aff___makeFiber(iris_record *util, iris_value aff) {
 
 static iris_value make_supervised_fiber_code(iris_closure *self) {
   supervisor *created = (supervisor *)iris_foreign_new(sizeof(supervisor), supervisor_release);
-  created->util = iris_dup(iris_closure_capture(self, 0));
   created->fibers = NULL;
   created->fiber_count = 0;
   created->fiber_capacity = 0;

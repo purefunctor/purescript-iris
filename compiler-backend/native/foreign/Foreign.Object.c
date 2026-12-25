@@ -13,8 +13,6 @@ static iris_value object_open(iris_value value) {
   return opened;
 }
 
-static iris_value object_thaw(iris_value value) { return object_copy(value); }
-
 iris_value Foreign_Object__empty(void) { return object_empty(); }
 
 iris_value Foreign_Object__runST(iris_value action) {
@@ -101,8 +99,6 @@ static bool object_all(iris_object *function, iris_value value) {
   return true;
 }
 
-static int32_t object_count(iris_value value) { return (int32_t)object_size(value); }
-
 static iris_value lookup_action(iris_closure *self) {
   iris_object *just = iris_as_object(iris_closure_capture(self, 1));
   iris_string *key = (iris_string *)iris_as_object(iris_closure_capture(self, 2));
@@ -154,7 +150,7 @@ iris_value Foreign_Object_ST_Unsafe__unsafeFreeze(iris_value value) { return iri
 
 iris_value Foreign_Object___copyST(iris_value input) {
   IRIS_OWNED opened = object_open(input);
-  return object_thaw(opened);
+  return object_copy(opened);
 }
 
 iris_value Foreign_Object___fmapObject(iris_value input, iris_object *function) {
@@ -184,7 +180,7 @@ bool Foreign_Object__all(iris_object *function, iris_value input) {
 
 int32_t Foreign_Object__size(iris_value input) {
   IRIS_OWNED opened = object_open(input);
-  return object_count(opened);
+  return (int32_t)object_size(opened);
 }
 
 iris_value Foreign_Object___lookup(iris_value nothing, iris_object *just, iris_string *key, iris_value input) {

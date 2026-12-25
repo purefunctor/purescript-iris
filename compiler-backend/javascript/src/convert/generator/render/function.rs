@@ -173,18 +173,15 @@ impl Generator<'_> {
         context: &mut FunctionContext,
     ) -> ModuleResult<ExpressionId> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
-        let function = match &self.module.storage[expression].kind {
+        match &self.module.storage[expression].kind {
             ExpressionKind::Abstraction { parameters, body, .. } => {
-                self.inline_abstraction(tree, parameters, *body, false, source_name, context)?
+                self.inline_abstraction(tree, parameters, *body, false, source_name, context)
             }
             ExpressionKind::UncurriedAbstraction { parameters, body } => {
-                self.inline_abstraction(tree, parameters, *body, true, source_name, context)?
+                self.inline_abstraction(tree, parameters, *body, true, source_name, context)
             }
             _ => unreachable!("invariant violated: inline function is not an abstraction"),
-        };
-        let function = function
-            .expect("invariant violated: inline eligibility did not match expression rendering");
-        Ok(function)
+        }
     }
 
     pub(super) fn render_closure<'t>(

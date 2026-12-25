@@ -27,10 +27,6 @@ impl Builder {
         variable
     }
 
-    pub(crate) fn variable_type(&self, variable: Variable) -> Type {
-        self.function.variable_type(variable)
-    }
-
     pub(crate) fn emit(&mut self, value: Value, variable_type: Type) -> Variable {
         let target = self.variable(variable_type);
         self.instruction(Instruction::Let { target, value });
@@ -71,7 +67,7 @@ impl Builder {
     }
 
     pub(crate) fn convert(&mut self, variable: Variable, target: Type) -> Variable {
-        let source = self.variable_type(variable);
+        let source = self.function.variable_type(variable);
         if source == target {
             return variable;
         }

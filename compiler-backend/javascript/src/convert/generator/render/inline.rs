@@ -40,30 +40,23 @@ impl Generator<'_> {
         tree: &mut Tree,
         expression: FunctionalExpressionId,
         context: &mut FunctionContext,
-    ) -> ModuleResult<Option<ExpressionId>> {
+    ) -> ModuleResult<ExpressionId> {
         let _origin = tree.enter_origin(self.module.storage[expression].origin);
         let expression = match &self.module.storage[expression].kind {
             ExpressionKind::Literal { literal } => {
                 literal_expression(tree, literal, self.module.file_id)?
             }
             ExpressionKind::Array { elements } => {
-                let Some(elements) = elements
+                let elements = elements
                     .iter()
                     .map(|element| self.inline_expression(tree, *element, context))
-                    .collect::<ModuleResult<Option<Vec<_>>>>()?
-                else {
-                    return Ok(None);
-                };
+                    .collect::<ModuleResult<Vec<_>>>()?;
                 tree.array(elements)
             }
             ExpressionKind::ArrayConcatenation { elements } => {
                 let mut values = Vec::with_capacity(elements.len());
                 for element in elements.iter() {
-                    let Some(value) =
-                        self.inline_expression(tree, element.expression(), context)?
-                    else {
-                        return Ok(None);
-                    };
+                    let value = self.inline_expression(tree, element.expression(), context)?;
                     values.push(match element {
                         FunctionalArrayElement::Value(_) => ArrayElement::Value(value),
                         FunctionalArrayElement::Spread(_) => ArrayElement::Spread(value),
@@ -74,10 +67,7 @@ impl Generator<'_> {
             ExpressionKind::Record { fields } => {
                 let mut properties = Vec::with_capacity(fields.len());
                 for field in fields.iter() {
-                    let Some(value) = self.inline_expression(tree, field.expression, context)?
-                    else {
-                        return Ok(None);
-                    };
+                    let value = self.inline_expression(tree, field.expression, context)?;
                     properties
                         .push(ObjectProperty::Field { name: field.field.name.clone(), value });
                 }
@@ -95,9 +85,7 @@ impl Generator<'_> {
                         value: tag,
                     });
                     for (index, &argument) in arguments.iter().enumerate() {
-                        let Some(value) = self.inline_expression(tree, argument, context)? else {
-                            return Ok(None);
-                        };
+                        let value = self.inline_expression(tree, argument, context)?;
                         let name = format_smolstr!("_{}", index + 1);
                         properties.push(ObjectProperty::Field { name, value });
                     }
@@ -105,33 +93,21 @@ impl Generator<'_> {
                 }
             }
             ExpressionKind::Project { record, field } => {
-                let Some(record) = self.inline_expression(tree, *record, context)? else {
-                    return Ok(None);
-                };
+                let record = self.inline_expression(tree, *record, context)?;
                 tree.member(record, field.name.as_str())
             }
             ExpressionKind::Unary { operator, value } => {
-                let Some(value) = self.inline_expression(tree, *value, context)? else {
-                    return Ok(None);
-                };
+                let value = self.inline_expression(tree, *value, context)?;
                 unary_expression(tree, *operator, value)
             }
             ExpressionKind::Binary { operator, left, right } => {
-                let Some(left) = self.inline_expression(tree, *left, context)? else {
-                    return Ok(None);
-                };
-                let Some(right) = self.inline_expression(tree, *right, context)? else {
-                    return Ok(None);
-                };
+                let left = self.inline_expression(tree, *left, context)?;
+                let right = self.inline_expression(tree, *right, context)?;
                 binary_expression(tree, self.runtime_namespace.as_ref(), *operator, left, right)
             }
             ExpressionKind::Index { value, index } => {
-                let Some(value) = self.inline_expression(tree, *value, context)? else {
-                    return Ok(None);
-                };
-                let Some(index) = self.inline_expression(tree, *index, context)? else {
-                    return Ok(None);
-                };
+                let value = self.inline_expression(tree, *value, context)?;
+                let index = self.inline_expression(tree, *index, context)?;
                 tree.index(value, index)
             }
             ExpressionKind::Constructor { global } => self.global_expression(tree, global)?,
@@ -140,51 +116,31 @@ impl Generator<'_> {
                 local_expression(self, tree, parameter, context)?
             }
             ExpressionKind::Abstraction { parameters, body, .. } => {
-                let Some(expression) =
-                    self.inline_abstraction(tree, parameters, *body, false, None, context)?
-                else {
-                    return Ok(None);
-                };
-                expression
+                self.inline_abstraction(tree, parameters, *body, false, None, context)?
             }
             ExpressionKind::UncurriedAbstraction { parameters, body } => {
-                let Some(expression) =
-                    self.inline_abstraction(tree, parameters, *body, true, None, context)?
-                else {
-                    return Ok(None);
-                };
-                expression
+                self.inline_abstraction(tree, parameters, *body, true, None, context)?
             }
             ExpressionKind::Application { function, arguments, synthetic } => {
-                let Some(function) = self.inline_expression(tree, *function, context)? else {
-                    return Ok(None);
-                };
+                let function = self.inline_expression(tree, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function);
                 }
-                let Some(arguments) = arguments
+                let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
-                    .collect::<ModuleResult<Option<Vec<_>>>>()?
-                else {
-                    return Ok(None);
-                };
+                    .collect::<ModuleResult<Vec<_>>>()?;
                 curried_call_expression(tree, function, arguments, *synthetic)
             }
             ExpressionKind::UncurriedApplication { function, arguments, synthetic } => {
-                let Some(function) = self.inline_expression(tree, *function, context)? else {
-                    return Ok(None);
-                };
+                let function = self.inline_expression(tree, *function, context)?;
                 if *synthetic {
                     tree.clear_call_purity(&function);
                 }
-                let Some(arguments) = arguments
+                let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
-                    .collect::<ModuleResult<Option<Vec<_>>>>()?
-                else {
-                    return Ok(None);
-                };
+                    .collect::<ModuleResult<Vec<_>>>()?;
                 if *synthetic {
                     tree.pure_call(function, arguments)
                 } else {
@@ -192,25 +148,16 @@ impl Generator<'_> {
                 }
             }
             ExpressionKind::StyleX(stylex) => {
-                let Some(expression) = self.inline_stylex_expression(tree, stylex, context)? else {
-                    return Ok(None);
-                };
-                expression
+                self.inline_stylex_expression(tree, stylex, context)?
             }
             ExpressionKind::SynthesizedEvidence { evidence } => {
                 synthesized_evidence_expression(tree, evidence)
             }
             ExpressionKind::TrivialEvidence => tree.object(Vec::new()),
             ExpressionKind::IfThenElse { condition, then, else_ } => {
-                let Some(condition) = self.inline_expression(tree, *condition, context)? else {
-                    return Ok(None);
-                };
-                let Some(then) = self.inline_expression(tree, *then, context)? else {
-                    return Ok(None);
-                };
-                let Some(else_) = self.inline_expression(tree, *else_, context)? else {
-                    return Ok(None);
-                };
+                let condition = self.inline_expression(tree, *condition, context)?;
+                let then = self.inline_expression(tree, *then, context)?;
+                let else_ = self.inline_expression(tree, *else_, context)?;
                 tree.conditional(condition, then, else_)
             }
             ExpressionKind::RecordUpdate { .. }
@@ -219,9 +166,11 @@ impl Generator<'_> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Effect { .. }
-            | ExpressionKind::Eff(_) => return Ok(None),
+            | ExpressionKind::Eff(_) => {
+                unreachable!("invariant violated: expression cannot be inlined")
+            }
         };
-        Ok(Some(expression))
+        Ok(expression)
     }
 
     pub(super) fn try_inline_expression(
@@ -233,10 +182,7 @@ impl Generator<'_> {
         if !self.expression_can_inline(expression) {
             return Ok(None);
         }
-        let expression = self
-            .inline_expression(tree, expression, context)?
-            .expect("invariant violated: inline eligibility did not match expression rendering");
-        Ok(Some(expression))
+        Ok(Some(self.inline_expression(tree, expression, context)?))
     }
 
     pub(super) fn expression_can_inline(&self, expression: FunctionalExpressionId) -> bool {
@@ -331,18 +277,14 @@ impl Generator<'_> {
         uncurried: bool,
         source_name: Option<NameIndex>,
         context: &mut FunctionContext,
-    ) -> ModuleResult<Option<ExpressionId>> {
+    ) -> ModuleResult<ExpressionId> {
         let mut arguments = Vec::with_capacity(parameters.len());
         for pattern in parameters {
             let argument = self.allocate_pattern_argument(*pattern, context);
-            if !self.bind_inline_pattern(*pattern, &argument, context) {
-                return Ok(None);
-            }
+            self.bind_inline_pattern(*pattern, &argument, context);
             arguments.push(argument);
         }
-        let Some(mut body) = self.inline_expression(tree, body, context)? else {
-            return Ok(None);
-        };
+        let mut body = self.inline_expression(tree, body, context)?;
         if uncurried {
             body = tree.arrow(source_name, arguments, body);
         } else if arguments.is_empty() {
@@ -355,7 +297,7 @@ impl Generator<'_> {
             }
             body = tree.arrow(source_name, vec![outermost], body);
         }
-        Ok(Some(body))
+        Ok(body)
     }
 
     fn bind_inline_pattern(
@@ -363,21 +305,22 @@ impl Generator<'_> {
         pattern: PatternId,
         argument: &str,
         context: &mut FunctionContext,
-    ) -> bool {
+    ) {
         match &self.module.storage[pattern].kind {
             PatternKind::Variable(parameter) => {
                 context.bind_direct(parameter, SmolStr::new(argument));
-                true
             }
             PatternKind::Named { parameter, pattern } => {
                 context.bind_direct(parameter, SmolStr::new(argument));
-                self.bind_inline_pattern(*pattern, argument, context)
+                self.bind_inline_pattern(*pattern, argument, context);
             }
-            PatternKind::Wildcard => true,
+            PatternKind::Wildcard => {}
             PatternKind::Literal(_)
             | PatternKind::Array(_)
             | PatternKind::Record(_)
-            | PatternKind::Constructor { .. } => false,
+            | PatternKind::Constructor { .. } => {
+                unreachable!("invariant violated: pattern cannot be inlined")
+            }
         }
     }
 }

@@ -181,49 +181,38 @@ impl Generator<'_> {
         tree: &mut Tree<'_>,
         stylex: &StyleXExpression,
         context: &mut FunctionContext,
-    ) -> ModuleResult<Option<ExpressionId>> {
+    ) -> ModuleResult<ExpressionId> {
         let value = match stylex {
             StyleXExpression::Call { target, arguments } => {
                 let function = self.stylex_function(tree, *target);
-                let Some(arguments) = arguments
+                let arguments = arguments
                     .iter()
                     .map(|argument| self.inline_expression(tree, *argument, context))
-                    .collect::<ModuleResult<Option<Vec<_>>>>()?
-                else {
-                    return Ok(None);
-                };
+                    .collect::<ModuleResult<Vec<_>>>()?;
                 tree.call(function, arguments)
             }
             StyleXExpression::Conditional { condition, style } => {
-                let Some(condition) = self.inline_expression(tree, *condition, context)? else {
-                    return Ok(None);
-                };
-                let Some(style) = self.inline_expression(tree, *style, context)? else {
-                    return Ok(None);
-                };
+                let condition = self.inline_expression(tree, *condition, context)?;
+                let style = self.inline_expression(tree, *style, context)?;
                 tree.binary(BinaryOperator::LogicalAnd, condition, style)
             }
             StyleXExpression::ConditionalCase(_) => {
                 unreachable!("invariant violated: escaped StyleX conditional case")
             }
             StyleXExpression::ConditionalValue { default, cases } => {
-                let Some(default) = self.inline_expression(tree, *default, context)? else {
-                    return Ok(None);
-                };
+                let default = self.inline_expression(tree, *default, context)?;
                 let mut properties = vec![ObjectProperty::Field {
                     name: SmolStr::new_static("default"),
                     value: default,
                 }];
                 for case in cases.iter() {
-                    let Some((key, value)) = self.inline_stylex_case(tree, case, context)? else {
-                        return Ok(None);
-                    };
+                    let (key, value) = self.inline_stylex_case(tree, case, context)?;
                     properties.push(ObjectProperty::Computed { key, value });
                 }
                 tree.object(properties)
             }
         };
-        Ok(Some(value))
+        Ok(value)
     }
 
     fn stylex_function(&self, tree: &mut Tree<'_>, target: StyleXCallTarget) -> ExpressionId {
@@ -293,33 +282,24 @@ impl Generator<'_> {
         tree: &mut Tree<'_>,
         case: &StyleXConditionalCase,
         context: &mut FunctionContext,
-    ) -> ModuleResult<Option<(ExpressionId, ExpressionId)>> {
+    ) -> ModuleResult<(ExpressionId, ExpressionId)> {
         let _origin = tree.enter_origin(case.origin);
         let key = match case.condition {
             StyleXCondition::Expression(condition) => {
-                let Some(condition) = self.inline_expression(tree, condition, context)? else {
-                    return Ok(None);
-                };
-                condition
+                self.inline_expression(tree, condition, context)?
             }
             StyleXCondition::When { relation, selector, marker } => {
                 let function = self.stylex_when_function(tree, relation);
-                let Some(selector) = self.inline_expression(tree, selector, context)? else {
-                    return Ok(None);
-                };
+                let selector = self.inline_expression(tree, selector, context)?;
                 let mut arguments = vec![selector];
                 if let Some(marker) = marker {
-                    let Some(marker) = self.inline_expression(tree, marker, context)? else {
-                        return Ok(None);
-                    };
+                    let marker = self.inline_expression(tree, marker, context)?;
                     arguments.push(marker);
                 }
                 tree.call(function, arguments)
             }
         };
-        let Some(value) = self.inline_expression(tree, case.value, context)? else {
-            return Ok(None);
-        };
-        Ok(Some((key, value)))
+        let value = self.inline_expression(tree, case.value, context)?;
+        Ok((key, value))
     }
 }

@@ -47,12 +47,6 @@ fn rename_targets(terminator: &mut Terminator, renumber: &FxHashMap<BlockId, Blo
             rename(then);
             rename(otherwise);
         }
-        Terminator::Switch { cases, default, .. } => {
-            for (_, block) in cases {
-                rename(block);
-            }
-            rename(default);
-        }
         Terminator::Return { .. }
         | Terminator::TailCall { .. }
         | Terminator::TailApply { .. }
@@ -90,13 +84,6 @@ fn split_edges(function: &mut Function) {
                 split(&mut then, function);
                 split(&mut otherwise, function);
                 Terminator::Branch { condition, then, otherwise }
-            }
-            Terminator::Switch { value, mut cases, mut default } => {
-                for (_, block) in &mut cases {
-                    split(block, function);
-                }
-                split(&mut default, function);
-                Terminator::Switch { value, cases, default }
             }
             terminator => terminator,
         };

@@ -242,7 +242,6 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     if let OutputFile::StyleXTheme(theme) = file {
         render_named_imports(generator, tree, writer, theme.imports.iter().copied());
         render_stylex_import(generator, tree, writer);
-        writer.blank();
         return;
     }
     let rendered_module_namespaces = generator.rendered_module_namespaces.borrow();
@@ -289,14 +288,6 @@ fn render_imports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     if let Some(namespace) = &generator.runtime_namespace {
         let path = format!("../{}", runtime_filename());
         writer.import_namespace(namespace, &path);
-    }
-    if !rendered_module_namespaces.is_empty()
-        || generator.stylex_namespace.is_some()
-        || !generator.external_named_imports.is_empty()
-        || generator.foreign_import.is_some()
-        || generator.runtime_namespace.is_some()
-    {
-        writer.blank();
     }
 }
 
@@ -409,7 +400,6 @@ fn sorted_value_declarations<'m>(generator: &'m Generator<'_>) -> Vec<(&'m Decla
 
 fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
     let ModuleRenderer { generator, tree, writer, file } = renderer;
-    let mut rendered = false;
     for declaration in generator.module.declarations.iter() {
         if !file.exports(generator, declaration)
             || file.declaration_is_inline_exported(generator, declaration)
@@ -419,7 +409,6 @@ fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
         let _origin = tree.enter_origin(declaration.origin);
         let local = generator.global_name(declaration.global.id);
         writer.export(local, &declaration.global.item_name);
-        rendered = true;
     }
     if let OutputFile::Index = file {
         if let Some(theme) = &generator.stylex_theme {
@@ -430,18 +419,13 @@ fn render_exports(renderer: &mut ModuleRenderer<'_, '_, '_>) {
                 .filter(|declaration| theme.definitions.contains(&declaration.global.id))
                 .map(|declaration| declaration.global.item_name.to_string());
             writer.export_from(definitions.collect_vec(), &format!("./{STYLEX_THEME_FILENAME}"));
-            rendered = true;
         }
         for exports in generator.module.surface.indirect.iter() {
             let specifiers = exports.globals.iter().map(|global| global.item_name.to_string());
             let dependency = generator.module_dependency(exports.file_id);
             let path = format!("../{}", module_filename(&dependency.module_name));
             writer.export_from(specifiers.collect_vec(), &path);
-            rendered = true;
         }
-    }
-    if rendered {
-        writer.blank();
     }
 }
 

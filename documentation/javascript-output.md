@@ -165,18 +165,18 @@ Regenerate output for the exact inputs under review.
 
 When output is surprising, read the implementation.
 
-| Topic                                        | Source                                                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Constructor, literal, and operator emission  | [render/syntax.rs](../compiler-backend/javascript/src/convert/generator/functional/render/syntax.rs)       |
-| Newtype lowering                             | [convert/expression.rs](../compiler-backend/functional/src/convert/expression.rs)                          |
-| Dictionary creation                          | [convert/declaration.rs](../compiler-backend/functional/src/convert/declaration.rs)                        |
-| Evidence sharing                             | [convert/evidence.rs](../compiler-backend/functional/src/convert/evidence.rs)                              |
-| Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                              |
-| Call and primitive operation recognition     | [convert/application.rs](../compiler-backend/functional/src/convert/application.rs)                        |
-| Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/functional/render.rs)                     |
-| Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/functional/render/structure.rs) |
-| Record emission                              | [tree.rs](../compiler-backend/javascript/src/tree.rs)                                                      |
-| StyleX lowering                              | [convert/stylex.rs](../compiler-backend/functional/src/convert/stylex.rs)                                  |
-| Foreign validation                           | [foreign-javascript/src/lib.rs](../compiler-backend/foreign-javascript/src/lib.rs)                         |
+| Topic                                        | Source                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Constructor, literal, and operator emission  | [render/syntax.rs](../compiler-backend/javascript/src/convert/generator/render/syntax.rs)       |
+| Newtype lowering                             | [convert/expression.rs](../compiler-backend/functional/src/convert/expression.rs)               |
+| Dictionary creation                          | [convert/declaration.rs](../compiler-backend/functional/src/convert/declaration.rs)             |
+| Evidence sharing                             | [convert/evidence.rs](../compiler-backend/functional/src/convert/evidence.rs)                   |
+| Let inlining and literal folding             | [optimize.rs](../compiler-backend/functional/src/optimize.rs)                                   |
+| Call and primitive operation recognition     | [convert/application.rs](../compiler-backend/functional/src/convert/application.rs)             |
+| Initializers, patterns, effects, and exports | [render.rs](../compiler-backend/javascript/src/convert/generator/render.rs)                     |
+| Cycle selection                              | [render/structure.rs](../compiler-backend/javascript/src/convert/generator/render/structure.rs) |
+| Record emission                              | [tree.rs](../compiler-backend/javascript/src/tree.rs)                                           |
+| StyleX lowering                              | [convert/stylex.rs](../compiler-backend/functional/src/convert/stylex.rs)                       |
+| Foreign validation                           | [foreign-javascript/src/lib.rs](../compiler-backend/foreign-javascript/src/lib.rs)              |
 
 For fixtures and golden regeneration, see [CONTRIBUTING.md](../CONTRIBUTING.md).
