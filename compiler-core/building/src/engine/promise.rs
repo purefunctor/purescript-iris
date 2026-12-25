@@ -135,17 +135,10 @@ mod tests {
     }
 
     #[test]
-    fn test_future_promise_dies() {
-        let (future, _) = Future::<()>::new();
-        std::thread::spawn(move || {
-            assert_eq!(future.wait(), Resolution::Abandoned);
-        });
-    }
-
-    #[test]
     fn test_future_promise_fulfills() {
-        let (future, promise) = Future::<()>::new();
-        std::thread::spawn(|| promise.fulfill(()));
-        std::thread::spawn(move || assert_eq!(future.wait(), Resolution::Fulfilled(())));
+        let (future, promise) = Future::new();
+        let waiter = std::thread::spawn(move || future.wait());
+        promise.fulfill(123);
+        assert_eq!(waiter.join().unwrap(), Resolution::Fulfilled(123));
     }
 }

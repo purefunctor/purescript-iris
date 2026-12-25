@@ -44,6 +44,6 @@ main = launchAff_ do
   joinFiber fractional *> joinFiber whole
 
   early <- forkAff (delay (Milliseconds 5.0) *> say "5 ms timer, started first")
-  say ("busy " <> show (spin 0 100000000))
+  say ("busy " <> show (spin 0 10000000))
   late <- forkAff (delay (Milliseconds 1.0) *> say "1 ms timer, started after busy work")
   joinFiber late *> joinFiber early

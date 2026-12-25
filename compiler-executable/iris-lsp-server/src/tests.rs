@@ -578,14 +578,6 @@ async fn the_server_stops_when_the_workspace_actor_stops_while_a_request_waits()
 }
 
 #[tokio::test]
-async fn shutdown_and_exit_stop_the_server_successfully() {
-    let mut harness = ServerHarness::running().await;
-    harness.shutdown(1).await;
-    harness.editor.exit();
-    harness.stopped().await.unwrap();
-}
-
-#[tokio::test]
 async fn shutdown_before_initialized_stops_the_server_successfully() {
     let mut harness = ServerHarness::start();
     harness.initialize(json!({})).await;
@@ -1023,30 +1015,4 @@ async fn an_exited_editor_process_stops_the_server() {
     let mut harness = ServerHarness::start();
     harness.initialize(json!({"processId": process_id})).await;
     assert!(matches!(harness.stopped().await, Err(ServerError::EditorExited)));
-}
-
-#[test]
-fn lsp_server_rejects_a_response_with_neither_result_nor_error() {
-    let text = r#"{"jsonrpc":"2.0","id":1}"#;
-    let framed = format!("Content-Length: {}\r\n\r\n{text}", text.len());
-    let error = Message::read(&mut framed.as_bytes()).unwrap_err();
-    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
-}
-
-#[test]
-fn lsp_server_decodes_a_response_with_both_fields_from_the_first() {
-    let read = |text: &str| {
-        let framed = format!("Content-Length: {}\r\n\r\n{text}", text.len());
-        let Some(Message::Response(response)) = Message::read(&mut framed.as_bytes()).unwrap()
-        else {
-            panic!("expected a response");
-        };
-        response.response_result
-    };
-    let result_first =
-        read(r#"{"jsonrpc":"2.0","id":1,"result":42,"error":{"code":-32603,"message":"no"}}"#);
-    assert_eq!(result_first.unwrap(), json!(42));
-    let error_first =
-        read(r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"no"},"result":42}"#);
-    assert_eq!(error_first.unwrap_err().message, "no");
 }

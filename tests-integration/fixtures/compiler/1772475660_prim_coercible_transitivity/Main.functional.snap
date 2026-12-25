@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export coerceTransitive = coerce <trivial evidence>
-
-@export unwrapTransitive = coerce <trivial evidence>

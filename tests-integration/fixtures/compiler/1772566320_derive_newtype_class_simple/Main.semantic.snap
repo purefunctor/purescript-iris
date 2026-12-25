@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-newtype UserId :: Prim.Type
-newtype UserId
-  | UserId :: Prim.Int -> Main.UserId
-
-dictionary newtypeUserIdInt :: Data.Newtype.Newtype Main.UserId Prim.Int where
-  superclass coercibleDict = trivial

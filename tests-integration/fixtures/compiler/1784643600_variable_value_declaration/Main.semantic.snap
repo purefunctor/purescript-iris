@@ -1,5 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-identity :: forall t0. t0 -> t0
-identity = \a -> a

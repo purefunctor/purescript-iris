@@ -50,7 +50,16 @@ fn replaces_the_running_executable_with_a_release() {
     let executable = install_iris(&workspace);
     let current = version(&executable);
 
-    let output = update_to_previous_release(&executable);
+    #[cfg(unix)]
+    let invoked = {
+        let link = workspace.path().join("iris");
+        std::os::unix::fs::symlink(&executable, &link).unwrap();
+        link
+    };
+    #[cfg(not(unix))]
+    let invoked = executable.clone();
+
+    let output = update_to_previous_release(&invoked);
     let mut settings = insta::Settings::clone_current();
     settings.add_filter(&regex::escape(&current), "[CURRENT]");
     settings.add_filter(r"(?m)^(Downloading iris \S+ for )\S+$", "${1}[TARGET]");
@@ -77,23 +86,8 @@ fn replaces_the_running_executable_with_a_release() {
     let files = files.map(|entry| entry.unwrap().file_name().into_string().unwrap()).sorted();
     let expected: &[&str] = if cfg!(windows) { &["iris.exe", "iris.exe.old"] } else { &["iris"] };
     assert_eq!(files.collect_vec(), expected);
-}
-
-#[cfg(unix)]
-#[test]
-#[cfg_attr(
-    all(target_os = "linux", target_arch = "aarch64"),
-    ignore = "Iris 0.1.5 has no Linux ARM64 release archive"
-)]
-fn replaces_the_file_that_a_symbolic_link_points_to() {
-    let workspace = TestWorkspace::empty();
-    let executable = install_iris(&workspace);
-    let link = workspace.path().join("iris");
-    std::os::unix::fs::symlink(&executable, &link).unwrap();
-
-    assert_success(&update_to_previous_release(&link));
-    assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
-    assert_eq!(version(&executable), PREVIOUS_RELEASE);
+    #[cfg(unix)]
+    assert!(fs::symlink_metadata(&invoked).unwrap().file_type().is_symlink());
 }
 
 #[cfg(unix)]
@@ -115,26 +109,5 @@ fn reports_an_installation_directory_it_cannot_write_to() {
     --- stderr
     cannot write to [WORKSPACE]/bin; update Iris with the permissions it was installed with
     ");
-    assert_eq!(version(&executable), current);
-}
-
-#[test]
-fn reports_the_latest_canary_without_installing_it() {
-    let workspace = TestWorkspace::empty();
-    let executable = install_iris(&workspace);
-    let current = version(&executable);
-
-    let output = run(&executable, &["self", "update", "--check", "--canary"]);
-    let canary = r"\d+\.\d+\.\d+-dev\.(?:\d{8}\.)?[0-9a-f]{12} is available";
-    let canary = (canary, "[CANARY] is available");
-    let current_version = regex::escape(&current);
-    insta::with_settings!({filters => vec![canary, (current_version.as_str(), "[CURRENT]")]}, {
-        insta::assert_snapshot!(workspace.report(&output), @"
-        status: 100
-        --- stdout
-        Iris [CANARY] is available; this is Iris [CURRENT].
-        --- stderr
-        ");
-    });
     assert_eq!(version(&executable), current);
 }

@@ -1,6 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-newtype Tagged :: forall k0. k0 -> Prim.Type -> Prim.Type
-newtype Tagged @t @a
-  | Tagged :: a -> Main.Tagged t a

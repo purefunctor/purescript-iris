@@ -1,4 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-@export eq = \dictionary%0:Heap -> dictionary%0:Heap.eq

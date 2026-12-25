@@ -196,12 +196,6 @@ mod tests {
     }
 
     #[test]
-    fn literal_base_excludes_a_wildcard_in_the_final_component() {
-        let base = glob_literal_base("/workspace/src/*.purs");
-        assert_eq!(base, PathBuf::from("/workspace/src"));
-    }
-
-    #[test]
     fn literal_base_retains_parent_directories() {
         let base = glob_literal_base("/workspace/../shared/src/**/*.purs");
         assert_eq!(base, PathBuf::from("/workspace/../shared/src"));

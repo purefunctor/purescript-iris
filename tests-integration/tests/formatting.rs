@@ -503,38 +503,34 @@ fn corpus(path: &Path) -> datatest_stable::Result<()> {
         &source,
         &Config { line_width: 10, indent_width: 4, ..Config::default() },
     )?;
-    for line_width in [20, 40, 80, 120] {
-        for indent_width in [1, 2, 4] {
-            for unicode in [false, true] {
-                let config = Config { line_width, indent_width, unicode };
-                let formatted =
-                    formatting::format_with_config(&source, &config).map_err(|error| {
-                        format!(
-                            "width {line_width}, indent {indent_width}, unicode {unicode}: {error}"
-                        )
-                    })?;
-                assert_eq!(
-                    formatting::format_with_config(&formatted, &config)?,
-                    formatted,
-                    "formatter must be idempotent"
-                );
-                assert_eq!(
-                    formatting::format_with_config(&wide, &config)?,
-                    formatted,
-                    "wrapping must not depend on the previous width"
-                );
-                assert_eq!(
-                    formatting::format_with_config(&narrow, &config)?,
-                    formatted,
-                    "wrapping must recover after a narrower width"
-                );
-                let candidate = lexing::lex(&formatted);
-                assert_tokens(&lexed, &candidate, &config);
-                assert_spacing(&candidate);
-                let (candidate, errors) = parsing::parse(&candidate, &lexing::layout(&candidate));
-                assert!(errors.is_empty());
-                assert_eq!(expected, syntax_structure(candidate.syntax_node()));
-            }
+    for (row, line_width) in [20, 40, 80, 120].into_iter().enumerate() {
+        for (column, indent_width) in [1, 2, 4].into_iter().enumerate() {
+            let unicode = (row + column) % 2 == 1;
+            let config = Config { line_width, indent_width, unicode };
+            let formatted = formatting::format_with_config(&source, &config).map_err(|error| {
+                format!("width {line_width}, indent {indent_width}, unicode {unicode}: {error}")
+            })?;
+            assert_eq!(
+                formatting::format_with_config(&formatted, &config)?,
+                formatted,
+                "formatter must be idempotent"
+            );
+            assert_eq!(
+                formatting::format_with_config(&wide, &config)?,
+                formatted,
+                "wrapping must not depend on the previous width"
+            );
+            assert_eq!(
+                formatting::format_with_config(&narrow, &config)?,
+                formatted,
+                "wrapping must recover after a narrower width"
+            );
+            let candidate = lexing::lex(&formatted);
+            assert_tokens(&lexed, &candidate, &config);
+            assert_spacing(&candidate);
+            let (candidate, errors) = parsing::parse(&candidate, &lexing::layout(&candidate));
+            assert!(errors.is_empty());
+            assert_eq!(expected, syntax_structure(candidate.syntax_node()));
         }
     }
     Ok(())

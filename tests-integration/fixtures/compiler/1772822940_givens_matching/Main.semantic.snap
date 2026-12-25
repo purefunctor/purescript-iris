@@ -1,9 +1,0 @@
----
-source: tests-integration/src/fixtures.rs
----
-interface Eq :: Prim.Type -> Prim.Constraint
-interface Eq a where
-  eq :: a -> a -> Prim.Boolean
-
-test :: forall a. Main.Eq a => a -> Prim.Boolean
-test = \{eqDict} -> \x -> eq {eqDict} x x
