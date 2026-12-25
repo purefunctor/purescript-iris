@@ -4,7 +4,7 @@ source: tests-integration/src/fixtures.rs
 Error! · [CannotUnify] · Main.purs:7:12
   •
   │
-  • Could not match '{ value :: Maybe Int | ?4 }' with 'Int'
+  • Could not match '{ value :: Maybe Int | ?5 }' with 'Int'
   │
   │     Just n | { value: Just v } <- n -> v
   │              ╰────────────────

@@ -48,6 +48,7 @@ where
     check_instance_declarations(state, context)?;
     let derive_results = derive::check_derive_declarations(state, context)?;
     check_declared_instances(state, context)?;
+    check_value_signatures(state, context)?;
     check_value_groups(state, context)?;
     check_instance_members(state, context)?;
     derive::check_derive_members(state, context, &derive_results)?;
@@ -182,18 +183,25 @@ where
     Ok(())
 }
 
+fn check_value_signatures<Q>(state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
+where
+    Q: ExternalQueries,
+{
+    for (item_id, _) in context.indexed.items.iter_terms() {
+        state.with_error_crumb(ErrorCrumb::TermDeclaration(item_id), |state| {
+            check_term_signature(state, context, item_id)
+        })?;
+    }
+
+    Ok(())
+}
+
 fn check_value_groups<Q>(state: &mut CheckState, context: &CheckContext<Q>) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
     for scc in &context.grouped.term_scc {
         let items = scc.as_slice();
-
-        for &item in items {
-            state.with_error_crumb(ErrorCrumb::TermDeclaration(item), |state| {
-                check_term_signature(state, context, item)
-            })?;
-        }
 
         let recursive = scc.is_recursive();
         if recursive {

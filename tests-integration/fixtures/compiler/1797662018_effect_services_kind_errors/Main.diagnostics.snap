@@ -1,28 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:14:12
-  •
-  │
-  • Could not match 'Database' with 'Database & Logger'
-  │
-  │   missing = (Box :: Box Database)
-  │              ╰──────────────────
-  │
-  • While matching 'Box Database' with 'Box (Database & Logger)'
-  •
-
-Error! · [CannotUnify] · Main.purs:17:13
-  •
-  │
-  • Could not match 'String' with 'Int'
-  │
-  │   argument = (Box :: Box (Cache String))
-  │               ╰────────────────────────
-  │
-  • While matching 'Box (Cache String)' with 'Box (Cache Int)'
-  •
-
 Error! · [CannotUnify] · Main.purs:19:21
   •
   │
@@ -71,4 +49,26 @@ Error! · [CannotUnify] · Main.purs:31:27
   │
   │   kinded :: Box (Database & Array)
   │                             ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:14:12
+  •
+  │
+  • Could not match 'Database' with 'Database & Logger'
+  │
+  │   missing = (Box :: Box Database)
+  │              ╰──────────────────
+  │
+  • While matching 'Box Database' with 'Box (Database & Logger)'
+  •
+
+Error! · [CannotUnify] · Main.purs:17:13
+  •
+  │
+  • Could not match 'String' with 'Int'
+  │
+  │   argument = (Box :: Box (Cache String))
+  │               ╰────────────────────────
+  │
+  • While matching 'Box (Cache String)' with 'Box (Cache Int)'
   •
