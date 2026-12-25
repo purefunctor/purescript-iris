@@ -35,6 +35,8 @@ base_commit=$(git -C "$workspace" rev-parse --verify "${base_ref}^{commit}") || 
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 report_dir=${COMPATIBILITY_REPORT_DIR:-"$workspace/target/compatibility-reports/$timestamp-$$"}
+toolchain=$(cd "$workspace" && rustc -vV | git hash-object --stdin) || setup_failure "reading the toolchain"
+base_verifier="$workspace/target/compatibility-base/$base_commit-${toolchain:0:16}"
 temporary_dir=$(mktemp -d "${TMPDIR:-/tmp}/iris-compatibility.XXXXXX") || \
   setup_failure "creating the temporary directory"
 base_workspace="$temporary_dir/base"
@@ -60,21 +62,30 @@ if ! cargo build --manifest-path "$workspace/Cargo.toml" \
   setup_failure "building the candidate verifier"
 fi
 
-printf 'Creating temporary base worktree...\n'
-if ! git -C "$workspace" worktree add --detach "$base_workspace" "$base_commit" >/dev/null; then
-  setup_failure "creating the base worktree"
-fi
+if [[ -x "$base_verifier" ]]; then
+  printf 'Reusing the base verifier built earlier: %s\n' "$base_verifier"
+else
+  printf 'Creating temporary base worktree...\n'
+  if ! git -C "$workspace" worktree add --detach "$base_workspace" "$base_commit" >/dev/null; then
+    setup_failure "creating the base worktree"
+  fi
 
-printf 'Building base verifier in release mode...\n'
-if ! cargo build --manifest-path "$base_workspace/Cargo.toml" \
-  --target-dir "$base_workspace/target" \
-  --release \
-  -p tests-compatibility; then
-  setup_failure "building the base verifier"
+  printf 'Building base verifier in release mode...\n'
+  if ! cargo build --manifest-path "$base_workspace/Cargo.toml" \
+    --target-dir "$base_workspace/target" \
+    --release \
+    -p tests-compatibility; then
+    setup_failure "building the base verifier"
+  fi
+
+  if ! mkdir -p "$(dirname "$base_verifier")" \
+    || ! cp "$base_workspace/target/release/tests-compatibility" "$base_verifier.$$" \
+    || ! mv "$base_verifier.$$" "$base_verifier"; then
+    setup_failure "saving the base verifier"
+  fi
 fi
 
 candidate_verifier="$workspace/target/release/tests-compatibility"
-base_verifier="$base_workspace/target/release/tests-compatibility"
 corpus_dir="$workspace/target/compatibility"
 
 printf 'Preparing core and Acme corpus...\n'
@@ -88,7 +99,7 @@ fi
 printf 'Collecting base and candidate reports...\n'
 set +e
 (
-  cd "$base_workspace"
+  cd "$workspace"
   "$base_verifier" verify \
     --preset core \
     --preset acme \
