@@ -32,8 +32,8 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
 
     let (paths, mode) = if options.files.is_empty() {
         let directory = env::current_dir().map_err(|error| error.to_string())?;
-        let workspace =
-            iris_build::Workspace::discover(&directory, None).map_err(|error| error.to_string())?;
+        let workspace = iris_build::Workspace::discover(&directory, None, None)
+            .map_err(|error| error.to_string())?;
         let files = workspace.source_files().map_err(|error| error.to_string())?;
         (files, Some(options.mode.unwrap_or(FormatMode::Write)))
     } else {

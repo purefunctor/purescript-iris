@@ -128,7 +128,7 @@ async fn prepare(
     progress: ProgressSink,
 ) -> Result<PreparedWorkspace, PreparationError> {
     let client_root = PathBuf::clone(&root);
-    let workspace = task::spawn_blocking(move || Workspace::discover(&root, None)).await??;
+    let workspace = task::spawn_blocking(move || Workspace::discover(&root, None, None)).await??;
     if *cancel.borrow() {
         return Err(PreparationError::Cancelled);
     }

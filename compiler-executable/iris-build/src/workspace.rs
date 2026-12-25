@@ -67,12 +67,14 @@ impl Workspace {
     pub fn discover(
         current_directory: &Path,
         requested_package: Option<&str>,
+        output: Option<&Path>,
     ) -> Result<Workspace, WorkspaceError> {
         let current_directory = dunce::canonicalize(current_directory).map_err(|source| {
             WorkspaceError::CanonicalizeDirectory { path: current_directory.to_path_buf(), source }
         })?;
         let (root, inferred_package) = find_root(&current_directory)?;
-        let (packages, nested_workspaces) = discover_packages(&root)?;
+        let output = output.map_or_else(|| default_output(&root), Path::to_path_buf);
+        let (packages, nested_workspaces) = discover_packages(&root, &output)?;
         if packages.is_empty() {
             return Err(WorkspaceError::NoPackages);
         }
@@ -148,8 +150,14 @@ fn find_root(current_directory: &Path) -> Result<(PathBuf, Option<String>), Work
     Err(WorkspaceError::MissingWorkspace(current_directory.to_path_buf()))
 }
 
+pub(crate) fn default_output(root: &Path) -> PathBuf {
+    let output = root.join("output");
+    dunce::canonicalize(&output).unwrap_or_else(|_| dunce::simplified(&output).to_path_buf())
+}
+
 fn discover_packages(
     root: &Path,
+    output: &Path,
 ) -> Result<(BTreeMap<String, WorkspacePackage>, Vec<PathBuf>), WorkspaceError> {
     let mut builder = WalkBuilder::new(root);
     builder.hidden(false);
@@ -159,7 +167,9 @@ fn discover_packages(
     builder.git_exclude(false);
     builder.parents(false);
     let filter_root = root.to_path_buf();
-    builder.filter_entry(move |entry| !excluded_directory(entry.path(), &filter_root));
+    let filter_output = output.to_path_buf();
+    builder
+        .filter_entry(move |entry| !excluded_directory(entry.path(), &filter_root, &filter_output));
     let manifests = builder.build().filter_map(|entry| {
         let entry = match entry {
             Ok(entry) => entry,
@@ -212,9 +222,12 @@ fn discover_packages(
     Ok((packages, nested_workspaces))
 }
 
-fn excluded_directory(path: &Path, root: &Path) -> bool {
+fn excluded_directory(path: &Path, root: &Path, output: &Path) -> bool {
     if path == root {
         return false;
+    }
+    if path == output {
+        return true;
     }
     matches!(
         path.file_name().and_then(|name| name.to_str()),

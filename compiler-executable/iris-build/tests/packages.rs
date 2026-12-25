@@ -20,7 +20,7 @@ fn write_registry(root: &Path, name: &str, version: &str, module: &str) {
 }
 
 fn workspace(root: &Path, selected: Option<&str>) -> Workspace {
-    Workspace::discover(root, selected).unwrap()
+    Workspace::discover(root, selected, None).unwrap()
 }
 
 fn package<'a>(discovered: &'a DiscoveredPackages, name: &str) -> &'a DiscoveredPackage {
@@ -38,6 +38,30 @@ fn relative_files(root: &Path, package: &DiscoveredPackage) -> Vec<String> {
         .collect::<Vec<_>>();
     files.sort();
     files
+}
+
+#[test]
+fn skips_packages_inside_the_output_directory() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let manifest = "package:\n  name: application\n  dependencies: []\nworkspace: {}\n";
+    write_file(&root.join("spago.yaml"), manifest);
+    let generated = "package:\n  name: generated\n  dependencies: []\n";
+    write_file(&root.join("output/generated/spago.yaml"), generated);
+    write_file(&root.join("build/generated/spago.yaml"), generated);
+
+    let default = Workspace::discover(root, None, None).unwrap();
+    let elsewhere = dunce::canonicalize(root).unwrap().join("build");
+    let configured = Workspace::discover(root, None, Some(&elsewhere)).unwrap();
+
+    assert!(matches!(
+        Workspace::discover(root, None, Some(Path::new("/nonexistent"))),
+        Err(iris_build::WorkspaceError::DuplicatePackage { .. })
+    ));
+    assert_eq!(default.packages.keys().collect::<Vec<_>>(), ["application", "generated"]);
+    assert_eq!(configured.packages.keys().collect::<Vec<_>>(), ["application", "generated"]);
+    assert!(default.packages["generated"].root.ends_with("build/generated"));
+    assert!(configured.packages["generated"].root.ends_with("output/generated"));
 }
 
 #[test]

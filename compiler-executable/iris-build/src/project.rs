@@ -197,11 +197,14 @@ fn build_project(config: BuildConfig) -> Result<(), ProjectFailure> {
 
 fn build_native_project(config: BuildConfig) -> Result<(), ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
+    let (workspace, output) = discover_workspace(
+        &current_directory,
+        config.package.as_deref(),
+        config.output.as_deref(),
+    )?;
     let package = workspace.require_selected()?;
     let execution = Option::clone(&package.manifest.run).unwrap_or_default();
     let main = execution.main.unwrap_or_else(|| "Main".to_owned());
-    let output = project_output(&workspace.root, config.output.as_deref())?;
 
     let quiet = config.quiet;
     let project = prepare_workspace(&workspace, &current_directory, quiet, output)?;
@@ -264,13 +267,16 @@ fn initialize_project_inner(
 
 fn run_project(config: RunConfig) -> Result<(), ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.project.package.as_deref())?;
+    let (workspace, output) = discover_workspace(
+        &current_directory,
+        config.project.package.as_deref(),
+        config.project.output.as_deref(),
+    )?;
     let package = workspace.require_selected()?;
     let execution = Option::clone(&package.manifest.run).unwrap_or_default();
     let main = config.main.or(execution.main).unwrap_or_else(|| "Main".to_owned());
     let arguments =
         if config.arguments.is_empty() { execution.exec_args } else { config.arguments };
-    let output = project_output(&workspace.root, config.project.output.as_deref())?;
 
     let project = prepare_workspace(
         &workspace,
@@ -291,7 +297,11 @@ fn run_project(config: RunConfig) -> Result<(), ProjectFailure> {
 
 fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.project.package.as_deref())?;
+    let (workspace, output) = discover_workspace(
+        &current_directory,
+        config.project.package.as_deref(),
+        config.project.output.as_deref(),
+    )?;
     if workspace.selected.is_some() {
         if !workspace.require_selected()?.has_tests {
             return Err(ProjectFailure::NoTests);
@@ -300,7 +310,6 @@ fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
         return Err(ProjectFailure::NoTests);
     }
 
-    let output = project_output(&workspace.root, config.project.output.as_deref())?;
     let project = prepare_workspace(
         &workspace,
         &current_directory,
@@ -369,9 +378,27 @@ fn execution_build_config(
 
 fn prepare_project_inner(config: ProjectConfig) -> Result<PreparedProject, ProjectFailure> {
     let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
-    let workspace = Workspace::discover(&current_directory, config.package.as_deref())?;
-    let output = project_output(&workspace.root, config.output.as_deref())?;
+    let (workspace, output) = discover_workspace(
+        &current_directory,
+        config.package.as_deref(),
+        config.output.as_deref(),
+    )?;
     prepare_workspace(&workspace, &current_directory, config.quiet, output)
+}
+
+fn discover_workspace(
+    current_directory: &Path,
+    package: Option<&str>,
+    configured: Option<&Path>,
+) -> Result<(Workspace, PathBuf), ProjectFailure> {
+    let output = configured.map(|output| project_output(current_directory, Some(output)));
+    let output = output.transpose()?;
+    let workspace = Workspace::discover(current_directory, package, output.as_deref())?;
+    let output = match output {
+        Some(output) => output,
+        None => project_output(&workspace.root, None)?,
+    };
+    Ok((workspace, output))
 }
 
 fn resolve_output_inner(output: Option<&Path>) -> Result<PathBuf, ProjectFailure> {
@@ -379,7 +406,7 @@ fn resolve_output_inner(output: Option<&Path>) -> Result<PathBuf, ProjectFailure
     if output.is_some() {
         return project_output(&current_directory, output);
     }
-    let workspace = Workspace::discover(&current_directory, None)?;
+    let workspace = Workspace::discover(&current_directory, None, None)?;
     project_output(&workspace.root, output)
 }
 
@@ -414,14 +441,12 @@ fn fetch_dependencies(
 }
 
 fn project_output(root: &Path, configured: Option<&Path>) -> Result<PathBuf, ProjectFailure> {
-    let output = if let Some(output) = configured {
-        output
-            .absolutize()
-            .map_err(|error| ProjectFailure::NormalizeOutput { path: output.to_path_buf(), error })?
-            .into_owned()
-    } else {
-        root.join("output")
+    let Some(output) = configured else {
+        return Ok(super::workspace::default_output(root));
     };
+    let output = output
+        .absolutize()
+        .map_err(|error| ProjectFailure::NormalizeOutput { path: output.to_path_buf(), error })?;
     Ok(dunce::canonicalize(&output).unwrap_or_else(|_| dunce::simplified(&output).to_path_buf()))
 }
 
