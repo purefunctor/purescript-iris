@@ -31,6 +31,21 @@ debug = "line-tables-only"
 [profile.dev.package.insta]
 opt-level = 3
 
+[profile.dev.package.formatting]
+opt-level = 1
+
+[profile.dev.package.lexing]
+opt-level = 1
+
+[profile.dev.package.parsing]
+opt-level = 1
+
+[profile.dev.package.rowan]
+opt-level = 1
+
+[profile.dev.package.syntax]
+opt-level = 1
+
 [profile.dist]
 inherits = "release"
 lto = "fat"
