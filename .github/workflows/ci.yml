@@ -16,7 +16,7 @@ jobs:
     permissions:
       attestations: read
       contents: read
-    runs-on: boat
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -42,9 +42,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Install the LLVM linker
-        run: sudo apt-get update && sudo apt-get install --yes lld
 
       - name: Run tests
         uses: ./.github/actions/test
