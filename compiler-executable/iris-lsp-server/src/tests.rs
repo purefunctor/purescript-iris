@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 use std::time::Duration;
 
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
@@ -85,7 +86,7 @@ impl ServerHarness {
         let OrderedMessage::Initialize { reply, .. } = self.workspace.ordered().await else {
             panic!("expected initialize to reach the workspace actor");
         };
-        reply.send(Ok(json!({"capabilities": {}}))).unwrap();
+        reply.send(Ok(answer(json!({"capabilities": {}})))).unwrap();
         assert_eq!(self.editor.result(0).await, json!({"capabilities": {}}));
     }
 
@@ -104,7 +105,7 @@ impl ServerHarness {
         self.editor.request(id, "textDocument/hover", json!({}));
         let (method, reply) = self.workspace.request().await;
         assert_eq!(method, "textDocument/hover");
-        reply.send(Ok(json!("answered"))).unwrap();
+        reply.send(Ok(answer(json!("answered")))).unwrap();
         assert_eq!(self.editor.result(id).await, json!("answered"));
     }
 }
@@ -363,7 +364,7 @@ async fn initialize_is_answered_by_the_workspace_actor() {
         panic!("expected initialize");
     };
     assert_eq!(params, json!({"capabilities": {}}));
-    reply.send(Ok(json!({"capabilities": {"hoverProvider": true}}))).unwrap();
+    reply.send(Ok(answer(json!({"capabilities": {"hoverProvider": true}})))).unwrap();
     assert_eq!(harness.editor.result(1).await, json!({"capabilities": {"hoverProvider": true}}));
 }
 
@@ -403,7 +404,7 @@ async fn lifecycle_errors_before_initialize_is_answered_and_after_shutdown() {
     );
     harness.editor.request(4, "shutdown", Value::Null);
     assert_eq!(harness.editor.error_code(4).await, ErrorCode::ServerNotInitialized as i32);
-    reply.send(Ok(json!({}))).unwrap();
+    reply.send(Ok(answer(json!({})))).unwrap();
     harness.editor.result(2).await;
 
     // Between the initialize answer and `initialized`, requests are still rejected.
@@ -447,7 +448,7 @@ async fn notifications_are_dropped_before_initialize_is_answered_and_after_shutd
     // The rejection proves that the server handled the notification before the answer below.
     harness.editor.request(9, "textDocument/hover", json!({}));
     assert_eq!(harness.editor.error_code(9).await, ErrorCode::ServerNotInitialized as i32);
-    reply.send(Ok(json!({}))).unwrap();
+    reply.send(Ok(answer(json!({})))).unwrap();
     harness.editor.result(0).await;
 
     harness.editor.notify("textDocument/didOpen", json!({"initialized": true}));
@@ -481,7 +482,7 @@ async fn unexpected_and_repeated_initialized_notifications_are_ignored() {
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (method, reply) = harness.workspace.request().await;
     assert_eq!(method, "textDocument/hover");
-    reply.send(Ok(Value::Null)).unwrap();
+    reply.send(Ok(answer(Value::Null))).unwrap();
     assert_eq!(harness.editor.result(1).await, Value::Null);
 }
 
@@ -547,7 +548,7 @@ async fn a_request_whose_id_is_still_waiting_is_rejected() {
     assert_eq!(harness.editor.error_code(7).await, ErrorCode::InvalidRequest as i32);
     harness.workspace.assert_no_ordered_message();
 
-    first.send(Ok(json!("first"))).unwrap();
+    first.send(Ok(answer(json!("first")))).unwrap();
     assert_eq!(harness.editor.result(7).await, json!("first"));
 }
 
@@ -615,7 +616,7 @@ async fn shutdown_does_not_reject_requests_still_waiting_for_answers() {
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (_, reply) = harness.workspace.request().await;
     harness.shutdown(2).await;
-    reply.send(Ok(json!("late but valid"))).unwrap();
+    reply.send(Ok(answer(json!("late but valid")))).unwrap();
     assert_eq!(harness.editor.result(1).await, json!("late but valid"));
     harness.editor.exit();
     harness.stopped().await.unwrap();
@@ -637,8 +638,8 @@ async fn late_answer_after_cancellation_does_not_answer_reused_id() {
     let OrderedMessage::Request { reply: fresh, .. } = harness.workspace.ordered().await else {
         panic!()
     };
-    let _ = stale.send(Ok(json!("stale")));
-    let _ = fresh.send(Ok(json!("fresh")));
+    let _ = stale.send(Ok(answer(json!("stale"))));
+    let _ = fresh.send(Ok(answer(json!("fresh"))));
     assert_eq!(harness.editor.result(7).await, json!("fresh"));
     harness.editor.assert_no_message("second response", |message| is_response_to(message, 7)).await;
 }
@@ -656,7 +657,7 @@ async fn cancellation_is_answered_once_and_ignores_unknown_ids() {
         harness.editor.error(1).await,
         (ErrorCode::RequestCanceled as i32, "Client cancelled the request".to_string())
     );
-    let _ = reply.send(Ok(Value::Null));
+    let _ = reply.send(Ok(answer(Value::Null)));
     harness.editor.assert_no_message("second response", |message| is_response_to(message, 1)).await;
     harness
         .editor
@@ -991,7 +992,7 @@ async fn a_process_id_that_cannot_be_represented_installs_no_monitor() {
     let mut harness = ServerHarness::running_with(json!({"processId": 2_147_483_648_i64})).await;
     harness.editor.request(1, "textDocument/hover", json!({}));
     let (_, reply) = harness.workspace.request().await;
-    reply.send(Ok(Value::Null)).unwrap();
+    reply.send(Ok(answer(Value::Null))).unwrap();
     assert_eq!(harness.editor.result(1).await, Value::Null);
     harness.shutdown(2).await;
     harness.editor.exit();
@@ -1015,4 +1016,8 @@ async fn an_exited_editor_process_stops_the_server() {
     let mut harness = ServerHarness::start();
     harness.initialize(json!({"processId": process_id})).await;
     assert!(matches!(harness.stopped().await, Err(ServerError::EditorExited)));
+}
+
+fn answer(result: Value) -> Box<RawValue> {
+    serde_json::value::to_raw_value(&result).unwrap()
 }

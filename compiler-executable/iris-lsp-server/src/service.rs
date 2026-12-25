@@ -5,11 +5,12 @@
 //! `iris-lsp-server` turns into LSP messages.
 
 use serde_json::Value;
+use serde_json::value::RawValue;
 use tokio::sync::{mpsc, oneshot};
 use url::Url;
 
-/// The workspace actor's answer to a request.
-pub type Answer = Result<Value, Rejection>;
+/// The workspace actor's answer to a request: the serialized `result`, or why it was declined.
+pub type Answer = Result<Box<RawValue>, Rejection>;
 
 /// Why the workspace actor declined a request. `iris-lsp-server` maps these to JSON-RPC error codes.
 #[derive(Clone, Debug, PartialEq, Eq)]

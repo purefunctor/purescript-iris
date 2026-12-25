@@ -77,7 +77,7 @@ pub(crate) fn gated_job(params: Value) -> Result<AnalysisJob, Rejection> {
         let deadline = std::time::Instant::now() + 2 * PATIENCE;
         loop {
             if gate.released.load(Ordering::SeqCst) {
-                return Ok(json!("released"));
+                return Ok(serde_json::value::to_raw_value("released").unwrap());
             }
             if std::time::Instant::now() > deadline {
                 return Err(Rejection::Internal("the gate was never released".to_string()));
@@ -281,11 +281,12 @@ impl WorkspaceHarness {
     }
 }
 
-async fn answer(receiver: oneshot::Receiver<Answer>) -> Answer {
-    tokio::time::timeout(PATIENCE, receiver)
+async fn answer(receiver: oneshot::Receiver<Answer>) -> Result<Value, Rejection> {
+    let answer = tokio::time::timeout(PATIENCE, receiver)
         .await
         .expect("timed out waiting for an answer")
-        .expect("the reply channel closed without an answer")
+        .expect("the reply channel closed without an answer");
+    answer.map(|result| serde_json::from_str(result.get()).unwrap())
 }
 
 async fn started(gate_name: &str) {
@@ -298,7 +299,7 @@ fn release(gate_name: &str) {
     gate(gate_name).released.store(true, Ordering::SeqCst);
 }
 
-fn content_modified() -> Answer {
+fn content_modified() -> Result<Value, Rejection> {
     Err(Rejection::ContentModified(CONTENT_MODIFIED.to_string()))
 }
 

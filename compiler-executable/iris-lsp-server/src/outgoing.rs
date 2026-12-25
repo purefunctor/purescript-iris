@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use lsp_server::{Message, Notification, Request, RequestId, Response, ResponseError};
 use serde_json::Value;
+use serde_json::value::RawValue;
 use tokio::time::Instant;
 
 use crate::transport::{Transport, TransportError};
@@ -52,6 +53,10 @@ impl EditorConnection {
 
     pub(crate) fn respond(&self, response: Response) {
         self.transport.send(response);
+    }
+
+    pub(crate) fn respond_with(&self, id: RequestId, result: Box<RawValue>) {
+        self.transport.send_response(id, result);
     }
 
     pub(crate) fn notify(&self, method: &str, params: Value) {

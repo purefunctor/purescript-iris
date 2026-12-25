@@ -420,22 +420,23 @@ impl Server {
     }
 
     fn respond(&self, id: RequestId, method: &str, answer: Answer) {
-        let response = match answer {
-            Ok(result) => Response { id, response_result: Ok(result) },
-            Err(rejection) => {
-                let (code, message) = match rejection {
-                    Rejection::MethodNotFound => {
-                        (ErrorCode::MethodNotFound, format!("No such method {method}"))
-                    }
-                    Rejection::InvalidParams(message) => (ErrorCode::InvalidParams, message),
-                    Rejection::ContentModified(message) => (ErrorCode::ContentModified, message),
-                    Rejection::RequestFailed(message) => (ErrorCode::RequestFailed, message),
-                    Rejection::Internal(message) => (ErrorCode::InternalError, message),
-                };
-                Response::new_err(id, code as i32, message)
+        let rejection = match answer {
+            Ok(result) => {
+                self.editor.respond_with(id, result);
+                return;
             }
+            Err(rejection) => rejection,
         };
-        self.editor.respond(response);
+        let (code, message) = match rejection {
+            Rejection::MethodNotFound => {
+                (ErrorCode::MethodNotFound, format!("No such method {method}"))
+            }
+            Rejection::InvalidParams(message) => (ErrorCode::InvalidParams, message),
+            Rejection::ContentModified(message) => (ErrorCode::ContentModified, message),
+            Rejection::RequestFailed(message) => (ErrorCode::RequestFailed, message),
+            Rejection::Internal(message) => (ErrorCode::InternalError, message),
+        };
+        self.editor.respond(Response::new_err(id, code as i32, message));
     }
 
     fn respond_error(&self, id: RequestId, code: ErrorCode, message: String) {

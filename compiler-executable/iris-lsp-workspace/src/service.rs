@@ -282,7 +282,7 @@ impl Actor {
             &self.config.version,
             self.session.position_encoding,
         );
-        Ok(serde_json::to_value(result)
+        Ok(serde_json::value::to_raw_value(&result)
             .expect("invariant violated: InitializeResult must serialize"))
     }
 

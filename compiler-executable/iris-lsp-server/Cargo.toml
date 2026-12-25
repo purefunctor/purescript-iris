@@ -11,7 +11,7 @@ repository = "https://github.com/purefunctor/purescript-iris"
 lsp-server = "0.10.0"
 lsp-types.workspace = true
 serde = "1.0.229"
-serde_json = "1.0.151"
+serde_json = { version = "1.0.151", features = ["raw_value"] }
 thiserror = "2.0.20"
 tokio = { version = "1.53.1", features = ["macros", "rt", "sync", "time"] }
 tracing = "0.1.44"

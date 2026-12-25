@@ -417,7 +417,8 @@ where
     })?;
     Ok(Box::new(move |snapshot| {
         let result = handler(snapshot, params).map_err(rejection)?;
-        Ok(serde_json::to_value(result).expect("invariant violated: results must serialize"))
+        let result = serde_json::value::to_raw_value(&result);
+        Ok(result.expect("invariant violated: results must serialize"))
     }))
 }
 
