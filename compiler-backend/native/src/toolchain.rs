@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{fs, io};
 
+use rayon::prelude::*;
 use thiserror::Error;
 
 use crate::configuration::{ForeignSource, ForeignUnit, Platform};
@@ -51,11 +52,13 @@ impl Toolchain {
         write(&directory.join("runtime.c"), RUNTIME_SOURCE)?;
         write(&directory.join("program.ll"), llvm)?;
 
-        let mut inputs = vec![directory.join("program.ll")];
-        let runtime = objects.join("runtime.o");
-        let step = "compiling the Iris runtime";
-        self.compile(directory, &directory.join("runtime.c"), &[], &[], &runtime, step)?;
-        inputs.push(runtime);
+        let mut compilations = vec![Compilation {
+            source: directory.join("runtime.c"),
+            headers: Vec::new(),
+            flags: Vec::new(),
+            object: objects.join("runtime.o"),
+            step: "compiling the Iris runtime".to_string(),
+        }];
 
         let headers = directory.join("iris");
         create_directory(&headers)?;
@@ -98,8 +101,9 @@ impl Toolchain {
                 let headers = units.iter().filter(|unit| unit.build.sources.contains(source));
                 let headers = headers.map(|unit| directory.join(foreign_header_name(unit.module)));
                 let headers = headers.collect::<Vec<_>>();
-                self.compile(directory, &path, &headers, &flags, &object, &step)?;
-                inputs.push(object);
+                let flags = flags.clone();
+                let step = step.clone();
+                compilations.push(Compilation { source: path, headers, flags, object, step });
             }
 
             link.extend(build.link.iter().cloned());
@@ -108,6 +112,12 @@ impl Toolchain {
             }
         }
 
+        let compiled =
+            compilations.par_iter().map(|compilation| self.compile(directory, compilation));
+        compiled.collect::<Vec<_>>().into_iter().collect::<Result<(), _>>()?;
+
+        let mut inputs = vec![directory.join("program.ll")];
+        inputs.extend(compilations.into_iter().map(|compilation| compilation.object));
         let mut command = Command::new(&self.compiler);
         command.args(["-O2", "-flto", "-Wno-override-module"]);
         if self.platform == Platform::Linux {
@@ -117,15 +127,8 @@ impl Toolchain {
         output(&mut command, "linking the executable", COMPILER_HINT).map(|_| ())
     }
 
-    fn compile(
-        &self,
-        directory: &Path,
-        source: &Path,
-        headers: &[PathBuf],
-        flags: &[String],
-        object: &Path,
-        step: &str,
-    ) -> Result<(), ToolchainError> {
+    fn compile(&self, directory: &Path, compilation: &Compilation) -> Result<(), ToolchainError> {
+        let Compilation { source, headers, flags, object, step } = compilation;
         let mut command = Command::new(&self.compiler);
         command.args(["-c", "-O2", "-flto", "-fexceptions", "-I"]).arg(directory);
         if matches!(source.extension().and_then(OsStr::to_str), Some("c" | "m")) {
@@ -136,6 +139,14 @@ impl Toolchain {
         command.args(flags).arg(source).arg("-o").arg(object);
         output(&mut command, step, COMPILER_HINT).map(|_| ())
     }
+}
+
+struct Compilation {
+    source: PathBuf,
+    headers: Vec<PathBuf>,
+    flags: Vec<String>,
+    object: PathBuf,
+    step: String,
 }
 
 fn pkg_config(

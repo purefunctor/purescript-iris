@@ -2568,6 +2568,7 @@ dependencies = [
  "files",
  "functional",
  "itertools 0.15.0",
+ "rayon",
  "rustc-hash",
  "serde",
  "smol_str",
