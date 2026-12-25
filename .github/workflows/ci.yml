@@ -3,8 +3,15 @@ name: CI
 on:
   push:
     branches:
-      - '**'
+      - main
   pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -12,7 +19,6 @@ env:
 jobs:
   test:
     name: Test (${{ matrix.name }})
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     permissions:
       attestations: read
       contents: read
@@ -54,7 +60,6 @@ jobs:
 
   compatibility:
     name: Package compatibility
-    if: ${{ !github.event.deleted }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -179,7 +184,6 @@ jobs:
       - name: Compare compatibility reports
         id: comparison
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           REPORT_DIR: ${{ github.workspace }}/compatibility-artifacts
         run: |
           set +e
@@ -196,7 +200,6 @@ jobs:
           if [[ -f "$REPORT_DIR/summary.md" ]]; then
             cat "$REPORT_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY"
           fi
-          printf '%s\n' "$PR_NUMBER" > "$REPORT_DIR/pull-request-number"
 
           echo "status=$comparison_status" >> "$GITHUB_OUTPUT"
 
@@ -256,7 +259,6 @@ jobs:
 
   performance:
     name: Performance
-    if: github.event_name == 'push' && !github.event.deleted
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -282,7 +284,7 @@ jobs:
         id: base
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.parent.outputs.sha || 'refs/heads/main' }}
+          ref: ${{ github.event.pull_request.base.sha || steps.parent.outputs.sha || 'refs/heads/main' }}
           path: base
           persist-credentials: false
 
@@ -488,7 +490,8 @@ jobs:
 
   lint:
     name: Lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     env:
       IRIS_NIGHTLY_TOOLCHAIN: nightly-2026-11-16
@@ -496,6 +499,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchains
         run: |

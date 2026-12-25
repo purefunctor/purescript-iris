@@ -40,9 +40,10 @@ Exit statuses:
 - `1`: a gated metric regressed, or generated output changed; the reports are valid
 - `2`: building, preparing, or measuring failed; read the logs in the report directory
 
-CI's Performance job runs the gated `core` measurement on every push to `main`, comparing the
-pushed commit with its first parent, which is the previous `main` for a merge commit. A failure
-there reports a regression that has already landed, so run `just perf origin/main` before merging.
+CI's Performance job runs the gated `core` measurement on every pull request, manual workflow
+dispatch, and push to `main`. On `main` it compares the pushed commit with its first parent (the
+previous `main` for a merge commit); on pull requests it compares with the base commit; and on
+dispatched branch runs it compares with `main`.
 
 ## What is measured
 
