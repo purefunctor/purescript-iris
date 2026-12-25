@@ -184,12 +184,23 @@ fn term_item_conflicts_in_file(
     let prim_id = context.queries().prim_id();
     let prim = context.queries().resolved(prim_id)?;
     let resolved = context.queries().resolved(file_id)?;
+    let target_indexed = context.queries().indexed(target_file)?;
+    let target_name = target_indexed.items[target_term].name.as_deref();
+    let import_contains_target = |import: &resolving::ResolvedImport| match target_name {
+        Some(name) => {
+            import.lookup_term(name).is_some_and(|(imported_file, imported_term, kind)| {
+                kind != ImportKind::Hidden
+                    && (imported_file, imported_term) == (target_file, target_term)
+            })
+        }
+        None => import.contains_term(target_file, target_term),
+    };
 
     let target_unqualified = if file_id == target_file {
         true
     } else {
         let mut imports = resolved.unqualified.values().flatten();
-        imports.any(|import| import.contains_term(target_file, target_term))
+        imports.any(import_contains_target)
     };
     if target_unqualified {
         let candidate = resolved.lookup_term(&prim, None, new_name);
@@ -199,10 +210,7 @@ fn term_item_conflicts_in_file(
     }
 
     let qualified_targets = resolved.qualified.iter().filter_map(|(qualifier, imports)| {
-        imports
-            .iter()
-            .any(|import| import.contains_term(target_file, target_term))
-            .then_some(qualifier.as_str())
+        imports.iter().any(import_contains_target).then_some(qualifier.as_str())
     });
     let qualified_targets = qualified_targets.collect::<Vec<_>>();
     for qualifier in &qualified_targets {
