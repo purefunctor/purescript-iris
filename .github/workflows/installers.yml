@@ -88,6 +88,21 @@ jobs:
             }
           }
 
+      # The canary being installed is already published here. A push to main can precede its canary,
+      # so the same lookup in the test suite would fail until the next one is published.
+      - name: Find the latest canary
+        if: contains(inputs.version, '-dev.')
+        shell: bash
+        env:
+          IRIS_INSTALL_DIR: ${{ runner.temp }}/iris/bin
+        run: |
+          status=0
+          "$IRIS_INSTALL_DIR/iris" self update --check --canary || status=$?
+          # 100 reports that another canary is available.
+          if [ "$status" != 0 ] && [ "$status" != 100 ]; then
+            exit "$status"
+          fi
+
       - name: Update the installed release on Linux or macOS
         if: runner.os != 'Windows'
         env:
