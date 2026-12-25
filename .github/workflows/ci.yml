@@ -12,6 +12,7 @@ env:
 jobs:
   test:
     name: Test (${{ matrix.name }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     permissions:
       attestations: read
       contents: read
@@ -487,6 +488,7 @@ jobs:
 
   lint:
     name: Lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       IRIS_NIGHTLY_TOOLCHAIN: nightly-2026-11-16
