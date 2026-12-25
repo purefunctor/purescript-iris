@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{IndexedTermItemKind, TypeItemId};
+use indexing::{TermInterfaceKind, TypeItemId};
 use itertools::Itertools;
 use smol_str::SmolStr;
 
@@ -1195,8 +1195,8 @@ where
         else {
             unreachable!("invariant violated: known class member is not a term global")
         };
-        let indexed = self.indexed_module(file_id)?;
-        let IndexedTermItemKind::ClassMember { parent, .. } = indexed.items[term_id].kind else {
+        let interface = self.indexed_interface(file_id)?;
+        let TermInterfaceKind::ClassMember { parent } = interface[term_id].kind else {
             unreachable!("invariant violated: known class member is not a class member")
         };
         Ok((file_id, parent))

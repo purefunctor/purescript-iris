@@ -403,7 +403,7 @@ where
         };
 
         let text = context.queries.intern_smol_str(text);
-        state.checked.names.insert(name, text);
+        state.insert_name(name, text);
         let visible = equation_binding.visible;
 
         binders.push(ForallBinder { visible, name, kind });

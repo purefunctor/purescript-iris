@@ -43,8 +43,8 @@ impl IrisStyleXCore {
             (modules.types, StyleXModule::Types),
         ] {
             let Some(file_id) = file_id else { continue };
-            let indexed = queries.indexed(file_id)?;
-            for (term_id, item) in indexed.items.iter_terms() {
+            let interface = queries.indexed_interface(file_id)?;
+            for (term_id, item) in interface.iter_terms() {
                 let Some(name) = item.name.as_deref() else { continue };
                 let intrinsic = match module {
                     StyleXModule::Root => stylex_root_intrinsic(name).map(StyleXIntrinsic::Root),
@@ -955,8 +955,8 @@ where
             return Ok(());
         }
         let module_name = self.source_module_name(file_id)?.to_string();
-        let indexed = self.indexed_module(file_id)?;
-        let item_name = match &indexed.items[term_id].name {
+        let interface = self.indexed_interface(file_id)?;
+        let item_name = match &interface[term_id].name {
             Some(name) => SmolStr::clone(name),
             None => self.term_fallback(term_id),
         };

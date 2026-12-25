@@ -65,12 +65,7 @@ pub fn lookup_data_constructors<Q>(
 where
     Q: ExternalQueries,
 {
-    if data_file == context.id {
-        Ok(context.indexed.data_constructors(data_id).collect())
-    } else {
-        let indexed = context.queries.indexed(data_file)?;
-        Ok(indexed.data_constructors(data_id).collect())
-    }
+    Ok(context.indexed_interface(data_file)?.data_constructors(data_id).collect())
 }
 
 pub fn extract_local_type_constructor<Q>(

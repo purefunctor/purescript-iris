@@ -305,7 +305,7 @@ where
         let name = state.names.fresh();
         if let Some(text) = &variable.name {
             let text = context.queries.intern_smol_str(SmolStr::clone(text));
-            state.checked.names.insert(name, text);
+            state.insert_name(name, text);
         }
         let kind = state.fresh_unification(context.queries, context.prim.t);
         let variable = context.intern_rigid(name, state.depth, kind);

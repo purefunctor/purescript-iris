@@ -1,11 +1,13 @@
 mod algorithm;
 mod error;
+mod interface;
 mod items;
 mod source;
 #[cfg(test)]
 mod tests;
 
 pub use error::*;
+pub use interface::*;
 pub use items::*;
 pub use source::*;
 
@@ -237,7 +239,7 @@ impl ops::Index<DeriveItemId> for IndexedItems {
     }
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum ExportKind {
     #[default]
     /// module Main where

@@ -687,8 +687,8 @@ where
         let GlobalId::Term(file_id, term_id) = global.id else {
             return Ok(selection);
         };
-        let indexed = self.indexed_module(file_id)?;
-        let indexing::IndexedTermItemKind::ClassMember { .. } = indexed.items[term_id].kind else {
+        let interface = self.indexed_interface(file_id)?;
+        let indexing::TermInterfaceKind::ClassMember { .. } = interface[term_id].kind else {
             return Ok(selection);
         };
 
@@ -849,8 +849,8 @@ where
             ClosedEvidenceKey::Dictionary(evidence) => self.evidence_dictionary_name(*evidence),
             ClosedEvidenceKey::Member { member: (file_id, term_id), evidence } => {
                 let dictionary_name = self.evidence_dictionary_name(*evidence)?;
-                let indexed = self.indexed_module(*file_id)?;
-                let member_name = indexed.items[*term_id]
+                let interface = self.indexed_interface(*file_id)?;
+                let member_name = interface[*term_id]
                     .name
                     .as_ref()
                     .map_or_else(|| String::from("Member"), |name| uppercase_initial(name));

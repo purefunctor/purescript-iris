@@ -211,7 +211,7 @@ impl<'a> TypeEncoder<'a> {
     }
 
     fn display_name(&mut self, name: checking::core::Name) -> String {
-        self.names.display_name(self.engine, &self.checked.names, name).to_string()
+        self.names.display_name(self.engine, &self.checked, name).to_string()
     }
 }
 

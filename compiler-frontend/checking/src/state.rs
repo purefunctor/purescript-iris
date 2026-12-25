@@ -235,6 +235,7 @@ pub struct CheckState {
     pub type_nesting: usize,
     pub allow_bundle_synonym: bool,
     pub depth: Depth,
+    pub(crate) checking_bodies: bool,
 
     pub crumbs: Vec<ErrorCrumb>,
 
@@ -261,6 +262,7 @@ impl CheckState {
             type_nesting: Default::default(),
             allow_bundle_synonym: Default::default(),
             depth: Depth(0),
+            checking_bodies: false,
             crumbs: Default::default(),
             absorbed_unknown: None,
         }
@@ -347,7 +349,7 @@ impl CheckState {
     ) -> TypeId {
         let name = self.names.fresh();
         if let Some(text) = text {
-            self.checked.names.insert(name, text);
+            self.insert_name(name, text);
         }
         queries.intern_type(Type::Rigid(name, self.depth, kind))
     }
@@ -360,10 +362,24 @@ impl CheckState {
     ) -> (TypeId, Name) {
         let name = self.names.fresh_scoped();
         if let Some(text) = text {
-            self.checked.names.insert(name, text);
+            self.insert_name(name, text);
         }
         let rigid = queries.intern_type(Type::Rigid(name, self.depth, kind));
         (rigid, name)
+    }
+
+    pub(crate) fn insert_name(&mut self, name: Name, text: SmolStrId) {
+        if self.checking_bodies {
+            self.checked.local_names.insert(name, text);
+        } else {
+            self.checked.names.insert(name, text);
+        }
+    }
+
+    pub(crate) fn insert_interface_name(&mut self, name: Name, text: SmolStrId) {
+        if self.checked.lookup_name(name).is_none() {
+            self.checked.names.insert(name, text);
+        }
     }
 
     pub fn insert_error(&mut self, kind: impl Into<ErrorKind>) {

@@ -34,14 +34,14 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use building_types::{
     ModuleFiles, ModuleNameId, ModuleNameInterner, QueryError, QueryKey, QueryProxy, QueryResult,
 };
-use checking::CheckedModule;
+use checking::{CheckedInterface, CheckedModule};
 use documenting::DocumentedModule;
 use files::{FileId, ForeignFileCandidates, ForeignFileId};
 use foreign_javascript::{ForeignModule, ForeignValidation};
 use graph::SnapshotGraph;
-use indexing::IndexedModule;
+use indexing::{IndexedInterface, IndexedModule};
 use line_index::LineIndex;
-use lowering::{GroupedModule, LoweredModule};
+use lowering::{GroupedModule, LoweredInterface, LoweredModule};
 use parking_lot::{ArcRwLockReadGuard, Mutex, RawRwLock, RwLock, RwLockUpgradableReadGuard};
 use parsing::FullParsedModule;
 use promise::{Future, Promise, Resolution};
@@ -278,7 +278,9 @@ struct DerivedStorage {
     parsed: Shards<FileId, DerivedState<FullParsedModule>>,
     stabilized: Shards<FileId, DerivedState<Arc<StabilizedModule>>>,
     indexed: Shards<FileId, DerivedState<Arc<IndexedModule>>>,
+    indexed_interface: Shards<FileId, DerivedState<Arc<IndexedInterface>>>,
     lowered: Shards<FileId, DerivedState<Arc<LoweredModule>>>,
+    lowered_interface: Shards<FileId, DerivedState<Arc<LoweredInterface>>>,
     grouped: Shards<FileId, DerivedState<Arc<GroupedModule>>>,
     resolved: Shards<FileId, DerivedState<Arc<ResolvedModule>>>,
     exported: Shards<FileId, DerivedState<Arc<ExportedModule>>>,
@@ -286,6 +288,8 @@ struct DerivedStorage {
     sectioned: Shards<FileId, DerivedState<Arc<sugar::Sectioned>>>,
     checked_core: Slot<DerivedState<Arc<checking::CheckedCore>>>,
     checked: Shards<FileId, DerivedState<Arc<CheckedModule>>>,
+    checked_interface: Shards<FileId, DerivedState<Arc<CheckedInterface>>>,
+    frontend_errors: Shards<FileId, DerivedState<bool>>,
     documented: Shards<FileId, DerivedState<Arc<DocumentedModule>>>,
     functional_core: Slot<DerivedState<Arc<functional::FunctionalCore>>>,
     functional:
@@ -303,7 +307,9 @@ impl DerivedStorage {
             parsed: self.parsed.fork(DerivedState::fork),
             stabilized: self.stabilized.fork(DerivedState::fork),
             indexed: self.indexed.fork(DerivedState::fork),
+            indexed_interface: self.indexed_interface.fork(DerivedState::fork),
             lowered: self.lowered.fork(DerivedState::fork),
+            lowered_interface: self.lowered_interface.fork(DerivedState::fork),
             grouped: self.grouped.fork(DerivedState::fork),
             resolved: self.resolved.fork(DerivedState::fork),
             exported: self.exported.fork(DerivedState::fork),
@@ -311,6 +317,8 @@ impl DerivedStorage {
             sectioned: self.sectioned.fork(DerivedState::fork),
             checked_core: Slot { inner: RwLock::new(self.checked_core.inner.read().fork()) },
             checked: self.checked.fork(DerivedState::fork),
+            checked_interface: self.checked_interface.fork(DerivedState::fork),
+            frontend_errors: self.frontend_errors.fork(DerivedState::fork),
             documented: self.documented.fork(DerivedState::fork),
             functional_core: Slot { inner: RwLock::new(self.functional_core.inner.read().fork()) },
             functional: self.functional.fork(DerivedState::fork),
@@ -332,7 +340,9 @@ impl Drop for DerivedStorage {
                 parsed,
                 stabilized,
                 indexed,
+                indexed_interface,
                 lowered,
+                lowered_interface,
                 grouped,
                 resolved,
                 exported,
@@ -340,6 +350,8 @@ impl Drop for DerivedStorage {
                 sectioned,
                 checked_core,
                 checked,
+                checked_interface,
+                frontend_errors,
                 documented,
                 functional_core,
                 functional,
@@ -352,7 +364,9 @@ impl Drop for DerivedStorage {
             parsed.drop_in(scope);
             stabilized.drop_in(scope);
             indexed.drop_in(scope);
+            indexed_interface.drop_in(scope);
             lowered.drop_in(scope);
+            lowered_interface.drop_in(scope);
             grouped.drop_in(scope);
             resolved.drop_in(scope);
             exported.drop_in(scope);
@@ -360,6 +374,8 @@ impl Drop for DerivedStorage {
             sectioned.drop_in(scope);
             checked_core.drop_in(scope);
             checked.drop_in(scope);
+            checked_interface.drop_in(scope);
+            frontend_errors.drop_in(scope);
             documented.drop_in(scope);
             functional_core.drop_in(scope);
             functional.drop_in(scope);
@@ -384,13 +400,17 @@ fn query_references_file(query: QueryKey, file_id: FileId) -> bool {
         | QueryKey::Parsed(id)
         | QueryKey::Stabilized(id)
         | QueryKey::Indexed(id)
+        | QueryKey::IndexedInterface(id)
         | QueryKey::Lowered(id)
+        | QueryKey::LoweredInterface(id)
         | QueryKey::Grouped(id)
         | QueryKey::Resolved(id)
         | QueryKey::Exported(id)
         | QueryKey::Bracketed(id)
         | QueryKey::Sectioned(id)
         | QueryKey::Checked(id)
+        | QueryKey::CheckedInterface(id)
+        | QueryKey::FrontendErrors(id)
         | QueryKey::Documented(id)
         | QueryKey::Functional(id)
         | QueryKey::JavaScript(id)
@@ -879,7 +899,9 @@ impl QueryEngine {
                 QueryKey::Parsed(k) => derived_changed!(parsed, k),
                 QueryKey::Stabilized(k) => derived_changed!(stabilized, k),
                 QueryKey::Indexed(k) => derived_changed!(indexed, k),
+                QueryKey::IndexedInterface(k) => derived_changed!(indexed_interface, k),
                 QueryKey::Lowered(k) => derived_changed!(lowered, k),
+                QueryKey::LoweredInterface(k) => derived_changed!(lowered_interface, k),
                 QueryKey::Grouped(k) => derived_changed!(grouped, k),
                 QueryKey::Resolved(k) => derived_changed!(resolved, k),
                 QueryKey::Exported(k) => derived_changed!(exported, k),
@@ -887,6 +909,8 @@ impl QueryEngine {
                 QueryKey::Sectioned(k) => derived_changed!(sectioned, k),
                 QueryKey::CheckedCore => derived_changed!(checked_core),
                 QueryKey::Checked(k) => derived_changed!(checked, k),
+                QueryKey::CheckedInterface(k) => derived_changed!(checked_interface, k),
+                QueryKey::FrontendErrors(k) => derived_changed!(frontend_errors, k),
                 QueryKey::Documented(k) => derived_changed!(documented, k),
                 QueryKey::FunctionalCore => derived_changed!(functional_core),
                 QueryKey::Functional(k) => derived_changed!(functional, k),
@@ -1249,13 +1273,17 @@ impl QueryEngine {
             parsed,
             stabilized,
             indexed,
+            indexed_interface,
             lowered,
+            lowered_interface,
             grouped,
             resolved,
             exported,
             bracketed,
             sectioned,
             checked,
+            checked_interface,
+            frontend_errors,
             documented,
             functional,
             javascript,
@@ -1437,6 +1465,15 @@ impl QueryEngine {
         )
     }
 
+    pub fn indexed_interface(&self, id: FileId) -> QueryResult<Arc<IndexedInterface>> {
+        self.query(
+            QueryKey::IndexedInterface(id),
+            id,
+            |derived| &derived.indexed_interface,
+            |this| Ok(Arc::new(IndexedInterface::new(&*this.indexed(id)?))),
+        )
+    }
+
     pub fn lowered(&self, id: FileId) -> QueryResult<Arc<LoweredModule>> {
         self.query(
             QueryKey::Lowered(id),
@@ -1467,6 +1504,19 @@ impl QueryEngine {
                 );
 
                 Ok(Arc::new(lowered))
+            },
+        )
+    }
+
+    pub fn lowered_interface(&self, id: FileId) -> QueryResult<Arc<LoweredInterface>> {
+        self.query(
+            QueryKey::LoweredInterface(id),
+            id,
+            |derived| &derived.lowered_interface,
+            |this| {
+                let lowered = this.lowered(id)?;
+                let grouped = this.grouped(id)?;
+                Ok(Arc::new(LoweredInterface::new(&lowered, &grouped)))
             },
         )
     }
@@ -1557,6 +1607,24 @@ impl QueryEngine {
                 let checked = checking::check_module(this, id)?;
                 Ok(Arc::new(checked))
             },
+        )
+    }
+
+    pub fn checked_interface(&self, id: FileId) -> QueryResult<Arc<CheckedInterface>> {
+        self.query(
+            QueryKey::CheckedInterface(id),
+            id,
+            |derived| &derived.checked_interface,
+            |this| Ok(Arc::clone(&this.checked(id)?.interface)),
+        )
+    }
+
+    pub fn frontend_errors(&self, id: FileId) -> QueryResult<bool> {
+        self.query(
+            QueryKey::FrontendErrors(id),
+            id,
+            |derived| &derived.frontend_errors,
+            |this| checking::has_frontend_errors(this, id),
         )
     }
 
@@ -1657,7 +1725,11 @@ impl QueryProxy for QueryEngine {
 
     type Indexed = Arc<IndexedModule>;
 
+    type IndexedInterface = Arc<IndexedInterface>;
+
     type Lowered = Arc<LoweredModule>;
+
+    type LoweredInterface = Arc<LoweredInterface>;
 
     type Grouped = Arc<GroupedModule>;
 
@@ -1672,6 +1744,8 @@ impl QueryProxy for QueryEngine {
     type CheckedCore = Arc<checking::CheckedCore>;
 
     type Checked = Arc<checking::CheckedModule>;
+
+    type CheckedInterface = Arc<CheckedInterface>;
 
     type FunctionalCore = Arc<functional::FunctionalCore>;
 
@@ -1695,8 +1769,16 @@ impl QueryProxy for QueryEngine {
         QueryEngine::indexed(self, id)
     }
 
+    fn indexed_interface(&self, id: FileId) -> QueryResult<Self::IndexedInterface> {
+        QueryEngine::indexed_interface(self, id)
+    }
+
     fn lowered(&self, id: FileId) -> QueryResult<Self::Lowered> {
         QueryEngine::lowered(self, id)
+    }
+
+    fn lowered_interface(&self, id: FileId) -> QueryResult<Self::LoweredInterface> {
+        QueryEngine::lowered_interface(self, id)
     }
 
     fn grouped(&self, id: FileId) -> QueryResult<Self::Grouped> {
@@ -1725,6 +1807,14 @@ impl QueryProxy for QueryEngine {
 
     fn checked(&self, id: FileId) -> QueryResult<Arc<checking::CheckedModule>> {
         QueryEngine::checked(self, id)
+    }
+
+    fn checked_interface(&self, id: FileId) -> QueryResult<Self::CheckedInterface> {
+        QueryEngine::checked_interface(self, id)
+    }
+
+    fn frontend_errors(&self, id: FileId) -> QueryResult<bool> {
+        QueryEngine::frontend_errors(self, id)
     }
 
     fn functional_core(&self) -> QueryResult<Arc<functional::FunctionalCore>> {
@@ -2836,6 +2926,84 @@ mod tests {
 
         assert!(Arc::ptr_eq(&resolved_a, &resolved_b));
         assert!(Arc::ptr_eq(&resolved_b, &resolved_c));
+    }
+
+    #[test]
+    fn test_body_edit_preserves_dependents() {
+        let mut engine = QueryEngine::default();
+        let mut files = Files::default();
+        prim::configure(&mut engine, &mut files);
+
+        let source = |identity: &str, constant: &str| {
+            format!(
+                "module Library where\n\n\
+                 class Same a where\n  same :: a -> a -> Boolean\n\n\
+                 instance Same Int where\n  same _ _ = true\n\n\
+                 data Maybe a = Nothing | Just a\n\n\
+                 infixl 4 choose as <|>\n\n\
+                 identity :: forall a. a -> a\n\
+                 identity value = {identity}\n\n\
+                 choose :: forall a. Maybe a -> a -> a\n\
+                 choose (Just value) _ = value\n\
+                 choose Nothing value = value\n\n\
+                 {constant}"
+            )
+        };
+        let constant = "constant :: Int\nconstant = 1";
+
+        let library = files.insert("Library.purs", source("value", constant));
+        engine.set_content(library, files.content(library));
+        engine.insert_module_file("Library", library);
+
+        let main = files.insert(
+            "Main.purs",
+            "module Main where\n\nimport Library\n\n\
+             result = identity (Just constant) <|> 2\n\n\
+             equal = same result 1",
+        );
+        engine.set_content(main, files.content(main));
+        engine.insert_module_file("Main", main);
+
+        let library_checked = engine.checked(library).unwrap();
+        let library_interface = engine.checked_interface(library).unwrap();
+        let main_checked = engine.checked(main).unwrap();
+        let main_functional = engine.functional(main).unwrap().unwrap();
+
+        let body_queries = [
+            QueryKey::Content(library),
+            QueryKey::Parsed(library),
+            QueryKey::Stabilized(library),
+            QueryKey::Indexed(library),
+            QueryKey::Lowered(library),
+            QueryKey::Grouped(library),
+            QueryKey::Checked(library),
+        ];
+        macro_rules! assert_reads_interface {
+            ($field:ident) => {{
+                let shard = engine.derived.$field.shard(&main).read();
+                let DerivedState::Computed { dependencies, .. } = shard.get(&main).unwrap() else {
+                    unreachable!("invariant violated: expected computed query");
+                };
+                assert!(body_queries.iter().all(|query| !dependencies.contains(query)));
+            }};
+        }
+        assert_reads_interface!(bracketed);
+        assert_reads_interface!(checked);
+        assert_reads_interface!(functional);
+
+        let edited = "let\n    local :: forall b. Same b => b -> b\n    local inner = inner\n  \
+                      in if same (local 1) 1 then value else value";
+        engine.set_content(library, source(edited, constant));
+
+        assert!(!Arc::ptr_eq(&library_checked, &engine.checked(library).unwrap()));
+        assert!(Arc::ptr_eq(&library_interface, &engine.checked_interface(library).unwrap()));
+        assert!(Arc::ptr_eq(&main_checked, &engine.checked(main).unwrap()));
+        assert!(Arc::ptr_eq(&main_functional, &engine.functional(main).unwrap().unwrap()));
+
+        engine.set_content(library, source(edited, "constant :: Boolean\nconstant = true"));
+
+        assert!(!Arc::ptr_eq(&library_interface, &engine.checked_interface(library).unwrap()));
+        assert!(!engine.checked(main).unwrap().errors.is_empty());
     }
 
     #[test]

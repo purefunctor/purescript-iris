@@ -11,7 +11,7 @@ use sugar::OperatorTree;
 
 use crate::context::CheckContext;
 use crate::core::exhaustive::{PatternConstructor, PatternId};
-use crate::core::{RowField, Type, TypeId, normalise};
+use crate::core::{RowField, Type, TypeId, normalise, toolkit};
 use crate::state::CheckState;
 use crate::{ExternalQueries, OperatorBranchTypes};
 
@@ -454,20 +454,5 @@ fn resolve_term_operator<Q>(
 where
     Q: ExternalQueries,
 {
-    let on_lowered = |lowered: &lowering::LoweredModule| {
-        if let Some(lowering::TermItemKind::Operator { resolution, .. }) =
-            lowered.tree.get_term_item_kind(item_id)
-        {
-            *resolution
-        } else {
-            None
-        }
-    };
-
-    if file_id == context.id {
-        Ok(on_lowered(&context.lowered))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        Ok(on_lowered(&lowered))
-    }
+    toolkit::resolve_term_operator_target(context, file_id, item_id)
 }

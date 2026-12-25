@@ -25,7 +25,7 @@ pub enum IndexedTermItemKind {
 pub type TermItemId = Idx<IndexedTermItem>;
 
 /// An instance declaration that participates in instance checking but not the term namespace.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IndexedInstanceItem {
     pub name: Option<SmolStr>,
     pub id: InstanceId,
@@ -35,7 +35,7 @@ pub struct IndexedInstanceItem {
 pub type InstanceItemId = Idx<IndexedInstanceItem>;
 
 /// A derive declaration that participates in instance checking but not the term namespace.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IndexedDeriveItem {
     pub name: Option<SmolStr>,
     pub id: DeriveId,

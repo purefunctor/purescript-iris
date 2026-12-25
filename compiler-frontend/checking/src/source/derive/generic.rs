@@ -86,17 +86,10 @@ fn build_generic_constructor<Q>(
 where
     Q: ExternalQueries,
 {
-    let constructor_name = if data_file == context.id {
-        context.indexed.items[constructor_id]
-            .name
-            .clone()
-            .unwrap_or_else(|| SmolStr::new_static("<Unknown>"))
-    } else {
-        context.queries.indexed(data_file)?.items[constructor_id]
-            .name
-            .clone()
-            .unwrap_or_else(|| SmolStr::new_static("<Unknown>"))
-    };
+    let constructor_name = context.indexed_interface(data_file)?[constructor_id]
+        .name
+        .clone()
+        .unwrap_or_else(|| SmolStr::new_static("<Unknown>"));
 
     let constructor_type = toolkit::lookup_file_term(state, context, data_file, constructor_id)?;
     let field_types =

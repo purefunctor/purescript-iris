@@ -296,7 +296,7 @@ where
                     if let Some(text) = name {
                         let text = SmolStr::clone(text);
                         let text = context.queries.intern_smol_str(text);
-                        state.checked.names.insert(n, text);
+                        state.insert_name(n, text);
                     }
 
                     state.bindings.bind_implicit(implicit.node, implicit.id, n, state.depth, k);
@@ -502,7 +502,7 @@ where
     let text = if let Some(name) = &binding.name { SmolStr::clone(name) } else { name.as_text() };
     let text = context.queries.intern_smol_str(text);
 
-    state.checked.names.insert(name, text);
+    state.insert_name(name, text);
     state.checked.node_types.forall_bindings.insert(binding.id, kind);
     state.bindings.bind_forall(binding.id, name, state.depth, kind);
     Ok(ForallBinder { visible, name, kind })

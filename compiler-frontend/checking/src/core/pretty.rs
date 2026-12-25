@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use building_types::{QueryProxy, QueryResult};
 use files::FileId;
-use indexing::{IndexedTypeItemKind, TypeItemId};
+use indexing::{TypeInterfaceKind, TypeItemId};
 use lowering::StringKind;
 use num_bigint::{BigInt, Sign};
 use pretty::{Arena, DocAllocator, DocBuilder};
@@ -17,7 +17,7 @@ use crate::core::{
     ForallBinder, ForallBinderId, IntegerId, Name, RowField, RowType, RowTypeId, ServiceMember,
     ServiceSet, ServiceSetId, SmolStrId, StringLiteralId, Type, TypeId, toolkit,
 };
-use crate::{CheckedCore, CheckedModule};
+use crate::{CheckedCore, CheckedInterface, CheckedModule};
 
 pub(crate) type Doc<'a> = DocBuilder<'a, Arena<'a>, ()>;
 
@@ -36,8 +36,10 @@ pub trait PrettyQueries:
     QueryProxy<
         Parsed = parsing::FullParsedModule,
         Indexed = Arc<indexing::IndexedModule>,
+        IndexedInterface = Arc<indexing::IndexedInterface>,
         Lowered = Arc<lowering::LoweredModule>,
         CheckedCore = Arc<CheckedCore>,
+        CheckedInterface = Arc<CheckedInterface>,
     >
 {
     fn lookup_type(&self, id: TypeId) -> &Type;
@@ -109,12 +111,7 @@ impl PrettyNames {
         self.default_name = SmolStr::new(default_name);
     }
 
-    pub fn display_name<Q>(
-        &mut self,
-        queries: &Q,
-        names: &FxHashMap<Name, SmolStrId>,
-        name: Name,
-    ) -> SmolStr
+    pub fn display_name<Q>(&mut self, queries: &Q, checked: &CheckedModule, name: Name) -> SmolStr
     where
         Q: PrettyQueries + ?Sized,
     {
@@ -122,7 +119,7 @@ impl PrettyNames {
             return SmolStr::clone(display);
         }
 
-        let display = if let Some(&id) = names.get(&name) {
+        let display = if let Some(id) = checked.lookup_name(name) {
             let base = queries.lookup_smol_str(id);
             self.allocate_display_name(SmolStr::clone(base))
         } else {
@@ -425,7 +422,7 @@ where
 
     pub fn display_name(&mut self, name: Name) -> SmolStr {
         self.names.set_default_name("t");
-        self.names.display_name(self.queries, &self.checked.names, name)
+        self.names.display_name(self.queries, self.checked, name)
     }
 
     pub fn assign_display_name(&mut self, name: Name, display: SmolStr) {
@@ -504,7 +501,7 @@ where
             &arena,
             self.queries,
             &core,
-            &self.checked.names,
+            self.checked,
             &mut self.names,
             self.config,
             resolver,
@@ -545,7 +542,7 @@ where
     arena: &'arena Arena<'arena>,
     queries: &'context Q,
     core: &'context CheckedCore,
-    names: &'context FxHashMap<Name, SmolStrId>,
+    checked: &'context CheckedModule,
     pretty_names: &'names mut PrettyNames,
     pretty_config: PrettyConfig,
     resolver: Option<&'resolver mut dyn TypeNameResolver>,
@@ -560,7 +557,7 @@ where
         arena: &'arena Arena<'arena>,
         queries: &'context Q,
         core: &'context CheckedCore,
-        names: &'context FxHashMap<Name, SmolStrId>,
+        checked: &'context CheckedModule,
         pretty_names: &'names mut PrettyNames,
         pretty_config: PrettyConfig,
         resolver: Option<&'resolver mut dyn TypeNameResolver>,
@@ -569,7 +566,7 @@ where
             arena,
             queries,
             core,
-            names,
+            checked,
             pretty_names,
             pretty_config,
             resolver,
@@ -582,12 +579,12 @@ where
         file_id: files::FileId,
         type_id: indexing::TypeItemId,
     ) -> QueryResult<Option<(String, TypeNamespace)>> {
-        let indexed = self.queries.indexed(file_id)?;
-        let item = &indexed.items[type_id];
+        let interface = self.queries.indexed_interface(file_id)?;
+        let item = &interface[type_id];
         let Some(name) = item.name.as_ref() else {
             return Ok(None);
         };
-        let namespace = if matches!(item.kind, IndexedTypeItemKind::Class { .. }) {
+        let namespace = if matches!(item.kind, TypeInterfaceKind::Class { .. }) {
             TypeNamespace::Class
         } else {
             TypeNamespace::Type
@@ -596,9 +593,7 @@ where
     }
 
     fn lookup_module_name(&self, file_id: files::FileId) -> QueryResult<Option<SmolStr>> {
-        let content = self.queries.content(file_id)?;
-        let (parsed, _) = self.queries.parsed(file_id)?;
-        Ok(parsed.module_name(&content))
+        Ok(self.queries.indexed_interface(file_id)?.name.clone())
     }
 
     fn display_type_name(
@@ -734,7 +729,7 @@ where
             }
 
             &Type::Rigid(name, _, kind) => {
-                let text = self.pretty_names.display_name(self.queries, self.names, name);
+                let text = self.pretty_names.display_name(self.queries, self.checked, name);
                 if self.pretty_config.show_rigid_kinds && kind != self.core.prim.t {
                     let kind = self.traverse(Precedence::Top, kind)?;
                     self.arena
@@ -893,7 +888,7 @@ where
         }
 
         let binders = binders.iter().map(|binder| {
-            let name = self.pretty_names.display_name(self.queries, self.names, binder.name);
+            let name = self.pretty_names.display_name(self.queries, self.checked, binder.name);
             let text = if binder.visible { format!("@{name}") } else { name.to_string() };
             if self.pretty_config.show_forall_kinds && binder.kind != self.core.prim.t {
                 let kind = self.traverse(Precedence::Top, binder.kind)?;

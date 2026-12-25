@@ -26,8 +26,8 @@ use building_types::{QueryResult, Severity};
 use files::FileId;
 use indexing::{TermItemId, TypeItemId};
 use lowering::{
-    Associativity, BinderId, BinderKind, ExpressionId, ExpressionKind, IsElement, LoweredModule,
-    OperatorPair, TermItemKind, TermOperatorId, TypeId, TypeItemKind, TypeKind, TypeOperatorId,
+    Associativity, BinderId, BinderKind, ExpressionId, ExpressionKind, IsElement, LoweredInterface,
+    LoweredModule, OperatorPair, TermOperatorId, TypeId, TypeKind, TypeOperatorId,
 };
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -38,7 +38,8 @@ trait ForOperatorId {
 
     fn resolve_operator(lowered: &LoweredModule, id: Self) -> Option<(FileId, Self::ItemId)>;
 
-    fn operator_info(lowered: &LoweredModule, id: Self::ItemId) -> Option<(Associativity, u8)>;
+    fn operator_info(interface: &LoweredInterface, id: Self::ItemId)
+    -> Option<(Associativity, u8)>;
 }
 
 impl ForOperatorId for TermOperatorId {
@@ -48,13 +49,12 @@ impl ForOperatorId for TermOperatorId {
         lowered.tree.get_term_operator(id)
     }
 
-    fn operator_info(lowered: &LoweredModule, id: Self::ItemId) -> Option<(Associativity, u8)> {
-        let Some(TermItemKind::Operator { associativity, precedence, .. }) =
-            lowered.tree.get_term_item_kind(id)
-        else {
-            return None;
-        };
-        associativity.zip(*precedence)
+    fn operator_info(
+        interface: &LoweredInterface,
+        id: Self::ItemId,
+    ) -> Option<(Associativity, u8)> {
+        let operator = interface.term_operators.get(&id)?;
+        operator.associativity.zip(operator.precedence)
     }
 }
 
@@ -65,13 +65,12 @@ impl ForOperatorId for TypeOperatorId {
         lowered.tree.get_type_operator(id)
     }
 
-    fn operator_info(lowered: &LoweredModule, id: Self::ItemId) -> Option<(Associativity, u8)> {
-        let Some(TypeItemKind::Operator { associativity, precedence, .. }) =
-            lowered.tree.get_type_item_kind(id)
-        else {
-            return None;
-        };
-        associativity.zip(*precedence)
+    fn operator_info(
+        interface: &LoweredInterface,
+        id: Self::ItemId,
+    ) -> Option<(Associativity, u8)> {
+        let operator = interface.type_operators.get(&id)?;
+        operator.associativity.zip(operator.precedence)
     }
 }
 
@@ -81,7 +80,7 @@ where
 {
     queries: &'a Q,
     lowered: &'a LoweredModule,
-    lowered_by_file: FxHashMap<FileId, Arc<LoweredModule>>,
+    interfaces: FxHashMap<FileId, Arc<LoweredInterface>>,
 }
 
 impl<'a, Q> BracketingContext<'a, Q>
@@ -89,7 +88,7 @@ where
     Q: crate::ExternalQueries,
 {
     fn new(queries: &'a Q, lowered: &'a LoweredModule) -> BracketingContext<'a, Q> {
-        BracketingContext { queries, lowered, lowered_by_file: FxHashMap::default() }
+        BracketingContext { queries, lowered, interfaces: FxHashMap::default() }
     }
 }
 
@@ -106,14 +105,14 @@ where
         return Ok(None);
     };
     let queries = context.queries;
-    let lowered = match context.lowered_by_file.entry(file_id) {
+    let interface = match context.interfaces.entry(file_id) {
         Entry::Occupied(entry) => entry.into_mut(),
         Entry::Vacant(entry) => {
-            let lowered = queries.lowered(file_id)?;
-            entry.insert(lowered)
+            let interface = queries.lowered_interface(file_id)?;
+            entry.insert(interface)
         }
     };
-    Ok(OperatorId::operator_info(lowered.as_ref(), item_id))
+    Ok(OperatorId::operator_info(interface, item_id))
 }
 
 /// Translates [`Associativity`] and precedence into binding power.

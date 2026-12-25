@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{TermItemId, TypeItemId};
+use indexing::{TermItemId, TypeInterfaceKind, TypeItemId};
 use lowering::{TermItemKind, TypeItemKind};
 
 use rustc_hash::FxHashSet;
@@ -27,11 +27,9 @@ pub(crate) fn service_name<Q>(
 where
     Q: super::pretty::PrettyQueries + ?Sized,
 {
-    let indexed = queries.indexed(file_id)?;
-    let name = indexed.items[type_id].name.as_deref().unwrap_or("<Unknown>");
-    let content = queries.content(file_id)?;
-    let (parsed, _) = queries.parsed(file_id)?;
-    Ok(match parsed.module_name(&content) {
+    let interface = queries.indexed_interface(file_id)?;
+    let name = interface[type_id].name.as_deref().unwrap_or("<Unknown>");
+    Ok(match &interface.name {
         Some(module) => format_smolstr!("{module}.{name}"),
         None => SmolStr::new(name),
     })
@@ -297,19 +295,17 @@ pub fn resolve_type_operator_target<Q>(
 where
     Q: ExternalQueries,
 {
-    let resolve = |lowered: &lowering::LoweredModule| {
-        lowered.tree.get_type_item_kind(type_id).and_then(|item| match item {
+    if file_id == context.id {
+        let item = context.lowered.tree.get_type_item_kind(type_id);
+        return Ok(item.and_then(|item| match item {
             TypeItemKind::Operator { resolution, .. } => *resolution,
             _ => None,
-        })
-    };
-
-    if file_id == context.id {
-        Ok(resolve(&context.lowered))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        Ok(resolve(&lowered))
+        }));
     }
+
+    let interface = context.queries.lowered_interface(file_id)?;
+    let operator = interface.type_operators.get(&type_id);
+    Ok(operator.and_then(|operator| operator.resolution))
 }
 
 pub fn resolve_term_operator_target<Q>(
@@ -320,19 +316,17 @@ pub fn resolve_term_operator_target<Q>(
 where
     Q: ExternalQueries,
 {
-    let resolve = |lowered: &lowering::LoweredModule| {
-        lowered.tree.get_term_item_kind(term_id).and_then(|item| match item {
+    if file_id == context.id {
+        let item = context.lowered.tree.get_term_item_kind(term_id);
+        return Ok(item.and_then(|item| match item {
             TermItemKind::Operator { resolution, .. } => *resolution,
             _ => None,
-        })
-    };
-
-    if file_id == context.id {
-        Ok(resolve(&context.lowered))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        Ok(resolve(&lowered))
+        }));
     }
+
+    let interface = context.queries.lowered_interface(file_id)?;
+    let operator = interface.term_operators.get(&term_id);
+    Ok(operator.and_then(|operator| operator.resolution))
 }
 
 pub fn lookup_file_term_operator<Q>(
@@ -442,7 +436,7 @@ where
         let rigid = context.intern_rigid(name, depth, kind);
 
         if let Some(text) = lookup_name(state, context, binder.name)? {
-            state.checked.names.insert(name, text);
+            state.insert_name(name, text);
         }
 
         substitution.insert(binder.name, rigid);
@@ -831,15 +825,8 @@ pub fn intern_type_reference<Q>(
 where
     Q: ExternalQueries,
 {
-    let is_synonym = |lowered: &lowering::LoweredModule| {
-        matches!(lowered.tree.get_type_item_kind(item_id), Some(TypeItemKind::Synonym { .. }))
-    };
-
-    let is_synonym = if file_id == context.id {
-        is_synonym(&context.lowered)
-    } else {
-        is_synonym(&*context.queries.lowered(file_id)?)
-    };
+    let interface = context.indexed_interface(file_id)?;
+    let is_synonym = matches!(interface[item_id].kind, TypeInterfaceKind::Synonym);
 
     let t = if is_synonym {
         Type::Synonym(file_id, item_id)
@@ -858,16 +845,8 @@ pub fn is_newtype<Q>(
 where
     Q: ExternalQueries,
 {
-    let type_item = if file_id == context.id {
-        context.lowered.tree.get_type_item_kind(item_id)
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        return Ok(matches!(
-            lowered.tree.get_type_item_kind(item_id),
-            Some(lowering::TypeItemKind::Newtype { .. })
-        ));
-    };
-    Ok(matches!(type_item, Some(lowering::TypeItemKind::Newtype { .. })))
+    let interface = context.indexed_interface(file_id)?;
+    Ok(matches!(interface[item_id].kind, TypeInterfaceKind::Newtype { .. }))
 }
 
 pub fn extract_type_constructor<Q>(
@@ -895,12 +874,7 @@ pub fn is_constructor_in_scope<Q>(
 where
     Q: ExternalQueries,
 {
-    let constructor_term_id = if file_id == context.id {
-        context.indexed.data_constructors(item_id).next()
-    } else {
-        let indexed = context.queries.indexed(file_id)?;
-        indexed.data_constructors(item_id).next()
-    };
+    let constructor_term_id = context.indexed_interface(file_id)?.data_constructors(item_id).next();
 
     let Some(constructor_term_id) = constructor_term_id else {
         return Ok(false);
@@ -923,12 +897,8 @@ where
         return Ok(None);
     }
 
-    let constructor_term_id = if newtype_file == context.id {
-        context.indexed.data_constructors(newtype_id).next()
-    } else {
-        let indexed = context.queries.indexed(newtype_file)?;
-        indexed.data_constructors(newtype_id).next()
-    };
+    let interface = context.indexed_interface(newtype_file)?;
+    let constructor_term_id = interface.data_constructors(newtype_id).next();
 
     let Some(constructor_term_id) = constructor_term_id else {
         return Ok(None);

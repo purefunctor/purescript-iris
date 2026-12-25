@@ -5,14 +5,18 @@ pub use error::*;
 
 use building_types::{QueryProxy, QueryResult};
 use files::FileId;
-use indexing::{ImportId, ImportKind, IndexedModule, TermItemId, TypeItemId};
+use indexing::{ImportId, ImportKind, IndexedInterface, IndexedModule, TermItemId, TypeItemId};
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 use std::hash::Hash;
 use std::sync::Arc;
 
 pub trait ExternalQueries:
-    QueryProxy<Indexed = Arc<IndexedModule>, Resolved = Arc<ResolvedModule>>
+    QueryProxy<
+        Indexed = Arc<IndexedModule>,
+        IndexedInterface = Arc<IndexedInterface>,
+        Resolved = Arc<ResolvedModule>,
+    >
 {
 }
 

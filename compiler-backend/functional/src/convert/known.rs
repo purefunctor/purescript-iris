@@ -1,6 +1,6 @@
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{IndexedTermItemKind, InstanceId, InstanceSourceItemId, TermItemId, TypeItemId};
+use indexing::{InstanceId, InstanceSourceItemId, TermInterfaceKind, TermItemId, TypeItemId};
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 
@@ -310,12 +310,12 @@ fn collect_known_terms(
     let mut terms = FxHashMap::default();
     for module_name in named.chain(numbered).unique() {
         let Some(file_id) = queries.module_file(module_name) else { continue };
-        let indexed = queries.indexed(file_id)?;
-        for (term_id, item) in indexed.items.iter_terms() {
+        let interface = queries.indexed_interface(file_id)?;
+        for (term_id, item) in interface.iter_terms() {
             let Some(name) = item.name.as_deref() else { continue };
             let Some(known) = KnownTerm::classify(module_name, name) else { continue };
             if known.is_class_member()
-                && !matches!(item.kind, IndexedTermItemKind::ClassMember { .. })
+                && !matches!(item.kind, TermInterfaceKind::ClassMember { .. })
             {
                 continue;
             }
@@ -331,8 +331,8 @@ fn find_term(
     term_name: &str,
 ) -> QueryResult<Option<(FileId, TermItemId)>> {
     let Some(file_id) = queries.module_file(module_name) else { return Ok(None) };
-    let indexed = queries.indexed(file_id)?;
-    let mut terms = indexed.items.iter_terms();
+    let interface = queries.indexed_interface(file_id)?;
+    let mut terms = interface.iter_terms();
     let term = terms.find(|(_, item)| item.name.as_deref() == Some(term_name));
     Ok(term.map(|(term_id, _)| (file_id, term_id)))
 }
@@ -450,18 +450,18 @@ fn collect_known_instances(
         };
         let mut candidates = Vec::new();
         for file_id in [class.0, head.0].into_iter().unique() {
-            let indexed = queries.indexed(file_id)?;
-            let checked = queries.checked(file_id)?;
-            for &source in indexed.items.instance_sources() {
+            let interface = queries.indexed_interface(file_id)?;
+            let checked = queries.checked_interface(file_id)?;
+            for &source in interface.instance_sources() {
                 let (identity, instance) = match source {
                     InstanceSourceItemId::Instance(item) => {
-                        let id = indexed.items[item].id;
+                        let id = interface[item].id;
                         let identity = InstanceIdentity::Declared(file_id, id);
                         let instance = checked.lookup_instance(id);
                         (identity, instance)
                     }
                     InstanceSourceItemId::Derive(item) => {
-                        let id = indexed.items[item].id;
+                        let id = interface[item].id;
                         let identity = InstanceIdentity::Derived(file_id, id);
                         let instance = checked.lookup_derived_instance(id);
                         (identity, instance)
@@ -556,9 +556,9 @@ fn collect_known_thunk_instances(
     let mut known_thunk_instances = FxHashMap::default();
     for module_name in THUNK_MODULES {
         let Some(file_id) = queries.module_file(module_name) else { continue };
-        let indexed = queries.indexed(file_id)?;
-        let checked = queries.checked(file_id)?;
-        let instances = indexed.items.iter_instances().filter_map(|(_, item)| {
+        let interface = queries.indexed_interface(file_id)?;
+        let checked = queries.checked_interface(file_id)?;
+        let instances = interface.iter_instances().filter_map(|item| {
             let instance = checked.lookup_instance(item.id)?;
             Some((instance.resolution, item.id))
         });
@@ -618,11 +618,11 @@ fn find_constructor(
     constructor_name: &str,
 ) -> QueryResult<Option<Global>> {
     let Some(file_id) = queries.module_file(module_name) else { return Ok(None) };
-    let indexed = queries.indexed(file_id)?;
-    let mut terms = indexed.items.iter_terms();
+    let interface = queries.indexed_interface(file_id)?;
+    let mut terms = interface.iter_terms();
     let constructor = terms.find(|&(term_id, item)| {
         item.name.as_deref() == Some(constructor_name)
-            && indexed.constructor_type(term_id).is_some()
+            && interface.constructor_type(term_id).is_some()
     });
     Ok(constructor.and_then(|(term_id, item)| {
         let item_name = item.name.clone()?;

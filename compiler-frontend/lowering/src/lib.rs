@@ -4,6 +4,7 @@ mod recover;
 mod algorithm;
 
 pub mod error;
+pub mod interface;
 pub mod literal;
 pub mod references;
 pub mod scope;
@@ -15,6 +16,7 @@ use std::slice;
 use std::sync::Arc;
 
 pub use error::*;
+pub use interface::*;
 pub use literal::StringLiteral;
 pub use references::*;
 pub use scope::*;

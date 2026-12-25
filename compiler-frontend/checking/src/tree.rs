@@ -524,6 +524,10 @@ impl CheckedTree {
         declaration
     }
 
+    pub(crate) fn iter_types(&self) -> impl Iterator<Item = (TypeItemId, TypeDeclarationId)> + '_ {
+        self.types.iter().map(|(source, declaration)| (source, *declaration))
+    }
+
     pub fn lookup_type_declaration(&self, source: TypeItemId) -> Option<TypeDeclarationId> {
         self.types.get(source).copied()
     }

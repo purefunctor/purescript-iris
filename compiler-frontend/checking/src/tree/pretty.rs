@@ -1,11 +1,12 @@
 //! Implements the pretty printer for the checked semantic tree.
 
 use std::cell::RefCell;
-use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{IndexedTermItem, IndexedTypeItem, InstanceSourceItemId, OrderedTermItemId};
+use indexing::{
+    IndexedTermItem, IndexedTypeItem, InstanceSourceItemId, OrderedTermItemId, TypeItemId,
+};
 use lowering::TermVariableResolution;
 use pretty::{Arena, DocAllocator, DocBuilder};
 use rustc_hash::FxHashMap;
@@ -140,7 +141,7 @@ struct ModuleInstanceNames {
 
 impl<'a, Q> Pretty<'a, Q>
 where
-    Q: PrettyQueries<Checked = Arc<CheckedModule>> + ?Sized,
+    Q: PrettyQueries + ?Sized,
 {
     pub fn new(queries: &'a Q, checked: &'a CheckedModule) -> Pretty<'a, Q> {
         Pretty::with_config(queries, checked, PrettyConfig::default())
@@ -211,7 +212,7 @@ where
 
 struct Printer<'arena, 'context, 'module, Q>
 where
-    Q: PrettyQueries<Checked = Arc<CheckedModule>> + ?Sized,
+    Q: PrettyQueries + ?Sized,
 {
     arena: &'arena Arena<'arena>,
     queries: &'context Q,
@@ -227,7 +228,7 @@ where
 
 impl<'arena, 'context, 'module, Q> Printer<'arena, 'context, 'module, Q>
 where
-    Q: PrettyQueries<Checked = Arc<CheckedModule>> + ?Sized,
+    Q: PrettyQueries + ?Sized,
 {
     fn new(
         arena: &'arena Arena<'arena>,
@@ -407,7 +408,7 @@ where
         let name = if let Some(name) = name {
             SmolStr::clone(name)
         } else {
-            let base = self.dictionary_base_name(declaration.type_id, instance)?;
+            let base = self.dictionary_base_name(declaration.type_id, instance.class)?;
             term_names.allocate_display_name(base)
         };
         let declaration = self.instance_declaration(declaration.type_id, instance, &name)?;
@@ -687,7 +688,7 @@ where
             let text = if member.resolution.0 == self.file_id {
                 self.checked.lookup_name(binder.name)
             } else {
-                self.queries.checked(member.resolution.0)?.lookup_name(binder.name)
+                self.queries.checked_interface(member.resolution.0)?.lookup_name(binder.name)
             };
             if let Some(text) = text {
                 let text = self.queries.lookup_smol_str(text);
@@ -785,16 +786,11 @@ where
         &self,
         instance: &InstanceDeclaration,
     ) -> QueryResult<Vec<SmolStr>> {
-        let indexed = if instance.class.0 == self.file_id {
-            None
-        } else {
-            Some(self.queries.indexed(instance.class.0)?)
-        };
-        let indexed = indexed.as_deref().unwrap_or(self.indexed);
+        let interface = self.queries.indexed_interface(instance.class.0)?;
 
         let mut field_names = PrettyNames::new();
-        for member_id in indexed.class_members(instance.class.1) {
-            if let Some(name) = &indexed.items[member_id].name {
+        for member_id in interface.class_members(instance.class.1) {
+            if let Some(name) = &interface[member_id].name {
                 field_names.allocate_display_name(SmolStr::clone(name));
             }
         }
@@ -810,9 +806,9 @@ where
     fn dictionary_base_name(
         &self,
         type_id: crate::TypeId,
-        instance: &InstanceDeclaration,
+        class: (FileId, TypeItemId),
     ) -> QueryResult<SmolStr> {
-        let class_name = self.type_name(instance.class.0, instance.class.1)?;
+        let class_name = self.type_name(class.0, class.1)?;
         let Some(class_name) = class_name else {
             return Ok(SmolStr::new("dictionary"));
         };
@@ -1889,16 +1885,14 @@ where
             InstanceCandidateOrigin::Instance(file_id, _)
             | InstanceCandidateOrigin::Derive(file_id, _) => file_id,
         };
-        let indexed =
-            if file_id == self.file_id { None } else { Some(self.queries.indexed(file_id)?) };
-        let indexed = indexed.as_deref().unwrap_or(self.indexed);
+        let indexed = self.queries.indexed_interface(file_id)?;
 
         let item_id = match origin {
             InstanceCandidateOrigin::Instance(_, id) => {
-                indexed.pairs.instance_to_item(id).map(InstanceSourceItemId::Instance)
+                indexed.instance_to_item(id).map(InstanceSourceItemId::Instance)
             }
             InstanceCandidateOrigin::Derive(_, id) => {
-                indexed.pairs.derive_to_item(id).map(InstanceSourceItemId::Derive)
+                indexed.derive_to_item(id).map(InstanceSourceItemId::Derive)
             }
         };
         let Some(item_id) = item_id else {
@@ -1906,30 +1900,34 @@ where
         };
 
         let item_name = match item_id {
-            InstanceSourceItemId::Instance(id) => &indexed.items[id].name,
-            InstanceSourceItemId::Derive(id) => &indexed.items[id].name,
+            InstanceSourceItemId::Instance(id) => &indexed[id].name,
+            InstanceSourceItemId::Derive(id) => &indexed[id].name,
         };
         if let Some(name) = item_name {
             instance_names.names.insert(origin, SmolStr::clone(name));
             return Ok(SmolStr::clone(name));
         }
 
-        let checked =
-            if file_id == self.file_id { None } else { Some(self.queries.checked(file_id)?) };
-        let checked = checked.as_deref().unwrap_or(self.checked);
+        let checked;
+        let checked = if file_id == self.file_id {
+            &self.checked.interface
+        } else {
+            checked = self.queries.checked_interface(file_id)?;
+            &checked
+        };
 
         let module_names = instance_names.modules.entry(file_id).or_insert_with(|| {
             let mut names = PrettyNames::new();
-            for (_, item) in indexed.items.iter_terms() {
+            for (_, item) in indexed.iter_terms() {
                 if let Some(name) = &item.name {
                     names.allocate_display_name(SmolStr::clone(name));
                 }
             }
 
-            for &candidate_id in indexed.items.instance_sources() {
+            for &candidate_id in indexed.instance_sources() {
                 let name = match candidate_id {
-                    InstanceSourceItemId::Instance(id) => &indexed.items[id].name,
-                    InstanceSourceItemId::Derive(id) => &indexed.items[id].name,
+                    InstanceSourceItemId::Instance(id) => &indexed[id].name,
+                    InstanceSourceItemId::Derive(id) => &indexed[id].name,
                 };
                 if let Some(name) = name {
                     names.allocate_display_name(SmolStr::clone(name));
@@ -1938,27 +1936,20 @@ where
             ModuleInstanceNames { names, next_source: 0 }
         });
 
-        let remaining_sources = indexed.items.instance_sources()[module_names.next_source..].iter();
-        for &candidate_id in remaining_sources {
-            let (candidate_name, declaration_id, candidate_origin) = match candidate_id {
-                InstanceSourceItemId::Instance(id) => (
-                    &indexed.items[id].name,
-                    checked.tree.lookup_instance(id),
-                    InstanceCandidateOrigin::Instance(file_id, indexed.items[id].id),
-                ),
-                InstanceSourceItemId::Derive(id) => (
-                    &indexed.items[id].name,
-                    checked.tree.lookup_derive(id),
-                    InstanceCandidateOrigin::Derive(file_id, indexed.items[id].id),
-                ),
+        let sources = std::iter::zip(indexed.instance_sources(), &checked.dictionaries);
+        for (&candidate_id, dictionary) in sources.skip(module_names.next_source) {
+            let (candidate_name, candidate_origin) = match candidate_id {
+                InstanceSourceItemId::Instance(id) => {
+                    (&indexed[id].name, InstanceCandidateOrigin::Instance(file_id, indexed[id].id))
+                }
+                InstanceSourceItemId::Derive(id) => {
+                    (&indexed[id].name, InstanceCandidateOrigin::Derive(file_id, indexed[id].id))
+                }
             };
-            let declaration = declaration_id.map(|id| &checked.tree[id]);
             let name = if let Some(name) = candidate_name {
                 Some(SmolStr::clone(name))
-            } else if let Some(declaration) = declaration
-                && let TermDeclarationKind::Instance(instance) = &declaration.kind
-            {
-                let base = self.dictionary_base_name(declaration.type_id, instance)?;
+            } else if let Some(dictionary) = dictionary {
+                let base = self.dictionary_base_name(dictionary.type_id, dictionary.class)?;
                 Some(module_names.names.allocate_display_name(base))
             } else {
                 None
@@ -1974,36 +1965,28 @@ where
     }
 
     fn superclass_field_name(&self, superclass: SuperclassId) -> QueryResult<SmolStr> {
-        let indexed = if superclass.file_id == self.file_id {
-            None
-        } else {
-            Some(self.queries.indexed(superclass.file_id)?)
-        };
-        let indexed = indexed.as_deref().unwrap_or(self.indexed);
+        let indexed = self.queries.indexed_interface(superclass.file_id)?;
+        let checked;
         let checked = if superclass.file_id == self.file_id {
-            None
+            &self.checked.interface
         } else {
-            Some(self.queries.checked(superclass.file_id)?)
+            checked = self.queries.checked_interface(superclass.file_id)?;
+            &checked
         };
-        let checked = checked.as_deref().unwrap_or(self.checked);
-        let Some(declaration_id) = checked.tree.lookup_type_declaration(superclass.type_id) else {
-            return Ok(UNKNOWN_SUPERCLASS_EVIDENCE);
-        };
-        let declaration = &checked.tree[declaration_id];
-        let TypeDeclarationKind::Class(class) = &declaration.declaration else {
+        let Some(class) = checked.classes.get(&superclass.type_id) else {
             return Ok(UNKNOWN_SUPERCLASS_EVIDENCE);
         };
 
         let mut names = PrettyNames::new();
         for member_id in indexed.class_members(superclass.type_id) {
-            if let Some(name) = &indexed.items[member_id].name {
+            if let Some(name) = &indexed[member_id].name {
                 names.allocate_display_name(SmolStr::clone(name));
             }
         }
         for candidate in class.superclasses.iter() {
             let base = self.evidence_base_name(candidate.constraint)?;
             let name = names.allocate_display_name(base);
-            if candidate.id == superclass {
+            if candidate.source_id == superclass.source_id {
                 return Ok(name);
             }
         }
@@ -2058,8 +2041,8 @@ where
             return Ok(self.indexed.items[term_id].name.as_ref().map(ToString::to_string));
         }
 
-        let indexed = self.queries.indexed(file_id)?;
-        Ok(indexed.items[term_id].name.as_ref().map(ToString::to_string))
+        let interface = self.queries.indexed_interface(file_id)?;
+        Ok(interface[term_id].name.as_ref().map(ToString::to_string))
     }
 
     fn record_pun_name(&self, record_pun: lowering::RecordPunId) -> Option<String> {
@@ -2093,8 +2076,8 @@ where
             return Ok(self.indexed.items[type_id].name.clone());
         }
 
-        let indexed = self.queries.indexed(file_id)?;
-        Ok(indexed.items[type_id].name.clone())
+        let interface = self.queries.indexed_interface(file_id)?;
+        Ok(interface[type_id].name.clone())
     }
 }
 

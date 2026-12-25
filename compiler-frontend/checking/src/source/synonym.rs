@@ -1,5 +1,4 @@
 //! Implements syntax-driven checking rules for synonym detection.
-use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
@@ -331,21 +330,16 @@ pub fn is_recursive_synonym<Q>(
 where
     Q: ExternalQueries,
 {
-    let has_recursive_error = |grouped: &lowering::GroupedModule| {
-        grouped.cycle_errors.iter().any(|error| {
-            if let lowering::LoweringError::RecursiveSynonym(recursive) = error {
-                recursive.group.contains(&type_id)
-            } else {
-                false
-            }
-        })
-    };
+    if file_id != context.id {
+        let interface = context.queries.lowered_interface(file_id)?;
+        return Ok(interface.recursive_synonyms.contains(&type_id));
+    }
 
-    let grouped = if file_id == context.id {
-        Arc::clone(&context.grouped)
-    } else {
-        context.queries.grouped(file_id)?
-    };
-
-    Ok(has_recursive_error(&grouped))
+    Ok(context.grouped.cycle_errors.iter().any(|error| {
+        if let lowering::LoweringError::RecursiveSynonym(recursive) = error {
+            recursive.group.contains(&type_id)
+        } else {
+            false
+        }
+    }))
 }

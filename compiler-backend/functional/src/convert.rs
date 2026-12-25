@@ -18,7 +18,8 @@ use checking::evidence::{EvidenceBinderId, InstanceCandidateOrigin};
 use checking::tree as checking_tree;
 use files::FileId;
 use indexing::{
-    ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, OrderedTermItemId, TermItemId,
+    ImportId, ImportKind, IndexedInterface, OrderedTermItemId, TermInterfaceKind, TermItemId,
+    TypeInterfaceKind,
 };
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -60,7 +61,7 @@ enum BindingSource {
 
 struct Dependency {
     module_name: SmolStr,
-    indexed: Option<Arc<indexing::IndexedModule>>,
+    interface: Option<Arc<IndexedInterface>>,
 }
 
 pub fn convert_module(
@@ -92,6 +93,7 @@ struct Context<'c, Q> {
     file_id: FileId,
     module_name: SmolStr,
     indexed: Arc<indexing::IndexedModule>,
+    interface: Arc<IndexedInterface>,
     lowered: Arc<lowering::LoweredModule>,
     checked_core: Arc<checking::CheckedCore>,
     functional_core: Arc<FunctionalCore>,
@@ -99,7 +101,7 @@ struct Context<'c, Q> {
     recursive_groups: FxHashMap<TermItemId, RecursiveGroupId>,
     record_pun_names: FxHashMap<lowering::RecordPunId, SmolStr>,
     dependencies: FxHashMap<FileId, Dependency>,
-    indexed_dependencies: RefCell<FxHashMap<FileId, Arc<indexing::IndexedModule>>>,
+    interfaces: RefCell<FxHashMap<FileId, Arc<IndexedInterface>>>,
     /// The virtual StyleX modules whose terms were referenced, the only source of StyleX
     /// intrinsics and expressions.
     referenced_stylex_modules: FxHashSet<FileId>,
@@ -133,6 +135,7 @@ where
             ModuleError::Unsupported { file_id, state: UnsupportedState::MissingModuleName },
         )?;
         let indexed = queries.indexed(file_id)?;
+        let interface = queries.indexed_interface(file_id)?;
         let lowered = queries.lowered(file_id)?;
         let grouped = queries.grouped(file_id)?;
         let checked_core = queries.checked_core()?;
@@ -164,6 +167,7 @@ where
             file_id,
             module_name,
             indexed,
+            interface,
             lowered,
             checked_core,
             functional_core,
@@ -171,7 +175,7 @@ where
             recursive_groups,
             record_pun_names,
             dependencies: FxHashMap::default(),
-            indexed_dependencies: RefCell::default(),
+            interfaces: RefCell::default(),
             referenced_stylex_modules: FxHashSet::default(),
 
             parameters: FxHashMap::default(),
@@ -353,8 +357,8 @@ fn local_runtime_export(
     context: &mut Context<'_, impl checking::ExternalQueries>,
     term_id: TermItemId,
 ) -> ConversionResult<Option<Global>> {
-    let indexed = Arc::clone(&context.indexed);
-    if !matches!(indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. }) {
+    let interface = context.indexed_interface(context.file_id)?;
+    if !matches!(interface[term_id].kind, TermInterfaceKind::Operator) {
         return runtime_term_global(context, context.file_id, term_id);
     }
 
@@ -378,20 +382,20 @@ fn runtime_term_global(
     term_id: TermItemId,
 ) -> ConversionResult<Option<Global>> {
     context.validate_runtime_reference(file_id, term_id)?;
-    let indexed = context.indexed_module(file_id)?;
-    match &indexed.items[term_id].kind {
-        IndexedTermItemKind::Value { .. } | IndexedTermItemKind::Foreign { .. } => {
+    let interface = context.indexed_interface(file_id)?;
+    match interface[term_id].kind {
+        TermInterfaceKind::Value | TermInterfaceKind::Foreign => {
             Ok(Some(context.term_global(file_id, term_id)?))
         }
-        IndexedTermItemKind::Constructor { .. } => {
+        TermInterfaceKind::Constructor { .. } => {
             if context.constructor_is_newtype(file_id, term_id)? {
                 Ok(None)
             } else {
                 Ok(Some(context.term_global(file_id, term_id)?))
             }
         }
-        IndexedTermItemKind::ClassMember { .. } => Ok(Some(context.term_global(file_id, term_id)?)),
-        IndexedTermItemKind::Operator { .. } => Ok(None),
+        TermInterfaceKind::ClassMember { .. } => Ok(Some(context.term_global(file_id, term_id)?)),
+        TermInterfaceKind::Operator => Ok(None),
     }
 }
 
@@ -529,14 +533,12 @@ where
     }
 
     fn rigid_type_name(&self, rigid: checking::core::Name) -> QueryResult<Option<SmolStr>> {
-        let checked = if rigid.file == self.file_id {
-            self.checked
+        let name = if rigid.file == self.file_id {
+            self.checked.lookup_name(rigid)
         } else {
-            &*self.queries.checked(rigid.file)?
+            self.queries.checked_interface(rigid.file)?.lookup_name(rigid)
         };
-        Ok(checked
-            .lookup_name(rigid)
-            .map(|name| SmolStr::clone(self.queries.lookup_smol_str(name))))
+        Ok(name.map(|name| SmolStr::clone(self.queries.lookup_smol_str(name))))
     }
 
     fn parameter<F>(&mut self, source: BindingSource, describe: F) -> ConversionResult<Parameter>
@@ -642,8 +644,8 @@ where
     }
 
     fn member_field(&self, (file_id, term_id): (FileId, TermItemId)) -> QueryResult<Field> {
-        let indexed = self.indexed_module(file_id)?;
-        let name = match &indexed.items[term_id].name {
+        let interface = self.indexed_interface(file_id)?;
+        let name = match &interface[term_id].name {
             Some(name) => SmolStr::clone(name),
             None => self.term_fallback(term_id),
         };
@@ -659,22 +661,11 @@ where
             class: superclass.type_id,
             source: superclass.source_id,
         };
-        let checked = if superclass.file_id == self.file_id {
-            self.checked
-        } else {
-            &*self.queries.checked(superclass.file_id)?
-        };
-        let declaration = checked.tree.lookup_type_declaration(superclass.type_id);
-        let class = declaration.and_then(|declaration| {
-            let declaration = &checked.tree[declaration];
-            if let checking_tree::TypeDeclarationKind::Class(class) = &declaration.declaration {
-                Some(class)
-            } else {
-                None
-            }
-        });
+        let interface = self.checked_interface(superclass.file_id)?;
+        let class = interface.classes.get(&superclass.type_id);
         let candidate = class.and_then(|class| {
-            class.superclasses.iter().enumerate().find(|(_, candidate)| candidate.id == superclass)
+            let mut superclasses = class.superclasses.iter().enumerate();
+            superclasses.find(|(_, candidate)| candidate.source_id == superclass.source_id)
         });
         let (position, base) = match candidate {
             Some((position, candidate)) => {
@@ -720,36 +711,36 @@ where
         if let Some(dependency) = self.dependencies.get(&file_id) {
             return Ok(SmolStr::clone(&dependency.module_name));
         }
-        let indexed = self.indexed_module(file_id)?;
-        let name = indexed
+        let interface = self.indexed_interface(file_id)?;
+        let name = interface
             .name
             .clone()
             .expect("invariant violated: referenced checked module has no source module name");
         Ok(name)
     }
 
-    fn indexed_module(&self, file_id: FileId) -> QueryResult<Arc<indexing::IndexedModule>> {
+    fn indexed_interface(&self, file_id: FileId) -> QueryResult<Arc<IndexedInterface>> {
         if file_id == self.file_id {
-            Ok(Arc::clone(&self.indexed))
-        } else if let Some(indexed) =
-            self.dependencies.get(&file_id).and_then(|dependency| dependency.indexed.as_ref())
-        {
-            Ok(Arc::clone(indexed))
-        } else {
-            if let Some(indexed) = self.indexed_dependencies.borrow().get(&file_id) {
-                return Ok(Arc::clone(indexed));
-            }
-            let indexed = self.queries.indexed(file_id)?;
-            self.indexed_dependencies.borrow_mut().insert(file_id, Arc::clone(&indexed));
-            Ok(indexed)
+            return Ok(Arc::clone(&self.interface));
         }
+        if let Some(interface) =
+            self.dependencies.get(&file_id).and_then(|dependency| dependency.interface.as_ref())
+        {
+            return Ok(Arc::clone(interface));
+        }
+        if let Some(interface) = self.interfaces.borrow().get(&file_id) {
+            return Ok(Arc::clone(interface));
+        }
+        let interface = self.queries.indexed_interface(file_id)?;
+        self.interfaces.borrow_mut().insert(file_id, Arc::clone(&interface));
+        Ok(interface)
     }
 
-    fn lowered_module(&self, file_id: FileId) -> QueryResult<Arc<lowering::LoweredModule>> {
+    fn checked_interface(&self, file_id: FileId) -> QueryResult<Arc<checking::CheckedInterface>> {
         if file_id == self.file_id {
-            Ok(Arc::clone(&self.lowered))
+            Ok(Arc::clone(&self.checked.interface))
         } else {
-            self.queries.lowered(file_id)
+            self.queries.checked_interface(file_id)
         }
     }
 
@@ -758,16 +749,13 @@ where
         file_id: FileId,
         term_id: TermItemId,
     ) -> QueryResult<Option<(FileId, TermItemId)>> {
-        let indexed = self.indexed_module(file_id)?;
-        if !matches!(indexed.items[term_id].kind, IndexedTermItemKind::Operator { .. }) {
+        let interface = self.indexed_interface(file_id)?;
+        if !matches!(interface[term_id].kind, TermInterfaceKind::Operator) {
             return Ok(None);
         }
-        let lowered = self.lowered_module(file_id)?;
-        let resolution = lowered.tree.get_term_item_kind(term_id).and_then(|kind| match kind {
-            lowering::TermItemKind::Operator { resolution, .. } => *resolution,
-            _ => None,
-        });
-        Ok(resolution)
+        let interface = self.queries.lowered_interface(file_id)?;
+        let operator = interface.term_operators.get(&term_id);
+        Ok(operator.and_then(|operator| operator.resolution))
     }
 
     fn type_operator_target(
@@ -775,16 +763,13 @@ where
         file_id: FileId,
         type_id: indexing::TypeItemId,
     ) -> QueryResult<Option<(FileId, indexing::TypeItemId)>> {
-        let indexed = self.indexed_module(file_id)?;
-        if !matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Operator { .. }) {
+        let interface = self.indexed_interface(file_id)?;
+        if !matches!(interface[type_id].kind, TypeInterfaceKind::Operator) {
             return Ok(None);
         }
-        let lowered = self.lowered_module(file_id)?;
-        let resolution = lowered.tree.get_type_item_kind(type_id).and_then(|kind| match kind {
-            lowering::TypeItemKind::Operator { resolution, .. } => *resolution,
-            _ => None,
-        });
-        Ok(resolution)
+        let interface = self.queries.lowered_interface(file_id)?;
+        let operator = interface.type_operators.get(&type_id);
+        Ok(operator.and_then(|operator| operator.resolution))
     }
 
     fn type_item_name(
@@ -792,41 +777,33 @@ where
         file_id: FileId,
         type_id: indexing::TypeItemId,
     ) -> QueryResult<Option<SmolStr>> {
-        let indexed = self.indexed_module(file_id)?;
-        Ok(indexed.items[type_id].name.clone())
+        let interface = self.indexed_interface(file_id)?;
+        Ok(interface[type_id].name.clone())
     }
 
     fn term_global(&mut self, file_id: FileId, term_id: TermItemId) -> ConversionResult<Global> {
-        let indexed = self.indexed_module(file_id)?;
-        let item_name = if let Some(name) = &indexed.items[term_id].name {
+        let interface = self.indexed_interface(file_id)?;
+        let item_name = if let Some(name) = &interface[term_id].name {
             SmolStr::clone(name)
         } else {
             self.term_fallback(term_id)
         };
-        self.register_dependency(file_id, Some(Arc::clone(&indexed)))?;
+        self.register_dependency(file_id, Some(Arc::clone(&interface)))?;
         Ok(Global { id: GlobalId::Term(file_id, term_id), item_name })
     }
 
     fn constructor_is_newtype(&self, file_id: FileId, term_id: TermItemId) -> QueryResult<bool> {
-        let indexed = self.indexed_module(file_id)?;
-        let Some(type_id) = indexed.constructor_type(term_id) else {
+        let interface = self.indexed_interface(file_id)?;
+        let Some(type_id) = interface.constructor_type(term_id) else {
             return Ok(false);
         };
-        Ok(matches!(indexed.items[type_id].kind, IndexedTypeItemKind::Newtype { .. }))
+        Ok(matches!(interface[type_id].kind, TypeInterfaceKind::Newtype { .. }))
     }
 
     fn constructor_arity(&self, file_id: FileId, term_id: TermItemId) -> ConversionResult<usize> {
-        let checked =
-            if file_id == self.file_id { self.checked } else { &*self.queries.checked(file_id)? };
-        let declaration_id = checked
-            .tree
-            .lookup_term(term_id)
-            .ok_or_else(|| self.unsupported(UnsupportedState::MissingTermDeclaration(term_id)))?;
-        let declaration = &checked.tree[declaration_id];
-        let checking_tree::TermDeclarationKind::Constructor(constructor) = &declaration.kind else {
-            unreachable!("invariant violated: constructor expression resolved to another term kind")
-        };
-        Ok(constructor.arguments.len())
+        let interface = self.checked_interface(file_id)?;
+        let arity = interface.constructor_arities.get(&term_id).copied();
+        arity.ok_or_else(|| self.unsupported(UnsupportedState::MissingTermDeclaration(term_id)))
     }
 
     fn instance_global(&mut self, origin: InstanceCandidateOrigin) -> ConversionResult<Global> {
@@ -849,7 +826,7 @@ where
     fn register_dependency(
         &mut self,
         file_id: FileId,
-        indexed: Option<Arc<indexing::IndexedModule>>,
+        interface: Option<Arc<IndexedInterface>>,
     ) -> QueryResult<()> {
         if file_id == self.file_id || self.dependencies.contains_key(&file_id) {
             return Ok(());
@@ -859,7 +836,7 @@ where
             return Ok(());
         }
         let module_name = self.source_module_name(file_id)?;
-        self.dependencies.insert(file_id, Dependency { module_name, indexed });
+        self.dependencies.insert(file_id, Dependency { module_name, interface });
         Ok(())
     }
 

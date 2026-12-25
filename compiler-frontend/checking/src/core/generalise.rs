@@ -234,7 +234,7 @@ where
                 if let Some(binder_id) = entry.origin() {
                     let binder = context.lookup_forall_binder(binder_id);
                     if let Some(text) = toolkit::lookup_name(state, context, binder.name)? {
-                        state.checked.names.insert(name, text);
+                        state.insert_name(name, text);
                     }
                 }
                 let rigid = context.intern_rigid(name, depth, kind);
@@ -679,7 +679,7 @@ where
                 if let Some(binder_id) = origin {
                     let binder = context.lookup_forall_binder(binder_id);
                     if let Some(text) = toolkit::lookup_name(state, context, binder.name)? {
-                        state.checked.names.insert(name, text);
+                        state.insert_name(name, text);
                     }
                 }
                 let rigid = context.intern_rigid(name, depth, kind);

@@ -5,6 +5,7 @@ pub mod error;
 pub mod evidence;
 pub mod holes;
 pub mod implication;
+mod interface;
 pub mod search;
 pub mod source;
 pub mod state;
@@ -17,6 +18,7 @@ pub use core::{Type, TypeId};
 pub mod interners;
 pub use interners::CoreInterners;
 
+use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
 use building_types::{QueryProxy, QueryResult};
@@ -41,13 +43,16 @@ pub trait ExternalQueries:
         Parsed = parsing::FullParsedModule,
         Stabilized = Arc<stabilizing::StabilizedModule>,
         Indexed = Arc<indexing::IndexedModule>,
+        IndexedInterface = Arc<indexing::IndexedInterface>,
         Lowered = Arc<lowering::LoweredModule>,
+        LoweredInterface = Arc<lowering::LoweredInterface>,
         Grouped = Arc<lowering::GroupedModule>,
         Resolved = Arc<ResolvedModule>,
         Exported = Arc<resolving::ExportedModule>,
         Bracketed = Arc<sugar::Bracketed>,
         Sectioned = Arc<sugar::Sectioned>,
         Checked = Arc<CheckedModule>,
+        CheckedInterface = Arc<CheckedInterface>,
     > + core::pretty::PrettyQueries
 {
     fn intern_type(&self, t: Type) -> TypeId;
@@ -69,7 +74,17 @@ pub trait ExternalQueries:
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct CheckedModule {
+    pub interface: Arc<CheckedInterface>,
     pub evidence: evidence::Evidences,
+    pub node_types: CheckedNodeTypes,
+    pub tree: tree::CheckedTree,
+    pub holes: CheckedHoles,
+    pub errors: Vec<CheckingError>,
+    local_names: FxHashMap<Name, SmolStrId>,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct CheckedInterface {
     pub type_item_kinds: FxHashMap<TypeItemId, TypeId>,
     pub term_item_types: FxHashMap<TermItemId, TypeId>,
     pub data_declarations: FxHashMap<TypeItemId, CheckedDataDeclaration>,
@@ -78,11 +93,31 @@ pub struct CheckedModule {
     pub instances: FxHashMap<InstanceId, CheckedInstance>,
     pub derived_instances: FxHashMap<DeriveId, CheckedInstance>,
     pub roles: FxHashMap<TypeItemId, Arc<[Role]>>,
-    pub node_types: CheckedNodeTypes,
-    pub tree: tree::CheckedTree,
-    pub holes: CheckedHoles,
-    pub errors: Vec<CheckingError>,
-    pub names: FxHashMap<Name, SmolStrId>,
+    pub newtype_fields: FxHashMap<TypeItemId, Option<TypeId>>,
+    pub constructor_arities: FxHashMap<TermItemId, usize>,
+    pub dictionaries: Vec<Option<DictionaryInterface>>,
+    names: FxHashMap<Name, SmolStrId>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DictionaryInterface {
+    pub type_id: TypeId,
+    pub class: (FileId, TypeItemId),
+}
+
+impl Deref for CheckedModule {
+    type Target = CheckedInterface;
+
+    fn deref(&self) -> &CheckedInterface {
+        &self.interface
+    }
+}
+
+impl DerefMut for CheckedModule {
+    fn deref_mut(&mut self) -> &mut CheckedInterface {
+        Arc::get_mut(&mut self.interface)
+            .expect("invariant violated: checked interface changed after checking")
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -117,7 +152,7 @@ pub struct OperatorBranchTypes {
     pub result: TypeId,
 }
 
-impl CheckedModule {
+impl CheckedInterface {
     pub fn lookup_type_item_kind(&self, id: TypeItemId) -> Option<TypeId> {
         self.type_item_kinds.get(&id).copied()
     }
@@ -152,6 +187,12 @@ impl CheckedModule {
 
     pub fn lookup_name(&self, name: Name) -> Option<SmolStrId> {
         self.names.get(&name).copied()
+    }
+}
+
+impl CheckedModule {
+    pub fn lookup_name(&self, name: Name) -> Option<SmolStrId> {
+        self.interface.lookup_name(name).or_else(|| self.local_names.get(&name).copied())
     }
 
     pub fn lookup_term_hole(&self, id: lowering::ExpressionId) -> Option<&TermHole> {
@@ -247,6 +288,7 @@ fn check_source(queries: &impl ExternalQueries, file_id: FileId) -> QueryResult<
         core::skolem::check(state, &context);
         core::zonk::zonk_errors(state, &context)
     })?;
+    interface::finish_interface(&mut state, &context)?;
     report_unexplained_unknown(&mut state, &context)?;
     state.checked.evidence.assert_finished();
 
@@ -281,7 +323,7 @@ where
         if !visited.insert(file_id) {
             continue;
         }
-        if has_frontend_errors(context.queries, file_id)? {
+        if context.queries.frontend_errors(file_id)? {
             return Ok(());
         }
         let resolved = context.queries.resolved(file_id)?;

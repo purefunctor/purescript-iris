@@ -2,7 +2,7 @@ use std::ops::ControlFlow;
 
 use building_types::QueryResult;
 use checking::core::Name;
-use checking::tree::{CheckedTree, DataDeclaration, TermDeclarationKind, TypeDeclarationKind};
+
 use checking::{Type, TypeId};
 use files::FileId;
 use indexing::TypeItemId;
@@ -202,12 +202,8 @@ where
                     });
                 }
                 Head::Item { file_id, item_id } => {
-                    let checked = if file_id == self.file_id {
-                        self.checked
-                    } else {
-                        &*self.queries.checked(file_id)?
-                    };
-                    let Some(synonym) = checked.synonyms.get(&item_id) else {
+                    let interface = self.checked_interface(file_id)?;
+                    let Some(synonym) = interface.synonyms.get(&item_id) else {
                         break;
                     };
                     let names = synonym.parameters.iter().map(|parameter| parameter.name);
@@ -261,30 +257,25 @@ where
             return Ok(ControlFlow::Break(ForeignType::Function));
         }
 
-        let checked =
-            if file_id == self.file_id { self.checked } else { &*self.queries.checked(file_id)? };
+        let interface = self.checked_interface(file_id)?;
 
-        if let Some(synonym) = checked.synonyms.get(&item_id) {
+        if let Some(synonym) = interface.synonyms.get(&item_id) {
             let parameters = synonym.parameters.iter().map(|parameter| parameter.name);
             return Ok(walk.expand(parameters, synonym.expansion));
         }
 
-        let tree = &checked.tree;
-        let declaration = tree.lookup_type_declaration(item_id);
-        let foreign_type = match declaration.map(|declaration| &tree[declaration].declaration) {
-            Some(TypeDeclarationKind::Data(_)) => ForeignType::Data,
-            Some(TypeDeclarationKind::Newtype(data)) => {
-                let Some(field) = newtype_field(tree, data) else {
-                    return Ok(ControlFlow::Break(ForeignType::Uniform));
-                };
-                let parameters = data.parameters.iter();
-                let parameters =
-                    parameters.map(|&binder| self.queries.lookup_forall_binder(binder).name);
-                return Ok(walk.expand(parameters, field));
-            }
-            Some(TypeDeclarationKind::Class(_)) | None => ForeignType::Uniform,
+        let Some(declaration) = interface.data_declarations.get(&item_id) else {
+            return Ok(ControlFlow::Break(ForeignType::Uniform));
         };
-        Ok(ControlFlow::Break(foreign_type))
+        let Some(&field) = interface.newtype_fields.get(&item_id) else {
+            return Ok(ControlFlow::Break(ForeignType::Data));
+        };
+        let Some(field) = field else {
+            return Ok(ControlFlow::Break(ForeignType::Uniform));
+        };
+        let parameters = declaration.type_parameters.iter();
+        let parameters = parameters.map(|&binder| self.queries.lookup_forall_binder(binder).name);
+        Ok(walk.expand(parameters, field))
     }
 
     fn primitive_foreign_type(&self, type_id: TypeId) -> ForeignType {
@@ -309,17 +300,4 @@ where
             ForeignType::Uniform
         }
     }
-}
-
-fn newtype_field(tree: &CheckedTree, data: &DataDeclaration) -> Option<TypeId> {
-    let [constructor] = data.constructors.as_ref() else {
-        return None;
-    };
-    let TermDeclarationKind::Constructor(constructor) = &tree[*constructor].kind else {
-        return None;
-    };
-    let [field] = constructor.arguments.as_ref() else {
-        return None;
-    };
-    Some(*field)
 }

@@ -20,7 +20,9 @@ pub enum QueryKey {
     Parsed(FileId),
     Stabilized(FileId),
     Indexed(FileId),
+    IndexedInterface(FileId),
     Lowered(FileId),
+    LoweredInterface(FileId),
     Grouped(FileId),
     Resolved(FileId),
     Exported(FileId),
@@ -28,6 +30,8 @@ pub enum QueryKey {
     Sectioned(FileId),
     CheckedCore,
     Checked(FileId),
+    CheckedInterface(FileId),
+    FrontendErrors(FileId),
     Documented(FileId),
     FunctionalCore,
     Functional(FileId),
@@ -66,7 +70,9 @@ pub trait QueryProxy {
     type Parsed;
     type Stabilized;
     type Indexed;
+    type IndexedInterface;
     type Lowered;
+    type LoweredInterface;
     type Grouped;
     type Resolved;
     type Exported;
@@ -74,6 +80,7 @@ pub trait QueryProxy {
     type Sectioned;
     type CheckedCore;
     type Checked;
+    type CheckedInterface;
     type FunctionalCore;
 
     fn content(&self, id: FileId) -> QueryResult<Arc<str>>;
@@ -86,7 +93,11 @@ pub trait QueryProxy {
 
     fn indexed(&self, id: FileId) -> QueryResult<Self::Indexed>;
 
+    fn indexed_interface(&self, id: FileId) -> QueryResult<Self::IndexedInterface>;
+
     fn lowered(&self, id: FileId) -> QueryResult<Self::Lowered>;
+
+    fn lowered_interface(&self, id: FileId) -> QueryResult<Self::LoweredInterface>;
 
     fn grouped(&self, id: FileId) -> QueryResult<Self::Grouped>;
 
@@ -101,6 +112,10 @@ pub trait QueryProxy {
     fn checked_core(&self) -> QueryResult<Self::CheckedCore>;
 
     fn checked(&self, id: FileId) -> QueryResult<Self::Checked>;
+
+    fn checked_interface(&self, id: FileId) -> QueryResult<Self::CheckedInterface>;
+
+    fn frontend_errors(&self, id: FileId) -> QueryResult<bool>;
 
     fn functional_core(&self) -> QueryResult<Self::FunctionalCore>;
 

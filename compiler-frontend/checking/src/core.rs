@@ -413,7 +413,7 @@ impl TypeFlags {
         self.0 & TypeFlags::HAS_UNIFICATION != 0
     }
 
-    /// Whether this type contains rigid variables.
+    /// Whether this type binds or contains rigid variables.
     ///
     /// Solutions of unification variables are not described by the flags,
     /// so callers that look through them must also check [`has_unification`].

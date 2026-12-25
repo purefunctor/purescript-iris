@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
+use indexing::IndexedInterface;
 use itertools::Itertools;
 use parsing::ParsedModule;
 
@@ -54,11 +55,13 @@ where
             bracketed: Arc::new(sugar::bracketed(queries, &lowered)?),
             sectioned: Arc::new(sugar::sectioned(&lowered)),
             stabilized: Arc::new(stabilized),
+            interface: Arc::new(IndexedInterface::new(&indexed)),
             indexed: Arc::new(indexed),
             resolved: Arc::new(resolved),
             lowered: Arc::new(lowered),
             instance_positions: Default::default(),
             dependency_instance_candidates: Default::default(),
+            indexed_dependencies: Default::default(),
             checked_dependencies: Default::default(),
             checked_synonyms: Default::default(),
         };

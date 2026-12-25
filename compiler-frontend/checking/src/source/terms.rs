@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{ImportKind, IndexedTermItemKind, TermItemId};
+use indexing::{ImportKind, TermInterfaceKind, TermItemId};
 use itertools::Itertools;
 use lowering::GraphNode;
 use rustc_hash::FxHashSet;
@@ -67,14 +67,8 @@ pub(super) fn allocate_term_reference<Q>(
 where
     Q: ExternalQueries,
 {
-    let is_constructor = if file_id == context.id {
-        let item = context.lowered.tree.get_term_item_kind(term_id);
-        matches!(item, Some(lowering::TermItemKind::Constructor { .. }))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        let item = lowered.tree.get_term_item_kind(term_id);
-        matches!(item, Some(lowering::TermItemKind::Constructor { .. }))
-    };
+    let interface = context.indexed_interface(file_id)?;
+    let is_constructor = matches!(interface[term_id].kind, TermInterfaceKind::Constructor { .. });
 
     let kind = if is_constructor {
         tree::ExpressionKind::Constructor { resolution: (file_id, term_id) }
@@ -753,9 +747,9 @@ fn collect_resolved_term_hole_binding<Q>(
 where
     Q: ExternalQueries,
 {
-    let indexed = context.queries.indexed(file_id)?;
-    let spelling = match indexed.items[term_id].kind {
-        IndexedTermItemKind::Constructor { .. } => {
+    let interface = context.indexed_interface(file_id)?;
+    let spelling = match interface[term_id].kind {
+        TermInterfaceKind::Constructor { .. } => {
             constructor_spelling(&context.resolved, &context.prim_resolved, name, file_id, term_id)
         }
         _ => {

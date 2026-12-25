@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use building_types::QueryResult;
 use files::FileId;
-use indexing::{IndexedModule, InstanceSourceItemId, TermItemId, TypeItemId};
+use indexing::{IndexedInterface, IndexedModule, InstanceSourceItemId, TermItemId, TypeItemId};
 use itertools::Itertools;
 use lowering::{GroupedModule, LoweredModule};
 use resolving::ResolvedModule;
@@ -20,7 +20,7 @@ use crate::core::{
     CheckedSynonym, Depth, ForallBinder, ForallBinderId, Name, RowField, RowType, RowTypeId,
     ServiceMember, ServiceSet, ServiceSetId, SmolStrId, Type, TypeFlags, TypeId,
 };
-use crate::{CheckedModule, ExternalQueries};
+use crate::{CheckedInterface, ExternalQueries};
 
 /// The read-only environment threaded through the type checking algorithm.
 ///
@@ -37,6 +37,7 @@ where
     pub id: FileId,
     pub stabilized: Arc<StabilizedModule>,
     pub indexed: Arc<IndexedModule>,
+    pub(crate) interface: Arc<IndexedInterface>,
     pub lowered: Arc<LoweredModule>,
     pub grouped: Arc<GroupedModule>,
     pub bracketed: Arc<Bracketed>,
@@ -46,7 +47,8 @@ where
     pub(crate) instance_positions: FxHashMap<InstanceCandidateOrigin, usize>,
     pub(crate) dependency_instance_candidates:
         RefCell<FxHashMap<(FileId, FileId, TypeItemId), Vec<InstanceCandidate>>>,
-    pub(crate) checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedModule>>>,
+    pub(crate) indexed_dependencies: RefCell<FxHashMap<FileId, Arc<IndexedInterface>>>,
+    pub(crate) checked_dependencies: RefCell<FxHashMap<FileId, Arc<CheckedInterface>>>,
     pub(crate) checked_synonyms: RefCell<FxHashMap<(FileId, TypeItemId), Option<CheckedSynonym>>>,
 }
 
@@ -69,6 +71,7 @@ where
         let core = queries.checked_core()?;
         let stabilized = queries.stabilized(id)?;
         let indexed = queries.indexed(id)?;
+        let interface = queries.indexed_interface(id)?;
         let lowered = queries.lowered(id)?;
         let grouped = queries.grouped(id)?;
         let bracketed = queries.bracketed(id)?;
@@ -94,6 +97,7 @@ where
             id,
             stabilized,
             indexed,
+            interface,
             lowered,
             grouped,
             bracketed,
@@ -101,12 +105,28 @@ where
             resolved,
             instance_positions,
             dependency_instance_candidates: RefCell::default(),
+            indexed_dependencies: RefCell::default(),
             checked_dependencies: RefCell::default(),
             checked_synonyms: RefCell::default(),
         })
     }
 
-    pub(crate) fn checked_dependency(&self, file_id: FileId) -> QueryResult<Arc<CheckedModule>> {
+    pub(crate) fn indexed_interface(&self, file_id: FileId) -> QueryResult<Arc<IndexedInterface>> {
+        if file_id == self.id {
+            return Ok(Arc::clone(&self.interface));
+        }
+
+        let interface = self.indexed_dependencies.borrow().get(&file_id).cloned();
+        if let Some(interface) = interface {
+            return Ok(interface);
+        }
+
+        let interface = self.queries.indexed_interface(file_id)?;
+        self.indexed_dependencies.borrow_mut().insert(file_id, Arc::clone(&interface));
+        Ok(interface)
+    }
+
+    pub(crate) fn checked_dependency(&self, file_id: FileId) -> QueryResult<Arc<CheckedInterface>> {
         debug_assert_ne!(file_id, self.id);
 
         let checked = self.checked_dependencies.borrow().get(&file_id).cloned();
@@ -114,7 +134,7 @@ where
             return Ok(checked);
         }
 
-        let checked = self.queries.checked(file_id)?;
+        let checked = self.queries.checked_interface(file_id)?;
         self.checked_dependencies.borrow_mut().insert(file_id, Arc::clone(&checked));
         Ok(checked)
     }
@@ -126,7 +146,7 @@ where
             return Ok(checked.lookup_name(name));
         }
 
-        let checked = self.queries.checked(name.file)?;
+        let checked = self.queries.checked_interface(name.file)?;
         let text = checked.lookup_name(name);
         self.checked_dependencies.borrow_mut().insert(name.file, checked);
         Ok(text)

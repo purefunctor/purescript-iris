@@ -22,7 +22,7 @@ use crate::evidence::{Evidence, EvidenceVarId, SuperclassId};
 use crate::source::terms::equations;
 use crate::source::{derive, types};
 use crate::state::CheckState;
-use crate::{ExternalQueries, tree};
+use crate::{ExternalQueries, interface, tree};
 
 #[derive(Default)]
 struct TermSccState {
@@ -49,6 +49,7 @@ where
     let derive_results = derive::check_derive_declarations(state, context)?;
     check_declared_instances(state, context)?;
     check_value_signatures(state, context)?;
+    state.checking_bodies = true;
     check_value_groups(state, context)?;
     check_instance_members(state, context)?;
     derive::check_derive_members(state, context, &derive_results)?;
@@ -289,7 +290,7 @@ where
         let Type::Rigid(name, _, _) = *context.lookup_type(argument) else {
             continue;
         };
-        state.checked.names.entry(name).or_insert(text);
+        state.insert_interface_name(name, text);
     }
 
     Ok(())
@@ -372,12 +373,12 @@ where
                 if let Some(class) =
                     toolkit::lookup_file_class(state, context, class_file, class_id)?
                 {
-                    let indexed = context.queries.indexed(class_file)?;
+                    let interface = context.indexed_interface(class_file)?;
                     let missing_members = class.members.iter().filter_map(|member| {
                         let implemented = checked_members.iter().any(|implementation| {
                             implementation.resolution == (class_file, member.item_id)
                         });
-                        if implemented { None } else { indexed.items[member.item_id].name.clone() }
+                        if implemented { None } else { interface[member.item_id].name.clone() }
                     });
                     let missing_members = missing_members.collect::<Arc<[_]>>();
                     if !missing_members.is_empty() && !suppress_missing_member_warning {
@@ -960,7 +961,10 @@ where
         let generalised =
             generalise::generalise_unsolved_with_parameters(state, context, marker, &unsolved)?;
         let marker = generalised.type_id;
-        state.checked.term_item_types.insert(item_id, marker);
+        let previous = state.checked.term_item_types.insert(item_id, marker);
+        if previous != Some(marker) {
+            interface::expose_names(state, context, marker)?;
+        }
 
         let type_abstractions = generalised.parameters.into_iter().map(|parameter| {
             tree::DeclarationAbstraction::Type { binder: parameter.binder, rigid: parameter.rigid }

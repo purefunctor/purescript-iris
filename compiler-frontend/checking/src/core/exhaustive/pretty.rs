@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use building_types::QueryResult;
 use files::FileId;
 use indexing::TermItemId;
@@ -130,12 +128,5 @@ fn lookup_constructor_name<Q>(
 where
     Q: ExternalQueries,
 {
-    let indexed = if file_id == context.id {
-        Arc::clone(&context.indexed)
-    } else {
-        context.queries.indexed(file_id)?
-    };
-
-    let item = &indexed.items[term_id];
-    Ok(item.name.clone())
+    Ok(context.indexed_interface(file_id)?[term_id].name.clone())
 }

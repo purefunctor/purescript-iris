@@ -6,7 +6,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 use files::FileId;
 use indexing::{
-    DeriveId, IndexedModule, InstanceChainId, InstanceId, InstanceSourceItemId, TypeItemId,
+    DeriveId, IndexedInterface, InstanceChainId, InstanceId, InstanceSourceItemId, TypeItemId,
 };
 use rustc_hash::FxHashSet;
 
@@ -17,7 +17,7 @@ use crate::core::walk::{TypeWalker, WalkAction, walk_type};
 use crate::core::{CheckedInstance, InstanceHead, Type, TypeId, constraint, normalise, toolkit};
 use crate::error::{ConstraintErrorKind, InstanceErrorKind};
 use crate::state::CheckState;
-use crate::{CheckedModule, ExternalQueries};
+use crate::{CheckedInterface, ExternalQueries};
 
 pub type InstanceChainKey = (FileId, InstanceChainId);
 
@@ -374,7 +374,7 @@ where
                 &mut candidates,
                 file_id,
                 &state.checked,
-                &context.indexed,
+                &*context.indexed_interface(file_id)?,
                 constraint.file_id,
                 constraint.type_id,
             );
@@ -390,7 +390,7 @@ where
             drop(cached);
 
             let checked = context.checked_dependency(file_id)?;
-            let indexed = context.queries.indexed(file_id)?;
+            let indexed = context.indexed_interface(file_id)?;
             let mut candidates = Vec::new();
             collect_instances_from_checked(
                 &mut candidates,
@@ -478,8 +478,8 @@ where
 fn collect_instances_from_checked(
     output: &mut Vec<InstanceCandidate>,
     file_id: FileId,
-    checked: &CheckedModule,
-    indexed: &IndexedModule,
+    checked: &CheckedInterface,
+    indexed: &IndexedInterface,
     class_file: FileId,
     class_id: TypeItemId,
 ) {
@@ -490,7 +490,6 @@ fn collect_instances_from_checked(
         .map(|(&id, instance)| {
             let instance = instance.clone();
             let (chain, position) = indexed
-                .pairs
                 .instance_chain_metadata(id)
                 .map_or((None, 0), |(chain_id, position)| (Some((file_id, chain_id)), position));
             let origin = InstanceCandidateOrigin::Instance(file_id, id);

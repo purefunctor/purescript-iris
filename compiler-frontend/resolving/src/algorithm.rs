@@ -2,8 +2,8 @@ use building_types::QueryResult;
 use files::FileId;
 use indexing::{
     ExportKind, ImplicitItems, ImportItemId, ImportKind, IndexedImport, IndexedModule,
-    IndexedTypeItemKind, InstanceSourceItemId, NameIndex, OrderedTermItemId, TermItemId,
-    TypeItemId,
+    IndexedTypeItemKind, InstanceSourceItemId, NameIndex, OrderedTermItemId, TermInterface,
+    TermInterfaceKind, TermItemId, TypeItemId,
 };
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
@@ -197,12 +197,16 @@ fn resolve_implicit(
     item: (FileId, TypeItemId, ImportItemId, &ImplicitItems),
 ) -> QueryResult<()> {
     let (f_id, t_id, import_item_id, implicit) = item;
-    let import_indexed = queries.indexed(f_id)?;
+    let import_interface = queries.indexed_interface(f_id)?;
+    let is_hidden = |item: &TermInterface| {
+        matches!(import_interface.kind, ExportKind::Explicit)
+            && !matches!(item.kind, TermInterfaceKind::Constructor { exported: true, .. })
+    };
     match implicit {
         ImplicitItems::Everything => {
-            for term_id in import_indexed.data_constructors(t_id) {
-                let item = &import_indexed.items[term_id];
-                if matches!(import_indexed.kind, ExportKind::Explicit) && !item.exported {
+            for term_id in import_interface.data_constructors(t_id) {
+                let item = &import_interface[term_id];
+                if is_hidden(item) {
                     continue;
                 }
                 let Some(name) = &item.name else {
@@ -215,16 +219,15 @@ fn resolve_implicit(
         }
         ImplicitItems::Enumerated(names) => {
             for name in names {
-                let Some(term_id) = import_indexed.data_constructors(t_id).find(|term_id| {
-                    let item = &import_indexed.items[*term_id];
+                let Some(term_id) = import_interface.data_constructors(t_id).find(|term_id| {
+                    let item = &import_interface[*term_id];
                     item.name.as_deref() == Some(name.as_str())
                 }) else {
                     errors.push(ResolvingError::InvalidImportItem { id: import_item_id });
                     continue;
                 };
 
-                let item = &import_indexed.items[term_id];
-                if matches!(import_indexed.kind, ExportKind::Explicit) && !item.exported {
+                if is_hidden(&import_interface[term_id]) {
                     errors.push(ResolvingError::InvalidImportItem { id: import_item_id });
                     continue;
                 }

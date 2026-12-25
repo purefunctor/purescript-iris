@@ -956,10 +956,10 @@ where
     match first {
         PatternConstructor::DataConstructor { file_id, item_id, .. } => {
             // Get the indexed module for the constructor's file
-            let indexed = context.queries.indexed(*file_id)?;
+            let interface = context.indexed_interface(*file_id)?;
 
             // Find the type this constructor belongs to
-            let Some(type_item_id) = indexed.constructor_type(*item_id) else {
+            let Some(type_item_id) = interface.constructor_type(*item_id) else {
                 return Ok(false);
             };
 
@@ -973,7 +973,7 @@ where
                 })
                 .collect();
 
-            let mut all_constructors = indexed.data_constructors(type_item_id);
+            let mut all_constructors = interface.data_constructors(type_item_id);
             Ok(all_constructors.all(|term_id| sigma_terms.contains(&term_id)))
         }
         // Records have exactly one constructor, so sigma is always complete for records
@@ -1012,9 +1012,9 @@ where
 
     match first_constructor {
         PatternConstructor::DataConstructor { file_id, item_id, .. } => {
-            let indexed = context.queries.indexed(*file_id)?;
+            let interface = context.indexed_interface(*file_id)?;
 
-            let Some(type_item_id) = indexed.constructor_type(*item_id) else {
+            let Some(type_item_id) = interface.constructor_type(*item_id) else {
                 return Ok(None);
             };
 
@@ -1026,7 +1026,7 @@ where
                 })
                 .collect();
 
-            let mut data_constructors = indexed.data_constructors(type_item_id);
+            let mut data_constructors = interface.data_constructors(type_item_id);
             let Some(missing_item_id) = data_constructors.find(|item_id| !sigma.contains(item_id))
             else {
                 return Ok(None);
@@ -1099,22 +1099,16 @@ fn get_constructor_arity<Q>(
 where
     Q: ExternalQueries,
 {
-    let on_lowered = |lowered: &lowering::LoweredModule| {
-        if let Some(lowering::TermItemKind::Constructor { arguments }) =
-            lowered.tree.get_term_item_kind(term_id)
-        {
-            arguments.len()
-        } else {
-            0
-        }
-    };
     if file_id == context.id {
-        let lowered = &context.lowered;
-        Ok(on_lowered(lowered))
-    } else {
-        let lowered = context.queries.lowered(file_id)?;
-        Ok(on_lowered(&lowered))
+        let item = context.lowered.tree.get_term_item_kind(term_id);
+        return Ok(match item {
+            Some(lowering::TermItemKind::Constructor { arguments }) => arguments.len(),
+            _ => 0,
+        });
     }
+
+    let interface = context.queries.lowered_interface(file_id)?;
+    Ok(interface.constructor_arities.get(&term_id).copied().unwrap_or(0))
 }
 
 pub struct ExhaustivenessReport {

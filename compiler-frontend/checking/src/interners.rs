@@ -71,7 +71,9 @@ impl CoreInterners {
                 transitive(left) | transitive(right)
             }
             Type::Forall(binder_id, inner) => {
-                transitive(self.forall_binders[binder_id].kind) | transitive(inner)
+                TypeFlags::HAS_RIGID
+                    | transitive(self.forall_binders[binder_id].kind)
+                    | transitive(inner)
             }
             Type::Synonym(..) => TypeFlags::MAY_EXPAND | TypeFlags::HAS_SYNONYM,
             Type::Constructor(..) | Type::Integer(_) | Type::String(..) | Type::Free(_) => 0,
