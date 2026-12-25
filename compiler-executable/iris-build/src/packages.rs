@@ -267,9 +267,6 @@ fn git_checkout_location(
     reference: &SmolStr,
 ) -> Result<PathBuf, PackagesError> {
     let package_directory = workspace.root.join(".spago").join("p").join(name.as_str());
-    if !package_directory.is_dir() {
-        return Err(PackagesError::UnfetchedPackage { name: SmolStr::clone(name) });
-    }
     let declared = package_directory.join(escape_path_component(reference));
     if declared.is_dir() {
         return Ok(declared);

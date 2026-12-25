@@ -824,7 +824,7 @@ fn lower_equation_chunk(
     for PendingLetBinding { name, signature, equations } in pending {
         let group = LetBindingNameGroup { name: name.clone(), signature, equations };
 
-        let id = state.alloc_let_binding(group);
+        let id = state.tree.let_binding_groups.alloc(group);
 
         if let Some(name) = name {
             match let_bound.entry(name) {
@@ -869,7 +869,7 @@ fn lower_equation_chunk(
         let let_binding = &state.tree.let_binding_groups[id];
         let signature = let_binding.signature;
         let equations = Arc::clone(&let_binding.equations);
-        let binding_name = (equations.len() > 1).then(|| let_binding.name.clone()).flatten();
+        let binding_name = let_binding.name.clone();
 
         state.with_scope(|state| {
             let signature = signature.and_then(|id| {
@@ -891,9 +891,7 @@ fn lower_equation_chunk(
                         cst::LetBindingEquation::function_binders,
                         cst::LetBindingEquation::guarded_expression,
                     );
-                    if equations.len() > 1 {
-                        validator.check(state, EquationSource::LetBinding(id), &equation);
-                    }
+                    validator.check(state, EquationSource::LetBinding(id), &equation);
                     Some(equation)
                 })
                 .collect_arc();

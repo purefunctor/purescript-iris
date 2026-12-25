@@ -148,10 +148,6 @@ impl State {
         self.current_kind = None;
     }
 
-    fn alloc_let_binding(&mut self, group: LetBindingNameGroup) -> LetBindingNameGroupId {
-        self.tree.let_binding_groups.alloc(group)
-    }
-
     fn associate_binder_kind(&mut self, id: BinderId, kind: BinderKind) {
         self.tree.binders.insert(id, kind);
         let Some(node) = self.graph_scope else { return };
@@ -636,9 +632,7 @@ fn lower_term_item(
                         cst::ValueEquation::function_binders,
                         cst::ValueEquation::guarded_expression,
                     );
-                    if equations.len() > 1 {
-                        validator.check(state, EquationSource::Value(*id), &equation);
-                    }
+                    validator.check(state, EquationSource::Value(*id), &equation);
                     Some(equation)
                 })
                 .collect_arc();
@@ -1179,9 +1173,7 @@ fn lower_instance_statements(
                         cst::InstanceEquationStatement::function_binders,
                         cst::InstanceEquationStatement::guarded_expression,
                     );
-                    if equations.len() > 1 {
-                        validator.check(state, EquationSource::Instance(id), &equation);
-                    }
+                    validator.check(state, EquationSource::Instance(id), &equation);
                     Some(equation)
                 })
                 .collect_arc();

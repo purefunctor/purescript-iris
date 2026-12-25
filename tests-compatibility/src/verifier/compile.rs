@@ -430,16 +430,16 @@ fn compiler_diagnostic(
         span: SpanReport {
             start: diagnostic.span.start,
             end: diagnostic.span.end,
-            start_position: Some(source_position(
+            start_position: source_position(
                 &metadata.content,
                 metadata.line_index(),
                 diagnostic.span.start,
-            )),
-            end_position: Some(source_position(
+            ),
+            end_position: source_position(
                 &metadata.content,
                 metadata.line_index(),
                 diagnostic.span.end,
-            )),
+            ),
         },
         human,
     }
@@ -669,8 +669,8 @@ mod tests {
 
         assert_eq!(diagnostic.file, "src/Broken.purs");
         assert_eq!(diagnostic.span.end, content.len() as u32);
-        assert_eq!(diagnostic.span.end_position.as_ref().unwrap().line, 3);
-        assert_eq!(diagnostic.span.end_position.as_ref().unwrap().column, 17);
+        assert_eq!(diagnostic.span.end_position.line, 3);
+        assert_eq!(diagnostic.span.end_position.column, 17);
     }
 
     fn source(package: &str, version: &str, path: &std::path::Path) -> SourceFile {

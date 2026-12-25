@@ -219,23 +219,6 @@ where
     }
 }
 
-pub fn instantiate_trunk_types<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    trunk_types: &mut [TypeId],
-    branches: &[lowering::CaseBranch],
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    binder::instantiate_pattern_column_types(
-        state,
-        context,
-        trunk_types,
-        branches.iter().flat_map(|branch| branch.binders.iter().copied().enumerate()),
-    )
-}
-
 pub fn infer_case_of<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
@@ -285,7 +268,8 @@ where
         scrutinees.push(scrutinee.expression);
     }
 
-    instantiate_trunk_types(state, context, &mut trunk_types, branches)?;
+    let patterns = branches.iter().flat_map(|branch| branch.binders.iter().copied().enumerate());
+    binder::instantiate_pattern_column_types(state, context, &mut trunk_types, patterns)?;
 
     let mut alternatives = Vec::new();
     for branch in branches.iter() {

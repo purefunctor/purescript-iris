@@ -67,9 +67,7 @@ pub struct SkolemScope {
 pub struct ForallBinder {
     /// Whether this binder is visible to type applications.
     pub visible: bool,
-    /// The unique identity attached to the type variable.
     pub name: Name,
-    /// The kind of the type variable.
     pub kind: TypeId,
 }
 
@@ -108,9 +106,7 @@ pub struct ServiceMember {
 /// A field in a row type.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RowField {
-    /// The label of the row field.
     pub label: SmolStr,
-    /// The [`Type`] of the row field.
     pub id: TypeId,
 }
 
@@ -326,8 +322,6 @@ pub enum Type {
     ConstraintOrigin(TypeId, TypeId),
     /// A function type, `a -> b`.
     Function(TypeId, TypeId),
-    /// A type with an explicit kind, `T :: K`.
-    Kinded(TypeId, TypeId),
 
     /// A resolved type constructor reference.
     Constructor(FileId, TypeItemId),

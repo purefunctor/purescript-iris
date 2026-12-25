@@ -422,11 +422,6 @@ impl Generator<'_> {
                 let condition = self.expression_value(tree, writer, *condition, context)?;
                 let then = self.inline_expression(tree, *then, context)?;
                 let else_ = self.inline_expression(tree, *else_, context)?;
-                let (Some(then), Some(else_)) = (then, else_) else {
-                    unreachable!(
-                        "invariant violated: inline eligibility did not match expression rendering"
-                    )
-                };
                 let value = tree.conditional(condition, then, else_);
                 Ok(RenderedExpression { value, pending_evaluation: true })
             }

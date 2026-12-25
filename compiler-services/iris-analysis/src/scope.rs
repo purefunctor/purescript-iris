@@ -144,15 +144,6 @@ impl ModuleTypeScopes {
             None => RigidScopeStatus::NotInScope,
         }
     }
-
-    pub fn name_in_scope(
-        &self,
-        lowered: &LoweredModule,
-        scope_node: Option<GraphNodeId>,
-        name: &str,
-    ) -> bool {
-        scope_node.is_some_and(|node| lowered.graph.resolve_type(node, name).is_some())
-    }
 }
 
 fn collect_leading_forall_rigids(

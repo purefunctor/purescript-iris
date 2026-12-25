@@ -71,10 +71,6 @@ impl MatchType {
     pub fn is_apart(&self) -> bool {
         matches!(self, MatchType::Apart)
     }
-
-    pub fn is_unknown(&self) -> bool {
-        matches!(self, MatchType::Stuck { .. })
-    }
 }
 
 pub fn types_match<Q>(
@@ -94,9 +90,6 @@ where
     let right_core = context.lookup_type(right);
 
     match (left_core, right_core) {
-        (Type::Kinded(left, _), _) => types_match(state, context, pattern, *left, right),
-        (_, Type::Kinded(right, _)) => types_match(state, context, pattern, left, *right),
-
         (Type::Unification(left), Type::Unification(right)) => {
             if left == right {
                 Ok(MatchType::Match { bindings: Vec::new() })
@@ -332,9 +325,6 @@ where
     let right_core = context.lookup_type(right);
 
     match (left_core, right_core) {
-        (Type::Kinded(left, _), _) => types_equal(state, context, *left, right),
-        (_, Type::Kinded(right, _)) => types_equal(state, context, left, *right),
-
         (Type::Unification(left), Type::Unification(right)) => {
             if left == right {
                 Ok(MatchType::Match { bindings: Vec::new() })
@@ -808,30 +798,6 @@ where
         return Ok(false);
     }
 
-    instances_overlap(state, context, functional_dependencies, left_arguments, right_arguments)
-}
-
-pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
-    arguments
-        .iter()
-        .filter_map(
-            |argument| {
-                if let ApplicationArgument::Type(id) = argument { Some(*id) } else { None }
-            },
-        )
-        .collect_vec()
-}
-
-fn instances_overlap<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    functional_dependencies: &[Fd],
-    left_arguments: &[TypeId],
-    right_arguments: &[TypeId],
-) -> QueryResult<bool>
-where
-    Q: ExternalQueries,
-{
     let all_positions = Positions::all(left_arguments.len());
     let mut known_non_apart = Positions::default();
     let mut possibly_non_apart = all_positions.clone();
@@ -865,7 +831,18 @@ where
         }
     }
 
-    Ok(positions_cover_all(functional_dependencies, &known_non_apart, &all_positions))
+    Ok(false)
+}
+
+pub(crate) fn type_arguments(arguments: &[ApplicationArgument]) -> Vec<TypeId> {
+    arguments
+        .iter()
+        .filter_map(
+            |argument| {
+                if let ApplicationArgument::Type(id) = argument { Some(*id) } else { None }
+            },
+        )
+        .collect_vec()
 }
 
 fn types_apart<Q>(
@@ -890,13 +867,6 @@ where
     let right_core = context.lookup_type(right);
 
     match (left_core, right_core) {
-        (Type::Kinded(left, _), _) => {
-            types_apart(state, context, *left, right, comparing_kind_argument)
-        }
-        (_, Type::Kinded(right, _)) => {
-            types_apart(state, context, left, *right, comparing_kind_argument)
-        }
-
         (Type::Rigid(_, _, _), Type::Rigid(_, _, _))
         | (Type::Unification(_), Type::Unification(_)) => {
             Ok(MatchType::Match { bindings: Vec::new() })

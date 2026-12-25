@@ -82,10 +82,6 @@ impl Storage {
         global
     }
 
-    pub fn patterns(&self) -> impl Iterator<Item = (PatternId, &Pattern)> {
-        self.patterns.iter()
-    }
-
     pub(crate) fn replace_expression_kind(
         &mut self,
         expression: ExpressionId,

@@ -274,13 +274,6 @@ fn is_bare_name_free(
     if claimed.contains(name) {
         return false;
     }
-    let local_occupied = match namespace {
-        TypeNamespace::Type => resolved.locals.lookup_type(name).is_some(),
-        TypeNamespace::Class => resolved.locals.lookup_class(name).is_some(),
-    };
-    if local_occupied {
-        return false;
-    }
     let visible_in_scope = match namespace {
         TypeNamespace::Type => resolved.lookup_type(prim, None, name).is_some(),
         TypeNamespace::Class => resolved.lookup_class(prim, None, name).is_some(),

@@ -4,7 +4,6 @@ pub mod member;
 pub mod builder;
 pub mod contravariant;
 pub mod eq1_ord1;
-pub mod eq_ord;
 pub mod field;
 pub mod foldable;
 pub mod functor;
@@ -15,7 +14,9 @@ pub mod tools;
 pub mod traversable;
 pub mod variance;
 
-use building_types::QueryResult;
+pub use head::check_derive_declarations;
+pub use member::check_derive_members;
+
 use files::FileId;
 use indexing::{DeriveItemId, TypeItemId};
 
@@ -23,7 +24,6 @@ use crate::ExternalQueries;
 use crate::context::CheckContext;
 use crate::core::TypeId;
 use crate::source::derive::variance::VarianceConfig;
-use crate::state::CheckState;
 
 #[derive(Clone, Copy)]
 enum DeriveDispatch {
@@ -144,25 +144,4 @@ where
     } else {
         DeriveDispatch::Unsupported
     }
-}
-
-pub fn check_derive_declarations<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-) -> QueryResult<Vec<DeriveHeadResult>>
-where
-    Q: ExternalQueries,
-{
-    head::check_derive_declarations(state, context)
-}
-
-pub fn check_derive_members<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    derives: &[DeriveHeadResult],
-) -> QueryResult<()>
-where
-    Q: ExternalQueries,
-{
-    member::check_derive_members(state, context, derives)
 }

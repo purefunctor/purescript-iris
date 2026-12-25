@@ -24,27 +24,6 @@ pub struct ResolvedClassMembers {
 }
 
 impl ResolvedClassMembers {
-    pub fn lookup(
-        &self,
-        class_file: FileId,
-        class_id: TypeItemId,
-        name: &str,
-    ) -> Option<(FileId, TermItemId)> {
-        self.class_members(class_file, class_id)
-            .find(|(member_name, _, _)| *member_name == name)
-            .map(|(_, file, id)| (file, id))
-    }
-
-    pub fn class_members(
-        &self,
-        class_file: FileId,
-        class_id: TypeItemId,
-    ) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> + '_ {
-        let members = self.classes.get(&(class_file, class_id));
-        let members = members.map(|members| &members[..]).unwrap_or_default();
-        members.iter().map(move |(name, id)| (name, class_file, *id))
-    }
-
     pub fn iter(&self) -> impl Iterator<Item = (TypeItemId, &SmolStr, FileId, TermItemId)> + '_ {
         self.classes.iter().flat_map(|(&(file, class_id), members)| {
             members.iter().map(move |(name, id)| (class_id, name, file, *id))
@@ -251,7 +230,9 @@ impl ResolvedModule {
         class_id: TypeItemId,
         name: &str,
     ) -> Option<(FileId, TermItemId)> {
-        self.class.lookup(class_file, class_id, name)
+        let members = self.class.classes.get(&(class_file, class_id))?;
+        let (_, id) = members.iter().find(|(member_name, _)| member_name == name)?;
+        Some((class_file, *id))
     }
 
     pub fn is_term_in_scope(

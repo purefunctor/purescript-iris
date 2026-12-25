@@ -22,12 +22,12 @@ use crate::evidence::{
     ReflectableEvidence, ReflectableOrdering, SuperclassId, SynthesizedEvidence,
 };
 use crate::tree::{
-    BinderId, BinderKind, BinderSource, CaseAlternative, DeclarationAbstraction, Equation,
-    ExpressionId, ExpressionKind, GuardedAlternative, GuardedExpression, InstanceDeclaration,
-    InstanceImplementation, InstanceMember, LetBindingChunk, LetBindings, LocalDeclarationId,
-    PatternGuard, RecordBinderField, RecordExpressionField, RecordExpressionUpdate,
-    TermDeclarationId, TermDeclarationKind, TypeDeclarationKind, VariableResolution,
-    WhereExpression,
+    BinderId, BinderKind, BinderSource, CaseAlternative, ClassDeclaration, DataDeclaration,
+    DeclarationAbstraction, Equation, ExpressionId, ExpressionKind, GuardedAlternative,
+    GuardedExpression, InstanceDeclaration, InstanceImplementation, InstanceMember,
+    LetBindingChunk, LetBindings, LocalDeclarationId, PatternGuard, RecordBinderField,
+    RecordExpressionField, RecordExpressionUpdate, TermDeclarationId, TermDeclarationKind,
+    TypeDeclarationKind, ValueDeclaration, VariableResolution, WhereExpression,
 };
 
 type Doc<'a> = DocBuilder<'a, Arena<'a>, ()>;
@@ -100,19 +100,12 @@ impl EvidenceNames {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PrettyConfig {
-    width: usize,
     fully_qualified_names: bool,
 }
 
 impl PrettyConfig {
     pub const fn new() -> PrettyConfig {
-        PrettyConfig { width: DEFAULT_WIDTH, fully_qualified_names: false }
-    }
-
-    #[must_use]
-    pub const fn width(mut self, width: usize) -> PrettyConfig {
-        self.width = width;
-        self
+        PrettyConfig { fully_qualified_names: false }
     }
 
     #[must_use]
@@ -178,7 +171,7 @@ where
 
         let mut output = SmolStrBuilder::new();
         document
-            .render_fmt(self.config.width, &mut output)
+            .render_fmt(DEFAULT_WIDTH, &mut output)
             .expect("critical failure: failed to render checked semantic tree");
         Ok(output.finish())
     }
@@ -245,7 +238,7 @@ where
         checked: &'context CheckedModule,
         config: PrettyConfig,
     ) -> Printer<'arena, 'context, 'module, Q> {
-        let mut type_config = TypePrettyConfig::new().without_rigid_kinds().width(config.width);
+        let mut type_config = TypePrettyConfig::new().without_rigid_kinds().width(DEFAULT_WIDTH);
         if config.fully_qualified_names {
             type_config = type_config.fully_qualified_names();
         }
@@ -284,6 +277,7 @@ where
 
     fn module(&mut self) -> QueryResult<Doc<'arena>> {
         let mut declarations = Vec::new();
+        let checked = self.checked;
 
         for (type_id, IndexedTypeItem { name, .. }) in self.indexed.items.iter_types() {
             let Some(name) = name else { continue };
@@ -291,11 +285,11 @@ where
                 continue;
             };
 
-            let declaration = &self.checked.tree[declaration_id];
-            let (keyword, is_class) = match &declaration.declaration {
-                TypeDeclarationKind::Data(_) => ("data", false),
-                TypeDeclarationKind::Newtype(_) => ("newtype", false),
-                TypeDeclarationKind::Class(_) => ("interface", true),
+            let declaration = &checked.tree[declaration_id];
+            let keyword = match &declaration.declaration {
+                TypeDeclarationKind::Data(_) => "data",
+                TypeDeclarationKind::Newtype(_) => "newtype",
+                TypeDeclarationKind::Class(_) => "interface",
             };
             let kind = declaration.kind;
 
@@ -303,10 +297,13 @@ where
             let signature = type_pretty.render_kind_signature(name, kind)?;
             let signature = self.arena.text(format!("{keyword} {signature}"));
 
-            let declaration = if is_class {
-                self.class_declaration(type_id, name, &mut type_pretty)?
-            } else {
-                self.data_declaration(type_id, keyword, name, &mut type_pretty)?
+            let declaration = match &declaration.declaration {
+                TypeDeclarationKind::Data(data) | TypeDeclarationKind::Newtype(data) => {
+                    self.data_declaration(type_id, data, keyword, name, &mut type_pretty)?
+                }
+                TypeDeclarationKind::Class(class) => {
+                    self.class_declaration(type_id, class, name, &mut type_pretty)?
+                }
             };
 
             declarations.push(signature.append(self.arena.hardline()).append(declaration));
@@ -336,11 +333,13 @@ where
                     let Some(declaration_id) = self.checked.tree.lookup_term(term_id) else {
                         continue;
                     };
-                    let declaration = &self.checked.tree[declaration_id];
+                    let declaration = &checked.tree[declaration_id];
                     match &declaration.kind {
-                        TermDeclarationKind::Value(_) => {
+                        TermDeclarationKind::Value(value) => {
                             let Some(name) = &item.name else { continue };
-                            let Some(declaration) = self.value_declaration(term_id, name)? else {
+                            let Some(declaration) =
+                                self.value_declaration(declaration.type_id, value, name)?
+                            else {
                                 continue;
                             };
                             declarations.push(declaration);
@@ -402,7 +401,8 @@ where
         declaration_id: Option<TermDeclarationId>,
     ) -> QueryResult<()> {
         let Some(declaration_id) = declaration_id else { return Ok(()) };
-        let declaration = &self.checked.tree[declaration_id];
+        let checked = self.checked;
+        let declaration = &checked.tree[declaration_id];
         let TermDeclarationKind::Instance(instance) = &declaration.kind else { return Ok(()) };
         let name = if let Some(name) = name {
             SmolStr::clone(name)
@@ -410,7 +410,7 @@ where
             let base = self.dictionary_base_name(declaration.type_id, instance)?;
             term_names.allocate_display_name(base)
         };
-        let declaration = self.instance_declaration(declaration_id, &name)?;
+        let declaration = self.instance_declaration(declaration.type_id, instance, &name)?;
         declarations.push(declaration);
         Ok(())
     }
@@ -418,23 +418,11 @@ where
     fn data_declaration(
         &mut self,
         type_id: indexing::TypeItemId,
+        data: &DataDeclaration,
         keyword: &str,
         name: &str,
         type_pretty: &mut TypePrettyState<'context, Q>,
     ) -> QueryResult<Doc<'arena>> {
-        let declaration_id = self
-            .checked
-            .tree
-            .lookup_type_declaration(type_id)
-            .expect("invariant violated: missing checked type declaration");
-        let declaration = &self.checked.tree[declaration_id];
-        let data = match &declaration.declaration {
-            TypeDeclarationKind::Data(data) | TypeDeclarationKind::Newtype(data) => data,
-            TypeDeclarationKind::Class(_) => {
-                unreachable!("invariant violated: class is not a data declaration")
-            }
-        };
-
         let mut parameter_names = Vec::new();
         for &parameter in data.parameters.iter() {
             let parameter = self.queries.lookup_forall_binder(parameter);
@@ -470,7 +458,7 @@ where
                 let argument = type_pretty.render(argument_id)?;
                 let needs_parens = matches!(
                     *self.queries.lookup_type(argument_id),
-                    Type::Forall(..) | Type::Constrained(..) | Type::Kinded(..)
+                    Type::Forall(..) | Type::Constrained(..)
                 ) || type_pretty.is_function_type(argument_id)?;
                 let argument =
                     if needs_parens { format!("({argument})") } else { argument.to_string() };
@@ -499,19 +487,10 @@ where
     fn class_declaration(
         &mut self,
         type_id: indexing::TypeItemId,
+        class: &ClassDeclaration,
         name: &str,
         type_pretty: &mut TypePrettyState<'context, Q>,
     ) -> QueryResult<Doc<'arena>> {
-        let declaration_id = self
-            .checked
-            .tree
-            .lookup_type_declaration(type_id)
-            .expect("invariant violated: missing checked type declaration");
-        let declaration = &self.checked.tree[declaration_id];
-        let TypeDeclarationKind::Class(class) = &declaration.declaration else {
-            unreachable!("invariant violated: type declaration is not a class");
-        };
-
         for &parameter in class.kind_binders.iter() {
             let parameter = self.queries.lookup_forall_binder(parameter);
             type_pretty.display_name(parameter.name);
@@ -556,21 +535,12 @@ where
 
     fn value_declaration(
         &mut self,
-        term_id: indexing::TermItemId,
+        type_id: crate::TypeId,
+        value: &ValueDeclaration,
         name: &str,
     ) -> QueryResult<Option<Doc<'arena>>> {
-        let declaration_id = self
-            .checked
-            .tree
-            .lookup_term(term_id)
-            .expect("invariant violated: missing checked term declaration");
-        let declaration = &self.checked.tree[declaration_id];
-        let TermDeclarationKind::Value(value) = &declaration.kind else {
-            unreachable!("invariant violated: term declaration is not a value");
-        };
-
         let mut signature_pretty = self.signature_type_pretty.state();
-        let type_id = signature_pretty.render(declaration.type_id)?;
+        let type_id = signature_pretty.render(type_id)?;
         let signature = self.arena.text(format!("{name} :: {type_id}"));
         let rigid_names = self.declaration_rigid_names(&mut signature_pretty, &value.abstractions);
 
@@ -600,14 +570,10 @@ where
 
     fn instance_declaration(
         &mut self,
-        declaration_id: TermDeclarationId,
+        type_id: crate::TypeId,
+        instance: &InstanceDeclaration,
         name: &str,
     ) -> QueryResult<Doc<'arena>> {
-        let declaration = &self.checked.tree[declaration_id];
-        let TermDeclarationKind::Instance(instance) = &declaration.kind else {
-            unreachable!("invariant violated: term declaration is not an instance");
-        };
-
         let mut outer_evidence_names = EvidenceNames::new();
         for evidence in instance.evidences.iter() {
             if let Evidence::Given(binder) = &evidence.evidence {
@@ -615,12 +581,8 @@ where
             }
         }
 
-        let (signature, rigid_names) = self.dictionary_signature(
-            name,
-            declaration.type_id,
-            instance,
-            &mut outer_evidence_names,
-        )?;
+        let (signature, rigid_names) =
+            self.dictionary_signature(name, type_id, instance, &mut outer_evidence_names)?;
 
         if let InstanceImplementation::Delegate { evidence, .. } = &instance.implementation {
             let evidence = self.evidence_variable_name(&mut outer_evidence_names, *evidence)?;
@@ -868,7 +830,7 @@ where
         let mut arguments = Vec::new();
         loop {
             match *self.queries.lookup_type(current) {
-                Type::Forall(_, inner) | Type::Constrained(_, inner) | Type::Kinded(inner, _) => {
+                Type::Forall(_, inner) | Type::Constrained(_, inner) => {
                     current = inner;
                 }
                 Type::Application(function, argument) => {
@@ -900,7 +862,7 @@ where
                 self.append_type_constructor_names(name, function)?;
                 self.append_type_constructor_names(name, argument)?;
             }
-            Type::Forall(_, inner) | Type::Kinded(inner, _) | Type::ConstraintOrigin(inner, _) => {
+            Type::Forall(_, inner) | Type::ConstraintOrigin(inner, _) => {
                 self.append_type_constructor_names(name, inner)?;
             }
             Type::Constrained(_, inner) => {
@@ -1836,7 +1798,7 @@ where
                 Pending::Evidence(Evidence::Variable(evidence)) => {
                     pending.push(Pending::Variable(*evidence));
                 }
-                Pending::Variable(evidence) => match self.checked.evidence[evidence].state {
+                Pending::Variable(evidence) => match self.checked.evidence[evidence] {
                     EvidenceState::Solved(proof) => {
                         pending.push(Pending::Evidence(&self.checked.evidence[proof]));
                     }
@@ -2067,9 +2029,9 @@ where
     fn evidence_base_name(&self, mut constraint: crate::TypeId) -> QueryResult<SmolStr> {
         let class_name = loop {
             match *self.queries.lookup_type(constraint) {
-                Type::Application(function, _)
-                | Type::KindApplication(function, _)
-                | Type::Kinded(function, _) => constraint = function,
+                Type::Application(function, _) | Type::KindApplication(function, _) => {
+                    constraint = function
+                }
                 Type::Constructor(file_id, type_id) | Type::Synonym(file_id, type_id) => {
                     break self.type_name(file_id, type_id)?;
                 }

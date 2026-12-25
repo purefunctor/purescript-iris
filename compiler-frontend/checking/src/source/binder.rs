@@ -470,10 +470,7 @@ fn allocate_checked_binder(
     kind: tree::BinderKind,
 ) -> ElaboratedBinder {
     state.checked.node_types.binders.insert(source, type_id);
-    let binder = match kind {
-        tree::BinderKind::Error => state.allocate_error_binder(source, type_id),
-        kind => state.allocate_binder(source, type_id, kind),
-    };
+    let binder = state.allocate_binder(source, type_id, kind);
     ElaboratedBinder { type_id, binder }
 }
 

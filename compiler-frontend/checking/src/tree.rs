@@ -16,7 +16,7 @@ use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
 
 use crate::TypeId;
-use crate::core::{ForallBinderId, Role, SmolStrId};
+use crate::core::{ForallBinderId, SmolStrId};
 use crate::evidence::{Evidence, EvidenceBinderId, EvidenceVarId, SuperclassId};
 
 pub type ExpressionId = Idx<Expression>;
@@ -153,7 +153,6 @@ pub struct InstanceMember {
 #[derive(Debug, PartialEq, Eq)]
 pub struct TypeDeclaration {
     pub kind: TypeId,
-    pub roles: Arc<[Role]>,
     pub declaration: TypeDeclarationKind,
 }
 
@@ -284,7 +283,6 @@ pub enum LetBindingChunk {
     },
     PatternError {
         source: lowering::LetBindingId,
-        binder_source: Option<lowering::BinderId>,
         where_expression: Option<WhereExpression>,
     },
     Names {

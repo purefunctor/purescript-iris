@@ -14,7 +14,7 @@ use crate::state::CheckState;
 
 use super::{
     DeriveDispatch, DeriveHeadResult, DeriveStrategy, DerivedData, contravariant, derive_dispatch,
-    eq_ord, eq1_ord1, foldable, functor, generic, newtype, tools, traversable,
+    eq1_ord1, foldable, functor, generic, newtype, tools, traversable,
 };
 
 pub fn check_derive_declarations<Q>(
@@ -105,9 +105,12 @@ where
     let derived = DerivedData { derived_type, data_file, data_id };
 
     let strategy = match dispatch {
-        DeriveDispatch::Eq | DeriveDispatch::Ord => {
-            Some(eq_ord::check_derive_field_constraints(class_file, class_id, derived))
-        }
+        DeriveDispatch::Eq | DeriveDispatch::Ord => Some(DeriveStrategy::FieldConstraints {
+            data_file,
+            data_id,
+            derived_type,
+            class: (class_file, class_id),
+        }),
         DeriveDispatch::Eq1 => {
             eq1_ord1::check_derive_eq1(state, context, class_file, class_id, derived)
         }

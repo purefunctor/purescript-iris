@@ -13,7 +13,5 @@ stabilizing = { version = "0.1.0", path = "../stabilizing" }
 syntax = { version = "0.1.0", path = "../syntax" }
 
 [dev-dependencies]
-insta = "1.48.0"
 lexing = { path = "../lexing" }
 parsing = { path = "../parsing" }
-test_each_file = "0.3.7"

@@ -193,6 +193,45 @@ pub fn export_item_name_range(
     positions.text_range_to_utf8_range(token.text_range())
 }
 
+pub fn binder_name_range(
+    positions: &PositionConverter<'_>,
+    root: &SyntaxNode,
+    ptr: &SyntaxNodePtr,
+) -> Option<Utf8Range> {
+    let node = ptr.try_to_node(root)?;
+
+    if let Some(binder) = cst::BinderVariable::cast(node.clone()) {
+        let token = binder.name_token()?;
+        return positions.text_range_to_utf8_range(token.text_range());
+    }
+
+    let binder = cst::BinderNamed::cast(node)?;
+    let token = binder.name_token()?;
+    positions.text_range_to_utf8_range(token.text_range())
+}
+
+pub fn let_binding_signature_name_range(
+    positions: &PositionConverter<'_>,
+    root: &SyntaxNode,
+    ptr: &SyntaxNodePtr,
+) -> Option<Utf8Range> {
+    let node = ptr.try_to_node(root)?;
+    let signature = cst::LetBindingSignature::cast(node)?;
+    let token = signature.name_token()?;
+    positions.text_range_to_utf8_range(token.text_range())
+}
+
+pub fn let_binding_equation_name_range(
+    positions: &PositionConverter<'_>,
+    root: &SyntaxNode,
+    ptr: &SyntaxNodePtr,
+) -> Option<Utf8Range> {
+    let node = ptr.try_to_node(root)?;
+    let equation = cst::LetBindingEquation::cast(node)?;
+    let token = equation.name_token()?;
+    positions.text_range_to_utf8_range(token.text_range())
+}
+
 pub fn declaration_name_range(
     positions: &PositionConverter<'_>,
     root: &SyntaxNode,

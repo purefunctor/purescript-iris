@@ -1,9 +1,0 @@
-.blood/
-*.exe
-*.dll
-*.pdb
-*.lib
-*.exp
-*.o
-*.obj
-/iris_blood

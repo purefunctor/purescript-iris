@@ -103,10 +103,6 @@ impl<'a> TypeEncoder<'a> {
                 argument: self.encode_boxed_type(argument)?,
                 result: self.encode_boxed_type(result)?,
             },
-            checking::Type::Kinded(expression, kind) => schema::Type::Kinded {
-                expression: self.encode_boxed_type(expression)?,
-                kind: self.encode_boxed_type(kind)?,
-            },
             checking::Type::Constructor(file_id, type_id)
             | checking::Type::Synonym(file_id, type_id) => schema::Type::Constructor {
                 reference: self.resolve_type_reference(file_id, type_id)?,
@@ -245,10 +241,6 @@ impl<'a> ModuleEncoder<'a> {
         Ok((name, ModuleEncoder { file_id, indexed, lowered, documented, checked, type_encoder }))
     }
 
-    fn encode_signature(&mut self, id: checking::TypeId) -> Result<schema::Type, Error> {
-        self.type_encoder.encode_signature(id)
-    }
-
     fn encode_term_items(
         &mut self,
         terms: impl IntoIterator<Item = indexing::TermItemId>,
@@ -266,7 +258,9 @@ impl<'a> ModuleEncoder<'a> {
         let name = term_item.name.as_ref().map(|name| name.to_string());
         let documentation =
             term_documentation.and_then(|documentation| optional_string(documentation));
-        let signature = term_signature(term_id, &self.checked)
+        let signature = self
+            .checked
+            .lookup_term_item_type(term_id)
             .map(|signature| self.type_encoder.encode_signature(signature))
             .transpose()?;
 
@@ -348,7 +342,8 @@ impl<'a> ModuleEncoder<'a> {
         let documentation =
             type_documentation.and_then(|documentation| optional_string(documentation));
         let signature = self.checked.lookup_type_item_kind(type_id);
-        let signature = signature.map(|signature| self.encode_signature(signature)).transpose()?;
+        let signature =
+            signature.map(|signature| self.type_encoder.encode_signature(signature)).transpose()?;
         let instance_ids = instances.into_iter().collect::<Vec<_>>();
 
         let form = match &type_item.kind {
@@ -525,13 +520,6 @@ fn term_kind(kind: &indexing::IndexedTermItemKind) -> schema::TermKind {
         indexing::IndexedTermItemKind::Operator { .. } => schema::TermKind::Operator,
         indexing::IndexedTermItemKind::Value { .. } => schema::TermKind::Value,
     }
-}
-
-fn term_signature(
-    term_id: indexing::TermItemId,
-    checked: &checking::CheckedModule,
-) -> Option<checking::TypeId> {
-    checked.lookup_term_item_type(term_id)
 }
 
 type NestedTerms = BTreeSet<indexing::TermItemId>;

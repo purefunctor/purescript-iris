@@ -50,10 +50,7 @@ pub fn default_cache_dir() -> PathBuf {
 }
 
 pub fn all_source_files() -> Vec<PathBuf> {
-    let mut source_files = cache_source_files_for(None);
-    source_files.sort();
-    source_files.dedup();
-    source_files
+    source_files_for(None)
 }
 
 pub fn benchmark_sources() -> (&'static str, Arc<[String]>) {
@@ -61,7 +58,6 @@ pub fn benchmark_sources() -> (&'static str, Arc<[String]>) {
     let corpus = if paths.is_empty() {
         paths.extend(find_purs_files(workspace_root().join("tests-integration/fixtures")));
         paths.sort();
-        paths.dedup();
         "integration-fixtures"
     } else {
         "compatibility-cache"
@@ -93,7 +89,7 @@ fn find_purs_files(root: impl AsRef<Path>) -> impl Iterator<Item = PathBuf> {
 }
 
 pub fn core_source_files() -> Vec<PathBuf> {
-    source_files_for(&parse_package_list(CORE_PACKAGES))
+    source_files_for(Some(&parse_package_list(CORE_PACKAGES)))
 }
 
 pub fn load_pinned_core_sources() -> Arc<[(String, String)]> {
@@ -144,7 +140,7 @@ pub fn load_pinned_core_sources() -> Arc<[(String, String)]> {
 }
 
 pub fn acme_source_files() -> Vec<PathBuf> {
-    source_files_for(&parse_package_list(ACME_PACKAGES))
+    source_files_for(Some(&parse_package_list(ACME_PACKAGES)))
 }
 
 pub fn preset_package_names(presets: &[Preset]) -> HashSet<String> {
@@ -156,14 +152,7 @@ pub fn parse_package_list(text: &str) -> HashSet<String> {
     names.collect()
 }
 
-fn source_files_for(names: &HashSet<String>) -> Vec<PathBuf> {
-    let mut source_files = cache_source_files_for(Some(names));
-    source_files.sort();
-    source_files.dedup();
-    source_files
-}
-
-fn cache_source_files_for(names: Option<&HashSet<String>>) -> Vec<PathBuf> {
+fn source_files_for(names: Option<&HashSet<String>>) -> Vec<PathBuf> {
     let sources = default_cache_dir().join("sources");
 
     let mut source_files = Vec::new();
@@ -191,15 +180,13 @@ fn cache_source_files_for(names: Option<&HashSet<String>>) -> Vec<PathBuf> {
         }
     }
 
+    source_files.sort();
     source_files
 }
 
-fn manifest_dir() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
-
 fn workspace_root() -> PathBuf {
-    manifest_dir().parent().expect("tests-compatibility is under workspace root").to_path_buf()
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    manifest_dir.parent().expect("tests-compatibility is under workspace root").to_path_buf()
 }
 
 pub fn load_sources(paths: Vec<PathBuf>) -> Arc<[(String, String)]> {

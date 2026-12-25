@@ -68,9 +68,7 @@ fn extract_closed_row<Q>(
 where
     Q: ExternalQueries,
 {
-    let Some(row) = extract_row(state, context, id)? else {
-        return Ok(None);
-    };
+    let row = extract_row(state, context, id)?;
     match row {
         RowView::Closed { fields: _ } => Ok(Some(row)),
         RowView::EmptyOpen { .. } | RowView::Open { .. } => Ok(None),
@@ -110,14 +108,12 @@ fn partition_union_output(
 pub fn match_union<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, union] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, union] = arguments;
 
     let left_row = extract_row(state, context, left)?;
     let right_row = extract_row(state, context, right)?;
@@ -131,7 +127,7 @@ where
         // `Union ( a :: A ) ( | r ) ( | u )` solves `u ~ ( a :: A | r )`.
         // `Union ( a :: A ) ( b :: B ) ( | u )` solves `u ~ ( a :: A, b :: B )`.
         // `Union () ( b :: B | r ) ( | u )` solves `u ~ ( b :: B | r )`.
-        (Some(RowView::Closed { fields: left_fields }), Some(right_row), _) => {
+        (RowView::Closed { fields: left_fields }, right_row, _) => {
             let left = left_fields.iter();
             let right = right_row.fields().iter();
 
@@ -149,9 +145,9 @@ where
         // `Union ( a :: A | l ) ( b :: B ) ( a :: A, b :: B, c :: C )` solves `l ~ ( c :: C )`.
         // `Union ( | l ) ( x :: R ) ( x :: L, x :: R )` solves `l ~ ( x :: L )`.
         (
-            Some(RowView::EmptyOpen { .. } | RowView::Open { .. }),
-            Some(RowView::Closed { fields: right_fields }),
-            Some(RowView::Closed { fields: union_fields }),
+            RowView::EmptyOpen { .. } | RowView::Open { .. },
+            RowView::Closed { fields: right_fields },
+            RowView::Closed { fields: union_fields },
         ) => {
             let Some((left_fields, right_fields)) =
                 partition_union_output(union_fields, right_fields)
@@ -178,8 +174,8 @@ where
         //
         // `Union ( a :: A, b :: B | t ) ( c :: C ) ( | u )` solves `u ~ ( a :: A, b :: B | f )`,
         // plus the remaining `Union ( | t ) ( c :: C ) ( | f )` constraint.
-        (Some(RowView::Open { fields: left_fields, tail }), Some(_), _) => {
-            let row_element_kind = infer_prim_row_element_kind(state, context, arguments)?;
+        (RowView::Open { fields: left_fields, tail }, _, _) => {
+            let row_element_kind = infer_prim_row_element_kind(state, context, &arguments)?;
             let fresh_kind = context.intern_application(context.prim.row, row_element_kind);
 
             let fresh = state.fresh_unification(context.queries, fresh_kind);
@@ -205,23 +201,20 @@ where
 pub fn match_cons<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 4],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[label, a, tail, row] = arguments else {
-        return Ok(None);
-    };
+    let [label, a, tail, row] = arguments;
 
     let label_symbol = extract_symbol(state, context, label)?
         .and_then(|value| value.to_utf8().ok())
         .map(SmolStr::from);
     let tail_row = extract_row(state, context, tail)?;
-    let row_row = extract_row(state, context, row)?;
 
-    match (label_symbol, tail_row, row_row) {
-        (Some(label_value), Some(tail_row), _) => {
+    match label_symbol {
+        Some(label_value) => {
             let mut fields = vec![RowField { label: label_value, id: a }];
             fields.extend(tail_row.fields().iter().cloned());
 
@@ -229,47 +222,21 @@ where
 
             Ok(Some(MatchInstance::from_unifications(vec![(row, result)])))
         }
-        (Some(label_value), _, Some(row_row)) => {
-            let mut remaining = Vec::new();
-            let mut found_type = None;
-
-            for field in row_row.fields().iter() {
-                if field.label == label_value && found_type.is_none() {
-                    found_type = Some(field.id);
-                } else {
-                    remaining.push(field.clone());
-                }
-            }
-
-            if let Some(field_type) = found_type {
-                let tail_result = context.intern_row(remaining, row_row.tail());
-                Ok(Some(MatchInstance::from_unifications(vec![
-                    (a, field_type),
-                    (tail, tail_result),
-                ])))
-            } else {
-                Ok(Some(MatchInstance::Apart))
-            }
-        }
-        _ => Ok(Some(matching::blocking_constraint(state, context, &[label, tail, row])?)),
+        None => Ok(Some(matching::blocking_constraint(state, context, &[label, tail, row])?)),
     }
 }
 
 pub fn match_lacks<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[label, row] = arguments else {
-        return Ok(None);
-    };
+    let [label, row] = arguments;
 
-    let Some(row_row) = extract_row(state, context, row)? else {
-        return Ok(Some(matching::blocking_constraint(state, context, &[row])?));
-    };
+    let row_row = extract_row(state, context, row)?;
 
     if let RowView::Closed { fields } = &row_row
         && fields.is_empty()
@@ -316,14 +283,12 @@ where
 pub fn match_nub<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[original, nubbed] = arguments else {
-        return Ok(None);
-    };
+    let [original, nubbed] = arguments;
 
     let Some(original_row) = extract_closed_row(state, context, original)? else {
         return Ok(Some(matching::blocking_constraint(state, context, &[original])?));

@@ -17,8 +17,9 @@ use syntax::{SyntaxKind, SyntaxNode, TextRange, TextSize, cst};
 
 use crate::extract::AnnotationSyntaxRange;
 use crate::locate::LocatedSyntax;
+use crate::nominal::NamedItem;
 use crate::position::PositionConverter;
-use crate::{AnalyzerContext, AnalyzerError, AnalyzerQueries, extract, locate, position};
+use crate::{AnalyzerContext, AnalyzerError, AnalyzerQueries, common, extract, locate, position};
 
 pub(crate) const PRETTY_CONFIG: PrettyConfig = PrettyConfig::new().width(80);
 
@@ -56,13 +57,19 @@ pub fn implementation(
             hover_expression(engine, current_file, expression_id, format)
         }
         locate::Located::RecordAccessLabel(label_id) => {
-            hover_record_access_label(engine, current_file, label_id, format)
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_record_access_label(label_id)
+            })
         }
         locate::Located::RecordField(field_id) => {
-            hover_record_field(engine, current_file, field_id, format)
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_record_field(field_id)
+            })
         }
         locate::Located::RecordUpdate(update_id) => {
-            hover_record_update(engine, current_file, update_id, format)
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_record_update(update_id)
+            })
         }
         locate::Located::DoStatement(statement_id) => {
             hover_do_statement(engine, current_file, statement_id, format)
@@ -71,8 +78,16 @@ pub fn implementation(
         locate::Located::TypeVariableBinding(binding_id) => {
             hover_type_variable_binding(engine, current_file, binding_id, format)
         }
-        locate::Located::BinderPun(pun_id) => hover_pun(engine, current_file, pun_id, format),
-        locate::Located::ExpressionPun(pun_id) => hover_pun(engine, current_file, pun_id, format),
+        locate::Located::BinderPun(pun_id) => {
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_pun(pun_id)
+            })
+        }
+        locate::Located::ExpressionPun(pun_id) => {
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_pun(pun_id)
+            })
+        }
         locate::Located::TermOperator(operator_id) => {
             let lowered = engine.lowered(current_file)?;
             let (f_id, t_id) =
@@ -124,7 +139,11 @@ pub fn implementation(
             let name = pretty.render_instance_name(current_file, origin)?;
             hover_instance_signature(engine, &checked, Some(&name), signature, format)
         }
-        locate::Located::LetBinding(let_id) => hover_let(engine, current_file, let_id, format),
+        locate::Located::LetBinding(let_id) => {
+            hover_node_type(engine, current_file, format, |checked| {
+                checked.node_types.lookup_let(let_id)
+            })
+        }
         locate::Located::Nothing => Ok(None),
     }?;
 
@@ -214,7 +233,7 @@ fn hover_module_name(
     let range = AnnotationSyntaxRange::of_file(engine, module_id)?;
 
     let annotation = range.annotation.and_then(|range| render_annotation(&content, range));
-    let syntax = range.syntax.and_then(|range| render_syntax(&content, range));
+    let syntax = range.syntax.map(|range| extract::extract_syntax(&content, range));
 
     Ok(Some(render_hover(format, syntax, annotation)))
 }
@@ -225,82 +244,9 @@ fn hover_import(
     import_id: ImportItemId,
     format: &MarkupKind,
 ) -> Result<Option<Hover>, AnalyzerError> {
-    let content = engine.content(current_file)?;
-    let (parsed, _) = engine.parsed(current_file)?;
-    let stabilized = engine.stabilized(current_file)?;
-
-    let root = parsed.syntax_node();
-    let ptr = stabilized.ast_ptr(import_id).ok_or(AnalyzerError::NonFatal)?;
-    let node = ptr.try_to_node(&root).ok_or(AnalyzerError::NonFatal)?;
-
-    let statement = node
-        .syntax()
-        .ancestors()
-        .find_map(cst::ImportStatement::cast)
-        .ok_or(AnalyzerError::NonFatal)?;
-    let module_name = statement
-        .module_name()
-        .ok_or(AnalyzerError::NonFatal)?
-        .syntax()
-        .text(&content)
-        .to_smolstr();
-
-    let import_id = engine.module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
-    let import_resolved = engine.resolved(import_id)?;
-
-    let hover_term_import = |engine, name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) =
-            import_resolved.exports.lookup_term(name).ok_or(AnalyzerError::NonFatal)?;
-        hover_file_term(engine, f_id, t_id, format)
-    };
-
-    let hover_type_import = |engine, name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_type(name)
-            .or_else(|| import_resolved.exports.lookup_class(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        hover_file_type(engine, f_id, t_id, format)
-    };
-
-    let hover_class_import = |engine, name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_class(name)
-            .or_else(|| import_resolved.exports.lookup_type(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        hover_file_type(engine, f_id, t_id, format)
-    };
-
-    match node {
-        cst::ImportItem::ImportValue(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            hover_term_import(engine, name)
-        }
-        cst::ImportItem::ImportClass(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            hover_class_import(engine, name)
-        }
-        cst::ImportItem::ImportType(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            hover_type_import(engine, name)
-        }
-        cst::ImportItem::ImportOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            hover_term_import(engine, name)
-        }
-        cst::ImportItem::ImportTypeOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            hover_type_import(engine, name)
-        }
+    match common::import_item_target(engine, current_file, import_id)? {
+        NamedItem::Term(f_id, t_id) => hover_file_term(engine, f_id, t_id, format),
+        NamedItem::Type(f_id, t_id) => hover_file_type(engine, f_id, t_id, format),
     }
 }
 
@@ -317,14 +263,9 @@ fn hover_binder(
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
             hover_file_term(engine, *f_id, *t_id, format)
         }
-        _ => {
-            let checked = engine.checked(current_file)?;
-
-            let binder_type = checked.node_types.lookup_binder(binder_id);
-            let binder_type = binder_type.ok_or(AnalyzerError::NonFatal)?;
-
-            hover_checked_type(engine, current_file, binder_type, format)
-        }
+        _ => hover_node_type(engine, current_file, format, |checked| {
+            checked.node_types.lookup_binder(binder_id)
+        }),
     }
 }
 
@@ -349,10 +290,14 @@ fn hover_expression(
                     hover_binder(engine, current_file, *binder_id, format)
                 }
                 TermVariableResolution::Let(let_binding_id) => {
-                    hover_let(engine, current_file, *let_binding_id, format)
+                    hover_node_type(engine, current_file, format, |checked| {
+                        checked.node_types.lookup_let(*let_binding_id)
+                    })
                 }
                 TermVariableResolution::RecordPun(pun_id) => {
-                    hover_pun(engine, current_file, *pun_id, format)
+                    hover_node_type(engine, current_file, format, |checked| {
+                        checked.node_types.lookup_pun(*pun_id)
+                    })
                 }
                 TermVariableResolution::Reference(f_id, t_id) => {
                     hover_file_term(engine, *f_id, *t_id, format)
@@ -363,51 +308,10 @@ fn hover_expression(
             let (f_id, t_id) = resolution.as_ref().ok_or(AnalyzerError::NonFatal)?;
             hover_file_term(engine, *f_id, *t_id, format)
         }
-        _ => {
-            let checked = engine.checked(current_file)?;
-
-            let expression_type = checked.node_types.lookup_expression(expression_id);
-            let expression_type = expression_type.ok_or(AnalyzerError::NonFatal)?;
-
-            hover_checked_type(engine, current_file, expression_type, format)
-        }
+        _ => hover_node_type(engine, current_file, format, |checked| {
+            checked.node_types.lookup_expression(expression_id)
+        }),
     }
-}
-
-fn hover_record_access_label(
-    engine: &impl AnalyzerQueries,
-    current_file: FileId,
-    label_id: lowering::RecordAccessLabelId,
-    format: &MarkupKind,
-) -> Result<Option<Hover>, AnalyzerError> {
-    let checked = engine.checked(current_file)?;
-    let label_type = checked.node_types.lookup_record_access_label(label_id);
-    let label_type = label_type.ok_or(AnalyzerError::NonFatal)?;
-    hover_checked_type(engine, current_file, label_type, format)
-}
-
-fn hover_record_field(
-    engine: &impl AnalyzerQueries,
-    current_file: FileId,
-    field_id: lowering::RecordFieldId,
-    format: &MarkupKind,
-) -> Result<Option<Hover>, AnalyzerError> {
-    let checked = engine.checked(current_file)?;
-    let field_type = checked.node_types.lookup_record_field(field_id);
-    let field_type = field_type.ok_or(AnalyzerError::NonFatal)?;
-    hover_checked_type(engine, current_file, field_type, format)
-}
-
-fn hover_record_update(
-    engine: &impl AnalyzerQueries,
-    current_file: FileId,
-    update_id: lowering::RecordUpdateId,
-    format: &MarkupKind,
-) -> Result<Option<Hover>, AnalyzerError> {
-    let checked = engine.checked(current_file)?;
-    let update_type = checked.node_types.lookup_record_update(update_id);
-    let update_type = update_type.ok_or(AnalyzerError::NonFatal)?;
-    hover_checked_type(engine, current_file, update_type, format)
 }
 
 fn hover_do_statement(
@@ -424,25 +328,9 @@ fn hover_do_statement(
     };
     let expression_id = expression_id.ok_or(AnalyzerError::NonFatal)?;
 
-    let checked = engine.checked(current_file)?;
-    let expression_type = checked.node_types.lookup_expression(expression_id);
-    let expression_type = expression_type.ok_or(AnalyzerError::NonFatal)?;
-
-    hover_checked_type(engine, current_file, expression_type, format)
-}
-
-fn hover_let(
-    engine: &impl AnalyzerQueries,
-    current_file: FileId,
-    let_binding_id: lowering::LetBindingNameGroupId,
-    format: &MarkupKind,
-) -> Result<Option<Hover>, AnalyzerError> {
-    let checked = engine.checked(current_file)?;
-
-    let let_type = checked.node_types.lookup_let(let_binding_id);
-    let let_type = let_type.ok_or(AnalyzerError::NonFatal)?;
-
-    hover_checked_type(engine, current_file, let_type, format)
+    hover_node_type(engine, current_file, format, |checked| {
+        checked.node_types.lookup_expression(expression_id)
+    })
 }
 
 fn hover_type(
@@ -484,6 +372,17 @@ fn hover_type_variable_binding(
     let binding_kind = binding_kind.ok_or(AnalyzerError::NonFatal)?;
 
     hover_checked_kind(engine, current_file, binding_kind, format)
+}
+
+fn hover_node_type(
+    engine: &impl AnalyzerQueries,
+    current_file: FileId,
+    format: &MarkupKind,
+    lookup: impl FnOnce(&checking::CheckedModule) -> Option<checking::TypeId>,
+) -> Result<Option<Hover>, AnalyzerError> {
+    let checked = engine.checked(current_file)?;
+    let type_id = lookup(&checked).ok_or(AnalyzerError::NonFatal)?;
+    hover_checked_type(engine, current_file, type_id, format)
 }
 
 fn hover_checked_type(
@@ -559,10 +458,6 @@ pub(crate) fn render_annotation(source: &str, range: TextRange) -> Option<String
     if cleaned.is_empty() { None } else { Some(cleaned) }
 }
 
-fn render_syntax(source: &str, range: TextRange) -> Option<String> {
-    Some(extract::extract_syntax(source, range))
-}
-
 fn render_hover(format: &MarkupKind, code: Option<String>, annotation: Option<String>) -> Hover {
     let value = match format {
         MarkupKind::Markdown => {
@@ -585,20 +480,6 @@ fn render_hover(format: &MarkupKind, code: Option<String>, annotation: Option<St
         contents: Contents::MarkupContent(MarkupContent { kind: format.clone(), value }),
         range: None,
     }
-}
-
-fn hover_pun(
-    engine: &impl AnalyzerQueries,
-    current_file: FileId,
-    pun_id: lowering::RecordPunId,
-    format: &MarkupKind,
-) -> Result<Option<Hover>, AnalyzerError> {
-    let checked = engine.checked(current_file)?;
-
-    let pun_type = checked.node_types.lookup_pun(pun_id);
-    let pun_type = pun_type.ok_or(AnalyzerError::NonFatal)?;
-
-    hover_checked_type(engine, current_file, pun_type, format)
 }
 
 #[cfg(test)]

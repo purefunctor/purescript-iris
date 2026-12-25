@@ -13,14 +13,12 @@ use super::{extract_symbol, intern_symbol, intern_symbol_literal, match_equality
 pub fn match_append<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, appended] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, appended] = arguments;
 
     let left_symbol = extract_symbol(state, context, left)?;
     let right_symbol = extract_symbol(state, context, right)?;
@@ -66,14 +64,12 @@ where
 pub fn match_compare<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, ordering] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, ordering] = arguments;
 
     let Some(left_symbol) = extract_symbol(state, context, left)? else {
         return Ok(Some(matching::blocking_constraint(state, context, &[left])?));
@@ -94,14 +90,12 @@ where
 pub fn match_cons<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[head, tail, symbol] = arguments else {
-        return Ok(None);
-    };
+    let [head, tail, symbol] = arguments;
 
     let head_symbol = extract_symbol(state, context, head)?;
     let tail_symbol = extract_symbol(state, context, tail)?;
@@ -156,14 +150,12 @@ where
 pub fn match_is_symbol<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 1],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[symbol] = arguments else {
-        return Ok(None);
-    };
+    let [symbol] = arguments;
 
     let symbol = normalise::expand(state, context, symbol)?;
 

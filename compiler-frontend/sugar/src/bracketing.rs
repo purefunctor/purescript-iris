@@ -32,8 +32,6 @@ use lowering::{
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 
-// section: utilities
-
 /// Helper trait for [`TermOperatorId`]  and [`TypeOperatorId`].
 trait ForOperatorId {
     type ItemId;
@@ -136,8 +134,6 @@ fn binding_power(associativity: Associativity, precedence: u8) -> (u8, u8) {
     }
 }
 
-// section: algorithm
-
 /// Common entry point for bracketing.
 fn bracket<Id, Q>(
     context: &mut BracketingContext<'_, Q>,
@@ -218,8 +214,6 @@ where
     Ok(Ok(tree))
 }
 
-// section: types
-
 /// An operator tree, the result of bracketing.
 #[derive(Debug, PartialEq, Eq)]
 pub enum OperatorTree<Id: IsElement> {
@@ -264,8 +258,6 @@ pub type BracketingResult<Id> =
     Result<OperatorTree<Id>, BracketingError<<Id as IsElement>::OperatorId>>;
 
 pub type BracketingMap<Id> = FxHashMap<Id, BracketingResult<Id>>;
-
-// section: top-level
 
 /// The result of bracketing across all operator chains in a module.
 #[derive(Debug, PartialEq, Eq)]

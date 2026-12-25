@@ -285,12 +285,7 @@ impl BuildProgress {
             BuildEvent::PackageCompleted { package_name, duration: _ } => {
                 let package_count = self.package_count?;
                 self.completed_count += 1;
-                self.percentage = if package_count == 0 {
-                    100
-                } else {
-                    self.completed_count.saturating_mul(100).saturating_div(package_count).min(100)
-                        as u32
-                };
+                self.percentage = (self.completed_count * 100 / package_count) as u32;
                 let message = format!(
                     "Completed {package_name} ({}/{} packages)",
                     self.completed_count, package_count
@@ -300,7 +295,7 @@ impl BuildProgress {
             BuildEvent::Finalizing { duration: _ } => {
                 Some(("Finalizing initial compilation".to_string(), self.percentage))
             }
-            BuildEvent::Preparing | BuildEvent::Finished { .. } => None,
+            BuildEvent::Finished { .. } => None,
         }
     }
 }

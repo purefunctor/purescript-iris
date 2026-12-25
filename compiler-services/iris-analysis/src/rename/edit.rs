@@ -6,14 +6,16 @@ use indexing::{
     ImplicitItems, ImportId, ImportItemId, IndexedTermItemKind, IndexedTypeItemKind, TermItemId,
     TypeItemId, TypeSelection,
 };
-use lowering::{BinderId, LetBindingNameGroupId, RecordPunId, TypeVariableBindingId};
+use lowering::{BinderId, LetBindingNameGroupId, RecordPunId};
 use lsp_types::*;
 use stabilizing::AstId;
 use syntax::ast::AstNode;
 use syntax::{SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, WalkEvent, cst};
 
 use super::{NameKind, RenameTarget};
-use crate::position::Utf8Range;
+use crate::position::{
+    Utf8Range, binder_name_range, let_binding_equation_name_range, let_binding_signature_name_range,
+};
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerHost, common, position};
 
 macro_rules! push_name_edits {
@@ -222,45 +224,6 @@ where
     }
 }
 
-fn binder_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-
-    if let Some(binder) = cst::BinderVariable::cast(node.clone()) {
-        let token = binder.name_token()?;
-        return positions.text_range_to_utf8_range(token.text_range());
-    }
-
-    let binder = cst::BinderNamed::cast(node)?;
-    let token = binder.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
-fn let_binding_signature_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-    let signature = cst::LetBindingSignature::cast(node)?;
-    let token = signature.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
-fn let_binding_equation_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-    let equation = cst::LetBindingEquation::cast(node)?;
-    let token = equation.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
 fn record_field_has_name(content: &str, field: &cst::RecordField, name: &str) -> bool {
     field.name().and_then(|name| name.text()).is_some_and(|token| token.text(content) == name)
 }
@@ -464,9 +427,12 @@ where
             RenameTarget::Binder(file_id, binder_id) => {
                 self.binder_declaration_edit(file_id, binder_id, new_name)
             }
-            RenameTarget::TypeVariable(file_id, binding_id) => {
-                self.type_variable_declaration_edit(file_id, binding_id, new_name)
-            }
+            RenameTarget::TypeVariable(file_id, binding_id) => self.push_name_edit(
+                file_id,
+                Some(binding_id),
+                position::type_variable_binding_name_range,
+                new_name,
+            ),
             RenameTarget::LetBinding(file_id, binding_id) => {
                 self.let_binding_declaration_edits(file_id, binding_id, new_name)
             }
@@ -505,20 +471,6 @@ where
         }
 
         self.push_name_edit(file_id, Some(binder_id), binder_name_range, new_name)
-    }
-
-    fn type_variable_declaration_edit(
-        &mut self,
-        file_id: FileId,
-        binding_id: TypeVariableBindingId,
-        new_name: &str,
-    ) -> Result<(), AnalyzerError> {
-        self.push_name_edit(
-            file_id,
-            Some(binding_id),
-            position::type_variable_binding_name_range,
-            new_name,
-        )
     }
 
     fn let_binding_declaration_edits(

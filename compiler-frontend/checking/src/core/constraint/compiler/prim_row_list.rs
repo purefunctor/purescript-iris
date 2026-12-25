@@ -12,18 +12,14 @@ use super::{RowView, extract_row, intern_symbol, match_equality};
 pub fn match_row_to_list<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[row, list] = arguments else {
-        return Ok(None);
-    };
+    let [row, list] = arguments;
 
-    let Some(row_value) = extract_row(state, context, row)? else {
-        return Ok(Some(matching::blocking_constraint(state, context, &[row])?));
-    };
+    let row_value = extract_row(state, context, row)?;
     if let Some(tail) = row_value.tail() {
         return Ok(Some(matching::blocking_constraint(state, context, &[tail])?));
     }

@@ -3,8 +3,6 @@ mod format;
 mod logging;
 mod skills;
 
-use std::env;
-
 use iris_self_update::{Availability, Update};
 use iris_watch_query::RefactorChanges;
 use iris_watch_server::client::{self, ClientError};
@@ -333,18 +331,8 @@ fn refactor(options: cli::RefactorOptions) -> i32 {
                 }
                 return exit_code;
             }
-            let root = match discovery.root {
-                Some(root) => root,
-                None => match env::current_dir() {
-                    Ok(directory) => directory,
-                    Err(error) => {
-                        eprintln!("could not determine working directory: {error}");
-                        return 1;
-                    }
-                },
-            };
 
-            let changes = match RefactorChanges::prepare(&root, &answer) {
+            let changes = match RefactorChanges::prepare(&discovery.root, &answer) {
                 Ok(changes) => changes,
                 Err(error) => {
                     eprintln!("{error}");

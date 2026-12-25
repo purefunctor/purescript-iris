@@ -283,13 +283,6 @@ define internal i64 @iris.box.integer(i32 %value) alwaysinline {{
                         self.words(&words)
                     )
                 }
-                Constant::Array { elements } => format!(
-                    "{{ i32, i32, i64, [{} x i64] }} {{ i32 0, i32 {}, i64 {}, {} }}",
-                    elements.len(),
-                    meta(KIND_ARRAY, 0, 0),
-                    elements.len(),
-                    self.words(elements)
-                ),
             };
             let _ = writeln!(self.output, "@c{index} = internal constant {body}, align 8");
         }
@@ -1300,13 +1293,6 @@ impl FunctionWriter<'_, '_> {
                     argument(1)
                 )
             }
-            Primitive::StringEqual => {
-                format!(
-                    "{name} = call i1 @iris_string_equal(ptr {}, ptr {})",
-                    argument(0),
-                    argument(1)
-                )
-            }
             Primitive::ArrayLength => {
                 let array = self.pointer(arguments[0]);
                 let address = self.address(&array, 8);
@@ -1419,17 +1405,6 @@ impl FunctionWriter<'_, '_> {
                 then.index(),
                 otherwise.index()
             )),
-            Terminator::Switch { value, cases, default } => {
-                let cases = cases
-                    .iter()
-                    .map(|(tag, block)| format!("i32 {tag}, label %b{}", block.index()));
-                self.line(format!(
-                    "switch i32 {}, label %b{} [{}]",
-                    self.variable(*value),
-                    default.index(),
-                    cases.format(" ")
-                ));
-            }
             Terminator::Fail { message } => {
                 let bytes = message.as_bytes().iter().map(|byte| format!("\\{byte:02X}")).join("");
                 let global = format!("@message.{}.{}", self.function.name.len(), self.next);

@@ -15,15 +15,12 @@ flate2 = "1"
 git2 = { version = "0.21", features = ["https"] }
 globset = "0.4.20"
 indicatif = "0.18.6"
-indexing = { version = "0.1.0", path = "../compiler-frontend/indexing" }
 iris-diagnostics = { version = "0.1.0", path = "../compiler-services/iris-diagnostics" }
 lexing = { version = "0.1.0", path = "../compiler-frontend/lexing" }
 line-index = "0.1.2"
-lowering = { version = "0.1.0", path = "../compiler-frontend/lowering" }
 mimalloc = "0.1.52"
 parsing = { version = "0.1.0", path = "../compiler-frontend/parsing" }
 rayon = "1.12.0"
-resolving = { version = "0.1.0", path = "../compiler-frontend/resolving" }
 semver = { version = "1", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"

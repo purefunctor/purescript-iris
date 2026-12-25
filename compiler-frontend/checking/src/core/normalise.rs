@@ -40,9 +40,6 @@ where
     let Type::Row(inner_row_id) = *context.lookup_type(row.tail?) else {
         return None;
     };
-    if inner_row_id == row_id {
-        return None;
-    }
     let inner = context.lookup_row_type(inner_row_id);
     let left = row.fields.iter().cloned();
     let right = inner.fields.iter().cloned();

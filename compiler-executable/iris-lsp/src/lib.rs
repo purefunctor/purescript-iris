@@ -2,7 +2,6 @@
 //! the workspace actor from `iris-lsp-workspace`. See the crate README for how they interact.
 
 use std::error::Error;
-use std::fmt;
 
 use iris_lsp_server::{Server, Transport, WorkspaceEventSender, WorkspaceSenders};
 use iris_lsp_workspace::{WorkspaceConfig, WorkspaceService};
@@ -15,41 +14,17 @@ pub struct ServerConfig {
     pub version: String,
 }
 
-#[derive(Debug)]
-pub struct ServerError(Box<dyn Error + Send + Sync>);
-
-impl ServerError {
-    fn new(error: impl Error + Send + Sync + 'static) -> ServerError {
-        ServerError(Box::new(error))
-    }
-}
-
-impl fmt::Display for ServerError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(formatter)
-    }
-}
-
-impl Error for ServerError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        Some(self.0.as_ref())
-    }
-}
-
 /// Runs the language server over standard input and output until the editor ends the session.
-pub fn start(config: ServerConfig) -> Result<(), ServerError> {
+pub fn start(config: ServerConfig) -> Result<(), Box<dyn Error + Send + Sync>> {
     let ServerConfig { name, version } = config;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(ServerError::new)?;
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     let result = runtime.block_on(connect(Transport::stdio(), |events| {
         WorkspaceService::new(WorkspaceConfig::new(name, version), events)
     }));
     // Cleanup already waited for the work it needs; blocking work that outlived its deadline
     // must not keep the process alive.
     runtime.shutdown_background();
-    result.map_err(ServerError::new)
+    Ok(result?)
 }
 
 /// Creates the protocol actor and the workspace actor, connects them, and runs them until the

@@ -802,8 +802,6 @@ impl<'a> Writer<'a> {
         self.statements.push(statement);
     }
 
-    pub(crate) fn blank(&mut self) {}
-
     pub(crate) fn prepend(&mut self, render: impl FnOnce(&mut Writer<'a>)) {
         let mut prefix = self.child();
         render(&mut prefix);

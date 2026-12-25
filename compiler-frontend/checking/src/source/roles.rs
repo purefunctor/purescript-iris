@@ -214,11 +214,6 @@ where
             infer_roles(inference, argument, mode.child())?;
         }
 
-        Type::Kinded(inner, kind) => {
-            infer_roles(inference, inner, mode.child())?;
-            infer_roles(inference, kind, mode.child())?;
-        }
-
         Type::Row(row_id) => {
             let row = inference.context.lookup_row_type(row_id);
 

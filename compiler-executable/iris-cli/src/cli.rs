@@ -11,8 +11,6 @@ use itertools::Itertools;
 use tracing::level_filters::LevelFilter;
 use usage::{Args, Subcommands, ValueEnum};
 
-use crate::logging::LoggingFilters;
-
 #[derive(Debug, usage::Cli)]
 #[usage(
     bin = "iris",
@@ -674,24 +672,6 @@ pub struct LspOptions {
     #[usage(long)]
     stdio: bool,
 
-    /// Log level for the query engine.
-    #[usage(
-        long,
-        value_name = "LEVEL",
-        default = "off",
-        choices("off", "error", "warn", "info", "debug", "trace")
-    )]
-    query_log: LevelFilter,
-
-    /// Log level for the type checker.
-    #[usage(
-        long,
-        value_name = "LEVEL",
-        default = "off",
-        choices("off", "error", "warn", "info", "debug", "trace")
-    )]
-    checking_log: LevelFilter,
-
     /// Log level for the language server.
     #[usage(
         long,
@@ -703,8 +683,8 @@ pub struct LspOptions {
 }
 
 impl LspOptions {
-    pub fn into_config(self) -> LoggingFilters {
-        LoggingFilters { query: self.query_log, checking: self.checking_log, lsp: self.lsp_log }
+    pub fn into_config(self) -> LevelFilter {
+        self.lsp_log
     }
 }
 

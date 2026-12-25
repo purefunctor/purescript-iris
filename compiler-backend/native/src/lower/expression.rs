@@ -394,11 +394,6 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
                 };
                 Value::Dynamic(self.builder.emit(primitive, result), result)
             }
-            ExpressionKind::Effect { .. } => Value::from_static(Static::Thunk {
-                code,
-                environment: Rc::clone(environment),
-                inline: true,
-            }),
             ExpressionKind::ArrayConcatenation { elements } => {
                 let mut parts = Vec::new();
                 let mut pending = Vec::new();
@@ -453,7 +448,8 @@ impl<'l, 'm> FunctionLowering<'l, 'm> {
             | ExpressionKind::Let { .. }
             | ExpressionKind::LetPattern { .. }
             | ExpressionKind::Application { .. }
-            | ExpressionKind::UncurriedApplication { .. } => {
+            | ExpressionKind::UncurriedApplication { .. }
+            | ExpressionKind::Effect { .. } => {
                 unreachable!("invariant violated: a control expression reached simple lowering")
             }
         };

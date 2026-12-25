@@ -41,11 +41,6 @@ pub enum EvidenceState {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EvidenceEntry {
-    pub state: EvidenceState,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EvidenceBinder {
     /// The canonical constraint represented by this dictionary parameter.
     pub constraint: TypeId,
@@ -107,7 +102,7 @@ pub enum Evidence {
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Evidences {
-    variables: Vec<EvidenceEntry>,
+    variables: Vec<EvidenceState>,
     binders: Vec<EvidenceBinder>,
     proofs: Vec<Evidence>,
 }
@@ -115,8 +110,7 @@ pub struct Evidences {
 impl Evidences {
     pub fn fresh_variable(&mut self) -> EvidenceVarId {
         let id = EvidenceVarId(self.variables.len() as u32);
-        let entry = EvidenceEntry { state: EvidenceState::Unsolved };
-        self.variables.push(entry);
+        self.variables.push(EvidenceState::Unsolved);
         id
     }
 
@@ -139,11 +133,11 @@ impl Evidences {
     pub fn solve(&mut self, id: EvidenceVarId, evidence: EvidenceId) {
         let entry = &mut self[id];
         debug_assert!(
-            matches!(entry.state, EvidenceState::Unsolved),
+            matches!(entry, EvidenceState::Unsolved),
             "invariant violated: evidence variable solved more than once",
         );
-        if matches!(entry.state, EvidenceState::Unsolved) {
-            entry.state = EvidenceState::Solved(evidence);
+        if matches!(entry, EvidenceState::Unsolved) {
+            *entry = EvidenceState::Solved(evidence);
         }
     }
 
@@ -152,7 +146,7 @@ impl Evidences {
             return;
         }
 
-        match self[duplicate].state {
+        match self[duplicate] {
             EvidenceState::Unsolved => {}
             EvidenceState::Solved(proof) if self[proof] == Evidence::Variable(representative) => {
                 return;
@@ -168,9 +162,9 @@ impl Evidences {
 
     pub fn mark_error(&mut self, id: EvidenceVarId) {
         let entry = &mut self[id];
-        match entry.state {
+        match entry {
             EvidenceState::Unsolved => {
-                entry.state = EvidenceState::Error;
+                *entry = EvidenceState::Error;
             }
             EvidenceState::Error => {
                 // EvidenceState::Error is idempotent
@@ -181,11 +175,6 @@ impl Evidences {
         }
     }
 
-    pub fn variables(&self) -> impl Iterator<Item = (EvidenceVarId, &EvidenceEntry)> {
-        let variables = self.variables.iter().enumerate();
-        variables.map(|(index, entry)| (EvidenceVarId(index as u32), entry))
-    }
-
     pub fn binders(&self) -> impl Iterator<Item = (EvidenceBinderId, &EvidenceBinder)> {
         let binders = self.binders.iter().enumerate();
         binders.map(|(index, binder)| (EvidenceBinderId(index as u32), binder))
@@ -193,24 +182,24 @@ impl Evidences {
 
     pub fn assert_finished(&self) {
         assert!(
-            self.variables().all(|(_, entry)| {
-                matches!(entry.state, EvidenceState::Solved(_) | EvidenceState::Error)
-            }),
+            self.variables
+                .iter()
+                .all(|entry| { matches!(entry, EvidenceState::Solved(_) | EvidenceState::Error) }),
             "invariant violated: unsolved evidence variables remain",
         );
     }
 }
 
 impl Index<EvidenceVarId> for Evidences {
-    type Output = EvidenceEntry;
+    type Output = EvidenceState;
 
-    fn index(&self, EvidenceVarId(index): EvidenceVarId) -> &EvidenceEntry {
+    fn index(&self, EvidenceVarId(index): EvidenceVarId) -> &EvidenceState {
         &self.variables[index as usize]
     }
 }
 
 impl IndexMut<EvidenceVarId> for Evidences {
-    fn index_mut(&mut self, EvidenceVarId(index): EvidenceVarId) -> &mut EvidenceEntry {
+    fn index_mut(&mut self, EvidenceVarId(index): EvidenceVarId) -> &mut EvidenceState {
         &mut self.variables[index as usize]
     }
 }
@@ -252,7 +241,7 @@ mod tests {
 
         evidences.solve(wanted, trivial);
 
-        assert_eq!(evidences[wanted].state, EvidenceState::Solved(trivial));
+        assert_eq!(evidences[wanted], EvidenceState::Solved(trivial));
         assert_eq!(evidences[trivial], Evidence::Trivial);
     }
 
@@ -264,7 +253,7 @@ mod tests {
         evidences.mark_error(wanted);
         evidences.mark_error(wanted);
 
-        assert_eq!(evidences[wanted].state, EvidenceState::Error);
+        assert_eq!(evidences[wanted], EvidenceState::Error);
     }
 
     #[test]
@@ -275,11 +264,11 @@ mod tests {
 
         evidences.merge_duplicate(duplicate, representative);
 
-        let EvidenceState::Solved(proof) = evidences[duplicate].state else {
+        let EvidenceState::Solved(proof) = evidences[duplicate] else {
             panic!("duplicate evidence was not solved");
         };
         assert_eq!(evidences[proof], Evidence::Variable(representative));
-        assert!(matches!(evidences[representative].state, EvidenceState::Unsolved));
+        assert!(matches!(evidences[representative], EvidenceState::Unsolved));
 
         evidences.merge_duplicate(duplicate, representative);
     }

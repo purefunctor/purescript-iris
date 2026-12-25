@@ -614,11 +614,7 @@ const INFIX_KEYWORD: TokenSet =
 fn infix_declaration(p: &mut Parser) {
     let mut m = p.start();
 
-    if p.at_in(INFIX_KEYWORD) {
-        p.consume();
-    } else {
-        p.error("Expected 'infix', 'infixl', or 'infixr'");
-    }
+    p.consume();
 
     p.expect(SyntaxKind::INTEGER);
     p.eat(SyntaxKind::TYPE);
@@ -755,9 +751,6 @@ const FUNCTIONAL_DEPENDENCY_START: TokenSet =
 const FUNCTIONAL_DEPENDENCY_END: TokenSet =
     TokenSet::new(&[SyntaxKind::WHERE, SyntaxKind::LAYOUT_SEPARATOR, SyntaxKind::LAYOUT_END]);
 
-const FUNCTIONAL_DEPENDENCY_RECOVERY: TokenSet =
-    TokenSet::new(&[SyntaxKind::WHERE, SyntaxKind::LAYOUT_SEPARATOR, SyntaxKind::LAYOUT_END]);
-
 fn class_functional_dependencies(p: &mut Parser) {
     let mut m = p.start();
     p.expect(SyntaxKind::PIPE);
@@ -773,9 +766,6 @@ fn class_functional_dependencies(p: &mut Parser) {
                 p.expect(SyntaxKind::COMMA);
             }
         } else {
-            if p.at_in(FUNCTIONAL_DEPENDENCY_RECOVERY) {
-                break;
-            }
             p.error_recover("Unexpected token in functional dependencies");
         }
     }
@@ -956,9 +946,6 @@ fn derive_declaration(p: &mut Parser) {
     p.optional(instance_name);
     p.optional(instance_constraints);
     instance_head(p);
-    while p.at_in(types::TYPE_ATOM_START) {
-        types::type_atom(p);
-    }
     m.end(p, SyntaxKind::DeriveDeclaration);
 }
 
@@ -1067,17 +1054,11 @@ const TYPE_VARIABLE_BINDING_END: TokenSet = TokenSet::new(&[
     SyntaxKind::LAYOUT_END,
 ]);
 
-const TYPE_VARIABLE_BINDING_RECOVERY: TokenSet =
-    TokenSet::new(&[SyntaxKind::LAYOUT_SEPARATOR, SyntaxKind::LAYOUT_END]);
-
 fn type_variable_bindings(p: &mut Parser) {
     while !p.at_in(TYPE_VARIABLE_BINDING_END) && !p.at_eof() {
         if p.at_in(TYPE_VARIABLE_BINDING_START) {
             type_variable_binding(p);
         } else {
-            if p.at_in(TYPE_VARIABLE_BINDING_RECOVERY) {
-                break;
-            }
             p.error_recover("Unexpected token in variable bindings");
         }
     }

@@ -253,7 +253,6 @@ where
     let (function, _) = toolkit::extract_type_application(state, context, id)?;
     match *context.lookup_type(function) {
         Type::Constructor(file_id, _) | Type::Synonym(file_id, _) => Ok(Some(file_id)),
-        Type::Kinded(inner, _) => head_constructor_file(state, context, inner),
         _ => Ok(None),
     }
 }

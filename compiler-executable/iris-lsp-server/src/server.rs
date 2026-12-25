@@ -189,9 +189,6 @@ impl Server {
         let Request { id, method, mut params } = request;
         match (self.lifecycle, method.as_str()) {
             (Lifecycle::Uninitialized, "initialize") => {
-                if self.reject_duplicate(&id) {
-                    return;
-                }
                 // Ignore legacy boolean tag support before either actor decodes capabilities.
                 if let Some(tag_support) =
                     params.pointer_mut("/capabilities/textDocument/publishDiagnostics/tagSupport")

@@ -214,7 +214,6 @@ pub(crate) fn terminator_uses(program: &Program, terminator: &Terminator) -> Vec
             uses.extend(arguments.iter().map(|&argument| (argument, Use::Consume)));
         }
         Terminator::Branch { condition, .. } => uses.push((*condition, Use::Borrow)),
-        Terminator::Switch { value, .. } => uses.push((*value, Use::Borrow)),
         Terminator::Fail { .. } | Terminator::Pending => {}
     }
     uses

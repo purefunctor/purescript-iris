@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::{env, io, iter};
+use std::{io, iter};
 
 use iris_watch_query::{
     DeclarationsAnswer, DependentsAnswer, DiagnosticsAnswer, InstancesAnswer, JavascriptAnswer,
@@ -128,14 +128,7 @@ impl WatchTools {
         if explicit_module && answer.is_blocked_by_module_errors() {
             return failed(iris_watch_query::render_refactor_summary(&answer), warning);
         }
-        let root = match discovery.root.map_or_else(env::current_dir, Ok) {
-            Ok(root) => root,
-            Err(error) => {
-                let message = format!("could not determine working directory: {error}");
-                return failed(message, warning);
-            }
-        };
-        let changes = match RefactorChanges::prepare(&root, &answer) {
+        let changes = match RefactorChanges::prepare(&discovery.root, &answer) {
             Ok(changes) => changes,
             Err(error) => return failed(error.to_string(), warning),
         };

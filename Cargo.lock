@@ -253,7 +253,6 @@ dependencies = [
  "indexing",
  "interner",
  "javascript",
- "la-arena",
  "lexing",
  "line-index",
  "lowering",
@@ -364,7 +363,6 @@ dependencies = [
  "la-arena",
  "lowering",
  "num-bigint 0.5.1",
- "parking_lot",
  "parsing",
  "petgraph",
  "pretty",
@@ -1050,7 +1048,6 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 name = "files"
 version = "0.1.0"
 dependencies = [
- "rayon",
  "rustc-hash",
 ]
 
@@ -1639,7 +1636,6 @@ name = "indexing"
 version = "0.1.0"
 dependencies = [
  "building-types",
- "insta",
  "la-arena",
  "lexing",
  "parsing",
@@ -1647,7 +1643,6 @@ dependencies = [
  "smol_str",
  "stabilizing",
  "syntax",
- "test_each_file",
 ]
 
 [[package]]
@@ -1878,7 +1873,6 @@ dependencies = [
  "lowering",
  "serde",
  "thiserror",
- "ts-rs",
 ]
 
 [[package]]
@@ -2489,12 +2483,9 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexing",
  "indexmap",
- "insta",
  "itertools 0.15.0",
  "la-arena",
- "lexing",
  "num-bigint 0.5.1",
- "parsing",
  "petgraph",
  "resolving",
  "rustc-hash",
@@ -2502,7 +2493,6 @@ dependencies = [
  "smol_str",
  "stabilizing",
  "syntax",
- "test_each_file",
 ]
 
 [[package]]
@@ -3588,10 +3578,6 @@ dependencies = [
  "building-types",
  "files",
  "indexing",
- "itertools 0.15.0",
- "lexing",
- "lowering",
- "parsing",
  "rustc-hash",
  "smol_str",
 ]
@@ -4251,15 +4237,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "termcolor"
-version = "1.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755"
-dependencies = [
- "winapi-util",
-]
-
-[[package]]
 name = "terminal-colorsaurus"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4330,16 +4307,13 @@ dependencies = [
  "flate2",
  "git2",
  "globset",
- "indexing",
  "indicatif",
  "iris-diagnostics",
  "lexing",
  "line-index",
- "lowering",
  "mimalloc",
  "parsing",
  "rayon",
- "resolving",
  "semver",
  "serde",
  "serde_json",
@@ -4663,28 +4637,6 @@ dependencies = [
  "thread_local",
  "tracing-core",
  "tracing-log",
-]
-
-[[package]]
-name = "ts-rs"
-version = "12.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "756050066659291d47a554a9f558125db17428b073c5ffce1daf5dcb0f7231d8"
-dependencies = [
- "thiserror",
- "ts-rs-macros",
-]
-
-[[package]]
-name = "ts-rs-macros"
-version = "12.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38d90eea51bc7988ef9e674bf80a85ba6804739e535e9cab48e4bb34a8b652aa"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "termcolor",
 ]
 
 [[package]]

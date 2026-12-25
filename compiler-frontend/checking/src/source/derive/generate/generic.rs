@@ -280,7 +280,6 @@ where
     let Some(fields_pattern) = emit_fields_pattern(
         builder,
         known,
-        &constructor.fields,
         &field_binders,
         constructor.fields_representation_type,
     )?
@@ -407,15 +406,14 @@ where
 fn emit_fields_pattern<Q>(
     builder: &mut DerivedTreeBuilder<'_, '_, '_, Q>,
     known: &KnownGeneric,
-    fields: &[TypeId],
     binders: &[tree::BinderId],
     representation_type: TypeId,
 ) -> QueryResult<Option<tree::BinderId>>
 where
     Q: ExternalQueries,
 {
-    match (fields, binders) {
-        ([], []) => {
+    match binders {
+        [] => {
             let representation_type =
                 normalise::expand(builder.state, builder.context, representation_type)?;
             let no_arguments =
@@ -430,7 +428,7 @@ where
                 Vec::new(),
             )))
         }
-        ([_], [binder]) => {
+        [binder] => {
             let Some(arguments) = applied_arguments(
                 builder.state,
                 builder.context,
@@ -450,7 +448,7 @@ where
                 vec![*binder],
             )))
         }
-        ([_, remaining_fields @ ..], [binder, remaining_binders @ ..]) => {
+        [binder, remaining_binders @ ..] => {
             let Some(arguments) = applied_arguments(
                 builder.state,
                 builder.context,
@@ -473,8 +471,7 @@ where
             };
             let argument =
                 builder.constructor_pattern("argument", *left, known.argument_value, vec![*binder]);
-            let Some(remaining) =
-                emit_fields_pattern(builder, known, remaining_fields, remaining_binders, *right)?
+            let Some(remaining) = emit_fields_pattern(builder, known, remaining_binders, *right)?
             else {
                 return Ok(None);
             };
@@ -485,7 +482,6 @@ where
                 vec![argument, remaining],
             )))
         }
-        _ => Ok(None),
     }
 }
 

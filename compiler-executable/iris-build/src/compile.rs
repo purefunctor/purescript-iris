@@ -16,7 +16,7 @@ use thiserror::Error;
 use url::Url;
 
 use super::compilation::{CompilationState, MaterializedPrim};
-use super::events::{BuildEvent, BuildEventSink, BuildOutcome};
+use super::events::{BuildEvent, BuildEventSink};
 use super::native::{self, NativeBuildError};
 use super::output::{BuildOutput, GeneratedModule, OutputError};
 use super::ownership::{SourceOwner, SourcePackage};
@@ -93,7 +93,6 @@ pub(crate) struct InitialBuildReport {
     has_errors: bool,
     no_inputs: bool,
     failure: Option<CompileError>,
-    duration: std::time::Duration,
 }
 
 pub(crate) struct InitialBuildParts<Version, Metadata> {
@@ -103,22 +102,6 @@ pub(crate) struct InitialBuildParts<Version, Metadata> {
 }
 
 impl<Version, Metadata> InitialBuild<Version, Metadata> {
-    pub fn compilation(&self) -> &CompilationState<Version, Metadata> {
-        &self.compilation
-    }
-
-    pub fn sources(&self) -> &[FileId] {
-        &self.report.sources
-    }
-
-    pub fn has_errors(&self) -> bool {
-        self.report.has_errors
-    }
-
-    pub fn duration(&self) -> std::time::Duration {
-        self.report.duration
-    }
-
     pub fn into_compilation(self) -> CompilationState<Version, Metadata> {
         self.compilation
     }
@@ -200,8 +183,7 @@ where
         },
         Err(error) => (Vec::new(), true, Some(error)),
     };
-    let report =
-        InitialBuildReport { sources, diagnostics, has_errors, no_inputs, failure, duration };
+    let report = InitialBuildReport { sources, diagnostics, has_errors, no_inputs, failure };
     Ok(InitialBuild { compilation, source_paths, report })
 }
 
@@ -263,11 +245,7 @@ pub(crate) fn build_native(
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
     let built = finish_native(&compilation, &mut report, &root, &output, &packages, entries);
 
-    let outcome = match &built {
-        Ok(_) => BuildOutcome::Succeeded,
-        Err(_) => BuildOutcome::Diagnostics,
-    };
-    events.send(BuildEvent::Finished { duration: started.elapsed(), outcome });
+    events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
         let collected = std::mem::take(&mut report.diagnostics);
         report_diagnostics(&compilation, collected, &root, color, Backend::Native);
@@ -345,8 +323,7 @@ fn finish_build(
         output.write(compilation, &modules)?;
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
-    let outcome = if has_errors { BuildOutcome::Diagnostics } else { BuildOutcome::Succeeded };
-    events.send(BuildEvent::Finished { duration: started.elapsed(), outcome });
+    events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
         report_diagnostics(
             compilation,

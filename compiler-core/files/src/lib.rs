@@ -2,7 +2,6 @@ use core::{fmt, str};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use rustc_hash::FxHashMap;
 
 #[derive(Debug, Default, Clone)]
@@ -104,7 +103,7 @@ struct FileData {
 #[derive(Debug, Default, Clone)]
 pub struct ForeignFiles {
     paths: FxHashMap<Arc<str>, ForeignFileId>,
-    files: FxHashMap<ForeignFileId, ForeignFileData>,
+    files: FxHashMap<ForeignFileId, Arc<str>>,
     next_id: u32,
 }
 
@@ -118,12 +117,6 @@ impl ForeignFileId {
     pub const fn kind(self) -> ForeignSourceKind {
         self.kind
     }
-}
-
-#[derive(Debug, Clone)]
-struct ForeignFileData {
-    path: Arc<str>,
-    content: Arc<str>,
 }
 
 impl Files {
@@ -172,12 +165,6 @@ impl Files {
         self.files.keys().copied()
     }
 
-    pub fn par_iter_id(&self) -> impl ParallelIterator<Item = FileId> {
-        let file_ids = self.files.keys().copied();
-        let file_ids = file_ids.collect::<Vec<_>>();
-        file_ids.into_par_iter()
-    }
-
     fn file(&self, file_id: FileId) -> &FileData {
         self.files.get(&file_id).expect("invariant violated: expected valid FileId")
     }
@@ -198,17 +185,15 @@ impl ForeignFiles {
         let content = content.into();
         if let Some(foreign_file_id) = self.paths.get(path.as_ref()).copied() {
             assert_eq!(foreign_file_id.kind(), kind, "foreign source kind changed for locator");
-            let file = self.file_mut(foreign_file_id);
-            file.content = content;
+            *self.file_mut(foreign_file_id) = content;
             return foreign_file_id;
         }
 
         let foreign_file_id = ForeignFileId { index: self.next_id, kind };
         self.next_id =
             self.next_id.checked_add(1).expect("invariant violated: too many foreign files");
-        let file = ForeignFileData { path: Arc::clone(&path), content };
         self.paths.insert(path, foreign_file_id);
-        self.files.insert(foreign_file_id, file);
+        self.files.insert(foreign_file_id, content);
         foreign_file_id
     }
 
@@ -216,19 +201,12 @@ impl ForeignFiles {
         self.paths.get(path).copied()
     }
 
-    pub fn path(&self, foreign_file_id: ForeignFileId) -> Arc<str> {
-        let file = self.file(foreign_file_id);
-        Arc::clone(&file.path)
-    }
-
     pub fn content(&self, foreign_file_id: ForeignFileId) -> Arc<str> {
-        let file = self.file(foreign_file_id);
-        Arc::clone(&file.content)
+        Arc::clone(self.file(foreign_file_id))
     }
 
     pub fn set_content(&mut self, foreign_file_id: ForeignFileId, content: impl Into<Arc<str>>) {
-        let file = self.file_mut(foreign_file_id);
-        file.content = content.into();
+        *self.file_mut(foreign_file_id) = content.into();
     }
 
     pub fn remove(&mut self, path: &str) -> Option<ForeignFileId> {
@@ -239,11 +217,11 @@ impl ForeignFiles {
         Some(foreign_file_id)
     }
 
-    fn file(&self, foreign_file_id: ForeignFileId) -> &ForeignFileData {
+    fn file(&self, foreign_file_id: ForeignFileId) -> &Arc<str> {
         self.files.get(&foreign_file_id).expect("invariant violated: expected valid ForeignFileId")
     }
 
-    fn file_mut(&mut self, foreign_file_id: ForeignFileId) -> &mut ForeignFileData {
+    fn file_mut(&mut self, foreign_file_id: ForeignFileId) -> &mut Arc<str> {
         self.files
             .get_mut(&foreign_file_id)
             .expect("invariant violated: expected valid ForeignFileId")
@@ -304,7 +282,6 @@ mod tests {
 
         assert_eq!(files.id(path), Some(id));
         assert_eq!(id.kind(), ForeignSourceKind::JavaScript);
-        assert_eq!(files.path(id).as_ref(), path);
         assert_eq!(files.content(id).as_ref(), content);
 
         let retained_path = "src/Retained.js";
@@ -317,7 +294,7 @@ mod tests {
         assert_eq!(files.remove(path), Some(id));
         assert_eq!(files.id(path), None);
         assert!(!files.files.contains_key(&id));
-        assert_eq!(files.path(retained_id).as_ref(), retained_path);
+        assert_eq!(files.content(retained_id).as_ref(), "export const retained = 1;");
 
         let replacement_id = files.insert(ForeignSourceKind::JavaScript, path, content);
         assert_ne!(replacement_id, id);

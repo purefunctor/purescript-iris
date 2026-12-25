@@ -56,10 +56,6 @@ static iris_string *replace_matches(iris_string *pattern, iris_string *replaceme
       if (cursor >= string->length) break;
       iris_text_push_unit(&text, string->units[cursor]);
       cursor++;
-      if (cursor == string->length) {
-        push_replacement(&text, replacement, string, cursor, 0);
-        break;
-      }
     }
   }
   push_units(&text, string, cursor, string->length);

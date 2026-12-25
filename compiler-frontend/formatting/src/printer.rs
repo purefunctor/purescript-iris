@@ -516,11 +516,7 @@ impl Printer<'_> {
         let Some(first) = bindings.iter().find(|binding| !binding.is_empty()) else {
             unreachable!("invariant violated: validated where expression has bindings");
         };
-        let expression = if head.is_empty() {
-            self.tree(expression)?
-        } else {
-            self.equation(head, &[expression])?
-        };
+        let expression = self.equation(head, &[expression])?;
         let bindings = Document::concat([
             self.boundary(where_keyword.start, Gap::Hard(1))?,
             self.tree(where_keyword)?,
@@ -881,7 +877,6 @@ impl Printer<'_> {
                     None => self.spaced(&elements),
                 }
             }
-            WhereExpression => self.where_expression(&[], &elements),
             InstanceChain => self.sequence(&elements, |_| Gap::Hard(1)),
             ClassDeclaration => {
                 let parenthesized = elements.get(1).is_some_and(|tree| {

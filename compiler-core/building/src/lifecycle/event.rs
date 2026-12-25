@@ -56,14 +56,6 @@ impl ReloadFailure {
     pub fn new(kind: io::ErrorKind, message: impl Into<Arc<str>>) -> ReloadFailure {
         ReloadFailure { kind, message: message.into() }
     }
-
-    pub fn kind(&self) -> io::ErrorKind {
-        self.kind
-    }
-
-    pub fn message(&self) -> &str {
-        &self.message
-    }
 }
 
 impl fmt::Display for ReloadFailure {

@@ -33,9 +33,9 @@ where
     let mut head = normalise::expand(state, context, service)?;
     loop {
         match *context.lookup_type(head) {
-            Type::Application(function, _)
-            | Type::KindApplication(function, _)
-            | Type::Kinded(function, _) => head = normalise::expand(state, context, function)?,
+            Type::Application(function, _) | Type::KindApplication(function, _) => {
+                head = normalise::expand(state, context, function)?
+            }
             Type::Constructor(file_id, type_id) if head != context.prim.record => {
                 return Ok(ServiceKey::Known((file_id, type_id)));
             }
@@ -123,12 +123,12 @@ where
 pub fn match_has<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[service, services] = arguments else { return Ok(None) };
+    let [service, services] = arguments;
 
     let key = match service_key(state, context, service)? {
         ServiceKey::Known(key) => key,
@@ -180,12 +180,12 @@ where
 pub fn match_fresh<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[service, services] = arguments else { return Ok(None) };
+    let [service, services] = arguments;
 
     let key = match service_key(state, context, service)? {
         ServiceKey::Known(key) => key,
@@ -215,12 +215,12 @@ where
 pub fn match_extend<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[services, added, extended] = arguments else { return Ok(None) };
+    let [services, added, extended] = arguments;
 
     let ServiceView { members, tail: None } = extract_services(state, context, added)? else {
         let blocking = matching::blocking_constraint(state, context, &[added])?;
@@ -264,12 +264,12 @@ where
 pub fn match_subset<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[subset, services] = arguments else { return Ok(None) };
+    let [subset, services] = arguments;
 
     let ServiceView { members, tail: None } = extract_services(state, context, subset)? else {
         let blocking = matching::blocking_constraint(state, context, &[subset])?;
@@ -288,12 +288,12 @@ where
 pub fn match_singleton<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[service, services] = arguments else { return Ok(None) };
+    let [service, services] = arguments;
 
     Ok(Some(match service_key(state, context, service)? {
         ServiceKey::Known(constructor) => {
@@ -310,12 +310,12 @@ where
 pub fn match_service_key<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<CompilerMatch>>
 where
     Q: ExternalQueries,
 {
-    let &[service, key] = arguments else { return Ok(None) };
+    let [service, key] = arguments;
 
     Ok(Some(match service_key(state, context, service)? {
         ServiceKey::Known(constructor) => {

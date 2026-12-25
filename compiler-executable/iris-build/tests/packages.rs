@@ -202,14 +202,7 @@ fn discovers_inline_git_and_local_dependencies() {
         r#"package:
   name: application
   dependencies: [fakelib, locallib]
-workspace:
-  extraPackages:
-    fakelib:
-      git: https://example.com/fakelib.git
-      ref: feature_Name/test:one
-      dependencies: [prelude]
-    locallib:
-      path: vendor/locallib
+workspace: {}
 "#,
     );
     write_file(
@@ -405,28 +398,7 @@ fn escapes_git_refs_with_spago_unicode_semantics() {
         r#"package:
   name: application
   dependencies: [decimal-ref, derived-case-ref, fallback-case-ref, future-case-ref, uppercase-ref]
-workspace:
-  extraPackages:
-    decimal-ref:
-      git: https://example.com/decimal.git
-      ref: release²
-      dependencies: []
-    derived-case-ref:
-      git: https://example.com/derived-case.git
-      ref: ʰⅠ
-      dependencies: []
-    fallback-case-ref:
-      git: https://example.com/fallback-case.git
-      ref: ϒ
-      dependencies: []
-    future-case-ref:
-      git: https://example.com/future-case.git
-      ref: 𐕰
-      dependencies: []
-    uppercase-ref:
-      git: https://example.com/uppercase.git
-      ref: İ
-      dependencies: []
+workspace: {}
 "#,
     );
     write_file(
@@ -499,19 +471,11 @@ fn git_subdirectory_error(subdir: &str) -> PackagesError {
     let root = directory.path();
     write_file(
         &root.join("spago.yaml"),
-        &format!(
-            r#"package:
+        r#"package:
   name: application
   dependencies: [fakelib]
-workspace:
-  extraPackages:
-    fakelib:
-      git: https://example.com/fakelib.git
-      ref: abc123
-      subdir: {subdir}
-      dependencies: []
-"#
-        ),
+workspace: {}
+"#,
     );
     write_file(
         &root.join("src/Main.purs"),
@@ -555,13 +519,7 @@ fn rejects_git_subdirectory_symlink_escape() {
         r#"package:
   name: application
   dependencies: [fakelib]
-workspace:
-  extraPackages:
-    fakelib:
-      git: https://example.com/fakelib.git
-      ref: abc123
-      subdir: package
-      dependencies: []
+workspace: {}
 "#,
     );
     write_file(
@@ -655,10 +613,7 @@ workspace: {}
         r#"package:
   name: application
   dependencies: [selfish]
-workspace:
-  extraPackages:
-    selfish:
-      path: .
+workspace: {}
 "#,
     );
     write_file(

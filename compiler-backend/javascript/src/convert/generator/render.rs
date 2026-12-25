@@ -26,7 +26,7 @@ use functional::tree::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smol_str::SmolStr;
 
-use super::super::names::NameAllocator;
+use super::names::NameAllocator;
 use crate::error::{ModuleError, UnsupportedState};
 use crate::program_text::NameIndex;
 use crate::tree::{ExpressionId, Tree};

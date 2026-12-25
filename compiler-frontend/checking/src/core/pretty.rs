@@ -188,13 +188,6 @@ fn try_next_suffix(suffix: NonZeroU32) -> Option<NonZeroU32> {
     suffix.get().checked_add(1).and_then(NonZeroU32::new)
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum TypeNameResolution {
-    Name(SmolStr),
-    FallbackDefiningModule,
-    Unresolved,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BundleRendering {
     Infix,
@@ -208,17 +201,11 @@ pub trait TypeNameResolver {
         type_id: TypeItemId,
         name: &str,
         namespace: TypeNamespace,
-    ) -> TypeNameResolution;
+    ) -> Option<SmolStr>;
 
     fn bundle_rendering(&self) -> BundleRendering {
         BundleRendering::Infix
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OutOfScopePolicy {
-    RecordUnresolved,
-    FallbackDefiningModule,
 }
 
 pub struct ModuleScopeResolver<'a> {
@@ -226,22 +213,16 @@ pub struct ModuleScopeResolver<'a> {
     prim: &'a ResolvedModule,
     bundle_operator: Option<(FileId, TypeItemId)>,
     planned_spellings: Option<&'a FxHashMap<(FileId, TypeItemId), SmolStr>>,
-    out_of_scope: OutOfScopePolicy,
     unresolved: Vec<(FileId, TypeItemId)>,
 }
 
 impl<'a> ModuleScopeResolver<'a> {
-    pub fn new(
-        resolved: &'a ResolvedModule,
-        prim: &'a ResolvedModule,
-        out_of_scope: OutOfScopePolicy,
-    ) -> ModuleScopeResolver<'a> {
+    pub fn new(resolved: &'a ResolvedModule, prim: &'a ResolvedModule) -> ModuleScopeResolver<'a> {
         ModuleScopeResolver {
             resolved,
             prim,
             bundle_operator: None,
             planned_spellings: None,
-            out_of_scope,
             unresolved: Vec::new(),
         }
     }
@@ -274,29 +255,22 @@ impl TypeNameResolver for ModuleScopeResolver<'_> {
         type_id: TypeItemId,
         name: &str,
         namespace: TypeNamespace,
-    ) -> TypeNameResolution {
+    ) -> Option<SmolStr> {
         match self.resolved.spell_type_item(self.prim, file_id, type_id, name, namespace) {
-            ScopeSpelling::Unqualified(spelled) => TypeNameResolution::Name(spelled),
+            ScopeSpelling::Unqualified(spelled) => Some(spelled),
             ScopeSpelling::Qualified { qualifier, name } => {
-                TypeNameResolution::Name(format_smolstr!("{qualifier}.{name}"))
+                Some(format_smolstr!("{qualifier}.{name}"))
             }
             ScopeSpelling::NotInScope => {
                 if let Some(planned) =
                     self.planned_spellings.and_then(|map| map.get(&(file_id, type_id)))
                 {
-                    return TypeNameResolution::Name(SmolStr::clone(planned));
+                    return Some(SmolStr::clone(planned));
                 }
-                match self.out_of_scope {
-                    OutOfScopePolicy::RecordUnresolved => {
-                        if !self.unresolved.contains(&(file_id, type_id)) {
-                            self.unresolved.push((file_id, type_id));
-                        }
-                        TypeNameResolution::Unresolved
-                    }
-                    OutOfScopePolicy::FallbackDefiningModule => {
-                        TypeNameResolution::FallbackDefiningModule
-                    }
+                if !self.unresolved.contains(&(file_id, type_id)) {
+                    self.unresolved.push((file_id, type_id));
                 }
+                None
             }
         }
     }
@@ -427,27 +401,6 @@ where
     pub fn render_signature(&self, name: &str, id: TypeId) -> QueryResult<SmolStr> {
         self.state().render_signature(name, id)
     }
-
-    pub fn render_kind_signature(&self, name: &str, id: TypeId) -> QueryResult<SmolStr> {
-        self.state().render_kind_signature(name, id)
-    }
-
-    pub fn render_with_resolver(
-        &self,
-        id: TypeId,
-        resolver: &mut dyn TypeNameResolver,
-    ) -> QueryResult<Option<SmolStr>> {
-        self.state().render_with_resolver(id, resolver)
-    }
-
-    pub fn render_signature_with_resolver(
-        &self,
-        name: &str,
-        id: TypeId,
-        resolver: &mut dyn TypeNameResolver,
-    ) -> QueryResult<Option<SmolStr>> {
-        self.state().render_signature_with_resolver(name, id, resolver)
-    }
 }
 
 pub struct PrettyState<'a, Q: ?Sized> {
@@ -516,15 +469,6 @@ where
     pub fn render_kind_signature(&mut self, name: &str, id: TypeId) -> QueryResult<SmolStr> {
         self.names.set_default_name("k");
         self.render_with_signature(Some(name), id, Precedence::Top)
-    }
-
-    pub fn render_with_resolver(
-        &mut self,
-        id: TypeId,
-        resolver: &mut dyn TypeNameResolver,
-    ) -> QueryResult<Option<SmolStr>> {
-        self.names.set_default_name("t");
-        self.render_with_signature_and_resolver(None, id, Precedence::Top, Some(resolver))
     }
 
     pub fn render_signature_with_resolver(
@@ -633,18 +577,6 @@ where
         }
     }
 
-    fn lookup_type(&self, id: TypeId) -> &Type {
-        self.queries.lookup_type(id)
-    }
-
-    fn lookup_forall_binder(&self, id: ForallBinderId) -> ForallBinder {
-        self.queries.lookup_forall_binder(id)
-    }
-
-    fn lookup_smol_str(&self, id: SmolStrId) -> &smol_str::SmolStr {
-        self.queries.lookup_smol_str(id)
-    }
-
     fn lookup_type_item_metadata(
         &self,
         file_id: files::FileId,
@@ -679,19 +611,9 @@ where
         };
 
         if let Some(resolver) = &mut self.resolver {
-            return match resolver.resolve_type(file_id, type_id, &name, namespace) {
-                TypeNameResolution::Name(spelled) => Ok(Some(spelled.to_string())),
-                TypeNameResolution::FallbackDefiningModule => {
-                    let Some(module_name) = self.lookup_module_name(file_id)? else {
-                        return Ok(Some(name));
-                    };
-                    Ok(Some(format!("{module_name}.{name}")))
-                }
-                TypeNameResolution::Unresolved => {
-                    self.had_unresolved = true;
-                    Ok(None)
-                }
-            };
+            let spelled = resolver.resolve_type(file_id, type_id, &name, namespace);
+            self.had_unresolved |= spelled.is_none();
+            return Ok(spelled.map(|spelled| spelled.to_string()));
         }
 
         if !self.pretty_config.fully_qualified_names {
@@ -714,10 +636,11 @@ where
     }
 
     fn split_function_type(&self, id: TypeId) -> Option<(TypeId, TypeId)> {
-        match *self.lookup_type(id) {
+        match *self.queries.lookup_type(id) {
             Type::Function(argument, result) => Some((argument, result)),
             Type::Application(function, result) => {
-                if let Type::Application(constructor, argument) = *self.lookup_type(function)
+                if let Type::Application(constructor, argument) =
+                    *self.queries.lookup_type(function)
                     && constructor == self.core.prim.function
                 {
                     return Some((argument, result));
@@ -765,13 +688,6 @@ where
 
             &Type::Function(argument, result) => {
                 self.traverse_function(precedence, argument, result)?
-            }
-
-            &Type::Kinded(inner, kind) => {
-                let inner = self.traverse(Precedence::Application, inner)?;
-                let kind = self.traverse(Precedence::Top, kind)?;
-                let kinded = inner.append(self.arena.text(" :: ")).append(kind);
-                self.parens_if(precedence > Precedence::Atom, kinded)
             }
 
             &Type::Constructor(..) if self.is_bundle_infix(id) => self.arena.text("(&)"),
@@ -833,12 +749,12 @@ where
             &Type::Unification(unification_id) => self.arena.text(format!("?{unification_id}")),
 
             &Type::Free(name_id) => {
-                let name = self.lookup_smol_str(name_id);
+                let name = self.queries.lookup_smol_str(name_id);
                 self.arena.text(format!("{name}"))
             }
 
             &Type::Unknown(name_id) => {
-                let name = self.lookup_smol_str(name_id);
+                let name = self.queries.lookup_smol_str(name_id);
                 self.arena.text(format!("?[{name}]"))
             }
         };
@@ -862,7 +778,8 @@ where
 
         let mut arguments = vec![argument];
 
-        while let Type::Application(inner_function, argument) = *self.lookup_type(function) {
+        while let Type::Application(inner_function, argument) = *self.queries.lookup_type(function)
+        {
             function = inner_function;
             arguments.push(argument);
         }
@@ -937,7 +854,9 @@ where
     ) -> QueryResult<Doc<'arena>> {
         let mut arguments = vec![argument];
 
-        while let Type::KindApplication(inner_function, argument) = *self.lookup_type(function) {
+        while let Type::KindApplication(inner_function, argument) =
+            *self.queries.lookup_type(function)
+        {
             function = inner_function;
             arguments.push(argument);
         }
@@ -965,11 +884,11 @@ where
         binder_id: ForallBinderId,
         mut inner: TypeId,
     ) -> QueryResult<Doc<'arena>> {
-        let binder = self.lookup_forall_binder(binder_id);
+        let binder = self.queries.lookup_forall_binder(binder_id);
         let mut binders = vec![binder];
 
-        while let Type::Forall(next_binder_id, next_inner) = *self.lookup_type(inner) {
-            binders.push(self.lookup_forall_binder(next_binder_id));
+        while let Type::Forall(next_binder_id, next_inner) = *self.queries.lookup_type(inner) {
+            binders.push(self.queries.lookup_forall_binder(next_binder_id));
             inner = next_inner;
         }
 
@@ -991,14 +910,10 @@ where
 
         let binders = binders.collect::<QueryResult<Vec<_>>>()?;
 
-        let mut binders = binders.into_iter();
-        let binders = if let Some(first) = binders.next() {
-            binders.fold(first, |builder, binder| {
-                builder.append(self.arena.line().append(binder).nest(2).group())
-            })
-        } else {
-            self.arena.nil()
-        };
+        let binders = binders.into_iter().reduce(|builder, binder| {
+            builder.append(self.arena.line().append(binder).nest(2).group())
+        });
+        let binders = binders.expect("invariant violated: forall without binders");
 
         let header = self.arena.text("forall ").append(binders).append(self.arena.text("."));
         let inner = self.traverse(Precedence::Top, inner)?;
@@ -1015,7 +930,7 @@ where
     ) -> QueryResult<Doc<'arena>> {
         let mut constraints = vec![constraint];
 
-        while let Type::Constrained(constraint, next_inner) = *self.lookup_type(inner) {
+        while let Type::Constrained(constraint, next_inner) = *self.queries.lookup_type(inner) {
             constraints.push(constraint);
             inner = next_inner;
         }
@@ -1107,13 +1022,11 @@ where
         fields: &[RowField],
         tail: Option<TypeId>,
     ) -> QueryResult<Doc<'arena>> {
-        if fields.is_empty() {
-            return if let Some(tail) = tail {
-                let tail = self.traverse(Precedence::Top, tail)?;
-                Ok(self.arena.text("| ").append(tail))
-            } else {
-                Ok(self.arena.nil())
-            };
+        if fields.is_empty()
+            && let Some(tail) = tail
+        {
+            let tail = self.traverse(Precedence::Top, tail)?;
+            return Ok(self.arena.text("| ").append(tail));
         }
 
         let quote_record_labels = self.pretty_config.quote_record_labels;

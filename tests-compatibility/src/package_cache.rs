@@ -28,10 +28,6 @@ impl PackageCache {
         self.root.join("sources").join(package).join(version)
     }
 
-    pub fn sources_dir(&self) -> PathBuf {
-        self.root.join("sources")
-    }
-
     pub fn is_package_prepared(&self, package: &str, version: &str) -> bool {
         let download_path = self.download_path(package, version);
         let source_path = self.source_path(package, version);

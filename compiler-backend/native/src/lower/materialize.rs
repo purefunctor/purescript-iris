@@ -66,8 +66,8 @@ impl FunctionLowering<'_, '_> {
         self.builder.convert(variable, target)
     }
 
-    fn materialize_static(&mut self, value: &Value, inner: &Static) -> Variable {
-        match inner {
+    fn materialize_static(&mut self, value: &Value, inner: &Rc<Static>) -> Variable {
+        match &**inner {
             Static::Integer(integer) => {
                 self.builder.emit(InstructionValue::Integer(*integer), Type::Int)
             }
@@ -86,7 +86,7 @@ impl FunctionLowering<'_, '_> {
                 self.builder.emit(InstructionValue::Caf(caf), Type::Uniform)
             }
             _ => {
-                if let Static::Record { origin: Some(origin), .. } = inner
+                if let Static::Record { origin: Some(origin), .. } = &**inner
                     && let Some(variable) = self.built_record(origin)
                 {
                     return variable;
@@ -94,7 +94,7 @@ impl FunctionLowering<'_, '_> {
                 if let Some(Word::Constant(constant)) = self.constant_word(value) {
                     return self.builder.emit(InstructionValue::Constant(constant), Type::Heap);
                 }
-                if let Static::Record { fields, origin } = inner {
+                if let Static::Record { fields, origin } = &**inner {
                     let labels = fields.iter().map(|&(label, _)| label).collect();
                     let shape = self.lowerer.shape(labels);
                     let fields = fields.iter().map(|(_, field)| field);
@@ -107,7 +107,7 @@ impl FunctionLowering<'_, '_> {
                     }
                     return variable;
                 }
-                let identity = Rc::as_ptr(inner_rc(value));
+                let identity = Rc::as_ptr(inner);
                 if let Some(&(_, block, variable)) = self.materialized.get(&identity)
                     && block == self.builder.current
                 {
@@ -125,7 +125,7 @@ impl FunctionLowering<'_, '_> {
                 let captures = captures.collect();
                 let closure = InstructionValue::Closure { function, arity, captures };
                 let variable = self.builder.emit(closure, Type::Heap);
-                let entry = (Rc::clone(inner_rc(value)), self.builder.current, variable);
+                let entry = (Rc::clone(inner), self.builder.current, variable);
                 self.materialized.insert(identity, entry);
                 variable
             }
@@ -217,18 +217,8 @@ impl FunctionLowering<'_, '_> {
         };
         let arity = self.lowerer.remaining_arity(inner)?;
         let key = self.key(value, KeyPolicy::Closed, &mut Captures::default())?;
-        if !key.is_closed() {
-            return None;
-        }
         let function = self.lowerer.adapter(key.clone(), arity);
         let constant = Constant::Closure { function, arity };
         Some(Word::Constant(self.lowerer.constant((key, Some(arity)), |_| constant)))
     }
-}
-
-fn inner_rc(value: &Value) -> &Rc<Static> {
-    let Value::Static(inner) = value else {
-        unreachable!("invariant violated: a dynamic value reached static materialization");
-    };
-    inner
 }

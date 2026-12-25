@@ -1673,8 +1673,6 @@ impl QueryProxy for QueryEngine {
 
     type Checked = Arc<checking::CheckedModule>;
 
-    type Documented = Arc<documenting::DocumentedModule>;
-
     type FunctionalCore = Arc<functional::FunctionalCore>;
 
     fn content(&self, id: FileId) -> QueryResult<Arc<str>> {
@@ -1727,10 +1725,6 @@ impl QueryProxy for QueryEngine {
 
     fn checked(&self, id: FileId) -> QueryResult<Arc<checking::CheckedModule>> {
         QueryEngine::checked(self, id)
-    }
-
-    fn documented(&self, id: FileId) -> QueryResult<Arc<documenting::DocumentedModule>> {
-        QueryEngine::documented(self, id)
     }
 
     fn functional_core(&self) -> QueryResult<Arc<functional::FunctionalCore>> {
@@ -1859,10 +1853,6 @@ impl resolving::ExternalQueries for QueryEngine {}
 impl sugar::ExternalQueries for QueryEngine {}
 
 impl foreign_javascript::ForeignQueries for QueryEngine {
-    fn foreign_module(&self, id: ForeignFileId) -> QueryResult<Option<Arc<ForeignModule>>> {
-        QueryEngine::foreign_module(self, id)
-    }
-
     fn foreign_validation(&self, id: FileId) -> QueryResult<Arc<ForeignValidation>> {
         QueryEngine::foreign_validation(self, id)
     }

@@ -53,7 +53,6 @@ pub struct StageMeasurement {
     pub allocator_instructions: Option<u64>,
     pub allocations: Option<AllocationCounts>,
     pub wall_nanoseconds: Option<u64>,
-    pub resident_growth_bytes: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -251,12 +250,10 @@ pub fn measure(corpus: &Corpus, method: Method, threads: usize) -> Result<Measur
 
     let measure_stage = |stage: Stage| {
         let allocations_before = allocation::counts();
-        let resident_before = resident_bytes();
         let start = Instant::now();
         measured_stage(&workload, stage);
         let elapsed = start.elapsed();
         let allocations = allocation::counts().since(allocations_before);
-        let resident_after = resident_bytes();
 
         let stage = stage.name().to_string();
         match method {
@@ -266,7 +263,6 @@ pub fn measure(corpus: &Corpus, method: Method, threads: usize) -> Result<Measur
                 allocator_instructions: None,
                 allocations: Some(allocations),
                 wall_nanoseconds: None,
-                resident_growth_bytes: None,
             },
             Method::Timing => StageMeasurement {
                 stage,
@@ -274,9 +270,6 @@ pub fn measure(corpus: &Corpus, method: Method, threads: usize) -> Result<Measur
                 allocator_instructions: None,
                 allocations: None,
                 wall_nanoseconds: Some(elapsed.as_nanos() as u64),
-                resident_growth_bytes: resident_before
-                    .zip(resident_after)
-                    .map(|(before, after)| after as i64 - before as i64),
             },
         }
     };
@@ -374,10 +367,6 @@ fn output_digest_of(engine: &QueryEngine, package_files: &[FileId]) -> String {
         }
     }
     format!("{:016x}", hasher.finish())
-}
-
-fn resident_bytes() -> Option<u64> {
-    process_status_kilobytes("VmRSS:")
 }
 
 fn peak_resident_bytes() -> Option<u64> {

@@ -15,10 +15,8 @@ pub enum VerifierError {
     Url(#[from] url::ParseError),
     #[error("failed to convert path to file URL: {0}")]
     FileUrl(PathBuf),
-    #[error(
-        "unsupported report schema version {found}; latest supported version is {latest_supported}"
-    )]
-    UnsupportedReportSchemaVersion { found: u32, latest_supported: u32 },
+    #[error("unsupported report schema version {found}; supported version is {supported}")]
+    UnsupportedReportSchemaVersion { found: u32, supported: u32 },
     #[error("cannot compare compatibility reports: {0}")]
     IncompatibleReports(String),
 }

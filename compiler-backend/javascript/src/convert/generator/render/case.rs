@@ -93,9 +93,9 @@ impl Generator<'_> {
             let mut plan = PatternPlan::default();
             for (pattern, scrutinee) in alternative.patterns.iter().zip(scrutinees) {
                 let value = match scrutinee {
-                    CaseScrutinee::Reusable(expression) => self
-                        .inline_expression(tree, *expression, context)?
-                        .expect("invariant violated: a reusable scrutinee cannot be inlined"),
+                    CaseScrutinee::Reusable(expression) => {
+                        self.inline_expression(tree, *expression, context)?
+                    }
                     CaseScrutinee::Rendered(value) => tree.duplicate(value),
                 };
                 self.extend_pattern_plan(tree, *pattern, value, None, context, &mut plan)?;

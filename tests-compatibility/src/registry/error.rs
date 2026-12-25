@@ -8,9 +8,6 @@ pub enum RegistryError {
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
 
-    #[error("semver: {0}")]
-    Semver(#[from] semver::Error),
-
     #[error("no package sets found")]
     NoPackageSets,
 

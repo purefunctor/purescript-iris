@@ -101,11 +101,7 @@ where
     Q: ExternalQueries,
 {
     let Some(where_expression) = where_expression else {
-        return Ok(tree::LetBindingChunk::PatternError {
-            source,
-            binder_source: *binder,
-            where_expression: None,
-        });
+        return Ok(tree::LetBindingChunk::PatternError { source, where_expression: None });
     };
 
     let guarded::ElaboratedWhereExpression { type_id, where_expression } =
@@ -114,7 +110,6 @@ where
     let Some(binder_id) = *binder else {
         return Ok(tree::LetBindingChunk::PatternError {
             source,
-            binder_source: None,
             where_expression: Some(where_expression),
         });
     };

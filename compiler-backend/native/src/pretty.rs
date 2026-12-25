@@ -173,10 +173,6 @@ fn terminator_text(program: &Program, terminator: &Terminator) -> String {
         Terminator::Branch { condition, then, otherwise } => {
             format!("branch {condition} {then} {otherwise}")
         }
-        Terminator::Switch { value, cases, default } => {
-            let cases = cases.iter().map(|(tag, block)| format!("{tag} => {block}"));
-            format!("switch {value} [{}] else {default}", cases.format(", "))
-        }
         Terminator::Fail { message } => format!("fail {message:?}"),
         Terminator::Pending => "pending".to_string(),
     }
@@ -204,7 +200,6 @@ pub(crate) fn primitive_name(operator: Primitive) -> String {
         Primitive::NumberNegate => "number.negate",
         Primitive::BooleanNot => "boolean.not",
         Primitive::StringAppend => "string.append",
-        Primitive::StringEqual => "string.equal",
         Primitive::ArrayLength => "array.length",
         Primitive::Compare { operand, comparison } => {
             let operand = match operand {

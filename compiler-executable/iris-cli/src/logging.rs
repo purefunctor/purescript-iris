@@ -6,13 +6,6 @@ use tracing::level_filters::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{Layer, Registry, filter, fmt};
 
-#[derive(Clone, Copy)]
-pub struct LoggingFilters {
-    pub query: LevelFilter,
-    pub checking: LevelFilter,
-    pub lsp: LevelFilter,
-}
-
 struct SpanTimingLayer;
 
 impl<S> tracing_subscriber::Layer<S> for SpanTimingLayer
@@ -37,7 +30,7 @@ where
     }
 }
 
-pub fn start(filters: LoggingFilters) -> io::Result<()> {
+pub fn start(level: LevelFilter) -> io::Result<()> {
     let directories = ProjectDirs::from("com", "iris-lang", "iris")
         .ok_or_else(|| io::Error::other("user cache directory is unavailable"))?;
     fs::create_dir_all(directories.cache_dir())?;
@@ -45,20 +38,13 @@ pub fn start(filters: LoggingFilters) -> io::Result<()> {
     let file = fs::OpenOptions::new().create(true).append(true).open(path)?;
 
     let output_filter = filter::Targets::new()
-        .with_target("building::engine", filters.query)
-        .with_target("checking", filters.checking)
-        .with_target("iris_lsp", filters.lsp)
-        .with_target("iris_lsp_server", filters.lsp)
-        .with_target("iris_lsp_workspace", filters.lsp)
-        .with_target("meta", filters.lsp)
+        .with_target("iris_lsp", level)
+        .with_target("meta", level)
         .with_default(LevelFilter::OFF);
     let output = fmt::layer().with_writer(file).with_filter(output_filter);
 
-    let timing_filter = filter::Targets::new()
-        .with_target("iris_lsp", filters.lsp)
-        .with_target("iris_lsp_server", filters.lsp)
-        .with_target("iris_lsp_workspace", filters.lsp)
-        .with_default(LevelFilter::OFF);
+    let timing_filter =
+        filter::Targets::new().with_target("iris_lsp", level).with_default(LevelFilter::OFF);
     let timing = SpanTimingLayer.with_filter(timing_filter);
 
     let subscriber = Registry::default().with(output).with(timing);

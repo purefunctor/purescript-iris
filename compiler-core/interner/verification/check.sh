@@ -8,7 +8,6 @@ properties=(
   EqualValuesShareId
   DistinctValuesNeverShareId
   IdNamesItsValue
-  GetFindsReturnedInterns
   ReturnedIdsArePublished
   ArenaReadsArePublished
   TablesAreCoherent
@@ -24,15 +23,12 @@ scopes=(
 
 mutants=(
   "trust_tag colliding-pairs DistinctValuesNeverShareId"
-  "get_trust_tag colliding-pairs DistinctValuesNeverShareId"
-  "get_trust_tag colliding-pairs IdNamesItsValue"
   "skip_locked_probe colliding-pairs EqualValuesShareId"
   "skip_locked_probe colliding-pairs TablesAreCoherent"
   "unlocked_insert colliding-pairs EqualValuesShareId"
   "reuse_observed_table colliding-pairs EqualValuesShareId"
   "reuse_observed_table colliding-pairs CurrentTableHoldsInterns"
   "empty_grow colliding-pairs EqualValuesShareId"
-  "empty_grow colliding-pairs GetFindsReturnedInterns"
   "relaxed_slot colliding-pairs ArenaReadsArePublished"
   "relaxed_generation colliding-pairs ArenaReadsArePublished"
   "publish_before_write colliding-pairs ArenaReadsArePublished"

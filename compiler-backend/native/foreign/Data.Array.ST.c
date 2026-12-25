@@ -63,10 +63,6 @@ static iris_value call_just(iris_value just, iris_value value) {
   return iris_call_1(iris_dup(just), value);
 }
 
-static iris_value nothing_value(iris_value nothing) {
-  return iris_dup(nothing);
-}
-
 iris_value Data_Array_ST__new(void) { return st_wrap(st_allocate(0, 0)); }
 
 iris_value Data_Array_ST__unsafeThawImpl(iris_array *array) { return st_wrap(array); }
@@ -94,7 +90,7 @@ iris_value Data_Array_ST__cloneImpl(iris_value array) {
 int32_t Data_Array_ST__lengthImpl(iris_value array) { return (int32_t)st_length(array); }
 
 iris_value Data_Array_ST__peekImpl(iris_object *just, iris_value nothing, int32_t index, iris_value array) {
-  if (index < 0 || (uint64_t)index >= st_length(array)) return nothing_value(nothing);
+  if (index < 0 || (uint64_t)index >= st_length(array)) return iris_dup(nothing);
   return call_just(iris_from_object(just), iris_dup(st_buffer(array)->elements[index]));
 }
 
@@ -126,7 +122,7 @@ int32_t Data_Array_ST__pushAllImpl(iris_array *values, iris_value array) {
 
 iris_object *Data_Array_ST__popImpl(iris_value just, iris_value nothing, iris_value array) {
   uint64_t length = st_length(array);
-  if (length == 0) return iris_as_object(nothing_value(nothing));
+  if (length == 0) return iris_as_object(iris_dup(nothing));
   iris_array *buffer = st_writable(array, length - 1);
   iris_value value = buffer->elements[length - 1];
   buffer->length = length - 1;
@@ -135,7 +131,7 @@ iris_object *Data_Array_ST__popImpl(iris_value just, iris_value nothing, iris_va
 
 iris_object *Data_Array_ST__shiftImpl(iris_value just, iris_value nothing, iris_value array) {
   uint64_t length = st_length(array);
-  if (length == 0) return iris_as_object(nothing_value(nothing));
+  if (length == 0) return iris_as_object(iris_dup(nothing));
   iris_array *buffer = st_writable(array, length - 1);
   iris_value value = buffer->elements[0];
   for (uint64_t index = 1; index < length; index++) buffer->elements[index - 1] = buffer->elements[index];

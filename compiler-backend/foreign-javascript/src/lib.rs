@@ -3,7 +3,7 @@ use std::iter;
 use std::sync::Arc;
 
 use building_types::{QueryResult, Severity};
-use files::{FileId, ForeignFileCandidates, ForeignFileId, ForeignSourceKind};
+use files::{FileId, ForeignFileCandidates, ForeignSourceKind};
 use indexing::{IndexedModule, IndexedTermItemKind, TermItemId};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
@@ -42,8 +42,6 @@ impl ForeignError {
 }
 
 pub trait ForeignQueries {
-    fn foreign_module(&self, id: ForeignFileId) -> QueryResult<Option<Arc<ForeignModule>>>;
-
     fn foreign_validation(&self, id: FileId) -> QueryResult<Arc<ForeignValidation>>;
 }
 

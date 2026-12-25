@@ -1,8 +1,8 @@
 use building_types::QueryProxy;
 use files::FileId;
 use indexing::{
-    DeriveItemId, ImportId, ImportItemId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind,
-    InstanceItemId, TermItemId, TypeItemId,
+    DeriveItemId, ImportId, ImportKind, IndexedTermItemKind, IndexedTypeItemKind, InstanceItemId,
+    TermItemId, TypeItemId,
 };
 use lowering::{
     BinderId, BinderKind, ExpressionKind, LetBindingNameGroupId, RecordPunId,
@@ -12,7 +12,8 @@ use lsp_types::*;
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SyntaxToken, TextRange, TextSize, TokenAtOffset, cst};
 
-use crate::{AnalyzerContext, AnalyzerError, locate, position, references};
+use crate::nominal::NamedItem;
+use crate::{AnalyzerContext, AnalyzerError, common, locate, position, references};
 
 mod edit;
 
@@ -624,7 +625,12 @@ fn rename_target(
         locate::Located::ModuleName(module_name) => {
             module_target(context, current_file, module_name)?
         }
-        locate::Located::ImportItem(import_id) => import_target(context, current_file, import_id)?,
+        locate::Located::ImportItem(import_id) => {
+            match common::import_item_target(context.queries(), current_file, import_id)? {
+                NamedItem::Term(file_id, term_id) => RenameTarget::Term(file_id, term_id),
+                NamedItem::Type(file_id, type_id) => RenameTarget::Type(file_id, type_id),
+            }
+        }
         locate::Located::Binder(binder_id) => {
             let kind = lowered.tree.get_binder_kind(binder_id).ok_or(AnalyzerError::NonFatal)?;
 
@@ -744,91 +750,6 @@ fn module_target(
     let file_id = context.queries().module_file(name).ok_or(AnalyzerError::NonFatal)?;
 
     Ok(RenameTarget::Module(file_id))
-}
-
-fn import_target(
-    context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    current_file: FileId,
-    import_id: ImportItemId,
-) -> Result<RenameTarget, AnalyzerError> {
-    let content = context.queries().content(current_file)?;
-    let (parsed, _) = context.queries().parsed(current_file)?;
-    let stabilized = context.queries().stabilized(current_file)?;
-
-    let root = parsed.syntax_node();
-    let ptr = stabilized.ast_ptr(import_id).ok_or(AnalyzerError::NonFatal)?;
-    let node = ptr.try_to_node(&root).ok_or(AnalyzerError::NonFatal)?;
-
-    let statement = node
-        .syntax()
-        .ancestors()
-        .find_map(cst::ImportStatement::cast)
-        .ok_or(AnalyzerError::NonFatal)?;
-    let module_name =
-        statement.module_name().ok_or(AnalyzerError::NonFatal)?.syntax().text(&content).to_string();
-
-    let imported_file =
-        context.queries().module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
-    let resolved = context.queries().resolved(imported_file)?;
-
-    let target = match node {
-        cst::ImportItem::ImportValue(item) => {
-            let name = item.name_token().ok_or(AnalyzerError::NonFatal)?.text(&content);
-
-            let (file_id, term_id) =
-                resolved.exports.lookup_term(name).ok_or(AnalyzerError::NonFatal)?;
-
-            RenameTarget::Term(file_id, term_id)
-        }
-        cst::ImportItem::ImportClass(item) => {
-            let name = item.name_token().ok_or(AnalyzerError::NonFatal)?.text(&content);
-
-            let (file_id, type_id) = resolved
-                .exports
-                .lookup_class(name)
-                .or_else(|| resolved.exports.lookup_type(name))
-                .ok_or(AnalyzerError::NonFatal)?;
-
-            RenameTarget::Type(file_id, type_id)
-        }
-        cst::ImportItem::ImportType(item) => {
-            let name = item.name_token().ok_or(AnalyzerError::NonFatal)?.text(&content);
-
-            let (file_id, type_id) = resolved
-                .exports
-                .lookup_type(name)
-                .or_else(|| resolved.exports.lookup_class(name))
-                .ok_or(AnalyzerError::NonFatal)?;
-
-            RenameTarget::Type(file_id, type_id)
-        }
-        cst::ImportItem::ImportOperator(item) => {
-            let name = item.name_token().ok_or(AnalyzerError::NonFatal)?.text(&content);
-
-            let (file_id, term_id) = resolved
-                .exports
-                .lookup_term(trim_operator_name(name))
-                .ok_or(AnalyzerError::NonFatal)?;
-
-            RenameTarget::Term(file_id, term_id)
-        }
-        cst::ImportItem::ImportTypeOperator(item) => {
-            let name = item.name_token().ok_or(AnalyzerError::NonFatal)?.text(&content);
-
-            let (file_id, type_id) = resolved
-                .exports
-                .lookup_type(trim_operator_name(name))
-                .ok_or(AnalyzerError::NonFatal)?;
-
-            RenameTarget::Type(file_id, type_id)
-        }
-    };
-
-    Ok(target)
-}
-
-fn trim_operator_name(name: &str) -> &str {
-    name.trim_start_matches('(').trim_end_matches(')')
 }
 
 fn target_name(

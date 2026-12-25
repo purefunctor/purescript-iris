@@ -3,8 +3,8 @@ use files::FileId;
 use indexing::{ImportId, ImportItemId, ImportKind, TermItemId, TypeItemId};
 use itertools::Itertools;
 use lowering::{
-    BinderId, ExpressionId, ExpressionKind, LetBindingNameGroupId, LoweredModule, RecordPunId,
-    TermReference, TermVariableResolution, TypeId, TypeKind, TypeReference, TypeVariableBindingId,
+    BinderId, ExpressionId, ExpressionKind, LoweredModule, RecordPunId, TermReference,
+    TermVariableResolution, TypeId, TypeKind, TypeReference, TypeVariableBindingId,
     TypeVariableResolution,
 };
 use lsp_types::*;
@@ -16,6 +16,7 @@ use stabilizing::{AstId, StabilizedModule};
 use syntax::ast::{AstNode, AstPtr};
 use syntax::{SyntaxNode, TextRange, cst};
 
+use crate::nominal::NamedItem;
 use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, common, locate};
 
@@ -84,8 +85,12 @@ pub fn implementation(
             let location = common::file_derive_location(context, uri, current_file, item_id)?;
             Ok(Some(vec![location]))
         }
-        locate::Located::LetBinding(let_id) => references_let(context, current_file, let_id),
-        locate::Located::BinderPun(pun_id) => references_binder_pun(context, current_file, pun_id),
+        locate::Located::LetBinding(let_id) => {
+            references_local(context, current_file, TermVariableResolution::Let(let_id))
+        }
+        locate::Located::BinderPun(pun_id) => {
+            references_local(context, current_file, TermVariableResolution::RecordPun(pun_id))
+        }
         locate::Located::ExpressionPun(pun_id) => {
             references_expression_pun(context, current_file, pun_id)
         }
@@ -152,85 +157,9 @@ fn references_import(
     current_file: FileId,
     import_id: ImportItemId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
-    let engine = context.queries();
-    let content = engine.content(current_file)?;
-    let (parsed, _) = engine.parsed(current_file)?;
-    let stabilized = engine.stabilized(current_file)?;
-
-    let root = parsed.syntax_node();
-    let ptr = stabilized.ast_ptr(import_id).ok_or(AnalyzerError::NonFatal)?;
-    let node = ptr.try_to_node(&root).ok_or(AnalyzerError::NonFatal)?;
-
-    let statement = node
-        .syntax()
-        .ancestors()
-        .find_map(cst::ImportStatement::cast)
-        .ok_or(AnalyzerError::NonFatal)?;
-    let module_name = statement
-        .module_name()
-        .ok_or(AnalyzerError::NonFatal)?
-        .syntax()
-        .text(&content)
-        .to_smolstr();
-
-    let import_resolved = {
-        let import_id = engine.module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
-        engine.resolved(import_id)?
-    };
-
-    let references_term = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) =
-            import_resolved.exports.lookup_term(name).ok_or(AnalyzerError::NonFatal)?;
-        references_file_term(context, current_file, f_id, t_id)
-    };
-
-    let references_type = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_type(name)
-            .or_else(|| import_resolved.exports.lookup_class(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        references_file_type(context, current_file, f_id, t_id)
-    };
-
-    let references_class = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_class(name)
-            .or_else(|| import_resolved.exports.lookup_type(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        references_file_type(context, current_file, f_id, t_id)
-    };
-
-    match node {
-        cst::ImportItem::ImportValue(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            references_term(name)
-        }
-        cst::ImportItem::ImportClass(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            references_class(name)
-        }
-        cst::ImportItem::ImportType(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            references_type(name)
-        }
-        cst::ImportItem::ImportOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            references_term(name)
-        }
-        cst::ImportItem::ImportTypeOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            references_type(name)
-        }
+    match common::import_item_target(context.queries(), current_file, import_id)? {
+        NamedItem::Term(f_id, t_id) => references_file_term(context, current_file, f_id, t_id),
+        NamedItem::Type(f_id, t_id) => references_file_type(context, current_file, f_id, t_id),
     }
 }
 
@@ -239,13 +168,6 @@ fn references_binder(
     current_file: FileId,
     binder_id: BinderId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
-    let uri = common::file_uri(context, current_file)?;
-
-    let content = context.queries().content(current_file)?;
-    let positions = PositionConverter::new(&content, context.position_encoding());
-    let (parsed, _) = context.queries().parsed(current_file)?;
-
-    let stabilized = context.queries().stabilized(current_file)?;
     let lowered = context.queries().lowered(current_file)?;
 
     let kind = lowered.tree.get_binder_kind(binder_id).ok_or(AnalyzerError::NonFatal)?;
@@ -255,33 +177,8 @@ fn references_binder(
             references_file_term(context, current_file, *f_id, *t_id)
         }
         lowering::BinderKind::Named { .. } | lowering::BinderKind::Variable { .. } => {
-            let mut locations = Vec::new();
-
-            for (expression_id, expression_kind) in lowered.tree.iter_expression() {
-                if let ExpressionKind::Variable {
-                    resolution: Some(TermVariableResolution::Binder(candidate_id)),
-                } = expression_kind
-                    && *candidate_id == binder_id
-                {
-                    let uri = Uri::clone(&uri);
-                    let range = id_range(&positions, &parsed, &stabilized, expression_id)
-                        .ok_or(AnalyzerError::NonFatal)?;
-                    locations.push(Location { uri, range });
-                }
-            }
-
-            for (expression_id, resolution) in lowered.tree.iter_expression_pun() {
-                if let TermVariableResolution::Binder(resolution_id) = resolution
-                    && resolution_id == binder_id
-                {
-                    let uri = Uri::clone(&uri);
-                    let range = id_range(&positions, &parsed, &stabilized, expression_id)
-                        .ok_or(AnalyzerError::NonFatal)?;
-                    locations.push(Location { uri, range });
-                }
-            }
-
-            Ok(Some(locations))
+            let target = TermVariableResolution::Binder(binder_id);
+            references_local(context, current_file, target)
         }
         _ => Ok(None),
     }
@@ -305,11 +202,8 @@ fn references_expression(
                 TermVariableResolution::Binder(binder_id) => {
                     references_binder(context, current_file, *binder_id)
                 }
-                TermVariableResolution::Let(let_id) => {
-                    references_let(context, current_file, *let_id)
-                }
-                TermVariableResolution::RecordPun(pun_id) => {
-                    references_binder_pun(context, current_file, *pun_id)
+                TermVariableResolution::Let(_) | TermVariableResolution::RecordPun(_) => {
+                    references_local(context, current_file, *resolution)
                 }
                 TermVariableResolution::Reference(f_id, t_id) => {
                     references_file_term(context, current_file, *f_id, *t_id)
@@ -395,7 +289,7 @@ where
     positions.utf8_range_to_protocol(range)
 }
 
-trait ReferenceSyntax: Copy {
+pub(crate) trait ReferenceSyntax: Copy {
     fn text_range(self, root: &SyntaxNode, stabilized: &StabilizedModule) -> Option<TextRange>;
 }
 
@@ -569,10 +463,10 @@ fn probe_imports_for(
     Ok(probe)
 }
 
-fn references_let(
+fn references_local(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
     current_file: FileId,
-    let_id: LetBindingNameGroupId,
+    target: TermVariableResolution,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
     let engine = context.queries();
     let uri = common::file_uri(context, current_file)?;
@@ -587,11 +481,8 @@ fn references_let(
     let mut locations = Vec::new();
 
     for (expression_id, expression_kind) in lowered.tree.iter_expression() {
-        if let ExpressionKind::Variable {
-            resolution: Some(TermVariableResolution::Let(candidate_id)),
-            ..
-        } = expression_kind
-            && *candidate_id == let_id
+        if let ExpressionKind::Variable { resolution: Some(resolution) } = expression_kind
+            && *resolution == target
         {
             let uri = Uri::clone(&uri);
             let range = id_range(&positions, &parsed, &stabilized, expression_id)
@@ -601,53 +492,7 @@ fn references_let(
     }
 
     for (expression_id, resolution) in lowered.tree.iter_expression_pun() {
-        if let TermVariableResolution::Let(resolution_id) = resolution
-            && resolution_id == let_id
-        {
-            let uri = Uri::clone(&uri);
-            let range = id_range(&positions, &parsed, &stabilized, expression_id)
-                .ok_or(AnalyzerError::NonFatal)?;
-            locations.push(Location { uri, range });
-        }
-    }
-
-    Ok(Some(locations))
-}
-
-fn references_binder_pun(
-    context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    current_file: FileId,
-    pun_id: RecordPunId,
-) -> Result<Option<Vec<Location>>, AnalyzerError> {
-    let engine = context.queries();
-    let uri = common::file_uri(context, current_file)?;
-
-    let content = engine.content(current_file)?;
-    let positions = PositionConverter::new(&content, context.position_encoding());
-    let (parsed, _) = engine.parsed(current_file)?;
-
-    let stabilized = engine.stabilized(current_file)?;
-    let lowered = engine.lowered(current_file)?;
-
-    let mut locations = Vec::new();
-
-    for (expression_id, expression_kind) in lowered.tree.iter_expression() {
-        if let ExpressionKind::Variable {
-            resolution: Some(TermVariableResolution::RecordPun(candidate_id)),
-        } = expression_kind
-            && *candidate_id == pun_id
-        {
-            let uri = Uri::clone(&uri);
-            let range = id_range(&positions, &parsed, &stabilized, expression_id)
-                .ok_or(AnalyzerError::NonFatal)?;
-            locations.push(Location { uri, range });
-        }
-    }
-
-    for (expression_id, resolution) in lowered.tree.iter_expression_pun() {
-        if let TermVariableResolution::RecordPun(resolution_id) = resolution
-            && resolution_id == pun_id
-        {
+        if resolution == target {
             let uri = Uri::clone(&uri);
             let range = id_range(&positions, &parsed, &stabilized, expression_id)
                 .ok_or(AnalyzerError::NonFatal)?;
@@ -664,13 +509,13 @@ fn references_expression_pun(
     pun_id: RecordPunId,
 ) -> Result<Option<Vec<Location>>, AnalyzerError> {
     let lowered = context.queries().lowered(current_file)?;
-    match lowered.tree.get_expression_pun(pun_id).ok_or(AnalyzerError::NonFatal)? {
+    let target = lowered.tree.get_expression_pun(pun_id).ok_or(AnalyzerError::NonFatal)?;
+    match target {
         TermVariableResolution::Binder(binder_id) => {
             references_binder(context, current_file, binder_id)
         }
-        TermVariableResolution::Let(let_id) => references_let(context, current_file, let_id),
-        TermVariableResolution::RecordPun(pun_id) => {
-            references_binder_pun(context, current_file, pun_id)
+        TermVariableResolution::Let(_) | TermVariableResolution::RecordPun(_) => {
+            references_local(context, current_file, target)
         }
         TermVariableResolution::Reference(file_id, term_id) => {
             references_file_term(context, current_file, file_id, term_id)

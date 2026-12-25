@@ -59,10 +59,6 @@ impl Severity {
     pub fn is_error(self) -> bool {
         matches!(self, Severity::Error)
     }
-
-    pub fn is_warning(self) -> bool {
-        matches!(self, Severity::Warning)
-    }
 }
 
 pub trait QueryProxy {
@@ -78,7 +74,6 @@ pub trait QueryProxy {
     type Sectioned;
     type CheckedCore;
     type Checked;
-    type Documented;
     type FunctionalCore;
 
     fn content(&self, id: FileId) -> QueryResult<Arc<str>>;
@@ -106,8 +101,6 @@ pub trait QueryProxy {
     fn checked_core(&self) -> QueryResult<Self::CheckedCore>;
 
     fn checked(&self, id: FileId) -> QueryResult<Self::Checked>;
-
-    fn documented(&self, id: FileId) -> QueryResult<Self::Documented>;
 
     fn functional_core(&self) -> QueryResult<Self::FunctionalCore>;
 

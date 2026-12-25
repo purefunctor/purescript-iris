@@ -162,30 +162,16 @@ impl ReadyWorkspace {
             file_id.and_then(|file_id| files.source_metadata(file_id)).cloned()
         };
         previous.unwrap_or_else(|| {
-            let path = uri.to_file_path().ok();
-            let package_metadata = path.as_ref().and_then(|path| {
-                self.source_roots
-                    .iter()
-                    .find(|source_root| path.starts_with(&source_root.path))
-                    .map(|source_root| SourceMetadata::clone(&source_root.metadata))
-            });
-            package_metadata.unwrap_or_else(|| match (root, path) {
-                (Some(root), Some(path)) => {
-                    SourceMetadata::Unmanaged { editable: path.starts_with(root) }
-                }
-                (Some(_), None) => SourceMetadata::Unmanaged { editable: false },
-                (None, _) => SourceMetadata::Unmanaged { editable: true },
+            let path = uri.to_file_path().expect("invariant violated: source URI has no file path");
+            let package_metadata = self
+                .source_roots
+                .iter()
+                .find(|source_root| path.starts_with(&source_root.path))
+                .map(|source_root| SourceMetadata::clone(&source_root.metadata));
+            package_metadata.unwrap_or_else(|| SourceMetadata::Unmanaged {
+                editable: root.is_none_or(|root| path.starts_with(root)),
             })
         })
-    }
-
-    pub(crate) fn source_editable(
-        &self,
-        root: Option<&Path>,
-        unit: &SourceUnitKey,
-        uri: &Uri,
-    ) -> bool {
-        self.source_metadata(root, unit, uri).editable()
     }
 
     /// Observes the foreign files beside a source on disk, except those open in the editor.

@@ -22,10 +22,6 @@ impl RegistryLayout {
         self.registry_dir.join("package-sets")
     }
 
-    pub fn metadata_dir(&self) -> PathBuf {
-        self.registry_dir.join("metadata")
-    }
-
     /// Returns the path to a package's manifest in the registry index.
     ///
     /// The index uses a sharding scheme based on package name length:

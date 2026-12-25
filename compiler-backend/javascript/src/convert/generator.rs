@@ -1,7 +1,7 @@
 //! JavaScript module generation.
 
-mod functional;
 mod names;
+mod render;
 
-pub(crate) use functional::Generator;
 pub(crate) use names::identifier_is_binding;
+pub(crate) use render::Generator;

@@ -183,9 +183,7 @@ fn render_introduced_errors(
     if !diagnostics.is_empty() {
         render_diagnostic_changes(output, &diagnostics, ChangeKind::Introduced, detail_limit);
     }
-    if !verifier.is_empty() {
-        render_verifier_changes(output, &verifier, ChangeKind::Introduced, detail_limit);
-    }
+    render_verifier_changes(output, &verifier, ChangeKind::Introduced, detail_limit);
 }
 
 fn render_fixed_errors(output: &mut String, comparison: &ComparisonReport, detail_limit: usize) {
@@ -199,9 +197,7 @@ fn render_fixed_errors(output: &mut String, comparison: &ComparisonReport, detai
         if !diagnostics.is_empty() {
             render_diagnostic_changes(output, &diagnostics, ChangeKind::Fixed, detail_limit);
         }
-        if !verifier.is_empty() {
-            render_verifier_changes(output, &verifier, ChangeKind::Fixed, detail_limit);
-        }
+        render_verifier_changes(output, &verifier, ChangeKind::Fixed, detail_limit);
     }
     output.push_str("</details>\n\n");
 }
@@ -342,13 +338,11 @@ fn format_diagnostic_item(
     diagnostic: &CompilerDiagnostic,
     count: usize,
 ) -> String {
-    let location = diagnostic
-        .span
-        .start_position
-        .as_ref()
-        .map(|position| format!(":{}:{}", position.line, position.column))
-        .unwrap_or_default();
-    let path = format!("{}@{}/{}{}", key.package, key.version, key.file, location);
+    let position = &diagnostic.span.start_position;
+    let path = format!(
+        "{}@{}/{}:{}:{}",
+        key.package, key.version, key.file, position.line, position.column
+    );
     format!(
         "- {} — <strong>{}</strong> ({}){}: {}\n",
         html_code(&path),
@@ -377,13 +371,15 @@ fn diagnostic_title(key: &DiagnosticKey) -> String {
 }
 
 fn annotation_diagnostic_message(diagnostic: &CompilerDiagnostic, count: usize) -> String {
-    let location = diagnostic
-        .span
-        .start_position
-        .as_ref()
-        .map(|position| format!("{}:{}:{}: ", diagnostic.file, position.line, position.column))
-        .unwrap_or_else(|| format!("{}: ", diagnostic.file));
-    format!("{location}{}{}", diagnostic.message, count_suffix(count))
+    let position = &diagnostic.span.start_position;
+    format!(
+        "{}:{}:{}: {}{}",
+        diagnostic.file,
+        position.line,
+        position.column,
+        diagnostic.message,
+        count_suffix(count)
+    )
 }
 
 fn annotation_verifier_message(issue: &VerifierIssue, count: usize) -> String {
@@ -498,8 +494,8 @@ mod tests {
             span: SpanReport {
                 start: 1,
                 end: 2,
-                start_position: Some(SourcePosition { line: 1, column: 2 }),
-                end_position: Some(SourcePosition { line: 1, column: 3 }),
+                start_position: SourcePosition { line: 1, column: 2 },
+                end_position: SourcePosition { line: 1, column: 3 },
             },
             human: String::new(),
         }

@@ -13,4 +13,3 @@ indexing = { version = "0.1.0", path = "../../compiler-frontend/indexing" }
 lowering = { version = "0.1.0", path = "../../compiler-frontend/lowering" }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.20"
-ts-rs = { version = "12.0.1", default-features = false, features = ["serde-compat"] }

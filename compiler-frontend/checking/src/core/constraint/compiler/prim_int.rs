@@ -16,14 +16,12 @@ use super::{extract_integer, intern_integer, intern_symbol, match_equality};
 pub fn match_add<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, sum] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, sum] = arguments;
 
     let left_int = extract_integer(state, context, left)?;
     let right_int = extract_integer(state, context, right)?;
@@ -51,14 +49,12 @@ where
 pub fn match_mul<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, product] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, product] = arguments;
 
     let Some(left_int) = extract_integer(state, context, left)? else {
         return Ok(Some(matching::blocking_constraint(state, context, &[left])?));
@@ -74,15 +70,13 @@ where
 pub fn match_compare<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 3],
     given: impl IntoIterator<Item = CanonicalConstraintId>,
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[left, right, ordering] = arguments else {
-        return Ok(None);
-    };
+    let [left, right, ordering] = arguments;
 
     let left = normalise::expand(state, context, left)?;
     let right = normalise::expand(state, context, right)?;
@@ -184,14 +178,12 @@ where
 pub fn match_to_string<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
-    arguments: &[TypeId],
+    arguments: [TypeId; 2],
 ) -> QueryResult<Option<MatchInstance>>
 where
     Q: ExternalQueries,
 {
-    let &[int, symbol] = arguments else {
-        return Ok(None);
-    };
+    let [int, symbol] = arguments;
 
     let Some(value) = extract_integer(state, context, int)? else {
         return Ok(Some(matching::blocking_constraint(state, context, &[int])?));

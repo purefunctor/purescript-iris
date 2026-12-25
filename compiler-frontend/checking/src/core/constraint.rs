@@ -1,11 +1,4 @@
 //! Implements the constraint solver for PureScript.
-//!
-//! The [`solve_implication`] function is the entrypoint for solving the root
-//! [`Implication`]; the [`solve_implication_id`] function solves a single
-//! [`Implication`] with respect to inheritance; and the [`solve_constraints`]
-//! function implements the equality-driven constraint solver.
-//!
-//! [`Implication`]: crate::implication::Implication
 
 pub mod bundles;
 pub mod canonical;
@@ -18,7 +11,6 @@ pub use canonical::{CanonicalConstraint, CanonicalConstraintId, Canonicals};
 
 use std::collections::VecDeque;
 use std::mem;
-use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -238,9 +230,7 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
         return;
     }
 
-    // For each constraint in the constraint set;
     for constraints in stuck.values_mut() {
-        // keep only the constraints that are not awake;
         constraints.retain(|constraint| {
             if let Some(existing) = awake.get(&constraint.key) {
                 state.checked.evidence.merge_duplicate(constraint.evidence.wanted, existing.wanted);
@@ -251,7 +241,6 @@ fn wake_constraints(work: &mut Work, stuck: &mut Stuck, state: &mut CheckState) 
         });
     }
 
-    // and keep only the non-empty constraint sets.
     stuck.retain(|_, constraints| !constraints.is_empty());
 
     let awake = awake.into_iter().map(ConstraintInScope::from_parts);
@@ -454,31 +443,12 @@ where
 struct EvidenceInScope {
     constraints: Vec<(CanonicalConstraintId, EvidenceId)>,
     seen: IndexSet<CanonicalConstraintId, FxBuildHasher>,
-    evidence_scope: Option<NonZeroU32>,
+    scope: ImplicationId,
 }
 
 impl EvidenceInScope {
     fn new(root: ImplicationId) -> EvidenceInScope {
-        let mut evidence = EvidenceInScope {
-            constraints: Vec::new(),
-            seen: IndexSet::default(),
-            evidence_scope: None,
-        };
-        evidence.assign_scope(root);
-        evidence
-    }
-
-    fn assign_scope(&mut self, scope: ImplicationId) {
-        let scope = scope
-            .checked_add(1)
-            .and_then(NonZeroU32::new)
-            .expect("invariant violated: evidence scope overflow");
-        self.evidence_scope = Some(scope);
-    }
-
-    fn scope(&self) -> ImplicationId {
-        let scope = self.evidence_scope.expect("invariant violated: evidence scope not assigned");
-        scope.get() - 1
+        EvidenceInScope { constraints: Vec::new(), seen: IndexSet::default(), scope: root }
     }
 
     fn insert(&mut self, constraint: CanonicalConstraintId, evidence: EvidenceId) {
@@ -538,20 +508,10 @@ impl ConstraintInScope {
     }
 
     fn from_parts((key, evidence): (ConstraintKey, ConstraintEvidence)) -> ConstraintInScope {
-        assert_eq!(
-            key.given.len(),
-            evidence.given.len(),
-            "critical violation: given constraints and evidence must correspond",
-        );
         ConstraintInScope { key, evidence }
     }
 
     pub fn given(&self) -> impl Iterator<Item = (CanonicalConstraintId, EvidenceId)> + '_ {
-        assert_eq!(
-            self.key.given.len(),
-            self.evidence.given.len(),
-            "critical violation: given constraints and evidence must correspond",
-        );
         std::iter::zip(self.key.given.iter().copied(), self.evidence.given.iter().copied())
     }
 
@@ -601,7 +561,7 @@ impl ConstraintInScope {
                 return None;
             };
 
-            let EvidenceState::Solved(proof) = evidences[variable].state else {
+            let EvidenceState::Solved(proof) = evidences[variable] else {
                 return None;
             };
 
@@ -687,7 +647,7 @@ where
         }
 
         if !introduced_givens.is_empty() {
-            evidence_in_scope.assign_scope(implication_id);
+            evidence_in_scope.scope = implication_id;
         }
 
         let elide_missing_patterns =
@@ -725,7 +685,7 @@ where
                     let wanted =
                         canonical::substitute_canonical(state, context, &substitution, wanted)?;
                     constraints.push_back(ConstraintInScope::new(
-                        evidence_in_scope.scope(),
+                        evidence_in_scope.scope,
                         given,
                         wanted,
                         given_evidence,

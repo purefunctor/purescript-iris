@@ -17,10 +17,6 @@ pub struct ErrorCounts {
 }
 
 impl ErrorCounts {
-    pub fn is_empty(self) -> bool {
-        !self.frontend.has_errors() && self.foreign == 0 && self.codegen == 0
-    }
-
     pub fn summary(self) -> Option<String> {
         let FrontendErrorCounts { source, checking } = self.frontend;
         let stages = [
@@ -73,7 +69,6 @@ pub struct DiagnosticCollection {
     pub content: Arc<str>,
     diagnostics: Vec<Diagnostic>,
     foreign_start: usize,
-    backend_start: usize,
 }
 
 impl DiagnosticCollection {
@@ -83,14 +78,6 @@ impl DiagnosticCollection {
 
     pub fn frontend_diagnostics(&self) -> &[Diagnostic] {
         &self.diagnostics[..self.foreign_start]
-    }
-
-    pub fn foreign_diagnostics(&self) -> &[Diagnostic] {
-        &self.diagnostics[self.foreign_start..self.backend_start]
-    }
-
-    pub fn backend_diagnostics(&self) -> &[Diagnostic] {
-        &self.diagnostics[self.backend_start..]
     }
 }
 
@@ -172,7 +159,6 @@ where
         diagnostics.extend(error.to_diagnostics(&context)?);
     }
 
-    let backend_start = diagnostics.len();
     match javascript {
         Ok(module) => {
             for diagnostic in module.diagnostics() {
@@ -182,5 +168,5 @@ where
         Err(error) => diagnostics.extend(error.to_diagnostics(&context)?),
     }
 
-    Ok(DiagnosticCollection { file_id, content, diagnostics, foreign_start, backend_start })
+    Ok(DiagnosticCollection { file_id, content, diagnostics, foreign_start })
 }

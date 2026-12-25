@@ -84,7 +84,7 @@ fn count_function(program: &Program, function: &Function) -> Function {
         let (instructions, terminator, exit_state) = counter.count_block(function, block_id, state);
         blocks[index].instructions = instructions;
         blocks[index].terminator = terminator;
-        if let Terminator::Branch { .. } | Terminator::Switch { .. } = &blocks[index].terminator {
+        if let Terminator::Branch { .. } = &blocks[index].terminator {
             for successor in blocks[index].terminator.successors() {
                 entry_states[successor.index()] = Some(exit_state.clone());
             }
@@ -437,9 +437,20 @@ impl Counter<'_> {
 
         let terminator = block.terminator.clone();
         let terminator = match terminator {
-            Terminator::Branch { .. } | Terminator::Switch { .. } => terminator,
+            Terminator::Branch { .. } => terminator,
             Terminator::Fail { .. } | Terminator::Pending => terminator,
-            Terminator::Return { .. } | Terminator::TailApply { .. } => {
+            Terminator::Return { .. }
+            | Terminator::TailCall { .. }
+            | Terminator::TailApply { .. } => {
+                if let Terminator::TailCall { .. } = terminator {
+                    assert!(
+                        terminator_uses.iter().all(|&(variable, mode)| {
+                            let owner = self.root(&state, variable).unwrap_or(variable);
+                            mode != Use::Borrow || !state.owned.contains(&owner)
+                        }),
+                        "invariant violated: a tail call must release a value after it returns"
+                    );
+                }
                 self.consume(&mut state, &terminator_uses, &FxHashSet::default(), &mut output);
                 let mut dead = state.owned.iter().copied().collect::<Vec<_>>();
                 dead.sort();
@@ -469,44 +480,8 @@ impl Counter<'_> {
                 }
                 Terminator::Jump { target, arguments }
             }
-            Terminator::TailCall { function: callee, arguments } => {
-                self.tail_call(&mut state, callee, arguments, &terminator_uses, &mut output)
-            }
         };
         (output, terminator, state)
-    }
-
-    fn tail_call(
-        &mut self,
-        state: &mut State,
-        callee: crate::ir::FunctionId,
-        arguments: Vec<Variable>,
-        uses: &[(Variable, Use)],
-        output: &mut Vec<Instruction>,
-    ) -> Terminator {
-        let borrowed_uses = uses.iter().filter(|(_, mode)| *mode == Use::Borrow);
-        let mut keep = FxHashSet::default();
-        for &(variable, _) in borrowed_uses {
-            keep.insert(variable);
-            if let Some(root) = self.root(state, variable) {
-                keep.insert(root);
-            }
-        }
-        self.consume(state, uses, &keep, output);
-        let mut after = Vec::new();
-        let mut dead = state.owned.iter().copied().collect::<Vec<_>>();
-        dead.sort();
-        for variable in dead {
-            if keep.contains(&variable) {
-                after.push(variable);
-            } else {
-                self.death(state, variable, &keep, &mut [], output);
-            }
-        }
-        if !after.is_empty() {
-            unreachable!("invariant violated: a tail call must release a value after it returns");
-        }
-        Terminator::TailCall { function: callee, arguments }
     }
 
     fn consume(

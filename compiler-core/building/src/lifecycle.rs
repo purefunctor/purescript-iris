@@ -105,7 +105,7 @@ struct ForeignDocument<Version> {
 enum EffectiveContent<Version> {
     Open { text: Arc<str>, version: Version },
     Disk { text: Arc<str> },
-    Retained { text: Arc<str>, failure: ReloadFailure },
+    Retained { text: Arc<str> },
 }
 
 impl<Version> EffectiveContent<Version> {
@@ -121,15 +121,8 @@ impl<Version> EffectiveContent<Version> {
         match self {
             EffectiveContent::Open { text, .. }
             | EffectiveContent::Disk { text }
-            | EffectiveContent::Retained { text, .. } => text,
+            | EffectiveContent::Retained { text } => text,
         }
-    }
-
-    fn reload_failure(&self) -> Option<&ReloadFailure> {
-        let EffectiveContent::Retained { failure, .. } = self else {
-            return None;
-        };
-        Some(failure)
     }
 }
 
@@ -196,28 +189,16 @@ where
     }
 
     pub fn is_open(&self, document: &DocumentKey) -> bool {
-        let (unit, kind) = match document {
-            DocumentKey::Source(unit) => (unit, DocumentKind::Source),
-            DocumentKey::Foreign(unit, kind) => (unit, DocumentKind::Foreign(*kind)),
+        let authority = match document {
+            DocumentKey::Source(unit) => self.source_authority(unit),
+            DocumentKey::Foreign(unit, kind) => {
+                self.units.get(unit).and_then(|source_unit| match source_unit.foreign.get(*kind) {
+                    Member::Missing => None,
+                    Member::Present(document) => Some(document.content.authority()),
+                })
+            }
         };
-        let Some(source_unit) = self.units.get(unit) else {
-            return false;
-        };
-        match kind {
-            DocumentKind::Source => match &source_unit.source {
-                Member::Missing => false,
-                Member::Present(document) => document.content.authority() == ContentAuthority::Open,
-            },
-            DocumentKind::Foreign(_) => match document {
-                DocumentKey::Foreign(_, kind) => match source_unit.foreign.get(*kind) {
-                    Member::Missing => false,
-                    Member::Present(document) => {
-                        document.content.authority() == ContentAuthority::Open
-                    }
-                },
-                DocumentKey::Source(_) => unreachable!(),
-            },
-        }
+        authority == Some(ContentAuthority::Open)
     }
 
     pub fn source_id(&self, locator: &str) -> Option<FileId> {
@@ -265,14 +246,6 @@ where
         Some(source.content.authority())
     }
 
-    pub fn source_reload_failure(&self, unit: &SourceUnitKey) -> Option<&ReloadFailure> {
-        let source_unit = self.units.get(unit)?;
-        let Member::Present(source) = &source_unit.source else {
-            return None;
-        };
-        source.content.reload_failure()
-    }
-
     pub fn foreign_authority(&self, unit: &SourceUnitKey) -> Option<ContentAuthority> {
         let source_unit = self.units.get(unit)?;
         let Member::Present(foreign) = source_unit.foreign.get(ForeignSourceKind::JavaScript)
@@ -280,15 +253,6 @@ where
             return None;
         };
         Some(foreign.content.authority())
-    }
-
-    pub fn foreign_reload_failure(&self, unit: &SourceUnitKey) -> Option<&ReloadFailure> {
-        let source_unit = self.units.get(unit)?;
-        let Member::Present(foreign) = source_unit.foreign.get(ForeignSourceKind::JavaScript)
-        else {
-            return None;
-        };
-        foreign.content.reload_failure()
     }
 
     pub fn foreign_id(&self, locator: &str) -> Option<ForeignFileId> {

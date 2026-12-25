@@ -1,21 +1,17 @@
 //! Validating settings with `iris-configuration`, fallback, and error messages.
 
-use std::sync::Arc;
-
 use iris_configuration::{Configuration, ConfigurationSettings};
 use iris_lsp_server::SettingsResponse;
 use serde_json::Value;
 
-/// The settings layer the workspace actor resolves editor settings against, and whether any
-/// settings were applied yet.
+/// Resolves editor settings and records whether any were applied yet.
 pub(crate) struct Settings {
-    pub(crate) default: Arc<Configuration>,
     pub(crate) initialized: bool,
 }
 
 impl Settings {
     pub(crate) fn new() -> Settings {
-        Settings { default: Arc::new(Configuration::default()), initialized: false }
+        Settings { initialized: false }
     }
 
     pub(crate) fn update(&self, response: SettingsResponse) -> Result<Configuration, String> {
@@ -40,7 +36,7 @@ impl Settings {
         }
         let value = values.pop().expect("invariant violated: expected one configuration item");
         serde_json::from_value::<Option<ConfigurationSettings>>(value)
-            .map(|settings| settings.unwrap_or_default().apply_to(&self.default))
+            .map(|settings| settings.unwrap_or_default().apply_to(&Configuration::default()))
             .map_err(|error| format!("Invalid Iris settings: {error}"))
     }
 

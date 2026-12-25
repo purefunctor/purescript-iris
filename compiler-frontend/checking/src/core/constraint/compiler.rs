@@ -78,10 +78,6 @@ impl RowView {
         }
     }
 
-    fn from_tail(tail: TypeId) -> RowView {
-        RowView::EmptyOpen { tail }
-    }
-
     pub fn fields(&self) -> &[RowField] {
         match self {
             RowView::Closed { fields } => fields,
@@ -178,7 +174,7 @@ pub fn extract_row<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     id: TypeId,
-) -> QueryResult<Option<RowView>>
+) -> QueryResult<RowView>
 where
     Q: ExternalQueries,
 {
@@ -186,9 +182,9 @@ where
     let row = if let Type::Row(id) = *context.lookup_type(id) {
         RowView::from_row(context.lookup_row_type(id))
     } else {
-        RowView::from_tail(id)
+        RowView::EmptyOpen { tail: id }
     };
-    Ok(Some(row))
+    Ok(row)
 }
 
 pub fn intern_symbol<Q>(context: &CheckContext<Q>, value: &str) -> TypeId
@@ -248,42 +244,42 @@ where
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return iris_effect::match_has(state, context, &arguments);
+        return iris_effect::match_has(state, context, arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.extend {
         let Some(arguments) = canonical.expect_type_arguments::<3>() else {
             return Ok(None);
         };
-        return iris_effect::match_extend(state, context, &arguments);
+        return iris_effect::match_extend(state, context, arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.fresh {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return iris_effect::match_fresh(state, context, &arguments);
+        return iris_effect::match_fresh(state, context, arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.subset {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return iris_effect::match_subset(state, context, &arguments);
+        return iris_effect::match_subset(state, context, arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.singleton {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return iris_effect::match_singleton(state, context, &arguments);
+        return iris_effect::match_singleton(state, context, arguments);
     }
 
     if file_id == context.iris_effect.file_id && item_id == context.iris_effect.service_key {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return iris_effect::match_service_key(state, context, &arguments);
+        return iris_effect::match_service_key(state, context, arguments);
     }
 
     if file_id == context.prim_type_error.file_id {
@@ -291,12 +287,12 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<1>() else {
                 return Ok(None);
             };
-            return prim_type_error::match_warn(state, context, &arguments);
+            return prim_type_error::match_warn(state, context, arguments);
         } else if item_id == context.prim_type_error.fail {
             let Some(arguments) = canonical.expect_type_arguments::<1>() else {
                 return Ok(None);
             };
-            return prim_type_error::match_fail(state, context, &arguments);
+            return prim_type_error::match_fail(state, context, arguments);
         } else {
             return Ok(None);
         }
@@ -307,22 +303,22 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_int::match_add(state, context, &arguments)?
+            prim_int::match_add(state, context, arguments)?
         } else if item_id == context.prim_int.mul {
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_int::match_mul(state, context, &arguments)?
+            prim_int::match_mul(state, context, arguments)?
         } else if item_id == context.prim_int.compare {
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_int::match_compare(state, context, &arguments, given)?
+            prim_int::match_compare(state, context, arguments, given)?
         } else if item_id == context.prim_int.to_string {
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_int::match_to_string(state, context, &arguments)?
+            prim_int::match_to_string(state, context, arguments)?
         } else {
             None
         }
@@ -331,17 +327,17 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_symbol::match_append(state, context, &arguments)?
+            prim_symbol::match_append(state, context, arguments)?
         } else if item_id == context.prim_symbol.compare {
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_symbol::match_compare(state, context, &arguments)?
+            prim_symbol::match_compare(state, context, arguments)?
         } else if item_id == context.prim_symbol.cons {
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_symbol::match_cons(state, context, &arguments)?
+            prim_symbol::match_cons(state, context, arguments)?
         } else {
             None
         }
@@ -350,22 +346,22 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<3>() else {
                 return Ok(None);
             };
-            prim_row::match_union(state, context, &arguments)?
+            prim_row::match_union(state, context, arguments)?
         } else if item_id == context.prim_row.cons {
             let Some(arguments) = canonical.expect_type_arguments::<4>() else {
                 return Ok(None);
             };
-            prim_row::match_cons(state, context, &arguments)?
+            prim_row::match_cons(state, context, arguments)?
         } else if item_id == context.prim_row.lacks {
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_row::match_lacks(state, context, &arguments)?
+            prim_row::match_lacks(state, context, arguments)?
         } else if item_id == context.prim_row.nub {
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_row::match_nub(state, context, &arguments)?
+            prim_row::match_nub(state, context, arguments)?
         } else {
             None
         }
@@ -374,7 +370,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_row_list::match_row_to_list(state, context, &arguments)?
+            prim_row_list::match_row_to_list(state, context, arguments)?
         } else {
             None
         }
@@ -383,7 +379,7 @@ where
             let Some(arguments) = canonical.expect_type_arguments::<2>() else {
                 return Ok(None);
             };
-            prim_coerce::match_coercible(state, context, wanted, &arguments)?
+            prim_coerce::match_coercible(state, context, wanted, arguments)?
         } else {
             None
         }
@@ -391,12 +387,12 @@ where
         let Some(arguments) = canonical.expect_type_arguments::<1>() else {
             return Ok(None);
         };
-        prim_symbol::match_is_symbol(state, context, &arguments)?
+        prim_symbol::match_is_symbol(state, context, arguments)?
     } else if context.known_reflectable.reflectable == Some((file_id, item_id)) {
         let Some(arguments) = canonical.expect_type_arguments::<2>() else {
             return Ok(None);
         };
-        return prim_reflectable::match_reflectable(state, context, &arguments);
+        return prim_reflectable::match_reflectable(state, context, arguments);
     } else {
         None
     };

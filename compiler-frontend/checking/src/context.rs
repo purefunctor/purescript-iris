@@ -1,6 +1,4 @@
 //! Read-only environment for the type checking algorithm.
-//!
-//! See documentation for [`CheckContext`] for more information.
 
 use std::cell::RefCell;
 use std::ops::Deref;
@@ -220,28 +218,23 @@ impl<'q, Q> CheckContext<'q, Q>
 where
     Q: ExternalQueries,
 {
-    /// Creates an [`Type::Unknown`] type with a descriptive label.
     pub fn unknown(&self, label: &str) -> TypeId {
         let label = self.queries.intern_smol_str(SmolStr::new(label));
         self.queries.intern_type(Type::Unknown(label))
     }
 
-    /// Interns a [`Type::Application`] node.
     pub fn intern_application(&self, function: TypeId, argument: TypeId) -> TypeId {
         self.queries.intern_type(Type::Application(function, argument))
     }
 
-    /// Interns a [`Type::KindApplication`] node.
     pub fn intern_kind_application(&self, function: TypeId, argument: TypeId) -> TypeId {
         self.queries.intern_type(Type::KindApplication(function, argument))
     }
 
-    /// Interns a [`Type::Forall`] node.
     pub fn intern_forall(&self, binder_id: ForallBinderId, inner: TypeId) -> TypeId {
         self.queries.intern_type(Type::Forall(binder_id, inner))
     }
 
-    /// Interns a [`Type::Constrained`] node.
     pub fn intern_constrained(&self, constraint: TypeId, inner: TypeId) -> TypeId {
         self.queries.intern_type(Type::Constrained(constraint, inner))
     }
@@ -250,12 +243,10 @@ where
         self.queries.intern_type(Type::ConstraintOrigin(constraint, origin))
     }
 
-    /// Interns a [`Type::Function`] node.
     pub fn intern_function(&self, argument: TypeId, result: TypeId) -> TypeId {
         self.queries.intern_type(Type::Function(argument, result))
     }
 
-    /// Interns a [`Type::Function`] given a list of arguments.
     pub fn intern_function_list(&self, arguments: &[TypeId], result: TypeId) -> TypeId {
         let arguments = arguments.iter().copied();
         self.intern_function_iter(arguments, result)
@@ -268,7 +259,6 @@ where
         })
     }
 
-    /// Interns a list of [`Type::Forall`] over a type.
     pub fn intern_forall_iter<I>(&self, binders: I, inner: TypeId) -> TypeId
     where
         I: IntoIterator<Item = ForallBinder>,
@@ -289,16 +279,6 @@ where
         arguments
             .into_iter()
             .rfold(result, |result, argument| self.intern_function(argument, result))
-    }
-
-    /// Interns a [`Type::Kinded`] node.
-    pub fn intern_kinded(&self, inner: TypeId, kind: TypeId) -> TypeId {
-        self.queries.intern_type(Type::Kinded(inner, kind))
-    }
-
-    /// Interns a [`Type::Row`] node for an already-interned row.
-    pub fn intern_row_id(&self, row_id: RowTypeId) -> TypeId {
-        self.queries.intern_type(Type::Row(row_id))
     }
 
     /// Materializes a row-kind [`TypeId`] from fields and an optional tail.
@@ -323,7 +303,7 @@ where
         };
 
         let row_id = self.queries.intern_row_type(row);
-        self.intern_row_id(row_id)
+        self.queries.intern_type(Type::Row(row_id))
     }
 
     pub fn intern_services(
@@ -354,7 +334,6 @@ where
         self.queries.lookup_service_set(id)
     }
 
-    /// Interns a [`Type::Rigid`] node.
     pub fn intern_rigid(&self, name: Name, depth: Depth, kind: TypeId) -> TypeId {
         self.queries.intern_type(Type::Rigid(name, depth, kind))
     }
@@ -375,7 +354,6 @@ where
         self.intern_application(function_argument, result)
     }
 
-    /// Looks up the [`Type`] for the given [`TypeId`].
     pub fn lookup_type(&self, id: TypeId) -> &'q Type {
         self.queries.lookup_type(id)
     }
@@ -384,24 +362,16 @@ where
         self.queries.lookup_type_flags(id)
     }
 
-    /// Looks up the [`ForallBinder`] for the given [`ForallBinderId`].
     pub fn lookup_forall_binder(&self, id: ForallBinderId) -> ForallBinder {
         self.queries.lookup_forall_binder(id)
     }
 
-    /// Looks up the [`RowType`] for the given [`RowTypeId`].
     pub fn lookup_row_type(&self, id: RowTypeId) -> &'q RowType {
         self.queries.lookup_row_type(id)
     }
 
-    /// Interns a [`ForallBinder`], returning its [`ForallBinderId`].
     pub fn intern_forall_binder(&self, binder: ForallBinder) -> ForallBinderId {
         self.queries.intern_forall_binder(binder)
-    }
-
-    /// Interns a [`RowType`], returning its [`RowTypeId`].
-    pub fn intern_row_type(&self, row: RowType) -> RowTypeId {
-        self.queries.intern_row_type(row)
     }
 }
 
@@ -458,7 +428,6 @@ pub struct PrimCore {
     pub t: TypeId,
     pub type_to_type: TypeId,
     pub function: TypeId,
-    pub function_item: TypeItemId,
     pub array: TypeId,
     pub record: TypeId,
     pub number: TypeId,
@@ -486,14 +455,12 @@ impl PrimCore {
         let row_type = lookup.intern(Type::Application(row, t));
 
         let function = lookup.type_constructor("Function");
-        let function_item = lookup.type_item("Function");
 
         Ok(PrimCore {
             prim_id,
             t,
             type_to_type,
             function,
-            function_item,
             array: lookup.type_constructor("Array"),
             record: lookup.type_constructor("Record"),
             number: lookup.type_constructor("Number"),

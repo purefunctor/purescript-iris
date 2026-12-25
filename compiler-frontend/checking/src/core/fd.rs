@@ -51,14 +51,6 @@ impl Positions {
         self.words.get(word).is_some_and(|bits| bits & (1 << bit) != 0)
     }
 
-    pub fn len(&self) -> usize {
-        self.words.iter().map(|bits| bits.count_ones() as usize).sum()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.words.is_empty()
-    }
-
     pub fn is_subset(&self, other: &Positions) -> bool {
         self.words.iter().enumerate().all(|(index, &bits)| {
             let other = other.words.get(index).copied().unwrap_or(0);

@@ -447,12 +447,6 @@ pub enum TypeItemKind {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Domain {
-    Term,
-    Type,
-}
-
 /// Semantic structure and resolutions attached to stable source identities.
 ///
 /// Unlike the arena-owned nodes in `checking::tree`, these maps retain the IDs
@@ -502,10 +496,6 @@ impl LoweredTree {
 
     pub fn iter_type(&self) -> impl Iterator<Item = (TypeId, &TypeKind)> {
         self.types.iter()
-    }
-
-    pub fn iter_do_statement(&self) -> impl Iterator<Item = (DoStatementId, &DoStatement)> {
-        self.do_statements.iter().map(|(k, v)| (*k, v))
     }
 
     pub fn iter_term_operator(&self) -> impl Iterator<Item = (TermOperatorId, FileId, TermItemId)> {
@@ -562,24 +552,6 @@ impl LoweredTree {
         &self,
     ) -> impl Iterator<Item = (LetBindingNameGroupId, &LetBindingNameGroup)> {
         self.let_binding_groups.iter()
-    }
-
-    pub fn let_binding_group_for_signature(
-        &self,
-        signature: crate::source::LetBindingSignatureId,
-    ) -> Option<LetBindingNameGroupId> {
-        self.let_binding_groups
-            .iter()
-            .find_map(|(id, group)| (group.signature == Some(signature)).then_some(id))
-    }
-
-    pub fn let_binding_group_for_equation(
-        &self,
-        equation: crate::source::LetBindingEquationId,
-    ) -> Option<LetBindingNameGroupId> {
-        self.let_binding_groups
-            .iter()
-            .find_map(|(id, group)| group.equations.contains(&equation).then_some(id))
     }
 
     pub fn get_let_binding(&self, id: LetBindingNameGroupId) -> Option<&LetBindingName> {

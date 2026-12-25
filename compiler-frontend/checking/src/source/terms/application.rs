@@ -430,24 +430,6 @@ where
     Ok(ApplicationStep::Error(type_id))
 }
 
-pub fn check_function_term_application<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    function: TypeId,
-    expression_id: lowering::ExpressionId,
-) -> QueryResult<TypeId>
-where
-    Q: ExternalQueries,
-{
-    let Some(UnanchoredApplication { argument, result, .. }) =
-        check_unanchored_application(state, context, function)?
-    else {
-        return Ok(context.unknown("invalid function application"));
-    };
-    super::check_expression(state, context, expression_id, argument)?;
-    Ok(result)
-}
-
 pub fn infer_infix_chain<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,

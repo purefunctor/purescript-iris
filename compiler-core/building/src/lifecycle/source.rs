@@ -167,8 +167,7 @@ where
             }
             DiskObservation::Failed(failure) => {
                 let text = Arc::clone(document.content.text());
-                let retained_failure = ReloadFailure::clone(&failure);
-                document.content = EffectiveContent::Retained { text, failure: retained_failure };
+                document.content = EffectiveContent::Retained { text };
                 change.source_changed(document.id, false);
                 change.warnings.push(LifecycleWarning::ReloadFailed {
                     unit: SourceUnitKey::clone(unit),

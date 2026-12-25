@@ -65,7 +65,6 @@ impl Walk {
                     function
                 }
                 Type::KindApplication(function, _) => function,
-                Type::Kinded(inner, _) => inner,
                 Type::ConstraintOrigin(constraint, _) => constraint,
                 Type::Rigid(name, ..) => {
                     let Some(argument) = self.lookup(name) else {
@@ -138,7 +137,7 @@ where
         let mut parameters = Vec::new();
         while walk.expansions < MAX_EXPANSIONS {
             match *self.queries.lookup_type(walk.current) {
-                Type::Forall(_, inner) | Type::Kinded(inner, _) => {
+                Type::Forall(_, inner) => {
                     walk.current = inner;
                     continue;
                 }
@@ -226,11 +225,7 @@ where
     }
 
     pub(super) fn representation(&self, type_id: TypeId) -> QueryResult<Representation> {
-        self.representation_from(Walk::new(type_id))
-    }
-
-    fn representation_from(&self, walk: Walk) -> QueryResult<Representation> {
-        Ok(self.foreign_type_from(walk)?.representation())
+        Ok(self.foreign_type_from(Walk::new(type_id))?.representation())
     }
 
     fn foreign_type_from(&self, mut walk: Walk) -> QueryResult<ForeignType> {

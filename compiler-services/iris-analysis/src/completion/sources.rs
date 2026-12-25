@@ -1,11 +1,11 @@
-use building_types::QueryProxy;
+use building_types::{QueryProxy, QueryResult};
 use checking::holes::constructor_spelling;
 use files::FileId;
 use indexing::{ImportKind, IndexedTermItemKind, TermItemId, TypeItemId};
-use itertools::Itertools;
+use itertools::{Either, Itertools};
 use lowering::GraphNode;
 use lsp_types::*;
-use resolving::ResolvedModule;
+use resolving::{ResolvedImport, ResolvedModule};
 use rustc_hash::FxHashSet;
 use smol_str::SmolStr;
 use syntax::ast::{AstNode, AstPtr};
@@ -324,7 +324,7 @@ fn hole_candidate(
     };
 
     let Some(spelling) = spelling else {
-        let item = SuggestedTerms.candidate(context, name, file_id, file_id, term_id)?;
+        let item = suggested_candidate(Terms, context, name, file_id, term_id)?;
         let Some(mut item) = item.filter(|item| item.additional_text_edits.is_some()) else {
             return Ok(None);
         };
@@ -449,526 +449,287 @@ fn implicit_binding_at_cursor(
     })
 }
 
-/// Yields terms defined in the current module.
-pub struct LocalTerms;
+/// The namespace of an item: terms, types, or classes.
+trait Namespace: Copy {
+    type ItemId: Copy;
 
-impl CompletionSource for LocalTerms {
-    type T = ();
+    const KIND: CompletionItemKind;
 
-    fn collect_into<F: Filter>(
-        &self,
+    fn data(file_id: FileId, item_id: Self::ItemId) -> CompletionResolveData;
+
+    fn locals(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, Self::ItemId)>;
+
+    fn exports(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, Self::ItemId)>;
+
+    fn imported(
+        self,
+        import: &ResolvedImport,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, Self::ItemId, ImportKind)>;
+
+    fn has_import(self, context: &CompletionContext<impl crate::AnalyzerHost>, name: &str) -> bool;
+
+    fn import_item(
+        self,
         context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.locals.iter_terms();
-        let source = source.filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, term_id) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Value,
-                CompletionResolveData::TermItem(file_id, term_id),
-            );
-
-            item.label_description("Local".to_string());
-
-            items.push(item.build())
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields types defined in the current module.
-pub struct LocalTypes;
-
-/// Yields classes defined in the current module.
-pub struct LocalClasses;
-
-impl CompletionSource for LocalTypes {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.locals.iter_types();
-        let source = source.filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, type_id) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Struct,
-                CompletionResolveData::TypeItem(file_id, type_id),
-            );
-
-            item.label_description("Local".to_string());
-
-            items.push(item.build())
-        }
-
-        Ok(())
-    }
-}
-
-impl CompletionSource for LocalClasses {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.locals.iter_classes();
-        let source = source.filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, type_id) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Struct,
-                CompletionResolveData::TypeItem(file_id, type_id),
-            );
-
-            item.label_description("Local".to_string());
-
-            items.push(item.build())
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields terms from unqualified imports.
-pub struct ImportedTerms;
-
-impl CompletionSource for ImportedTerms {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.unqualified.values().flatten();
-
-        for import in source {
-            let source = import.iter_terms().filter(move |(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-
-            for (name, file_id, term_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Value,
-                    CompletionResolveData::TermItem(file_id, term_id),
-                );
-
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields types from unqualified imports.
-pub struct ImportedTypes;
-
-/// Yields classes from unqualified imports.
-pub struct ImportedClasses;
-
-impl CompletionSource for ImportedTypes {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.unqualified.values().flatten();
-
-        for import in source {
-            let source = import.iter_types().filter(move |(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-            for (name, file_id, type_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Struct,
-                    CompletionResolveData::TypeItem(file_id, type_id),
-                );
-
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-impl CompletionSource for ImportedClasses {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context.resolved.unqualified.values().flatten();
-
-        for import in source {
-            let source = import.iter_classes().filter(move |(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-            for (name, file_id, type_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Struct,
-                    CompletionResolveData::TypeItem(file_id, type_id),
-                );
-
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields terms from qualified imports.
-pub struct QualifiedTerms<'a>(pub &'a str);
-
-impl CompletionSource for QualifiedTerms<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let Some(imports) = context.resolved.qualified.get(self.0) else {
-            return Ok(());
-        };
-
-        for import in imports {
-            let source = import.iter_terms().filter(|(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-
-            for (name, file_id, term_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Value,
-                    CompletionResolveData::TermItem(file_id, term_id),
-                );
-
-                item.edit_text(format!("{}.{name}", self.0));
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields types from qualified imports.
-pub struct QualifiedTypes<'a>(pub &'a str);
-
-/// Yields classes from qualified imports.
-pub struct QualifiedClasses<'a>(pub &'a str);
-
-impl CompletionSource for QualifiedTypes<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let Some(imports) = context.resolved.qualified.get(self.0) else {
-            return Ok(());
-        };
-
-        for import in imports {
-            let source = import.iter_types().filter(|(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-
-            for (name, file_id, type_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Struct,
-                    CompletionResolveData::TypeItem(file_id, type_id),
-                );
-
-                item.edit_text(format!("{}.{name}", self.0));
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-impl CompletionSource for QualifiedClasses<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let Some(imports) = context.resolved.qualified.get(self.0) else {
-            return Ok(());
-        };
-
-        for import in imports {
-            let source = import.iter_classes().filter(|(name, _, _, kind)| {
-                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
-            });
-
-            for (name, file_id, type_id, _) in source {
-                let description = module_name(context, file_id)?;
-
-                let mut item = CompletionItemSpec::new(
-                    name.to_string(),
-                    context.range,
-                    CompletionItemKind::Struct,
-                    CompletionResolveData::TypeItem(file_id, type_id),
-                );
-
-                item.edit_text(format!("{}.{name}", self.0));
-                if let Some(description) = description {
-                    item.label_description(description);
-                }
-
-                items.push(item.build())
-            }
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields suggestions for terms.
-pub struct SuggestedTerms;
-
-/// Yields suggestions for types.
-pub struct SuggestedTypes;
-
-/// Yields suggestions for classes.
-pub struct SuggestedClasses;
-
-trait SuggestionsHelper {
-    type ItemId;
-
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)>;
-
-    fn candidate(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
+        module_name: &str,
+        name: &str,
         file_id: FileId,
         item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError>;
+    ) -> QueryResult<(Option<String>, Option<Range>)>;
 }
 
-impl SuggestionsHelper for SuggestedTerms {
+#[derive(Clone, Copy)]
+pub struct Terms;
+
+#[derive(Clone, Copy)]
+pub struct Types;
+
+#[derive(Clone, Copy)]
+pub struct Classes;
+
+impl Namespace for Terms {
     type ItemId = TermItemId;
 
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, TermItemId)> {
+    const KIND: CompletionItemKind = CompletionItemKind::Value;
+
+    fn data(file_id: FileId, item_id: TermItemId) -> CompletionResolveData {
+        CompletionResolveData::TermItem(file_id, item_id)
+    }
+
+    fn locals(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> {
+        resolved.locals.iter_terms()
+    }
+
+    fn exports(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId)> {
         resolved.exports.iter_terms()
     }
 
-    fn candidate(
-        &self,
+    fn imported(
+        self,
+        import: &ResolvedImport,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TermItemId, ImportKind)> {
+        import.iter_terms()
+    }
+
+    fn has_import(self, context: &CompletionContext<impl crate::AnalyzerHost>, name: &str) -> bool {
+        context.has_term_import(None, name)
+    }
+
+    fn import_item(
+        self,
         context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
+        module_name: &str,
+        name: &str,
         file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        assert_eq!(import_id, file_id);
-
-        if context.has_term_import(None, name) {
-            return Ok(None);
-        }
-
-        let Some(module_name) = module_name(context, file_id)? else {
-            return Ok(None);
-        };
-
-        let mut item = CompletionItemSpec::new(
-            name.to_string(),
-            context.range,
-            CompletionItemKind::Value,
-            CompletionResolveData::TermItem(file_id, item_id),
-        );
-
-        let (import_text, import_range) =
-            edit::term_import_item(context, &module_name, name, file_id, item_id)?;
-
-        let import_edit = match (import_range, import_text) {
-            (Some(range), Some(new_text)) => Some(TextEdit { range, new_text }),
-            (None, Some(new_text)) => context.insert_import_edit(new_text),
-            (_, None) => None,
-        };
-
-        item.label_detail(format!(" (import {module_name})"));
-        item.label_description(module_name.to_string());
-        item.sort_text(format!("{module_name}.{name}"));
-
-        if let Some(import_edit) = import_edit {
-            item.additional_text_edits(vec![import_edit]);
-        }
-
-        Ok(Some(item.build()))
+        item_id: TermItemId,
+    ) -> QueryResult<(Option<String>, Option<Range>)> {
+        edit::term_import_item(context, module_name, name, file_id, item_id)
     }
 }
 
-impl SuggestionsHelper for SuggestedTypes {
+impl Namespace for Types {
     type ItemId = TypeItemId;
 
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)> {
+    const KIND: CompletionItemKind = CompletionItemKind::Struct;
+
+    fn data(file_id: FileId, item_id: TypeItemId) -> CompletionResolveData {
+        CompletionResolveData::TypeItem(file_id, item_id)
+    }
+
+    fn locals(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
+        resolved.locals.iter_types()
+    }
+
+    fn exports(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
         resolved.exports.iter_types()
     }
 
-    fn candidate(
-        &self,
+    fn imported(
+        self,
+        import: &ResolvedImport,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId, ImportKind)> {
+        import.iter_types()
+    }
+
+    fn has_import(self, context: &CompletionContext<impl crate::AnalyzerHost>, name: &str) -> bool {
+        context.has_type_import(None, name)
+    }
+
+    fn import_item(
+        self,
         context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
+        module_name: &str,
+        name: &str,
         file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        assert_eq!(import_id, file_id);
-
-        if context.has_type_import(None, name) {
-            return Ok(None);
-        }
-
-        let Some(module_name) = module_name(context, file_id)? else {
-            return Ok(None);
-        };
-
-        let import_edit = edit::type_import_item(context, &module_name, name, file_id, item_id)?;
-        let item =
-            suggested_type_candidate(context, name, &module_name, file_id, item_id, import_edit);
-
-        Ok(Some(item))
+        item_id: TypeItemId,
+    ) -> QueryResult<(Option<String>, Option<Range>)> {
+        edit::type_import_item(context, module_name, name, file_id, item_id)
     }
 }
 
-impl SuggestionsHelper for SuggestedClasses {
+impl Namespace for Classes {
     type ItemId = TypeItemId;
 
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)> {
+    const KIND: CompletionItemKind = CompletionItemKind::Struct;
+
+    fn data(file_id: FileId, item_id: TypeItemId) -> CompletionResolveData {
+        CompletionResolveData::TypeItem(file_id, item_id)
+    }
+
+    fn locals(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
+        resolved.locals.iter_classes()
+    }
+
+    fn exports(
+        self,
+        resolved: &ResolvedModule,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId)> {
         resolved.exports.iter_classes()
     }
 
-    fn candidate(
-        &self,
+    fn imported(
+        self,
+        import: &ResolvedImport,
+    ) -> impl Iterator<Item = (&SmolStr, FileId, TypeItemId, ImportKind)> {
+        import.iter_classes()
+    }
+
+    fn has_import(self, context: &CompletionContext<impl crate::AnalyzerHost>, name: &str) -> bool {
+        context.has_class_import(None, name)
+    }
+
+    fn import_item(
+        self,
         context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
+        module_name: &str,
+        name: &str,
         file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        assert_eq!(import_id, file_id);
-
-        if context.has_class_import(None, name) {
-            return Ok(None);
-        }
-
-        let Some(module_name) = module_name(context, file_id)? else {
-            return Ok(None);
-        };
-
-        let import_edit = edit::class_import_item(context, &module_name, name, file_id, item_id)?;
-        let item =
-            suggested_type_candidate(context, name, &module_name, file_id, item_id, import_edit);
-
-        Ok(Some(item))
+        item_id: TypeItemId,
+    ) -> QueryResult<(Option<String>, Option<Range>)> {
+        edit::class_import_item(context, module_name, name, file_id, item_id)
     }
 }
 
-fn suggested_type_candidate(
+fn item_spec<N: Namespace>(
     context: &CompletionContext<impl crate::AnalyzerHost>,
     name: &SmolStr,
-    module_name: &str,
     file_id: FileId,
-    item_id: TypeItemId,
-    import_edit: (Option<String>, Option<Range>),
-) -> CompletionItem {
-    let mut item = CompletionItemSpec::new(
-        name.to_string(),
-        context.range,
-        CompletionItemKind::Struct,
-        CompletionResolveData::TypeItem(file_id, item_id),
-    );
+    item_id: N::ItemId,
+) -> CompletionItemSpec {
+    let data = N::data(file_id, item_id);
+    CompletionItemSpec::new(name.to_string(), context.range, N::KIND, data)
+}
 
-    let (import_text, import_range) = import_edit;
+/// Yields items defined in the current module.
+pub struct Local<N>(pub N);
+
+impl<N: Namespace> CompletionSource for Local<N> {
+    type T = ();
+
+    fn collect_into<F: Filter>(
+        &self,
+        context: &CompletionContext<impl crate::AnalyzerHost>,
+        filter: F,
+        items: &mut Vec<CompletionItem>,
+    ) -> Result<Self::T, AnalyzerError> {
+        let source = self.0.locals(context.resolved);
+        let source = source.filter(move |(name, _, _)| filter.matches(name));
+
+        for (name, file_id, item_id) in source {
+            let mut item = item_spec::<N>(context, name, file_id, item_id);
+            item.label_description("Local".to_string());
+            items.push(item.build())
+        }
+
+        Ok(())
+    }
+}
+
+/// Yields items from unqualified imports, or from the imports behind a qualifier.
+pub struct Imported<'a, N>(pub N, pub Option<&'a str>);
+
+impl<N: Namespace> CompletionSource for Imported<'_, N> {
+    type T = ();
+
+    fn collect_into<F: Filter>(
+        &self,
+        context: &CompletionContext<impl crate::AnalyzerHost>,
+        filter: F,
+        items: &mut Vec<CompletionItem>,
+    ) -> Result<Self::T, AnalyzerError> {
+        let imports = match self.1 {
+            None => Either::Left(context.resolved.unqualified.values().flatten()),
+            Some(qualifier) => {
+                Either::Right(context.resolved.qualified.get(qualifier).into_iter().flatten())
+            }
+        };
+
+        for import in imports {
+            let source = self.0.imported(import).filter(|(name, _, _, kind)| {
+                filter.matches(name) && !matches!(kind, ImportKind::Hidden)
+            });
+
+            for (name, file_id, item_id, _) in source {
+                let description = module_name(context, file_id)?;
+
+                let mut item = item_spec::<N>(context, name, file_id, item_id);
+
+                if let Some(qualifier) = self.1 {
+                    item.edit_text(format!("{qualifier}.{name}"));
+                }
+                if let Some(description) = description {
+                    item.label_description(description);
+                }
+
+                items.push(item.build())
+            }
+        }
+
+        Ok(())
+    }
+}
+
+fn suggested_candidate<N: Namespace>(
+    namespace: N,
+    context: &CompletionContext<impl crate::AnalyzerHost>,
+    name: &SmolStr,
+    file_id: FileId,
+    item_id: N::ItemId,
+) -> Result<Option<CompletionItem>, AnalyzerError> {
+    if namespace.has_import(context, name) {
+        return Ok(None);
+    }
+
+    let Some(module_name) = module_name(context, file_id)? else {
+        return Ok(None);
+    };
+
+    let mut item = item_spec::<N>(context, name, file_id, item_id);
+
+    let (import_text, import_range) =
+        namespace.import_item(context, &module_name, name, file_id, item_id)?;
+
     let import_edit = match (import_range, import_text) {
         (Some(range), Some(new_text)) => Some(TextEdit { range, new_text }),
         (None, Some(new_text)) => context.insert_import_edit(new_text),
@@ -983,53 +744,64 @@ fn suggested_type_candidate(
         item.additional_text_edits(vec![import_edit]);
     }
 
-    item.build()
+    Ok(Some(item.build()))
 }
 
-fn suggestions_candidates<T: SuggestionsHelper>(
-    this: &T,
-    context: &CompletionContext<impl crate::AnalyzerHost>,
-    filter: impl Filter,
-    items: &mut Vec<CompletionItem>,
-) -> Result<(), AnalyzerError> {
-    let has_prim = context
-        .resolved
-        .unqualified
-        .values()
-        .flatten()
-        .any(|import| import.file == context.prim_id);
+/// Yields suggestions from modules that are not imported.
+pub struct Suggested<N>(pub N);
 
-    let file_ids = context.language.source_files().filter(move |&id| {
-        let not_self = id != context.current_file;
-        let not_prim = id != context.prim_id;
-        not_self && (not_prim || has_prim)
-    });
+impl<N: Namespace> CompletionSource for Suggested<N> {
+    type T = ();
 
-    for import_id in file_ids {
-        let indexed = context.language.queries().indexed(import_id)?;
-        let has_candidates = indexed.names.terms.iter().any(|(name, _)| filter.matches(name))
-            || indexed.names.types.iter().any(|(name, _)| filter.matches(name));
-        if !has_candidates {
-            continue;
-        }
+    fn collect_into<F: Filter>(
+        &self,
+        context: &CompletionContext<impl crate::AnalyzerHost>,
+        filter: F,
+        items: &mut Vec<CompletionItem>,
+    ) -> Result<Self::T, AnalyzerError> {
+        let has_prim = context
+            .resolved
+            .unqualified
+            .values()
+            .flatten()
+            .any(|import| import.file == context.prim_id);
 
-        let resolved = context.language.queries().resolved(import_id)?;
+        let file_ids = context.language.source_files().filter(move |&id| {
+            let not_self = id != context.current_file;
+            let not_prim = id != context.prim_id;
+            not_self && (not_prim || has_prim)
+        });
 
-        let source = this
-            .exports(&resolved)
-            .filter(|(name, file_id, _)| filter.matches(name) && *file_id == import_id);
+        for import_id in file_ids {
+            let indexed = context.language.queries().indexed(import_id)?;
+            let has_candidates = indexed.names.terms.iter().any(|(name, _)| filter.matches(name))
+                || indexed.names.types.iter().any(|(name, _)| filter.matches(name));
+            if !has_candidates {
+                continue;
+            }
 
-        for (name, file_id, item_id) in source {
-            if let Some(item) = this.candidate(context, name, import_id, file_id, item_id)? {
-                items.push(item);
+            let resolved = context.language.queries().resolved(import_id)?;
+
+            let source = self
+                .0
+                .exports(&resolved)
+                .filter(|(name, file_id, _)| filter.matches(name) && *file_id == import_id);
+
+            for (name, file_id, item_id) in source {
+                if let Some(item) = suggested_candidate(self.0, context, name, file_id, item_id)? {
+                    items.push(item);
+                }
             }
         }
-    }
 
-    Ok(())
+        Ok(())
+    }
 }
 
-impl CompletionSource for SuggestedTerms {
+/// Yields items for implicit Prim.
+pub struct Prim<N>(pub N);
+
+impl<N: Namespace> CompletionSource for Prim<N> {
     type T = ();
 
     fn collect_into<F: Filter>(
@@ -1038,64 +810,12 @@ impl CompletionSource for SuggestedTerms {
         filter: F,
         items: &mut Vec<CompletionItem>,
     ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates(self, context, filter, items)
-    }
-}
+        let source = self.0.exports(context.prim_resolved);
+        let source = source.filter(move |(name, _, _)| filter.matches(name));
 
-impl CompletionSource for SuggestedTypes {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates(self, context, filter, items)
-    }
-}
-
-impl CompletionSource for SuggestedClasses {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates(self, context, filter, items)
-    }
-}
-
-/// Yields terms for implicit Prim.
-pub struct PrimTerms;
-
-impl CompletionSource for PrimTerms {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context
-            .prim_resolved
-            .exports
-            .iter_terms()
-            .filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, term_id) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Value,
-                CompletionResolveData::TermItem(file_id, term_id),
-            );
-
+        for (name, file_id, item_id) in source {
+            let mut item = item_spec::<N>(context, name, file_id, item_id);
             item.label_description("Prim".to_string());
-
             items.push(item.build())
         }
 
@@ -1103,199 +823,19 @@ impl CompletionSource for PrimTerms {
     }
 }
 
-/// Yields types for implicit Prim.
-pub struct PrimTypes;
-
-/// Yields classes for implicit Prim.
-pub struct PrimClasses;
-
-impl CompletionSource for PrimTypes {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context
-            .prim_resolved
-            .exports
-            .iter_types()
-            .filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, type_item) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Struct,
-                CompletionResolveData::TypeItem(file_id, type_item),
-            );
-
-            item.label_description("Prim".to_string());
-
-            items.push(item.build())
-        }
-
-        Ok(())
-    }
-}
-
-impl CompletionSource for PrimClasses {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        let source = context
-            .prim_resolved
-            .exports
-            .iter_classes()
-            .filter(move |(name, _, _)| filter.matches(name));
-
-        for (name, file_id, type_item) in source {
-            let mut item = CompletionItemSpec::new(
-                name.to_string(),
-                context.range,
-                CompletionItemKind::Struct,
-                CompletionResolveData::TypeItem(file_id, type_item),
-            );
-
-            item.label_description("Prim".to_string());
-
-            items.push(item.build())
-        }
-
-        Ok(())
-    }
-}
-
-/// Yields suggestions for qualified terms.
-pub struct QualifiedTermsSuggestions<'a>(pub &'a str);
-
-/// Yields suggestions for qualified types.
-pub struct QualifiedTypesSuggestions<'a>(pub &'a str);
-
-/// Yields suggestions for qualified classes.
-pub struct QualifiedClassesSuggestions<'a>(pub &'a str);
-
-impl SuggestionsHelper for QualifiedTermsSuggestions<'_> {
-    type ItemId = TermItemId;
-
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)> {
-        resolved.exports.iter_terms()
-    }
-
-    fn candidate(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
-        file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        let Some(module_name) = module_name(context, import_id)? else {
-            return Ok(None);
-        };
-
-        let mut item = CompletionItemSpec::new(
-            name.to_string(),
-            context.range,
-            CompletionItemKind::Value,
-            CompletionResolveData::TermItem(file_id, item_id),
-        );
-
-        item.label_detail(format!(" (import {module_name} as {})", self.0));
-        item.label_description(module_name.to_string());
-
-        item.edit_text(format!("{}.{name}", self.0));
-        item.sort_text(format!("{module_name}.{name}"));
-
-        let new_text = format!("import {module_name} as {}\n", self.0);
-        if let Some(import_edit) = context.insert_import_edit(new_text) {
-            item.additional_text_edits(vec![import_edit]);
-        }
-
-        Ok(Some(item.build()))
-    }
-}
-
-impl SuggestionsHelper for QualifiedTypesSuggestions<'_> {
-    type ItemId = TypeItemId;
-
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)> {
-        resolved.exports.iter_types()
-    }
-
-    fn candidate(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
-        file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        let Some(module_name) = module_name(context, import_id)? else {
-            return Ok(None);
-        };
-
-        let item = qualified_type_candidate(context, self.0, name, &module_name, file_id, item_id);
-
-        Ok(Some(item))
-    }
-}
-
-impl SuggestionsHelper for QualifiedClassesSuggestions<'_> {
-    type ItemId = TypeItemId;
-
-    fn exports<'a>(
-        &self,
-        resolved: &'a ResolvedModule,
-    ) -> impl Iterator<Item = (&'a SmolStr, FileId, Self::ItemId)> {
-        resolved.exports.iter_classes()
-    }
-
-    fn candidate(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        name: &SmolStr,
-        import_id: FileId,
-        file_id: FileId,
-        item_id: Self::ItemId,
-    ) -> Result<Option<CompletionItem>, AnalyzerError> {
-        let Some(module_name) = module_name(context, import_id)? else {
-            return Ok(None);
-        };
-
-        let item = qualified_type_candidate(context, self.0, name, &module_name, file_id, item_id);
-
-        Ok(Some(item))
-    }
-}
-
-fn qualified_type_candidate(
+fn qualified_candidate<N: Namespace>(
     context: &CompletionContext<impl crate::AnalyzerHost>,
     qualifier: &str,
     name: &SmolStr,
-    module_name: &str,
+    import_id: FileId,
     file_id: FileId,
-    item_id: TypeItemId,
-) -> CompletionItem {
-    let mut item = CompletionItemSpec::new(
-        name.to_string(),
-        context.range,
-        CompletionItemKind::Struct,
-        CompletionResolveData::TypeItem(file_id, item_id),
-    );
+    item_id: N::ItemId,
+) -> Result<Option<CompletionItem>, AnalyzerError> {
+    let Some(module_name) = module_name(context, import_id)? else {
+        return Ok(None);
+    };
+
+    let mut item = item_spec::<N>(context, name, file_id, item_id);
 
     item.label_detail(format!(" (import {module_name} as {qualifier})"));
     item.label_description(module_name.to_string());
@@ -1308,85 +848,59 @@ fn qualified_type_candidate(
         item.additional_text_edits(vec![import_edit]);
     }
 
-    item.build()
+    Ok(Some(item.build()))
 }
 
-fn suggestions_candidates_qualified<T: SuggestionsHelper>(
-    this: &T,
-    prefix: &str,
-    context: &CompletionContext<impl crate::AnalyzerHost>,
-    filter: impl Filter,
-    items: &mut Vec<CompletionItem>,
-) -> Result<(), AnalyzerError> {
-    let has_prim =
-        context.resolved.qualified.values().flatten().any(|import| import.file == context.prim_id);
+/// Yields suggestions for a qualifier that no import declares.
+pub struct QualifiedSuggestions<'a, N>(pub N, pub &'a str);
 
-    let file_ids = context.language.source_files().filter(move |&id| {
-        let not_self = id != context.current_file;
-        let not_prim = id != context.prim_id;
-        not_self && (not_prim || has_prim)
-    });
+impl<N: Namespace> CompletionSource for QualifiedSuggestions<'_, N> {
+    type T = ();
 
-    for import_id in file_ids {
-        let indexed = context.language.queries().indexed(import_id)?;
+    fn collect_into<F: Filter>(
+        &self,
+        context: &CompletionContext<impl crate::AnalyzerHost>,
+        filter: F,
+        items: &mut Vec<CompletionItem>,
+    ) -> Result<Self::T, AnalyzerError> {
+        let prefix = self.1;
+        let has_prim = context
+            .resolved
+            .qualified
+            .values()
+            .flatten()
+            .any(|import| import.file == context.prim_id);
 
-        if indexed.name.as_ref().is_some_and(|module_name| {
-            let filter = PerfectSegmentFuzzy(module_name);
-            !filter.matches(prefix)
-        }) {
-            continue;
-        }
+        let file_ids = context.language.source_files().filter(move |&id| {
+            let not_self = id != context.current_file;
+            let not_prim = id != context.prim_id;
+            not_self && (not_prim || has_prim)
+        });
 
-        let resolved = context.language.queries().resolved(import_id)?;
+        for import_id in file_ids {
+            let indexed = context.language.queries().indexed(import_id)?;
 
-        let source = this.exports(&resolved).filter(|(name, _, _)| filter.matches(name));
+            if indexed.name.as_ref().is_some_and(|module_name| {
+                let filter = PerfectSegmentFuzzy(module_name);
+                !filter.matches(prefix)
+            }) {
+                continue;
+            }
 
-        for (name, file_id, item_id) in source {
-            if let Some(item) = this.candidate(context, name, import_id, file_id, item_id)? {
-                items.push(item);
+            let resolved = context.language.queries().resolved(import_id)?;
+
+            let source = self.0.exports(&resolved).filter(|(name, _, _)| filter.matches(name));
+
+            for (name, file_id, item_id) in source {
+                if let Some(item) =
+                    qualified_candidate::<N>(context, prefix, name, import_id, file_id, item_id)?
+                {
+                    items.push(item);
+                }
             }
         }
-    }
 
-    Ok(())
-}
-
-impl CompletionSource for QualifiedTermsSuggestions<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates_qualified(self, self.0, context, filter, items)
-    }
-}
-
-impl CompletionSource for QualifiedTypesSuggestions<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates_qualified(self, self.0, context, filter, items)
-    }
-}
-
-impl CompletionSource for QualifiedClassesSuggestions<'_> {
-    type T = ();
-
-    fn collect_into<F: Filter>(
-        &self,
-        context: &CompletionContext<impl crate::AnalyzerHost>,
-        filter: F,
-        items: &mut Vec<CompletionItem>,
-    ) -> Result<Self::T, AnalyzerError> {
-        suggestions_candidates_qualified(self, self.0, context, filter, items)
+        Ok(())
     }
 }
 

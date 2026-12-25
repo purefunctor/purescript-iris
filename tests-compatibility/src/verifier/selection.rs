@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io;
 
 use serde::{Deserialize, Serialize};
-use tests_compatibility::registry::{Manifest, PackageSet, RegistryError, RegistryReader};
+use tests_compatibility::registry::{Manifest, RegistryError, RegistryReader};
 use tests_compatibility::{Preset, preset_package_names};
 
 use super::error::VerifierError;
@@ -29,15 +29,6 @@ pub struct ResolvedSelection {
     pub errors: Vec<VerifierIssue>,
 }
 
-pub fn package_map(package_set: &PackageSet) -> HashMap<String, String> {
-    package_set.packages.packages.clone()
-}
-
-#[cfg(test)]
-pub fn normalize_core_package(name: &str) -> String {
-    name.strip_prefix("purescript-").unwrap_or(name).to_string()
-}
-
 pub fn resolve_selection(
     registry: &impl RegistryReader,
     package_versions: &HashMap<String, String>,
@@ -61,28 +52,15 @@ pub fn resolve_selection(
         preset_packages.into_iter().filter(|package| package_versions.contains_key(package));
     roots.extend(available_preset_packages);
 
-    let mut manifests: HashMap<String, Manifest> = HashMap::new();
     let mut selection = resolve_closure_with(roots, package_versions, |name| {
-        if let Some(manifest) = manifests.get(name) {
-            return Ok(Some(manifest.clone()));
-        }
-
-        let Some(version) = package_versions.get(name) else {
-            return Ok(None);
-        };
-
-        let manifest = match registry.read_manifest_versions(name) {
+        let version = &package_versions[name];
+        match registry.read_manifest_versions(name) {
             Ok(manifests) => {
-                manifests.into_iter().find(|manifest| manifest.version.to_string() == *version)
+                Ok(manifests.into_iter().find(|manifest| manifest.version.to_string() == *version))
             }
-            Err(RegistryError::Io(error)) if error.kind() == io::ErrorKind::NotFound => None,
-            Err(error) => return Err(error.into()),
-        };
-        if let Some(manifest) = &manifest {
-            manifests.insert(name.to_string(), manifest.clone());
+            Err(RegistryError::Io(error)) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
         }
-
-        Ok(manifest)
     })?;
     selection.mode = mode;
     Ok(selection)
@@ -142,7 +120,7 @@ mod tests {
     use tests_compatibility::registry::{Location, Manifest};
 
     use super::super::report::VerifierIssueKind;
-    use super::{normalize_core_package, resolve_closure_with};
+    use super::resolve_closure_with;
 
     fn manifest(name: &str, version: &str, deps: &[&str]) -> Manifest {
         Manifest {
@@ -153,12 +131,6 @@ mod tests {
             location: Location::Git { url: "https://example.test".to_string(), subdir: None },
             dependencies: deps.iter().map(|dep| (dep.to_string(), "*".to_string())).collect(),
         }
-    }
-
-    #[test]
-    fn normalizes_purescript_prefix() {
-        assert_eq!(normalize_core_package("purescript-prelude"), "prelude");
-        assert_eq!(normalize_core_package("effect"), "effect");
     }
 
     #[test]

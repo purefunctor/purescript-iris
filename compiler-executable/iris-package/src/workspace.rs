@@ -139,8 +139,7 @@ pub(super) fn discover_packages(root: &Path) -> Result<BTreeMap<String, PathBuf>
     builder.git_global(false);
     builder.git_exclude(false);
     builder.parents(false);
-    let filter_root = root.to_path_buf();
-    builder.filter_entry(move |entry| !excluded_directory(entry.path(), &filter_root));
+    builder.filter_entry(|entry| !excluded_directory(entry.path()));
     let manifests = builder.build().filter_map(manifest_path);
     let mut manifests = manifests.process_results(|entries| entries.collect_vec())?;
     manifests.sort_by_key(|path| path.components().count());
@@ -192,10 +191,7 @@ fn manifest_path(
     Some(Ok(entry.into_path()))
 }
 
-fn excluded_directory(path: &Path, root: &Path) -> bool {
-    if path == root {
-        return false;
-    }
+fn excluded_directory(path: &Path) -> bool {
     matches!(
         path.file_name().and_then(|name| name.to_str()),
         Some(".git" | ".spago" | "node_modules")

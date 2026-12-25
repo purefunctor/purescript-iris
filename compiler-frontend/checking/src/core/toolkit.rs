@@ -47,12 +47,6 @@ pub struct InspectFunction {
     pub result: TypeId,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InspectMode {
-    Some(usize),
-    Full,
-}
-
 pub struct InstanceInfo {
     pub binders: Vec<ForallBinder>,
     pub constraints: Vec<TypeId>,
@@ -390,23 +384,9 @@ pub fn inspect_function<Q>(
 where
     Q: ExternalQueries,
 {
-    inspect_function_with(state, context, id, InspectMode::Full)
-}
-
-pub fn inspect_function_with<Q>(
-    state: &mut CheckState,
-    context: &CheckContext<Q>,
-    id: TypeId,
-    mode: InspectMode,
-) -> QueryResult<InspectFunction>
-where
-    Q: ExternalQueries,
-{
     let mut arguments = Vec::new();
     let mut current = normalise::expand(state, context, id)?;
-    while !matches!(mode, InspectMode::Some(required) if arguments.len() >= required)
-        && let Some((argument, result)) = function_parts(state, context, current)?
-    {
+    while let Some((argument, result)) = function_parts(state, context, current)? {
         arguments.push(argument);
         current = normalise::expand(state, context, result)?;
     }

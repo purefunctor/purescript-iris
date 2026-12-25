@@ -1354,11 +1354,11 @@ where
             checking_diagnostic(context, error, span, "CoercibleConstructorNotInScope", message)
         }
         ConstraintErrorKind::CustomWarning { message_id } => {
-            let message = context.queries.lookup_checking_smol_str(*message_id);
+            let message = context.queries.lookup_smol_str(*message_id);
             checking_diagnostic(context, error, span, "CustomWarning", message.as_str())
         }
         ConstraintErrorKind::CustomFailure { message_id } => {
-            let message = context.queries.lookup_checking_smol_str(*message_id);
+            let message = context.queries.lookup_smol_str(*message_id);
             checking_diagnostic(context, error, span, "CustomFailure", message.as_str())
         }
         ConstraintErrorKind::ReflectedIntegerOutOfRange { integer } => {

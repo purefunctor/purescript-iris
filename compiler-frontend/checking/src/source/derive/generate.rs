@@ -341,9 +341,6 @@ where
     Q: ExternalQueries,
 {
     state.with_implication(|state| {
-        let DeriveStrategy::DelegateConstraint { .. } = result.strategy else {
-            return Ok(None);
-        };
         let Some(operation) = operation else {
             return Ok(None);
         };

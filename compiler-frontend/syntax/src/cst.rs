@@ -949,11 +949,6 @@ has_children!(
     | children() -> RecordAccessLabel
 );
 
-has_token!(
-    RecordAccessLabel
-    | period() -> PERIOD
-);
-
 has_child!(
     RecordAccessLabel
     | name() -> LabelName
@@ -1158,21 +1153,6 @@ has_token!(
     | infixl() -> INFIXL
     | infixr() -> INFIXR
     | precedence() -> INTEGER
-);
-
-has_child!(
-    InfixDeclaration
-    | name() -> QualifiedName
-);
-
-has_child!(
-    ExpressionConstructor
-    | qualified() -> QualifiedName
-);
-
-has_child!(
-    ExpressionVariable
-    | qualified() -> QualifiedName
 );
 
 has_child!(
