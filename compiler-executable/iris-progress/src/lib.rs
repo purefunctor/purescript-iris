@@ -1,6 +1,10 @@
 use std::collections::VecDeque;
 use std::env;
+#[cfg(unix)]
+use std::fs::File;
 use std::io::{self, IsTerminal, Write};
+#[cfg(unix)]
+use std::os::fd::AsFd;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, OnceLock};
 use std::thread::{self, JoinHandle};
@@ -335,7 +339,7 @@ pub struct ProgressRuntime {
 impl ProgressRuntime {
     pub fn start(show: bool, color: bool, exits_after: bool) -> ProgressRuntime {
         let cursor_query = Arc::new(OnceLock::new());
-        if !show || !io::stderr().is_terminal() {
+        if !show || !io::stderr().is_terminal() || cursor_query_goes_to_file() {
             let reporter = ProgressReporter { sender: None, cursor_reply_wait: None, cursor_query };
             return ProgressRuntime { reporter, thread: None };
         }
@@ -351,6 +355,17 @@ impl ProgressRuntime {
     pub fn reporter(&self) -> ProgressReporter {
         ProgressReporter::clone(&self.reporter)
     }
+}
+
+#[cfg(unix)]
+fn cursor_query_goes_to_file() -> bool {
+    let stdout = io::stdout().as_fd().try_clone_to_owned();
+    stdout.and_then(|stdout| File::from(stdout).metadata()).is_ok_and(|metadata| metadata.is_file())
+}
+
+#[cfg(not(unix))]
+fn cursor_query_goes_to_file() -> bool {
+    false
 }
 
 impl Drop for ProgressRuntime {
