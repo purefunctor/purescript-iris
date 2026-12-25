@@ -2,8 +2,9 @@ pub mod fixtures;
 pub mod generated;
 
 use std::collections::{BTreeMap, HashSet};
-use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
+use std::{fs, thread};
 
 use building::QueryEngine;
 use files::{FileId, Files, ForeignFiles, ForeignSourceKind};
@@ -18,8 +19,15 @@ fn configure_materialized_prim(engine: &QueryEngine, files: &mut Files) -> TempD
     let directory = TempDir::new().expect("invariant violated: failed to create Prim directory");
     for (name, content) in MODULE_MAP {
         let path = directory.path().join(format!("{name}.purs"));
-        fs::write(&path, content).expect("invariant violated: failed to materialize Prim module");
+        fs::write(path, content).expect("invariant violated: failed to materialize Prim module");
+    }
+    configure_prim(engine, files, directory.path());
+    directory
+}
 
+fn configure_prim(engine: &QueryEngine, files: &mut Files, directory: &Path) {
+    for (name, content) in MODULE_MAP {
+        let path = directory.join(format!("{name}.purs"));
         let uri = Url::from_file_path(path)
             .expect("invariant violated: failed to create Prim module file URL");
         let id = files.insert(uri.as_str(), *content);
@@ -27,7 +35,6 @@ fn configure_materialized_prim(engine: &QueryEngine, files: &mut Files) -> TempD
         engine.set_content(id, *content);
         engine.insert_module_file(name, id);
     }
-    directory
 }
 
 fn load_file(
@@ -121,7 +128,7 @@ pub struct LoadedFixture {
     pub files: Files,
     pub fixture_files: HashSet<FileId>,
     pub packages: Vec<(PathBuf, HashSet<FileId>)>,
-    pub prim_directory: TempDir,
+    pub prim_directory: Option<TempDir>,
 }
 
 fn uses_registry_packages(folder: &Path) -> bool {
@@ -131,10 +138,19 @@ fn uses_registry_packages(folder: &Path) -> bool {
         || folder.starts_with("../library/")
 }
 
-pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let packages = if uses_registry_packages(folder) {
-        tests_support::prepared_sources(
+#[derive(Default)]
+struct Registry {
+    engine: QueryEngine,
+    files: Files,
+    foreign_files: ForeignFiles,
+    registry_files: HashSet<FileId>,
+    packages: Vec<(PathBuf, HashSet<FileId>)>,
+}
+
+impl Registry {
+    fn load() -> FixtureResult<Registry> {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let sources = tests_support::prepared_sources(
             manifest.join("packages.json"),
             manifest.join("../target/integration-packages"),
         )
@@ -142,34 +158,89 @@ pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
             std::io::Error::other(format!(
                 "{error:#}; run `just integration-prepare` before running integration tests"
             ))
-        })?
-    } else {
-        Vec::new()
-    };
-    let mut engine = QueryEngine::default();
-    let mut files = Files::default();
-    let mut foreign_files = ForeignFiles::default();
-    let prim_directory = configure_materialized_prim(&engine, &mut files);
+        })?;
 
-    let mut registry_files = HashSet::new();
-    let mut package_files = Vec::new();
-    for package in packages {
-        let mut files_of_package = HashSet::new();
-        for path in load_folder(&package.join("src"))? {
-            let id = load_file(
-                &mut engine,
-                &mut files,
-                &mut foreign_files,
-                &path,
-                &HashSet::new(),
-                &HashSet::new(),
-                &mut BTreeMap::new(),
-            )?;
-            registry_files.insert(id);
-            files_of_package.insert(id);
+        let mut engine = QueryEngine::default();
+        let mut files = Files::default();
+        let mut foreign_files = ForeignFiles::default();
+        configure_prim(&engine, &mut files, &manifest.join("../target/integration-prim"));
+
+        let mut registry_files = HashSet::new();
+        let mut packages = Vec::new();
+        for package in sources {
+            let mut files_of_package = HashSet::new();
+            for path in load_folder(&package.join("src"))? {
+                let id = load_file(
+                    &mut engine,
+                    &mut files,
+                    &mut foreign_files,
+                    &path,
+                    &HashSet::new(),
+                    &HashSet::new(),
+                    &mut BTreeMap::new(),
+                )?;
+                registry_files.insert(id);
+                files_of_package.insert(id);
+            }
+            packages.push((package, files_of_package));
         }
-        package_files.push((package, files_of_package));
+        Ok(Registry { engine, files, foreign_files, registry_files, packages })
     }
+
+    fn fork(&self) -> Registry {
+        Registry {
+            engine: self.engine.fork(),
+            files: self.files.clone(),
+            foreign_files: self.foreign_files.clone(),
+            registry_files: self.registry_files.clone(),
+            packages: self.packages.clone(),
+        }
+    }
+
+    fn compile(&self) {
+        let ids = self.registry_files.iter().copied().collect::<Vec<_>>();
+        let threads = thread::available_parallelism().map_or(1, |threads| threads.get());
+        thread::scope(|scope| {
+            let workers = (0..threads).map(|worker| {
+                let engine = self.engine.snapshot();
+                let ids = ids.iter().skip(worker).step_by(threads);
+                scope.spawn(move || {
+                    for &id in ids {
+                        let _ = engine.javascript(id);
+                    }
+                })
+            });
+            for worker in workers.collect::<Vec<_>>() {
+                let _ = worker.join();
+            }
+        });
+    }
+}
+
+fn runs_one_fixture() -> bool {
+    std::env::var("NEXTEST_EXECUTION_MODE").as_deref() == Ok("process-per-test")
+}
+
+fn shared_registry() -> FixtureResult<&'static Registry> {
+    static REGISTRY: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
+        let registry = Registry::load().map_err(|error| error.to_string())?;
+        if !runs_one_fixture() {
+            registry.compile();
+        }
+        Ok(registry)
+    });
+    REGISTRY.as_ref().map_err(|error| std::io::Error::other(error.as_str()).into())
+}
+
+pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
+    let (registry, prim_directory) = if uses_registry_packages(folder) {
+        (shared_registry()?.fork(), None)
+    } else {
+        let mut registry = Registry::default();
+        let directory = configure_materialized_prim(&registry.engine, &mut registry.files);
+        (registry, Some(directory))
+    };
+    let Registry { mut engine, mut files, mut foreign_files, registry_files, packages } = registry;
 
     let replacements_path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join(folder).join("replacements.json");
@@ -216,5 +287,5 @@ pub fn load_fixture(folder: &Path) -> FixtureResult<LoadedFixture> {
         .into());
     }
     fixtures::check_source_errors(&engine, &files, &library_files)?;
-    Ok(LoadedFixture { engine, files, fixture_files, packages: package_files, prim_directory })
+    Ok(LoadedFixture { engine, files, fixture_files, packages, prim_directory })
 }

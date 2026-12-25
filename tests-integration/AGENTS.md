@@ -11,7 +11,7 @@ contracts belong in `tests-e2e`.
 
 ## Running and reviewing
 
-Integration tests are `cargo nextest` tests over insta snapshots. Runs write snapshots and generated
+Integration tests are Cargo tests over insta snapshots. Runs write snapshots and generated
 JavaScript in place, so git is the review tool: `git diff` shows what changed, `git restore` or
 `git clean` discards it, and committing accepts it. Commit or stage unrelated expectation changes
 before a run so the diff shows only what the run produced.
@@ -19,7 +19,15 @@ before a run so the diff shows only what the run produced.
 `just t <category> [filters...]` prepares registry packages, runs the category's targets with
 `INSTA_UPDATE=always`, and prints `git status` for this crate. Generated JavaScript under `output/`
 follows the same variable as insta snapshots. Filters are ordinary nextest filters, such as a
-fixture timestamp or name fragment. The direct equivalent is:
+fixture timestamp or name fragment.
+
+Run whole categories with `just t <category>` and the whole crate with `just integration`, without
+filters. They run each target's fixtures in one process that compiles the registry packages once and
+gives every fixture its own fork of that engine, so the `compiler` category takes about 5 seconds
+instead of a minute. When a fixture crashes or hangs, they rerun the targets with nextest.
+
+Direct nextest use, as in CI, compiles the registry packages again for every fixture. Use it, or a
+filter, for a few fixtures or when a fixture needs its own process:
 
 ```bash
 just integration-prepare
