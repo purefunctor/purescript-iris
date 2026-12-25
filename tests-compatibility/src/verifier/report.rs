@@ -47,10 +47,8 @@ pub struct SourcePosition {
 pub struct SpanReport {
     pub start: u32,
     pub end: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start_position: Option<SourcePosition>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub end_position: Option<SourcePosition>,
+    pub start_position: SourcePosition,
+    pub end_position: SourcePosition,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -256,7 +254,6 @@ impl VerifierIssue {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
-    #[serde(default)]
     pub schema_version: u32,
     pub package_set: PackageSetReport,
     pub selection: SelectionReport,
@@ -358,10 +355,10 @@ impl Report {
     pub fn read_json(path: &Path) -> Result<Report, VerifierError> {
         let content = fs::read_to_string(path)?;
         let schema: ReportSchema = serde_json::from_str(&content)?;
-        if schema.schema_version > REPORT_SCHEMA_VERSION {
+        if schema.schema_version != REPORT_SCHEMA_VERSION {
             return Err(VerifierError::UnsupportedReportSchemaVersion {
                 found: schema.schema_version,
-                latest_supported: REPORT_SCHEMA_VERSION,
+                supported: REPORT_SCHEMA_VERSION,
             });
         }
         let report: Report = serde_json::from_str(&content)?;
@@ -463,8 +460,8 @@ mod tests {
             span: SpanReport {
                 start: 0,
                 end: 10,
-                start_position: Some(SourcePosition { line: 1, column: 1 }),
-                end_position: Some(SourcePosition { line: 1, column: 11 }),
+                start_position: SourcePosition { line: 1, column: 1 },
+                end_position: SourcePosition { line: 1, column: 11 },
             },
             human: "hidden from JSON".to_string(),
         });
@@ -495,37 +492,18 @@ mod tests {
     }
 
     #[test]
-    fn reads_legacy_reports() {
+    fn rejects_other_schemas_before_deserializing_report_fields() {
         let dir = tempdir().unwrap();
-        let legacy_path = dir.path().join("legacy.json");
-        let report = Report::new(
-            PackageSetReport {
-                version: "64.7.1".to_string(),
-                compiler: "0.15.15".to_string(),
-                published: "2025-05-06".to_string(),
-            },
-            SelectionReport {
-                mode: SelectionMode::Core,
-                requested_packages: Vec::new(),
-                resolved_packages: Vec::new(),
-            },
-        );
-        let mut legacy = serde_json::to_value(&report).unwrap();
-        legacy.as_object_mut().unwrap().remove("schemaVersion");
-        std::fs::write(&legacy_path, serde_json::to_vec(&legacy).unwrap()).unwrap();
+        let path = dir.path().join("report.json");
+        for other in [
+            serde_json::json!({}),
+            serde_json::json!({ "schemaVersion": REPORT_SCHEMA_VERSION - 1 }),
+            serde_json::json!({ "schemaVersion": REPORT_SCHEMA_VERSION + 1 }),
+        ] {
+            std::fs::write(&path, serde_json::to_vec(&other).unwrap()).unwrap();
 
-        let legacy = Report::read_json(&legacy_path).unwrap();
-        assert_eq!(legacy.schema_version, 0);
-    }
-
-    #[test]
-    fn rejects_future_schema_before_deserializing_report_fields() {
-        let dir = tempdir().unwrap();
-        let future_path = dir.path().join("future.json");
-        let future = serde_json::json!({ "schemaVersion": REPORT_SCHEMA_VERSION + 1 });
-        std::fs::write(&future_path, serde_json::to_vec(&future).unwrap()).unwrap();
-
-        let error = Report::read_json(&future_path).unwrap_err();
-        assert!(error.to_string().contains("unsupported report schema version"));
+            let error = Report::read_json(&path).unwrap_err();
+            assert!(error.to_string().contains("unsupported report schema version"));
+        }
     }
 }

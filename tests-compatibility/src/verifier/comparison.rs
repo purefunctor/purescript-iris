@@ -10,30 +10,7 @@ use super::report::{
     Report, Summary, VerifierIssue, VerifierIssueKind,
 };
 
-#[derive(Clone, Copy)]
-enum VerifierIssueIdentity {
-    LegacySchema,
-    StructuredSchema,
-}
-
-#[derive(Clone, Copy)]
-enum ReportPathFormat {
-    LegacySchema,
-    PackageRelative,
-}
-
-impl ReportPathFormat {
-    fn from_schema_version(schema_version: u32) -> ReportPathFormat {
-        if schema_version == 0 {
-            ReportPathFormat::LegacySchema
-        } else {
-            ReportPathFormat::PackageRelative
-        }
-    }
-}
-
 const COMPARISON_REPORT_SCHEMA_VERSION: u32 = 1;
-const JAVASCRIPT_STAGE_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
@@ -143,30 +120,9 @@ pub fn compare_reports(
     base.recompute_summary();
     candidate.recompute_summary();
 
-    let mut base_diagnostics = base.diagnostics.clone();
-    let mut candidate_diagnostics = candidate.diagnostics.clone();
-    let mut base_verifier_errors = base.verifier_errors.clone();
-    let mut candidate_verifier_errors = candidate.verifier_errors.clone();
-    if base.schema_version < JAVASCRIPT_STAGE_SCHEMA_VERSION
-        || candidate.schema_version < JAVASCRIPT_STAGE_SCHEMA_VERSION
-    {
-        base_diagnostics.retain(|diagnostic| diagnostic.stage != CompilationStage::JavaScript);
-        candidate_diagnostics.retain(|diagnostic| diagnostic.stage != CompilationStage::JavaScript);
-        base_verifier_errors.retain(|issue| issue.stage != Some(CompilationStage::JavaScript));
-        candidate_verifier_errors.retain(|issue| issue.stage != Some(CompilationStage::JavaScript));
-    }
-
-    let diagnostic_changes = compare_diagnostics(&base_diagnostics, &candidate_diagnostics);
-    let verifier_issue_identity = if base.schema_version == 0 || candidate.schema_version == 0 {
-        VerifierIssueIdentity::LegacySchema
-    } else {
-        VerifierIssueIdentity::StructuredSchema
-    };
-    let verifier_changes = compare_verifier_issues(
-        &base_verifier_errors,
-        &candidate_verifier_errors,
-        verifier_issue_identity,
-    );
+    let diagnostic_changes = compare_diagnostics(&base.diagnostics, &candidate.diagnostics);
+    let verifier_changes =
+        compare_verifier_issues(&base.verifier_errors, &candidate.verifier_errors);
     let summary = comparison_summary(&diagnostic_changes, &verifier_changes);
 
     Ok(ComparisonReport {
@@ -202,48 +158,27 @@ fn validate_comparable(base: &Report, candidate: &Report) -> Result<(), Verifier
 }
 
 fn normalize_report_paths(report: &mut Report) {
-    let path_format = ReportPathFormat::from_schema_version(report.schema_version);
     for diagnostic in &mut report.diagnostics {
-        normalize_diagnostic_path(diagnostic, path_format);
+        diagnostic.file = normalize_file(&diagnostic.file);
     }
     for issue in &mut report.verifier_errors {
         for location in &mut issue.locations {
-            location.file =
-                normalize_file(&location.file, &location.package, &location.version, path_format);
+            location.file = normalize_file(&location.file);
         }
         issue.locations.sort();
     }
 }
 
-fn normalize_diagnostic_path(diagnostic: &mut CompilerDiagnostic, path_format: ReportPathFormat) {
-    diagnostic.file =
-        normalize_file(&diagnostic.file, &diagnostic.package, &diagnostic.version, path_format);
-}
-
-fn normalize_file(
-    file: &str,
-    package: &str,
-    version: &str,
-    path_format: ReportPathFormat,
-) -> String {
-    let file = file.replace('\\', "/");
-    match path_format {
-        ReportPathFormat::PackageRelative => file,
-        ReportPathFormat::LegacySchema => {
-            let cache_marker = format!("/sources/{package}/{version}/");
-            file.rsplit_once(&cache_marker)
-                .map_or(file.clone(), |(_, relative)| relative.to_string())
-        }
-    }
+fn normalize_file(file: &str) -> String {
+    file.replace('\\', "/")
 }
 
 pub(super) fn diagnostic_groups(
     report: &Report,
 ) -> BTreeMap<DiagnosticKey, Vec<CompilerDiagnostic>> {
     let mut diagnostics = report.diagnostics.clone();
-    let path_format = ReportPathFormat::from_schema_version(report.schema_version);
     for diagnostic in &mut diagnostics {
-        normalize_diagnostic_path(diagnostic, path_format);
+        diagnostic.file = normalize_file(&diagnostic.file);
     }
     group_diagnostics(&diagnostics)
 }
@@ -300,10 +235,9 @@ fn group_diagnostics(
 fn compare_verifier_issues(
     base: &[VerifierIssue],
     candidate: &[VerifierIssue],
-    identity: VerifierIssueIdentity,
 ) -> Vec<VerifierChange> {
-    let base = group_verifier_issues(base, identity);
-    let candidate = group_verifier_issues(candidate, identity);
+    let base = group_verifier_issues(base);
+    let candidate = group_verifier_issues(candidate);
     let keys = base.keys().chain(candidate.keys()).cloned();
     let keys = keys.collect::<BTreeSet<_>>();
     let changes = keys.into_iter().filter_map(|key| {
@@ -320,28 +254,16 @@ fn compare_verifier_issues(
     changes.collect()
 }
 
-fn group_verifier_issues(
-    issues: &[VerifierIssue],
-    identity: VerifierIssueIdentity,
-) -> BTreeMap<VerifierKey, Vec<VerifierIssue>> {
+fn group_verifier_issues(issues: &[VerifierIssue]) -> BTreeMap<VerifierKey, Vec<VerifierIssue>> {
     let mut groups: BTreeMap<VerifierKey, Vec<VerifierIssue>> = BTreeMap::new();
     for issue in issues {
         let key = VerifierKey {
             kind: issue.kind,
             package: issue.package.clone(),
-            version: match identity {
-                VerifierIssueIdentity::LegacySchema => None,
-                VerifierIssueIdentity::StructuredSchema => issue.version.clone(),
-            },
+            version: issue.version.clone(),
             dependency: issue.dependency.clone(),
-            locations: match identity {
-                VerifierIssueIdentity::LegacySchema => Vec::new(),
-                VerifierIssueIdentity::StructuredSchema => issue.locations.clone(),
-            },
-            stage: match identity {
-                VerifierIssueIdentity::LegacySchema => None,
-                VerifierIssueIdentity::StructuredSchema => issue.stage,
-            },
+            locations: issue.locations.clone(),
+            stage: issue.stage,
         };
         groups.entry(key).or_default().push(issue.clone());
     }
@@ -386,14 +308,13 @@ mod tests {
     use super::compare_reports;
 
     #[test]
-    fn ignores_diagnostic_message_span_and_legacy_path_changes() {
+    fn ignores_diagnostic_message_and_span_changes() {
         let mut base = report();
-        base.schema_version = 0;
         base.diagnostics.push(diagnostic(
             DiagnosticSeverity::Error,
             "CannotUnify",
             "base message",
-            "/tmp/target/compatibility/sources/prelude/6.0.2/src/Prelude.purs",
+            "src/Prelude.purs",
             1,
         ));
         base.recompute_summary();
@@ -449,38 +370,6 @@ mod tests {
     }
 
     #[test]
-    fn establishes_javascript_baseline_for_previous_report_schema() {
-        let mut base = report();
-        base.schema_version = 1;
-        let mut candidate = report();
-        let mut javascript_diagnostic = diagnostic(
-            DiagnosticSeverity::Error,
-            "JavaScriptError",
-            "unsupported JavaScript",
-            "src/Prelude.purs",
-            1,
-        );
-        javascript_diagnostic.stage = CompilationStage::JavaScript;
-        candidate.diagnostics.push(javascript_diagnostic);
-        candidate.verifier_errors.push(VerifierIssue::query_error(
-            "prelude",
-            "6.0.2",
-            "src/Prelude.purs",
-            CompilationStage::JavaScript,
-            "query failed".to_string(),
-        ));
-        candidate.recompute_summary();
-
-        let comparison = compare_reports(&base, &candidate).unwrap();
-
-        assert!(comparison.diagnostic_changes.is_empty());
-        assert!(comparison.verifier_changes.is_empty());
-        assert!(!comparison.has_regressions());
-        assert_eq!(comparison.candidate_summary.compiler_errors, 1);
-        assert_eq!(comparison.candidate_summary.verifier_errors, 1);
-    }
-
-    #[test]
     fn rejects_different_corpora() {
         let base = report();
         let mut candidate = report();
@@ -529,8 +418,8 @@ mod tests {
             span: SpanReport {
                 start,
                 end: start + 1,
-                start_position: Some(SourcePosition { line: 1, column: start + 1 }),
-                end_position: Some(SourcePosition { line: 1, column: start + 2 }),
+                start_position: SourcePosition { line: 1, column: start + 1 },
+                end_position: SourcePosition { line: 1, column: start + 2 },
             },
             human: String::new(),
         }
