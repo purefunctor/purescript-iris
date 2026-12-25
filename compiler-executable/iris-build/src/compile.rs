@@ -174,7 +174,7 @@ where
 
     let duration = started.elapsed();
     events.send(BuildEvent::Finalizing { duration });
-    let sources = sources.into_values().collect_vec();
+    let sources = source_paths.iter().map(|path| sources[path]).collect_vec();
     let no_inputs = sources.is_empty();
     let (diagnostics, has_errors, failure) = match execution {
         Ok(()) => match collect_diagnostics(&compilation, &sources) {

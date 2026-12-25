@@ -405,6 +405,38 @@ answer = value
 }
 
 #[test]
+fn reports_diagnostics_in_source_path_order() {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+"#,
+    );
+    workspace.write("src/Library.purs", "module Library where\n\nvalue :: Int\nvalue = 0\n");
+    let modules = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta"];
+    for module in modules {
+        workspace.write(
+            &format!("src/{module}.purs"),
+            &format!("module {module} where\n\nimport Library (value, value)\n"),
+        );
+    }
+
+    let output = workspace.command(&["build", "--quiet"]);
+
+    assert_success(&output);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let reported =
+        stderr.lines().filter_map(|line| line.strip_prefix("Warning! · [DuplicateImport] · "));
+    let reported = reported.collect::<Vec<_>>();
+    let mut expected = modules.map(|module| format!("src/{module}.purs:3:24"));
+    expected.sort();
+    assert_eq!(reported, expected);
+}
+
+#[test]
 fn maps_node_stack_traces_to_purescript_sources() {
     let workspace = TestWorkspace::empty();
     workspace.write(
