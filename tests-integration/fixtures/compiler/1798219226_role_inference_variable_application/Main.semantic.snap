@@ -46,21 +46,21 @@ data ConstrainedInnerRepr @a @b
 
 rejectFG :: Main.F @Prim.Type @Prim.Type Main.G Prim.Int Main.Age ->
 Main.F @Prim.Type @Prim.Type Main.G Prim.Int Prim.Int
-rejectFG = coerce {trivial}
+rejectFG = coerce {error}
 
 rejectAppConst2 :: Main.AppConst2 @Prim.Type Prim.Array Main.Age -> Main.AppConst2 @Prim.Type Prim.Array Prim.Int
-rejectAppConst2 = coerce {trivial}
+rejectAppConst2 = coerce {error}
 
 rejectConstrainedP :: Main.ConstrainedP @Prim.Type Main.Age -> Main.ConstrainedP @Prim.Type Prim.Int
 rejectConstrainedP = coerce {error}
 
 acceptConstrainedInP :: Main.ConstrainedInP @Prim.Type Prim.Int -> Main.ConstrainedInP @Prim.Type Prim.String
-acceptConstrainedInP = coerce {error}
+acceptConstrainedInP = coerce {trivial}
 
 acceptConstrainedInner :: Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.Int ->
 Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.String
-acceptConstrainedInner = coerce {error}
+acceptConstrainedInner = coerce {trivial}
 
 acceptConstrainedInnerRepr :: Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Main.Age ->
 Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Prim.Int
-acceptConstrainedInnerRepr = coerce {error}
+acceptConstrainedInnerRepr = coerce {trivial}

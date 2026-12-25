@@ -94,13 +94,13 @@ data Excess @a
   | Excess :: Main.Id @(Prim.Type -> Prim.Type) Prim.Array a -> Main.Excess a
 
 rejectD :: Main.D Main.Age -> Main.D Prim.Int
-rejectD = coerce {trivial}
+rejectD = coerce {error}
 
 acceptE :: Main.E @Prim.Type Prim.Int -> Main.E @Prim.Type Prim.String
 acceptE = coerce {trivial}
 
 rejectNP :: Main.NP @Prim.Type Main.Age -> Main.NP @Prim.Type Prim.Int
-rejectNP = coerce {trivial}
+rejectNP = coerce {error}
 
 acceptPN :: Main.PN Prim.Int -> Main.PN Prim.String
 acceptPN = coerce {trivial}
@@ -109,7 +109,7 @@ acceptRP :: Main.RP @Prim.Type Prim.Int -> Main.RP @Prim.Type Prim.String
 acceptRP = coerce {trivial}
 
 rejectNR :: Main.NR Main.Age -> Main.NR Prim.Int
-rejectNR = coerce {trivial}
+rejectNR = coerce {error}
 
 rejectExcess :: Main.Excess Prim.Int -> Main.Excess Main.Age
-rejectExcess = coerce {trivial}
+rejectExcess = coerce {error}

@@ -22,7 +22,7 @@ Error! · [RecursiveSynonymExpansion] · Main.purs:7:25
 Error! · [NoInstanceFound] · Main.purs:10:16
   •
   │
-  • No type class instance found for 'Coercible @Type Int String'
+  • No type class instance found for 'Coercible @Type (UseRec @Type Int) (UseRec @Type String)'
   │
   │   rejectUseRec = coerce
   │                  ╰─────

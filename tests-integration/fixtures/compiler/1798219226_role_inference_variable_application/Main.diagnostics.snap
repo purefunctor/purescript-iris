@@ -1,6 +1,26 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [NoInstanceFound] · Main.purs:25:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type (F @Type @Type G Int Age) (F @Type @Type G
+  │ Int Int)'
+  │
+  │   rejectFG = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:28:19
+  •
+  │
+  • No type class instance found for 'Coercible @Type (AppConst2 @Type Array Age) (AppConst2 @Type
+  │ Array Int)'
+  │
+  │   rejectAppConst2 = coerce
+  │                     ╰─────
+  •
+
 Error! · [NoInstanceFound] · Main.purs:31:22
   •
   │
@@ -9,35 +29,4 @@ Error! · [NoInstanceFound] · Main.purs:31:22
   │
   │   rejectConstrainedP = coerce
   │                        ╰─────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:34:24
-  •
-  │
-  • No type class instance found for 'Coercible @Type (ConstrainedInP @Type Int) (ConstrainedInP
-  │ @Type String)'
-  │
-  │   acceptConstrainedInP = coerce
-  │                          ╰─────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:37:26
-  •
-  │
-  • No type class instance found for 'Coercible @Type (ConstrainedInner @Type @Type Int Int)
-  │ (ConstrainedInner @Type @Type Int String)'
-  │
-  │   acceptConstrainedInner = coerce
-  │                            ╰─────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:40:30
-  •
-  │
-  • No type class instance found for 'Coercible @Type
-  │   (ConstrainedInnerRepr @Type @Type Int Age)
-  │   (ConstrainedInnerRepr @Type @Type Int Int)'
-  │
-  │   acceptConstrainedInnerRepr = coerce
-  │                                ╰─────
   •

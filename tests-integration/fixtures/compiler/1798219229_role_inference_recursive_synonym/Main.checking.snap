@@ -13,4 +13,4 @@ Synonyms
 type RecSyn a = Main.RecSyn (a :: t0)
 
 Roles
-UseRec = [Representational]
+UseRec = [Nominal]

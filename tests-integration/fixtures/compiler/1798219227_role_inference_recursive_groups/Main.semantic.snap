@@ -116,7 +116,7 @@ acceptNested :: Main.Nested Prim.Int -> Main.Nested Prim.String
 acceptNested = coerce {trivial}
 
 rejectMutA :: Main.MutA Main.Age -> Main.MutA Prim.Int
-rejectMutA = coerce {trivial}
+rejectMutA = coerce {error}
 
 acceptMutP :: Main.MutP @Prim.Type Prim.Int -> Main.MutP @Prim.Type Prim.String
 acceptMutP = coerce {trivial}
@@ -125,19 +125,19 @@ acceptMutR :: Main.MutR Main.Age -> Main.MutR Prim.Int
 acceptMutR = coerce {trivial}
 
 rejectDeclMutA :: Main.DeclMutA @Prim.Type Main.Age -> Main.DeclMutA @Prim.Type Prim.Int
-rejectDeclMutA = coerce {trivial}
+rejectDeclMutA = coerce {error}
 
 rejectDeclMutD :: Main.DeclMutD @Prim.Type Main.Age -> Main.DeclMutD @Prim.Type Prim.Int
-rejectDeclMutD = coerce {trivial}
+rejectDeclMutD = coerce {error}
 
 rejectDSynN :: Main.DSynN Main.Age -> Main.DSynN Prim.Int
-rejectDSynN = coerce {trivial}
+rejectDSynN = coerce {error}
 
 acceptDSynP :: Main.DSynP @Prim.Type Prim.Int -> Main.DSynP @Prim.Type Prim.String
 acceptDSynP = coerce {trivial}
 
 rejectDSynCycleN :: Main.DSynCycleN Main.Age -> Main.DSynCycleN Prim.Int
-rejectDSynCycleN = coerce {trivial}
+rejectDSynCycleN = coerce {error}
 
 acceptDSynCycleP :: Main.DSynCycleP Prim.Int -> Main.DSynCycleP Prim.String
 acceptDSynCycleP = coerce {trivial}

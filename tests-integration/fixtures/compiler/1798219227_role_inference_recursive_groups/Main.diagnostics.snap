@@ -1,47 +1,47 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NoInstanceFound] · Main.purs:59:14
+Error! · [NoInstanceFound] · Main.purs:68:14
   •
   │
-  • No type class instance found for 'Coercible @Type Int String'
+  • No type class instance found for 'Coercible @Type (MutA Age) (MutA Int)'
   │
-  │   acceptLoop = coerce
+  │   rejectMutA = coerce
   │                ╰─────
   •
 
-Error! · [NoInstanceFound] · Main.purs:65:16
+Error! · [NoInstanceFound] · Main.purs:77:18
   •
   │
-  • No type class instance found for 'Coercible @Type Int String'
+  • No type class instance found for 'Coercible @Type (DeclMutA @Type Age) (DeclMutA @Type Int)'
   │
-  │   acceptNested = coerce
-  │                  ╰─────
-  •
-
-Error! · [NoInstanceFound] · Main.purs:71:14
-  •
-  │
-  • No type class instance found for 'Coercible @Type Int String'
-  │
-  │   acceptMutP = coerce
-  │                ╰─────
+  │   rejectDeclMutA = coerce
+  │                    ╰─────
   •
 
-Error! · [NoInstanceFound] · Main.purs:86:15
+Error! · [NoInstanceFound] · Main.purs:80:18
   •
   │
-  • No type class instance found for 'Coercible @Type Int String'
+  • No type class instance found for 'Coercible @Type (DeclMutD @Type Age) (DeclMutD @Type Int)'
   │
-  │   acceptDSynP = coerce
+  │   rejectDeclMutD = coerce
+  │                    ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:83:15
+  •
+  │
+  • No type class instance found for 'Coercible @Type (DSynN Age) (DSynN Int)'
+  │
+  │   rejectDSynN = coerce
   │                 ╰─────
   •
 
-Error! · [NoInstanceFound] · Main.purs:92:20
+Error! · [NoInstanceFound] · Main.purs:89:20
   •
   │
-  • No type class instance found for 'Coercible @Type Int String'
+  • No type class instance found for 'Coercible @Type (DSynCycleN Age) (DSynCycleN Int)'
   │
-  │   acceptDSynCycleP = coerce
+  │   rejectDSynCycleN = coerce
   │                      ╰─────
   •

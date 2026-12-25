@@ -6,4 +6,4 @@ data UseRec @a
   | UseRec :: Main.RecSyn @k0 @Prim.Type a -> Main.UseRec a
 
 rejectUseRec :: Main.UseRec @Prim.Type Prim.Int -> Main.UseRec @Prim.Type Prim.String
-rejectUseRec = coerce {trivial}
+rejectUseRec = coerce {error}

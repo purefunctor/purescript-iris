@@ -19,7 +19,7 @@ use crate::core::{
 };
 use crate::error::ErrorCrumb;
 use crate::evidence::SuperclassId;
-use crate::source::types;
+use crate::source::{roles, types};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
 
@@ -141,9 +141,9 @@ where
         }
 
         finalise_type_binding_group(state, context, &items)?;
-        finalise_roles(state, context, &mut scc_state)?;
-        finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_synonym_replacements(state, context, &mut scc_state)?;
+        finalise_roles(state, context, &mut scc_state, scc.is_recursive())?;
+        finalise_data_declarations(state, context, &mut scc_state)?;
         finalise_classes(state, context, &mut scc_state)?;
     }
     Ok(())
@@ -634,43 +634,91 @@ fn finalise_roles<Q>(
     state: &mut CheckState,
     context: &CheckContext<Q>,
     scc: &mut TypeSccState,
+    is_recursive: bool,
 ) -> QueryResult<()>
 where
     Q: ExternalQueries,
 {
-    for (item_id, pending) in &scc.data {
-        let PendingDataType { parameters, constructors, declared_roles } = pending;
-        let inferred_roles =
-            super::roles::infer_data_roles(state, context, parameters, constructors)?;
-        let resolved_roles = super::roles::check_declared_roles(
-            state,
-            *item_id,
-            &inferred_roles,
-            declared_roles,
-            false,
-        );
-        state.checked.roles.insert(*item_id, resolved_roles);
-    }
-
     for (item_id, declared_roles) in mem::take(&mut scc.foreign) {
         let Some(kind) = state.checked.lookup_type_item_kind(item_id) else {
             continue;
         };
 
-        let parameter_count = super::roles::count_kind_arguments(state, context, kind)?;
-        let inferred_roles = vec![Role::Nominal; parameter_count];
-        let resolved_roles = super::roles::check_declared_roles(
-            state,
-            item_id,
-            &inferred_roles,
-            &declared_roles,
-            true,
-        );
+        let parameter_count = roles::count_kind_arguments(state, context, kind)?;
+        let resolved_roles = roles::declared_roles(parameter_count, &declared_roles, Role::Nominal);
 
-        state.checked.roles.insert(item_id, resolved_roles);
+        state.checked.roles.insert(item_id, Arc::from(resolved_roles));
+    }
+
+    if scc.data.is_empty() {
+        return Ok(());
+    }
+
+    if !is_recursive {
+        for (item_id, pending) in &scc.data {
+            let mut inferred = roles::infer_data_roles(
+                state,
+                context,
+                &pending.parameters,
+                &pending.constructors,
+            )?;
+            roles::check_declared_roles(state, *item_id, &inferred, &pending.declared_roles);
+            roles::apply_declared_roles(&mut inferred, &pending.declared_roles);
+            state.checked.roles.insert(*item_id, Arc::from(inferred));
+        }
+        return Ok(());
+    }
+
+    let minimum_roles = scc.data.iter().map(|(_, pending)| {
+        roles::declared_roles(pending.parameters.len(), &pending.declared_roles, Role::Phantom)
+    });
+    let minimum_roles: Vec<Vec<Role>> = minimum_roles.collect();
+
+    for ((item_id, _), minimum) in scc.data.iter().zip(&minimum_roles) {
+        state.checked.roles.insert(*item_id, Arc::from(minimum.as_slice()));
+    }
+
+    let mut inferred_roles = vec![Vec::new(); scc.data.len()];
+    while infer_group_roles(state, context, &scc.data, &minimum_roles, &mut inferred_roles)? {}
+
+    for ((item_id, pending), inferred) in scc.data.iter().zip(&inferred_roles) {
+        roles::check_declared_roles(state, *item_id, inferred, &pending.declared_roles);
     }
 
     Ok(())
+}
+
+fn infer_group_roles<Q>(
+    state: &mut CheckState,
+    context: &CheckContext<Q>,
+    data: &[(TypeItemId, PendingDataType)],
+    minimum_roles: &[Vec<Role>],
+    inferred_roles: &mut [Vec<Role>],
+) -> QueryResult<bool>
+where
+    Q: ExternalQueries,
+{
+    let mut changed = false;
+
+    for (index, (item_id, pending)) in data.iter().enumerate() {
+        let inferred =
+            roles::infer_data_roles(state, context, &pending.parameters, &pending.constructors)?;
+        let effective = inferred
+            .iter()
+            .zip(&minimum_roles[index])
+            .map(|(&inferred, &minimum)| inferred.max(minimum));
+        let effective: Vec<Role> = effective.collect();
+
+        let current = state.checked.lookup_roles(*item_id).unwrap_or_default();
+        if *effective != *current {
+            state.checked.roles.insert(*item_id, Arc::from(effective));
+            changed = true;
+        }
+
+        inferred_roles[index] = inferred;
+    }
+
+    Ok(changed)
 }
 
 fn check_synonym_equation<Q>(
