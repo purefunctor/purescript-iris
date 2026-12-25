@@ -110,16 +110,14 @@ impl Analysis {
         }
         {
             let mut importers = self.importers_cache.write();
-            change.changed_sources().for_each(|file_id| importers.invalidate(file_id));
-            for removed in change.removed_sources() {
-                importers.invalidate(removed.file_id);
+            let mut symbols = self.workspace_symbols_cache.write();
+            let removed = change.removed_sources().iter().map(|removed| removed.file_id);
+            for file_id in change.changed_sources().chain(removed) {
+                importers.invalidate(file_id);
+                symbols.invalidate(file_id);
             }
         }
         if !matches!(change.analysis(), AnalysisInvalidation::None) {
-            {
-                let mut symbols = self.workspace_symbols_cache.write();
-                mem::take(&mut *symbols);
-            }
             self.invalidate_suggestions_cache();
         }
         change

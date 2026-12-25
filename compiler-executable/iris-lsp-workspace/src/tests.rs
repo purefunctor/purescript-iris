@@ -355,6 +355,26 @@ async fn a_change_wins_over_running_and_waiting_analysis() {
 }
 
 #[tokio::test]
+async fn workspace_symbols_follow_a_change_to_one_of_several_sources() {
+    let harness = WorkspaceHarness::builtin(2).await;
+    let main = harness.uri("Main.purs");
+    let other = harness.uri("Other.purs");
+    harness.open(&main, 1, &module("Main", "valueBefore"));
+    harness.open(&other, 1, &module("Other", "valueOther"));
+    let symbols = |query: &str| harness.request("workspace/symbol", json!({"query": query}));
+
+    let before = symbol_names(&answer(symbols("value")).await.unwrap());
+    assert_eq!(before, ["valueBefore", "valueOther"]);
+
+    harness.change(&main, 2, &module("Main", "valueAfter"));
+    let after = symbol_names(&answer(symbols("value")).await.unwrap());
+    assert_eq!(after, ["valueAfter", "valueOther"]);
+    let narrowed = symbol_names(&answer(symbols("valueA")).await.unwrap());
+    assert_eq!(narrowed, ["valueAfter"]);
+    harness.stop().await;
+}
+
+#[tokio::test]
 async fn a_request_that_finished_before_a_change_answers_from_the_old_document() {
     let harness = WorkspaceHarness::builtin(2).await;
     let uri = harness.uri("Main.purs");
