@@ -29,7 +29,7 @@ Iris supports compilation and editor introspection over the same infrastructure.
 
 Treat a reported bug as one example of a violated semantic rule. Exercise nearby cases that distinguish the rule from the example.
 
-Use `purs` as a reference for existing PureScript behaviour. Investigate disagreements rather than assuming either implementation is correct.
+Use `purs` as a reference for existing PureScript behaviour. The development shell provides `purs` 0.15.15 on `PATH`; do not install it from npm. Investigate disagreements rather than assuming either implementation is correct.
 
 Acceptance, inference, diagnostics, elaboration and execution are distinct observations. Verify those affected by the change. When runtime behaviour can change, execute the generated program.
 
