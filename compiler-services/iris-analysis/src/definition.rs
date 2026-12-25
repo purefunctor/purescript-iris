@@ -12,6 +12,7 @@ use smol_str::ToSmolStr;
 use syntax::ast::{AstNode, AstPtr};
 use syntax::cst;
 
+use crate::nominal::NamedItem;
 use crate::position::{PositionConverter, Utf8Range};
 use crate::{AnalyzerContext, AnalyzerError, common, locate, position};
 
@@ -127,85 +128,9 @@ fn definition_import(
     current_file: FileId,
     import_id: ImportItemId,
 ) -> Result<Option<DefinitionResponse>, AnalyzerError> {
-    let engine = context.queries();
-    let content = engine.content(current_file)?;
-    let (parsed, _) = engine.parsed(current_file)?;
-    let stabilized = engine.stabilized(current_file)?;
-
-    let root = parsed.syntax_node();
-    let ptr = stabilized.ast_ptr(import_id).ok_or(AnalyzerError::NonFatal)?;
-    let node = ptr.try_to_node(&root).ok_or(AnalyzerError::NonFatal)?;
-
-    let statement = node
-        .syntax()
-        .ancestors()
-        .find_map(cst::ImportStatement::cast)
-        .ok_or(AnalyzerError::NonFatal)?;
-    let module_name = statement
-        .module_name()
-        .ok_or(AnalyzerError::NonFatal)?
-        .syntax()
-        .text(&content)
-        .to_smolstr();
-
-    let import_resolved = {
-        let import_id = engine.module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
-        engine.resolved(import_id)?
-    };
-
-    let goto_term = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) =
-            import_resolved.exports.lookup_term(name).ok_or(AnalyzerError::NonFatal)?;
-        definition_file_term(context, f_id, t_id)
-    };
-
-    let goto_type = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_type(name)
-            .or_else(|| import_resolved.exports.lookup_class(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        definition_file_type(context, f_id, t_id)
-    };
-
-    let goto_class = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (f_id, t_id) = import_resolved
-            .exports
-            .lookup_class(name)
-            .or_else(|| import_resolved.exports.lookup_type(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        definition_file_type(context, f_id, t_id)
-    };
-
-    match node {
-        cst::ImportItem::ImportValue(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            goto_term(name)
-        }
-        cst::ImportItem::ImportClass(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            goto_class(name)
-        }
-        cst::ImportItem::ImportType(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            goto_type(name)
-        }
-        cst::ImportItem::ImportOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            goto_term(name)
-        }
-        cst::ImportItem::ImportTypeOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            let name = token.text(&content);
-            goto_type(name)
-        }
+    match common::import_item_target(context.queries(), current_file, import_id)? {
+        NamedItem::Term(f_id, t_id) => definition_file_term(context, f_id, t_id),
+        NamedItem::Type(f_id, t_id) => definition_file_type(context, f_id, t_id),
     }
 }
 

@@ -15,11 +15,8 @@ use prelude::{CompletionContext, CompletionSource, CursorSemantics, CursorText, 
 use radix_trie::Trie;
 use smol_str::SmolStr;
 use sources::{
-    ImportClasses, ImportedClasses, ImportedTerms, ImportedTypes, LocalClasses, LocalTerms,
-    LocalTypes, PrimClasses, PrimTerms, PrimTypes, QualifiedClasses, QualifiedClassesSuggestions,
-    QualifiedModules, QualifiedTerms, QualifiedTermsSuggestions, QualifiedTypes,
-    QualifiedTypesSuggestions, ScopeTerms, ScopeTypes, SuggestedClasses, SuggestedTerms,
-    SuggestedTypes, WorkspaceModules,
+    Classes, ImportClasses, Imported, Local, Prim, QualifiedModules, QualifiedSuggestions,
+    ScopeTerms, ScopeTypes, Suggested, Terms, Types, WorkspaceModules,
 };
 use syntax::{SyntaxKind, TokenAtOffset};
 
@@ -138,17 +135,17 @@ fn collect(
             }
             if context.collect_terms() {
                 ScopeTerms.collect_into(context, NoFilter, into)?;
-                LocalTerms.collect_into(context, NoFilter, into)?;
-                ImportedTerms.collect_into(context, NoFilter, into)?;
+                Local(Terms).collect_into(context, NoFilter, into)?;
+                Imported(Terms, None).collect_into(context, NoFilter, into)?;
             }
             if context.collect_types() {
                 ScopeTypes.collect_into(context, NoFilter, into)?;
-                LocalTypes.collect_into(context, NoFilter, into)?;
-                ImportedTypes.collect_into(context, NoFilter, into)?;
+                Local(Types).collect_into(context, NoFilter, into)?;
+                Imported(Types, None).collect_into(context, NoFilter, into)?;
             }
             if context.collect_classes() {
-                LocalClasses.collect_into(context, NoFilter, into)?;
-                ImportedClasses.collect_into(context, NoFilter, into)?;
+                Local(Classes).collect_into(context, NoFilter, into)?;
+                Imported(Classes, None).collect_into(context, NoFilter, into)?;
             }
         }
         CursorText::Prefix(p) => {
@@ -160,13 +157,13 @@ fn collect(
                 QualifiedModules.collect_into(context, StartsWith(p), into)?;
             }
             if context.collect_terms() {
-                QualifiedTerms(p).collect_into(context, NoFilter, into)?;
+                Imported(Terms, Some(p)).collect_into(context, NoFilter, into)?;
             }
             if context.collect_types() {
-                QualifiedTypes(p).collect_into(context, NoFilter, into)?;
+                Imported(Types, Some(p)).collect_into(context, NoFilter, into)?;
             }
             if context.collect_classes() {
-                QualifiedClasses(p).collect_into(context, NoFilter, into)?;
+                Imported(Classes, Some(p)).collect_into(context, NoFilter, into)?;
             }
 
             let namespaces = suggestion_namespaces(context);
@@ -184,25 +181,25 @@ fn collect(
             }
             if context.collect_terms() {
                 ScopeTerms.collect_into(context, FuzzyMatch(n), into)?;
-                LocalTerms.collect_into(context, FuzzyMatch(n), into)?;
-                ImportedTerms.collect_into(context, FuzzyMatch(n), into)?;
+                Local(Terms).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Terms, None).collect_into(context, FuzzyMatch(n), into)?;
                 if context.collect_implicit_prim() {
-                    PrimTerms.collect_into(context, FuzzyMatch(n), into)?;
+                    Prim(Terms).collect_into(context, FuzzyMatch(n), into)?;
                 }
             }
             if context.collect_types() {
                 ScopeTypes.collect_into(context, FuzzyMatch(n), into)?;
-                LocalTypes.collect_into(context, FuzzyMatch(n), into)?;
-                ImportedTypes.collect_into(context, FuzzyMatch(n), into)?;
+                Local(Types).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Types, None).collect_into(context, FuzzyMatch(n), into)?;
                 if context.collect_implicit_prim() {
-                    PrimTypes.collect_into(context, FuzzyMatch(n), into)?;
+                    Prim(Types).collect_into(context, FuzzyMatch(n), into)?;
                 }
             }
             if context.collect_classes() {
-                LocalClasses.collect_into(context, FuzzyMatch(n), into)?;
-                ImportedClasses.collect_into(context, FuzzyMatch(n), into)?;
+                Local(Classes).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Classes, None).collect_into(context, FuzzyMatch(n), into)?;
                 if context.collect_implicit_prim() {
-                    PrimClasses.collect_into(context, FuzzyMatch(n), into)?;
+                    Prim(Classes).collect_into(context, FuzzyMatch(n), into)?;
                 }
             }
 
@@ -223,13 +220,13 @@ fn collect(
                 QualifiedModules.collect_into(context, StartsWith(&t), into)?;
             }
             if context.collect_terms() {
-                QualifiedTerms(p).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Terms, Some(p)).collect_into(context, FuzzyMatch(n), into)?;
             }
             if context.collect_types() {
-                QualifiedTypes(p).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Types, Some(p)).collect_into(context, FuzzyMatch(n), into)?;
             }
             if context.collect_classes() {
-                QualifiedClasses(p).collect_into(context, FuzzyMatch(n), into)?;
+                Imported(Classes, Some(p)).collect_into(context, FuzzyMatch(n), into)?;
             }
 
             let namespaces = suggestion_namespaces(context);
@@ -312,22 +309,26 @@ fn populate_suggestions<F: Filter>(
 
     match (prefix, namespace) {
         (None, ImportNamespace::Term) => {
-            SuggestedTerms.collect_into(context, filter, &mut suggestions)?;
+            Suggested(Terms).collect_into(context, filter, &mut suggestions)?;
         }
         (None, ImportNamespace::Type) => {
-            SuggestedTypes.collect_into(context, filter, &mut suggestions)?;
+            Suggested(Types).collect_into(context, filter, &mut suggestions)?;
         }
         (None, ImportNamespace::Class) => {
-            SuggestedClasses.collect_into(context, filter, &mut suggestions)?;
+            Suggested(Classes).collect_into(context, filter, &mut suggestions)?;
         }
         (Some(prefix), ImportNamespace::Term) => {
-            QualifiedTermsSuggestions(prefix).collect_into(context, filter, &mut suggestions)?;
+            QualifiedSuggestions(Terms, prefix).collect_into(context, filter, &mut suggestions)?;
         }
         (Some(prefix), ImportNamespace::Type) => {
-            QualifiedTypesSuggestions(prefix).collect_into(context, filter, &mut suggestions)?;
+            QualifiedSuggestions(Types, prefix).collect_into(context, filter, &mut suggestions)?;
         }
         (Some(prefix), ImportNamespace::Class) => {
-            QualifiedClassesSuggestions(prefix).collect_into(context, filter, &mut suggestions)?;
+            QualifiedSuggestions(Classes, prefix).collect_into(
+                context,
+                filter,
+                &mut suggestions,
+            )?;
         }
     }
 

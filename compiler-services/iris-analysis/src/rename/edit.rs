@@ -13,7 +13,9 @@ use syntax::ast::AstNode;
 use syntax::{SyntaxNode, SyntaxNodePtr, SyntaxToken, TextRange, TokenAtOffset, WalkEvent, cst};
 
 use super::{NameKind, RenameTarget};
-use crate::position::Utf8Range;
+use crate::position::{
+    Utf8Range, binder_name_range, let_binding_equation_name_range, let_binding_signature_name_range,
+};
 use crate::{AnalyzerContext, AnalyzerError, AnalyzerHost, common, position};
 
 macro_rules! push_name_edits {
@@ -220,45 +222,6 @@ where
 
         Ok(())
     }
-}
-
-fn binder_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-
-    if let Some(binder) = cst::BinderVariable::cast(node.clone()) {
-        let token = binder.name_token()?;
-        return positions.text_range_to_utf8_range(token.text_range());
-    }
-
-    let binder = cst::BinderNamed::cast(node)?;
-    let token = binder.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
-fn let_binding_signature_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-    let signature = cst::LetBindingSignature::cast(node)?;
-    let token = signature.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
-fn let_binding_equation_name_range(
-    positions: &position::PositionConverter<'_>,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let node = ptr.try_to_node(root)?;
-    let equation = cst::LetBindingEquation::cast(node)?;
-    let token = equation.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
 }
 
 fn record_field_has_name(content: &str, field: &cst::RecordField, name: &str) -> bool {

@@ -3,10 +3,7 @@
 use std::iter;
 
 use files::FileId;
-use indexing::{
-    DeriveItemId, ImportItemId, IndexedModule, IndexedTermItemKind, IndexedTypeItemKind,
-    InstanceItemId, TermItemId, TypeItemId,
-};
+use indexing::{DeriveItemId, ImportItemId, IndexedModule, InstanceItemId, TermItemId, TypeItemId};
 use lowering::{
     BinderId, DoStatementId, ExpressionId, LetBindingNameGroupId, LoweredModule,
     RecordAccessLabelId, RecordFieldId, RecordPunId, RecordUpdateId, TermItemKind, TermOperatorId,
@@ -57,86 +54,6 @@ where
 {
     let ptr = stabilized.syntax_ptr(item_id)?;
     syntax_text_range(root, &ptr)
-}
-
-pub fn instance_head_ranges(
-    positions: &PositionConverter<'_>,
-    parsed: &parsing::ParsedModule,
-    stabilized: &StabilizedModule,
-    indexed: &IndexedModule,
-    lowered: &LoweredModule,
-    target: (FileId, TypeItemId),
-) -> Vec<Utf8Range> {
-    let root = parsed.syntax_node();
-    let ranges = indexed.items.instance_sources().iter().filter_map(|item_id| match item_id {
-        indexing::InstanceSourceItemId::Instance(id) => {
-            let item = &indexed.items[*id];
-            let lowered = lowered.tree.get_instance_item(*id)?;
-            if lowered.resolution != Some(target) {
-                return None;
-            }
-            let range = instance_head_text_range(&root, stabilized, item.id)?;
-            positions.text_range_to_utf8_range(range)
-        }
-        indexing::InstanceSourceItemId::Derive(id) => {
-            let item = &indexed.items[*id];
-            let lowered = lowered.tree.get_derive_item(*id)?;
-            if lowered.resolution != Some(target) {
-                return None;
-            }
-            let range = instance_head_text_range(&root, stabilized, item.id)?;
-            positions.text_range_to_utf8_range(range)
-        }
-    });
-    ranges.collect()
-}
-
-pub fn term_infix_reference_ranges(
-    positions: &PositionConverter<'_>,
-    parsed: &parsing::ParsedModule,
-    stabilized: &StabilizedModule,
-    indexed: &IndexedModule,
-    lowered: &LoweredModule,
-    target: (FileId, TermItemId),
-) -> Vec<Utf8Range> {
-    let root = parsed.syntax_node();
-    let ranges = indexed.items.iter_terms().filter_map(|(term_id, item)| {
-        let IndexedTermItemKind::Operator { id } = &item.kind else { return None };
-        let TermItemKind::Operator { resolution, .. } = lowered.tree.get_term_item_kind(term_id)?
-        else {
-            return None;
-        };
-        if resolution.as_ref() != Some(&target) {
-            return None;
-        }
-        let range = infix_reference_text_range(&root, stabilized, *id)?;
-        positions.text_range_to_utf8_range(range)
-    });
-    ranges.collect()
-}
-
-pub fn type_infix_reference_ranges(
-    positions: &PositionConverter<'_>,
-    parsed: &parsing::ParsedModule,
-    stabilized: &StabilizedModule,
-    indexed: &IndexedModule,
-    lowered: &LoweredModule,
-    target: (FileId, TypeItemId),
-) -> Vec<Utf8Range> {
-    let root = parsed.syntax_node();
-    let ranges = indexed.items.iter_types().filter_map(|(type_id, item)| {
-        let IndexedTypeItemKind::Operator { id } = &item.kind else { return None };
-        let TypeItemKind::Operator { resolution, .. } = lowered.tree.get_type_item_kind(type_id)?
-        else {
-            return None;
-        };
-        if resolution.as_ref() != Some(&target) {
-            return None;
-        }
-        let range = infix_reference_text_range(&root, stabilized, *id)?;
-        positions.text_range_to_utf8_range(range)
-    });
-    ranges.collect()
 }
 
 pub(crate) fn infix_reference_text_range(

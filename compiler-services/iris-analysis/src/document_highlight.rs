@@ -11,14 +11,14 @@ use lowering::{
     TypeVariableBindingId, TypeVariableResolution,
 };
 use lsp_types::*;
-use smol_str::ToSmolStr;
 use stabilizing::AstId;
 use syntax::ast::AstNode;
-use syntax::{SyntaxNode, SyntaxNodePtr, cst};
+use syntax::{SyntaxNode, SyntaxNodePtr};
 
-use crate::extract::AnnotationSyntaxRange;
+use crate::nominal::NamedItem;
 use crate::position::{PositionEncoding, Utf8Range};
-use crate::{AnalyzerContext, AnalyzerError, locate, position};
+use crate::references::ReferenceSyntax;
+use crate::{AnalyzerContext, AnalyzerError, common, locate, position};
 
 pub fn implementation(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
@@ -109,23 +109,18 @@ pub fn implementation(
     }
 }
 
-enum HighlightTarget {
-    Term(FileId, TermItemId),
-    Type(FileId, TypeItemId),
-}
-
 fn highlight_import(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
     current_file: FileId,
     import_id: ImportItemId,
 ) -> Result<Option<Vec<DocumentHighlight>>, AnalyzerError> {
-    let target = import_target(context, current_file, import_id)?;
+    let target = common::import_item_target(context.queries(), current_file, import_id)?;
 
     let mut highlights = match target {
-        HighlightTarget::Term(file_id, term_id) => {
+        NamedItem::Term(file_id, term_id) => {
             highlight_file_term(context, current_file, file_id, term_id)?
         }
-        HighlightTarget::Type(file_id, type_id) => {
+        NamedItem::Type(file_id, type_id) => {
             highlight_file_type(context, current_file, file_id, type_id)?
         }
     }
@@ -146,86 +141,6 @@ fn highlight_import(
     );
 
     Ok(finish_highlights(highlights))
-}
-
-fn import_target(
-    context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    current_file: FileId,
-    import_id: ImportItemId,
-) -> Result<HighlightTarget, AnalyzerError> {
-    let content = context.queries().content(current_file)?;
-    let (parsed, _) = context.queries().parsed(current_file)?;
-    let stabilized = context.queries().stabilized(current_file)?;
-
-    let root = parsed.syntax_node();
-    let ptr = stabilized.ast_ptr(import_id).ok_or(AnalyzerError::NonFatal)?;
-    let node = ptr.try_to_node(&root).ok_or(AnalyzerError::NonFatal)?;
-
-    let statement = node
-        .syntax()
-        .ancestors()
-        .find_map(cst::ImportStatement::cast)
-        .ok_or(AnalyzerError::NonFatal)?;
-    let module_name = statement
-        .module_name()
-        .ok_or(AnalyzerError::NonFatal)?
-        .syntax()
-        .text(&content)
-        .to_smolstr();
-
-    let imported_file =
-        context.queries().module_file(&module_name).ok_or(AnalyzerError::NonFatal)?;
-    let imported_resolved = context.queries().resolved(imported_file)?;
-
-    let term_target = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (file_id, term_id) =
-            imported_resolved.exports.lookup_term(name).ok_or(AnalyzerError::NonFatal)?;
-        Ok(HighlightTarget::Term(file_id, term_id))
-    };
-
-    let type_target = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (file_id, type_id) = imported_resolved
-            .exports
-            .lookup_type(name)
-            .or_else(|| imported_resolved.exports.lookup_class(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        Ok(HighlightTarget::Type(file_id, type_id))
-    };
-
-    let class_target = |name: &str| {
-        let name = name.trim_start_matches("(").trim_end_matches(")");
-        let (file_id, type_id) = imported_resolved
-            .exports
-            .lookup_class(name)
-            .or_else(|| imported_resolved.exports.lookup_type(name))
-            .ok_or(AnalyzerError::NonFatal)?;
-        Ok(HighlightTarget::Type(file_id, type_id))
-    };
-
-    match node {
-        cst::ImportItem::ImportValue(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            term_target(token.text(&content))
-        }
-        cst::ImportItem::ImportClass(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            class_target(token.text(&content))
-        }
-        cst::ImportItem::ImportType(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            type_target(token.text(&content))
-        }
-        cst::ImportItem::ImportOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            term_target(token.text(&content))
-        }
-        cst::ImportItem::ImportTypeOperator(cst) => {
-            let token = cst.name_token().ok_or(AnalyzerError::NonFatal)?;
-            type_target(token.text(&content))
-        }
-    }
 }
 
 fn highlight_binder(
@@ -251,7 +166,7 @@ fn highlight_binder(
     let mut highlights: Vec<DocumentHighlight> = Vec::new();
 
     highlights.extend(
-        binder_name_range(&content, &root, &ptr)
+        position::binder_name_range(&positions, &root, &ptr)
             .or_else(|| locate::syntax_range(&positions, &root, &ptr))
             .and_then(|range| document_highlight(&content, context.position_encoding(), range)),
     );
@@ -263,7 +178,7 @@ fn highlight_binder(
             && *id == binder_id
         {
             highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, expr_id).and_then(|range| {
+                locate::id_range(&positions, &parsed, &stabilized, expr_id).and_then(|range| {
                     document_highlight(&content, context.position_encoding(), range)
                 }),
             );
@@ -274,7 +189,7 @@ fn highlight_binder(
         if let TermVariableResolution::Binder(id) = resolution
             && id == binder_id
         {
-            highlights.extend(highlight_id_range(&content, &parsed, &stabilized, pun_id).and_then(
+            highlights.extend(locate::id_range(&positions, &parsed, &stabilized, pun_id).and_then(
                 |range| document_highlight(&content, context.position_encoding(), range),
             ));
         }
@@ -340,6 +255,7 @@ fn highlight_type_variable(
     binding_id: TypeVariableBindingId,
 ) -> Result<Option<Vec<DocumentHighlight>>, AnalyzerError> {
     let content = context.queries().content(current_file)?;
+    let positions = position::PositionConverter::new(&content, context.position_encoding());
     let (parsed, _) = context.queries().parsed(current_file)?;
     let stabilized = context.queries().stabilized(current_file)?;
     let lowered = context.queries().lowered(current_file)?;
@@ -366,7 +282,7 @@ fn highlight_type_variable(
         }
 
         highlights
-            .extend(highlight_id_range(&content, &parsed, &stabilized, type_id).and_then(
+            .extend(locate::id_range(&positions, &parsed, &stabilized, type_id).and_then(
                 |range| document_highlight(&content, context.position_encoding(), range),
             ));
     }
@@ -391,66 +307,12 @@ fn highlight_file_term(
 
     let mut highlights = Vec::new();
 
-    for (expression_id, expression_kind) in lowered.tree.iter_expression() {
-        if let ExpressionKind::Constructor { resolution: Some((f_id, t_id)) }
-        | ExpressionKind::OperatorName { resolution: Some((f_id, t_id)) }
-        | ExpressionKind::Variable {
-            resolution: Some(TermVariableResolution::Reference(f_id, t_id)),
-            ..
-        } = expression_kind
-            && (*f_id, *t_id) == (file_id, term_id)
-        {
-            highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, expression_id).and_then(
-                    |range| document_highlight(&content, context.position_encoding(), range),
-                ),
-            );
-        }
-    }
-
-    for (binder_id, binder_kind) in lowered.tree.iter_binder() {
-        if let BinderKind::Constructor { resolution: Some((f_id, t_id)), .. } = binder_kind
-            && (*f_id, *t_id) == (file_id, term_id)
-        {
-            highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, binder_id).and_then(|range| {
-                    document_highlight(&content, context.position_encoding(), range)
-                }),
-            );
-        }
-    }
-
-    for (operator_id, f_id, t_id) in lowered.tree.iter_term_operator() {
-        if (f_id, t_id) == (file_id, term_id) {
-            highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, operator_id).and_then(|range| {
-                    document_highlight(&content, context.position_encoding(), range)
-                }),
-            );
-        }
-    }
-
-    let ranges = locate::term_infix_reference_ranges(
-        &positions,
-        &parsed,
-        &stabilized,
-        &indexed,
-        &lowered,
-        (file_id, term_id),
-    );
-    for range in ranges {
-        highlights.extend(document_highlight(&content, context.position_encoding(), range));
-    }
-
-    for (pun_id, resolution) in lowered.tree.iter_expression_pun() {
-        if let TermVariableResolution::Reference(f_id, t_id) = resolution
-            && (f_id, t_id) == (file_id, term_id)
-        {
-            highlights.extend(highlight_id_range(&content, &parsed, &stabilized, pun_id).and_then(
-                |range| document_highlight(&content, context.position_encoding(), range),
-            ));
-        }
-    }
+    let references = lowered.references.of_term(file_id, term_id).iter();
+    highlights.extend(references.filter_map(|reference| {
+        let range = reference.text_range(&root, &stabilized)?;
+        let range = positions.text_range_to_protocol(range)?;
+        Some(DocumentHighlight { range, kind: None })
+    }));
 
     let unqualified = resolved.unqualified.values();
     let qualified = resolved.qualified.values();
@@ -499,50 +361,12 @@ fn highlight_file_type(
 
     let mut highlights = Vec::new();
 
-    for (ty_id, ty_kind) in lowered.tree.iter_type() {
-        if let TypeKind::Constructor { resolution: Some((f_id, t_id)) }
-        | TypeKind::Operator { resolution: Some((f_id, t_id)) } = ty_kind
-            && (*f_id, *t_id) == (file_id, type_id)
-        {
-            highlights.extend(highlight_id_range(&content, &parsed, &stabilized, ty_id).and_then(
-                |range| document_highlight(&content, context.position_encoding(), range),
-            ));
-        }
-    }
-
-    for (operator_id, f_id, t_id) in lowered.tree.iter_type_operator() {
-        if (f_id, t_id) == (file_id, type_id) {
-            highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, operator_id).and_then(|range| {
-                    document_highlight(&content, context.position_encoding(), range)
-                }),
-            );
-        }
-    }
-
-    let ranges = locate::type_infix_reference_ranges(
-        &positions,
-        &parsed,
-        &stabilized,
-        &indexed,
-        &lowered,
-        (file_id, type_id),
-    );
-    for range in ranges {
-        highlights.extend(document_highlight(&content, context.position_encoding(), range));
-    }
-
-    let ranges = locate::instance_head_ranges(
-        &positions,
-        &parsed,
-        &stabilized,
-        &indexed,
-        &lowered,
-        (file_id, type_id),
-    );
-    for range in ranges {
-        highlights.extend(document_highlight(&content, context.position_encoding(), range));
-    }
+    let references = lowered.references.of_type(file_id, type_id).iter();
+    highlights.extend(references.filter_map(|reference| {
+        let range = reference.text_range(&root, &stabilized)?;
+        let range = positions.text_range_to_protocol(range)?;
+        Some(DocumentHighlight { range, kind: None })
+    }));
 
     for imports in resolved.unqualified.values().chain(resolved.qualified.values()) {
         for import in imports {
@@ -612,7 +436,7 @@ fn highlight_let(
     if let Some(signature) = binding.signature {
         let ptr = stabilized.syntax_ptr(signature).ok_or(AnalyzerError::NonFatal)?;
         highlights.extend(
-            let_signature_name_range(&content, &root, &ptr)
+            position::let_binding_signature_name_range(&positions, &root, &ptr)
                 .or_else(|| locate::syntax_range(&positions, &root, &ptr))
                 .and_then(|range| document_highlight(&content, context.position_encoding(), range)),
         );
@@ -621,7 +445,7 @@ fn highlight_let(
     for &equation in binding.equations.iter() {
         let ptr = stabilized.syntax_ptr(equation).ok_or(AnalyzerError::NonFatal)?;
         highlights.extend(
-            let_equation_name_range(&content, &root, &ptr)
+            position::let_binding_equation_name_range(&positions, &root, &ptr)
                 .or_else(|| locate::syntax_range(&positions, &root, &ptr))
                 .and_then(|range| document_highlight(&content, context.position_encoding(), range)),
         );
@@ -634,7 +458,7 @@ fn highlight_let(
             && *id == let_binding_id
         {
             highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, expr_id).and_then(|range| {
+                locate::id_range(&positions, &parsed, &stabilized, expr_id).and_then(|range| {
                     document_highlight(&content, context.position_encoding(), range)
                 }),
             );
@@ -645,7 +469,7 @@ fn highlight_let(
         if let TermVariableResolution::Let(id) = resolution
             && id == let_binding_id
         {
-            highlights.extend(highlight_id_range(&content, &parsed, &stabilized, pun_id).and_then(
+            highlights.extend(locate::id_range(&positions, &parsed, &stabilized, pun_id).and_then(
                 |range| document_highlight(&content, context.position_encoding(), range),
             ));
         }
@@ -660,6 +484,7 @@ fn highlight_binder_pun(
     pun_id: RecordPunId,
 ) -> Result<Option<Vec<DocumentHighlight>>, AnalyzerError> {
     let content = context.queries().content(current_file)?;
+    let positions = position::PositionConverter::new(&content, context.position_encoding());
     let (parsed, _) = context.queries().parsed(current_file)?;
     let stabilized = context.queries().stabilized(current_file)?;
     let lowered = context.queries().lowered(current_file)?;
@@ -667,7 +492,7 @@ fn highlight_binder_pun(
     let mut highlights = Vec::new();
 
     highlights.extend(
-        highlight_id_range(&content, &parsed, &stabilized, pun_id)
+        locate::id_range(&positions, &parsed, &stabilized, pun_id)
             .and_then(|range| document_highlight(&content, context.position_encoding(), range)),
     );
 
@@ -678,7 +503,7 @@ fn highlight_binder_pun(
             && *candidate_id == pun_id
         {
             highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, expression_id).and_then(
+                locate::id_range(&positions, &parsed, &stabilized, expression_id).and_then(
                     |range| document_highlight(&content, context.position_encoding(), range),
                 ),
             );
@@ -690,7 +515,7 @@ fn highlight_binder_pun(
             && candidate_id == pun_id
         {
             highlights.extend(
-                highlight_id_range(&content, &parsed, &stabilized, expression_pun_id).and_then(
+                locate::id_range(&positions, &parsed, &stabilized, expression_pun_id).and_then(
                     |range| document_highlight(&content, context.position_encoding(), range),
                 ),
             );
@@ -817,47 +642,6 @@ fn type_item_highlights(
     Ok(finish_highlights(highlights))
 }
 
-fn binder_name_range(content: &str, root: &SyntaxNode, ptr: &SyntaxNodePtr) -> Option<Utf8Range> {
-    let positions = position::PositionConverter::new(content, PositionEncoding::Utf8);
-    let node = ptr.try_to_node(root)?;
-
-    if let Some(binder) = cst::BinderVariable::cast(node.clone()) {
-        let token = binder.name_token()?;
-        return positions.text_range_to_utf8_range(token.text_range());
-    }
-
-    if let Some(binder) = cst::BinderNamed::cast(node) {
-        let token = binder.name_token()?;
-        return positions.text_range_to_utf8_range(token.text_range());
-    }
-
-    None
-}
-
-fn let_signature_name_range(
-    content: &str,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let positions = position::PositionConverter::new(content, PositionEncoding::Utf8);
-    let node = ptr.try_to_node(root)?;
-    let signature = cst::LetBindingSignature::cast(node)?;
-    let token = signature.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
-fn let_equation_name_range(
-    content: &str,
-    root: &SyntaxNode,
-    ptr: &SyntaxNodePtr,
-) -> Option<Utf8Range> {
-    let positions = position::PositionConverter::new(content, PositionEncoding::Utf8);
-    let node = ptr.try_to_node(root)?;
-    let equation = cst::LetBindingEquation::cast(node)?;
-    let token = equation.name_token()?;
-    positions.text_range_to_utf8_range(token.text_range())
-}
-
 fn push_name_highlight<T>(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
     current_file: FileId,
@@ -881,49 +665,6 @@ where
     }));
 
     Ok(())
-}
-
-trait DocumentHighlightRange: AstNode {
-    fn annotation_syntax_range(&self) -> AnnotationSyntaxRange;
-}
-
-macro_rules! impl_document_highlight_range {
-    ($($target:ty),+ $(,)?) => {
-        $(
-            impl DocumentHighlightRange for $target {
-                fn annotation_syntax_range(&self) -> AnnotationSyntaxRange {
-                    AnnotationSyntaxRange::from_node(self.syntax())
-                }
-            }
-        )+
-    };
-}
-
-impl_document_highlight_range!(
-    cst::Binder,
-    cst::Expression,
-    cst::RecordPun,
-    cst::TermOperator,
-    cst::Type,
-    cst::TypeOperator,
-);
-
-fn highlight_id_range<T>(
-    content: &str,
-    parsed: &parsing::ParsedModule,
-    stabilized: &stabilizing::StabilizedModule,
-    item_id: AstId<T>,
-) -> Option<Utf8Range>
-where
-    T: DocumentHighlightRange,
-{
-    let positions = position::PositionConverter::new(content, PositionEncoding::Utf8);
-    let root = parsed.syntax_node();
-    let ptr = stabilized.syntax_ptr(item_id)?;
-    let node = ptr.try_to_node(&root)?;
-    let target = T::cast(node)?;
-    let range = target.annotation_syntax_range().syntax?;
-    positions.text_range_to_utf8_range(range)
 }
 
 fn document_highlight(
