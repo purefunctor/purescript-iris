@@ -689,9 +689,6 @@ fn dispatch_cursor(
                 writeln!(result, "<empty>").unwrap();
                 return;
             };
-            let host = IntegrationAnalyzerHost { queries: engine, files };
-            let capabilities = AnalyzerCapabilities::default().with_change_annotations();
-            let context = analyzer::AnalyzerContext::new(&host, encoding, capabilities);
             let response =
                 analyzer::rename::implementation(&context, uri.clone(), position, new_name.clone());
             if let Some(edit) = answered(result, response) {

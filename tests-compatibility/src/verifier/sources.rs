@@ -19,10 +19,6 @@ pub fn discover_sources(
 ) -> Result<Vec<SourceFile>, VerifierError> {
     let mut files = Vec::new();
     let src = root.join("src");
-    if !src.exists() {
-        return Ok(files);
-    }
-
     for entry in WalkDir::new(&src).into_iter().filter_map(Result::ok) {
         if !entry.file_type().is_file() || entry.path().extension().is_none_or(|ext| ext != "purs")
         {

@@ -183,9 +183,7 @@ fn render_introduced_errors(
     if !diagnostics.is_empty() {
         render_diagnostic_changes(output, &diagnostics, ChangeKind::Introduced, detail_limit);
     }
-    if !verifier.is_empty() {
-        render_verifier_changes(output, &verifier, ChangeKind::Introduced, detail_limit);
-    }
+    render_verifier_changes(output, &verifier, ChangeKind::Introduced, detail_limit);
 }
 
 fn render_fixed_errors(output: &mut String, comparison: &ComparisonReport, detail_limit: usize) {
@@ -199,9 +197,7 @@ fn render_fixed_errors(output: &mut String, comparison: &ComparisonReport, detai
         if !diagnostics.is_empty() {
             render_diagnostic_changes(output, &diagnostics, ChangeKind::Fixed, detail_limit);
         }
-        if !verifier.is_empty() {
-            render_verifier_changes(output, &verifier, ChangeKind::Fixed, detail_limit);
-        }
+        render_verifier_changes(output, &verifier, ChangeKind::Fixed, detail_limit);
     }
     output.push_str("</details>\n\n");
 }

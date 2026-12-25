@@ -3,13 +3,12 @@ use std::io::BufRead;
 
 use super::error::{RegistryError, Result};
 use super::layout::RegistryLayout;
-use super::types::{Manifest, Metadata, PackageSet};
+use super::types::{Manifest, PackageSet};
 
 pub trait RegistryReader {
     fn list_package_sets(&self) -> Result<Vec<String>>;
     fn read_package_set(&self, version: Option<&str>) -> Result<PackageSet>;
     fn read_manifest_versions(&self, name: &str) -> Result<Vec<Manifest>>;
-    fn read_metadata(&self, name: &str) -> Result<Metadata>;
 }
 
 pub struct FsRegistry {
@@ -19,10 +18,6 @@ pub struct FsRegistry {
 impl FsRegistry {
     pub fn new(layout: RegistryLayout) -> FsRegistry {
         FsRegistry { layout }
-    }
-
-    pub fn layout(&self) -> &RegistryLayout {
-        &self.layout
     }
 }
 
@@ -87,13 +82,5 @@ impl RegistryReader for FsRegistry {
         }
 
         Ok(manifests)
-    }
-
-    fn read_metadata(&self, name: &str) -> Result<Metadata> {
-        let path = self.layout.metadata_dir().join(format!("{}.json", name));
-        let content = fs::read_to_string(&path)?;
-        let metadata: Metadata = serde_json::from_str(&content)?;
-
-        Ok(metadata)
     }
 }

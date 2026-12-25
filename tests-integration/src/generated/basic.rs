@@ -4,7 +4,7 @@ use building::QueryEngine;
 use checking::core::pretty;
 use checking::{PrettyQueries, core};
 use files::FileId;
-use indexing::{ImportKind, IndexedTermItem, IndexedTypeItem, IndexedTypeItemKind, TypeItemId};
+use indexing::{ImportKind, IndexedTermItem, IndexedTypeItem, IndexedTypeItemKind};
 use iris_analysis::position;
 use iris_diagnostics::{collect_diagnostics, format_rich_with_path};
 use itertools::Itertools;
@@ -96,11 +96,11 @@ pub fn report_resolved(engine: &QueryEngine, id: FileId, name: &str, path: &str)
     }
 
     heading(&mut out, "Class Members:");
-    let indexed = engine.indexed(id).unwrap();
     let mut class_member_entries: Vec<_> = resolved.class.iter().collect();
     class_member_entries.sort_by_key(|(class_id, name, _, _)| (class_id.into_raw(), name.as_str()));
     for (class_id, member_name, member_file, _) in class_member_entries {
-        let class_name = resolve_class_name(engine, &indexed, id, (member_file, class_id));
+        let class_module = engine.indexed(member_file).unwrap();
+        let class_name = class_module.items[class_id].name.as_deref().unwrap_or("<unknown>");
         let locality = if member_file == id { "" } else { " (imported)" };
         writeln!(out, "  - {class_name}.{member_name}{locality}").unwrap();
     }
@@ -477,23 +477,5 @@ fn write_term_resolution(
         None => {
             writeln!(out, "  -> nothing").unwrap();
         }
-    }
-}
-
-fn resolve_class_name(
-    engine: &QueryEngine,
-    indexed: &indexing::IndexedModule,
-    current_file: FileId,
-    resolution: (FileId, TypeItemId),
-) -> String {
-    let (class_file, class_type_id) = resolution;
-    if class_file == current_file {
-        indexed.items[class_type_id].name.as_deref().unwrap_or("<unknown>").to_string()
-    } else {
-        engine
-            .indexed(class_file)
-            .ok()
-            .and_then(|idx| idx.items[class_type_id].name.as_deref().map(str::to_string))
-            .unwrap_or_else(|| "<imported>".to_string())
     }
 }

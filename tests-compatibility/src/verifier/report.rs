@@ -393,9 +393,6 @@ impl Report {
                     &right.message,
                 ))
         });
-        for issue in &mut self.verifier_errors {
-            issue.locations.sort();
-        }
         self.verifier_errors.sort_by(|left, right| {
             (
                 &left.kind,

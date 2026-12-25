@@ -15,7 +15,7 @@ use tests_compatibility::{PackageCache, default_cache_dir};
 use crate::verifier::cli::{
     ComparePerformanceArgs, DEFAULT_INDEX_DIR, DEFAULT_REGISTRY_DIR, MeasureArgs,
 };
-use crate::verifier::selection::{package_map, resolve_selection};
+use crate::verifier::selection::resolve_selection;
 use crate::verifier::sources::discover_sources;
 use crate::{ensure_default_clone, prepare_packages};
 
@@ -106,8 +106,8 @@ fn load_corpus(args: &MeasureArgs) -> Result<Corpus> {
     let package_set = registry
         .read_package_set(Some(&args.package_set))
         .with_context(|| format!("failed to read package set {}", args.package_set))?;
-    let packages = package_map(&package_set);
-    let selection = resolve_selection(&registry, &packages, &[], &[args.preset])
+    let packages = &package_set.packages.packages;
+    let selection = resolve_selection(&registry, packages, &[], &[args.preset])
         .context("failed to resolve package selection")?;
     if !selection.errors.is_empty() {
         for issue in selection.errors {

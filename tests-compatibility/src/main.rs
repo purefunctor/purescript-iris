@@ -18,7 +18,7 @@ use crate::verifier::comparison::compare_reports;
 use crate::verifier::compile::compile_sources;
 use crate::verifier::report::{PackageSetReport, Report, SelectionReport};
 use crate::verifier::reporting::{append_markdown, github_annotations, render_markdown};
-use crate::verifier::selection::{SelectedPackage, package_map, resolve_selection};
+use crate::verifier::selection::{SelectedPackage, resolve_selection};
 use crate::verifier::sources::discover_sources;
 
 fn main() -> ExitCode {
@@ -60,13 +60,13 @@ fn run() -> Result<bool> {
             let package_set = registry
                 .read_package_set(args.package_set.as_deref())
                 .context("failed to read package set")?;
-            let packages = package_map(&package_set);
+            let packages = &package_set.packages.packages;
             let presets = if args.presets.is_empty() {
                 vec![Preset::Core, Preset::Acme]
             } else {
                 args.presets
             };
-            let selection = resolve_selection(&registry, &packages, &[], &presets)
+            let selection = resolve_selection(&registry, packages, &[], &presets)
                 .context("failed to resolve package selection")?;
 
             if !selection.errors.is_empty() {
@@ -102,8 +102,8 @@ fn run() -> Result<bool> {
             let package_set = registry
                 .read_package_set(args.package_set.as_deref())
                 .context("failed to read package set")?;
-            let packages = package_map(&package_set);
-            let selection = resolve_selection(&registry, &packages, &args.packages, &args.presets)
+            let packages = &package_set.packages.packages;
+            let selection = resolve_selection(&registry, packages, &args.packages, &args.presets)
                 .context("failed to resolve package selection")?;
 
             let cache_dir = args.cache_dir.unwrap_or_else(default_cache_dir);

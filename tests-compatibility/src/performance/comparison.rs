@@ -542,7 +542,6 @@ mod tests {
                 allocated_bytes: 4096,
             }),
             wall_nanoseconds: None,
-            resident_growth_bytes: None,
         };
         Measurement {
             preset: "core".to_string(),
