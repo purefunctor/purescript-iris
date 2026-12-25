@@ -19,7 +19,7 @@ fn main() {
         ("application", 248),
     ];
 
-    let runtime = ProgressRuntime::start(true, true);
+    let runtime = ProgressRuntime::start(true, true, false);
     let reporter = runtime.reporter();
     if !reporter.is_active() {
         eprintln!("Run this example in an interactive terminal to display the progress bar.");

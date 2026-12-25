@@ -539,9 +539,39 @@ fn package_history_height_is_capped_at_ten_packages() {
 
 #[test]
 fn hidden_runtime_has_no_thread_and_barrier_is_a_no_op() {
-    let runtime = ProgressRuntime::start(false, true);
+    let runtime = ProgressRuntime::start(false, true, true);
     let reporter = runtime.reporter();
     assert!(!reporter.is_active());
     assert!(runtime.thread.is_none());
     reporter.report(ProgressEvent::Finished { duration: Duration::ZERO });
+}
+
+#[test]
+fn an_exiting_process_abandons_only_an_unanswered_cursor_query() {
+    let cases = [(false, Duration::ZERO), (true, Duration::ZERO), (true, Duration::from_secs(60))];
+    for (answered, cursor_reply_wait) in cases {
+        let (sender, receiver) = mpsc::channel();
+        let cursor_query = Arc::new(OnceLock::new());
+        if answered {
+            cursor_query.set(CursorQuery::Answered).unwrap();
+        }
+        let reporter = ProgressReporter {
+            sender: Some(sender),
+            cursor_reply_wait: Some(cursor_reply_wait),
+            cursor_query,
+        };
+        let finishing = ProgressReporter::clone(&reporter);
+        let finishing = thread::spawn(move || {
+            finishing.report(ProgressEvent::Finished { duration: Duration::ZERO });
+        });
+
+        let Ok(RuntimeMessage::Finish { acknowledged, .. }) = receiver.recv() else {
+            panic!("the runtime was not asked to finish");
+        };
+        if answered {
+            acknowledged.send(()).unwrap();
+        }
+        finishing.join().unwrap();
+        assert_eq!(reporter.abandoned_cursor_query(), !answered);
+    }
 }

@@ -218,7 +218,8 @@ fn compile_project(
     project: PreparedProject,
     config: BuildConfig,
 ) -> Result<BTreeSet<String>, ProjectFailure> {
-    let progress = ProgressRuntime::start(!config.quiet, config.color);
+    let exits_after = config.teardown == Teardown::Forget;
+    let progress = ProgressRuntime::start(!config.quiet, config.color, exits_after);
     let events = ProgressEventSink::new(progress.reporter());
     let compiled = compile::build(compile::BuildConfig {
         root: project.root,
@@ -238,7 +239,8 @@ fn compile_native_project(
     config: BuildConfig,
     entries: &[String],
 ) -> Result<Vec<PathBuf>, ProjectFailure> {
-    let progress = ProgressRuntime::start(!config.quiet, config.color);
+    let exits_after = config.teardown == Teardown::Forget;
+    let progress = ProgressRuntime::start(!config.quiet, config.color, exits_after);
     let events = ProgressEventSink::new(progress.reporter());
     let config = compile::BuildConfig {
         root: project.root,

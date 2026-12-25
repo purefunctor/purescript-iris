@@ -1,6 +1,8 @@
 use std::collections::VecDeque;
+use std::env;
 use std::io::{self, IsTerminal, Write};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -8,6 +10,7 @@ use console::{measure_text_width, truncate_str};
 use itertools::Itertools;
 use ratatui::backend::CrosstermBackend;
 use ratatui::buffer::Buffer;
+use ratatui::crossterm::terminal::disable_raw_mode;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -17,6 +20,7 @@ use smol_str::SmolStr;
 use terminal_colorsaurus::{QueryOptions, ThemeMode};
 
 const ANIMATION_INTERVAL: Duration = Duration::from_millis(80);
+const CURSOR_REPLY_WAIT: Duration = Duration::from_millis(500);
 pub const PACKAGE_HISTORY_LENGTH: usize = 10;
 pub const PROGRESS_REGION_WIDTH: usize = 80;
 pub const PROGRESS_REGION_HEIGHT: u16 = progress_region_height(PACKAGE_HISTORY_LENGTH);
@@ -260,12 +264,20 @@ impl Widget for ProgressView<'_> {
 enum RuntimeMessage {
     Event(ProgressEvent),
     Finish { duration: Duration, acknowledged: Sender<()> },
-    Stop,
+    Stop { acknowledged: Sender<()> },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CursorQuery {
+    Answered,
+    Abandoned,
 }
 
 #[derive(Clone)]
 pub struct ProgressReporter {
     sender: Option<Sender<RuntimeMessage>>,
+    cursor_reply_wait: Option<Duration>,
+    cursor_query: Arc<OnceLock<CursorQuery>>,
 }
 
 impl ProgressReporter {
@@ -282,12 +294,32 @@ impl ProgressReporter {
 
     /// Commits the final inline frame and waits until stderr is safe for diagnostics.
     fn finish(&self, duration: Duration) {
+        self.release_terminal(|acknowledged| RuntimeMessage::Finish { duration, acknowledged });
+    }
+
+    fn release_terminal(&self, message: impl FnOnce(Sender<()>) -> RuntimeMessage) {
         let Some(sender) = &self.sender else { return };
-        let (acknowledged_sender, acknowledged_receiver) = mpsc::channel();
-        let message = RuntimeMessage::Finish { duration, acknowledged: acknowledged_sender };
-        if sender.send(message).is_ok() {
-            let _ = acknowledged_receiver.recv();
+        if self.abandoned_cursor_query() {
+            return;
         }
+        let (acknowledged_sender, acknowledged_receiver) = mpsc::channel();
+        if sender.send(message(acknowledged_sender)).is_err() {
+            return;
+        }
+        if let Some(wait) = self.cursor_reply_wait {
+            if acknowledged_receiver.recv_timeout(wait) != Err(RecvTimeoutError::Timeout) {
+                return;
+            }
+            if *self.cursor_query.get_or_init(|| CursorQuery::Abandoned) == CursorQuery::Abandoned {
+                let _ = disable_raw_mode();
+                return;
+            }
+        }
+        let _ = acknowledged_receiver.recv();
+    }
+
+    fn abandoned_cursor_query(&self) -> bool {
+        self.cursor_query.get() == Some(&CursorQuery::Abandoned)
     }
 
     pub fn is_active(&self) -> bool {
@@ -301,16 +333,19 @@ pub struct ProgressRuntime {
 }
 
 impl ProgressRuntime {
-    pub fn start(show: bool, color: bool) -> ProgressRuntime {
+    pub fn start(show: bool, color: bool, exits_after: bool) -> ProgressRuntime {
+        let cursor_query = Arc::new(OnceLock::new());
         if !show || !io::stderr().is_terminal() {
-            return ProgressRuntime { reporter: ProgressReporter { sender: None }, thread: None };
+            let reporter = ProgressReporter { sender: None, cursor_reply_wait: None, cursor_query };
+            return ProgressRuntime { reporter, thread: None };
         }
+        let cursor_reply_wait =
+            (exits_after && env::var_os("SSH_CONNECTION").is_none()).then_some(CURSOR_REPLY_WAIT);
         let (sender, receiver) = mpsc::channel();
-        let thread = thread::spawn(move || run(receiver, color));
-        ProgressRuntime {
-            reporter: ProgressReporter { sender: Some(sender) },
-            thread: Some(thread),
-        }
+        let thread_cursor_query = Arc::clone(&cursor_query);
+        let thread = thread::spawn(move || run(receiver, color, &thread_cursor_query));
+        let reporter = ProgressReporter { sender: Some(sender), cursor_reply_wait, cursor_query };
+        ProgressRuntime { reporter, thread: Some(thread) }
     }
 
     pub fn reporter(&self) -> ProgressReporter {
@@ -320,21 +355,24 @@ impl ProgressRuntime {
 
 impl Drop for ProgressRuntime {
     fn drop(&mut self) {
-        if let Some(sender) = &self.reporter.sender {
-            let _ = sender.send(RuntimeMessage::Stop);
-        }
+        self.reporter.release_terminal(|acknowledged| RuntimeMessage::Stop { acknowledged });
         self.reporter.sender = None;
-        if let Some(thread) = self.thread.take() {
+        if let Some(thread) = self.thread.take()
+            && !self.reporter.abandoned_cursor_query()
+        {
             let _ = thread.join();
         }
     }
 }
 
-fn run(receiver: Receiver<RuntimeMessage>, color: bool) {
+fn run(receiver: Receiver<RuntimeMessage>, color: bool, cursor_query: &OnceLock<CursorQuery>) {
     let appearance = detect_appearance(color);
     let backend = CrosstermBackend::new(io::stderr());
     let options = TerminalOptions { viewport: Viewport::Inline(1) };
     let Ok(mut terminal) = Terminal::with_options(backend, options) else { return };
+    if *cursor_query.get_or_init(|| CursorQuery::Answered) == CursorQuery::Abandoned {
+        return;
+    }
     let started = Instant::now();
     let mut model = ProgressModel::default();
     let _ = draw(&mut terminal, &model, appearance, started.elapsed());
@@ -363,11 +401,16 @@ fn run(receiver: Receiver<RuntimeMessage>, color: bool) {
                 let _ = acknowledged.send(());
                 return;
             }
-            Ok(RuntimeMessage::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => {
+            Ok(RuntimeMessage::Stop { acknowledged }) => {
+                let _ = clear_terminal(&mut terminal);
+                let _ = acknowledged.send(());
+                return;
+            }
+            Err(RecvTimeoutError::Disconnected) => {
                 let _ = clear_terminal(&mut terminal);
                 return;
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
+            Err(RecvTimeoutError::Timeout) => {
                 let _ = draw(&mut terminal, &model, appearance, started.elapsed());
             }
         }
