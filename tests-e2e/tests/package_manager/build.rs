@@ -340,6 +340,58 @@ independent = 42
 }
 
 #[test]
+fn builds_modules_that_solve_services_from_generated_imports() {
+    let workspace = TestWorkspace::empty();
+    workspace.write(
+        "spago.yaml",
+        r#"workspace: {}
+package:
+  name: application
+  dependencies: []
+"#,
+    );
+    let padding = "-- Padding raises the scheduling cost of generating this module.\n".repeat(1000);
+    workspace.write(
+        "src/Services.purs",
+        &format!(
+            "module Services where\n\n{padding}newtype Pool = Pool String\n\nnewtype Metrics = Metrics Int\n"
+        ),
+    );
+    workspace.write(
+        "src/Uses1.purs",
+        r#"module Uses1 where
+
+import Iris.Effect (class Has, Environment, getService, type (&))
+import Services (Metrics, Pool)
+
+pool :: Environment (Pool & Metrics) -> Pool
+pool = getService
+"#,
+    );
+    workspace.write(
+        "src/Uses2.purs",
+        r#"module Uses2 where
+
+import Iris.Effect (class Has, Environment, getService, type (&))
+import Services (Metrics, Pool)
+
+pool :: Environment (Pool & Metrics) -> Pool
+pool = getService
+"#,
+    );
+
+    let output = workspace
+        .command_builder("", &["build", "--quiet"])
+        .env("RAYON_NUM_THREADS", "1")
+        .output()
+        .unwrap();
+
+    assert_success(&output);
+    assert!(workspace.path().join("output/Uses1/index.js").exists());
+    assert!(workspace.path().join("output/Uses2/index.js").exists());
+}
+
+#[test]
 fn reports_indexing_errors_as_build_failures() {
     let workspace = TestWorkspace::empty();
     workspace.write(

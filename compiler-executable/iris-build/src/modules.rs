@@ -1,11 +1,14 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::slice;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use building::QueryEngine;
+use building::{QueryEngine, QueryKey};
 use files::FileId;
+use iris_diagnostics::DiagnosticCollection;
 use itertools::Itertools;
+use parking_lot::Mutex;
 use prim_constants::MODULE_MAP;
 use rayon::prelude::*;
 use smol_str::SmolStr;
@@ -38,7 +41,11 @@ impl ModuleTask {
         }
     }
 
-    fn execute(self, engine: &QueryEngine) -> Result<(), CompileError> {
+    fn execute(
+        self,
+        engine: &QueryEngine,
+        release: Option<&GeneratedRelease>,
+    ) -> Result<(), CompileError> {
         let engine = engine.snapshot();
         match self {
             ModuleTask::CheckedCore => {
@@ -60,7 +67,76 @@ impl ModuleTask {
             ModuleTask::Generate(file_id) => {
                 engine.foreign_validation(file_id)?;
                 let _ = engine.javascript(file_id)?;
+                if let Some(release) = release {
+                    release.generated(&engine, file_id)?;
+                }
             }
+        }
+        Ok(())
+    }
+}
+
+const GENERATED_QUERIES: [fn(FileId) -> QueryKey; 4] =
+    [QueryKey::LineIndex, QueryKey::Stabilized, QueryKey::Functional, QueryKey::ForeignValidation];
+
+const FRONTEND_QUERIES: [fn(FileId) -> QueryKey; 9] = [
+    QueryKey::Parsed,
+    QueryKey::Indexed,
+    QueryKey::Lowered,
+    QueryKey::Grouped,
+    QueryKey::Resolved,
+    QueryKey::Exported,
+    QueryKey::Bracketed,
+    QueryKey::Sectioned,
+    QueryKey::Checked,
+];
+
+pub(crate) type ReleasedDiagnostics = HashMap<FileId, Vec<DiagnosticCollection>>;
+
+struct GeneratedRelease {
+    modules: HashMap<FileId, usize>,
+    file_ids: Vec<FileId>,
+    imports: Vec<Vec<usize>>,
+    remaining_readers: Vec<AtomicUsize>,
+    diagnostics: Mutex<ReleasedDiagnostics>,
+}
+
+impl GeneratedRelease {
+    fn new(sources: &[SurveyedModule]) -> GeneratedRelease {
+        let modules = sources.iter().enumerate().map(|(index, module)| (module.file_id, index));
+        let modules = modules.collect::<HashMap<_, _>>();
+        let imports = sources.iter().map(|module| {
+            let imports = module.imports.iter().filter_map(|import| modules.get(import));
+            imports.copied().unique().collect_vec()
+        });
+        let imports = imports.collect_vec();
+        let mut remaining_readers = vec![1; sources.len()];
+        for &import in imports.iter().flatten() {
+            remaining_readers[import] += 1;
+        }
+        let remaining_readers = remaining_readers.into_iter().map(AtomicUsize::new).collect_vec();
+        let file_ids = sources.iter().map(|module| module.file_id).collect_vec();
+        let diagnostics = Mutex::default();
+        GeneratedRelease { modules, file_ids, imports, remaining_readers, diagnostics }
+    }
+
+    fn generated(&self, engine: &QueryEngine, file_id: FileId) -> Result<(), CompileError> {
+        let _ = engine.source_map(file_id)?;
+        let diagnostics = iris_diagnostics::collect_diagnostics(engine, slice::from_ref(&file_id))?;
+        self.diagnostics.lock().insert(file_id, diagnostics);
+        for query in GENERATED_QUERIES {
+            engine.evict(query(file_id));
+        }
+
+        let mut released = vec![self.modules[&file_id]];
+        while let Some(module) = released.pop() {
+            if self.remaining_readers[module].fetch_sub(1, Ordering::AcqRel) != 1 {
+                continue;
+            }
+            for query in FRONTEND_QUERIES {
+                engine.evict(query(self.file_ids[module]));
+            }
+            released.extend_from_slice(&self.imports[module]);
         }
         Ok(())
     }
@@ -103,10 +179,15 @@ struct FrontendTasks {
 struct ModuleTasks {
     graph: TaskGraph,
     tasks: Vec<ModuleTask>,
+    release: Option<GeneratedRelease>,
 }
 
 impl ModuleTasks {
-    fn new(engine: &QueryEngine, sources: &[FileId]) -> Result<ModuleTasks, CompileError> {
+    fn new(
+        engine: &QueryEngine,
+        sources: &[FileId],
+        release_generated: bool,
+    ) -> Result<ModuleTasks, CompileError> {
         let mut module_tasks = ModuleTasks::default();
         if sources.is_empty() {
             return Ok(module_tasks);
@@ -156,6 +237,9 @@ impl ModuleTasks {
             let generate = module_tasks.add(ModuleTask::Generate(module.file_id), generate_cost);
             module_tasks.graph.add_continuation(tasks.check, generate);
             module_tasks.graph.add_dependency(generate, functional_core);
+        }
+        if release_generated {
+            module_tasks.release = Some(GeneratedRelease::new(&surveyed[builtins.len()..]));
         }
 
         Ok(module_tasks)
@@ -223,20 +307,23 @@ pub(crate) fn execute(
     plan: &BuildPlan,
     sources: &HashMap<PathBuf, FileId>,
     events: &dyn BuildEventSink,
-) -> Result<(), CompileError> {
+    release_generated: bool,
+) -> Result<Option<ReleasedDiagnostics>, CompileError> {
     let package_sources = plan.packages().map(|package| {
         let package_sources = package.source_paths.iter().map(|path| sources[path]);
         package_sources.collect_vec()
     });
     let package_sources = package_sources.collect_vec();
     let source_ids = package_sources.iter().flatten().copied().collect_vec();
-    let module_tasks = ModuleTasks::new(engine, &source_ids)?;
+    let module_tasks = ModuleTasks::new(engine, &source_ids, release_generated)?;
     let progress = PackagesProgress::new(plan, &package_sources, events);
     schedule::execute_prioritized(&module_tasks.graph, &|task: TaskId| {
         let task = module_tasks.tasks[task.index()];
         let started = Instant::now();
-        task.execute(engine)?;
+        task.execute(engine, module_tasks.release.as_ref())?;
         progress.record(task, started.elapsed());
-        Ok(())
-    })
+        Ok::<_, CompileError>(())
+    })?;
+    let released = module_tasks.release.map(|release| release.diagnostics.into_inner());
+    Ok(released)
 }

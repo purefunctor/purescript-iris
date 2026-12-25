@@ -123,6 +123,18 @@ where
     Metadata: Clone,
     SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
 {
+    build_initial_releasing(config, false)
+}
+
+fn build_initial_releasing<Version, Metadata, SourceMetadata>(
+    config: InitialBuildConfig<'_, Metadata, SourceMetadata>,
+    release_generated: bool,
+) -> Result<InitialBuild<Version, Metadata>, CompileError>
+where
+    Version: Clone + Ord,
+    Metadata: Clone,
+    SourceMetadata: for<'path> Fn(&'path Path) -> Metadata,
+{
     let InitialBuildConfig {
         root,
         source_globs,
@@ -170,14 +182,14 @@ where
     let sources = sources.collect::<HashMap<_, _>>();
 
     let engine = compilation.query_engine();
-    let execution = modules::execute(engine, &plan, &sources, events);
+    let execution = modules::execute(engine, &plan, &sources, events, release_generated);
 
     let duration = started.elapsed();
     events.send(BuildEvent::Finalizing { duration });
     let sources = sources.into_values().collect_vec();
     let no_inputs = sources.is_empty();
     let (diagnostics, has_errors, failure) = match execution {
-        Ok(()) => match collect_diagnostics(&compilation, &sources) {
+        Ok(released) => match collect_released_diagnostics(&compilation, &sources, released) {
             Ok((diagnostics, has_errors)) => (diagnostics, has_errors, None),
             Err(error) => (Vec::new(), true, Some(error)),
         },
@@ -194,6 +206,17 @@ pub(crate) fn build_initial_packages(
     packages: &[DiscoveredPackage],
     events: &dyn BuildEventSink,
 ) -> Result<InitialBuild<(), SourceOwner>, CompileError> {
+    build_initial_packages_releasing(root, source_globs, output, packages, events, false)
+}
+
+fn build_initial_packages_releasing(
+    root: &Path,
+    source_globs: &[PathBuf],
+    output: &Path,
+    packages: &[DiscoveredPackage],
+    events: &dyn BuildEventSink,
+    release_generated: bool,
+) -> Result<InitialBuild<(), SourceOwner>, CompileError> {
     let owners = packages
         .iter()
         .flat_map(|package| package.files.iter().map(move |file| (file.as_path(), package)))
@@ -203,7 +226,7 @@ pub(crate) fn build_initial_packages(
         source_identities: Vec::clone(&package.files),
     });
     let excluded = [output.to_path_buf()];
-    build_initial(InitialBuildConfig {
+    let config = InitialBuildConfig {
         root,
         source_globs,
         excluded: &excluded,
@@ -215,15 +238,22 @@ pub(crate) fn build_initial_packages(
             SourceOwner::Package(SourcePackage::new(package))
         },
         events,
-    })
+    };
+    build_initial_releasing(config, release_generated)
 }
 
 pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, CompileError> {
     let started = Instant::now();
     let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
         config;
-    let initial =
-        build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
+    let initial = build_initial_packages_releasing(
+        &root,
+        &source_globs,
+        output.directory(),
+        &packages,
+        events,
+        true,
+    )?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
     let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
     let built = finish_build(&compilation, &mut report, finished);
@@ -453,11 +483,36 @@ where
     );
     let diagnostics = diagnostics.collect::<Vec<_>>();
     let diagnostics = diagnostics.into_iter().flatten_ok().collect::<Result<Vec<_>, _>>()?;
-    let has_errors = diagnostics
+    let has_errors = has_errors(&diagnostics);
+    Ok((diagnostics, has_errors))
+}
+
+fn collect_released_diagnostics<Version, Metadata>(
+    compilation: &CompilationState<Version, Metadata>,
+    sources: &[FileId],
+    released: Option<modules::ReleasedDiagnostics>,
+) -> Result<(Vec<iris_diagnostics::DiagnosticCollection>, bool), CompileError>
+where
+    Version: Clone + Ord,
+    Metadata: Clone,
+{
+    let Some(mut released) = released else {
+        return collect_diagnostics(compilation, sources);
+    };
+    let diagnostics = sources.iter().flat_map(|file_id| {
+        let released = released.remove(file_id);
+        released.expect("invariant violated: a released module has no diagnostics")
+    });
+    let diagnostics = diagnostics.collect_vec();
+    let has_errors = has_errors(&diagnostics);
+    Ok((diagnostics, has_errors))
+}
+
+fn has_errors(diagnostics: &[iris_diagnostics::DiagnosticCollection]) -> bool {
+    diagnostics
         .iter()
         .flat_map(iris_diagnostics::DiagnosticCollection::diagnostics)
-        .any(|diagnostic| diagnostic.severity == Severity::Error);
-    Ok((diagnostics, has_errors))
+        .any(|diagnostic| diagnostic.severity == Severity::Error)
 }
 
 fn report_diagnostics(
