@@ -11,8 +11,19 @@ const WORKER_STACK_SIZE: usize = 16 * 1024 * 1024;
 
 struct Input {
     path: Option<PathBuf>,
-    source: String,
-    formatted: String,
+    output: Option<String>,
+}
+
+impl Input {
+    fn new(
+        path: Option<PathBuf>,
+        source: String,
+        formatted: String,
+        mode: Option<FormatMode>,
+    ) -> Input {
+        let output = (mode.is_none() || source != formatted).then_some(formatted);
+        Input { path, output }
+    }
 }
 
 pub fn run(options: FormatOptions) -> i32 {
@@ -62,7 +73,7 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
             .map_err(|error| format!("could not read standard input: {error}"))?;
         let formatted = formatting::format_with_config(&source, &config)
             .map_err(|error| format!("standard input: {error}"))?;
-        inputs.push(Input { path: None, source, formatted });
+        inputs.push(Input::new(None, source, formatted, mode));
     }
     rayon::ThreadPoolBuilder::new()
         .stack_size(WORKER_STACK_SIZE)
@@ -74,7 +85,7 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
             .map_err(|error| format!("could not read {}: {error}", path.display()))?;
         let formatted = formatting::format_with_config(&source, &config)
             .map_err(|error| format!("{}: {error}", path.display()))?;
-        Ok::<_, String>(Input { path: Some(path), source, formatted })
+        Ok::<_, String>(Input::new(Some(path), source, formatted, mode))
     });
     for result in results.collect::<Vec<_>>() {
         inputs.push(result?);
@@ -84,7 +95,7 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
         Some(FormatMode::Check) => {
             let mut dirty = false;
             for input in &inputs {
-                if input.source != input.formatted {
+                if input.output.is_some() {
                     match &input.path {
                         Some(path) => eprintln!("{}", path.display()),
                         None => eprintln!("-"),
@@ -106,18 +117,18 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
             }
 
             for input in &inputs {
-                if input.source != input.formatted {
+                if let Some(output) = &input.output {
                     let path = input.path.as_deref().expect("standard input was rejected");
-                    fs::write(path, &input.formatted)
+                    fs::write(path, output)
                         .map_err(|error| format!("could not write {}: {error}", path.display()))?;
                 }
             }
             Ok(0)
         }
         None => {
-            if let Some(input) = inputs.first() {
+            if let Some(output) = inputs.first().and_then(|input| input.output.as_ref()) {
                 io::stdout()
-                    .write_all(input.formatted.as_bytes())
+                    .write_all(output.as_bytes())
                     .map_err(|error| format!("could not write standard output: {error}"))?;
             }
             Ok(0)
