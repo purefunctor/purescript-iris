@@ -4,7 +4,25 @@ on:
   push:
     branches:
       - '**'
+    paths: &benchmark-paths
+      - '**'
+      - '!**/*.md'
+      - '!.agents/**'
+      - '!.github/**'
+      - '.github/workflows/codspeed.yml'
+      - '!compiler-backend/native/**'
+      - '!compiler-executable/**'
+      - '!compiler-services/**'
+      - 'compiler-services/iris-diagnostics/**'
+      - '!documentation/**'
+      - '!flake.*'
+      - '!nix/**'
+      - '!tests-e2e/**'
+      - '!tests-integration/**'
+      - '!tests-support/**'
+      - '!THIRDPARTY.toml'
   pull_request:
+    paths: *benchmark-paths
   workflow_dispatch:
 
 permissions: {}
