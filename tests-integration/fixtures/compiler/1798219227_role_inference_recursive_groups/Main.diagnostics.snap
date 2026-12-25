@@ -1,0 +1,47 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:59:14
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptLoop = coerce
+  │                ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:65:16
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptNested = coerce
+  │                  ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:71:14
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptMutP = coerce
+  │                ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:86:15
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptDSynP = coerce
+  │                 ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:92:20
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptDSynCycleP = coerce
+  │                      ╰─────
+  •

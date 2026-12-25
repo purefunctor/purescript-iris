@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [RecursiveSynonym] · Main.purs:5:1
+  •
+  │
+  • Cycle in type synonym declarations
+  │
+  │   type RecSyn a = RecSyn a
+  │   ╰───────────────────────
+  •
+
+Error! · [RecursiveSynonymExpansion] · Main.purs:7:25
+  •
+  │
+  • Type synonym 'RecSyn' expands recursively
+  │
+  │   data UseRec a = UseRec (RecSyn a)
+  │                           ╰───────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:10:16
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   rejectUseRec = coerce
+  │                  ╰─────
+  •

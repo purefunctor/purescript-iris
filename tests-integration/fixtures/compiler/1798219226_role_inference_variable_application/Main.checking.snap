@@ -1,0 +1,74 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Age :: Prim.Int -> Main.Age
+P :: forall t0 (@a :: t0). Main.P @t0 (a :: t0)
+F ::
+  forall t0 t1 (@f :: t0 -> t1 -> Prim.Type) (@a :: t0) (@b :: t1).
+    (f :: t0 -> t1 -> Prim.Type) (a :: t0) (b :: t1) ->
+    Main.F @t0 @t1 (f :: t0 -> t1 -> Prim.Type) (a :: t0) (b :: t1)
+G :: forall @a @b. a -> b -> Main.G a b
+AppConst2 ::
+  forall t0 (@f :: Prim.Type -> Prim.Type) (@a :: t0).
+    (f :: Prim.Type -> Prim.Type) (Main.P @t0 (a :: t0)) ->
+    Main.AppConst2 @t0 (f :: Prim.Type -> Prim.Type) (a :: t0)
+ConstrainedVar ::
+  forall t0 t1 (@f :: t0 -> t1) (@a :: t0).
+    (Main.Cls @t1 ((f :: t0 -> t1) (a :: t0)) => Prim.Int) ->
+    Main.ConstrainedVar @t0 @t1 (f :: t0 -> t1) (a :: t0)
+ConstrainedP ::
+  forall t0 (@a :: t0).
+    (Main.Cls @Prim.Type (Main.P @t0 (a :: t0)) => Prim.Int) -> Main.ConstrainedP @t0 (a :: t0)
+ConstrainedInP ::
+  forall t0 (@a :: t0).
+    Main.P @Prim.Type (Main.Cls @t0 (a :: t0) => Prim.Int) -> Main.ConstrainedInP @t0 (a :: t0)
+ConstrainedInner ::
+  forall t0 t1 (@a :: t0) (@b :: t1).
+    (Main.Cls @t0 (a :: t0) => Main.P @t1 (b :: t1)) ->
+    Main.ConstrainedInner @t0 @t1 (a :: t0) (b :: t1)
+ConstrainedInnerRepr ::
+  forall t0 t1 (@a :: t0) (@b :: t1).
+    (Main.Cls @t0 (a :: t0) => (b :: t1)) -> Main.ConstrainedInnerRepr @t0 @t1 (a :: t0) (b :: t1)
+rejectFG ::
+  Main.F @Prim.Type @Prim.Type Main.G Prim.Int Main.Age ->
+  Main.F @Prim.Type @Prim.Type Main.G Prim.Int Prim.Int
+rejectAppConst2 ::
+  Main.AppConst2 @Prim.Type Prim.Array Main.Age -> Main.AppConst2 @Prim.Type Prim.Array Prim.Int
+rejectConstrainedP :: Main.ConstrainedP @Prim.Type Main.Age -> Main.ConstrainedP @Prim.Type Prim.Int
+acceptConstrainedInP ::
+  Main.ConstrainedInP @Prim.Type Prim.Int -> Main.ConstrainedInP @Prim.Type Prim.String
+acceptConstrainedInner ::
+  Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.Int ->
+  Main.ConstrainedInner @Prim.Type @Prim.Type Prim.Int Prim.String
+acceptConstrainedInnerRepr ::
+  Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Main.Age ->
+  Main.ConstrainedInnerRepr @Prim.Type @Prim.Type Prim.Int Prim.Int
+
+Types
+Age :: Prim.Type
+P :: forall t0. t0 -> Prim.Type
+F :: forall t0 t1. (t0 -> t1 -> Prim.Type) -> t0 -> t1 -> Prim.Type
+G :: Prim.Type -> Prim.Type -> Prim.Type
+AppConst2 :: forall t0. (Prim.Type -> Prim.Type) -> t0 -> Prim.Type
+Cls :: forall t0. t0 -> Prim.Constraint
+ConstrainedVar :: forall t0 t1. (t0 -> t1) -> t0 -> Prim.Type
+ConstrainedP :: forall t0. t0 -> Prim.Type
+ConstrainedInP :: forall t0. t0 -> Prim.Type
+ConstrainedInner :: forall t0 t1. t0 -> t1 -> Prim.Type
+ConstrainedInnerRepr :: forall t0 t1. t0 -> t1 -> Prim.Type
+
+Classes
+class forall (t0 :: Prim.Type) (a :: t0). Main.Cls @t0 (a :: t0)
+
+Roles
+Age = []
+P = [Phantom]
+F = [Representational, Nominal, Representational]
+G = [Representational, Nominal]
+AppConst2 = [Representational, Representational]
+ConstrainedVar = [Nominal, Nominal]
+ConstrainedP = [Nominal]
+ConstrainedInP = [Nominal]
+ConstrainedInner = [Nominal, Nominal]
+ConstrainedInnerRepr = [Nominal, Nominal]

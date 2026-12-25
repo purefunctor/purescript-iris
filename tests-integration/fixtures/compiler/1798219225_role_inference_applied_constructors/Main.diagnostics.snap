@@ -1,0 +1,29 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [NoInstanceFound] · Main.purs:52:11
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptE = coerce
+  │             ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:58:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptPN = coerce
+  │              ╰─────
+  •
+
+Error! · [NoInstanceFound] · Main.purs:61:12
+  •
+  │
+  • No type class instance found for 'Coercible @Type Int String'
+  │
+  │   acceptRP = coerce
+  │              ╰─────
+  •
