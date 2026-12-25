@@ -65,6 +65,11 @@ head_target="$workspace/target/performance/head-target"
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
 corpus_dir="$workspace/target/compatibility"
 
+toolchain=$(cd "$workspace" && rustc -vV | git hash-object --stdin) || setup_failure "reading the toolchain"
+measurement=tests-compatibility/src/performance/measurement.rs
+measurement_hash=$(git -C "$workspace" hash-object "$measurement") || setup_failure "reading the measurement code"
+saved_base_harness="$workspace/target/performance/base-harnesses/$base_commit-${toolchain:0:16}-${measurement_hash:0:16}"
+
 cleanup() {
   git -C "$workspace" worktree remove --force "$base_workspace" >/dev/null 2>&1 || true
   rm -rf "$base_workspace"
@@ -88,19 +93,25 @@ cargo build --manifest-path "$workspace/Cargo.toml" \
   --release \
   -p tests-compatibility || setup_failure "building the candidate harness"
 
-printf 'Creating base worktree...\n'
-cleanup
-git -C "$workspace" worktree prune
-git -C "$workspace" worktree add --detach "$base_workspace" "$base_commit" >/dev/null || \
-  setup_failure "creating the base worktree"
+if [[ -x "$saved_base_harness" ]]; then
+  printf 'Reusing the base harness built earlier: %s\n' "$saved_base_harness"
+else
+  printf 'Creating base worktree...\n'
+  cleanup
+  git -C "$workspace" worktree prune
+  git -C "$workspace" worktree add --detach "$base_workspace" "$base_commit" >/dev/null || \
+    setup_failure "creating the base worktree"
 
-printf 'Building base harness in release mode...\n'
-measurement=tests-compatibility/src/performance/measurement.rs
-cp "$workspace/$measurement" "$base_workspace/$measurement" || setup_failure "aligning measurement code"
-cargo build --manifest-path "$base_workspace/Cargo.toml" \
-  --target-dir "$base_target" \
-  --release \
-  -p tests-compatibility || setup_failure "building the base harness"
+  printf 'Building base harness in release mode...\n'
+  cp "$workspace/$measurement" "$base_workspace/$measurement" || setup_failure "aligning measurement code"
+  cargo build --manifest-path "$base_workspace/Cargo.toml" \
+    --target-dir "$base_target" \
+    --release \
+    -p tests-compatibility || setup_failure "building the base harness"
+  mkdir -p "$(dirname "$saved_base_harness")" && \
+    cp "$base_target/release/tests-compatibility" "$saved_base_harness.$$" && \
+    mv "$saved_base_harness.$$" "$saved_base_harness" || setup_failure "saving the base harness"
+fi
 
 # Callgrind counts depend on the process's starting state, including the working directory and
 # the lengths of its arguments and environment. Both sides therefore run from the same directory,
@@ -109,7 +120,7 @@ harness_dir="$workspace/target/performance/harness"
 mkdir -p "$harness_dir/base" "$harness_dir/head" || setup_failure "creating the harness directory"
 cp "$head_target/release/tests-compatibility" "$harness_dir/head/tests-compatibility" || \
   setup_failure "copying the candidate harness"
-cp "$base_target/release/tests-compatibility" "$harness_dir/base/tests-compatibility" || \
+cp "$saved_base_harness" "$harness_dir/base/tests-compatibility" || \
   setup_failure "copying the base harness"
 candidate_harness="$harness_dir/head/tests-compatibility"
 base_harness="$harness_dir/base/tests-compatibility"
@@ -161,8 +172,14 @@ candidate_measurements=()
 
 for preset in $counted_presets; do
   printf 'Counting instructions and allocations for %s under Callgrind...\n' "$preset"
-  measure head "$report_dir/$preset-head.json" --preset "$preset"
-  measure base "$report_dir/$preset-base.json" --preset "$preset"
+  measure head "$report_dir/$preset-head.json" --preset "$preset" &
+  head_measurement=$!
+  measure base "$report_dir/$preset-base.json" --preset "$preset" &
+  base_measurement=$!
+  measurement_status=0
+  wait "$head_measurement" || measurement_status=2
+  wait "$base_measurement" || measurement_status=2
+  [[ "$measurement_status" == 0 ]] || exit "$measurement_status"
   base_measurements+=(--base "$report_dir/$preset-base.json")
   candidate_measurements+=(--candidate "$report_dir/$preset-head.json")
 done
