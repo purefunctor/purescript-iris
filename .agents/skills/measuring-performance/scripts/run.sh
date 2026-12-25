@@ -172,8 +172,14 @@ candidate_measurements=()
 
 for preset in $counted_presets; do
   printf 'Counting instructions and allocations for %s under Callgrind...\n' "$preset"
-  measure head "$report_dir/$preset-head.json" --preset "$preset"
-  measure base "$report_dir/$preset-base.json" --preset "$preset"
+  measure head "$report_dir/$preset-head.json" --preset "$preset" &
+  head_measurement=$!
+  measure base "$report_dir/$preset-base.json" --preset "$preset" &
+  base_measurement=$!
+  measurement_status=0
+  wait "$head_measurement" || measurement_status=2
+  wait "$base_measurement" || measurement_status=2
+  [[ "$measurement_status" == 0 ]] || exit "$measurement_status"
   base_measurements+=(--base "$report_dir/$preset-base.json")
   candidate_measurements+=(--candidate "$report_dir/$preset-head.json")
 done
