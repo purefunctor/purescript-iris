@@ -266,6 +266,9 @@ where
         if let Some(expression) = self.known_eff_application(known, known_arguments)? {
             return Ok(Some(expression));
         }
+        if let Some(traversal) = self.known_array_traversal(known, known_arguments)? {
+            return Ok(Some(traversal));
+        }
         if let Some(effect) =
             self.known_effect_application(known_function, known, known_arguments)?
         {
@@ -762,6 +765,60 @@ where
             return Ok(None);
         };
         self.unit_statement(EffectStatement::Loop(effect_loop))
+    }
+
+    fn known_array_traversal(
+        &mut self,
+        known: KnownTerm,
+        arguments: &[ExpressionId],
+    ) -> ConversionResult<Option<ExpressionId>> {
+        let (array, function) = match (known, arguments) {
+            (KnownTerm::DataFoldableForUnderscore, &[_, _, array, function]) => {
+                (array, Some(function))
+            }
+            (KnownTerm::DataFoldableTraverseUnderscore, &[_, _, function, array]) => {
+                (array, Some(function))
+            }
+            (KnownTerm::DataFoldableSequenceUnderscore, &[_, _, array]) => (array, None),
+            _ => return Ok(None),
+        };
+        let &[applicative, foldable, ..] = arguments else { return Ok(None) };
+        if !self.known_thunk_instance(applicative, None)
+            || self.known_instance(foldable) != Some(KnownInstance::FoldableArray)
+        {
+            return Ok(None);
+        }
+        let mut bindings = Vec::new();
+        let function = match function {
+            Some(function)
+                if known == KnownTerm::DataFoldableTraverseUnderscore
+                    && !self.expression_is_stable(function)
+                    && !self.expression_is_stable(array)
+                    && !matches!(
+                        self.storage[function].kind,
+                        ExpressionKind::Abstraction { .. }
+                    ) =>
+            {
+                Some(self.let_bound_local(
+                    function,
+                    "traverseFunction",
+                    Representation::Heap,
+                    &mut bindings,
+                )?)
+            }
+            function => function,
+        };
+        let statement = EffectStatement::Loop(EffectLoop::Traverse { array, function });
+        let Some(effect) = self.unit_statement(statement)? else { return Ok(None) };
+        let traversal = self.expression(ExpressionKind::Effect { effect });
+        if bindings.is_empty() {
+            return Ok(Some(traversal));
+        }
+        Ok(Some(self.expression(ExpressionKind::Let {
+            recursive: false,
+            bindings: bindings.into(),
+            body: traversal,
+        })))
     }
 
     pub(super) fn unit_statement(

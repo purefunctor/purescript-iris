@@ -436,6 +436,7 @@ impl EffectStatement {
 pub enum EffectLoop {
     Range { start: ExpressionId, end: ExpressionId, body: ExpressionId },
     Each { array: ExpressionId, body: ExpressionId },
+    Traverse { array: ExpressionId, function: Option<ExpressionId> },
     While { condition: ExpressionId, body: ExpressionId },
     Until { condition: ExpressionId },
 }
@@ -445,6 +446,7 @@ impl EffectLoop {
         match self {
             EffectLoop::Range { start, end, body } => [Some(*start), Some(*end), Some(*body)],
             EffectLoop::Each { array, body } => [Some(*array), Some(*body), None],
+            EffectLoop::Traverse { array, function } => [Some(*array), *function, None],
             EffectLoop::While { condition, body } => [Some(*condition), Some(*body), None],
             EffectLoop::Until { condition } => [Some(*condition), None, None],
         }

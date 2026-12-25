@@ -619,6 +619,12 @@ pub fn for_each_evaluated_child(
                             visit(*array, value);
                             visit(*body, repeated);
                         }
+                        EffectStatement::Loop(EffectLoop::Traverse { array, function }) => {
+                            visit(*array, value);
+                            if let Some(function) = function {
+                                visit(*function, value);
+                            }
+                        }
                         EffectStatement::Loop(EffectLoop::While { condition, body }) => {
                             visit(*condition, repeated);
                             visit(*body, repeated);

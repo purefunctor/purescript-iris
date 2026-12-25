@@ -1,28 +1,68 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-initialize Data.Bounded.topChar, Data.Bounded.bottomChar, Data.Enum.boundedEnumChar, Data.Char.toCharCode, Data.String.CodePoints.enumCodePoint, Data.String.CodePoints.boundedEnumCodePoint, Data.String.CodePoints.boundedEnumCharDictFromEnum, Main.pieces, Main.main, Main.boundedEnumCodePointDictFromEnum
+initialize Data.Bounded.topChar, Data.Bounded.bottomChar, Data.Enum.boundedEnumChar, Data.Char.toCharCode, Data.String.CodePoints.enumCodePoint, Data.String.CodePoints.boundedEnumCodePoint, Data.String.CodePoints.boundedEnumCharDictFromEnum, Main.pieces, Main.boundedEnumCodePointDictFromEnum
 
 function iris.entry() -> Uniform entry
   b0():
-    v0: Uniform = global Main.main
-    v1: Heap = convert v0
-    tail apply v1()
+    tail call Main.main()
 
-function Main.main$init() -> Uniform initializer
+function Main.main() -> Uniform
   b0():
     v0: Heap = array []
     v1: Int = 0
     v2: Int = 1798602940
     v3: Int = 17
     v4: Uniform = call Main.loop(v1, v2, v3, v0)
-    v5: Heap = constant 0
-    v6: Heap = constant 1
-    v7: Uniform = convert v6
-    v8: Heap = convert v4
-    v9: Uniform = foreign Data_Foldable__foldrArray(v5, v7, v8) unwind [v8]
-    drop v8
-    return v9
+    v5: Heap = convert v4
+    v6: Int = array.length v5
+    v7: Int = 0
+    v8: Uniform = unit
+    v9: Uniform = ref.new v8
+    v10: Heap = convert v9
+    v11: Int = 1
+    v12: Int = integer.subtract v6, v11
+    jump b1(v7)
+  b1(v13: Int):
+    v14: Boolean = integer.less_than v13, v6
+    branch v14 b2 b3
+  b2():
+    v15: Int = integer.subtract v12, v13
+    v16: Uniform = index v5[v15]
+    dup v16
+    v17: Heap = closure Effect.Console.log$closure/0 [v16]
+    v18: Uniform = convert v17
+    v19: Uniform = ref.read v10
+    v20: Heap = construct 0 [v18, v19]
+    v21: Uniform = convert v20
+    write v10 := v21
+    v22: Int = 1
+    v23: Int = integer.add v13, v22
+    jump b1(v23)
+  b3():
+    drop v5
+    v24: Int = 0
+    jump b4(v24)
+  b4(v25: Int):
+    v26: Boolean = integer.less_than v25, v6
+    branch v26 b5 b6
+  b5():
+    v27: Uniform = ref.read v10
+    v28: Heap = convert v27
+    v29: Uniform = field v28.0
+    v30: Uniform = field v28.1
+    unpack v28/2 keep [0, 1]
+    write v10 := v30
+    v31: Heap = convert v29
+    v32: Uniform = apply v31() unwind [v10]
+    drop v32
+    v33: Int = 1
+    v34: Int = integer.add v25, v33
+    jump b4(v34)
+  b6():
+    drop v10
+    v35: Uniform = unit
+    return v35
 
 function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
   b0():
@@ -71,7 +111,7 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     branch v28 b6 b7
   b6():
     v29: Heap = foreign Data_Show__showIntImpl(v0) unwind [v3]
-    v30: Heap = constant 16
+    v30: Heap = constant 0
     v31: Heap = foreign Data_Show__showIntImpl(v22) unwind [v3, v29]
     v32: Heap = string.append v30, v31
     drop v31
@@ -112,101 +152,6 @@ function Main.loop(v0: Int, v1: Int, v2: Int, v3: Heap) -> Uniform
     v53: Int = convert v52
     tail call Main.loop(v39, v53, v22, v37)
 
-function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = closure Control.Apply.applySecond$closure/1 [v1]
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = unit
-    drop v0
-    return v1
-
-function Control.Apply.applySecond$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = capture v0.0
-    v3: Heap = constant 2
-    v4: Heap = constant 3
-    v5: Heap = constant 4
-    v6: Uniform = convert v3
-    v7: Uniform = convert v4
-    v8: Uniform = convert v5
-    dup v2
-    v9: Heap = closure closure$2/0 [v6, v7, v8, v2, v1]
-    v10: Uniform = convert v9
-    drop v0
-    return v10
-
-function Control.Category.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    drop v0
-    return v1
-
-function Effect.lambda$closure(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 15
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function Effect.lambda$closure$2(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 7
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function closure$2(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Heap = convert v1
-    v3: Uniform = capture v0.1
-    v4: Heap = convert v3
-    v5: Uniform = capture v0.2
-    v6: Heap = convert v5
-    v7: Uniform = capture v0.3
-    v8: Uniform = capture v0.4
-    dup v6
-    dup v7
-    v9: Uniform = call Control.Monad.lambda(v2, v4, v6, v7) unwind [v0]
-    v10: Heap = convert v8
-    dup v10
-    v11: Uniform = apply v10() unwind [v0, v9]
-    v12: Heap = convert v9
-    v13: Uniform = apply v12(v11) unwind [v0]
-    drop v0
-    return v13
-
-function Control.Monad.lambda(v0: &Heap, v1: &Heap, v2: Heap, v3: Uniform) -> Uniform
-  b0():
-    dup v2
-    v4: Uniform = apply v2() unwind [v2, v3]
-    v5: Heap = convert v4
-    v6: Uniform = call Control.Bind.bind(v5) unwind [v2, v3, v5]
-    drop v5
-    v7: Heap = convert v6
-    v8: Heap = closure Effect.Console.log$closure/0 [v3]
-    v9: Uniform = convert v8
-    v10: Uniform = convert v1
-    v11: Uniform = convert v2
-    v12: Uniform = convert v0
-    dup v10
-    dup v12
-    v13: Heap = closure Control.Monad.lambda$closure/1 [v10, v11, v12]
-    v14: Uniform = convert v13
-    v15: Uniform = apply v7(v9, v14)
-    v16: Heap = convert v15
-    tail apply v16()
-
-function Control.Bind.bind(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.bind
-    dup v1
-    return v1
-
 function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
   b0():
     v1: Uniform = capture v0.0
@@ -214,135 +159,6 @@ function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
     v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
     drop v0
     return v3
-
-function Control.Monad.lambda$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Uniform = capture v0.0
-    v3: Heap = convert v2
-    v4: Uniform = capture v0.1
-    v5: Heap = convert v4
-    v6: Uniform = capture v0.2
-    v7: Heap = convert v6
-    dup v3
-    v8: Uniform = apply v3() unwind [v0, v1]
-    v9: Uniform = call Data.Function.const(v7, v1) unwind [v0, v1, v8]
-    drop v1
-    v10: Heap = convert v8
-    v11: Uniform = call Control.Applicative.pure(v10) unwind [v0, v9, v10]
-    drop v10
-    v12: Heap = convert v11
-    drop v0
-    tail apply v12(v9)
-
-function Data.Function.const(v0: &Heap, v1: &Uniform) -> Uniform
-  b0():
-    v2: Uniform = convert v0
-    dup v2
-    return v2
-
-function Control.Applicative.pure(v0: &Heap) -> Uniform
-  b0():
-    v1: Uniform = v0.pure
-    dup v1
-    return v1
-
-function Effect.lambda$closure$3(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 10
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function closure$3(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = closure closure$4/0 [v1, v2]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function closure$4(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = capture v0.1
-    v3: Heap = convert v1
-    dup v3
-    v4: Uniform = apply v3() unwind [v0]
-    v5: Heap = convert v2
-    dup v5
-    v6: Uniform = apply v5(v4) unwind [v0]
-    v7: Heap = convert v6
-    drop v0
-    tail apply v7()
-
-function Effect.lambda$closure$4(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 12
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function Control.Monad.ap$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = closure closure$5/0 [v1, v2]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function closure$5(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = capture v0.1
-    v3: Heap = convert v1
-    dup v3
-    v4: Uniform = apply v3() unwind [v0]
-    v5: Heap = convert v2
-    dup v5
-    v6: Uniform = apply v5() unwind [v0, v4]
-    v7: Heap = convert v4
-    v8: Uniform = apply v7(v6) unwind [v0]
-    drop v0
-    return v8
-
-function Control.Applicative.liftA1$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
-  b0():
-    v3: Heap = closure closure$6/0 [v1, v2]
-    v4: Uniform = convert v3
-    drop v0
-    return v4
-
-function closure$6(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    v2: Uniform = capture v0.1
-    v3: Heap = convert v2
-    dup v3
-    v4: Uniform = apply v3() unwind [v0]
-    v5: Heap = convert v1
-    dup v5
-    v6: Uniform = apply v5(v4) unwind [v0]
-    drop v0
-    return v6
-
-function Effect.lambda$closure$5(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Heap = constant 10
-    v2: Uniform = convert v1
-    drop v0
-    return v2
-
-function closure$7(v0: Heap, v1: Uniform) -> Uniform closure/1
-  b0():
-    v2: Heap = closure closure$8/0 [v1]
-    v3: Uniform = convert v2
-    drop v0
-    return v3
-
-function closure$8(v0: Heap) -> Uniform closure/0
-  b0():
-    v1: Uniform = capture v0.0
-    dup v1
-    drop v0
-    return v1
 
 function Main.next(v0: Int) -> Int
   b0():
@@ -370,7 +186,7 @@ function Main.text(v0: Int, v1: Int) -> Uniform
     v6: Boolean = true
     branch v6 b5 b4
   b3():
-    v4: Heap = constant 51
+    v4: Heap = constant 35
     v5: Uniform = convert v4
     return v5
   b4():
@@ -381,15 +197,15 @@ function Main.text(v0: Int, v1: Int) -> Uniform
     v9: Int = array.length v8
     v30: Int = call Main.below(v9, v0)
     v10: Uniform = convert v30
-    v11: Heap = constant 39
+    v11: Heap = constant 23
     v12: Uniform = convert v11
-    v13: Heap = constant 25
+    v13: Heap = constant 9
     v14: Uniform = convert v13
     v15: Uniform = global Main.pieces
     v16: Heap = convert v15
     v17: Int = convert v10
     v18: Heap = foreign Data_Array__indexImpl(v12, v14, v16, v17)
-    v19: Heap = constant 51
+    v19: Heap = constant 35
     v20: Uniform = call Data.Maybe.maybe$2(v19, v18) unwind [v18]
     drop v18
     v21: Heap = convert v20
@@ -491,9 +307,9 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     drop v53
     drop v57
     v59: Uniform = convert v58
-    v60: Heap = constant 39
+    v60: Heap = constant 23
     v61: Uniform = convert v60
-    v62: Heap = constant 25
+    v62: Heap = constant 9
     v63: Uniform = convert v62
     v64: Heap = foreign Data_String_CodeUnits___indexOfStartingAt(v61, v63, v10, v22, v1) unwind [v1, v10, v41, v49, v59]
     v65: Uniform = call Data.Maybe.lambda(v64) unwind [v1, v10, v41, v49, v59, v64]
@@ -513,7 +329,7 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     drop v73
     v75: Uniform = call Data.Show.lambda(v74) unwind [v1, v10, v41, v49, v59, v72]
     v76: Heap = foreign Data_String_Common__split(v10, v1) unwind [v1, v10, v41, v49, v59, v72, v75]
-    v77: Heap = constant 40
+    v77: Heap = constant 24
     v78: Heap = foreign Data_Show__showArrayImpl(v77, v76) unwind [v1, v10, v41, v49, v59, v72, v75, v76]
     drop v76
     v79: Uniform = convert v78
@@ -528,7 +344,7 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     v88: Heap = foreign Data_String_Common__trim(v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87]
     v89: Uniform = convert v88
     v90: Heap = foreign Data_String_CodeUnits__take(v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89]
-    v91: Heap = constant 41
+    v91: Heap = constant 25
     v92: Heap = foreign Data_String_CodeUnits__drop(v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v90]
     v93: Heap = string.append v91, v92
     drop v92
@@ -536,9 +352,9 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     drop v90
     drop v93
     v95: Uniform = convert v94
-    v96: Heap = constant 42
+    v96: Heap = constant 26
     v97: Heap = foreign Data_String_CodePoints___take(v96, v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95]
-    v98: Heap = constant 41
+    v98: Heap = constant 25
     v99: Uniform = call Data.String.CodePoints.drop(v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v97]
     v100: Heap = convert v99
     v101: Heap = string.append v98, v100
@@ -549,9 +365,9 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     v103: Uniform = convert v102
     v104: Uniform = call Data.String.CodePoints.splitAt(v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103]
     v105: Heap = convert v104
-    v106: Heap = constant 43
-    v107: Heap = constant 45
-    v108: Heap = constant 46
+    v106: Heap = constant 27
+    v107: Heap = constant 29
+    v108: Heap = constant 30
     v109: Uniform = call Data.Show.lambda$2(v105, v106, v107, v108) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v105]
     drop v105
     v110: Uniform = call Data.String.CodeUnits.stripPrefix(v10, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109]
@@ -568,9 +384,9 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     drop v113
     drop v117
     v119: Uniform = convert v118
-    v120: Heap = constant 39
+    v120: Heap = constant 23
     v121: Uniform = convert v120
-    v122: Heap = constant 25
+    v122: Heap = constant 9
     v123: Uniform = convert v122
     v124: Heap = foreign Data_String_CodeUnits___charAt(v121, v123, v22, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119]
     v125: Uniform = call Data.Maybe.lambda$3(v124) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v124]
@@ -582,30 +398,30 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     v130: Heap = convert v129
     v131: Uniform = call Data.Maybe.lambda(v130) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v130]
     drop v130
-    v132: Heap = constant 47
-    v133: Heap = constant 48
+    v132: Heap = constant 31
+    v133: Heap = constant 32
     v134: Heap = foreign Data_String_CodePoints___toCodePointArray(v132, v133, v1) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v131]
     v135: Uniform = global Main.boundedEnumCodePointDictFromEnum
     v136: Heap = convert v135
     v137: Heap = foreign Data_Functor__arrayMap(v136, v134) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v131, v134]
     drop v134
-    v138: Heap = constant 49
+    v138: Heap = constant 33
     v139: Heap = foreign Data_Show__showArrayImpl(v138, v137) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v131, v137]
     drop v137
     v140: Uniform = convert v139
     v141: Boolean = string.less_than v1, v10
     branch v141 b1 b2
   b1():
-    v144: Heap = constant 33
+    v144: Heap = constant 17
     jump b5(v144)
   b2():
     v142: Boolean = string.equal v1, v10
     branch v142 b3 b4
   b3():
-    v145: Heap = constant 34
+    v145: Heap = constant 18
     jump b5(v145)
   b4():
-    v146: Heap = constant 35
+    v146: Heap = constant 19
     jump b5(v146)
   b5(v143: Heap):
     v147: Uniform = call Data.Ordering.lambda(v143) unwind [v1, v10, v41, v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v131, v140, v143]
@@ -627,8 +443,8 @@ function Main.describe(v0: Int, v1: Heap) -> Uniform
     drop v155
     v157: Uniform = convert v156
     v158: Heap = array [v49, v59, v72, v75, v79, v81, v83, v85, v87, v89, v95, v103, v109, v119, v125, v131, v140, v147, v153, v157]
-    v159: Heap = constant 50
-    v160: Heap = constant 51
+    v159: Heap = constant 34
+    v160: Heap = constant 35
     tail call Data.Foldable.intercalate(v159, v158, v160)
 
 function Main.hashString(v0: Int, v1: &Heap) -> Uniform
@@ -638,7 +454,7 @@ function Main.hashString(v0: Int, v1: &Heap) -> Uniform
     v4: Heap = convert v3
     v5: Heap = foreign Data_Functor__arrayMap(v4, v2) unwind [v2]
     drop v2
-    v6: Heap = constant 20
+    v6: Heap = constant 4
     v7: Uniform = convert v0
     v8: Uniform = foreign Data_Foldable__foldlArray(v6, v7, v5) unwind [v5]
     drop v5
@@ -650,16 +466,16 @@ function Data.Array.snoc(v0: &Heap, v1: &Heap) -> Uniform
 
 function Data.Array.ST.withArray(v0: &Heap, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 17
+    v2: Heap = constant 1
     v3: Uniform = convert v2
     v4: Uniform = convert v0
     v5: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v3, v4)
-    v6: Heap = constant 18
+    v6: Heap = constant 2
     v7: Uniform = convert v6
     v8: Uniform = convert v1
     v9: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v7, v8, v5) unwind [v5]
     drop v9
-    v10: Heap = constant 19
+    v10: Heap = constant 3
     v11: Uniform = convert v10
     v12: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v11, v5) unwind [v5]
     drop v5
@@ -717,14 +533,14 @@ function Data.Enum.boundedEnumChar$init() -> Uniform initializer
     v4: Char = convert v3
     v5: Int = foreign Data_Enum__toCharCode(v4)
     v6: Int = integer.subtract v2, v5
-    v7: Heap = constant 21
+    v7: Heap = constant 5
     v8: Uniform = convert v7
-    v9: Heap = constant 22
+    v9: Heap = constant 6
     v10: Uniform = convert v9
     v11: Uniform = convert v6
-    v12: Heap = constant 23
+    v12: Heap = constant 7
     v13: Uniform = convert v12
-    v14: Heap = constant 24
+    v14: Heap = constant 8
     v15: Uniform = convert v14
     v16: Heap = record { Bounded0: v8, Enum1: v10, cardinality: v11, toEnum: v13, fromEnum: v15 }
     v17: Uniform = convert v16
@@ -751,7 +567,7 @@ function Data.Bounded.bottomChar$init() -> Uniform initializer
 
 function Data.Enum.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 38
+    v1: Heap = constant 22
     v2: Uniform = convert v1
     v3: Uniform = global Data.Bounded.topChar
     v4: Uniform = global Data.Bounded.bottomChar
@@ -762,7 +578,7 @@ function Data.Enum.lambda$closure(v0: Heap) -> Uniform closure/0
 
 function Data.Enum.lambda$closure$2(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 29
+    v1: Heap = constant 13
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -777,7 +593,7 @@ function Data.Enum.charToEnum$closure(v0: Heap, v1: Uniform) -> Uniform closure/
     v6: Boolean = integer.greater_than_or_equal v2, v5
     branch v6 b3 b4
   b1():
-    v17: Heap = constant 25
+    v17: Heap = constant 9
     v18: Uniform = convert v17
     drop v0
     return v18
@@ -813,7 +629,7 @@ function Data.Enum.toCharCode$closure(v0: Heap, v1: Uniform) -> Uniform closure/
 
 function Data.Enum.lambda$closure$3(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 32
+    v1: Heap = constant 16
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -846,7 +662,7 @@ function Data.Enum.charToEnum(v0: Int) -> Uniform
     v4: Boolean = integer.greater_than_or_equal v0, v3
     branch v4 b3 b4
   b1():
-    v15: Heap = constant 25
+    v15: Heap = constant 9
     v16: Uniform = convert v15
     return v16
   b2():
@@ -871,12 +687,12 @@ function Data.Enum.charToEnum(v0: Int) -> Uniform
 
 function Data.Ord.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 37
+    v1: Heap = constant 21
     v2: Uniform = convert v1
     drop v0
     return v2
 
-function closure$9(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Char = convert v1
     drop v1
@@ -885,23 +701,23 @@ function closure$9(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
     v5: Boolean = char.less_than v3, v4
     branch v5 b1 b2
   b1():
-    v8: Heap = constant 33
+    v8: Heap = constant 17
     jump b5(v8)
   b2():
     v6: Boolean = char.equal v3, v4
     branch v6 b3 b4
   b3():
-    v9: Heap = constant 34
+    v9: Heap = constant 18
     jump b5(v9)
   b4():
-    v10: Heap = constant 35
+    v10: Heap = constant 19
     jump b5(v10)
   b5(v7: Heap):
     v11: Uniform = convert v7
     drop v0
     return v11
 
-function closure$10(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Char = convert v1
     drop v1
@@ -914,15 +730,15 @@ function closure$10(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
 
 function Data.Bounded.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 32
+    v1: Heap = constant 16
     v2: Uniform = convert v1
     drop v0
     return v2
 
 function Data.String.CodePoints.length(v0: Heap) -> Int
   b0():
-    v1: Heap = constant 47
-    v2: Heap = constant 48
+    v1: Heap = constant 31
+    v2: Heap = constant 32
     v3: Heap = foreign Data_String_CodePoints___toCodePointArray(v1, v2, v0) unwind [v0]
     drop v0
     v4: Int = array.length v3
@@ -931,9 +747,9 @@ function Data.String.CodePoints.length(v0: Heap) -> Int
 
 function Data.String.CodePoints.indexOf(v0: &Heap, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 39
+    v2: Heap = constant 23
     v3: Uniform = convert v2
-    v4: Heap = constant 25
+    v4: Heap = constant 9
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v0, v1)
     tail call Data.Maybe.lambda$8(v1, v6)
@@ -951,10 +767,10 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 76
+    v5: Heap = constant 60
     v6: Int = convert v4
     v7: Heap = foreign Data_Show__showIntImpl(v6)
-    v8: Heap = constant 77
+    v8: Heap = constant 61
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -964,15 +780,15 @@ function Data.Maybe.lambda(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 78
+    v15: Heap = constant 62
     v16: Uniform = convert v15
     return v16
 
 function Data.String.CodePoints.lastIndexOf(v0: &Heap, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 39
+    v2: Heap = constant 23
     v3: Uniform = convert v2
-    v4: Heap = constant 25
+    v4: Heap = constant 9
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___lastIndexOf(v3, v5, v0, v1)
     tail call Data.Maybe.lambda$7(v1, v6)
@@ -988,18 +804,18 @@ function Data.String.CodePoints.indexOf'(v0: &Heap, v1: Int, v2: &Heap) -> Unifo
   b0():
     v3: Uniform = call Data.String.CodePoints.drop(v1, v2)
     v4: Heap = convert v3
-    v5: Heap = constant 39
+    v5: Heap = constant 23
     v6: Uniform = convert v5
-    v7: Heap = constant 25
+    v7: Heap = constant 9
     v8: Uniform = convert v7
     v9: Heap = foreign Data_String_CodeUnits___indexOf(v6, v8, v0, v4) unwind [v4]
     tail call Data.Maybe.lambda$6(v1, v4, v9)
 
 function Data.String.CodeUnits.lambda(v0: &Heap, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 39
+    v2: Heap = constant 23
     v3: Uniform = convert v2
-    v4: Heap = constant 25
+    v4: Heap = constant 9
     v5: Uniform = convert v4
     v6: Heap = foreign Data_String_CodeUnits___indexOf(v3, v5, v1, v0)
     v7: Boolean = false
@@ -1016,13 +832,13 @@ function Data.Show.lambda(v0: Boolean) -> Uniform
     v6: Boolean = boolean.equal v0, v5
     branch v6 b4 b3
   b2():
-    v3: Heap = constant 86
+    v3: Heap = constant 70
     v4: Uniform = convert v3
     return v4
   b3():
     fail "pattern match failure"
   b4():
-    v7: Heap = constant 87
+    v7: Heap = constant 71
     v8: Uniform = convert v7
     return v8
 
@@ -1054,7 +870,7 @@ function Data.String.CodePoints.takeFallback$closure(v0: Heap, v1: Uniform, v2: 
     jump b1()
   b3():
     drop v4
-    v7: Heap = constant 51
+    v7: Heap = constant 35
     v8: Uniform = convert v7
     drop v0
     return v8
@@ -1074,7 +890,7 @@ function Data.String.CodePoints.takeFallback$closure(v0: Heap, v1: Uniform, v2: 
     dup v18
     drop v15
     v19: Heap = convert v18
-    v20: Heap = constant 85
+    v20: Heap = constant 69
     v21: Heap = foreign Data_String_CodePoints___singleton(v20, v17) unwind [v0, v19]
     v22: Int = 1
     v23: Int = integer.subtract v3, v22
@@ -1090,7 +906,7 @@ function Data.String.CodePoints.takeFallback$closure(v0: Heap, v1: Uniform, v2: 
 
 function Data.String.CodePoints.drop(v0: Int, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 42
+    v2: Heap = constant 26
     v3: Heap = foreign Data_String_CodePoints___take(v2, v0, v1)
     v4: Int = foreign Data_String_CodeUnits__length(v3) unwind [v3]
     drop v3
@@ -1100,7 +916,7 @@ function Data.String.CodePoints.drop(v0: Int, v1: &Heap) -> Uniform
 
 function Data.String.CodePoints.splitAt(v0: Int, v1: &Heap) -> Uniform
   b0():
-    v2: Heap = constant 42
+    v2: Heap = constant 26
     v3: Heap = foreign Data_String_CodePoints___take(v2, v0, v1)
     v4: Int = foreign Data_String_CodeUnits__length(v3) unwind [v3]
     v5: Heap = foreign Data_String_CodeUnits__drop(v4, v1) unwind [v3]
@@ -1110,20 +926,20 @@ function Data.String.CodePoints.splitAt(v0: Int, v1: &Heap) -> Uniform
     v9: Uniform = convert v8
     return v9
 
-function closure$11(v0: Heap, v1: Uniform) -> Uniform closure/1
+function closure$3(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     drop v1
-    v2: Heap = constant 84
+    v2: Heap = constant 68
     v3: Uniform = convert v2
     drop v0
     return v3
 
 function Data.Show.lambda$2(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Uniform
   b0():
-    v4: Heap = constant 79
+    v4: Heap = constant 63
     v5: Uniform = call Data.Show.lambda$3(v0, v1, v2, v3)
     v6: Heap = convert v5
-    v7: Heap = constant 80
+    v7: Heap = constant 64
     v8: Heap = string.append v6, v7
     drop v6
     v9: Heap = string.append v4, v8
@@ -1152,7 +968,7 @@ function Data.String.CodeUnits.stripPrefix(v0: &Heap, v1: &Heap) -> Uniform
     return v11
   b2():
     drop v5
-    v12: Heap = constant 25
+    v12: Heap = constant 9
     v13: Uniform = convert v12
     return v13
 
@@ -1169,10 +985,10 @@ function Data.Maybe.lambda$2(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 76
+    v5: Heap = constant 60
     v6: Heap = convert v4
     v7: Heap = foreign Data_Show__showStringImpl(v6)
-    v8: Heap = constant 77
+    v8: Heap = constant 61
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -1182,7 +998,7 @@ function Data.Maybe.lambda$2(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 78
+    v15: Heap = constant 62
     v16: Uniform = convert v15
     return v16
 
@@ -1209,7 +1025,7 @@ function Data.String.CodeUnits.stripSuffix(v0: &Heap, v1: &Heap) -> Uniform
     return v13
   b2():
     drop v9
-    v14: Heap = constant 25
+    v14: Heap = constant 9
     v15: Uniform = convert v14
     return v15
 
@@ -1226,10 +1042,10 @@ function Data.Maybe.lambda$3(v0: &Heap) -> Uniform
     branch v14 b4 b3
   b2():
     v4: Uniform = field v0.0
-    v5: Heap = constant 76
+    v5: Heap = constant 60
     v6: Char = convert v4
     v7: Heap = foreign Data_Show__showCharImpl(v6)
-    v8: Heap = constant 77
+    v8: Heap = constant 61
     v9: Heap = string.append v7, v8
     drop v7
     v10: Heap = string.append v5, v9
@@ -1239,7 +1055,7 @@ function Data.Maybe.lambda$3(v0: &Heap) -> Uniform
   b3():
     fail "pattern match failure"
   b4():
-    v15: Heap = constant 78
+    v15: Heap = constant 62
     v16: Uniform = convert v15
     return v16
 
@@ -1255,7 +1071,7 @@ function Data.String.CodePoints.codePointAt(v0: Int, v1: &Heap) -> Uniform
   b2():
     jump b1()
   b3():
-    v4: Heap = constant 25
+    v4: Heap = constant 9
     v5: Uniform = convert v4
     return v5
   b4():
@@ -1263,25 +1079,25 @@ function Data.String.CodePoints.codePointAt(v0: Int, v1: &Heap) -> Uniform
     v13: Boolean = integer.equal v0, v12
     branch v13 b8 b7
   b5():
-    v8: Heap = constant 51
+    v8: Heap = constant 35
     v9: Boolean = string.equal v1, v8
     branch v9 b6 b10
   b6():
-    v10: Heap = constant 25
+    v10: Heap = constant 9
     v11: Uniform = convert v10
     return v11
   b7():
-    v19: Heap = constant 75
-    v20: Heap = constant 39
+    v19: Heap = constant 59
+    v20: Heap = constant 23
     v21: Uniform = convert v20
-    v22: Heap = constant 25
+    v22: Heap = constant 9
     v23: Uniform = convert v22
-    v24: Heap = constant 48
+    v24: Heap = constant 32
     v25: Heap = foreign Data_String_CodePoints___codePointAt(v19, v21, v23, v24, v0, v1)
     v26: Uniform = convert v25
     return v26
   b8():
-    v14: Heap = constant 57
+    v14: Heap = constant 41
     v15: Int = foreign Data_String_CodePoints___unsafeCodePointAt0(v14, v1)
     v16: Uniform = convert v15
     v17: Heap = construct 1 [v16]
@@ -1306,7 +1122,7 @@ function Data.Maybe.lambda$4(v0: &Uniform, v1: Heap) -> Uniform
     branch v5 b2 b1
   b1():
     drop v1
-    v10: Heap = constant 25
+    v10: Heap = constant 9
     v11: Uniform = convert v10
     return v11
   b2():
@@ -1321,15 +1137,15 @@ function Data.Maybe.lambda$4(v0: &Uniform, v1: Heap) -> Uniform
 function Data.String.CodePoints.toCodePointArrayFallback$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
     v2: Heap = convert v1
-    v3: Heap = constant 58
+    v3: Heap = constant 42
     v4: Uniform = convert v3
-    v5: Heap = constant 59
+    v5: Heap = constant 43
     v6: Uniform = convert v5
-    v7: Heap = constant 60
+    v7: Heap = constant 44
     v8: Uniform = convert v7
-    v9: Heap = constant 61
+    v9: Heap = constant 45
     v10: Uniform = convert v9
-    v11: Heap = constant 62
+    v11: Heap = constant 46
     v12: Uniform = convert v2
     v13: Heap = foreign Data_Unfoldable__unfoldrArrayImpl(v4, v6, v8, v10, v11, v12) unwind [v0, v12]
     drop v12
@@ -1339,7 +1155,7 @@ function Data.String.CodePoints.toCodePointArrayFallback$closure(v0: Heap, v1: U
 
 function Data.String.CodePoints._unsafeCodePointAt0$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
-    v2: Heap = constant 57
+    v2: Heap = constant 41
     v3: Heap = convert v1
     v4: Int = foreign Data_String_CodePoints___unsafeCodePointAt0(v2, v3) unwind [v0, v3]
     drop v3
@@ -1368,7 +1184,7 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v8: Boolean = integer.equal v6, v7
     branch v8 b4 b3
   b2():
-    v4: Heap = constant 54
+    v4: Heap = constant 38
     v5: Uniform = convert v4
     return v5
   b3():
@@ -1377,23 +1193,23 @@ function Data.Ordering.lambda(v0: &Heap) -> Uniform
     v13: Boolean = integer.equal v11, v12
     branch v13 b6 b5
   b4():
-    v9: Heap = constant 55
+    v9: Heap = constant 39
     v10: Uniform = convert v9
     return v10
   b5():
     fail "pattern match failure"
   b6():
-    v14: Heap = constant 56
+    v14: Heap = constant 40
     v15: Uniform = convert v14
     return v15
 
 function Data.String.CodePoints.takeWhile(v0: &Heap) -> Uniform
   b0():
-    v1: Heap = constant 52
-    v2: Heap = constant 48
-    v3: Heap = constant 53
+    v1: Heap = constant 36
+    v2: Heap = constant 32
+    v3: Heap = constant 37
     v4: Int = foreign Data_String_CodePoints___countPrefix(v1, v2, v3, v0)
-    v5: Heap = constant 42
+    v5: Heap = constant 26
     v6: Heap = foreign Data_String_CodePoints___take(v5, v4, v0)
     v7: Uniform = convert v6
     return v7
@@ -1409,7 +1225,7 @@ function Data.Foldable.intercalate(v0: &Heap, v1: Heap, v2: &Heap) -> Uniform
     v8: Uniform = convert v0
     dup v7
     dup v8
-    v9: Heap = closure Data.Foldable.lambda$closure$2/2 [v7, v8]
+    v9: Heap = closure Data.Foldable.lambda$closure/2 [v7, v8]
     v10: Uniform = convert v6
     v11: Uniform = foreign Data_Foldable__foldlArray(v9, v10, v1) unwind [v1, v9, v10]
     drop v1
@@ -1421,7 +1237,7 @@ function Data.Foldable.intercalate(v0: &Heap, v1: Heap, v2: &Heap) -> Uniform
     drop v12
     return v13
 
-function Data.Foldable.lambda$closure$2(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
+function Data.Foldable.lambda$closure(v0: Heap, v1: Uniform, v2: Uniform) -> Uniform closure/2
   b0():
     v3: Uniform = capture v0.0
     v4: Heap = convert v3
@@ -1535,7 +1351,7 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v7: Boolean = integer.equal v1, v6
     branch v7 b4 b3
   b2():
-    v4: Heap = constant 25
+    v4: Heap = constant 9
     v5: Uniform = convert v4
     return v5
   b3():
@@ -1566,7 +1382,7 @@ function Data.String.CodePoints.uncons(v0: &Heap) -> Uniform
     v11: Heap = convert v10
     v12: Uniform = convert v9
     v13: Uniform = apply v11(v12)
-    v14: Heap = constant 51
+    v14: Heap = constant 35
     v15: Uniform = convert v14
     v16: Heap = record { head: v13, tail: v15 }
     v17: Uniform = convert v16
@@ -1731,7 +1547,7 @@ function Data.Maybe.maybe$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
     unpack v2/1 keep [0]
     v12: Boolean = false
     drop v0
-    tail call Data.Function.const$2(v12, v11)
+    tail call Data.Function.const(v12, v11)
 
 function Data.Maybe.fromJust$closure(v0: Heap, v1: Uniform) -> Uniform closure/1
   b0():
@@ -1801,7 +1617,7 @@ function Data.Maybe.lambda$5(v0: Heap) -> Uniform
     branch v3 b2 b1
   b1():
     drop v0
-    v8: Heap = constant 25
+    v8: Heap = constant 9
     v9: Uniform = convert v8
     return v9
   b2():
@@ -1828,7 +1644,7 @@ function Data.String.CodePoints.lambda(v0: &Uniform) -> Uniform
     v10: Uniform = convert v9
     return v10
 
-function Data.Function.const$2(v0: Boolean, v1: Uniform) -> Uniform
+function Data.Function.const(v0: Boolean, v1: Uniform) -> Uniform
   b0():
     drop v1
     v2: Uniform = convert v0
@@ -1839,14 +1655,14 @@ function Data.String.CodePoints.boundedEnumCodePoint$init() -> Uniform initializ
     v0: Int = 1114111
     v1: Int = 1
     v2: Int = integer.add v0, v1
-    v3: Heap = constant 63
+    v3: Heap = constant 47
     v4: Uniform = convert v3
-    v5: Heap = constant 64
+    v5: Heap = constant 48
     v6: Uniform = convert v5
     v7: Uniform = convert v2
-    v8: Heap = constant 65
+    v8: Heap = constant 49
     v9: Uniform = convert v8
-    v10: Heap = constant 66
+    v10: Heap = constant 50
     v11: Uniform = convert v10
     v12: Heap = record { Bounded0: v4, Enum1: v6, cardinality: v7, toEnum: v9, fromEnum: v11 }
     v13: Uniform = convert v12
@@ -1854,7 +1670,7 @@ function Data.String.CodePoints.boundedEnumCodePoint$init() -> Uniform initializ
 
 function Data.String.CodePoints.lambda$closure(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 74
+    v1: Heap = constant 58
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -1895,7 +1711,7 @@ function Data.String.CodePoints.lambda$closure$3(v0: Heap, v1: Uniform) -> Unifo
   b7():
     jump b1()
   b8():
-    v13: Heap = constant 25
+    v13: Heap = constant 9
     v14: Uniform = convert v13
     drop v0
     return v14
@@ -1915,7 +1731,7 @@ function Data.String.CodePoints.enumCodePoint$init() -> Uniform initializer
     v5: Uniform = call Data.Enum.toEnum(v4) unwind [v1, v3]
     v6: Uniform = global Data.String.CodePoints.boundedEnumCodePoint
     v7: Uniform = call Data.Enum.fromEnum(v6) unwind [v1, v3, v5]
-    v8: Heap = constant 67
+    v8: Heap = constant 51
     v9: Uniform = convert v8
     v10: Heap = closure Data.Enum.defaultSucc$closure$2/1 [v1, v3]
     v11: Uniform = convert v10
@@ -1934,7 +1750,7 @@ function Data.Enum.toEnum(v0: &Uniform) -> Uniform
 
 function Data.String.CodePoints.lambda$closure$5(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 70
+    v1: Heap = constant 54
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -1975,7 +1791,7 @@ function Data.Enum.defaultPred$closure$2(v0: Heap, v1: Uniform) -> Uniform closu
 
 function Data.String.CodePoints.lambda$closure$6(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 72
+    v1: Heap = constant 56
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -1989,16 +1805,16 @@ function Data.String.CodePoints.lambda$closure$7(v0: Heap, v1: Uniform, v2: Unif
     v5: Boolean = integer.less_than v3, v4
     branch v5 b1 b2
   b1():
-    v8: Heap = constant 33
+    v8: Heap = constant 17
     jump b5(v8)
   b2():
     v6: Boolean = integer.equal v3, v4
     branch v6 b3 b4
   b3():
-    v9: Heap = constant 34
+    v9: Heap = constant 18
     jump b5(v9)
   b4():
-    v10: Heap = constant 35
+    v10: Heap = constant 19
     jump b5(v10)
   b5(v7: Heap):
     v11: Int = tag v7
@@ -2011,7 +1827,7 @@ function Data.String.CodePoints.lambda$closure$7(v0: Heap, v1: Uniform, v2: Unif
     return v16
   b7():
     drop v7
-    v14: Heap = constant 34
+    v14: Heap = constant 18
     v15: Uniform = convert v14
     drop v0
     return v15
@@ -2037,7 +1853,7 @@ function Data.String.CodePoints.lambda$closure$8(v0: Heap, v1: Uniform, v2: Unif
 
 function Data.String.CodePoints.lambda$closure$9(v0: Heap) -> Uniform closure/0
   b0():
-    v1: Heap = constant 70
+    v1: Heap = constant 54
     v2: Uniform = convert v1
     drop v0
     return v2
@@ -2056,7 +1872,7 @@ function Data.String.CodePoints.codePointAtFallback$closure(v0: Heap, v1: Unifor
     branch v9 b2 b1
   b1():
     drop v6
-    v23: Heap = constant 25
+    v23: Heap = constant 9
     v24: Uniform = convert v23
     drop v0
     return v24
@@ -2097,7 +1913,7 @@ function Data.String.CodePoints.codePointAtFallback(v0: Int, v1: Heap) -> Unifor
     branch v6 b2 b1
   b1():
     drop v3
-    v20: Heap = constant 25
+    v20: Heap = constant 9
     v21: Uniform = convert v20
     return v21
   b2():
@@ -2129,12 +1945,12 @@ function Data.Show.lambda$3(v0: &Heap, v1: &Heap, v2: &Heap, v3: &Heap) -> Unifo
     v4: Uniform = foreign Record_Unsafe__unsafeGet(v1, v0)
     v5: Uniform = call Data.Show.lambda$4(v0, v2, v3) unwind [v4]
     v6: Heap = convert v5
-    v7: Heap = constant 16
-    v8: Heap = constant 81
+    v7: Heap = constant 0
+    v8: Heap = constant 65
     v9: Heap = convert v4
     v10: Heap = foreign Data_Show__showStringImpl(v9) unwind [v6, v9]
     drop v9
-    v11: Heap = constant 82
+    v11: Heap = constant 66
     v12: Heap = string.append v11, v6
     drop v6
     v13: Heap = string.append v10, v12
@@ -2153,18 +1969,18 @@ function Data.Show.lambda$4(v0: &Heap, v1: &Heap, v2: &Heap) -> Uniform
   b0():
     v3: Uniform = call Data.Symbol.reflectSymbol(v1)
     v4: Heap = convert v3
-    v5: Heap = constant 83
+    v5: Heap = constant 67
     v6: Uniform = convert v5
     v7: Uniform = apply v4(v6)
     v8: Heap = convert v7
     v9: Uniform = foreign Record_Unsafe__unsafeGet(v8, v0) unwind [v8]
-    v10: Heap = constant 16
-    v11: Heap = constant 81
+    v10: Heap = constant 0
+    v11: Heap = constant 65
     v12: Uniform = call Data.Show.show(v2) unwind [v8, v9]
     v13: Heap = convert v12
     v14: Uniform = apply v13(v9) unwind [v8]
     v15: Heap = convert v14
-    v16: Heap = constant 16
+    v16: Heap = constant 0
     v17: Heap = string.append v15, v16
     drop v15
     v18: Heap = string.append v11, v17
@@ -2249,7 +2065,7 @@ function Data.String.CodePoints.takeFallback(v0: Int, v1: &Heap) -> Uniform
   b2():
     jump b1()
   b3():
-    v4: Heap = constant 51
+    v4: Heap = constant 35
     v5: Uniform = convert v4
     return v5
   b4():
@@ -2267,7 +2083,7 @@ function Data.String.CodePoints.takeFallback(v0: Int, v1: &Heap) -> Uniform
     dup v15
     drop v12
     v16: Heap = convert v15
-    v17: Heap = constant 85
+    v17: Heap = constant 69
     v18: Heap = foreign Data_String_CodePoints___singleton(v17, v14) unwind [v16]
     v19: Int = 1
     v20: Int = integer.subtract v0, v19
@@ -2381,7 +2197,7 @@ function Data.Maybe.maybe(v0: Boolean, v1: Boolean, v2: Heap) -> Uniform
   b4():
     v10: Uniform = field v2.0
     unpack v2/1 keep [0]
-    tail call Data.Function.const$2(v1, v10)
+    tail call Data.Function.const(v1, v10)
 
 function Data.Maybe.lambda$6(v0: Int, v1: Heap, v2: Heap) -> Uniform
   b0():
@@ -2392,7 +2208,7 @@ function Data.Maybe.lambda$6(v0: Int, v1: Heap, v2: Heap) -> Uniform
   b1():
     drop v1
     drop v2
-    v11: Heap = constant 25
+    v11: Heap = constant 9
     v12: Uniform = convert v11
     return v12
   b2():
@@ -2424,7 +2240,7 @@ function Data.Maybe.lambda$7(v0: &Heap, v1: Heap) -> Uniform
     branch v4 b2 b1
   b1():
     drop v1
-    v10: Heap = constant 25
+    v10: Heap = constant 9
     v11: Uniform = convert v10
     return v11
   b2():
@@ -2451,7 +2267,7 @@ function Data.Maybe.lambda$8(v0: &Heap, v1: Heap) -> Uniform
     branch v4 b2 b1
   b1():
     drop v1
-    v10: Heap = constant 25
+    v10: Heap = constant 9
     v11: Uniform = convert v10
     return v11
   b2():
@@ -2472,43 +2288,43 @@ function Data.String.CodePoints.lambda$5(v0: Int, v1: &Heap) -> Int
 
 function Main.pieces$init() -> Uniform initializer
   b0():
-    v0: Heap = constant 88
+    v0: Heap = constant 72
     v1: Uniform = convert v0
-    v2: Heap = constant 89
+    v2: Heap = constant 73
     v3: Uniform = convert v2
-    v4: Heap = constant 90
+    v4: Heap = constant 74
     v5: Uniform = convert v4
-    v6: Heap = constant 91
+    v6: Heap = constant 75
     v7: Uniform = convert v6
-    v8: Heap = constant 92
+    v8: Heap = constant 76
     v9: Uniform = convert v8
-    v10: Heap = constant 16
+    v10: Heap = constant 0
     v11: Uniform = convert v10
-    v12: Heap = constant 93
+    v12: Heap = constant 77
     v13: Uniform = convert v12
-    v14: Heap = constant 94
+    v14: Heap = constant 78
     v15: Uniform = convert v14
-    v16: Heap = constant 95
+    v16: Heap = constant 79
     v17: Uniform = convert v16
-    v18: Heap = constant 96
+    v18: Heap = constant 80
     v19: Uniform = convert v18
-    v20: Heap = constant 97
+    v20: Heap = constant 81
     v21: Uniform = convert v20
-    v22: Heap = constant 98
+    v22: Heap = constant 82
     v23: Uniform = convert v22
-    v24: Heap = constant 99
+    v24: Heap = constant 83
     v25: Uniform = convert v24
-    v26: Heap = constant 100
+    v26: Heap = constant 84
     v27: Uniform = convert v26
-    v28: Heap = constant 101
+    v28: Heap = constant 85
     v29: Uniform = convert v28
-    v30: Heap = constant 102
+    v30: Heap = constant 86
     v31: Uniform = convert v30
-    v32: Heap = constant 103
+    v32: Heap = constant 87
     v33: Uniform = convert v32
-    v34: Heap = constant 104
+    v34: Heap = constant 88
     v35: Uniform = convert v34
-    v36: Heap = constant 105
+    v36: Heap = constant 89
     v37: Uniform = convert v36
     v38: Heap = array [v1, v3, v5, v7, v9, v11, v13, v15, v17, v19, v21, v23, v25, v27, v29, v31, v33, v35, v37]
     v39: Uniform = convert v38
@@ -2552,4 +2368,4 @@ function Data.Maybe.maybe$2(v0: &Heap, v1: &Heap) -> Uniform
 2999 -369653052
 
 -- statistics
-allocations=486094 reuses=6575 peak_bytes=7680 immortal_bytes=1632 live_bytes=0 live_objects=0
+allocations=486047 reuses=6575 peak_bytes=7680 immortal_bytes=384 live_bytes=0 live_objects=0

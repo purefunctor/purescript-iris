@@ -585,6 +585,7 @@ impl<'a> Printer<'a, '_> {
                     EffectStatement::ReferenceWrite { .. } => "reference.write.unit",
                     EffectStatement::Loop(EffectLoop::Range { .. }) => "effect.forRange",
                     EffectStatement::Loop(EffectLoop::Each { .. }) => "effect.forEach",
+                    EffectStatement::Loop(EffectLoop::Traverse { .. }) => "effect.traverse",
                     EffectStatement::Loop(EffectLoop::While { .. }) => "effect.while",
                     EffectStatement::Loop(EffectLoop::Until { .. }) => "effect.until",
                     EffectStatement::When { .. } => "effect.when",
