@@ -25,12 +25,12 @@ jobs:
           - name: simulation
             mode: simulation
             filter: ''
-          - name: memory, incremental
+          - name: memory, edits
             mode: memory
-            filter: 'pipeline.rs::core_incremental::'
+            filter: '::e\w*(\[|$)'
           - name: memory, other
             mode: memory
-            filter: 'pipeline.rs::([^c]|core_[^i])'
+            filter: '::[^e]\w*(\[|$)'
     permissions:
       contents: read
       id-token: write
