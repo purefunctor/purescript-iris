@@ -371,20 +371,20 @@ where
     let Some(mut body) = builder.apply(constructor_value, fields)? else {
         return Ok(None);
     };
-    body = builder.subtype(body, constructor.representation_type)?;
+    body = builder.subtype_and_zonk(body, constructor.representation_type)?;
     if position + 1 < representation.constructors.len() {
         let in_left = builder.term_reference(known.in_left)?;
         let Some(applied) = builder.apply(in_left, body)? else {
             return Ok(None);
         };
-        body = builder.subtype(applied, representation.suffix_types[position])?;
+        body = builder.subtype_and_zonk(applied, representation.suffix_types[position])?;
     }
     for outer in (0..position).rev() {
         let in_right = builder.term_reference(known.in_right)?;
         let Some(applied) = builder.apply(in_right, body)? else {
             return Ok(None);
         };
-        body = builder.subtype(applied, representation.suffix_types[outer])?;
+        body = builder.subtype_and_zonk(applied, representation.suffix_types[outer])?;
     }
     let body = builder.subtype(body, result_type)?;
     Ok(Some(builder.alternative(vec![pattern], body)))
