@@ -8,13 +8,15 @@ CONSTANTS
     NoSnapshot,
     MaxWrites,
     MaxPanics,
+    MaxEvictions,
     Mutation
 
 ASSUME Mutation \in {"None", "TwoOwners", "CleanupIgnoresOwnership", "EdgeAlwaysAdded",
                      "AddEdgeChecksOneHop", "EagerCycle", "EdgeNotRemoved", "WaitersNotWoken",
                      "ChangedAlwaysPrevious", "VerifyIgnoresInputs", "PanicSkipsCleanup",
                      "UnverifiablePropagates", "VerifyingDemandBlocks", "CleanupDropsWaiters",
-                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled"}
+                     "UnavailableResultsCached", "AcceptUnverifiable", "MarkBuiltWhileCancelled",
+                     "EvictInProgress", "EvictedDependencyUnchanged"}
 
 VARIABLES
     content,
@@ -24,6 +26,7 @@ VARIABLES
     writer,
     writes,
     panics,
+    evictions,
     state,
     graph,
     promise,
@@ -36,7 +39,7 @@ VARIABLES
 
 engine == <<state, graph, promise>>
 threads == <<stack, ret, alive, retired, cancelSeen, outcome>>
-inputs == <<content, inputChanged, revision, cancelled, writer, writes, panics>>
+inputs == <<content, inputChanged, revision, cancelled, writer, writes, panics, evictions>>
 vars == <<inputs, engine, threads>>
 
 Max(a, b) == IF a >= b THEN a ELSE b
@@ -289,7 +292,9 @@ VerifyCoreReturn(s) ==
           THEN FinishVerification(s, frame, Mutation = "AcceptUnverifiable")
           ELSE IF ~ret[s].ok
           THEN Fail(s, ret[s].error)
-          ELSE /\ SetTop(s, [Observe(frame, IF traced.kind = "Computed" THEN traced.changed ELSE 0,
+          ELSE /\ SetTop(s, [Observe(frame, IF traced.kind = "Computed" THEN traced.changed
+                                            ELSE IF Mutation = "EvictedDependencyUnchanged" THEN 0
+                                            ELSE revision,
                                      frame.todo) EXCEPT !.pc = "verify"])
                /\ UNCHANGED <<engine, ret, alive, outcome>>
 
@@ -391,7 +396,8 @@ ComputePanics(s) ==
             /\ UNCHANGED engine
        ELSE /\ UnwindCleanup(s)
             /\ UNCHANGED retired
-    /\ UNCHANGED <<content, inputChanged, revision, cancelled, writer, writes, ret, cancelSeen>>
+    /\ UNCHANGED <<content, inputChanged, revision, cancelled, writer, writes, evictions, ret,
+                   cancelSeen>>
 
 TakeSnapshot(s) ==
     /\ ~alive[s]
@@ -409,7 +415,7 @@ RequestWrite ==
     /\ cancelled' = TRUE
     /\ writer' = "waiting"
     /\ cancelSeen' = [s \in Snapshots |-> cancelSeen[s] \/ alive[s]]
-    /\ UNCHANGED <<content, inputChanged, revision, writes, panics,
+    /\ UNCHANGED <<content, inputChanged, revision, writes, panics, evictions,
                    engine, stack, ret, alive, retired, outcome>>
 
 CommitWrite ==
@@ -423,7 +429,7 @@ CommitWrite ==
     /\ cancelled' = FALSE
     /\ writer' = "idle"
     /\ writes' = writes + 1
-    /\ UNCHANGED <<panics, engine, threads>>
+    /\ UNCHANGED <<panics, evictions, engine, threads>>
 
 CancelWithoutWrite ==
     /\ writer = "waiting"
@@ -431,7 +437,16 @@ CancelWithoutWrite ==
     /\ cancelled' = FALSE
     /\ writer' = "idle"
     /\ writes' = writes + 1
-    /\ UNCHANGED <<content, inputChanged, revision, panics, engine, threads>>
+    /\ UNCHANGED <<content, inputChanged, revision, panics, evictions, engine, threads>>
+
+Evict(q) ==
+    /\ evictions < MaxEvictions
+    /\ \/ state[q].kind = "Computed"
+       \/ Mutation = "EvictInProgress" /\ state[q].kind = "InProgress"
+    /\ state' = [state EXCEPT ![q] = NotComputed]
+    /\ evictions' = evictions + 1
+    /\ UNCHANGED <<content, inputChanged, revision, cancelled, writer, writes, panics,
+                   graph, promise, threads>>
 
 Init ==
     /\ content \in {initial \in [Queries -> UNION {Contents(q) : q \in Queries}] :
@@ -442,6 +457,7 @@ Init ==
     /\ writer = "idle"
     /\ writes = 0
     /\ panics = 0
+    /\ evictions = 0
     /\ state = [q \in Queries |-> NotComputed]
     /\ graph = [s \in Snapshots |-> NoSnapshot]
     /\ promise = [s \in Snapshots |-> NoPromise]
@@ -457,6 +473,7 @@ Next ==
     \/ RequestWrite
     \/ CommitWrite
     \/ CancelWithoutWrite
+    \/ \E q \in Queries : Evict(q)
 
 Spec ==
     /\ Init

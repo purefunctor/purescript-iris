@@ -21,7 +21,7 @@ configurations=(Serial Parallel)
 if ! $quick; then
   configurations+=(ParallelWrites ParallelChain)
 fi
-configurations+=(SpuriousCycle SpuriousCancel PanicHang)
+configurations+=(SpuriousCycle SpuriousCancel PanicHang Eviction ParallelEviction)
 for config in "${configurations[@]}"; do
   expect_pass "$config" "$verification_directory/$config.cfg"
 done
@@ -45,6 +45,8 @@ if ! $quick; then
   mutant PanicSkipsCleanup PanicHang "Invariant (BlockedWaitersCanBeWoken|InProgressHasLiveOwner) is violated"
   mutant AcceptUnverifiable Serial "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
   mutant MarkBuiltWhileCancelled Serial "Action property StaleEntriesStayStaleWhileCancelled is violated"
+  mutant EvictInProgress ParallelEviction "Invariant (InProgressHasLiveOwner|OwnerFramesHoldTheirQuery|BlockedWaitersCanBeWoken|WaitEdgesMatchWaiters) is violated"
+  mutant EvictedDependencyUnchanged Eviction "Invariant (FreshCacheIsCorrect|OkResultsAreCorrect) is violated"
 fi
 
 finish_checks

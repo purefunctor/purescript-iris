@@ -429,6 +429,20 @@ fn state_references_removed_file<T>(
     })
 }
 
+fn evict_computed<K, V, Table>(table: &Table, key: K) -> bool
+where
+    Table: DerivedTable<K, V>,
+{
+    let mut entries = table.entries(&key).write();
+    if !matches!(entries.get(&key), Some(DerivedState::Computed { .. })) {
+        return false;
+    }
+    let evicted = entries.remove(&key);
+    drop(entries);
+    drop(evicted);
+    true
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct SnapshotId(u32);
 
@@ -444,6 +458,7 @@ struct GlobalState {
     snapshot: AtomicU32,
     /// A graph that tracks dependencies between [`SnapshotId`]
     graph: Mutex<SnapshotGraph>,
+    evicted: RwLock<FxHashSet<QueryKey>>,
 }
 
 impl GlobalState {
@@ -693,6 +708,10 @@ impl QueryEngine {
         ComputeFn: Fn(&QueryEngine) -> QueryResult<V>,
         V: Eq + Clone,
     {
+        debug_assert!(
+            !self.control.global.evicted.read().contains(&query),
+            "invariant violated: {query:?} was demanded after its eviction"
+        );
         let result = self.control.local.with_query(query, |local| {
             let result = panic::catch_unwind(AssertUnwindSafe(|| {
                 self.query_core(key, &table, &compute, local)
@@ -861,9 +880,7 @@ impl QueryEngine {
                         computed_trace(&self.derived.$field, $key)
                     }
                 };
-                if let Some(trace) = trace {
-                    latest = latest.max(trace.changed);
-                }
+                latest = latest.max(trace.map_or(revision, |trace| trace.changed));
             }};
         }
 
@@ -1266,6 +1283,37 @@ impl QueryEngine {
         self.remove_core_query(file_id, &removed_modules, &self.derived.functional_core);
 
         self.control.global.cancelled.store(false, Ordering::Relaxed);
+    }
+
+    pub fn evict(&self, query: QueryKey) {
+        let evicted = match query {
+            QueryKey::LineIndex(id) => evict_computed(&self.derived.line_index, id),
+            QueryKey::ForeignModule(id) => evict_computed(&self.derived.foreign_module, id),
+            QueryKey::ForeignValidation(id) => evict_computed(&self.derived.foreign_validation, id),
+            QueryKey::Parsed(id) => evict_computed(&self.derived.parsed, id),
+            QueryKey::Stabilized(id) => evict_computed(&self.derived.stabilized, id),
+            QueryKey::Indexed(id) => evict_computed(&self.derived.indexed, id),
+            QueryKey::Lowered(id) => evict_computed(&self.derived.lowered, id),
+            QueryKey::Grouped(id) => evict_computed(&self.derived.grouped, id),
+            QueryKey::Resolved(id) => evict_computed(&self.derived.resolved, id),
+            QueryKey::Exported(id) => evict_computed(&self.derived.exported, id),
+            QueryKey::Bracketed(id) => evict_computed(&self.derived.bracketed, id),
+            QueryKey::Sectioned(id) => evict_computed(&self.derived.sectioned, id),
+            QueryKey::CheckedCore => evict_computed(&self.derived.checked_core, ()),
+            QueryKey::Checked(id) => evict_computed(&self.derived.checked, id),
+            QueryKey::Documented(id) => evict_computed(&self.derived.documented, id),
+            QueryKey::FunctionalCore => evict_computed(&self.derived.functional_core, ()),
+            QueryKey::Functional(id) => evict_computed(&self.derived.functional, id),
+            QueryKey::JavaScript(id) => evict_computed(&self.derived.javascript, id),
+            QueryKey::SourceMap(id) => evict_computed(&self.derived.source_map, id),
+            QueryKey::Content(_)
+            | QueryKey::Foreign(_)
+            | QueryKey::ForeignContent(_)
+            | QueryKey::Module(_) => unreachable!("invariant violated: evicted an input"),
+        };
+        if cfg!(debug_assertions) && evicted {
+            self.control.global.evicted.write().insert(query);
+        }
     }
 
     pub fn set_foreign_content(&self, id: ForeignFileId, content: impl Into<Arc<str>>) {

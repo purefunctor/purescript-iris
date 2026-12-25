@@ -61,6 +61,8 @@ cp compiler-core/building/verification/{QueryEngine.tla,SpuriousCycle.cfg} "$scr
 | `SpuriousCycle.cfg`  | 1         | A, B    | 0, 1, 2  | 2      | 0      | Passes `CyclesAreReal` through the import flip of finding 1                                                           |
 | `SpuriousCancel.cfg` | 2         | A, B    | 1        | 2      | 0      | Passes `CancellationsAreExplained` through the import flip of finding 1, seen by a waiter                             |
 | `PanicHang.cfg`      | 2         | A, B    | 1        | 0      | 1      | Passes every property after a compute panics                                                                          |
+| `Eviction.cfg`       | 1         | A, B    | 0, 1, 2  | 1      | 0      | Passes every property while up to two `Computed` entries are evicted                                                  |
+| `ParallelEviction.cfg` | 2       | A, B    | 1        | 0      | 0      | Passes the safety invariants, `CancellationsAreExplained`, `CyclesAreReal`, and `DemandsComplete` while up to two `Computed` entries are evicted |
 
 The safety invariants are the first nine properties in the next section. `SpuriousCycle` and
 `SpuriousCancel` check one property each over the smallest bounds that reached finding 1.
@@ -197,6 +199,8 @@ properties can fail.
 | `UnavailableResultsCached` | `compute_core` returns a recorded `Unverifiable` or `Cancelled` instead of storing the value                                  | `FreshCacheIsCorrect` or `OkResultsAreCorrect` in `Serial`            |
 | `AcceptUnverifiable`       | `query_core` treats `Unverifiable` from `verify_core` as a changed dependency                                                 | `FreshCacheIsCorrect` or `OkResultsAreCorrect` in `Serial`            |
 | `MarkBuiltWhileCancelled`  | `query_core` checks `cancelled` before it sets `built` of an unchanged stale entry                                            | `StaleEntriesStayStaleWhileCancelled` in `Serial`                     |
+| `EvictInProgress`         | `evict_computed` removes only `Computed` entries                                                                              | `OwnerFramesHoldTheirQuery` in `ParallelEviction`                     |
+| `EvictedDependencyUnchanged` | `verify_core` treats a dependency without a trace after its demand as changed                                              | `FreshCacheIsCorrect` in `Eviction`                                   |
 
 ## Mapping to code
 
@@ -217,6 +221,7 @@ the sync commit.
 | `TakeSnapshot`                                            | `QueryEngine::snapshot`, and `read_arc_recursive` in `QueryControl::snapshot`                                                                                                                                | It blocks only while a writer holds the lock, so the model allows it while a writer waits                                                                                                                                                                                                      |
 | `RequestWrite`, `CommitWrite`                             | `set_input_transaction` sets `cancelled`, takes `query_lock.write()`, bumps `revision`, and clears `cancelled`                                                                                               | The write lock waits for every snapshot to drop                                                                                                                                                                                                                                                |
 | `RequestWrite`, `CancelWithoutWrite`                      | `request_cancel`, and `set_input_transaction` when the new value equals the old one                                                                                                                          | The same lock, without a revision bump                                                                                                                                                                                                                                                         |
+| `Evict`                                                   | `QueryEngine::evict` and `evict_computed`, which remove a `Computed` entry and leave other states alone                                                                                                    | The shard write lock. A snapshot that cloned the value keeps it, and a later demand computes it again                                                                                                                                                                                          |
 
 ## What the model leaves out
 
@@ -230,7 +235,8 @@ the sync commit.
   revision.
 - The model covers content writes only. `remove_file` and `remove_foreign_file` take the same write
   lock and also discard entries. `remove_file` discards every `InProgress` entry, whoever owns it.
-  Because the model leaves it out, the `ELSE 0` branch in `VerifyCoreReturn` never runs.
+  Eviction can remove a dependency between its demand in `verify_core` and the read of its trace.
+  `VerifyCoreReturn` then counts the dependency as changed in the current revision.
 - The only errors are `Cycle`, `Unverifiable`, and `Cancelled`. `MissingContent` takes the same
   cleanup path.
 - Query bodies recover only from `Unverifiable` and `Cancelled`. A body that recovers from `Cycle`
@@ -255,7 +261,8 @@ the sync commit.
 - **Covered code:**
   - `compiler-core/building/src/engine.rs`: `QueryEngine::query`, `fulfill_and_store`,
     `remove_waiter_edges`, `hand_off_waiter_edges`, `compute_core`, `verify_core`, `create_future`,
-    `wait_core`, `query_core`, `set_input_transaction`, `snapshot`, `request_cancel`,
+    `wait_core`, `query_core`, `set_input_transaction`, `snapshot`, `request_cancel`, `evict`,
+    `evict_computed`,
     `QueryControl::snapshot`, `QueryFrame::record`, `QueryFrame::record_unavailable`,
     `LocalState::with_verifying`, `LocalState::is_verifying`,
     `LocalState::with_unavailable_dependency`, `LocalState::take_unavailable_dependency`
