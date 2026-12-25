@@ -401,15 +401,16 @@ jobs:
             --cache-dir "$PACKAGE_CACHE_DIR"
           )
 
-          performance-harness/head/tests-compatibility measure "${options[@]}" \
-            --json-output "$REPORT_DIR/core-head.json" > "$REPORT_DIR/head.log" 2>&1 || {
-            echo "::error::Candidate measurement failed; see head.log in the performance-reports artifact"
-            exit 1
+          measure() {
+            "performance-harness/$1/tests-compatibility" measure "${options[@]}" \
+              --json-output "$REPORT_DIR/core-$1.json" > "$REPORT_DIR/$1.log" 2>&1
           }
 
+          measure head &
+          head_measurement=$!
+
           if performance-harness/base/tests-compatibility measure --help > /dev/null 2>&1; then
-            performance-harness/base/tests-compatibility measure "${options[@]}" \
-              --json-output "$REPORT_DIR/core-base.json" > "$REPORT_DIR/base.log" 2>&1 || {
+            measure base || {
               echo "::error::Base measurement failed; see base.log in the performance-reports artifact"
               exit 1
             }
@@ -417,6 +418,11 @@ jobs:
           else
             echo "::notice::The base revision predates the measurement harness; reporting the candidate only"
           fi
+
+          wait "$head_measurement" || {
+            echo "::error::Candidate measurement failed; see head.log in the performance-reports artifact"
+            exit 1
+          }
 
       - name: Keep candidate as the next base harness
         if: github.ref == 'refs/heads/main'
