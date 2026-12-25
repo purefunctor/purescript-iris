@@ -4405,7 +4405,6 @@ dependencies = [
  "similar 3.2.0",
  "smol_str",
  "stabilizing",
- "sugar",
  "syntax",
  "tabled",
  "tempfile",

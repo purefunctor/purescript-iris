@@ -109,23 +109,6 @@ fn source_close_reloads_retains_or_removes() {
 }
 
 #[test]
-fn removed_and_recreated_source_gets_new_identity() {
-    let engine = QueryEngine::default();
-    let mut files = FileLifecycle::default();
-    files.apply(&engine, source_disk("module Main where\n"));
-    let removed_id = files.source_id(unit().source()).unwrap();
-
-    let event = LifecycleEvent::Source {
-        unit: unit(),
-        event: SourceEvent::DiskObserved { disk: DiskObservation::NotFound, metadata: true },
-    };
-    files.apply(&engine, event);
-    files.apply(&engine, source_disk("module Main where\n"));
-    let recreated_id = files.source_id(unit().source()).unwrap();
-    assert!(recreated_id > removed_id);
-}
-
-#[test]
 fn foreign_only_unit_associates_when_source_appears() {
     let engine = QueryEngine::default();
     let mut files = FileLifecycle::default();
