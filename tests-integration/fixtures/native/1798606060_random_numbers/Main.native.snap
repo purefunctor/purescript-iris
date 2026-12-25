@@ -235,8 +235,7 @@ function Data.Array.nubBy(v0: &Heap) -> Uniform
     drop v18
     v20: Heap = constant 16
     v21: Uniform = convert v20
-    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, v19) unwind [v5, v19]
-    drop v19
+    v22: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v21, owned v19) unwind [v5]
     v23: Int = array.length v5
     v24: Int = 0
     jump b5(v24)
@@ -245,6 +244,7 @@ function Data.Array.nubBy(v0: &Heap) -> Uniform
     branch v26 b6 b7
   b6():
     v27: Uniform = index v5[v25]
+    dup v22
     v28: Uniform = call Data.Array.lambda(v27, v22) unwind [v5, v22]
     drop v28
     v29: Int = 1
@@ -254,8 +254,7 @@ function Data.Array.nubBy(v0: &Heap) -> Uniform
     drop v5
     v31: Heap = constant 17
     v32: Uniform = convert v31
-    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, v22) unwind [v22]
-    drop v22
+    v33: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v32, owned v22)
     v34: Heap = constant 18
     v35: Heap = constant 10
     v36: Heap = convert v33
@@ -421,7 +420,7 @@ function Data.Array.ST.unsafeThawImpl$closure(v0: Heap, v1: Uniform) -> Uniform 
     drop v0
     return v3
 
-function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
+function Data.Array.lambda(v0: &Uniform, v1: Uniform) -> Uniform
   b0():
     v2: Heap = convert v0
     v3: Heap = convert v0
@@ -430,13 +429,15 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v6: Boolean = integer.equal v4, v5
     branch v6 b2 b1
   b1():
+    drop v1
     fail "pattern match failure"
   b2():
     v7: Uniform = field v3.1
     v8: Heap = constant 17
     v9: Uniform = convert v8
-    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v9, v1)
-    v11: Uniform = call Data.Array.lambda$2(v10) unwind [v10]
+    dup v1
+    v10: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn1(v9, owned v1) unwind [v1]
+    v11: Uniform = call Data.Array.lambda$2(v10) unwind [v1, v10]
     drop v10
     v12: Int = convert v11
     drop v11
@@ -456,7 +457,7 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v19: Heap = constant 13
     jump b7(v19)
   b7(v16: Heap):
-    v28: Boolean = call Data.Eq.notEq(v16) unwind [v16]
+    v28: Boolean = call Data.Eq.notEq(v16) unwind [v1, v16]
     drop v16
     v20: Uniform = convert v28
     v21: Boolean = convert v20
@@ -465,12 +466,14 @@ function Data.Array.lambda(v0: &Uniform, v1: &Uniform) -> Uniform
     v22: Heap = constant 20
     v23: Uniform = convert v22
     v24: Uniform = convert v2
-    v25: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v23, v24, v1)
+    dup v24
+    v25: Uniform = foreign Control_Monad_ST_Uncurried__runSTFn2(v23, owned v24, owned v1)
     v26: Uniform = call Data.Function.const(v25) unwind [v25]
     drop v25
     drop v26
     jump b10()
   b9():
+    drop v1
     jump b10()
   b10():
     v27: Uniform = unit
