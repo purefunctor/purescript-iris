@@ -1,10 +1,8 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct Package {
     pub name: String,
     pub version: String,
@@ -15,12 +13,10 @@ pub struct Package {
     pub location: Option<Location>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "tag", rename_all = "camelCase")]
 pub enum Location {
     #[serde(rename = "github")]
-    #[ts(rename = "github")]
     GitHub {
         url: String,
         owner: String,
@@ -29,12 +25,10 @@ pub enum Location {
         subdir: Option<String>,
     },
     #[serde(rename = "git")]
-    #[ts(rename = "git")]
     Git { url: String, reference: Option<String>, subdir: Option<String> },
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct Module {
     pub name: String,
     pub documentation: Option<String>,
@@ -42,8 +36,7 @@ pub struct Module {
     pub types: Vec<TypeItem>,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TermItem {
     pub name: Option<String>,
     pub documentation: Option<String>,
@@ -51,8 +44,7 @@ pub struct TermItem {
     pub kind: TermKind,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub enum TermKind {
     ClassMember,
     Constructor,
@@ -63,16 +55,14 @@ pub enum TermKind {
     Value,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeItem {
     pub name: Option<String>,
     pub documentation: Option<String>,
     pub form: TypeItemForm,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "tag", rename_all = "camelCase")]
 pub enum TypeItemForm {
     Data {
@@ -110,28 +100,24 @@ pub enum TypeItemForm {
     },
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct FunctionalDependency {
     pub determiners: Vec<String>,
     pub determined: Vec<String>,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeDeclaration {
     pub binders: Vec<TypeBinder>,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeSynonymEquation {
     pub binders: Vec<TypeBinder>,
     pub expansion: Type,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "tag", rename_all = "camelCase")]
 pub enum Type {
     Application { function: Box<Type>, argument: Box<Type> },
@@ -150,40 +136,35 @@ pub enum Type {
     Unknown { name: String },
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeReference {
     pub package: Option<String>,
     pub module: Option<String>,
     pub name: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeBinder {
     pub name: String,
     pub visible: bool,
     pub kind: Box<Type>,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 pub struct TypeRowField {
     pub label: String,
     #[serde(rename = "type")]
     pub t: Type,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StringLiteralKind {
     String,
     RawString,
 }
 
-#[derive(Serialize, Deserialize, TS)]
-#[ts(export_to = "docs-schema.ts")]
+#[derive(Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum StringLiteralValue {
     Utf8(String),

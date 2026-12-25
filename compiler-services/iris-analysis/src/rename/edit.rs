@@ -6,7 +6,7 @@ use indexing::{
     ImplicitItems, ImportId, ImportItemId, IndexedTermItemKind, IndexedTypeItemKind, TermItemId,
     TypeItemId, TypeSelection,
 };
-use lowering::{BinderId, LetBindingNameGroupId, RecordPunId, TypeVariableBindingId};
+use lowering::{BinderId, LetBindingNameGroupId, RecordPunId};
 use lsp_types::*;
 use stabilizing::AstId;
 use syntax::ast::AstNode;
@@ -464,9 +464,12 @@ where
             RenameTarget::Binder(file_id, binder_id) => {
                 self.binder_declaration_edit(file_id, binder_id, new_name)
             }
-            RenameTarget::TypeVariable(file_id, binding_id) => {
-                self.type_variable_declaration_edit(file_id, binding_id, new_name)
-            }
+            RenameTarget::TypeVariable(file_id, binding_id) => self.push_name_edit(
+                file_id,
+                Some(binding_id),
+                position::type_variable_binding_name_range,
+                new_name,
+            ),
             RenameTarget::LetBinding(file_id, binding_id) => {
                 self.let_binding_declaration_edits(file_id, binding_id, new_name)
             }
@@ -505,20 +508,6 @@ where
         }
 
         self.push_name_edit(file_id, Some(binder_id), binder_name_range, new_name)
-    }
-
-    fn type_variable_declaration_edit(
-        &mut self,
-        file_id: FileId,
-        binding_id: TypeVariableBindingId,
-        new_name: &str,
-    ) -> Result<(), AnalyzerError> {
-        self.push_name_edit(
-            file_id,
-            Some(binding_id),
-            position::type_variable_binding_name_range,
-            new_name,
-        )
     }
 
     fn let_binding_declaration_edits(

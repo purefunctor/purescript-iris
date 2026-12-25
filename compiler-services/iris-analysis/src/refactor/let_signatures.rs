@@ -144,7 +144,7 @@ where
     }
 
     fn name_in_scope(&self, scope_node: Option<GraphNodeId>, name: &str) -> bool {
-        self.type_scopes.name_in_scope(self.lowered, scope_node, name)
+        scope_node.is_some_and(|node| self.lowered.graph.resolve_type(node, name).is_some())
     }
 
     fn lookup_binder_source_name(&self, name: Name) -> Result<Option<SmolStr>, AnalyzerError> {

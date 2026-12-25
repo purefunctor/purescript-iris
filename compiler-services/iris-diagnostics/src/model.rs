@@ -45,18 +45,13 @@ pub enum DiagnosticSection {
 /// A diagnostic produced by the compiler.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
-    /// The severity of the diagnostic.
     pub severity: Severity,
     /// The stable code for the diagnostic.
     pub code: DiagnosticCode,
-    /// The message attached to the diagnostic.
     pub message: String,
-    /// The span this diagnostic is attached to.
     pub span: Span,
-    /// Related information attached to other spans.
     pub related: Vec<RelatedSpan>,
     pub sections: Vec<DiagnosticSection>,
-    /// The crate this diagnostic is attached to.
     pub source: &'static str,
 }
 

@@ -214,7 +214,7 @@ fn hover_module_name(
     let range = AnnotationSyntaxRange::of_file(engine, module_id)?;
 
     let annotation = range.annotation.and_then(|range| render_annotation(&content, range));
-    let syntax = range.syntax.and_then(|range| render_syntax(&content, range));
+    let syntax = range.syntax.map(|range| extract::extract_syntax(&content, range));
 
     Ok(Some(render_hover(format, syntax, annotation)))
 }
@@ -557,10 +557,6 @@ fn hover_file_type(
 pub(crate) fn render_annotation(source: &str, range: TextRange) -> Option<String> {
     let cleaned = extract::extract_annotation(source, range);
     if cleaned.is_empty() { None } else { Some(cleaned) }
-}
-
-fn render_syntax(source: &str, range: TextRange) -> Option<String> {
-    Some(extract::extract_syntax(source, range))
 }
 
 fn render_hover(format: &MarkupKind, code: Option<String>, annotation: Option<String>) -> Hover {
