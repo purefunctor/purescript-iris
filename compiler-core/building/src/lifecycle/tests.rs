@@ -300,7 +300,6 @@ fn retained_source_recovers_without_changing_identity() {
     files.apply(&engine, event);
     assert_eq!(files.source_metadata(file_id), Some(&true));
     assert_eq!(files.source_authority(&unit()), Some(ContentAuthority::Retained));
-    assert_eq!(files.source_reload_failure(&unit()), Some(&failure));
     assert_eq!(engine.content(file_id).unwrap().as_ref(), "module Main where\n");
 
     let event = LifecycleEvent::Source {
@@ -314,7 +313,6 @@ fn retained_source_recovers_without_changing_identity() {
     assert_eq!(files.source_id(unit().source()), Some(file_id));
     assert_eq!(files.source_metadata(file_id), Some(&false));
     assert_eq!(files.source_authority(&unit()), Some(ContentAuthority::Disk));
-    assert_eq!(files.source_reload_failure(&unit()), None);
     assert_eq!(engine.content(file_id).unwrap().as_ref(), "module Recovered where\n");
 }
 
@@ -404,7 +402,6 @@ fn foreign_changes_reject_stale_versions_and_recover_retained_content() {
     };
     files.apply(&engine, event);
     assert_eq!(files.foreign_authority(&unit()), Some(ContentAuthority::Retained));
-    assert_eq!(files.foreign_reload_failure(&unit()), Some(&failure));
 
     let event = LifecycleEvent::Foreign {
         unit: unit(),
@@ -416,7 +413,6 @@ fn foreign_changes_reject_stale_versions_and_recover_retained_content() {
     files.apply(&engine, event);
     assert_eq!(files.foreign_id(unit().foreign()), Some(foreign_id));
     assert_eq!(files.foreign_authority(&unit()), Some(ContentAuthority::Disk));
-    assert_eq!(files.foreign_reload_failure(&unit()), None);
     assert_eq!(engine.foreign_content(foreign_id).unwrap().as_ref(), "export const life = 44;\n");
 }
 

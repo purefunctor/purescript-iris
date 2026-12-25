@@ -248,26 +248,6 @@ where
         Id::new(id)
     }
 
-    pub fn get(&self, value: &T) -> Option<Id<T>> {
-        let Location { shard, tag } = Location::of(value);
-        let shard = &self.shards[shard];
-
-        let matches = |id| self.arena_value(id) == value;
-        let (observed, table) = shard.table();
-        let vacant = match probe(table, tag, home(table, tag), matches) {
-            Probe::Found(id) => return Some(Id::new(id)),
-            Probe::Vacant(index) => index,
-        };
-
-        let _occupied = shard.occupied.0.lock();
-        let (generation, table) = shard.table();
-        let start = if generation == observed { vacant } else { home(table, tag) };
-        match probe(table, tag, start, matches) {
-            Probe::Found(id) => Some(Id::new(id)),
-            Probe::Vacant(_) => None,
-        }
-    }
-
     fn arena_value(&self, id: NonZeroU32) -> &T {
         let index = id.get() - 1;
         let index = index as usize;
@@ -363,7 +343,7 @@ mod tests {
                     let results = values.iter().map(|&value| {
                         barrier.wait();
                         let id = interner.intern_with_metadata(value, |_| metadata);
-                        (id, interner.get(&value), interner.metadata(id))
+                        (id, interner.intern(value), interner.metadata(id))
                     });
                     results.collect::<Vec<_>>()
                 })
@@ -376,8 +356,8 @@ mod tests {
         });
 
         for (&value, &(id, found, metadata)) in values.iter().zip(&results) {
-            assert_eq!(found, Some(id));
-            assert_eq!(interner.get(&value), Some(id));
+            assert_eq!(found, id);
+            assert_eq!(interner.intern(value), id);
             assert!((1..=8).contains(&metadata));
             assert_eq!(interner.metadata(id), metadata);
         }

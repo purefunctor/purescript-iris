@@ -6,7 +6,6 @@ CONSTANTS Threads, Values, Location, OperationsPerThread, Mutant
 Mutants == {
     "none",
     "trust_tag",
-    "get_trust_tag",
     "skip_locked_probe",
     "unlocked_insert",
     "reuse_observed_table",
@@ -24,7 +23,7 @@ NoId == 0
 
 Shards == {Location[value].shard : value \in Values}
 
-Operations == [kind : {"intern", "get"}, value : Values]
+Operations == [value : Values]
 
 Capacity(generation) == generation - 1
 
@@ -41,17 +40,14 @@ VARIABLES
     step,
     observed,
     candidate,
-    snapshot,
     results
 
 variables == <<arena, tables, generation, generationView, locked, lockView,
-               view, pc, program, step, observed, candidate, snapshot, results>>
+               view, pc, program, step, observed, candidate, results>>
 
 Maximum(set) == CHOOSE element \in set : \A other \in set : element >= other
 
 Value(thread) == program[thread][step[thread]].value
-
-Kind(thread) == program[thread][step[thread]].kind
 
 Shard(thread) == Location[Value(thread)].shard
 
@@ -79,19 +75,17 @@ Unreachable(thread, known) ==
     /\ pc' = [pc EXCEPT ![thread] = "unreachable"]
     /\ view' = [view EXCEPT ![thread] = known]
     /\ UNCHANGED <<arena, tables, generation, generationView, locked, lockView,
-                   program, step, observed, candidate, snapshot, results>>
+                   program, step, observed, candidate, results>>
 
 Advance(thread) ==
     /\ step' = [step EXCEPT ![thread] = @ + 1]
     /\ pc' = [pc EXCEPT ![thread] =
                 IF step[thread] = OperationsPerThread THEN "done" ELSE "idle"]
     /\ candidate' = [candidate EXCEPT ![thread] = NoId]
-    /\ snapshot' = [snapshot EXCEPT ![thread] = {}]
 
 Return(thread, id, known) ==
     /\ results' = results \cup
-           {[kind |-> Kind(thread), value |-> Value(thread), id |-> id,
-             before |-> snapshot[thread], published |-> id = NoId \/ id \in known]}
+           {[value |-> Value(thread), id |-> id, published |-> id \in known]}
     /\ view' = [view EXCEPT ![thread] = known]
     /\ Advance(thread)
 
@@ -103,12 +97,6 @@ LoadTable(thread) ==
     /\ pc[thread] = "idle"
     /\ observed' = [observed EXCEPT ![thread] = generation[Shard(thread)]]
     /\ view' = [view EXCEPT ![thread] = GenerationAcquire(thread)]
-    /\ snapshot' = [snapshot EXCEPT ![thread] =
-                      IF Kind(thread) = "get"
-                      THEN {result.id : result \in
-                               {result \in results :
-                                   result.kind = "intern" /\ result.value = Value(thread)}}
-                      ELSE {}]
     /\ pc' = [pc EXCEPT ![thread] = "probe"]
     /\ UNCHANGED <<arena, tables, generation, generationView, locked, lockView,
                    program, step, candidate, results>>
@@ -118,10 +106,7 @@ Probe(thread) ==
     /\ LET slots == ProbeSlots(thread)
            acquired == AcquireSlots(slots, view[thread])
            ids == {slot.id : slot \in slots}
-           trustTag == IF Kind(thread) = "intern"
-                       THEN Mutant = "trust_tag"
-                       ELSE Mutant = "get_trust_tag"
-           found == ProbeMatch(thread, trustTag)
+           found == ProbeMatch(thread, Mutant = "trust_tag")
        IN IF ~(ids \subseteq acquired)
           THEN Unreachable(thread, acquired)
           ELSE LET seen == AcquireArena(ids, acquired)
@@ -136,7 +121,7 @@ Probe(thread) ==
                        /\ view' = [view EXCEPT ![thread] = seen]
                        /\ UNCHANGED <<arena, tables, generation, generationView,
                                       locked, lockView, program, step, observed,
-                                      candidate, snapshot, results>>
+                                      candidate, results>>
 
 Lock(thread) ==
     /\ pc[thread] = "lock"
@@ -145,7 +130,7 @@ Lock(thread) ==
     /\ view' = [view EXCEPT ![thread] = @ \cup lockView[Shard(thread)]]
     /\ pc' = [pc EXCEPT ![thread] = "locked_probe"]
     /\ UNCHANGED <<arena, tables, generation, generationView, lockView, program,
-                   step, observed, candidate, snapshot, results>>
+                   step, observed, candidate, results>>
 
 LockedProbe(thread) ==
     /\ pc[thread] = "locked_probe"
@@ -163,7 +148,7 @@ LockedProbe(thread) ==
        IN IF ~(ids \subseteq acquired)
           THEN Unreachable(thread, acquired)
           ELSE LET seen == AcquireArena(ids, acquired)
-               IN IF found # NoId \/ Kind(thread) = "get"
+               IN IF found # NoId
                   THEN /\ Unlock(thread, seen)
                        /\ Return(thread, found, seen)
                        /\ UNCHANGED <<arena, tables, generation, generationView,
@@ -173,7 +158,7 @@ LockedProbe(thread) ==
                        /\ view' = [view EXCEPT ![thread] = seen]
                        /\ UNCHANGED <<arena, tables, generation, generationView,
                                       locked, lockView, program, step, candidate,
-                                      snapshot, results>>
+                                      results>>
 
 ArenaPush(thread) ==
     /\ pc[thread] = "push"
@@ -188,12 +173,11 @@ ArenaPush(thread) ==
           /\ view' = [view EXCEPT ![thread] = IF late THEN @ ELSE written]
           /\ results' = IF Mutant = "return_before_write"
                         THEN results \cup
-                                 {[kind |-> "intern", value |-> Value(thread), id |-> slot,
-                                   before |-> {}, published |-> FALSE]}
+                                 {[value |-> Value(thread), id |-> slot, published |-> FALSE]}
                         ELSE results
           /\ pc' = [pc EXCEPT ![thread] = "store"]
           /\ UNCHANGED <<tables, generation, generationView, locked, lockView,
-                         program, step, observed, snapshot>>
+                         program, step, observed>>
 
 StoreSlot(thread) ==
     /\ pc[thread] = "store"
@@ -204,7 +188,7 @@ StoreSlot(thread) ==
     /\ pc' = [pc EXCEPT ![thread] =
                 IF arena[candidate[thread]].active THEN "grow" ELSE "late_write"]
     /\ UNCHANGED <<arena, generation, generationView, locked, lockView, view,
-                   program, step, observed, candidate, snapshot, results>>
+                   program, step, observed, candidate, results>>
 
 LateWrite(thread) ==
     /\ pc[thread] = "late_write"
@@ -214,7 +198,7 @@ LateWrite(thread) ==
           /\ view' = [view EXCEPT ![thread] = written]
     /\ pc' = [pc EXCEPT ![thread] = "grow"]
     /\ UNCHANGED <<tables, generation, generationView, locked, lockView,
-                   program, step, observed, candidate, snapshot, results>>
+                   program, step, observed, candidate, results>>
 
 Grow(thread) ==
     /\ pc[thread] = "grow"
@@ -232,7 +216,7 @@ Grow(thread) ==
           ELSE UNCHANGED <<tables, generation, generationView>>
     /\ pc' = [pc EXCEPT ![thread] = "unlock"]
     /\ UNCHANGED <<arena, locked, lockView, view, program, step, observed,
-                   candidate, snapshot, results>>
+                   candidate, results>>
 
 InsertUnlock(thread) ==
     /\ pc[thread] = "unlock"
@@ -253,7 +237,6 @@ Init ==
     /\ step = [thread \in Threads |-> 1]
     /\ observed = [thread \in Threads |-> 1]
     /\ candidate = [thread \in Threads |-> NoId]
-    /\ snapshot = [thread \in Threads |-> {}]
     /\ results = {}
 
 Finished ==
@@ -285,10 +268,6 @@ DistinctValuesNeverShareId ==
 
 IdNamesItsValue ==
     \A result \in Issued : arena[result.id].value = result.value
-
-GetFindsReturnedInterns ==
-    \A result \in results :
-        result.kind = "get" /\ result.before # {} => result.id \in result.before
 
 ReturnedIdsArePublished ==
     \A result \in Issued : result.published

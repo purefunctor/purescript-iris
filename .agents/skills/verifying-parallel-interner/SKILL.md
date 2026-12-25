@@ -2,7 +2,7 @@
 name: verifying-parallel-interner
 description:
   "Model-checks the parallel interner (compiler-core/interner/src/parallel.rs) with
-  TLA+/TLC. Use when changing intern_with_metadata, get, probe, Shard::table, Shard::grow,
+  TLA+/TLC. Use when changing intern_with_metadata, probe, Shard::table, Shard::grow,
   Location::of, arena_value, the Interner or Shard fields, or the boxcar or parking_lot
   dependencies of the interner crate, or when a type checker interner shows duplicate Ids, missed
   lookups, or an 'is not a valid index' panic."
@@ -29,7 +29,6 @@ operation can get stuck, for example on a shard lock.
 | `EqualValuesShareId`         | Every `Id` returned for equal values is the same `Id`.                                                                                      | Equal types compare unequal.                                                                                                  |
 | `DistinctValuesNeverShareId` | Distinct values never receive the same `Id`.                                                                                                | Different types compare equal.                                                                                                |
 | `IdNamesItsValue`            | The arena slot of every returned `Id` holds the value it was returned for.                                                                  | `interner[id]` reads the wrong type.                                                                                          |
-| `GetFindsReturnedInterns`    | `get(v)` returns the `Id` of `v` whenever an `intern(v)` returned before the `get` started.                                                 | Lookups miss interned types.                                                                                                  |
 | `ReturnedIdsArePublished`    | Every returned `Id` names an arena slot whose write the returning thread has released.                                                      | A thread that receives the `Id` can read an unwritten slot.                                                                   |
 | `ArenaReadsArePublished`     | Every `arena_value` read inside the interner happens after an acquire that synchronizes with the slot's write.                              | `arena_value` hits `unreachable!("invariant violated: ...")`.                                                                 |
 | `TablesAreCoherent`          | Every table entry sits in the shard and carries the tag of the value it names. No table of a shard holds two entries for equal values.      | `EqualValuesShareId` depends on this lemma. A failure places the bug in the locked insert path.                               |
@@ -83,8 +82,8 @@ code at the new commit.
 
 | Code in `parallel.rs`                                                                    | Model action or definition           | Atomic unit in the model                                                                                                   |
 | ---------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `Shard::table` before the first `probe` in `intern_with_metadata` and `get`              | `LoadTable`                          | One Acquire load of `generation`. The `OnceLock` read of `tables[generation]` follows it and adds no edge the model needs. |
-| The first `probe` in `intern_with_metadata` and `get`, with `arena_value(id) == value`   | `Probe`, `ProbeSlots`, `ProbeMatch`  | The probe of the observed table, without the lock. Each entry with the same tag is an Acquire load and an `arena_value` read. |
+| `Shard::table` before the first `probe` in `intern_with_metadata`                      | `LoadTable`                          | One Acquire load of `generation`. The `OnceLock` read of `tables[generation]` follows it and adds no edge the model needs. |
+| The first `probe` in `intern_with_metadata`, with `arena_value(id) == value`             | `Probe`, `ProbeSlots`, `ProbeMatch`  | The probe of the observed table, without the lock. Each entry with the same tag is an Acquire load and an `arena_value` read. |
 | `make_metadata(&value)`, between the first `probe` and the lock                          | Not modelled                         | Caller code that runs without a shard lock, between `Probe` and `Lock`. See the abstractions below.                        |
 | `shard.occupied.0.lock()`                                                                | `Lock`                               | One parking_lot lock acquisition.                                                                                          |
 | `Shard::table` and the second `probe`, under the lock                                    | `LockedProbe`                        | The reload of `generation` and the probe of the current table.                                                             |
@@ -122,8 +121,8 @@ may return `None` for that slot, and the interner then panics.
   - `two-shards` runs 3 threads × 1 operation over 4 values. `u` shares the shard of `x` and `y`
     under another tag, and `v` has a shard of its own.
 
-  Each operation is `intern` or `get` of any value, and TLC checks every combination. A pass covers
-  these scopes only.
+  Each operation is `intern` of any value, and TLC checks every combination. A pass covers these
+  scopes only.
 
 - A table is a set of `(tag, id)` entries, and a probe reads every entry with its tag at once. Linear
   probing stops at the first vacant entry, and an insert fills the first vacant entry of its probe
@@ -159,7 +158,6 @@ property that must catch each one. A mutant that two properties must catch appea
 | Mutant                 | Code change it stands for                                                                     |
 | ---------------------- | --------------------------------------------------------------------------------------------- |
 | `trust_tag`            | Return the `Id` of an entry with the same tag in `intern_with_metadata` without `arena_value`. |
-| `get_trust_tag`        | The same in `get`.                                                                            |
 | `skip_locked_probe`    | Insert after taking the lock without probing again.                                           |
 | `unlocked_insert`      | Insert after a lock-free miss without taking the shard lock.                                  |
 | `reuse_observed_table` | Under the lock, probe and insert into the table observed before the lock instead of reloading. |

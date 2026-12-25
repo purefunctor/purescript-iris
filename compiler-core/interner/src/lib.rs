@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use std::num::NonZeroU32;
 use std::{any, fmt, ops};
 
-use hashbrown::{Equivalent, HashTable};
+use hashbrown::HashTable;
 use rustc_hash::FxBuildHasher;
 
 pub mod parallel;
@@ -73,20 +73,12 @@ impl<T> Default for Interner<T> {
     }
 }
 
-impl<T: PartialEq> PartialEq for Interner<T> {
-    fn eq(&self, other: &Interner<T>) -> bool {
-        self.inner == other.inner
-    }
-}
-
-impl<T: Eq> Eq for Interner<T> {}
-
 impl<T: Eq + Hash> Interner<T> {
     pub fn intern(&mut self, value: T) -> Id<T> {
         let hash = FxBuildHasher.hash_one(&value);
 
         let existing =
-            self.table.find(hash, |&id| arena_equivalent(&self.inner, id, &value)).copied();
+            self.table.find(hash, |&id| arena_index(&self.inner, id) == Some(&value)).copied();
 
         let id = existing.unwrap_or_else(|| {
             let id = id_from_index(self.inner.len());
@@ -96,20 +88,6 @@ impl<T: Eq + Hash> Interner<T> {
         });
 
         Id::new(id)
-    }
-
-    pub fn get<Q>(&self, value: &Q) -> Option<Id<T>>
-    where
-        Q: ?Sized + Hash + Equivalent<T>,
-    {
-        let hash = FxBuildHasher.hash_one(value);
-        let id = self.table.find(hash, |&id| arena_equivalent(&self.inner, id, value))?;
-        Some(Id::new(*id))
-    }
-
-    pub fn shrink_to_fit(&mut self) {
-        self.inner.shrink_to_fit();
-        self.table.shrink_to_fit(|&id| arena_hasher(&self.inner, id));
     }
 }
 
@@ -141,18 +119,6 @@ fn arena_hasher<T: Hash>(arena: &[T], id: NonZeroU32) -> u64 {
         unreachable!("invariant violated: {id} is not a valid index");
     });
     FxBuildHasher.hash_one(inner)
-}
-
-#[inline]
-fn arena_equivalent<T, Q>(arena: &[T], id: NonZeroU32, value: &Q) -> bool
-where
-    T: Hash,
-    Q: ?Sized + Hash + Equivalent<T>,
-{
-    let inner = arena_index(arena, id).unwrap_or_else(|| {
-        unreachable!("invariant violated: {id} is not a valid index");
-    });
-    value.equivalent(inner)
 }
 
 #[cfg(test)]
@@ -187,24 +153,5 @@ mod tests {
         let hello_b = interner.intern("hello");
 
         assert_eq!(hello_a, hello_b);
-    }
-
-    #[test]
-    fn test_eq() {
-        let mut interner_a = Interner::default();
-        interner_a.intern("hello");
-        interner_a.intern("world");
-
-        let mut interner_b = Interner::default();
-        interner_b.intern("hello");
-        interner_b.intern("world");
-
-        let mut interner_c = Interner::default();
-        interner_c.intern("world");
-        interner_c.intern("hello");
-
-        assert_eq!(interner_a, interner_b);
-        assert_ne!(interner_a, interner_c);
-        assert_ne!(interner_b, interner_c);
     }
 }

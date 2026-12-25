@@ -5,5 +5,4 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
-rayon = "1.12.0"
 rustc-hash = "2.1.3"
