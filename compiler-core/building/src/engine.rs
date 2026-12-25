@@ -79,13 +79,29 @@ impl<T> DerivedState<T> {
     }
 }
 
+impl<T: Clone> DerivedState<T> {
+    fn fork(&self) -> DerivedState<T> {
+        match self {
+            DerivedState::Computed { computed, trace, dependencies } => DerivedState::Computed {
+                computed: T::clone(computed),
+                trace: *trace,
+                dependencies: Arc::clone(dependencies),
+            },
+            DerivedState::NotComputed => DerivedState::NotComputed,
+            DerivedState::InProgress { .. } => {
+                unreachable!("invariant violated: forked during a query")
+            }
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Waiter<T> {
     id: SnapshotId,
     promise: Promise<T>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct InputState<T> {
     value: T,
     changed: usize,
@@ -119,6 +135,19 @@ where
         K: Eq,
     {
         self.shard(key).write().remove(key)
+    }
+}
+
+impl<K, V> Shards<K, V>
+where
+    K: Copy + Hash + Eq,
+{
+    fn fork(&self, fork: impl Fn(&V) -> V) -> Shards<K, V> {
+        let inner = self.inner.each_ref().map(|shard| {
+            let shard = shard.read();
+            RwLock::new(shard.iter().map(|(&key, value)| (key, fork(value))).collect())
+        });
+        Shards { inner }
     }
 }
 
@@ -263,6 +292,32 @@ struct DerivedStorage {
         Shards<FileId, DerivedState<functional::ModuleResult<Arc<functional::tree::Module>>>>,
     javascript: Shards<FileId, DerivedState<javascript::ModuleResult<Arc<javascript::Module>>>>,
     source_map: Shards<FileId, DerivedState<javascript::ModuleResult<javascript::SourceMap>>>,
+}
+
+impl DerivedStorage {
+    fn fork(&self) -> DerivedStorage {
+        DerivedStorage {
+            line_index: self.line_index.fork(DerivedState::fork),
+            foreign_module: self.foreign_module.fork(DerivedState::fork),
+            foreign_validation: self.foreign_validation.fork(DerivedState::fork),
+            parsed: self.parsed.fork(DerivedState::fork),
+            stabilized: self.stabilized.fork(DerivedState::fork),
+            indexed: self.indexed.fork(DerivedState::fork),
+            lowered: self.lowered.fork(DerivedState::fork),
+            grouped: self.grouped.fork(DerivedState::fork),
+            resolved: self.resolved.fork(DerivedState::fork),
+            exported: self.exported.fork(DerivedState::fork),
+            bracketed: self.bracketed.fork(DerivedState::fork),
+            sectioned: self.sectioned.fork(DerivedState::fork),
+            checked_core: Slot { inner: RwLock::new(self.checked_core.inner.read().fork()) },
+            checked: self.checked.fork(DerivedState::fork),
+            documented: self.documented.fork(DerivedState::fork),
+            functional_core: Slot { inner: RwLock::new(self.functional_core.inner.read().fork()) },
+            functional: self.functional.fork(DerivedState::fork),
+            javascript: self.javascript.fork(DerivedState::fork),
+            source_map: self.source_map.fork(DerivedState::fork),
+        }
+    }
 }
 
 impl Drop for DerivedStorage {
@@ -576,6 +631,22 @@ pub struct QueryEngine {
 }
 
 impl QueryEngine {
+    pub fn fork(&self) -> QueryEngine {
+        let _query_lock = self.control.global.query_lock.write();
+        let input = Arc::new(InputStorage {
+            content: self.input.content.fork(InputState::clone),
+            foreign: self.input.foreign.fork(InputState::clone),
+            foreign_content: self.input.foreign_content.fork(InputState::clone),
+            module: self.input.module.fork(InputState::clone),
+        });
+        let derived = Arc::new(self.derived.fork());
+        let interned = Arc::clone(&self.interned);
+        let control = QueryControl::default();
+        let revision = self.control.global.revision.load(Ordering::Relaxed);
+        control.global.revision.store(revision, Ordering::Relaxed);
+        QueryEngine { input, derived, interned, control }
+    }
+
     /// Creates a snapshot of the [`QueryEngine`].
     ///
     /// Snapshots are read locks over the [`QueryEngine`] that must
@@ -3365,5 +3436,33 @@ mod tests {
 
         assert_eq!(groups_a.term_scc, groups_b.term_scc);
         assert_eq!(groups_a.type_scc, groups_b.type_scc);
+    }
+
+    #[test]
+    fn fork_reuses_queries_without_sharing_inputs() {
+        let mut files = Files::default();
+        let mut original = QueryEngine::default();
+        prim::configure(&mut original, &mut files);
+        let library = files.insert("Library.purs", "module Library where\n\nvalue = 1\n");
+        original.set_content(library, files.content(library));
+        original.insert_module_file("Library", library);
+        let resolved = original.resolved(library).unwrap();
+
+        let fork = original.fork();
+        assert!(Arc::ptr_eq(&resolved, &fork.resolved(library).unwrap()));
+
+        fork.set_content(library, "module Library where\n\nother = 1\n");
+        let main = files.insert("Main.purs", "module Main where\n");
+        fork.set_content(main, files.content(main));
+        fork.insert_module_file("Main", main);
+        assert!(fork.resolved(library).unwrap().locals.lookup_term("other").is_some());
+        assert_eq!(fork.module_file("Main"), Some(main));
+
+        assert_eq!(original.module_file("Main"), None);
+        assert!(Arc::ptr_eq(&resolved, &original.resolved(library).unwrap()));
+
+        original.set_content(library, "module Library where\n\nthird = 1\n");
+        assert!(original.resolved(library).unwrap().locals.lookup_term("third").is_some());
+        assert!(fork.resolved(library).unwrap().locals.lookup_term("third").is_none());
     }
 }

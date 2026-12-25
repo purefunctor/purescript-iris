@@ -5,7 +5,7 @@ use std::sync::Arc;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use rustc_hash::FxHashMap;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Files {
     paths: FxHashMap<Arc<str>, FileId>,
     files: BTreeMap<FileId, FileData>,
@@ -95,13 +95,13 @@ impl FileId {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct FileData {
     path: Arc<str>,
     content: Arc<str>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct ForeignFiles {
     paths: FxHashMap<Arc<str>, ForeignFileId>,
     files: FxHashMap<ForeignFileId, ForeignFileData>,
@@ -120,7 +120,7 @@ impl ForeignFileId {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct ForeignFileData {
     path: Arc<str>,
     content: Arc<str>,
