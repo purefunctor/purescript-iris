@@ -1,7 +1,24 @@
 use test_each_file::test_each_file;
 
+fn reconstruct(content: &str) -> String {
+    let lexed = lexing::lex(content);
+    let mut result = String::new();
+    for index in 0..lexed.len() {
+        if let Some(annotation) = lexed.annotation(index) {
+            result.push_str(annotation);
+        }
+        if let Some(qualifier) = lexed.qualifier(index) {
+            result.push_str(qualifier);
+        }
+        result.push_str(lexed.text(index));
+    }
+    result
+}
+
 test_each_file! { in "./compiler-frontend/lexing/tests/lexer" => |content: &str| {
     use std::fmt::Write;
+
+    assert_eq!(content, reconstruct(content));
 
     let content = content.replace("\r\n", "\n").replace("\r", "\n");
     let lexed = lexing::lex(&content);
@@ -20,24 +37,6 @@ test_each_file! { in "./compiler-frontend/lexing/tests/lexer" => |content: &str|
     insta::with_settings!({ description => content, omit_expression => true }, {
         insta::assert_snapshot!(snapshot);
     })
-}}
-
-test_each_file! { in "./compiler-frontend/lexing/tests/lexer" as reconstruction => |content: &str| {
-    // This test asserts that the original content can be reconstructed from the lexed tokens.
-    let lexed = lexing::lex(content);
-
-    let mut result = String::new();
-    for index in 0..lexed.len() {
-        if let Some(annotation) = lexed.annotation(index) {
-            result.push_str(annotation);
-        }
-        if let Some(qualifier) = lexed.qualifier(index) {
-            result.push_str(qualifier);
-        }
-        result.push_str(lexed.text(index));
-    }
-
-    assert_eq!(content, result);
 }}
 
 mod invariants {
