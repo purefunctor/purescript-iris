@@ -436,6 +436,53 @@ package:
     assert_eq!(reported, expected);
 }
 
+#[cfg(unix)]
+#[test]
+fn unchanged_builds_replay_until_inputs_or_outputs_change() {
+    use std::os::unix::fs::MetadataExt;
+
+    let workspace = TestWorkspace::empty();
+    workspace
+        .write("spago.yaml", "workspace: {}\npackage:\n  name: application\n  dependencies: []\n");
+    workspace.write("src/Library.purs", "module Library where\n\nvalue :: Int\nvalue = 1\n");
+    workspace.write(
+        "src/Main.purs",
+        "module Main where\n\nimport Library (value, value)\n\nanswer :: Int\nanswer = value\n",
+    );
+    assert_success(&workspace.command(&["build", "--quiet"]));
+    std::thread::sleep(Duration::from_millis(2100));
+
+    let full = workspace.command(&["build", "--quiet"]);
+    let record = workspace.path().join("output/.iris-build-record");
+    let recorded = fs::metadata(&record).unwrap().ino();
+    let replayed = workspace.command(&["build", "--quiet"]);
+
+    assert!(String::from_utf8_lossy(&full.stderr).contains("[DuplicateImport]"));
+    assert_eq!(workspace.report(&replayed), workspace.report(&full));
+    assert_eq!(fs::metadata(&record).unwrap().ino(), recorded);
+
+    fs::remove_file(workspace.path().join("output/Library/index.js")).unwrap();
+    let repaired = workspace.command(&["build", "--quiet"]);
+
+    assert_eq!(workspace.report(&repaired), workspace.report(&full));
+    assert!(workspace.read("output/Library/index.js").contains("= 1"));
+
+    let library = workspace.path().join("src/Library.purs");
+    let modified = fs::metadata(&library).unwrap().modified().unwrap();
+    workspace.write("src/Library.purs", "module Library where\n\nvalue :: Int\nvalue = 2\n");
+    File::options().write(true).open(&library).unwrap().set_modified(modified).unwrap();
+    let edited = workspace.command(&["build", "--quiet"]);
+
+    assert_eq!(workspace.report(&edited), workspace.report(&full));
+    assert!(workspace.read("output/Library/index.js").contains("= 2"));
+
+    workspace.write("src/Library.purs", "module Library where\n\nvalue :: Int\nvalue = \"2\"\n");
+    let failed = workspace.command(&["build", "--quiet"]);
+
+    assert!(!failed.status.success());
+    assert!(!record.exists());
+}
+
 #[test]
 fn maps_node_stack_traces_to_purescript_sources() {
     let workspace = TestWorkspace::empty();

@@ -11,6 +11,7 @@ use url::Url;
 
 use super::compile::ProjectCompilation;
 use super::ownership::{SourceOwner, SourcePackage};
+use super::record;
 
 const METADATA_VERSION: u32 = 1;
 const METADATA_FILENAME: &str = "metadata.json";
@@ -46,7 +47,10 @@ struct ModuleMetadata<'a> {
 pub(crate) struct BuildOutput {
     directory: PathBuf,
     iris: String,
+    digests: bool,
 }
+
+pub(crate) type WrittenFile = (PathBuf, Option<record::ContentDigest>);
 
 pub(crate) struct GeneratedModule {
     pub(crate) javascript: Arc<javascript::Module>,
@@ -55,7 +59,11 @@ pub(crate) struct GeneratedModule {
 
 impl BuildOutput {
     pub(crate) fn new(directory: PathBuf, iris: String) -> BuildOutput {
-        BuildOutput { directory, iris }
+        BuildOutput { directory, iris, digests: false }
+    }
+
+    pub(crate) fn recorded(directory: PathBuf, iris: String) -> BuildOutput {
+        BuildOutput { directory, iris, digests: true }
     }
 
     pub(crate) fn directory(&self) -> &Path {
@@ -66,23 +74,32 @@ impl BuildOutput {
         &self,
         compilation: &ProjectCompilation,
         modules: &[GeneratedModule],
-    ) -> Result<(), OutputError> {
+    ) -> Result<Vec<WrittenFile>, OutputError> {
+        record::invalidate(&self.directory).map_err(|source| OutputError::Write {
+            path: PathBuf::clone(&self.directory),
+            source,
+        })?;
+        let mut written = Vec::new();
         if modules.iter().any(|module| module.javascript.requires_runtime()) {
             let runtime = self.directory.join(javascript::runtime_filename());
-            write_if_changed(&runtime, javascript::runtime_source().as_bytes())?;
+            let source = javascript::runtime_source().as_bytes();
+            written.push(write_if_changed(runtime, source, self.digests)?);
         }
         let package = self.directory.join(PACKAGE_FILENAME);
-        write_if_changed(&package, PACKAGE_SOURCE.as_bytes())?;
+        written.push(write_if_changed(package, PACKAGE_SOURCE.as_bytes(), self.digests)?);
         let module_writes = modules.par_iter().map(|module| self.write_module(compilation, module));
         let module_writes = module_writes.collect::<Vec<_>>();
-        module_writes.into_iter().collect()
+        for module_written in module_writes {
+            written.extend(module_written?);
+        }
+        Ok(written)
     }
 
     fn write_module(
         &self,
         compilation: &ProjectCompilation,
         generated: &GeneratedModule,
-    ) -> Result<(), OutputError> {
+    ) -> Result<Vec<WrittenFile>, OutputError> {
         let GeneratedModule { javascript: module, source_map } = generated;
         let name = module.name();
         let files = module.files();
@@ -90,7 +107,9 @@ impl BuildOutput {
         let index = self.directory.join(module.filename());
         let comment = javascript::source_mapping_url_comment();
         let index_source = format!("{}{comment}", files.index_source());
-        write_if_changed(&index, index_source.as_bytes())?;
+        let index_source = index_source.as_bytes();
+        let mut written =
+            vec![write_if_changed(PathBuf::clone(&index), index_source, self.digests)?];
         let owner = compilation
             .source_metadata(module.file_id())
             .expect("invariant violated: a generated module has no source owner");
@@ -105,27 +124,28 @@ impl BuildOutput {
                 source_map.to_json(&source_map_source_url(&source_map_path, &source), None)
             }
         };
-        write_if_changed(&source_map_path, source_map.as_bytes())?;
+        written.push(write_if_changed(source_map_path, source_map.as_bytes(), self.digests)?);
         if let Some(source) = files.stylex_theme_source() {
             let path = self.directory.join(javascript::stylex_theme_module_filename(name));
-            write_if_changed(&path, source.as_bytes())?;
+            written.push(write_if_changed(path, source.as_bytes(), self.digests)?);
         }
         if let Some(kind) = files.foreign_kind() {
             let path = self.directory.join(javascript::foreign_module_filename(name, kind));
             let foreign = compilation
                 .source_foreign_content(module.file_id())
                 .expect("invariant violated: generated module requires missing foreign content");
-            write_if_changed(&path, foreign.as_bytes())?;
+            written.push(write_if_changed(path, foreign.as_bytes(), self.digests)?);
         }
         let SourceOwner::Package(package) = owner else {
-            return Ok(());
+            return Ok(written);
         };
         let path = index.with_file_name(METADATA_FILENAME);
         let metadata = self.module_metadata(package, module, source);
         let mut content = serde_json::to_vec_pretty(&metadata)
             .map_err(|source| OutputError::Serialize { path: PathBuf::clone(&path), source })?;
         content.push(b'\n');
-        replace_if_changed(&path, &content)
+        written.push(replace_if_changed(path, &content, self.digests)?);
+        Ok(written)
     }
 
     fn module_metadata<'a>(
@@ -164,22 +184,32 @@ fn source_map_source_url(source_map: &Path, source: &Path) -> String {
     relative.unwrap_or_else(|| source_url.to_string())
 }
 
-fn write_if_changed(path: &Path, content: &[u8]) -> Result<(), OutputError> {
-    write_changed_with(path, content, |path, content| fs::write(path, content))
+fn write_if_changed(
+    path: PathBuf,
+    content: &[u8],
+    digests: bool,
+) -> Result<WrittenFile, OutputError> {
+    write_changed_with(path, content, digests, |path, content| fs::write(path, content))
 }
 
-fn replace_if_changed(path: &Path, content: &[u8]) -> Result<(), OutputError> {
-    write_changed_with(path, content, replace)
+fn replace_if_changed(
+    path: PathBuf,
+    content: &[u8],
+    digests: bool,
+) -> Result<WrittenFile, OutputError> {
+    write_changed_with(path, content, digests, replace)
 }
 
 fn write_changed_with(
-    path: &Path,
+    path: PathBuf,
     content: &[u8],
+    digests: bool,
     write: impl FnOnce(&Path, &[u8]) -> io::Result<()>,
-) -> Result<(), OutputError> {
-    let failure = |source| OutputError::Write { path: path.to_path_buf(), source };
-    match fs::read(path) {
-        Ok(previous) if previous == content => return Ok(()),
+) -> Result<WrittenFile, OutputError> {
+    let digest = digests.then(|| record::content_digest(content));
+    let failure = |source| OutputError::Write { path: PathBuf::clone(&path), source };
+    match fs::read(&path) {
+        Ok(previous) if previous == content => return Ok((path, digest)),
         Ok(_) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             let parent = path.parent().expect("invariant violated: an output file has no parent");
@@ -187,7 +217,8 @@ fn write_changed_with(
         }
         Err(error) => return Err(failure(error)),
     }
-    write(path, content).map_err(failure)
+    write(&path, content).map_err(failure)?;
+    Ok((path, digest))
 }
 
 fn replace(path: &Path, content: &[u8]) -> io::Result<()> {

@@ -6,7 +6,7 @@
 //! globs Spago itself reads. Workspace package dependencies come from their
 //! manifests; external package dependencies come from Spago's resolution.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
 
@@ -80,6 +80,8 @@ pub struct DiscoveredPackages {
     pub source_globs: Vec<PathBuf>,
     /// The discovered packages in dependency-closure order.
     pub packages: Vec<DiscoveredPackage>,
+    pub source_roots: BTreeSet<PathBuf>,
+    pub source_directories: Vec<PathBuf>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -138,8 +140,12 @@ pub fn discover_packages(workspace: &Workspace) -> Result<DiscoveredPackages, Pa
     let mut package_globs: BTreeMap<SmolStr, Vec<PathBuf>> = BTreeMap::new();
     let mut owners: BTreeMap<PathBuf, SmolStr> = BTreeMap::new();
     let mut files: BTreeMap<SmolStr, Vec<PathBuf>> = BTreeMap::new();
+    let mut source_roots = BTreeSet::new();
+    let mut source_directories = Vec::new();
     for (resolved, globs, walked) in walked {
         let walked = walked?;
+        source_roots.extend(walked.roots);
+        source_directories.extend(walked.directories);
         source_globs.extend(globs.iter().cloned());
         package_globs.insert(SmolStr::clone(&resolved.name), globs);
         for file in walked.files {
@@ -168,7 +174,7 @@ pub fn discover_packages(workspace: &Workspace) -> Result<DiscoveredPackages, Pa
             name: resolved.name,
         })
         .collect_vec();
-    Ok(DiscoveredPackages { source_globs, packages })
+    Ok(DiscoveredPackages { source_globs, packages, source_roots, source_directories })
 }
 
 struct ResolvedPackage {

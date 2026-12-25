@@ -1,20 +1,23 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
+use std::time::{Duration, SystemTime};
 use std::{env, io, slice};
 
 use iris_progress::ProgressRuntime;
 use itertools::Itertools;
 use path_absolutize::Absolutize;
+use smol_str::SmolStr;
 use thiserror::Error;
 use url::Url;
 
 use super::compile::{self, Backend, CompileError, Teardown};
-use super::events::{ProgressEventSink, SilentBuildEvents};
+use super::events::{BuildEvent, BuildEventSink, ProgressEventSink, SilentBuildEvents};
 use super::fetch::FetchStamp;
 use super::output::BuildOutput;
 use super::ownership::SourceOwner;
-use super::packages::DiscoveredPackage;
+use super::packages::{DiscoveredPackage, DiscoveredPackages};
+use super::record::{self, BuildRecorder, Invocation, RecordedWorkspace, ReplayedBuild};
 use super::workspace::{Workspace, WorkspaceError};
 
 const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
@@ -186,13 +189,100 @@ fn build_project(config: BuildConfig) -> Result<(), ProjectFailure> {
         return build_native_project(config);
     }
 
-    let project = prepare_project_inner(ProjectConfig {
-        package: Option::clone(&config.package),
-        output: Option::clone(&config.output),
-        quiet: config.quiet,
-    })?;
-    compile_project(project, config)?;
+    let started = SystemTime::now();
+    let current_directory = env::current_dir().map_err(ProjectFailure::CurrentDirectory)?;
+    let canonical_directory = dunce::canonicalize(&current_directory).ok();
+    if let Some(directory) = &canonical_directory
+        && let Some(replayed) = replay_build(directory, &config)
+    {
+        #[cfg(debug_assertions)]
+        check_replayed_build(&replayed, &current_directory, &config);
+        report_replayed_build(replayed, &config, started);
+        return Ok(());
+    }
+
+    let (workspace, output) = discover_workspace(
+        &current_directory,
+        config.package.as_deref(),
+        config.output.as_deref(),
+    )?;
+    fetch_dependencies(&workspace, &current_directory, config.quiet)?;
+    let discovered = super::packages::discover_packages(&workspace)?;
+    let DiscoveredPackages { source_globs, packages, source_roots, source_directories } =
+        discovered;
+    let built_packages = packages.iter().filter(|package| !package.files.is_empty());
+    let built_packages = built_packages.map(|package| SmolStr::clone(&package.name)).collect_vec();
+    let project = PreparedProject {
+        root: PathBuf::clone(&workspace.root),
+        output: PathBuf::clone(&output),
+        source_globs,
+        packages,
+    };
+    let mut recorder = BuildRecorder::new(started);
+    compile_project(project, &config, Some(&mut recorder))?;
+    if let Some(current_directory) = &canonical_directory {
+        recorder.commit(RecordedWorkspace {
+            invocation: build_invocation(&config, current_directory, &workspace.root, &output),
+            workspace_directories: &workspace.directories,
+            source_roots: &source_roots,
+            source_directories: &source_directories,
+            packages: built_packages,
+        });
+    }
     Ok(())
+}
+
+fn build_invocation<'a>(
+    config: &'a BuildConfig,
+    current_directory: &'a Path,
+    root: &'a Path,
+    output: &'a Path,
+) -> Invocation<'a> {
+    Invocation {
+        version: &config.version,
+        package: config.package.as_deref(),
+        color: config.color,
+        diagnostics: config.diagnostics,
+        current_directory,
+        root,
+        output,
+    }
+}
+
+fn replay_build(current_directory: &Path, config: &BuildConfig) -> Option<ReplayedBuild> {
+    let (root, _) = super::workspace::find_root(current_directory).ok()?;
+    let output = project_output(&root, config.output.as_deref()).ok()?;
+    record::replay(&build_invocation(config, current_directory, &root, &output))
+}
+
+#[cfg(debug_assertions)]
+fn check_replayed_build(replayed: &ReplayedBuild, current_directory: &Path, config: &BuildConfig) {
+    let package = config.package.as_deref();
+    let discovered = discover_workspace(current_directory, package, config.output.as_deref());
+    let (workspace, _) = discovered.expect("invariant violated: a replayed workspace is missing");
+    let stamp =
+        FetchStamp::of(&workspace).expect("invariant violated: a replayed stamp is missing");
+    assert!(stamp.is_current(), "invariant violated: a replayed build needs Spago");
+    let discovered = super::packages::discover_packages(&workspace);
+    let discovered = discovered.expect("invariant violated: replayed packages are missing");
+    let sources = discovered.packages.iter().flat_map(|package| &package.files);
+    let directories = workspace.directories.iter().chain(&discovered.source_directories);
+    for path in sources.chain(directories) {
+        let recorded = replayed.recorded.contains(path);
+        assert!(recorded, "invariant violated: a replayed build omits {}", path.display());
+    }
+}
+
+fn report_replayed_build(replayed: ReplayedBuild, config: &BuildConfig, started: SystemTime) {
+    let progress = ProgressRuntime::start(!config.quiet, config.color);
+    let events = ProgressEventSink::new(progress.reporter());
+    events.send(BuildEvent::PlanReady { package_count: replayed.packages.len() });
+    for package_name in replayed.packages {
+        events.send(BuildEvent::PackageCompleted { package_name, duration: Duration::ZERO });
+    }
+    let duration = started.elapsed().unwrap_or_default();
+    events.send(BuildEvent::Finished { duration });
+    eprint!("{}", replayed.diagnostics);
 }
 
 fn build_native_project(config: BuildConfig) -> Result<(), ProjectFailure> {
@@ -219,19 +309,27 @@ fn build_native_project(config: BuildConfig) -> Result<(), ProjectFailure> {
 
 fn compile_project(
     project: PreparedProject,
-    config: BuildConfig,
+    config: &BuildConfig,
+    recorder: Option<&mut BuildRecorder>,
 ) -> Result<BTreeSet<String>, ProjectFailure> {
+    record::invalidate(&project.output).map_err(CompileError::from)?;
     let progress = ProgressRuntime::start(!config.quiet, config.color);
     let events = ProgressEventSink::new(progress.reporter());
+    let version = String::clone(&config.version);
+    let output = match recorder {
+        Some(_) => BuildOutput::recorded(project.output, version),
+        None => BuildOutput::new(project.output, version),
+    };
     let compiled = compile::build(compile::BuildConfig {
         root: project.root,
-        output: BuildOutput::new(project.output, config.version),
+        output,
         source_globs: project.source_globs,
         packages: project.packages,
         color: config.color,
         diagnostics: config.diagnostics,
         teardown: config.teardown,
         events: &events,
+        recorder,
     })?;
     Ok(compiled)
 }
@@ -252,6 +350,7 @@ fn compile_native_project(
         diagnostics: config.diagnostics,
         teardown: config.teardown,
         events: &events,
+        recorder: None,
     };
     Ok(compile::build_native(config, entries)?)
 }
@@ -291,7 +390,7 @@ fn run_project(config: RunConfig) -> Result<(), ProjectFailure> {
         return execute_programs(&workspace.root, &executables, &arguments);
     }
 
-    let compiled = compile_project(project, build_config)?;
+    let compiled = compile_project(project, &build_config, None)?;
     execute_module(&workspace.root, &output, &compiled, &main, &arguments)
 }
 
@@ -351,7 +450,7 @@ fn test_project(config: TestConfig) -> Result<(), ProjectFailure> {
         return Ok(());
     }
 
-    let compiled = compile_project(project, build_config)?;
+    let compiled = compile_project(project, &build_config, None)?;
     for (main, arguments) in &tests {
         execute_module(&workspace.root, &output, &compiled, main, arguments)?;
     }

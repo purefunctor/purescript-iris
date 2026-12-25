@@ -13,6 +13,7 @@ use walkdir::WalkDir;
 pub struct Walk {
     pub roots: BTreeSet<PathBuf>,
     pub files: Vec<PathBuf>,
+    pub directories: Vec<PathBuf>,
 }
 
 #[derive(Debug, Error)]
@@ -47,8 +48,9 @@ pub fn walk_filtered(
     files.retain(|path| !excludes.is_match(path));
     let files_from_glob = roots.par_iter().map(|(root, root_globs)| {
         let mut files = Vec::new();
+        let mut directories = Vec::new();
         if !root.exists() {
-            return Ok(files);
+            return Ok((files, directories));
         }
 
         let root_globs = root_globs.build()?;
@@ -57,21 +59,27 @@ pub fn walk_filtered(
             .into_iter()
             .filter_entry(|entry| !excludes.is_match(entry.path()));
         for entry in entries {
-            let path = entry?.into_path();
+            let entry = entry?;
+            if entry.file_type().is_dir() {
+                directories.push(entry.path().to_path_buf());
+            }
+            let path = entry.into_path();
             if root_globs.is_match(&path) {
                 files.push(path);
             }
         }
-        Ok(files)
+        Ok((files, directories))
     });
-    let files_from_glob = files_from_glob.collect::<Vec<Result<Vec<_>, Error>>>();
-    let files_from_glob = files_from_glob.into_iter().flatten_ok();
-    let files_from_glob = files_from_glob.collect::<Result<BTreeSet<_>, Error>>()?;
+    let walked = files_from_glob.collect::<Vec<Result<_, Error>>>();
+    let walked = walked.into_iter().collect::<Result<Vec<_>, Error>>()?;
+    let (files_from_glob, directories): (Vec<_>, Vec<_>) = walked.into_iter().unzip();
+    let files_from_glob = files_from_glob.into_iter().flatten().collect::<BTreeSet<_>>();
+    let directories = directories.into_iter().flatten().collect_vec();
 
     files.extend(files_from_glob);
 
     let roots = roots.into_keys().collect();
-    Ok(Walk { roots, files })
+    Ok(Walk { roots, files, directories })
 }
 
 pub(crate) fn absolute_glob(root: &Path, include: &Path) -> Option<Glob> {

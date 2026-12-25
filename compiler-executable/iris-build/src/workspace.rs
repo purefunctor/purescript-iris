@@ -61,6 +61,7 @@ pub struct Workspace {
     pub selected: Option<String>,
     /// Nested workspace roots excluded from package source walks.
     nested_workspaces: Vec<PathBuf>,
+    pub(crate) directories: Vec<PathBuf>,
 }
 
 impl Workspace {
@@ -74,7 +75,7 @@ impl Workspace {
         })?;
         let (root, inferred_package) = find_root(&current_directory)?;
         let output = output.map_or_else(|| default_output(&root), Path::to_path_buf);
-        let (packages, nested_workspaces) = discover_packages(&root, &output)?;
+        let (packages, nested_workspaces, directories) = discover_packages(&root, &output)?;
         if packages.is_empty() {
             return Err(WorkspaceError::NoPackages);
         }
@@ -96,7 +97,7 @@ impl Workspace {
             None
         };
 
-        Ok(Workspace { root, packages, selected, nested_workspaces })
+        Ok(Workspace { root, packages, selected, nested_workspaces, directories })
     }
 
     /// Library and test sources of every workspace package, without fetching dependencies.
@@ -130,7 +131,9 @@ impl Workspace {
     }
 }
 
-fn find_root(current_directory: &Path) -> Result<(PathBuf, Option<String>), WorkspaceError> {
+pub(crate) fn find_root(
+    current_directory: &Path,
+) -> Result<(PathBuf, Option<String>), WorkspaceError> {
     let mut inferred_package = None;
     for directory in current_directory.ancestors() {
         let path = directory.join(MANIFEST_FILE);
@@ -155,10 +158,9 @@ pub(crate) fn default_output(root: &Path) -> PathBuf {
     dunce::canonicalize(&output).unwrap_or_else(|_| dunce::simplified(&output).to_path_buf())
 }
 
-fn discover_packages(
-    root: &Path,
-    output: &Path,
-) -> Result<(BTreeMap<String, WorkspacePackage>, Vec<PathBuf>), WorkspaceError> {
+type DiscoveredWorkspace = (BTreeMap<String, WorkspacePackage>, Vec<PathBuf>, Vec<PathBuf>);
+
+fn discover_packages(root: &Path, output: &Path) -> Result<DiscoveredWorkspace, WorkspaceError> {
     let mut builder = WalkBuilder::new(root);
     builder.hidden(false);
     builder.ignore(false);
@@ -170,20 +172,19 @@ fn discover_packages(
     let filter_output = output.to_path_buf();
     builder
         .filter_entry(move |entry| !excluded_directory(entry.path(), &filter_root, &filter_output));
-    let manifests = builder.build().filter_map(|entry| {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(error) => return Some(Err(error)),
+    let mut directories = Vec::new();
+    let mut manifests = Vec::new();
+    for entry in builder.build() {
+        let entry = entry?;
+        let Some(file_type) = entry.file_type() else {
+            continue;
         };
-        if !entry.file_type().is_some_and(|file_type| file_type.is_file()) {
-            return None;
+        if file_type.is_dir() {
+            directories.push(entry.into_path());
+        } else if file_type.is_file() && entry.file_name() == MANIFEST_FILE {
+            manifests.push(entry.into_path());
         }
-        if entry.file_name() != MANIFEST_FILE {
-            return None;
-        }
-        Some(Ok(entry.into_path()))
-    });
-    let mut manifests = manifests.process_results(|entries| entries.collect_vec())?;
+    }
     manifests.sort_by_key(|path| path.components().count());
 
     let mut nested_workspaces = Vec::new();
@@ -219,7 +220,7 @@ fn discover_packages(
             });
         }
     }
-    Ok((packages, nested_workspaces))
+    Ok((packages, nested_workspaces, directories))
 }
 
 fn excluded_directory(path: &Path, root: &Path, output: &Path) -> bool {

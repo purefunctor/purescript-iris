@@ -22,6 +22,7 @@ use super::output::{BuildOutput, GeneratedModule, OutputError};
 use super::ownership::{SourceOwner, SourcePackage};
 use super::packages::DiscoveredPackage;
 use super::plan::{BuildPlan, BuildPlanError, PackageInput, SelectedSource};
+use super::record::BuildRecorder;
 use super::{modules, walk};
 
 pub(crate) struct BuildConfig<'a> {
@@ -33,6 +34,7 @@ pub(crate) struct BuildConfig<'a> {
     pub diagnostics: bool,
     pub teardown: Teardown,
     pub events: &'a dyn BuildEventSink,
+    pub recorder: Option<&'a mut BuildRecorder>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -220,13 +222,29 @@ pub(crate) fn build_initial_packages(
 
 pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, CompileError> {
     let started = Instant::now();
-    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
-        config;
+    let BuildConfig {
+        root,
+        output,
+        source_globs,
+        packages,
+        color,
+        diagnostics,
+        teardown,
+        events,
+        mut recorder,
+    } = config;
     let initial =
         build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
-    let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
-    let finished = Finish { started, root: &root, output: &output, color, diagnostics, events };
+    let InitialBuildParts { compilation, source_paths, mut report } = initial.into_parts();
+    let recording = recorder.as_deref_mut();
+    let finished =
+        Finish { started, root: &root, output: &output, color, diagnostics, events, recording };
     let built = finish_build(&compilation, &mut report, finished);
+    if built.is_ok()
+        && let Some(recorder) = recorder
+    {
+        recorder.observe_sources(&compilation, &source_paths);
+    }
     if teardown == Teardown::Forget {
         compilation.forget();
     }
@@ -238,8 +256,17 @@ pub(crate) fn build_native(
     entries: &[String],
 ) -> Result<Vec<PathBuf>, CompileError> {
     let started = Instant::now();
-    let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
-        config;
+    let BuildConfig {
+        root,
+        output,
+        source_globs,
+        packages,
+        color,
+        diagnostics,
+        teardown,
+        events,
+        ..
+    } = config;
     let initial =
         build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
@@ -301,6 +328,7 @@ struct Finish<'a> {
     color: bool,
     diagnostics: bool,
     events: &'a dyn BuildEventSink,
+    recording: Option<&'a mut BuildRecorder>,
 }
 
 fn finish_build(
@@ -308,7 +336,7 @@ fn finish_build(
     report: &mut InitialBuildReport,
     finish: Finish<'_>,
 ) -> Result<BTreeSet<String>, CompileError> {
-    let Finish { started, root, output, color, diagnostics, events } = finish;
+    let Finish { started, root, output, color, diagnostics, events, mut recording } = finish;
     if report.no_inputs {
         return Err(CompileError::NoInputs);
     }
@@ -320,18 +348,24 @@ fn finish_build(
         None
     } else {
         let modules = collect_modules(compilation, &report.sources)?;
-        output.write(compilation, &modules)?;
+        let written = output.write(compilation, &modules)?;
+        if let Some(recorder) = recording.as_deref_mut() {
+            recorder.observe_outputs(written);
+        }
         Some(modules.iter().map(|module| module.javascript.name().to_owned()).collect())
     };
     events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
-        report_diagnostics(
+        let reported = report_diagnostics(
             compilation,
             std::mem::take(&mut report.diagnostics),
             root,
             color,
             Backend::Javascript,
         );
+        if let Some(recorder) = recording {
+            recorder.observe_diagnostics(reported);
+        }
     }
     compiled.ok_or(CompileError::Diagnostics { reported: diagnostics })
 }
@@ -466,7 +500,8 @@ fn report_diagnostics(
     root: &Path,
     color: bool,
     backend: Backend,
-) {
+) -> String {
+    let mut reported = String::new();
     for collected in diagnostics {
         let selected = match backend {
             Backend::Javascript => collected.diagnostics(),
@@ -480,17 +515,16 @@ fn report_diagnostics(
             .expect("invariant violated: input source has no lifecycle path");
         let display_path = display_source_path(&source_path, root);
         let line_index = line_index::LineIndex::new(&collected.content);
-        eprint!(
-            "{}",
-            iris_diagnostics::format_rich_with_path(
-                selected,
-                &collected.content,
-                &line_index,
-                &display_path,
-                color,
-            )
-        );
+        reported.push_str(&iris_diagnostics::format_rich_with_path(
+            selected,
+            &collected.content,
+            &line_index,
+            &display_path,
+            color,
+        ));
     }
+    eprint!("{reported}");
+    reported
 }
 
 fn display_source_path(source_path: &str, root: &Path) -> String {

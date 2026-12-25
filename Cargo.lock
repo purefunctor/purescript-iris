@@ -1776,6 +1776,7 @@ name = "iris-build"
 version = "0.1.0"
 dependencies = [
  "building",
+ "crc32fast",
  "dunce",
  "files",
  "functional",
@@ -1795,6 +1796,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
+ "sha2",
  "smol_str",
  "tempfile",
  "thiserror",

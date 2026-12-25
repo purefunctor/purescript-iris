@@ -11,6 +11,7 @@ mod native;
 mod output;
 mod ownership;
 mod project;
+mod record;
 mod schedule;
 mod session;
 mod walk;
