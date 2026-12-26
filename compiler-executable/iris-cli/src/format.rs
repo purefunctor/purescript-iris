@@ -7,8 +7,6 @@ use rayon::prelude::*;
 
 use crate::cli::{FormatMode, FormatOptions};
 
-const WORKER_STACK_SIZE: usize = 16 * 1024 * 1024;
-
 struct Input {
     path: Option<PathBuf>,
     output: Option<String>,
@@ -75,10 +73,6 @@ fn execute(options: FormatOptions) -> Result<i32, String> {
             .map_err(|error| format!("standard input: {error}"))?;
         inputs.push(Input::new(None, source, formatted, mode));
     }
-    rayon::ThreadPoolBuilder::new()
-        .stack_size(WORKER_STACK_SIZE)
-        .build_global()
-        .map_err(|error| format!("could not start formatter threads: {error}"))?;
     let files = Vec::from_iter(files);
     let results = files.into_par_iter().map(|path| {
         let source = fs::read_to_string(&path)
