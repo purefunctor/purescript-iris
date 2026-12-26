@@ -1,0 +1,87 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+initialize Main.main
+
+function iris.entry() -> Uniform entry
+  b0():
+    v0: Uniform = global Main.main
+    v1: Heap = convert v0
+    tail apply v1()
+
+function Main.main$init() -> Uniform initializer
+  b0():
+    v0: Int = 42
+    v1: Number = foreign Main__makeNaN(v0)
+    v2: Int = 1
+    v3: Uniform = convert v2
+    v4: Uniform = convert v1
+    v5: Heap = construct 0 [v3, v4]
+    v12: Int = call Main.loop(v5)
+    v6: Uniform = convert v12
+    v7: Int = convert v6
+    v8: Heap = foreign Data_Show__showIntImpl(v7)
+    v9: Uniform = convert v8
+    v10: Heap = closure Effect.Console.log$closure/0 [v9]
+    v11: Uniform = convert v10
+    return v11
+
+function Main.loop(v0: Heap) -> Int
+  b0():
+    v1: Int = tag v0
+    v2: Int = 0
+    v3: Boolean = integer.equal v1, v2
+    branch v3 b2 b6
+  b1():
+    v12: Int = tag v0
+    v13: Int = 0
+    v14: Boolean = integer.equal v12, v13
+    branch v14 b5 b4
+  b2():
+    v4: Uniform = field v0.0
+    v5: Int = convert v4
+    v6: Int = 0
+    v7: Boolean = integer.equal v5, v6
+    branch v7 b3 b7
+  b3():
+    v8: Uniform = field v0.1
+    unpack v0/2 keep [1]
+    v9: Number = convert v8
+    drop v8
+    v10: Int = foreign Main__payload(v9)
+    return v10
+  b4():
+    drop v0
+    fail "pattern match failure"
+  b5():
+    v15: Uniform = field v0.0
+    v16: Int = convert v15
+    v17: Uniform = field v0.1
+    unpack v0/2 keep [1] reuse v24
+    v18: Number = convert v17
+    drop v17
+    v19: Int = 1
+    v20: Int = integer.subtract v16, v19
+    v21: Uniform = convert v20
+    v22: Uniform = convert v18
+    v23: Heap = construct 0 [v21, v22] reusing v24
+    tail call Main.loop(v23)
+  b6():
+    jump b1()
+  b7():
+    jump b1()
+
+function Effect.Console.log$closure(v0: Heap) -> Uniform closure/0
+  b0():
+    v1: Uniform = capture v0.0
+    v2: Heap = convert v1
+    v3: Uniform = foreign Effect_Console__log(v2) unwind [v0]
+    drop v0
+    return v3
+
+
+-- stdout
+0
+
+-- statistics
+allocations=3 reuses=1 peak_bytes=48 immortal_bytes=48 live_bytes=0 live_objects=0
