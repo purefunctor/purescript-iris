@@ -30,11 +30,11 @@ impl Config {
     fn token_text<'source>(
         &self,
         lexed: &'source Lexed<'_>,
-        context: &[SyntaxKind],
+        context: &Context,
         index: usize,
     ) -> &'source str {
         if self.unicode {
-            match (lexed.kind(index), context.first()) {
+            match (lexed.kind(index), context.parent) {
                 (DOUBLE_COLON, _) => return "∷",
                 (LEFT_ARROW, _) => return "←",
                 (RIGHT_ARROW, _) => return "→",
@@ -136,10 +136,9 @@ fn render_validated(
     config: &Config,
 ) -> Result<String, FormatError> {
     let comments = collect_comments(lexed, None)?;
-    let contexts = token_contexts(root, lexed);
-    let output = printer::render(root, lexed, &contexts, config)?;
+    let (output, contexts) = printer::render(root, lexed, config)?;
     let candidate = lexing::lex(&output);
-    let token_changed = |(index, context): (usize, &Vec<SyntaxKind>)| {
+    let token_changed = |(index, context): (usize, &Context)| {
         candidate.error(index).is_some()
             || candidate.kind(index) != lexed.kind(index)
             || candidate.qualifier(index) != lexed.qualifier(index)
@@ -352,22 +351,35 @@ fn validate_syntax(root: &SyntaxNode, lexed: &Lexed<'_>) -> Result<(), FormatErr
     Ok(())
 }
 
-fn token_contexts(root: &SyntaxNode, lexed: &Lexed<'_>) -> Vec<Vec<SyntaxKind>> {
-    let mut contexts = vec![Vec::new(); lexed.len()];
-    for token in root.tokens() {
-        if token.kind().is_layout_token() || token.kind() == END_OF_FILE {
-            continue;
+#[derive(Clone, Copy, Default)]
+struct Context {
+    parent: Option<SyntaxKind>,
+    record_field: bool,
+    forall: bool,
+    named_binder: bool,
+    type_members: bool,
+    tick: bool,
+    dependencies: bool,
+    instance_head: bool,
+    class_head: bool,
+}
+
+impl Context {
+    fn enter(mut self, kind: SyntaxKind) -> Context {
+        self.parent = Some(kind);
+        match kind {
+            RecordField => self.record_field = true,
+            TypeForall => self.forall = true,
+            BinderNamed => self.named_binder = true,
+            ImportType | ExportType => self.type_members = true,
+            ExpressionTick => self.tick = true,
+            ClassFunctionalDependencies => self.dependencies = true,
+            InstanceHead => self.instance_head = true,
+            ClassHead => self.class_head = true,
+            _ => {}
         }
-        let ancestors = token.parent_ancestors().map(|node| node.kind()).collect::<Vec<_>>();
-        if ancestors.contains(&Annotation) || ancestors.contains(&Qualifier) {
-            continue;
-        }
-        let start = u32::from(token.text_range().start());
-        if let Some(index) = lexed.find_text_start(start) {
-            contexts[index] = ancestors;
-        }
+        self
     }
-    contexts
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -460,7 +472,7 @@ enum Gap {
     Hard(usize),
 }
 
-fn spacing(lexed: &Lexed<'_>, contexts: &[Vec<SyntaxKind>], index: usize) -> Gap {
+fn spacing(lexed: &Lexed<'_>, contexts: &[Context], index: usize) -> Gap {
     let previous = lexed.kind(index - 1);
     let current = lexed.kind(index);
     let context = &contexts[index];
@@ -473,24 +485,21 @@ fn spacing(lexed: &Lexed<'_>, contexts: &[Vec<SyntaxKind>], index: usize) -> Gap
                 | (LEFT_CURLY, RIGHT_CURLY)
         )
     };
-    let record_label_colon = || current == COLON && context.contains(&RecordField);
-    let period_boundary =
-        || current == PERIOD || (previous == PERIOD && !previous_context.contains(&TypeForall));
-    let at_boundary = || (current == AT && context.contains(&BinderNamed)) || previous == AT;
+    let record_label_colon = || current == COLON && context.record_field;
+    let period_boundary = || current == PERIOD || (previous == PERIOD && !previous_context.forall);
+    let at_boundary = || (current == AT && context.named_binder) || previous == AT;
     let negative_sign = || {
         previous == MINUS
-            && previous_context.first().is_some_and(|kind| {
+            && previous_context.parent.is_some_and(|kind| {
                 matches!(kind, ExpressionNegate | BinderInteger | BinderNumber | TypeInteger)
             })
     };
     let type_member_list = || {
         matches!((previous, current), (UPPER, LEFT_PARENTHESIS | DOUBLE_PERIOD_OPERATOR_NAME))
-            && (context.contains(&ImportType) || context.contains(&ExportType))
+            && context.type_members
     };
-    let infix_tick = || {
-        (current == TICK && previous_context.contains(&ExpressionTick))
-            || (previous == TICK && context.contains(&ExpressionTick))
-    };
+    let infix_tick =
+        || (current == TICK && previous_context.tick) || (previous == TICK && context.tick);
     if hugs_delimiter()
         || record_label_colon()
         || period_boundary()

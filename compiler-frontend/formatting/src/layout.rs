@@ -143,6 +143,38 @@ impl Document {
     pub(crate) fn own_line_group(self) -> Document {
         Document::select(Choice::FirstFitting, vec![self.clone().flat(), self.starts_line()])
     }
+
+    fn drain_children(&mut self, pending: &mut Vec<Document>) {
+        let Some(node) = Rc::get_mut(&mut self.0) else { return };
+        match std::mem::replace(node, Node::Empty) {
+            Node::Empty
+            | Node::Text(..)
+            | Node::Verbatim(_)
+            | Node::LineComment(..)
+            | Node::Newlines(_) => {}
+            Node::Concat(children) | Node::Select(_, children) | Node::Fill(children) => {
+                pending.extend(children);
+            }
+            Node::Switch(a, b) | Node::Hanging(a, b) => pending.extend([a, b]),
+            Node::Nest(_, child)
+            | Node::Align(child)
+            | Node::Block(child)
+            | Node::Continued(child)
+            | Node::HangPoint(child)
+            | Node::Flat(child)
+            | Node::StartsLine(child) => pending.push(child),
+        }
+    }
+}
+
+impl Drop for Document {
+    fn drop(&mut self) {
+        let mut pending = Vec::new();
+        self.drain_children(&mut pending);
+        while let Some(mut child) = pending.pop() {
+            child.drain_children(&mut pending);
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -220,37 +252,123 @@ impl Decisions {
         Decisions { pending: VecDeque::new(), taken: Some(Vec::new()) }
     }
 
-    fn decide(
-        &mut self,
-        document: &Document,
-        decide: impl FnOnce() -> (usize, Vec<Decision>),
-    ) -> usize {
+    fn replay(&mut self, document: &Document) -> Option<usize> {
         let node = Rc::as_ptr(&document.0);
-        let index = match self.pending.pop_front() {
-            Some(decision) if std::ptr::eq(decision.node, node) => decision.index,
-            _ => {
-                let (index, decisions) = decide();
-                self.pending = decisions.into();
-                index
-            }
-        };
-        if let Some(taken) = &mut self.taken {
-            taken.push(Decision { node, index });
+        let decision = self.pending.pop_front()?;
+        if decision.node != node {
+            self.pending.clear();
+            return None;
         }
-        index
-    }
-
-    fn measurement(self, content: usize) -> Measurement {
-        Measurement { content, decisions: self.taken.unwrap_or_default() }
+        if let Some(taken) = &mut self.taken {
+            taken.push(decision);
+        }
+        Some(decision.index)
     }
 }
 
-struct Measurement {
+struct Trial {
+    stack: Stack,
+    cursor: Cursor,
+    decisions: Decisions,
     content: usize,
-    decisions: Vec<Decision>,
+    emitted: bool,
+    in_rest: bool,
+}
+
+impl Trial {
+    fn new(document: Document, scope: Scope, cursor: Cursor, rest: Stack) -> Trial {
+        let task = Task::Document(document, Mode::Break, scope);
+        Trial {
+            stack: rest.push(Task::EndOfAlternative).push(task),
+            cursor,
+            decisions: Decisions::recording(),
+            content: 0,
+            emitted: false,
+            in_rest: false,
+        }
+    }
+}
+
+struct Selection {
+    task: Task,
+    cursor: Cursor,
+    rest: Stack,
+    index: usize,
+    best: Option<(usize, usize, Vec<Decision>)>,
+}
+
+impl Selection {
+    fn new(stack: &Stack, cursor: Cursor) -> Selection {
+        let (task, rest) = stack.pop().expect("invariant violated: missing layout choice");
+        Selection { task, cursor, rest, index: 0, best: None }
+    }
+
+    fn trial(&self) -> Trial {
+        match &self.task {
+            Task::Document(document, _, scope) => {
+                let Node::Select(_, alternatives) = &*document.0 else { unreachable!() };
+                Trial::new(
+                    alternatives[self.index].clone(),
+                    scope.clone(),
+                    self.cursor,
+                    self.rest.clone(),
+                )
+            }
+            Task::FillSeparator { fill, index, start_line, wrapped, scope } => {
+                let items = fill_items(fill);
+                let mut rest = self.rest.clone();
+                if index + 2 < items.len() {
+                    rest = rest.push(Task::FillSeparator {
+                        fill: fill.clone(),
+                        index: index + 2,
+                        start_line: *start_line,
+                        wrapped: *wrapped,
+                        scope: scope.clone(),
+                    });
+                }
+                let alternative = items[*index].clone().flat().append(items[index + 1].clone());
+                Trial::new(alternative, scope.clone(), self.cursor, rest)
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn finish(&mut self, trial: Trial, fits: bool) -> Option<VecDeque<Decision>> {
+        let taken = trial.decisions.taken.unwrap_or_default();
+        let (document, index, nested) = match &self.task {
+            Task::Document(document, _, _) => {
+                let Node::Select(choice, alternatives) = &*document.0 else { unreachable!() };
+                if fits && self.best.as_ref().is_none_or(|(_, content, _)| trial.content > *content)
+                {
+                    self.best = Some((self.index, trial.content, taken));
+                }
+                self.index += 1;
+                let last = alternatives.len() - 1;
+                let more = match choice {
+                    Choice::FirstFitting => !fits && self.index < last,
+                    Choice::Fullest => self.index <= last,
+                };
+                if more {
+                    return None;
+                }
+                let (index, _, nested) = self.best.take().unwrap_or((last, 0, Vec::new()));
+                (document, index, nested)
+            }
+            Task::FillSeparator { fill, index, .. } => (
+                &fill_items(fill)[*index],
+                usize::from(fits),
+                if fits { taken } else { Vec::new() },
+            ),
+            _ => unreachable!(),
+        };
+        let mut decisions = VecDeque::from(nested);
+        decisions.push_front(Decision { node: Rc::as_ptr(&document.0), index });
+        Some(decisions)
+    }
 }
 
 enum Emit {
+    Measure,
     Nothing,
     Text(Document, Mode),
     Newlines { count: usize, nest: usize, hanging: bool, mode: Mode },
@@ -280,7 +398,6 @@ impl Renderer {
         let mut decisions = Decisions::default();
         while let Some((task, next)) = stack.pop() {
             let (next, emit) = self.expand(task, &mut cursor, next, false, &mut decisions);
-            stack = next;
             match emit {
                 Emit::Text(document, _) => {
                     if let Some(indentation) = pending_indentation.take() {
@@ -306,12 +423,17 @@ impl Renderer {
                     cursor =
                         Cursor { column: nest, line: cursor.line + count, at_line_start: true };
                 }
+                Emit::Measure => {
+                    decisions.pending = self.choose(&stack, cursor);
+                    continue;
+                }
                 Emit::Nothing
                 | Emit::StartsLine
                 | Emit::BlockStart
                 | Emit::LineOpportunity
                 | Emit::EndOfAlternative => {}
             }
+            stack = next;
         }
         output
     }
@@ -351,29 +473,16 @@ impl Renderer {
                 let separator = items[index].clone();
                 let item = items[index + 1].clone();
                 let nest = scope.nest + self.indent;
-                let keeps_line = decisions.decide(&separator, || {
-                    if cursor.line != start_line {
-                        return (0, Vec::new());
+                let keeps_line = match decisions.replay(&separator) {
+                    Some(index) => index == 1,
+                    None if cursor.line != start_line => {
+                        if let Some(taken) = &mut decisions.taken {
+                            taken.push(Decision { node: Rc::as_ptr(&separator.0), index: 0 });
+                        }
+                        false
                     }
-                    let following = if index + 2 < items.len() {
-                        let fill = fill.clone();
-                        let index = index + 2;
-                        stack.clone().push(Task::FillSeparator {
-                            fill,
-                            index,
-                            start_line,
-                            wrapped,
-                            scope: scope.clone(),
-                        })
-                    } else {
-                        stack.clone()
-                    };
-                    let alternative = separator.clone().flat().append(item.clone());
-                    match self.measure(&alternative, scope.clone(), *cursor, &following) {
-                        Some(measurement) => (1, measurement.decisions),
-                        None => (0, Vec::new()),
-                    }
-                }) == 1;
+                    None => return (stack, Emit::Measure),
+                };
                 let hangs = match &scope.hanging {
                     Some(alone) if !keeps_line && matches!(*separator.0, Node::HangPoint(_)) => {
                         let ends_call = index + 2 == items.len();
@@ -440,15 +549,15 @@ impl Renderer {
             Node::HangPoint(inner) => (push(stack, inner, mode, &scope), Emit::Nothing),
             Node::Flat(inner) => (push(stack, inner, Mode::Flat, &scope), Emit::Nothing),
             Node::StartsLine(inner) => (push(stack, inner, mode, &scope), Emit::StartsLine),
-            Node::Select(choice, alternatives) => {
+            Node::Select(_, alternatives) => {
                 let index = if mode == Mode::Flat {
                     0
                 } else if approximate {
                     alternatives.len() - 1
+                } else if let Some(index) = decisions.replay(&document) {
+                    index
                 } else {
-                    decisions.decide(&document, || {
-                        self.choose(*choice, alternatives, &scope, *cursor, &stack)
-                    })
+                    return (stack, Emit::Measure);
                 };
                 (push(stack, &alternatives[index], mode, &scope), Emit::Nothing)
             }
@@ -471,64 +580,47 @@ impl Renderer {
         Scope { floor: scope.floor.max(scope.nest + self.indent), ..scope }
     }
 
-    fn choose(
-        &self,
-        choice: Choice,
-        alternatives: &[Document],
-        scope: &Scope,
-        cursor: Cursor,
-        rest: &Stack,
-    ) -> (usize, Vec<Decision>) {
-        let last = alternatives.len() - 1;
-        let measure = |alternative| self.measure(alternative, scope.clone(), cursor, rest);
-        let chosen = match choice {
-            Choice::FirstFitting => (0..last).find_map(|index| {
-                measure(&alternatives[index]).map(|measurement| (index, measurement))
-            }),
-            Choice::Fullest => {
-                let mut fullest: Option<(usize, Measurement)> = None;
-                for (index, alternative) in alternatives.iter().enumerate() {
-                    let Some(measurement) = measure(alternative) else { continue };
-                    if fullest.as_ref().is_none_or(|(_, most)| measurement.content > most.content) {
-                        fullest = Some((index, measurement));
-                    }
-                }
-                fullest
+    fn choose(&self, stack: &Stack, cursor: Cursor) -> VecDeque<Decision> {
+        let mut parents = Vec::new();
+        let mut selection = Selection::new(stack, cursor);
+        let mut trial = selection.trial();
+        loop {
+            let Some(fits) = self.measure(&mut trial) else {
+                let nested = Selection::new(&trial.stack, trial.cursor);
+                parents.push((selection, trial));
+                selection = nested;
+                trial = selection.trial();
+                continue;
+            };
+            if let Some(decisions) = selection.finish(trial, fits) {
+                let Some(parent) = parents.pop() else { return decisions };
+                (selection, trial) = parent;
+                trial.decisions.pending = decisions;
+            } else {
+                trial = selection.trial();
             }
-        };
-        chosen.map_or((last, Vec::new()), |(index, measurement)| (index, measurement.decisions))
+        }
     }
 
-    fn measure(
-        &self,
-        alternative: &Document,
-        scope: Scope,
-        mut cursor: Cursor,
-        rest: &Stack,
-    ) -> Option<Measurement> {
-        let task = Task::Document(alternative.clone(), Mode::Break, scope);
-        let mut stack = rest.clone().push(Task::EndOfAlternative).push(task);
-        let mut decisions = Decisions::recording();
-        let mut content = 0;
-        let mut counting = true;
-        let mut emitted = false;
-        let mut in_rest = false;
-        while let Some((task, next)) = stack.pop() {
-            let (next, emit) = self.expand(task, &mut cursor, next, in_rest, &mut decisions);
-            stack = next;
+    fn measure(&self, trial: &mut Trial) -> Option<bool> {
+        while let Some((task, next)) = trial.stack.pop() {
+            let in_rest = trial.in_rest;
+            let cursor = &mut trial.cursor;
+            let (next, emit) = self.expand(task, cursor, next, in_rest, &mut trial.decisions);
+            let counting = trial.content != usize::MAX && !in_rest;
             match emit {
+                Emit::Measure => return None,
                 Emit::Nothing => {}
-                Emit::EndOfAlternative => in_rest = true,
+                Emit::EndOfAlternative => trial.in_rest = true,
                 Emit::BlockStart => {
-                    if !in_rest && counting {
-                        counting = false;
-                        content = usize::MAX;
+                    if counting {
+                        trial.content = usize::MAX;
                     }
                 }
-                Emit::LineOpportunity => return Some(decisions.measurement(content)),
+                Emit::LineOpportunity => return Some(true),
                 Emit::StartsLine => {
                     if !in_rest && !cursor.at_line_start {
-                        return None;
+                        return Some(false);
                     }
                 }
                 Emit::Text(document, mode) => {
@@ -538,48 +630,49 @@ impl Renderer {
                         Node::Verbatim(_) => {
                             let first_line = text.split('\n').next().unwrap_or_default();
                             cursor.column += first_line.width();
-                            if counting && !in_rest {
-                                content += first_line.width();
+                            if counting {
+                                trial.content += first_line.width();
                             }
                             true
                         }
                         _ => {
-                            advance(&mut cursor, text, width);
-                            if counting && !in_rest && text != " " {
-                                content += width;
+                            advance(cursor, text, width);
+                            if counting && text != " " {
+                                trial.content += width;
                             }
                             false
                         }
                     };
                     if cursor.column > self.width {
-                        return None;
+                        return Some(false);
                     }
                     if breaks_line {
-                        return (in_rest || mode == Mode::Break)
-                            .then(|| decisions.measurement(content));
+                        return Some(in_rest || mode == Mode::Break);
                     }
-                    emitted |= !in_rest;
+                    trial.emitted |= !in_rest;
                 }
                 Emit::Newlines { nest, hanging, mode, .. } => {
                     if !in_rest && (mode == Mode::Flat || hanging) {
-                        return None;
+                        return Some(false);
                     }
-                    if in_rest || emitted {
-                        return Some(decisions.measurement(content));
+                    if in_rest || trial.emitted {
+                        return Some(true);
                     }
-                    emitted = true;
-                    cursor = Cursor { column: nest, line: cursor.line + 1, at_line_start: true };
+                    trial.emitted = true;
+                    *cursor = Cursor { column: nest, line: cursor.line + 1, at_line_start: true };
                 }
             }
+            trial.stack = next;
         }
-        Some(decisions.measurement(content))
+        Some(true)
     }
 
     fn fits_on_next_line(&self, document: &Document, scope: &Scope, cursor: Cursor) -> bool {
         let nest = scope.nest.max(scope.floor) + self.indent;
         let scope = Scope { nest, floor: 0, hanging: None };
         let cursor = Cursor { column: nest, line: cursor.line + 1, at_line_start: true };
-        self.measure(&document.clone().flat(), scope, cursor, &Stack::default()).is_some()
+        let mut trial = Trial::new(document.clone().flat(), scope, cursor, Stack::default());
+        self.measure(&mut trial).expect("invariant violated: flat documents make no choices")
     }
 }
 
@@ -609,4 +702,20 @@ fn advance(cursor: &mut Cursor, text: &str, width: usize) {
     if !text.is_empty() {
         cursor.at_line_start = false;
     }
+}
+
+#[test]
+fn nested_choices_measure_and_drop_on_a_small_stack() {
+    let mut document = Document::text("end");
+    for _ in 0..2048 {
+        document = Document::select(
+            Choice::FirstFitting,
+            vec![Document::text("x").append(document), Document::text("-")],
+        );
+    }
+    assert_eq!(render(&document, 2051, 2), format!("{}end", "x".repeat(2048)));
+    for _ in 0..100_000 {
+        document = document.nest(1);
+    }
+    assert_eq!(render(&document, 2049, 2), format!("{}-", "x".repeat(2047)));
 }

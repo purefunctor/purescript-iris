@@ -1,8 +1,10 @@
+use std::ops::Range;
+
 use lexing::Lexed;
 use syntax::{SyntaxElement, SyntaxKind, SyntaxNode};
 
 use crate::layout::{self, Choice, Document};
-use crate::{Config, FormatError, Gap, spacing, trivia};
+use crate::{Config, Context, FormatError, Gap, spacing, trivia};
 
 use SyntaxKind::*;
 
@@ -10,34 +12,22 @@ struct Tree {
     kind: SyntaxKind,
     start: usize,
     end: usize,
-    children: Vec<Tree>,
+    children: Range<usize>,
+    ends_offside: bool,
+    bracketed: bool,
+    document: Option<Document>,
 }
 
 impl Tree {
-    fn from_syntax(element: SyntaxElement, offsets: &[u32]) -> Option<Tree> {
-        let kind = element.kind();
-        if matches!(kind, Annotation | Qualifier) {
-            return None;
-        }
-        let offset = u32::from(element.text_range().start());
-        match element {
-            SyntaxElement::Token(_) => {
-                let start = offsets.partition_point(|&value| value < offset);
-                let end = start + usize::from(!kind.is_layout_token());
-                Some(Tree { kind, start, end, children: Vec::new() })
-            }
-            SyntaxElement::Node(node) => {
-                let children = node
-                    .children_with_tokens()
-                    .filter_map(|element| Tree::from_syntax(element, offsets))
-                    .collect::<Vec<_>>();
-                let mut atoms = children.iter().filter(|child| !child.is_empty());
-                let first = atoms.next();
-                let start = first
-                    .map_or(offsets.partition_point(|&value| value < offset), |child| child.start);
-                let end = atoms.next_back().or(first).map_or(start, |child| child.end);
-                Some(Tree { kind, start, end, children })
-            }
+    fn new(kind: SyntaxKind, start: usize) -> Tree {
+        Tree {
+            kind,
+            start,
+            end: start,
+            children: 0..0,
+            ends_offside: false,
+            bracketed: matches!(kind, ExpressionArray | ExpressionRecord | ExpressionParenthesized),
+            document: None,
         }
     }
 
@@ -45,32 +35,12 @@ impl Tree {
         self.start == self.end
     }
 
-    fn elements(&self) -> Vec<&Tree> {
-        self.children
-            .iter()
-            .filter(|child| !child.kind.is_layout_token() && child.kind != END_OF_FILE)
-            .collect()
+    fn document(&self) -> Document {
+        self.document.clone().expect("invariant violated: child document is complete")
     }
 
     fn owns_break(&self) -> bool {
         is_block(self.kind) || self.kind == Conditionals
-    }
-
-    fn ends_offside(&self) -> bool {
-        if is_block(self.kind) {
-            return !self.is_empty();
-        }
-        self.elements().last().is_some_and(|child| child.ends_offside())
-    }
-
-    fn is_bracketed(&self) -> bool {
-        match self.kind {
-            ExpressionArray | ExpressionRecord | ExpressionParenthesized => true,
-            ExpressionTermArgument => {
-                self.elements().last().is_some_and(|child| child.is_bracketed())
-            }
-            _ => false,
-        }
     }
 
     fn hangs_from_operator(&self) -> bool {
@@ -80,28 +50,114 @@ impl Tree {
 
 struct Printer<'source> {
     lexed: &'source Lexed<'source>,
-    contexts: &'source [Vec<SyntaxKind>],
+    contexts: Vec<Context>,
+    trees: Vec<Tree>,
     config: &'source Config,
 }
 
 pub(super) fn render(
     root: &SyntaxNode,
     lexed: &Lexed<'_>,
-    contexts: &[Vec<SyntaxKind>],
     config: &Config,
-) -> Result<String, FormatError> {
-    let offsets = (0..lexed.len()).map(|index| lexed.info(index).qualifier).collect::<Vec<_>>();
-    let tree = Tree::from_syntax(root.clone().into(), &offsets).unwrap();
-    let printer = Printer { lexed, contexts, config };
+) -> Result<(String, Vec<Context>), FormatError> {
+    let mut trees = vec![Tree::new(root.kind(), 0)];
+    let mut contexts = vec![Context::default(); lexed.len()];
+    let mut pending = vec![(0, root.clone(), Context::default())];
+    while let Some((index, node, context)) = pending.pop() {
+        let context = context.enter(node.kind());
+        let first = trees.len();
+        for element in node.children_with_tokens() {
+            let kind = element.kind();
+            if matches!(kind, Annotation | Qualifier) {
+                continue;
+            }
+            let start = lexed.first_text_start_from(element.text_range().start().into());
+            let mut tree = Tree::new(kind, start);
+            match element {
+                SyntaxElement::Node(child) => pending.push((trees.len(), child, context)),
+                SyntaxElement::Token(_) if !kind.is_layout_token() => {
+                    tree.end += 1;
+                    contexts[start] = context;
+                }
+                _ => {}
+            }
+            trees.push(tree);
+        }
+        trees[index].children = first..trees.len();
+    }
+    let mut printer = Printer { lexed, contexts, config, trees };
+    for index in (0..printer.trees.len()).rev() {
+        printer.finish(index)?;
+    }
     let document = Document::concat([
         printer.boundary(0, Gap::Tight)?,
-        printer.tree(&tree)?,
+        printer.tree(&printer.trees[0])?,
         printer.boundary(lexed.end_of_file_index(), Gap::Hard(1))?,
     ]);
-    Ok(layout::render(&document, config.line_width, config.indent_width))
+    Ok((layout::render(&document, config.line_width, config.indent_width), printer.contexts))
 }
 
 impl Printer<'_> {
+    fn elements(&self, tree: &Tree) -> Vec<&Tree> {
+        self.trees[tree.children.clone()]
+            .iter()
+            .filter(|child| !child.kind.is_layout_token() && child.kind != END_OF_FILE)
+            .collect()
+    }
+
+    fn finish(&mut self, index: usize) -> Result<(), FormatError> {
+        let range = self.trees[index].children.clone();
+        if range.is_empty() {
+            return Ok(());
+        }
+        let (parents, children) = self.trees.split_at_mut(range.start);
+        let tree = &mut parents[index];
+        let children = &children[..tree.children.len()];
+        let mut atoms = children.iter().filter(|child| !child.is_empty());
+        if let Some(first) = atoms.next() {
+            tree.start = first.start;
+            tree.end = atoms.next_back().unwrap_or(first).end;
+        }
+        let last = children
+            .iter()
+            .rfind(|child| !child.kind.is_layout_token() && child.kind != END_OF_FILE);
+        tree.ends_offside = if is_block(tree.kind) {
+            !tree.is_empty()
+        } else {
+            last.is_some_and(|child| child.ends_offside)
+        };
+        if tree.kind == ExpressionTermArgument {
+            tree.bracketed = last.is_some_and(|child| child.bracketed);
+        }
+        let kind = tree.kind;
+        for child in range.clone() {
+            let node = &self.trees[child];
+            if node.kind.is_layout_token() || node.kind == END_OF_FILE {
+                continue;
+            }
+            if matches!(kind, TypeArrow | TypeConstrained)
+                && child + 1 == range.end
+                && matches!(node.kind, TypeArrow | TypeConstrained)
+            {
+                continue;
+            }
+            if kind == ExpressionElse && node.kind == ExpressionIfThenElse && range.len() == 1 {
+                let (comments, _) = trivia(self.lexed.annotation(node.start).unwrap_or_default())?;
+                if !comments.iter().any(|comment| comment.forces_line()) {
+                    continue;
+                }
+            }
+            if node.kind == ExpressionElse
+                && let [nested] = self.elements(node).as_slice()
+                && nested.document.is_none()
+            {
+                continue;
+            }
+            self.trees[child].document = Some(self.tree(node)?);
+        }
+        Ok(())
+    }
+
     fn indent(&self) -> usize {
         self.config.indent_width
     }
@@ -192,16 +248,16 @@ impl Printer<'_> {
         let context = &self.contexts[index];
         if (previous == COMMA
             && matches!(
-                self.contexts[index - 1].first(),
+                self.contexts[index - 1].parent,
                 Some(PatternGuarded | ClassFunctionalDependencies)
             ))
-            || (current == PIPE && context.contains(&ClassFunctionalDependencies))
-            || (previous == RIGHT_THICK_ARROW && context.contains(&InstanceHead))
-            || (previous == LEFT_THICK_ARROW && context.contains(&ClassHead))
+            || (current == PIPE && context.dependencies)
+            || (previous == RIGHT_THICK_ARROW && context.instance_head)
+            || (previous == LEFT_THICK_ARROW && context.class_head)
         {
             return Gap::Soft;
         }
-        spacing(self.lexed, self.contexts, index)
+        spacing(self.lexed, &self.contexts, index)
     }
 
     fn closes(&self, tree: &Tree) -> bool {
@@ -212,7 +268,7 @@ impl Printer<'_> {
     }
 
     fn element_gap(&self, previous: &Tree, element: &Tree) -> Gap {
-        if previous.ends_offside() && !self.closes(element) {
+        if previous.ends_offside && !self.closes(element) {
             Gap::Hard(1)
         } else {
             self.fixed_gap(element.start)
@@ -229,7 +285,7 @@ impl Printer<'_> {
             if position > 0 && !element.owns_break() {
                 documents.push(self.boundary(element.start, separator(element))?);
             }
-            documents.push(self.tree(element)?);
+            documents.push(element.document());
         }
         Ok(Document::concat(documents))
     }
@@ -261,7 +317,7 @@ impl Printer<'_> {
                 soft |= matches!(gap, Gap::Soft | Gap::SoftEmpty);
                 documents.push(self.boundary(element.start, gap)?.nest(self.indent()));
             }
-            let document = self.tree(element)?;
+            let document = element.document();
             let last = position + 1 == elements.len();
             documents.push(if last { document } else { document.continued() });
         }
@@ -279,10 +335,13 @@ impl Printer<'_> {
         for (position, element) in tail.iter().enumerate() {
             let previous =
                 if position == 0 { head.last().copied() } else { Some(tail[position - 1]) };
-            let gap =
-                if previous.is_some_and(Tree::ends_offside) { Gap::Hard(1) } else { Gap::Soft };
+            let gap = if previous.is_some_and(|tree| tree.ends_offside) {
+                Gap::Hard(1)
+            } else {
+                Gap::Soft
+            };
             documents.push(self.boundary(element.start, gap)?);
-            documents.push(self.tree(element)?);
+            documents.push(element.document());
         }
         let tail = Document::concat(documents).nest(self.indent());
         Ok(self.spaced(head)?.append(tail).own_line_group())
@@ -292,11 +351,11 @@ impl Printer<'_> {
         let [function, arguments @ ..] = elements else {
             unreachable!("invariant violated: validated application has a function");
         };
-        let mut items = vec![self.tree(function)?];
+        let mut items = vec![function.document()];
         for argument in arguments {
             let separator = self.boundary(argument.start, Gap::Soft)?;
-            items.push(if argument.is_bracketed() { separator.hang_point() } else { separator });
-            items.push(self.tree(argument)?);
+            items.push(if argument.bracketed { separator.hang_point() } else { separator });
+            items.push(argument.document());
         }
         Ok(Document::fill(items))
     }
@@ -305,7 +364,7 @@ impl Printer<'_> {
         let [first, pairs @ ..] = elements else {
             unreachable!("invariant violated: operator chains have operands");
         };
-        let head = self.tree(first)?;
+        let head = first.document();
         if pairs.is_empty() {
             return Ok(head);
         }
@@ -317,8 +376,8 @@ impl Printer<'_> {
             let [operator, operand] = pair else {
                 unreachable!("invariant violated: operators are followed by operands");
             };
-            let operator_document = self.tree(operator)?;
-            let operand_document = self.tree(operand)?;
+            let operator_document = operator.document();
+            let operand_document = operand.document();
             let before_operand = self.boundary(operand.start, Gap::Space)?;
             prefix.push(last_operand);
             prefix.push(self.boundary(operator.start, Gap::Space)?);
@@ -351,10 +410,10 @@ impl Printer<'_> {
     }
 
     fn arrows(&self, tree: &Tree) -> Result<Document, FormatError> {
-        let mut elements = tree.elements();
+        let mut elements = self.elements(tree);
         while elements.last().is_some_and(|tree| matches!(tree.kind, TypeArrow | TypeConstrained)) {
             let last = elements.pop().unwrap();
-            elements.extend(last.elements());
+            elements.extend(self.elements(last));
         }
         let [first, rest @ ..] = elements.as_slice() else {
             unreachable!("invariant violated: arrow chains have operands");
@@ -367,14 +426,14 @@ impl Printer<'_> {
                 Gap::Soft
             };
             tail.push(self.boundary(element.start, gap)?);
-            tail.push(self.tree(element)?);
+            tail.push(element.document());
         }
         let tail = Document::concat(tail).group();
-        Ok(self.tree(first)?.append(tail).own_line_group())
+        Ok(first.document().append(tail).own_line_group())
     }
 
     fn delimited(&self, tree: &Tree, grouped: bool) -> Result<Document, FormatError> {
-        let elements = tree.elements();
+        let elements = self.elements(tree);
         let opening = elements
             .iter()
             .position(|tree| matches!(tree.kind, LEFT_PARENTHESIS | LEFT_SQUARE | LEFT_CURLY));
@@ -386,10 +445,10 @@ impl Printer<'_> {
         };
         let opener = elements[opening];
         let items = elements[opening + 1..closing].iter().flat_map(|element| {
-            if element.kind == TypeRowTail { element.elements() } else { vec![*element] }
+            if element.kind == TypeRowTail { self.elements(element) } else { vec![*element] }
         });
         let items = items.collect::<Vec<_>>();
-        let mut documents = vec![self.tree(opener)?];
+        let mut documents = vec![opener.document()];
         for (position, item) in items.iter().enumerate() {
             let gap = if position == 0 {
                 if opener.kind == LEFT_PARENTHESIS { Gap::BrokenSpace } else { Gap::Space }
@@ -401,7 +460,7 @@ impl Printer<'_> {
                 self.fixed_gap(item.start)
             };
             let boundary = self.boundary(item.start, gap)?;
-            let document = self.tree(item)?;
+            let document = item.document();
             documents.push(if matches!(item.kind, COMMA | PIPE) {
                 boundary.append(document)
             } else if position > 0 && items[position - 1].kind == PIPE {
@@ -418,7 +477,7 @@ impl Printer<'_> {
             Gap::SoftEmpty
         };
         documents.push(self.boundary(elements[closing].start, edge)?);
-        documents.push(self.tree(elements[closing])?);
+        documents.push(elements[closing].document());
         let inner = Document::concat(documents);
         let mut document = if grouped {
             Document::select(
@@ -445,7 +504,7 @@ impl Printer<'_> {
     }
 
     fn right_hand_side(&self, expression: &Tree) -> Result<Document, FormatError> {
-        let document = self.tree(expression)?;
+        let document = expression.document();
         let wrapped = self
             .boundary(expression.start, Gap::Hard(1))?
             .append(document.clone())
@@ -470,7 +529,7 @@ impl Printer<'_> {
                 self.fixed_gap(element.start)
             };
             documents.push(self.boundary(element.start, gap)?);
-            let document = self.tree(element)?;
+            let document = element.document();
             documents.push(if element.kind == DataConstructor {
                 document.align()
             } else {
@@ -489,37 +548,28 @@ impl Printer<'_> {
     }
 
     fn equation(&self, head: &[&Tree], tail: &[&Tree]) -> Result<Document, FormatError> {
-        if let [expression] = tail
-            && expression.kind == WhereExpression
-        {
-            return self.where_expression(head, &expression.elements());
-        }
         let [expression] = tail else {
             return self.spaced(&[head, tail].concat());
         };
-        Ok(self.spaced(head)?.append(self.right_hand_side(expression)?))
-    }
-
-    fn where_expression(
-        &self,
-        head: &[&Tree],
-        elements: &[&Tree],
-    ) -> Result<Document, FormatError> {
-        let (expression, where_keyword, bindings) = match elements {
-            [expression] => return self.equation(head, &[*expression]),
+        let head = self.spaced(head)?;
+        if expression.kind != WhereExpression {
+            return Ok(head.append(self.right_hand_side(expression)?));
+        }
+        let (expression, where_keyword, bindings) = match self.elements(expression).as_slice() {
+            [expression] => return Ok(head.append(self.right_hand_side(expression)?)),
             [expression, where_keyword, bindings] => (*expression, *where_keyword, *bindings),
             _ => unreachable!(
                 "invariant violated: validated where expression has one or three elements"
             ),
         };
-        let bindings = bindings.elements();
+        let bindings = self.elements(bindings);
         let Some(first) = bindings.iter().find(|binding| !binding.is_empty()) else {
             unreachable!("invariant violated: validated where expression has bindings");
         };
-        let expression = self.equation(head, &[expression])?;
+        let expression = head.append(self.right_hand_side(expression)?);
         let bindings = Document::concat([
             self.boundary(where_keyword.start, Gap::Hard(1))?,
-            self.tree(where_keyword)?,
+            where_keyword.document(),
             self.boundary(first.start, Gap::Hard(1))?,
             self.statements(&bindings)?,
         ]);
@@ -531,7 +581,7 @@ impl Printer<'_> {
             unreachable!("invariant violated: validated lambda has four elements");
         };
         let header = self.spaced(&[backslash, binders, arrow])?;
-        let body_document = self.tree(body)?;
+        let body_document = body.document();
         let broken = self.boundary(body.start, Gap::Soft)?.append(body_document.clone()).block();
         let body = if self.forces_line(body.start)? {
             broken
@@ -557,24 +607,18 @@ impl Printer<'_> {
                     documents.push(self.boundary(keyword.start, Gap::Soft)?);
                     self.spaced(&[keyword, if_keyword])?
                 }
-                None => self.tree(if_keyword)?,
+                None => if_keyword.document(),
             };
             documents.push(head.append(self.right_hand_side(condition)?));
             documents.push(self.boundary(then_keyword.start, Gap::Soft)?);
-            documents.push(self.tree(then_keyword)?.append(self.right_hand_side(consequent)?));
-            if let [nested] = alternative.elements().as_slice()
-                && nested.kind == ExpressionIfThenElse
-            {
-                let (comments, _) =
-                    trivia(self.lexed.annotation(nested.start).unwrap_or_default())?;
-                if !comments.iter().any(|comment| comment.forces_line()) {
-                    leading_else = Some(else_keyword);
-                    clauses = nested.elements();
-                    continue;
-                }
+            documents.push(then_keyword.document().append(self.right_hand_side(consequent)?));
+            if alternative.document.is_none() {
+                leading_else = Some(else_keyword);
+                clauses = self.elements(self.elements(alternative)[0]);
+                continue;
             }
             documents.push(self.boundary(else_keyword.start, Gap::Soft)?);
-            documents.push(self.tree(else_keyword)?.append(self.right_hand_side(alternative)?));
+            documents.push(else_keyword.document().append(self.right_hand_side(alternative)?));
             return Ok(Document::concat(documents).own_line_group());
         }
     }
@@ -583,9 +627,9 @@ impl Printer<'_> {
         let [case_keyword, trunk, of_keyword, branches] = elements[..] else {
             unreachable!("invariant violated: validated case expression has four elements");
         };
-        let case_document = self.tree(case_keyword)?;
-        let of_document = self.tree(of_keyword)?;
-        let items = trunk.elements();
+        let case_document = case_keyword.document();
+        let of_document = of_keyword.document();
+        let items = self.elements(trunk);
         let mut scrutinees = Vec::new();
         for (position, item) in items.iter().enumerate() {
             if position > 0 {
@@ -594,7 +638,7 @@ impl Printer<'_> {
                 scrutinees.push(self.boundary(item.start, gap)?);
             }
             let follows_comma = position > 0 && items[position - 1].kind == COMMA;
-            let document = self.tree(item)?;
+            let document = item.document();
             scrutinees.push(if follows_comma { document.nest(2) } else { document });
         }
         let scrutinees = Document::concat(scrutinees);
@@ -612,7 +656,7 @@ impl Printer<'_> {
             self.boundary(of_keyword.start, Gap::Hard(1))?,
             of_document,
         ]);
-        let branches = self.tree(branches)?;
+        let branches = branches.document();
         Ok(Document::select(
             Choice::FirstFitting,
             vec![
@@ -626,12 +670,12 @@ impl Printer<'_> {
         let [let_keyword, bindings, in_keyword, result] = elements[..] else {
             unreachable!("invariant violated: validated let expression has four elements");
         };
-        let result = self.boundary(result.start, Gap::Hard(1))?.append(self.tree(result)?);
+        let result = self.boundary(result.start, Gap::Hard(1))?.append(result.document());
         let document = Document::concat([
-            self.tree(let_keyword)?,
-            self.tree(bindings)?,
+            let_keyword.document(),
+            bindings.document(),
             self.boundary(in_keyword.start, Gap::Hard(1))?,
-            self.tree(in_keyword)?,
+            in_keyword.document(),
             result.nest(self.indent()),
         ]);
         Ok(document.starts_line())
@@ -642,15 +686,15 @@ impl Printer<'_> {
         let [let_keyword, bindings] = elements[..] else {
             return Ok(block);
         };
-        let statements = bindings.elements();
+        let statements = self.elements(bindings);
         let mut statements = statements.iter().filter(|statement| !statement.is_empty());
         let (Some(binding), None) = (statements.next(), statements.next()) else {
             return Ok(block);
         };
         let inline = Document::concat([
-            self.tree(let_keyword)?,
+            let_keyword.document(),
             self.boundary(binding.start, Gap::Space)?,
-            self.tree(binding)?,
+            binding.document(),
         ]);
         Ok(Document::select(Choice::FirstFitting, vec![inline.flat(), block]))
     }
@@ -659,7 +703,7 @@ impl Printer<'_> {
         let [ado_keyword, statements, in_keyword, result] = elements[..] else {
             unreachable!("invariant violated: validated ado expression has four elements");
         };
-        let statements = statements.elements();
+        let statements = self.elements(statements);
         let first = statements.iter().find(|statement| !statement.is_empty());
         let body = match first {
             Some(first) => {
@@ -671,10 +715,10 @@ impl Printer<'_> {
         let body = Document::concat([
             body,
             self.boundary(in_keyword.start, gap)?,
-            self.tree(in_keyword)?,
+            in_keyword.document(),
             self.right_hand_side(result)?,
         ]);
-        Ok(self.tree(ado_keyword)?.append(body.block()))
+        Ok(ado_keyword.document().append(body.block()))
     }
 
     fn declaration(&self, elements: &[&Tree], head_length: usize) -> Result<Document, FormatError> {
@@ -693,13 +737,13 @@ impl Printer<'_> {
                 &mut documents
             };
             target.push(self.boundary(element.start, self.element_gap(previous, element))?);
-            target.push(self.tree(element)?);
+            target.push(element.document());
         }
         let tail = Document::concat(documents).nest(self.indent());
         let clause = Document::concat(clause).nest(self.indent()).group();
         let header = match head {
             [keyword, constraints] if constraints.kind == ClassConstraints => {
-                let keyword = self.tree(keyword)?;
+                let keyword = keyword.document();
                 let constraints_document = self.delimited(constraints, false)?;
                 let inline = Document::concat([
                     keyword.clone(),
@@ -718,7 +762,7 @@ impl Printer<'_> {
             _ => self.spaced(head)?.append(tail).group(),
         };
         let body = match body {
-            Some(body) => self.tree(body)?,
+            Some(body) => body.document(),
             None => Document::empty(),
         };
         Ok(Document::concat([header, clause, body]))
@@ -728,7 +772,7 @@ impl Printer<'_> {
         if tree.children.is_empty() {
             return Ok(if tree.is_empty() { Document::empty() } else { self.token(tree.start) });
         }
-        let mut elements = tree.elements();
+        let mut elements = self.elements(tree);
         match tree.kind {
             Module => self.sequence(&elements, |_| Gap::Hard(2)),
             ModuleImports | ModuleStatements => self.statements(&elements),
@@ -765,7 +809,7 @@ impl Printer<'_> {
                             | TypeOperatorPair
                             | BinderOperatorPair
                     ) {
-                        tree.elements()
+                        self.elements(tree)
                     } else {
                         vec![tree]
                     }
@@ -780,7 +824,7 @@ impl Printer<'_> {
                         let gap = if element.kind == RIGHT_ARROW { Gap::Soft } else { Gap::Space };
                         documents.push(self.boundary(element.start, gap)?.nest(self.indent()));
                     }
-                    documents.push(self.tree(element)?);
+                    documents.push(element.document());
                 }
                 Ok(Document::concat(documents).group())
             }
@@ -794,7 +838,7 @@ impl Printer<'_> {
                 }];
                 for clause in clauses {
                     let boundary = self.boundary(clause.start, Gap::Hard(1))?;
-                    documents.push(boundary.append(self.tree(clause)?).nest(self.indent()));
+                    documents.push(boundary.append(clause.document()).nest(self.indent()));
                 }
                 Ok(Document::concat(documents))
             }
@@ -803,7 +847,7 @@ impl Printer<'_> {
                 let [head @ .., body] = elements.as_slice() else {
                     unreachable!("invariant violated: validated forall has a body");
                 };
-                let body = self.boundary(body.start, Gap::Soft)?.append(self.tree(body)?);
+                let body = self.boundary(body.start, Gap::Soft)?.append(body.document());
                 Ok(self.spaced(head)?.append(body).own_line_group())
             }
             ExportList | TypeItemsList => self.delimited(tree, false),
@@ -832,7 +876,7 @@ impl Printer<'_> {
             | InstanceEquationStatement
             | CaseBranch => {
                 if let Some(last) = elements.pop_if(|tree| tree.kind == Unconditional) {
-                    elements.extend(last.elements());
+                    elements.extend(self.elements(last));
                 }
                 match elements.iter().position(|tree| matches!(tree.kind, EQUAL | RIGHT_ARROW)) {
                     Some(separator) => {
@@ -881,7 +925,9 @@ impl Printer<'_> {
             ClassDeclaration => {
                 let parenthesized = elements.get(1).is_some_and(|tree| {
                     tree.kind == ClassConstraints
-                        && tree.children.first().is_some_and(|tree| tree.kind == LEFT_PARENTHESIS)
+                        && self.trees[tree.children.clone()]
+                            .first()
+                            .is_some_and(|tree| tree.kind == LEFT_PARENTHESIS)
                 });
                 self.declaration(&elements, if parenthesized { 2 } else { 1 })
             }
@@ -889,10 +935,12 @@ impl Printer<'_> {
                 if let [else_keyword, rest @ ..] = elements.as_slice()
                     && let [first, ..] = rest
                     && else_keyword.kind == ELSE
-                    && tree.children.iter().any(|tree| tree.kind == LAYOUT_SEPARATOR)
+                    && self.trees[tree.children.clone()]
+                        .iter()
+                        .any(|tree| tree.kind == LAYOUT_SEPARATOR)
                 {
                     let rest = self.boundary(first.start, Gap::Hard(1))?.append(self.spaced(rest)?);
-                    return Ok(self.tree(else_keyword)?.append(rest));
+                    return Ok(else_keyword.document().append(rest));
                 }
                 let head = elements.iter().position(|tree| tree.kind == InstanceHead);
                 let constrained = head.is_some_and(|head| {
