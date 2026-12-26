@@ -143,10 +143,7 @@ function Effect.Console.logShow$2(v0: &Heap) -> Uniform
 function Effect.Uncurried.mkEffectFn3$closure(v0: Heap, v1: Uniform, v2: Uniform, v3: Uniform) -> Uniform closure/3
   b0():
     v4: Heap = constant 3
-    v5: Uniform = foreign Effect_Uncurried__mkEffectFn3(v4, v1, v2, v3) unwind [v0, v1, v2, v3]
-    drop v1
-    drop v2
-    drop v3
+    v5: Uniform = foreign Effect_Uncurried__mkEffectFn3(v4, owned v1, owned v2, owned v3) unwind [v0]
     drop v0
     return v5
 
