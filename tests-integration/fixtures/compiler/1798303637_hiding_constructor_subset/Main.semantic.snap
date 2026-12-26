@@ -1,8 +1,8 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-x :: ?[missing constructor]
+x :: Library.MultiTy
 x = Ctor1
 
-y :: ?[missing constructor resolution]
-y = <error>
+y :: Library.MultiTy
+y = Ctor2

@@ -1,4 +1,6 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Module Main rejected; see Main.diagnostics.snap
+@export x = Ctor1
+
+@export y = Ctor2

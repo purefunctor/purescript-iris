@@ -8,8 +8,11 @@ Unqualified Imports:
 Qualified Imports:
 
 DeclarationOrder Terms:
+  - Second is Implicit
+  - First is Implicit
 
 DeclarationOrder Types:
+  - Pair is Implicit
 
 DeclarationOrder Classes:
 
@@ -61,18 +64,23 @@ Bare Terms:
 
 Bare Types:
   - LibTy is Implicit
+  - MultiTy is Implicit
   - HideTy is Implicit
 
 Bare Classes:
 
 Reordered Terms:
   - MkHideTy is Implicit
+  - Ctor3 is Implicit
   - libFn is Implicit
   - MkLibTy is Implicit
+  - Ctor1 is Implicit
+  - Ctor2 is Implicit
   - hideMe is Implicit
 
 Reordered Types:
   - LibTy is Implicit
+  - MultiTy is Implicit
   - TypeOnly is Implicit
   - HideTy is Implicit
 

@@ -3,7 +3,7 @@ use files::FileId;
 use indexing::{
     ExportKind, ImplicitItems, ImportItemId, ImportKind, IndexedImport, IndexedModule,
     IndexedTypeItemKind, InstanceSourceItemId, NameIndex, OrderedTermItemId, TermItemId,
-    TypeItemId,
+    TypeItemId, TypeSelection,
 };
 use rustc_hash::FxHashMap;
 use smol_str::SmolStr;
@@ -157,10 +157,8 @@ fn resolve_import(
 
         for (name, &(import_item_id, ref implicit)) in &indexed_import.types {
             if let Some((file, type_id)) = resolved.exports.lookup_type(name) {
-                resolved.listed_types.insert((file, type_id));
-                let Some(implicit) = implicit else { continue };
-                let item = (file, type_id, import_item_id, implicit);
-                resolve_implicit(queries, errors, resolved, item)?;
+                let item = (file, type_id, import_item_id, implicit.as_ref());
+                resolve_type_import(queries, errors, resolved, item)?;
             } else if let Some(item) = resolved.exports.lookup_class(name) {
                 resolved.listed_classes.insert(item);
             } else {
@@ -190,51 +188,64 @@ fn resolve_import(
     Ok(())
 }
 
-fn resolve_implicit(
+fn resolve_type_import(
     queries: &impl ExternalQueries,
     errors: &mut Vec<ResolvingError>,
     resolved: &mut ResolvedImport,
-    item: (FileId, TypeItemId, ImportItemId, &ImplicitItems),
+    item: (FileId, TypeItemId, ImportItemId, Option<&ImplicitItems>),
 ) -> QueryResult<()> {
-    let (f_id, t_id, import_item_id, implicit) = item;
-    let import_indexed = queries.indexed(f_id)?;
-    match implicit {
-        ImplicitItems::Everything => {
-            for term_id in import_indexed.data_constructors(t_id) {
-                let item = &import_indexed.items[term_id];
-                if matches!(import_indexed.kind, ExportKind::Explicit) && !item.exported {
-                    continue;
-                }
-                let Some(name) = &item.name else {
-                    continue;
-                };
-                if let Some(item) = resolved.exports.lookup_term(name) {
-                    resolved.listed_terms.insert(item);
-                }
-            }
+    let (file, type_id, id, selection) = item;
+    let hidden = matches!(resolved.kind, ImportKind::Hidden);
+    if !hidden && selection.is_none() {
+        resolved.listed_types.insert((file, type_id));
+        return Ok(());
+    }
+
+    let indexed = queries.indexed(file)?;
+    let constructors = indexed.data_constructors(type_id).filter_map(|term| {
+        let name = indexed.items[term].name.as_ref()?;
+        (resolved.exports.lookup_term(name) == Some((file, term))).then_some((name, term))
+    });
+    let names = match selection {
+        Some(ImplicitItems::Everything) => {
+            resolved.listed_types.insert((file, type_id));
+            resolved.listed_terms.extend(constructors.map(|(_, term)| (file, term)));
+            return Ok(());
         }
-        ImplicitItems::Enumerated(names) => {
-            for name in names {
-                let Some(term_id) = import_indexed.data_constructors(t_id).find(|term_id| {
-                    let item = &import_indexed.items[*term_id];
-                    item.name.as_deref() == Some(name.as_str())
-                }) else {
-                    errors.push(ResolvingError::InvalidImportItem { id: import_item_id });
-                    continue;
-                };
+        Some(ImplicitItems::Enumerated(names)) => names.as_ref(),
+        None => &[],
+    };
 
-                let item = &import_indexed.items[term_id];
-                if matches!(import_indexed.kind, ExportKind::Explicit) && !item.exported {
-                    errors.push(ResolvingError::InvalidImportItem { id: import_item_id });
-                    continue;
-                }
-
-                if let Some(item) = resolved.exports.lookup_term(name) {
-                    resolved.listed_terms.insert(item);
-                } else {
-                    errors.push(ResolvingError::InvalidImportItem { id: import_item_id });
-                }
+    let listed = if !hidden {
+        true
+    } else if file != resolved.file {
+        let mut exported: Vec<_> = constructors.map(|(name, _)| name).collect();
+        exported.sort_unstable();
+        exported.into_iter().eq(names)
+    } else if let Some(TypeSelection::Enumerated(exported)) = indexed
+        .exports
+        .types
+        .iter()
+        .find(|export| export.item == Some(type_id))
+        .and_then(|export| export.selection.as_ref())
+    {
+        exported.as_ref() == names
+    } else {
+        constructors.map(|(name, _)| name).eq(names)
+    };
+    if listed {
+        resolved.listed_types.insert((file, type_id));
+    }
+    for name in names {
+        let term = resolved.exports.lookup_term(name).filter(|&(origin, term)| {
+            origin == file && indexed.constructor_type(term) == Some(type_id)
+        });
+        if let Some(term) = term {
+            if listed {
+                resolved.listed_terms.insert(term);
             }
+        } else {
+            errors.push(ResolvingError::InvalidImportItem { id });
         }
     }
     Ok(())

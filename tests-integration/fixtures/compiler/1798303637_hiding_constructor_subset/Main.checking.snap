@@ -2,7 +2,7 @@
 source: tests-integration/src/fixtures.rs
 ---
 Terms
-x :: ?[missing constructor]
-y :: ?[missing constructor resolution]
+x :: Library.MultiTy
+y :: Library.MultiTy
 
 Types

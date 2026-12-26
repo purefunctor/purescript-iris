@@ -1,20 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [NotInScope] · Main.purs:5:6
-  •
-  │
-  • Unknown type 'MultiTy'
-  │
-  │   x :: MultiTy
-  │        ╰──────
-  •
 
-Error! · [NotInScope] · Main.purs:8:5
-  •
-  │
-  • Unknown data constructor 'Ctor2'
-  │
-  │   y = Ctor2
-  │       ╰────
-  •
