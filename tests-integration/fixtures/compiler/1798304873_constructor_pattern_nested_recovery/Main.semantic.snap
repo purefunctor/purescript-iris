@@ -1,0 +1,30 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Box :: Prim.Type -> Prim.Type
+data Box @a
+  | Box :: a -> Main.Box a
+
+data Triple :: Prim.Type -> Prim.Type -> Prim.Type -> Prim.Type
+data Triple @a @b @c
+  | Triple :: a -> b -> c -> Main.Triple a b c
+
+nestedLambda :: forall a a1. Main.Box a -> a1
+nestedLambda = \(Box (Triple a b)) -> a
+
+nestedCase :: forall a b. Main.Box a -> b
+nestedCase = \x ->
+  case x of
+    (Box (Triple a b)) -> b
+
+nestedEquation :: forall a b. Main.Box a -> b
+nestedEquation = \(Box (Triple a b)) -> b
+
+typedPrefix :: forall t0 a. t0 -> a
+typedPrefix = \((Triple a b) :: t0) -> a
+
+typedOperator :: forall t0 b. t0 -> b
+typedOperator = \((Triple a b) :: t0) -> b
+
+annotated :: Main.Box (Prim.Int -> Main.Triple Prim.Int Prim.Int Prim.Int) -> Prim.Int
+annotated = \(Box (Triple a b)) -> a

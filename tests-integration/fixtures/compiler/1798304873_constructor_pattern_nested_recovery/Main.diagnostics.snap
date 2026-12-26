@@ -1,0 +1,56 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [IncorrectConstructorArity] · Main.purs:8:22
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   nestedLambda = \(Box (Triple a b)) -> a
+  │                        ╰───────────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:9:30
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   nestedCase x = case x of Box (a :& b) -> b
+  │                                ╰───────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:10:21
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   nestedEquation (Box (Triple a b)) = b
+  │                       ╰───────────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:12:17
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   typedPrefix = \(Triple a b :: _) -> a
+  │                   ╰─────────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:13:19
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   typedOperator = \(a :& b :: _) -> b
+  │                     ╰─────
+  •
+
+Error! · [IncorrectConstructorArity] · Main.purs:16:16
+  •
+  │
+  • Constructor 'Triple' expects 3 arguments, but was given 2
+  │
+  │   annotated (Box (Triple a b)) = a
+  │                  ╰───────────
+  •
