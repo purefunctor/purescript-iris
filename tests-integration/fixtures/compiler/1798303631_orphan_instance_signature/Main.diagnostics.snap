@@ -1,6 +1,15 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [OrphanTypeDeclaration] · Main.purs:7:3
+  •
+  │
+  • The type declaration for 'def' should be followed by its definition
+  │
+  │     def :: Int
+  │     ╰─────────
+  •
+
 Warning! · [MissingInstanceMembers] · Main.purs:6:1
   •
   │

@@ -1,6 +1,4 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-@export def = \dictionary%0:Heap -> dictionary%0:Heap.def
-
-@export instance defaultInt = {  }
+Module Main rejected; see Main.diagnostics.snap

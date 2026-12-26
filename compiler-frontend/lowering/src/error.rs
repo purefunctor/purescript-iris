@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use building_types::Severity;
 use files::FileId;
-use indexing::{InstanceEquationId, TypeItemId, ValueEquationId};
+use indexing::{InstanceEquationId, TypeItemId, ValueEquationId, ValueSignatureId};
 use smol_str::SmolStr;
 use stabilizing::AstId;
 use syntax::cst;
@@ -30,6 +30,10 @@ pub enum LoweringError {
         name: SmolStr,
         duplicate: DuplicateDeclarationSource,
         existing: DuplicateDeclarationSource,
+    },
+    OrphanTypeDeclaration {
+        name: SmolStr,
+        signature: SignatureSource,
     },
     MismatchedEquationArity {
         name: SmolStr,
@@ -66,6 +70,13 @@ pub enum StringLiteralSource {
 pub enum BinderNameSource {
     Binder(BinderId),
     RecordPun(RecordPunId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignatureSource {
+    Value(ValueSignatureId),
+    LetBinding(LetBindingSignatureId),
+    Instance(InstanceSignatureId),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

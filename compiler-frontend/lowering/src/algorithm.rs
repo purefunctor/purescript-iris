@@ -609,6 +609,12 @@ fn lower_term_item(
         }
 
         IndexedTermItemKind::Value { signature, equations } => {
+            let mut validator = EquationValidator::new(
+                state,
+                item.name.as_ref(),
+                signature.map(SignatureSource::Value),
+                equations,
+            );
             let signature = signature.and_then(|id| {
                 let cst =
                     context.stabilized.ast_ptr(id).and_then(|cst| cst.try_to_node(context.root))?;
@@ -616,7 +622,6 @@ fn lower_term_item(
                 Some(recursive::lower_forall(state, context, &cst))
             });
 
-            let mut validator = EquationValidator::new(item.name.as_ref());
             let equations = equations
                 .iter()
                 .filter_map(|id| {
@@ -1034,7 +1039,18 @@ pub(crate) struct EquationValidator<'a> {
 }
 
 impl<'a> EquationValidator<'a> {
-    pub(crate) fn new(name: Option<&'a SmolStr>) -> EquationValidator<'a> {
+    pub(crate) fn new<T>(
+        state: &mut State,
+        name: Option<&'a SmolStr>,
+        signature: Option<SignatureSource>,
+        equations: &[T],
+    ) -> EquationValidator<'a> {
+        if let (Some(name), Some(signature), []) = (name, signature, equations) {
+            state.errors.push(LoweringError::OrphanTypeDeclaration {
+                name: SmolStr::clone(name),
+                signature,
+            });
+        }
         EquationValidator { name, expected: None, unconditional: None }
     }
 
@@ -1156,11 +1172,16 @@ fn lower_instance_statements(
 
         state.with_scope(|state| {
             state.push_forall_scope();
+            let mut validator = EquationValidator::new(
+                state,
+                Some(&name),
+                signature.map(SignatureSource::Instance),
+                &equations,
+            );
             let signature = signature.and_then(|id| {
                 let cst = context.stabilized.ast_ptr(id)?.try_to_node(context.root)?;
                 cst.type_().map(|t| recursive::lower_forall(state, context, &t))
             });
-            let mut validator = EquationValidator::new(Some(&name));
             let equations = equations
                 .iter()
                 .filter_map(|&id| {

@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [OrphanTypeDeclaration] · Main.purs:4:3
   •
   │
-  • Value declaration has no defining equations
+  • The type declaration for 'missing' should be followed by its definition
   │
-  │   module Main where
-  │   ╰────────────────
+  │     missing :: Int
+  │     ╰─────────────
   •
