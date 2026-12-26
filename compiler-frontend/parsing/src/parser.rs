@@ -215,7 +215,7 @@ struct Checkpoint {
 
 impl Checkpoint {
     fn new(index: usize) -> Checkpoint {
-        let bomb = MarkerBomb::new("critical failure: failed to call expect or cancel");
+        let bomb = MarkerBomb::new("critical failure: failed to call expect");
         Checkpoint { index, bomb }
     }
 
@@ -224,10 +224,6 @@ impl Checkpoint {
         if parser.index == self.index {
             parser.error(message);
         }
-    }
-
-    fn cancel(mut self) {
-        self.bomb.defuse();
     }
 }
 

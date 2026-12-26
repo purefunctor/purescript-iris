@@ -45,6 +45,18 @@ fn nested_binders() {
 }
 
 #[test]
+fn nested_type_arguments() {
+    let open = "F (forall (a :: { b :: (c :: ".repeat(1024);
+    let close = " | r) }). a)".repeat(1024);
+    let source = format!("module Deep where\n\nx :: {open}Type{close}\n");
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert!(errors.is_empty(), "{:?}", errors.first());
+    assert_eq!(parsed.syntax_node().text(&source), source);
+}
+
+#[test]
 fn nested_type_chains() {
     use syntax::SyntaxKind::{TypeArrow, TypeConstrained, TypeForall, TypeKinded};
 
