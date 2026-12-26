@@ -42,21 +42,31 @@ pub(crate) struct Summary {
     body: Body,
 }
 
-pub(super) fn summarize_exports(
-    mut module: Module,
-    source: &str,
-    core: &super::FunctionalCore,
-) -> Module {
+pub(super) fn directives(source: &str, declarations: &[Declaration]) -> FxHashMap<GlobalId, usize> {
     let directives = source
         .lines()
         .map(str::trim)
         .take_while(|line| line.is_empty() || line.starts_with("--"))
         .filter_map(|line| {
-            line.strip_prefix("--")?.trim().strip_prefix("@inline export ")?.split_once(' ')
+            let (name, directive) =
+                line.strip_prefix("--")?.trim().strip_prefix("@inline export ")?.split_once(' ')?;
+            let arity = match directive.trim() {
+                "never" => usize::MAX,
+                "always" => 0,
+                text => text.strip_prefix("arity=")?.parse().ok()?,
+            };
+            Some((name, arity))
         })
         .collect::<FxHashMap<_, _>>();
+    let entries = declarations
+        .iter()
+        .filter_map(|d| Some((d.global.id, *directives.get(d.global.item_name.as_str())?)));
+    entries.collect()
+}
+
+pub(super) fn summarize_exports(mut module: Module, core: &super::FunctionalCore) -> Module {
     for declaration in module.declarations.iter() {
-        let directive = directives.get(declaration.global.item_name.as_str()).copied();
+        let directive = module.directives.get(&declaration.global.id).copied();
         if let Some(summary) = summarize(&module, declaration, directive, core) {
             module.inline.insert(declaration.global.id, summary);
         }
@@ -67,10 +77,12 @@ pub(super) fn summarize_exports(
 fn summarize(
     module: &Module,
     declaration: &Declaration,
-    directive: Option<&str>,
+    directive: Option<usize>,
     core: &super::FunctionalCore,
 ) -> Option<Summary> {
-    if !declaration.exported || declaration.recursive_group.is_some() || directive == Some("never")
+    if !declaration.exported
+        || declaration.recursive_group.is_some()
+        || directive == Some(usize::MAX)
     {
         return None;
     }
@@ -89,12 +101,10 @@ fn summarize(
         return None;
     };
     let arity = parameters.len();
-    let threshold =
-        directive.and_then(|d| d.strip_prefix("arity=")).and_then(|n| n.parse::<usize>().ok());
-    if threshold.is_some_and(|n| n > arity) {
+    if directive.is_some_and(|n| n > arity) {
         return None;
     }
-    let forced = directive == Some("always") || threshold.is_some();
+    let forced = directive.is_some();
     let argument = |id: ExpressionId| {
         arity == 1
             && matches!((&storage[parameters[0]].kind, &storage[id].kind),

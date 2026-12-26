@@ -29,11 +29,27 @@ pub struct Module {
     pub declarations: Arc<[Declaration]>,
     #[cfg(feature = "experimental-inline")]
     pub(crate) inline: rustc_hash::FxHashMap<GlobalId, crate::convert::inline::Summary>,
+    #[cfg(feature = "experimental-inline")]
+    pub(crate) directives: rustc_hash::FxHashMap<GlobalId, usize>,
+    #[cfg(feature = "experimental-inline")]
+    pub(crate) foreign_references: FxHashSet<GlobalId>,
     /// Imported `defineVars`, `defineConsts`, and `defineMarker` values that StyleX evaluates
     /// statically, which it resolves only through imports of the defining module's theme file.
     pub stylex_theme_imports: FxHashSet<GlobalId>,
     pub stylex_import: Option<ImportId>,
     pub storage: Storage,
+}
+
+impl Module {
+    pub fn references_foreign(&self, id: GlobalId) -> bool {
+        #[cfg(feature = "experimental-inline")]
+        return self.foreign_references.contains(&id);
+        #[cfg(not(feature = "experimental-inline"))]
+        {
+            let _ = id;
+            false
+        }
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

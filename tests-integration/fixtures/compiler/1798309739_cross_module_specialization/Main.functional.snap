@@ -1,0 +1,45 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export partial = \n%1:Unboxed(Int) ->
+  let
+    f%0:Heap = capture n%1:Unboxed(Int)
+  in [f%0:Heap 2, f%0:Heap 3]
+
+@export discarded = \b%2:Unboxed(Boolean) ->
+  | b%2:Unboxed(Boolean) -> keep 42 (capture -1 0)
+  | otherwise -> 7
+
+@export shared = \n%3:Unboxed(Int) -> twice { value: n%3:Unboxed(Int) }
+
+@export constructor Empty/0
+
+@export constructor Item/1
+
+@export instance eqMiddle = {
+  eq:
+    \left%4:Heap right%5:Heap ->
+      case left%4:Heap, right%5:Heap of
+        Empty, Empty ->
+          true
+        Item left0%6:Unboxed(Int), Item right0%7:Unboxed(Int) ->
+          if integer.equal left0%6:Unboxed(Int) right0%7:Unboxed(Int) then true else false
+        _, _ ->
+          false
+}
+
+@export same = \x%8:Heap y%9:Heap ->
+  eq
+    (eqRec
+      <trivial evidence>
+      (eqRowCons
+        (eqRowCons
+          (eqRowCons eqRowNil <trivial evidence> (symbol "middle") eqMiddle)
+          <trivial evidence>
+          (symbol "last")
+          eqString)
+        <trivial evidence>
+        (symbol "first")
+        eqInt))
+    x%8:Heap
+    y%9:Heap

@@ -1,0 +1,708 @@
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use building_types::QueryError;
+use files::FileId;
+use rustc_hash::{FxHashMap, FxHashSet};
+use smol_str::SmolStr;
+
+use super::known::KnownTerm;
+use super::{Context, ConversionResult};
+use crate::optimize::for_each_expression_child;
+use crate::tree::*;
+
+mod branch;
+mod primitive;
+mod quote;
+
+use branch::Match;
+
+type V = Rc<Value>;
+
+#[derive(Clone, Default)]
+struct Env {
+    module: Option<Arc<Module>>,
+    bindings: Vec<(LocalId, V)>,
+}
+
+enum Value {
+    Original(ExpressionId),
+    Global(Global),
+    Local(Parameter),
+    Literal(Literal),
+    Evidence(SynthesizedEvidence),
+    Trivial,
+    Closure(Env, Vec<PatternId>, ExpressionId, Lambda),
+    Lambda(Vec<Parameter>, V, Lambda),
+    Let(Parameter, V, V),
+    Call(V, Vec<V>, bool, bool),
+    Record(Vec<(Field, V)>),
+    Array(Vec<V>),
+    Construct(Global, Vec<V>),
+    Project(V, Field),
+    Index(V, V),
+    Unary(UnaryOperator, V),
+    Binary(BinaryOperator, V, V),
+    Branch(V, V, V),
+    Case(V, Vec<(Match, V)>),
+    Pure(V),
+    Bind(V, Parameter, V),
+    EffectCall(V, Vec<V>),
+    Getter(Field),
+    Reflect(Literal),
+    Primitive(BinaryOperator),
+    Saved(V, V),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Lambda {
+    Curried,
+    Implicit,
+    Uncurried,
+}
+
+fn file(id: GlobalId) -> FileId {
+    match id {
+        GlobalId::Term(file, _)
+        | GlobalId::Generated(file, _)
+        | GlobalId::Instance(
+            InstanceIdentity::Declared(file, _) | InstanceIdentity::Derived(file, _),
+        ) => file,
+    }
+}
+
+struct Definitions<'a> {
+    local: &'a [Declaration],
+    directives: &'a FxHashMap<GlobalId, usize>,
+    modules: RefCell<FxHashMap<FileId, Option<Arc<Module>>>>,
+    indices: RefCell<FxHashMap<GlobalId, usize>>,
+    foreign: RefCell<FxHashSet<GlobalId>>,
+    error: RefCell<Option<QueryError>>,
+}
+
+struct Eval<'a, 'c, Q> {
+    context: &'a Context<'c, Q>,
+    defs: &'a Definitions<'a>,
+    next: Cell<u32>,
+    fuel: Cell<usize>,
+    depth: Cell<usize>,
+    forced: Cell<bool>,
+    reductions: Cell<usize>,
+    active: RefCell<FxHashSet<GlobalId>>,
+    level: Cell<usize>,
+    shared: RefCell<FxHashMap<*const Value, (V, usize)>>,
+    uses: RefCell<FxHashMap<LocalId, usize>>,
+}
+
+pub(super) fn normalize(
+    context: &mut Context<'_, impl checking::ExternalQueries + crate::ExternalQueries>,
+    declarations: &[Declaration],
+    directives: &FxHashMap<GlobalId, usize>,
+) -> ConversionResult<FxHashSet<GlobalId>> {
+    let indices = declarations.iter().enumerate().map(|(i, d)| (d.global.id, i)).collect();
+    let defs = Definitions {
+        local: declarations,
+        directives,
+        indices: RefCell::new(indices),
+        foreign: RefCell::default(),
+        modules: RefCell::default(),
+        error: RefCell::default(),
+    };
+    let mut pending = Vec::new();
+    for d in declarations {
+        if let DeclarationKind::Value(root) = d.kind
+            && d.recursive_group.is_none()
+        {
+            pending.push(root);
+        }
+    }
+    let end = context.storage.expression_count();
+    let mut visited = FxHashSet::default();
+    while let Some(id) = pending.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        let kind = &context.storage[id].kind;
+        if matches!(kind, ExpressionKind::Let { recursive: true, .. }) {
+            continue;
+        }
+        if (id.into_raw().into_u32() as usize) < end
+            && matches!(
+                kind,
+                ExpressionKind::Application { .. }
+                    | ExpressionKind::UncurriedApplication { .. }
+                    | ExpressionKind::Project { .. }
+                    | ExpressionKind::Index { .. }
+                    | ExpressionKind::Case { .. }
+                    | ExpressionKind::Guarded { .. }
+                    | ExpressionKind::IfThenElse { .. }
+                    | ExpressionKind::Binary { .. }
+                    | ExpressionKind::Unary { .. }
+                    | ExpressionKind::Let { recursive: false, .. }
+                    | ExpressionKind::LetPattern { .. }
+                    | ExpressionKind::Effect { effect: EffectExpression::Bind { .. } }
+            )
+        {
+            let eval = Eval {
+                context,
+                defs: &defs,
+                next: Cell::new(context.next_local),
+                fuel: Cell::new(4096),
+                depth: Cell::new(0),
+                forced: Cell::new(false),
+                reductions: Cell::new(0),
+                active: RefCell::default(),
+                level: Cell::new(0),
+                shared: RefCell::default(),
+                uses: RefCell::default(),
+            };
+            if let Some(normal) = eval.normal_form(id) {
+                context.next_local = eval.next.get();
+                let origin = context.storage[id].origin;
+                let replacement = context.with_origin(origin, |ctx| quote::emit(ctx, &normal))?;
+                context.storage.replace_expression(id, replacement);
+            }
+            if let Some(error) = defs.error.take() {
+                return Err(error.into());
+            }
+        }
+        for_each_expression_child(&context.storage[id].kind, |child| pending.push(child));
+    }
+    Ok(defs.foreign.into_inner())
+}
+
+impl<Q: checking::ExternalQueries + crate::ExternalQueries> Eval<'_, '_, Q> {
+    fn storage<'a>(&'a self, env: &'a Env) -> &'a Storage {
+        env.module.as_ref().map_or(&self.context.storage, |m| &m.storage)
+    }
+
+    fn tick(&self) -> Option<()> {
+        self.fuel.set(self.fuel.get().checked_sub(1)?);
+        Some(())
+    }
+
+    fn reduce(&self, value: V) -> V {
+        self.reductions.set(self.reductions.get() + 1);
+        value
+    }
+
+    fn fresh(&self, name: SmolStr, representation: Representation) -> Option<Parameter> {
+        let id = self.next.get();
+        self.next.set(id.checked_add(1)?);
+        Some(Parameter { id: LocalId(id), name, representation })
+    }
+
+    fn module(&self, id: FileId) -> Option<Arc<Module>> {
+        if let Some(module) = self.defs.modules.borrow().get(&id) {
+            return module.clone();
+        }
+        if self.context.module_is_virtual(id) {
+            return None;
+        }
+        let module = match self.context.queries.functional(id) {
+            Ok(module) => module.ok(),
+            Err(error) => {
+                self.defs.error.replace(Some(error));
+                return None;
+            }
+        };
+        if let Some(module) = &module {
+            self.defs
+                .indices
+                .borrow_mut()
+                .extend(module.declarations.iter().enumerate().map(|(i, d)| (d.global.id, i)));
+        }
+        self.defs.modules.borrow_mut().insert(id, module.clone());
+        module
+    }
+
+    fn definition(&self, global: &Global, arity: usize) -> Option<(Env, ExpressionId)> {
+        let id = global.id;
+        let module =
+            if file(id) == self.context.file_id { None } else { Some(self.module(file(id))?) };
+        let declarations = module.as_ref().map_or(self.defs.local, |m| m.declarations.as_ref());
+        let decl = &declarations[*self.defs.indices.borrow().get(&id)?];
+        if decl.recursive_group.is_some() {
+            return None;
+        }
+        let DeclarationKind::Value(root) = decl.kind else { return None };
+        let directives = module.as_ref().map_or(self.defs.directives, |m| &m.directives);
+        if let Some(min) = directives.get(&id) {
+            if arity < *min {
+                return None;
+            }
+            self.forced.set(true);
+        }
+        Some((Env { module, bindings: vec![] }, root))
+    }
+
+    fn unfold(&self, global: &Global, arity: usize) -> Option<V> {
+        let (env, root) = self.definition(global, arity)?;
+        let storage = self.storage(&env);
+        if let ExpressionKind::Application { function, arguments, .. } = &storage[root].kind
+            && let ExpressionKind::Global { global: head } = &storage[*function].kind
+            && let GlobalId::Term(file, term) = head.id
+            && matches!(self.context.functional_core.known_terms.get(&(file,term)), Some(KnownTerm::DataFunctionUncurriedRunFn(n)) if *n == arity)
+            && let [arg] = arguments.as_ref()
+            && let ExpressionKind::Global { global: target } = &storage[*arg].kind
+        {
+            return Some(Rc::new(Value::Call(
+                Rc::new(Value::Global(head.clone())),
+                vec![Rc::new(Value::Global(target.clone()))],
+                false,
+                false,
+            )));
+        }
+        if !matches!(
+            storage[root].kind,
+            ExpressionKind::Abstraction { .. }
+                | ExpressionKind::UncurriedAbstraction { .. }
+                | ExpressionKind::Record { .. }
+                | ExpressionKind::Construct { .. }
+                | ExpressionKind::Literal { .. }
+                | ExpressionKind::Global { .. }
+        ) && !matches!(global.id, GlobalId::Generated(..))
+        {
+            return None;
+        }
+        if !self.active.borrow_mut().insert(global.id) {
+            return None;
+        }
+        let result = self.eval(&env, root);
+        self.active.borrow_mut().remove(&global.id);
+        let result = result?;
+        if !self.stable(&result) {
+            return None;
+        }
+        self.protect(&result, usize::MAX)?;
+        Some(result)
+    }
+
+    fn protect(&self, v: &V, level: usize) -> Option<()> {
+        if !matches!(
+            v.as_ref(),
+            Value::Saved(..)
+                | Value::Closure(..)
+                | Value::Construct(..)
+                | Value::Array(_)
+                | Value::Record(_)
+                | Value::Trivial
+                | Value::Evidence(_)
+        ) {
+            return Some(());
+        }
+        self.tick()?;
+        let mut shared = self.shared.borrow_mut();
+        if shared.contains_key(&Rc::as_ptr(v)) {
+            return Some(());
+        }
+        shared.insert(Rc::as_ptr(v), (v.clone(), level));
+        drop(shared);
+        match v.as_ref() {
+            Value::Record(fields) => {
+                for (_, item) in fields {
+                    self.protect(item, level)?;
+                }
+            }
+            Value::Construct(_, args) | Value::Array(args) => {
+                for item in args {
+                    self.protect(item, level)?;
+                }
+            }
+            Value::Saved(_, inner) => self.protect(inner, usize::MAX)?,
+            _ => (),
+        }
+        Some(())
+    }
+
+    fn stable(&self, v: &V) -> bool {
+        if self.shared.borrow().contains_key(&Rc::as_ptr(v)) {
+            return true;
+        }
+        match v.as_ref() {
+            Value::Literal(_)
+            | Value::Local(_)
+            | Value::Closure(..)
+            | Value::Evidence(_)
+            | Value::Trivial
+            | Value::Reflect(_)
+            | Value::Primitive(_)
+            | Value::Getter(_) => true,
+            Value::Global(g) => {
+                file(g.id) != self.context.file_id
+                    || self
+                        .defs
+                        .indices
+                        .borrow()
+                        .get(&g.id)
+                        .is_some_and(|i| self.defs.local[*i].recursive_group.is_none())
+            }
+            Value::Saved(_, _) => true,
+            Value::Record(fields) => fields.iter().all(|(_, v)| self.stable(v)),
+            Value::Construct(_, args) | Value::Array(args) => args.iter().all(|v| self.stable(v)),
+            _ => false,
+        }
+    }
+
+    fn strict(
+        &self,
+        v: V,
+        name: &str,
+        repr: Representation,
+        lets: &mut Vec<(Parameter, V)>,
+    ) -> Option<V> {
+        if self.stable(&v) {
+            self.protect(&v, self.level.get())?;
+            return Some(v);
+        }
+        let p = self.fresh(name.into(), repr)?;
+        lets.push((p.clone(), v));
+        Some(Rc::new(Value::Local(p)))
+    }
+
+    fn wrap(&self, lets: Vec<(Parameter, V)>, body: V) -> V {
+        lets.into_iter().rev().fold(body, |body, (p, v)| Rc::new(Value::Let(p, v, body)))
+    }
+
+    fn eval(&self, env: &Env, id: ExpressionId) -> Option<V> {
+        self.tick()?;
+        let depth = self.depth.get();
+        if depth >= 48 {
+            return None;
+        }
+        self.depth.set(depth + 1);
+        let result = self.expression(env, id);
+        self.depth.set(depth);
+        result
+    }
+
+    fn expression(&self, env: &Env, id: ExpressionId) -> Option<V> {
+        use ExpressionKind as E;
+        let storage = self.storage(env);
+        let input = env.module.is_none() && env.bindings.is_empty();
+        let expression = &storage[id].kind;
+        let term = match expression {
+            E::Global { global } => Value::Global(global.clone()),
+            E::Local { parameter } => {
+                if let Some((_, v)) =
+                    env.bindings.iter().rev().find(|(key, _)| *key == parameter.id)
+                {
+                    return Some(v.clone());
+                }
+                if env.module.is_some() {
+                    return None;
+                }
+                Value::Local(parameter.clone())
+            }
+            E::Literal { literal: Literal::Integer(i) } if i32::try_from(*i).is_err() => {
+                return None;
+            }
+            E::Literal { literal } => Value::Literal(literal.clone()),
+            E::TrivialEvidence => Value::Trivial,
+            E::SynthesizedEvidence { evidence } => Value::Evidence(evidence.clone()),
+            E::Abstraction { parameters, body, implicit } => Value::Closure(
+                env.clone(),
+                parameters.to_vec(),
+                *body,
+                if *implicit { Lambda::Implicit } else { Lambda::Curried },
+            ),
+            E::UncurriedAbstraction { parameters, body } => {
+                Value::Closure(env.clone(), parameters.to_vec(), *body, Lambda::Uncurried)
+            }
+            E::Application { synthetic, .. } | E::UncurriedApplication { synthetic, .. } => {
+                let mut head = id;
+                let mut args = Vec::new();
+                let uncurried = matches!(expression, E::UncurriedApplication { .. });
+                while let E::Application { function, arguments, .. }
+                | E::UncurriedApplication { function, arguments, .. } = &storage[head].kind
+                {
+                    if args.len() + arguments.len() > 16
+                        || matches!(storage[head].kind, E::UncurriedApplication { .. }) != uncurried
+                    {
+                        break;
+                    }
+                    self.tick()?;
+                    args.extend(arguments.iter().rev().copied());
+                    head = *function;
+                    if uncurried {
+                        break;
+                    }
+                }
+                if head == id {
+                    return None;
+                }
+                let f = self.eval(env, head)?;
+                let mut values = Vec::new();
+                for a in args.into_iter().rev() {
+                    let arg = if input { self.argument(env, a)? } else { self.eval(env, a)? };
+                    values.push(arg);
+                }
+                return self.apply(f, values, uncurried, *synthetic);
+            }
+            E::Project { record, field } => return self.project(self.eval(env, *record)?, field),
+            E::Record { fields } => {
+                let fields =
+                    fields.iter().map(|f| Some((f.field.clone(), self.eval(env, f.expression)?)));
+                Value::Record(fields.collect::<Option<_>>()?)
+            }
+            E::Construct { constructor, arguments } => {
+                let args =
+                    arguments.iter().map(|arg| self.eval(env, *arg)).collect::<Option<_>>()?;
+                Value::Construct(storage.constructor_global(*constructor).clone(), args)
+            }
+            E::Array { elements } => Value::Array(
+                elements.iter().map(|arg| self.eval(env, *arg)).collect::<Option<_>>()?,
+            ),
+            E::ArrayConcatenation { elements } => {
+                let mut items = Vec::new();
+                for element in elements.iter() {
+                    let item = self.eval(env, element.expression())?;
+                    match element {
+                        ArrayElement::Value(_) => items.push(item),
+                        ArrayElement::Spread(_) => {
+                            let Value::Array(values) = item.as_ref() else { return None };
+                            items.extend(values.iter().cloned());
+                        }
+                    }
+                }
+                return Some(self.reduce(Rc::new(Value::Array(items))));
+            }
+            E::RecordUpdate { record, updates } => {
+                let record = self.eval(env, *record)?;
+                let Value::Record(fields) = record.as_ref() else { return None };
+                if !self.stable(&record) {
+                    return None;
+                }
+                let mut fields = fields.clone();
+                for update in updates.iter() {
+                    let RecordUpdate::Leaf { field, expression } = update else { return None };
+                    let value = self.eval(env, *expression)?;
+                    if !self.stable(&value) {
+                        return None;
+                    }
+                    let (_, old) = fields.iter_mut().find(|(f, _)| f.identity == field.identity)?;
+                    *old = value;
+                }
+                return Some(self.reduce(Rc::new(Value::Record(fields))));
+            }
+            E::Index { value, index } => {
+                let array = self.eval(env, *value)?;
+                let index = self.eval(env, *index)?;
+                if let (Value::Array(values), Value::Literal(Literal::Integer(i))) =
+                    (array.as_ref(), index.as_ref())
+                    && self.stable(&array)
+                    && let Some(element) = values.get(*i as usize)
+                {
+                    return Some(self.reduce(element.clone()));
+                }
+                Value::Index(array, index)
+            }
+            E::Binary { operator, left, right } => {
+                let left = self.eval(env, *left)?;
+                if matches!(
+                    (operator, left.as_ref()),
+                    (BinaryOperator::BooleanAnd, Value::Literal(Literal::Boolean(false)))
+                        | (BinaryOperator::BooleanOr, Value::Literal(Literal::Boolean(true)))
+                ) {
+                    return Some(self.reduce(left));
+                }
+                return Some(self.binary(*operator, left, self.eval(env, *right)?));
+            }
+            E::Unary { operator, value } => {
+                return Some(self.unary(*operator, self.eval(env, *value)?));
+            }
+            E::IfThenElse { condition, then, else_ } => {
+                let cond = self.eval(env, *condition)?;
+                if let Value::Literal(Literal::Boolean(b)) = cond.as_ref() {
+                    let branch = if *b { *then } else { *else_ };
+                    return Some(self.reduce(self.eval(env, branch)?));
+                }
+                let yes = self.eval(env, *then)?;
+                let no = self.eval(env, *else_)?;
+                match (yes.as_ref(), no.as_ref()) {
+                    (
+                        Value::Literal(Literal::Boolean(true)),
+                        Value::Literal(Literal::Boolean(false)),
+                    ) => return Some(self.reduce(cond)),
+                    (
+                        Value::Literal(Literal::Boolean(false)),
+                        Value::Literal(Literal::Boolean(true)),
+                    ) => return Some(self.reduce(self.unary(UnaryOperator::BooleanNot, cond))),
+                    _ => Value::Branch(cond, yes, no),
+                }
+            }
+            E::Let { recursive: true, .. } => return None,
+            E::Let { recursive: false, bindings, body } => {
+                let mut inner = env.clone();
+                let mut lets = Vec::new();
+                for binding in bindings.iter() {
+                    let p = &binding.parameter;
+                    let v = self.strict(
+                        self.eval(&inner, binding.expression)?,
+                        &p.name,
+                        p.representation,
+                        &mut lets,
+                    )?;
+                    inner.bindings.push((p.id, v));
+                }
+                let body = self.eval(&inner, *body)?;
+                return Some(self.wrap(lets, body));
+            }
+            E::LetPattern { pattern, value, body } => {
+                let mut inner = env.clone();
+                let mut lets = Vec::new();
+                let v = self.strict(
+                    self.eval(env, *value)?,
+                    "value",
+                    Representation::Uniform,
+                    &mut lets,
+                )?;
+                if !self.match_pattern(&mut inner, *pattern, &v)? {
+                    return None;
+                }
+                return Some(self.reduce(self.wrap(lets, self.eval(&inner, *body)?)));
+            }
+            E::Case { scrutinees, alternatives } => {
+                let values =
+                    scrutinees.iter().map(|v| self.eval(env, *v)).collect::<Option<Vec<_>>>()?;
+                if let [v] = values.as_slice() {
+                    return self.case(env, v, alternatives);
+                }
+                if !values.iter().all(|v| self.stable(v)) {
+                    return None;
+                }
+                for value in &values {
+                    self.protect(value, self.level.get())?;
+                }
+                'arms: for arm in alternatives.iter() {
+                    let mut inner = env.clone();
+                    for (p, v) in arm.patterns.iter().zip(&values) {
+                        if !self.match_pattern(&mut inner, *p, v)? {
+                            continue 'arms;
+                        }
+                    }
+                    if matches!(storage[arm.expression].kind, E::Guarded { .. }) {
+                        return None;
+                    }
+                    return Some(self.reduce(self.eval(&inner, arm.expression)?));
+                }
+                return None;
+            }
+            E::Effect { effect: EffectExpression::Pure(v) } => Value::Pure(self.eval(env, *v)?),
+            E::Effect { effect: EffectExpression::Bind { action, parameter, body } } => {
+                let action = self.eval(env, *action)?;
+                let p = self.fresh(parameter.name.clone(), parameter.representation)?;
+                let mut inner = env.clone();
+                inner.bindings.push((parameter.id, Rc::new(Value::Local(p.clone()))));
+                let level = self.level.get();
+                self.level.set(level + 1);
+                let result = self.eval(&inner, *body);
+                self.level.set(level);
+                let result = result?;
+                if matches!(result.as_ref(), Value::Pure(value) if matches!(value.as_ref(), Value::Local(x) if x.id == p.id))
+                {
+                    return Some(self.reduce(action));
+                }
+                Value::Bind(action, p, result)
+            }
+            E::Effect {
+                effect: EffectExpression::UncurriedApplication { function, arguments },
+            } => {
+                let f = self.eval(env, *function)?;
+                let args = arguments.iter().map(|id| self.eval(env, *id)).collect::<Option<_>>()?;
+                Value::EffectCall(f, args)
+            }
+            _ if input => Value::Original(id),
+            _ => return None,
+        };
+        Some(Rc::new(term))
+    }
+
+    fn argument(&self, env: &Env, id: ExpressionId) -> Option<V> {
+        let kind = &self.storage(env)[id].kind;
+        match kind {
+            ExpressionKind::Local { .. }
+            | ExpressionKind::Global { .. }
+            | ExpressionKind::Literal { .. }
+            | ExpressionKind::SynthesizedEvidence { .. }
+            | ExpressionKind::TrivialEvidence => self.eval(env, id),
+            ExpressionKind::Construct { .. }
+            | ExpressionKind::Array { .. }
+            | ExpressionKind::Record { .. }
+            | ExpressionKind::Abstraction { .. }
+            | ExpressionKind::UncurriedAbstraction { .. }
+            | ExpressionKind::Application { synthetic: true, .. }
+            | ExpressionKind::UncurriedApplication { synthetic: true, .. } => {
+                let original = Rc::new(Value::Original(id));
+                if let Some(v) = self.eval(env, id)
+                    && self.stable(&v)
+                {
+                    return Some(Rc::new(Value::Saved(original, v)));
+                }
+                Some(original)
+            }
+            _ => Some(Rc::new(Value::Original(id))),
+        }
+    }
+
+    fn match_pattern(&self, env: &mut Env, id: PatternId, v: &V) -> Option<bool> {
+        self.tick()?;
+        let module = env.module.clone();
+        let storage = module.as_ref().map_or(&self.context.storage, |m| &m.storage);
+        let value = match v.as_ref() {
+            Value::Saved(_, value) => value,
+            _ => v,
+        };
+        match &storage[id].kind {
+            PatternKind::Wildcard => Some(true),
+            PatternKind::Variable(p) => {
+                env.bindings.push((p.id, v.clone()));
+                Some(true)
+            }
+            PatternKind::Named { parameter, pattern } => {
+                env.bindings.push((parameter.id, v.clone()));
+                self.match_pattern(env, *pattern, v)
+            }
+            PatternKind::Literal(lit) => match value.as_ref() {
+                Value::Literal(got) if !matches!(lit, Literal::Number(_)) => Some(lit == got),
+                _ => None,
+            },
+            PatternKind::Constructor { global, arguments } => {
+                let Value::Construct(con, args) = value.as_ref() else { return None };
+                if global.id != con.id {
+                    return Some(false);
+                }
+                for (p, a) in arguments.iter().zip(args) {
+                    if !self.match_pattern(env, *p, a)? {
+                        return Some(false);
+                    }
+                }
+                Some(true)
+            }
+            PatternKind::Array(patterns) => {
+                let Value::Array(items) = value.as_ref() else { return None };
+                if patterns.len() != items.len() {
+                    return Some(false);
+                }
+                for (p, a) in patterns.iter().zip(items) {
+                    if !self.match_pattern(env, *p, a)? {
+                        return Some(false);
+                    }
+                }
+                Some(true)
+            }
+            PatternKind::Record(fields) => {
+                let Value::Record(items) = value.as_ref() else { return None };
+                for f in fields.iter() {
+                    let (_, a) =
+                        items.iter().rev().find(|(field, _)| field.identity == f.field.identity)?;
+                    if !self.match_pattern(env, f.pattern, a)? {
+                        return Some(false);
+                    }
+                }
+                Some(true)
+            }
+        }
+    }
+}

@@ -19,5 +19,6 @@ pub fn convert_module(
         Err(error) => return Ok(Err(error.into())),
     };
     let foreign_file = queries.foreign_file(file_id)?;
-    Ok(generator::Generator::new(&functional, foreign_file.map(|file| file.kind())).generate())
+    Ok(generator::Generator::new(&functional, foreign_file.map(|file| file.kind()), queries)?
+        .generate())
 }

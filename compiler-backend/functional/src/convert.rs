@@ -9,6 +9,8 @@ mod expression;
 #[cfg(feature = "experimental-inline")]
 pub(crate) mod inline;
 mod known;
+#[cfg(feature = "experimental-inline")]
+mod nbe;
 mod representation;
 mod stylex;
 
@@ -235,6 +237,10 @@ fn convert(
     inline_simple_bindings(&mut context.storage, roots, &recursive_globals);
     // StyleX consumes the emitted expressions, including literals substituted for local bindings.
     let stylex_theme_imports = context.validate_stylex_uses(&declarations)?;
+    #[cfg(feature = "experimental-inline")]
+    let directives = inline::directives(&context.queries.content(context.file_id)?, &declarations);
+    #[cfg(feature = "experimental-inline")]
+    let foreign_references = nbe::normalize(&mut context, &declarations, &directives)?;
 
     let resolved = context.queries.resolved(context.file_id)?;
     let import_statements = import_statements(&context, &resolved)?;
@@ -262,16 +268,16 @@ fn convert(
         declarations: declarations.into(),
         #[cfg(feature = "experimental-inline")]
         inline: FxHashMap::default(),
+        #[cfg(feature = "experimental-inline")]
+        directives,
+        #[cfg(feature = "experimental-inline")]
+        foreign_references,
         stylex_theme_imports,
         stylex_import,
         storage: context.storage,
     };
     #[cfg(feature = "experimental-inline")]
-    let module = inline::summarize_exports(
-        module,
-        &context.queries.content(context.file_id)?,
-        &context.functional_core,
-    );
+    let module = inline::summarize_exports(module, &context.functional_core);
     Ok(module)
 }
 

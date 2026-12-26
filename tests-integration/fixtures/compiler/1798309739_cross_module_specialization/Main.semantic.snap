@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Middle :: Prim.Type
+data Middle
+  | Empty :: Main.Middle
+  | Item :: Prim.Int -> Main.Middle
+
+partial :: Prim.Int -> Prim.Array Prim.Int
+partial = \n ->
+  let
+    f :: Prim.Int -> Prim.Int
+    f = capture n
+  in
+    [f 2, f 3]
+
+discarded :: Prim.Boolean -> Prim.Int
+discarded = \b ->
+  | b -> keep 42 (capture (negate {ringInt} 1) 0)
+  | otherwise -> 7
+
+shared :: Prim.Int -> Prim.Array { value :: Prim.Int }
+shared = \n -> twice { value: n }
+
+dictionary eqMiddle :: Data.Eq.Eq Main.Middle where
+  eq :: Main.Middle -> Main.Middle -> Prim.Boolean
+  eq = \left right ->
+    case left, right of
+      Empty, Empty -> true
+      (Item left0), (Item right0) ->
+        if eq {eqInt} left0 right0 then true else false
+      _, _ -> false
+
+same :: Main.Row -> Main.Row -> Prim.Boolean
+same = \x -> \y ->
+  eq {eqRec {trivial} {eqRowCons {eqRowCons {eqRowCons {eqRowNil} {trivial} {isSymbol("middle")} {eqMiddle}} {trivial} {isSymbol("last")} {eqString}} {trivial} {isSymbol("first")} {eqInt}}}
+    x
+    y

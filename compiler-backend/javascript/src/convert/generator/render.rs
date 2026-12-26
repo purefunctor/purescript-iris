@@ -46,6 +46,7 @@ pub(crate) struct Generator<'m> {
     stylex_theme: Option<StyleXTheme>,
     foreign_import: Option<ForeignImport>,
     runtime_namespace: Option<SmolStr>,
+    requires_runtime: std::cell::Cell<bool>,
     lazy_global_names: FxHashMap<GlobalId, SmolStr>,
     global_tail_call_groups: Vec<TailCallGroup>,
     global_tail_call_group_positions: FxHashMap<GlobalId, usize>,
@@ -55,6 +56,7 @@ pub(crate) struct Generator<'m> {
 struct NamedImport {
     exported_name: SmolStr,
     local_binding_name: SmolStr,
+    foreign: Option<ForeignSourceKind>,
 }
 
 struct ForeignImport {

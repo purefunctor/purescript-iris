@@ -753,6 +753,11 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
+    pub(crate) fn throwing_call(&mut self, tree: &mut Tree<'a>, call: ExpressionId) {
+        self.has_eager_throw = true;
+        self.expression_statement(tree, call);
+    }
+
     pub(crate) fn throw_error(&mut self, message: &str) {
         self.has_eager_throw = true;
         let callee = Expression::new_identifier(self.span(), self.text("Error"), &self.builder);

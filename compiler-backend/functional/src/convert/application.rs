@@ -19,7 +19,7 @@ use super::{Context, ConversionResult};
 
 mod builder;
 
-const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
+pub(super) const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &[
     (
         KnownTerm::DataHeytingAlgebraConj,
         KnownInstance::HeytingAlgebraBoolean,
@@ -54,7 +54,7 @@ const BINARY_INSTANCE_MEMBERS: &[(KnownTerm, KnownInstance, BinaryOperator)] = &
     (KnownTerm::DataSemigroupAppend, KnownInstance::SemigroupString, BinaryOperator::StringAppend),
 ];
 
-const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
+pub(super) const BINARY_FUNCTIONS: &[(KnownTerm, BinaryOperator)] = &[
     (KnownTerm::DataIntBitsAnd, BinaryOperator::IntegerAnd),
     (KnownTerm::DataIntBitsOr, BinaryOperator::IntegerOr),
     (KnownTerm::DataIntBitsXor, BinaryOperator::IntegerXor),
@@ -68,7 +68,7 @@ const UNARY_FUNCTIONS: &[(KnownTerm, UnaryOperator)] = &[
     (KnownTerm::DataArrayLength, UnaryOperator::ArrayLength),
 ];
 
-const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub(super) const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqBoolean, PrimitiveType::Boolean),
     (KnownInstance::EqInt, PrimitiveType::Integer),
     (KnownInstance::EqNumber, PrimitiveType::Number),
@@ -76,7 +76,7 @@ const EQ_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::EqString, PrimitiveType::String),
 ];
 
-const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
+pub(super) const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdBoolean, PrimitiveType::Boolean),
     (KnownInstance::OrdInt, PrimitiveType::Integer),
     (KnownInstance::OrdNumber, PrimitiveType::Number),
@@ -84,7 +84,7 @@ const ORD_INSTANCES: &[(KnownInstance, PrimitiveType)] = &[
     (KnownInstance::OrdString, PrimitiveType::String),
 ];
 
-const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
+pub(super) const ORD_FUNCTIONS: &[(KnownTerm, Comparison)] = &[
     (KnownTerm::DataOrdLessThan, Comparison::LessThan),
     (KnownTerm::DataOrdLessThanOrEq, Comparison::LessThanOrEqual),
     (KnownTerm::DataOrdGreaterThan, Comparison::GreaterThan),
