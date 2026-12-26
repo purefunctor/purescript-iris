@@ -2369,4 +2369,4 @@ function Data.Maybe.maybe$2(v0: &Heap, v1: &Heap) -> Uniform
 2999 -369653052
 
 -- statistics
-allocations=486045 reuses=6575 peak_bytes=7680 immortal_bytes=384 live_bytes=0 live_objects=0
+allocations=489046 reuses=6575 peak_bytes=7784 immortal_bytes=384 live_bytes=0 live_objects=0

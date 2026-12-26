@@ -25,6 +25,16 @@ static uint64_t iris_statistics_peak_bytes;
 static uint64_t iris_statistics_live_objects;
 static uint64_t iris_statistics_immortal_bytes;
 
+typedef struct iris_string_buffer {
+  iris_object header;
+  uint64_t capacity;
+  uint64_t start;
+  uint64_t end;
+  uint16_t units[];
+} iris_string_buffer;
+
+static uint32_t iris_string_kind(const iris_object *object) { return IRIS_TAG(object) & IRIS_STRING_KIND_MASK; }
+
 static uint64_t iris_words(uint64_t size) { return (size + 7) / 8; }
 
 static void iris_account(int64_t bytes) {
@@ -70,7 +80,14 @@ static uint64_t iris_object_size(iris_object *object) {
   case IRIS_KIND_ARRAY:
     return 16 + 8 * iris_array_capacity((iris_array *)object);
   case IRIS_KIND_STRING:
-    return 16 + 2 * ((iris_string *)object)->length;
+    switch (iris_string_kind(object)) {
+    case IRIS_STRING_VIEW:
+      return sizeof(iris_string_view);
+    case IRIS_STRING_BUFFER:
+      return sizeof(iris_string_buffer) + 2 * ((iris_string_buffer *)object)->capacity;
+    default:
+      return 16 + 2 * ((iris_string *)object)->length;
+    }
   case IRIS_KIND_REFERENCE:
     return 16;
   case IRIS_KIND_FOREIGN:
@@ -149,6 +166,11 @@ static void iris_release_drain(size_t length) {
     }
     case IRIS_KIND_REFERENCE:
       iris_release_child(&length, ((iris_reference *)current)->value);
+      break;
+    case IRIS_KIND_STRING:
+      if (iris_string_kind(current) == IRIS_STRING_VIEW) {
+        iris_release_child(&length, iris_from_object(((iris_string_view *)current)->owner));
+      }
       break;
     case IRIS_KIND_FOREIGN: {
       iris_foreign *foreign = (iris_foreign *)current;
@@ -276,6 +298,11 @@ void iris_make_immortal(iris_value value) {
     }
     case IRIS_KIND_REFERENCE:
       iris_record_immortal_reference((iris_reference *)current);
+      break;
+    case IRIS_KIND_STRING:
+      if (iris_string_kind(current) == IRIS_STRING_VIEW) {
+        iris_immortal_child(&length, iris_from_object(((iris_string_view *)current)->owner));
+      }
       break;
     case IRIS_KIND_FOREIGN:
       iris_record_immortal_foreign((iris_foreign *)current);
@@ -665,11 +692,85 @@ char *iris_string_to_utf8(iris_string *string, size_t *length) {
   return bytes;
 }
 
+enum { IRIS_STRING_SHARING_MINIMUM = 64, IRIS_STRING_GROWTH_DEPTH = 16 };
+
+static uint32_t iris_string_depth(const iris_string *string) { return IRIS_TAG(&string->header) >> 2; }
+
+static uint32_t iris_string_deeper(const iris_string *string) {
+  uint32_t depth = iris_string_depth(string);
+  return depth < IRIS_STRING_GROWTH_DEPTH ? depth + 1 : depth;
+}
+
+static iris_string_buffer *iris_string_buffer_of(const iris_string *string) {
+  if (iris_string_kind(&string->header) != IRIS_STRING_VIEW) return NULL;
+  iris_object *owner = ((const iris_string_view *)string)->owner;
+  return iris_string_kind(owner) == IRIS_STRING_BUFFER ? (iris_string_buffer *)owner : NULL;
+}
+
+static iris_string *iris_string_view_new(iris_object *owner, const uint16_t *units, uint64_t length, uint32_t depth) {
+  iris_string_view *view = iris_alloc(sizeof(iris_string_view));
+  view->header.count = 1;
+  view->header.meta = IRIS_META(IRIS_KIND_STRING, 0, IRIS_STRING_VIEW | depth << 2);
+  view->length = length;
+  view->units = units;
+  view->owner = owner;
+  return (iris_string *)view;
+}
+
+static iris_string *iris_string_view_share(iris_object *owner, const uint16_t *units, uint64_t length,
+                                           uint32_t depth) {
+  iris_dup_object(owner);
+  return iris_string_view_new(owner, units, length, depth);
+}
+
+static bool iris_string_growing(const iris_string *string) {
+  return string->header.count == 1 && string->length >= IRIS_STRING_SHARING_MINIMUM &&
+         iris_string_depth(string) >= IRIS_STRING_GROWTH_DEPTH;
+}
+
+static iris_string *iris_string_grow(const uint16_t *left, uint64_t left_length, const uint16_t *right,
+                                     uint64_t right_length, bool forward, uint32_t depth) {
+  uint64_t total = left_length + right_length;
+  uint64_t capacity = total + total / 2;
+  iris_string_buffer *buffer = iris_alloc(sizeof(iris_string_buffer) + 2 * capacity);
+  buffer->header.count = 1;
+  buffer->header.meta = IRIS_META(IRIS_KIND_STRING, 0, IRIS_STRING_BUFFER);
+  buffer->capacity = capacity;
+  buffer->start = forward ? 0 : capacity - total;
+  buffer->end = buffer->start + total;
+  uint16_t *units = buffer->units + buffer->start;
+  memcpy(units, left, 2 * left_length);
+  memcpy(units + left_length, right, 2 * right_length);
+  return iris_string_view_new(&buffer->header, units, total, depth);
+}
+
 iris_string *iris_string_append(iris_string *left, iris_string *right) {
   uint64_t total = left->length + right->length;
   const uint16_t *left_units = iris_string_units(left);
   const uint16_t *right_units = iris_string_units(right);
+  bool forward = left->length >= right->length;
+  uint32_t depth = iris_string_deeper(forward ? left : right);
+  if (total >= IRIS_STRING_SHARING_MINIMUM) {
+    iris_string_buffer *buffer = iris_string_buffer_of(left);
+    if (buffer != NULL && left_units + left->length == buffer->units + buffer->end &&
+        buffer->capacity - buffer->end >= right->length) {
+      memcpy(buffer->units + buffer->end, right_units, 2 * right->length);
+      buffer->end += right->length;
+      return iris_string_view_share(&buffer->header, left_units, total, depth);
+    }
+    buffer = iris_string_buffer_of(right);
+    if (buffer != NULL && right_units == buffer->units + buffer->start && buffer->start >= left->length) {
+      buffer->start -= left->length;
+      memcpy(buffer->units + buffer->start, left_units, 2 * left->length);
+      return iris_string_view_share(&buffer->header, buffer->units + buffer->start, total, depth);
+    }
+    if (iris_string_growing(forward ? left : right)) {
+      return iris_string_grow(left_units, left->length, right_units, right->length, forward, depth);
+    }
+  }
+
   iris_string *result = iris_string_new(total);
+  result->header.meta = IRIS_META(IRIS_KIND_STRING, 0, depth << 2);
   memcpy(result->units, left_units, 2 * left->length);
   memcpy(result->units + left->length, right_units, 2 * right->length);
   return result;
@@ -678,6 +779,17 @@ iris_string *iris_string_append(iris_string *left, iris_string *right) {
 iris_string *iris_string_slice(iris_string *string, uint64_t from, uint64_t to) {
   uint64_t length = to > from ? to - from : 0;
   const uint16_t *units = iris_string_units(string) + from;
+  if (length >= IRIS_STRING_SHARING_MINIMUM) {
+    if (length == string->length) {
+      iris_dup_object(&string->header);
+      return string;
+    }
+    bool view = iris_string_kind(&string->header) == IRIS_STRING_VIEW;
+    iris_object *owner = view ? ((iris_string_view *)string)->owner : &string->header;
+    bool buffer = iris_string_kind(owner) == IRIS_STRING_BUFFER;
+    uint64_t extent = buffer ? ((iris_string_buffer *)owner)->capacity : ((iris_string *)owner)->length;
+    if (length >= extent / 4) return iris_string_view_share(owner, units, length, 0);
+  }
   iris_string *result = iris_string_new(length);
   if (length != 0) memcpy(result->units, units, 2 * length);
   return result;
