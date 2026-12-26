@@ -3,43 +3,51 @@ use syntax::{SyntaxKind, TokenSet};
 use super::{Parser, names};
 
 pub(super) fn type_(p: &mut Parser) {
-    let mut m = p.start();
-
-    type_1(p);
-    if p.eat(SyntaxKind::DOUBLE_COLON) {
-        type_(p);
-        m.end(p, SyntaxKind::TypeKinded);
-    } else {
-        m.cancel(p);
-    }
-}
-
-fn type_1(p: &mut Parser) {
-    if p.at(SyntaxKind::FORALL) {
+    let mut annotations = 0;
+    loop {
         let mut m = p.start();
-        p.consume();
-        type_variable_bindings(p);
-        p.expect(SyntaxKind::PERIOD);
-        type_1(p);
-        m.end(p, SyntaxKind::TypeForall);
-    } else {
-        type_2(p);
+        type_chain(p);
+        if !p.eat(SyntaxKind::DOUBLE_COLON) {
+            m.cancel(p);
+            break;
+        }
+        m.set_kind(p, SyntaxKind::TypeKinded);
+        annotations += 1;
     }
+    p.close(annotations);
 }
 
-fn type_2(p: &mut Parser) {
-    let mut m = p.start();
-
-    type_3(p);
-    if p.eat(SyntaxKind::RIGHT_ARROW) {
-        type_1(p);
-        m.end(p, SyntaxKind::TypeArrow);
-    } else if p.eat(SyntaxKind::RIGHT_THICK_ARROW) {
-        type_1(p);
-        m.end(p, SyntaxKind::TypeConstrained);
-    } else {
-        m.cancel(p);
+fn type_chain(p: &mut Parser) {
+    let mut pending = 0;
+    loop {
+        let kind = p.nth(0);
+        if kind == SyntaxKind::FORALL {
+            p.open(SyntaxKind::TypeForall);
+            p.consume();
+            type_variable_bindings(p);
+            p.expect(SyntaxKind::PERIOD);
+        } else {
+            let mut m = p.start();
+            if (kind == SyntaxKind::UPPER || names::LOWER.contains(kind))
+                && !TYPE_ATOM_START.union(names::OPERATOR).contains(p.nth(1))
+            {
+                type_atom(p);
+            } else {
+                type_3(p);
+            }
+            match p.nth(0) {
+                SyntaxKind::RIGHT_ARROW => m.set_kind(p, SyntaxKind::TypeArrow),
+                SyntaxKind::RIGHT_THICK_ARROW => m.set_kind(p, SyntaxKind::TypeConstrained),
+                _ => {
+                    m.cancel(p);
+                    break;
+                }
+            }
+            p.consume();
+        }
+        pending += 1;
     }
+    p.close(pending);
 }
 
 pub(super) fn type_3(p: &mut Parser) {
@@ -98,44 +106,44 @@ pub(super) fn type_5(p: &mut Parser) {
 }
 
 pub(super) fn type_atom(p: &mut Parser) {
-    if p.at_in(names::LOWER) {
-        type_variable(p);
-        return;
+    match p.nth(0) {
+        kind if names::LOWER.contains(kind) => return type_variable(p),
+        SyntaxKind::LEFT_PARENTHESIS => return type_parenthesis(p),
+        SyntaxKind::LEFT_CURLY => return type_record(p),
+        SyntaxKind::UPPER => {
+            p.open(SyntaxKind::TypeConstructor);
+            names::upper(p);
+        }
+        kind if names::OPERATOR_NAME.contains(kind) => {
+            p.open(SyntaxKind::TypeOperatorName);
+            names::operator_name(p);
+        }
+        SyntaxKind::MINUS | SyntaxKind::INTEGER => {
+            p.open(SyntaxKind::TypeInteger);
+            p.eat(SyntaxKind::MINUS);
+            p.expect(SyntaxKind::INTEGER);
+        }
+        SyntaxKind::STRING | SyntaxKind::RAW_STRING => {
+            p.open(SyntaxKind::TypeString);
+            p.consume();
+        }
+        SyntaxKind::HOLE => {
+            p.open(SyntaxKind::TypeHole);
+            p.consume();
+        }
+        SyntaxKind::UNDERSCORE => {
+            p.open(SyntaxKind::TypeWildcard);
+            p.consume();
+        }
+        _ => return,
     }
-
-    let mut m = p.start();
-
-    if p.at(SyntaxKind::UPPER) {
-        names::upper(p);
-        m.end(p, SyntaxKind::TypeConstructor);
-    } else if p.at_in(names::OPERATOR_NAME) {
-        names::operator_name(p);
-        m.end(p, SyntaxKind::TypeOperatorName);
-    } else if p.eat(SyntaxKind::STRING) || p.eat(SyntaxKind::RAW_STRING) {
-        m.end(p, SyntaxKind::TypeString);
-    } else if p.at(SyntaxKind::MINUS) || p.at(SyntaxKind::INTEGER) {
-        p.eat(SyntaxKind::MINUS);
-        p.expect(SyntaxKind::INTEGER);
-        m.end(p, SyntaxKind::TypeInteger);
-    } else if p.at(SyntaxKind::LEFT_PARENTHESIS) {
-        type_parenthesis(p);
-        m.cancel(p);
-    } else if p.at(SyntaxKind::LEFT_CURLY) {
-        type_record(p);
-        m.cancel(p);
-    } else if p.eat(SyntaxKind::HOLE) {
-        m.end(p, SyntaxKind::TypeHole);
-    } else if p.eat(SyntaxKind::UNDERSCORE) {
-        m.end(p, SyntaxKind::TypeWildcard);
-    } else {
-        m.cancel(p);
-    }
+    p.close(1);
 }
 
 pub(super) fn type_variable(p: &mut Parser) {
-    let mut m = p.start();
+    p.open(SyntaxKind::TypeVariable);
     p.eat_in(names::LOWER, SyntaxKind::LOWER);
-    m.end(p, SyntaxKind::TypeVariable);
+    p.close(1);
 }
 
 pub(super) const TYPE_ATOM_START: TokenSet = TokenSet::new(&[

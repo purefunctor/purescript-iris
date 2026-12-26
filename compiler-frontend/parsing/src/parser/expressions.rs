@@ -3,6 +3,11 @@ use syntax::{SyntaxKind, TokenSet};
 use super::{Checkpoint, NodeMarker, Parser, binders, binding, generic, names, types};
 
 pub fn expression(p: &mut Parser) {
+    let kind = p.nth(0);
+    if SINGLE_ATOM.contains(kind) && !EXPRESSION_CONTINUATION.contains(p.nth(1)) {
+        expression_atom(p, kind);
+        return;
+    }
     let typed = p.start();
     let operators = p.start();
     let left = p.checkpoint();
@@ -182,11 +187,11 @@ fn expression_prefix(p: &mut Parser) -> Option<Prefix> {
                     {
                         let update = p.start();
                         let access = p.start();
-                        expression_atom(p);
+                        expression_atom(p, kind);
                         finish_access(p, access);
                         finish_update(p, update);
                     } else {
-                        expression_atom(p);
+                        expression_atom(p, kind);
                     }
                 }
                 _ => (),
@@ -220,11 +225,11 @@ fn finish_prefix(p: &mut Parser, prefix: Prefix) {
 
 fn expression_3(p: &mut Parser) {
     let start = p.expressions.len();
-    let mut negations = Vec::new();
-    let mut base = 0;
     'expression: loop {
+        let mut negations = 0;
         while p.at(SyntaxKind::MINUS) {
-            negations.push(p.start());
+            p.open(SyntaxKind::ExpressionNegate);
+            negations += 1;
             p.consume();
         }
         let mut application = p.start();
@@ -240,10 +245,9 @@ fn expression_3(p: &mut Parser) {
                     left: p.checkpoint(),
                     infix: p.start(),
                     operand: p.checkpoint(),
-                    negations: base,
+                    negations,
                 };
                 p.expressions.push(parent);
-                base = negations.len();
                 continue 'expression;
             }
             loop {
@@ -267,9 +271,7 @@ fn expression_3(p: &mut Parser) {
                 } else {
                     application.cancel(p);
                 }
-                while negations.len() > base {
-                    negations.pop().unwrap().end(p, SyntaxKind::ExpressionNegate);
-                }
+                p.close(negations);
                 if p.expressions.len() == start {
                     return;
                 }
@@ -280,7 +282,7 @@ fn expression_3(p: &mut Parser) {
                 finish_prefix(p, parent.prefix);
                 application = parent.application;
                 argument = parent.argument;
-                base = parent.negations;
+                negations = parent.negations;
             }
         }
     }
@@ -518,39 +520,33 @@ fn finish_access(p: &mut Parser, mut m: NodeMarker) {
     }
 }
 
-fn expression_atom(p: &mut Parser) {
-    let mut m = p.start();
-
-    if p.at_in(names::LOWER) {
+fn expression_atom(p: &mut Parser, kind: SyntaxKind) {
+    if names::LOWER.contains(kind) {
+        p.open(SyntaxKind::ExpressionVariable);
         names::lower(p);
-        m.end(p, SyntaxKind::ExpressionVariable);
-    } else if p.at(SyntaxKind::UPPER) {
+    } else if kind == SyntaxKind::UPPER {
+        p.open(SyntaxKind::ExpressionConstructor);
         names::upper(p);
-        m.end(p, SyntaxKind::ExpressionConstructor);
-    } else if p.at_in(names::OPERATOR_NAME) {
+    } else if names::OPERATOR_NAME.contains(kind) {
+        p.open(SyntaxKind::ExpressionOperatorName);
         names::operator_name(p);
-        m.end(p, SyntaxKind::ExpressionOperatorName);
-    } else if p.eat(SyntaxKind::UNDERSCORE) {
-        m.end(p, SyntaxKind::ExpressionSection);
-    } else if p.eat(SyntaxKind::HOLE) {
-        m.end(p, SyntaxKind::ExpressionHole);
-    } else if p.eat(SyntaxKind::STRING) || p.eat(SyntaxKind::RAW_STRING) {
-        m.end(p, SyntaxKind::ExpressionString);
-    } else if p.eat(SyntaxKind::CHAR) {
-        m.end(p, SyntaxKind::ExpressionChar);
-    } else if p.eat(SyntaxKind::TRUE) {
-        m.end(p, SyntaxKind::ExpressionTrue);
-    } else if p.eat(SyntaxKind::FALSE) {
-        m.end(p, SyntaxKind::ExpressionFalse);
-    } else if p.eat(SyntaxKind::INTEGER) {
-        m.end(p, SyntaxKind::ExpressionInteger);
-    } else if p.eat(SyntaxKind::NUMBER) {
-        m.end(p, SyntaxKind::ExpressionNumber);
-    } else if p.eat(SyntaxKind::LEFT_CURLY) {
-        expression_record(p, m);
     } else {
-        m.cancel(p);
+        let node = match kind {
+            SyntaxKind::UNDERSCORE => SyntaxKind::ExpressionSection,
+            SyntaxKind::HOLE => SyntaxKind::ExpressionHole,
+            SyntaxKind::STRING | SyntaxKind::RAW_STRING => SyntaxKind::ExpressionString,
+            SyntaxKind::CHAR => SyntaxKind::ExpressionChar,
+            SyntaxKind::TRUE => SyntaxKind::ExpressionTrue,
+            SyntaxKind::FALSE => SyntaxKind::ExpressionFalse,
+            SyntaxKind::INTEGER => SyntaxKind::ExpressionInteger,
+            SyntaxKind::NUMBER => SyntaxKind::ExpressionNumber,
+            SyntaxKind::LEFT_CURLY => return expression_record(p),
+            _ => unreachable!(),
+        };
+        p.open(node);
+        p.consume();
     }
+    p.close(1);
 }
 
 fn array_separator(p: &mut Parser) {
@@ -577,7 +573,9 @@ fn expression_array(p: &mut Parser, mut m: NodeMarker) {
     m.end(p, SyntaxKind::ExpressionArray);
 }
 
-fn expression_record(p: &mut Parser, mut m: NodeMarker) {
+fn expression_record(p: &mut Parser) {
+    let mut m = p.start();
+    p.consume();
     while !p.at(SyntaxKind::RIGHT_CURLY) && !p.at_eof() {
         if p.at_in(names::RECORD_LABEL) {
             generic::record_item(p, expression);
@@ -597,7 +595,7 @@ fn expression_record(p: &mut Parser, mut m: NodeMarker) {
     m.end(p, SyntaxKind::ExpressionRecord);
 }
 
-const EXPRESSION_ATOM_START: TokenSet = TokenSet::new(&[
+const SINGLE_ATOM: TokenSet = TokenSet::new(&[
     SyntaxKind::UPPER,
     SyntaxKind::UNDERSCORE,
     SyntaxKind::HOLE,
@@ -608,12 +606,13 @@ const EXPRESSION_ATOM_START: TokenSet = TokenSet::new(&[
     SyntaxKind::FALSE,
     SyntaxKind::INTEGER,
     SyntaxKind::NUMBER,
-    SyntaxKind::LEFT_SQUARE,
-    SyntaxKind::LEFT_CURLY,
-    SyntaxKind::LEFT_PARENTHESIS,
 ])
 .union(names::LOWER)
 .union(names::OPERATOR_NAME);
+
+const EXPRESSION_ATOM_START: TokenSet =
+    TokenSet::new(&[SyntaxKind::LEFT_SQUARE, SyntaxKind::LEFT_CURLY, SyntaxKind::LEFT_PARENTHESIS])
+        .union(SINGLE_ATOM);
 
 const ARGUMENT_START: TokenSet = TokenSet::new(&[
     SyntaxKind::IF,
@@ -624,6 +623,15 @@ const ARGUMENT_START: TokenSet = TokenSet::new(&[
     SyntaxKind::ADO,
 ])
 .union(EXPRESSION_ATOM_START);
+
+const EXPRESSION_CONTINUATION: TokenSet = TokenSet::new(&[
+    SyntaxKind::AT,
+    SyntaxKind::PERIOD,
+    SyntaxKind::TICK,
+    SyntaxKind::DOUBLE_COLON,
+])
+.union(ARGUMENT_START)
+.union(names::OPERATOR);
 
 pub(super) const EXPRESSION_START: TokenSet =
     ARGUMENT_START.union(TokenSet::new(&[SyntaxKind::MINUS]));

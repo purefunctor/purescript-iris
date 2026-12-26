@@ -81,8 +81,16 @@ impl<'t> Parser<'t> {
     fn start(&mut self) -> NodeMarker {
         let index = self.output.len();
         let token_index = self.index;
-        self.output.push(Event::Start { kind: SyntaxKind::Node });
+        self.open(SyntaxKind::Node);
         NodeMarker::new(index, token_index)
+    }
+
+    fn open(&mut self, kind: SyntaxKind) {
+        self.output.push(Event::Start { kind });
+    }
+
+    fn close(&mut self, count: usize) {
+        self.output.extend(std::iter::repeat_n(Event::Finish, count));
     }
 
     fn checkpoint(&self) -> Checkpoint {
@@ -247,6 +255,11 @@ impl NodeMarker {
     }
 
     fn end(&mut self, parser: &mut Parser, kind: SyntaxKind) {
+        self.set_kind(parser, kind);
+        parser.output.push(Event::Finish);
+    }
+
+    fn set_kind(&mut self, parser: &mut Parser, kind: SyntaxKind) {
         self.bomb.defuse();
         match &mut parser.output[self.index] {
             Event::Start { kind: marker } => {
@@ -254,7 +267,6 @@ impl NodeMarker {
             }
             _ => unreachable!(),
         }
-        parser.output.push(Event::Finish);
     }
 
     fn end_non_empty(&mut self, parser: &mut Parser, kind: SyntaxKind) {

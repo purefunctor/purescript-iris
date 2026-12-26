@@ -12,6 +12,25 @@ fn nested_expression_prefixes() {
     assert_eq!(parsed.syntax_node().text(&source), source);
 }
 
+#[test]
+fn nested_type_chains() {
+    use syntax::SyntaxKind::{TypeArrow, TypeConstrained, TypeForall, TypeKinded};
+
+    let depth = 4096;
+    let chain = "forall a. C a => a -> B :: ".repeat(depth);
+    let source = format!("module Deep where\n\nx :: {chain}Type\n");
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert!(errors.is_empty(), "{:?}", errors.first());
+    let root = parsed.syntax_node();
+    assert_eq!(root.text(&source), source);
+    let kinds = [TypeKinded, TypeForall, TypeConstrained, TypeArrow];
+    let nodes =
+        root.preorder_pointers().map(|node| node.kind()).filter(|kind| kinds.contains(kind));
+    assert!(nodes.eq(std::iter::repeat_n(kinds, depth).flatten()));
+}
+
 test_each_file! { in "./compiler-frontend/parsing/tests/parser" => |content: &str| {
     let content = content.replace("\r\n", "\n").replace("\r", "\n");
     let lexed = lexing::lex(&content);
