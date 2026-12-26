@@ -159,6 +159,9 @@ pub struct BuildOptions {
     #[usage(flatten)]
     project: ProjectBuildOptions,
 
+    #[usage(long, help = "Write native sources and build.json without invoking clang.")]
+    emit_only: bool,
+
     /// Suppress compiler warnings and errors without hiding build progress.
     #[usage(long)]
     no_diagnostics: bool,
@@ -214,6 +217,7 @@ impl BuildOptions {
     pub fn into_config(self) -> BuildConfig {
         BuildConfig {
             backend: self.project.backend.into_backend(),
+            emit_only: self.emit_only,
             package: self.project.package,
             output: self.project.output,
             quiet: self.project.quiet,

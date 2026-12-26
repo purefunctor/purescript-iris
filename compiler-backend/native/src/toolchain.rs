@@ -52,29 +52,17 @@ pub struct Toolchain {
 }
 
 impl Toolchain {
-    pub fn build_executable(
-        &self,
+    pub fn emit_sources(
         llvm: &str,
         units: &[ForeignUnit],
         directory: &Path,
-        executable: &Path,
     ) -> Result<(), ToolchainError> {
         let foreign = directory.join("foreign");
-        let objects = directory.join("objects");
         create_directory(&foreign)?;
-        create_directory(&objects)?;
 
         write(&directory.join("iris.h"), RUNTIME_HEADER)?;
         write(&directory.join("runtime.c"), RUNTIME_SOURCE)?;
         write(&directory.join("program.ll"), llvm)?;
-
-        let mut compilations = vec![Compilation {
-            source: directory.join("runtime.c"),
-            headers: Vec::new(),
-            flags: Vec::new(),
-            object: objects.join("runtime.o"),
-            step: "compiling the Iris runtime".to_string(),
-        }];
 
         let headers = directory.join("iris");
         create_directory(&headers)?;
@@ -89,6 +77,27 @@ impl Toolchain {
                 }
             }
         }
+        Ok(())
+    }
+
+    pub fn build_executable(
+        &self,
+        llvm: &str,
+        units: &[ForeignUnit],
+        directory: &Path,
+        executable: &Path,
+    ) -> Result<(), ToolchainError> {
+        Toolchain::emit_sources(llvm, units, directory)?;
+        let foreign = directory.join("foreign");
+        let objects = directory.join("objects");
+        create_directory(&objects)?;
+        let mut compilations = vec![Compilation {
+            source: directory.join("runtime.c"),
+            headers: Vec::new(),
+            flags: Vec::new(),
+            object: objects.join("runtime.o"),
+            step: "compiling the Iris runtime".to_string(),
+        }];
 
         let mut link = Vec::new();
         let mut compiled = HashSet::new();

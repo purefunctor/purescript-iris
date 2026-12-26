@@ -236,6 +236,7 @@ pub(crate) fn build(config: BuildConfig<'_>) -> Result<BTreeSet<String>, Compile
 pub(crate) fn build_native(
     config: BuildConfig<'_>,
     entries: &[String],
+    emit_only: bool,
 ) -> Result<Vec<PathBuf>, CompileError> {
     let started = Instant::now();
     let BuildConfig { root, output, source_globs, packages, color, diagnostics, teardown, events } =
@@ -243,7 +244,8 @@ pub(crate) fn build_native(
     let initial =
         build_initial_packages(&root, &source_globs, output.directory(), &packages, events)?;
     let InitialBuildParts { compilation, source_paths: _, mut report } = initial.into_parts();
-    let built = finish_native(&compilation, &mut report, &root, &output, &packages, entries);
+    let built =
+        finish_native(&compilation, &mut report, &root, &output, &packages, entries, emit_only);
 
     events.send(BuildEvent::Finished { duration: started.elapsed() });
     if diagnostics {
@@ -268,6 +270,7 @@ fn finish_native(
     output: &BuildOutput,
     packages: &[DiscoveredPackage],
     entries: &[String],
+    emit_only: bool,
 ) -> Result<Option<Vec<PathBuf>>, CompileError> {
     if report.no_inputs {
         return Err(CompileError::NoInputs);
@@ -282,7 +285,7 @@ fn finish_native(
     }
 
     let executables = entries.iter().map(|entry| {
-        native::build_executable(compilation, root, packages, output.directory(), entry)
+        native::build_native(compilation, root, packages, output.directory(), entry, emit_only)
     });
     let executables = executables.collect::<Result<Vec<_>, _>>()?;
     Ok(Some(executables))

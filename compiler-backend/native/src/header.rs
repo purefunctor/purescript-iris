@@ -6,7 +6,7 @@ use itertools::Itertools;
 use crate::configuration::ForeignEntry;
 use crate::lower::{foreign_symbol, intrinsic};
 
-pub(crate) fn foreign_header_name(module: &str) -> String {
+pub fn foreign_header_name(module: &str) -> String {
     format!("iris/{module}.h")
 }
 

@@ -22,6 +22,7 @@ pub use configuration::{
     ForeignUnit, Platform, Provider,
 };
 pub use error::{NativeError, NativeResult};
+pub use header::foreign_header_name;
 pub use lower::foreign_symbol;
 pub use toolchain::{Toolchain, ToolchainError};
 

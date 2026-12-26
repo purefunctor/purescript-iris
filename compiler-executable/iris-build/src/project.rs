@@ -21,6 +21,7 @@ const NODE_RUNNER: &str = include_str!("../bundled/runner.mjs");
 
 pub struct BuildConfig {
     pub backend: Backend,
+    pub emit_only: bool,
     pub package: Option<String>,
     pub output: Option<PathBuf>,
     pub quiet: bool,
@@ -56,6 +57,8 @@ pub struct TestConfig {
 
 #[derive(Debug, Error)]
 enum ProjectFailure {
+    #[error("--emit-only requires --backend native")]
+    NativeOnly,
     #[error(transparent)]
     Compile(#[from] CompileError),
     #[error(transparent)]
@@ -185,6 +188,9 @@ fn build_project(config: BuildConfig) -> Result<(), ProjectFailure> {
     if config.backend == Backend::Native {
         return build_native_project(config);
     }
+    if config.emit_only {
+        return Err(ProjectFailure::NativeOnly);
+    }
 
     let project = prepare_project_inner(ProjectConfig {
         package: Option::clone(&config.package),
@@ -240,6 +246,7 @@ fn compile_native_project(
 ) -> Result<Vec<PathBuf>, ProjectFailure> {
     let progress = ProgressRuntime::start(!config.quiet, config.color);
     let events = ProgressEventSink::new(progress.reporter());
+    let emit_only = config.emit_only;
     let config = compile::BuildConfig {
         root: project.root,
         output: BuildOutput::new(project.output, config.version),
@@ -250,7 +257,7 @@ fn compile_native_project(
         teardown: config.teardown,
         events: &events,
     };
-    Ok(compile::build_native(config, entries)?)
+    Ok(compile::build_native(config, entries, emit_only)?)
 }
 
 fn initialize_project_inner(
@@ -357,6 +364,7 @@ fn execution_build_config(
 ) -> BuildConfig {
     BuildConfig {
         backend,
+        emit_only: false,
         package: project.package,
         output: project.output,
         quiet: project.quiet,

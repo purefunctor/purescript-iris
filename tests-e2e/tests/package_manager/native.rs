@@ -82,6 +82,30 @@ fn builds_a_native_executable_into_the_output_directory() {
 }
 
 #[test]
+fn emits_native_inputs_without_resolving_the_toolchain() {
+    let manifest = format!("{MANIFEST}pkg-config = [\"iris-missing-library\"]\n");
+    let workspace = native_workspace(GREETING, GREETING_C, &manifest);
+    let output = workspace
+        .command_builder("", &["build", "--backend", "native", "--emit-only", "--quiet"])
+        .env("IRIS_CLANG", workspace.path().join("missing-clang"))
+        .output()
+        .unwrap();
+    assert_success(&output);
+
+    let directory = workspace.path().join("output/native/Main.build");
+    let plan = workspace.read("output/native/Main.build/build.json");
+    let plan: serde_json::Value = serde_json::from_str(&plan).unwrap();
+    let unit = &plan["foreign"][0];
+    assert_eq!(unit["package"], "application");
+    assert_eq!(unit["pkg_config"][0], "iris-missing-library");
+    assert_eq!(std::fs::read_to_string(unit["sources"][0].as_str().unwrap()).unwrap(), GREETING_C);
+    for file in ["program.ll", "runtime.c", "iris.h", unit["header"].as_str().unwrap()] {
+        assert!(directory.join(file).is_file(), "missing {file}");
+    }
+    assert!(!workspace.path().join("output/native/Main").exists());
+}
+
+#[test]
 fn rebuilds_foreign_code_when_an_included_header_changes() {
     let foreign = GREETING_C.replace("count);", "count * SCALE);");
     let foreign =

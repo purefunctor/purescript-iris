@@ -7,7 +7,8 @@ use building::QueryError;
 use files::FileId;
 use functional::ModuleError;
 use functional::tree::Module;
-use native::{ForeignConfiguration, Platform, Toolchain};
+use native::{ForeignConfiguration, ForeignSource, Platform, Provider, Toolchain};
+use serde::Serialize;
 use thiserror::Error;
 
 use super::compile::ProjectCompilation;
@@ -22,6 +23,8 @@ pub enum NativeBuildError {
     MissingModule { module: String },
     #[error("could not read {path}: {error}", path = path.display())]
     Manifest { path: PathBuf, error: io::Error },
+    #[error("failed to write {path}: {error}", path = path.display())]
+    WritePlan { path: PathBuf, error: io::Error },
     #[error(transparent)]
     Configuration(#[from] native::ConfigurationError),
     #[error("the native backend cannot compile {module}: {reason}")]
@@ -38,12 +41,13 @@ pub(crate) fn native_executable(output: &Path, entry: &str) -> PathBuf {
     output.join("native").join(format!("{entry}{}", env::consts::EXE_SUFFIX))
 }
 
-pub(crate) fn build_executable(
+pub(crate) fn build_native(
     compilation: &ProjectCompilation,
     root: &Path,
     packages: &[DiscoveredPackage],
     output: &Path,
     entry: &str,
+    emit_only: bool,
 ) -> Result<PathBuf, NativeBuildError> {
     let Some(platform) = Platform::host() else {
         return Err(NativeBuildError::UnsupportedPlatform);
@@ -59,13 +63,74 @@ pub(crate) fn build_executable(
     let program = native::lower(&modules, entry_file, &configuration)?;
     let llvm = native::emit(&program);
 
-    let executable = native_executable(output, entry);
     let directory = output.join("native").join(format!("{entry}.build"));
+    let units = native::foreign_units(&program, &modules, &configuration);
+    if emit_only {
+        Toolchain::emit_sources(&llvm, &units, &directory)?;
+        let mut foreign = Vec::new();
+        for unit in &units {
+            let provider = &configuration.entry(unit.module).unwrap().provider;
+            let package = match provider {
+                Provider::Bundled => None,
+                Provider::Package { name, .. } => Some(name.as_str()),
+            };
+            let mut sources = Vec::new();
+            for source in &unit.build.sources {
+                match source {
+                    ForeignSource::Bundled { name, .. } => {
+                        sources.push(Path::new("foreign").join(name))
+                    }
+                    ForeignSource::File(path) if path.is_file() => sources.push(path.clone()),
+                    ForeignSource::File(path) => {
+                        return Err(native::ToolchainError::MissingSource {
+                            module: unit.module.to_owned(),
+                            path: path.clone(),
+                        }
+                        .into());
+                    }
+                }
+            }
+            foreign.push(ForeignPlan {
+                package,
+                header: native::foreign_header_name(unit.module),
+                sources,
+                compile: &unit.build.compile,
+                pkg_config: &unit.build.pkg_config,
+                link: &unit.build.link,
+            });
+        }
+        let path = directory.join("build.json");
+        let plan = NativePlan { entry, platform: env::consts::OS, foreign };
+        let write = || -> io::Result<()> {
+            let bytes = serde_json::to_vec_pretty(&plan)?;
+            fs::write(&path, bytes)
+        };
+        write().map_err(|error| NativeBuildError::WritePlan { path: path.clone(), error })?;
+        return Ok(path);
+    }
+
+    let executable = native_executable(output, entry);
     let compiler = env::var_os("IRIS_CLANG").unwrap_or_else(|| "clang".into());
     let toolchain = Toolchain { compiler, platform };
-    let units = native::foreign_units(&program, &modules, &configuration);
     toolchain.build_executable(&llvm, &units, &directory, &executable)?;
     Ok(executable)
+}
+
+#[derive(Serialize)]
+struct NativePlan<'a> {
+    entry: &'a str,
+    platform: &'a str,
+    foreign: Vec<ForeignPlan<'a>>,
+}
+
+#[derive(Serialize)]
+struct ForeignPlan<'a> {
+    package: Option<&'a str>,
+    header: String,
+    sources: Vec<PathBuf>,
+    compile: &'a [String],
+    pkg_config: &'a [String],
+    link: &'a [String],
 }
 
 fn functional_modules(
