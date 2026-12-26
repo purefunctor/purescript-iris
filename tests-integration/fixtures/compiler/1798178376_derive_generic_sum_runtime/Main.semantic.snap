@@ -1,0 +1,89 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Shape :: Prim.Type -> Prim.Type
+data Shape @a
+  | Empty :: Main.Shape a
+  | Point :: a -> Main.Shape a
+  | Line :: a -> a -> Main.Shape a
+  | Named :: { name :: Prim.String } -> Main.Shape a
+  | Full :: Main.Shape a
+
+dictionary genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments ::
+  forall a.
+  Data.Generic.Rep.Generic
+  (Main.Shape a)
+  (Data.Generic.Rep.Sum
+    (Data.Generic.Rep.Constructor "Empty" Data.Generic.Rep.NoArguments)
+    (Data.Generic.Rep.Sum
+      (Data.Generic.Rep.Constructor "Point" (Data.Generic.Rep.Argument a))
+      (Data.Generic.Rep.Sum
+        (Data.Generic.Rep.Constructor
+          "Line"
+          (Data.Generic.Rep.Product (Data.Generic.Rep.Argument a) (Data.Generic.Rep.Argument a)))
+        (Data.Generic.Rep.Sum
+          (Data.Generic.Rep.Constructor "Named" (Data.Generic.Rep.Argument { name :: Prim.String }))
+          (Data.Generic.Rep.Constructor "Full" Data.Generic.Rep.NoArguments)))))
+  where
+  to :: Data.Generic.Rep.Sum
+  (Data.Generic.Rep.Constructor "Empty" Data.Generic.Rep.NoArguments)
+  (Data.Generic.Rep.Sum
+    (Data.Generic.Rep.Constructor "Point" (Data.Generic.Rep.Argument a))
+    (Data.Generic.Rep.Sum
+      (Data.Generic.Rep.Constructor
+        "Line"
+        (Data.Generic.Rep.Product (Data.Generic.Rep.Argument a) (Data.Generic.Rep.Argument a)))
+      (Data.Generic.Rep.Sum
+        (Data.Generic.Rep.Constructor "Named" (Data.Generic.Rep.Argument { name :: Prim.String }))
+        (Data.Generic.Rep.Constructor "Full" Data.Generic.Rep.NoArguments)))) ->
+Main.Shape a
+  to = \representation ->
+    case representation of
+      (Inl (Constructor NoArguments)) -> Empty
+      (Inr (Inl (Constructor (Argument field0)))) -> Point field0
+      (Inr (Inr (Inl (Constructor (Product (Argument field0) (Argument field1)))))) -> Line field0
+        field1
+      (Inr (Inr (Inr (Inl (Constructor (Argument field0)))))) -> Named field0
+      (Inr (Inr (Inr (Inr (Constructor NoArguments))))) -> Full
+  from :: Main.Shape a ->
+Data.Generic.Rep.Sum
+  (Data.Generic.Rep.Constructor "Empty" Data.Generic.Rep.NoArguments)
+  (Data.Generic.Rep.Sum
+    (Data.Generic.Rep.Constructor "Point" (Data.Generic.Rep.Argument a))
+    (Data.Generic.Rep.Sum
+      (Data.Generic.Rep.Constructor
+        "Line"
+        (Data.Generic.Rep.Product (Data.Generic.Rep.Argument a) (Data.Generic.Rep.Argument a)))
+      (Data.Generic.Rep.Sum
+        (Data.Generic.Rep.Constructor "Named" (Data.Generic.Rep.Argument { name :: Prim.String }))
+        (Data.Generic.Rep.Constructor "Full" Data.Generic.Rep.NoArguments))))
+  from = \value ->
+    case value of
+      Empty -> Inl (Constructor NoArguments)
+      (Point field0) -> Inr (Inl (Constructor (Argument field0)))
+      (Line field0 field1) -> Inr
+        (Inr (Inl (Constructor (Product (Argument field0) (Argument field1)))))
+      (Named field0) -> Inr (Inr (Inr (Inl (Constructor (Argument field0)))))
+      Full -> Inr (Inr (Inr (Inr (Constructor NoArguments))))
+
+roundtrip :: Main.Shape Prim.Int -> Main.Shape Prim.Int
+roundtrip = \value ->
+  to {genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments}
+    (from {genericShapeSumConstructorNoArgumentsSumConstructorArgumentSumConstructorProductArgumentArgumentSumConstructorArgumentRecordRowConstructorNoArguments}
+      value)
+
+describe :: Main.Shape Prim.Int -> Prim.String
+describe = \v67 ->
+  case v67 of
+    Empty -> "Empty"
+    (Point x) -> append {semigroupString} "Point " (show {showInt} x)
+    (Line x y) -> append {semigroupString} "Line "
+      (append {semigroupString} (show {showInt} x)
+        (append {semigroupString} " " (show {showInt} y)))
+    (Named record) -> append {semigroupString} "Named " record.name
+    Full -> "Full"
+
+observed :: Prim.Array Prim.String
+observed =
+  map {functorArray} (compose {semigroupoidFn} describe roundtrip)
+    [Empty, Point 1, Line 2 3, Named { name: "line" }, Full]

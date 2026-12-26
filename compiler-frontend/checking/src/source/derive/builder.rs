@@ -3,7 +3,7 @@ use std::sync::Arc;
 use building_types::QueryResult;
 
 use crate::context::CheckContext;
-use crate::core::{TypeId, toolkit};
+use crate::core::{TypeId, toolkit, zonk};
 use crate::source::terms::{self, ElaboratedExpression, application};
 use crate::state::CheckState;
 use crate::{ExternalQueries, tree};
@@ -69,6 +69,16 @@ where
         expected: TypeId,
     ) -> QueryResult<ElaboratedExpression> {
         application::subtype_expression(self.state, self.context, expression, expected)
+    }
+
+    pub fn subtype_and_zonk(
+        &mut self,
+        expression: ElaboratedExpression,
+        expected: TypeId,
+    ) -> QueryResult<ElaboratedExpression> {
+        let mut expression = self.subtype(expression, expected)?;
+        expression.type_id = zonk::zonk(self.state, self.context, expression.type_id)?;
+        Ok(expression)
     }
 
     pub fn apply(
