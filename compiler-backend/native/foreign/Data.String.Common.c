@@ -1,9 +1,11 @@
 #include "iris.h"
 
 static bool matches_at(const iris_string *string, const iris_string *pattern, uint64_t position) {
+  const uint16_t *units = iris_string_units(string);
+  const uint16_t *pattern_units = iris_string_units(pattern);
   if (position + pattern->length > string->length) return false;
   for (uint64_t index = 0; index < pattern->length; index++) {
-    if (string->units[position + index] != pattern->units[index]) return false;
+    if (units[position + index] != pattern_units[index]) return false;
   }
   return true;
 }
@@ -16,14 +18,16 @@ static int64_t index_from(const iris_string *string, const iris_string *pattern,
 }
 
 static void push_units(iris_text *text, const iris_string *string, uint64_t from, uint64_t to) {
-  for (uint64_t index = from; index < to; index++) iris_text_push_unit(text, string->units[index]);
+  const uint16_t *units = iris_string_units(string);
+  for (uint64_t index = from; index < to; index++) iris_text_push_unit(text, units[index]);
 }
 
 static void push_replacement(iris_text *text, const iris_string *replacement, const iris_string *string,
                              uint64_t position, uint64_t length) {
+  const uint16_t *units = iris_string_units(replacement);
   for (uint64_t index = 0; index < replacement->length; index++) {
-    uint16_t unit = replacement->units[index];
-    uint16_t next = index + 1 < replacement->length ? replacement->units[index + 1] : 0;
+    uint16_t unit = units[index];
+    uint16_t next = index + 1 < replacement->length ? units[index + 1] : 0;
     if (unit == '$' && next == '$') {
       iris_text_push_unit(text, '$');
       index++;
@@ -54,7 +58,7 @@ static iris_string *replace_matches(iris_string *pattern, iris_string *replaceme
     if (!all) break;
     if (pattern->length == 0) {
       if (cursor >= string->length) break;
-      iris_text_push_unit(&text, string->units[cursor]);
+      iris_text_push_unit(&text, iris_string_units(string)[cursor]);
       cursor++;
     }
   }
@@ -71,8 +75,9 @@ iris_string *Data_String_Common__replaceAll(iris_string *pattern, iris_string *r
 }
 
 static iris_string *substring(const iris_string *string, uint64_t from, uint64_t to) {
+  const uint16_t *units = iris_string_units(string);
   iris_string *result = iris_string_new(to - from);
-  for (uint64_t index = from; index < to; index++) result->units[index - from] = string->units[index];
+  for (uint64_t index = from; index < to; index++) result->units[index - from] = units[index];
   return result;
 }
 
@@ -106,9 +111,10 @@ bool iris_case_cased(uint32_t code_point);
 bool iris_case_ignorable(uint32_t code_point);
 
 static uint32_t code_point_at(const iris_string *string, uint64_t index, uint64_t *width) {
-  uint16_t unit = string->units[index];
+  const uint16_t *units = iris_string_units(string);
+  uint16_t unit = units[index];
   if (unit >= 0xD800 && unit <= 0xDBFF && index + 1 < string->length) {
-    uint16_t low = string->units[index + 1];
+    uint16_t low = units[index + 1];
     if (low >= 0xDC00 && low <= 0xDFFF) {
       *width = 2;
       return 0x10000 + (((uint32_t)unit - 0xD800) << 10) + ((uint32_t)low - 0xDC00);
@@ -119,9 +125,10 @@ static uint32_t code_point_at(const iris_string *string, uint64_t index, uint64_
 }
 
 static uint32_t code_point_before(const iris_string *string, uint64_t index, uint64_t *width) {
-  uint16_t unit = string->units[index - 1];
+  const uint16_t *units = iris_string_units(string);
+  uint16_t unit = units[index - 1];
   if (unit >= 0xDC00 && unit <= 0xDFFF && index >= 2) {
-    uint16_t high = string->units[index - 2];
+    uint16_t high = units[index - 2];
     if (high >= 0xD800 && high <= 0xDBFF) {
       *width = 2;
       return 0x10000 + (((uint32_t)high - 0xD800) << 10) + ((uint32_t)unit - 0xDC00);
@@ -211,33 +218,37 @@ static bool is_space(uint16_t unit) {
 }
 
 iris_string *Data_String_Common__trim(iris_string *string) {
+  const uint16_t *units = iris_string_units(string);
   uint64_t from = 0;
   uint64_t to = string->length;
-  while (from < to && is_space(string->units[from])) from++;
-  while (to > from && is_space(string->units[to - 1])) to--;
+  while (from < to && is_space(units[from])) from++;
+  while (to > from && is_space(units[to - 1])) to--;
   return substring(string, from, to);
 }
 
 iris_string *Data_String_Common__joinWith(iris_string *separator, iris_array *strings) {
   iris_text text = {0};
+  const uint16_t *separator_units = iris_string_units(separator);
   for (uint64_t index = 0; index < strings->length; index++) {
-    if (index > 0) iris_text_push_string(&text, separator);
+    for (uint64_t unit = 0; index > 0 && unit < separator->length; unit++) iris_text_push_unit(&text, separator_units[unit]);
     iris_text_push_string(&text, (iris_string *)iris_as_object(strings->elements[index]));
   }
   return iris_text_finish(&text);
 }
 
 static int32_t compare_folded(const iris_string *left, const iris_string *right) {
+  const uint16_t *left_units = iris_string_units(left);
+  const uint16_t *right_units = iris_string_units(right);
   uint64_t length = left->length < right->length ? left->length : right->length;
   for (uint64_t index = 0; index < length; index++) {
-    uint16_t first = lower_unit(left->units[index]);
-    uint16_t second = lower_unit(right->units[index]);
+    uint16_t first = lower_unit(left_units[index]);
+    uint16_t second = lower_unit(right_units[index]);
     if (first != second) return first < second ? -1 : 1;
   }
   if (left->length != right->length) return left->length < right->length ? -1 : 1;
   for (uint64_t index = 0; index < length; index++) {
-    uint16_t first = left->units[index];
-    uint16_t second = right->units[index];
+    uint16_t first = left_units[index];
+    uint16_t second = right_units[index];
     if (first != second) return lower_unit(first) == first ? -1 : 1;
   }
   return 0;

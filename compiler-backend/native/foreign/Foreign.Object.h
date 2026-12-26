@@ -29,25 +29,29 @@ static iris_value entry_value(iris_array *entries, uint64_t position) { return e
 static bool entry_live(iris_array *entries, uint64_t position) { return entries->elements[2 * position] != IRIS_UNIT; }
 
 static uint64_t key_hash(const iris_string *key) {
+  const uint16_t *units = iris_string_units(key);
   uint64_t hash = 1469598103934665603u;
   for (uint64_t index = 0; index < key->length; index++) {
-    hash ^= key->units[index];
+    hash ^= units[index];
     hash *= 1099511628211u;
   }
   return hash;
 }
 
 static bool key_equal(const iris_string *left, const iris_string *right) {
-  return left->length == right->length && memcmp(left->units, right->units, sizeof(uint16_t) * left->length) == 0;
+  const uint16_t *left_units = iris_string_units(left);
+  const uint16_t *right_units = iris_string_units(right);
+  return left->length == right->length && memcmp(left_units, right_units, sizeof(uint16_t) * left->length) == 0;
 }
 
 static bool array_index_key(const iris_string *key, uint32_t *number) {
+  const uint16_t *units = iris_string_units(key);
   if (key->length == 0 || key->length > 10) return false;
-  if (key->length > 1 && key->units[0] == '0') return false;
+  if (key->length > 1 && units[0] == '0') return false;
 
   uint64_t value = 0;
   for (uint64_t index = 0; index < key->length; index++) {
-    uint16_t unit = key->units[index];
+    uint16_t unit = units[index];
     if (unit < '0' || unit > '9') return false;
     value = value * 10 + (unit - '0');
   }

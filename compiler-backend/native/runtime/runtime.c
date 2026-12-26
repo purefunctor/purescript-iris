@@ -634,11 +634,12 @@ iris_string *iris_string_from_utf8(const char *text, size_t length) {
 char *iris_string_to_utf8(iris_string *string, size_t *length) {
   char *bytes = malloc(3 * string->length + 1);
   size_t output = 0;
+  const uint16_t *units = iris_string_units(string);
   for (uint64_t index = 0; index < string->length; index++) {
-    uint32_t code = string->units[index];
+    uint32_t code = units[index];
     if (code >= 0xD800 && code <= 0xDBFF && index + 1 < string->length &&
-        string->units[index + 1] >= 0xDC00 && string->units[index + 1] <= 0xDFFF) {
-      code = 0x10000 + ((code - 0xD800) << 10) + (string->units[index + 1] - 0xDC00);
+        units[index + 1] >= 0xDC00 && units[index + 1] <= 0xDFFF) {
+      code = 0x10000 + ((code - 0xD800) << 10) + (units[index + 1] - 0xDC00);
       index++;
     } else if (code >= 0xD800 && code <= 0xDFFF) {
       code = 0xFFFD;
@@ -665,21 +666,35 @@ char *iris_string_to_utf8(iris_string *string, size_t *length) {
 }
 
 iris_string *iris_string_append(iris_string *left, iris_string *right) {
-  iris_string *result = iris_string_new(left->length + right->length);
-  memcpy(result->units, left->units, 2 * left->length);
-  memcpy(result->units + left->length, right->units, 2 * right->length);
+  uint64_t total = left->length + right->length;
+  const uint16_t *left_units = iris_string_units(left);
+  const uint16_t *right_units = iris_string_units(right);
+  iris_string *result = iris_string_new(total);
+  memcpy(result->units, left_units, 2 * left->length);
+  memcpy(result->units + left->length, right_units, 2 * right->length);
+  return result;
+}
+
+iris_string *iris_string_slice(iris_string *string, uint64_t from, uint64_t to) {
+  uint64_t length = to > from ? to - from : 0;
+  const uint16_t *units = iris_string_units(string) + from;
+  iris_string *result = iris_string_new(length);
+  if (length != 0) memcpy(result->units, units, 2 * length);
   return result;
 }
 
 bool iris_string_equal(iris_string *left, iris_string *right) {
-  return left->length == right->length && memcmp(left->units, right->units, 2 * left->length) == 0;
+  return left->length == right->length &&
+         memcmp(iris_string_units(left), iris_string_units(right), 2 * left->length) == 0;
 }
 
 int32_t iris_string_compare(iris_string *left, iris_string *right) {
   uint64_t length = left->length < right->length ? left->length : right->length;
+  const uint16_t *left_units = iris_string_units(left);
+  const uint16_t *right_units = iris_string_units(right);
   for (uint64_t index = 0; index < length; index++) {
-    if (left->units[index] != right->units[index]) {
-      return left->units[index] < right->units[index] ? -1 : 1;
+    if (left_units[index] != right_units[index]) {
+      return left_units[index] < right_units[index] ? -1 : 1;
     }
   }
   return left->length == right->length ? 0 : left->length < right->length ? -1 : 1;
@@ -807,7 +822,7 @@ static uint32_t iris_label_lookup(const uint16_t units[], uint64_t length, uint6
     iris_label_reserve(iris_label_count);
     for (uint32_t label = 0; label < iris_label_count; label++) {
       iris_string *name = iris_label_names[label];
-      iris_label_add(name, iris_units_hash(name->units, name->length));
+      iris_label_add(name, iris_units_hash(iris_string_units(name), name->length));
     }
   }
   for (uint32_t bucket = (uint32_t)hash & iris_label_bucket_mask;; bucket = (bucket + 1) & iris_label_bucket_mask) {
@@ -815,7 +830,7 @@ static uint32_t iris_label_lookup(const uint16_t units[], uint64_t length, uint6
     if (label == UINT32_MAX) return UINT32_MAX;
     iris_string *name = iris_labels[label];
     if (iris_label_hashes[label] == hash && name->length == length &&
-        memcmp(name->units, units, 2 * length) == 0) {
+        memcmp(iris_string_units(name), units, 2 * length) == 0) {
       return label;
     }
   }
@@ -863,20 +878,22 @@ static uint32_t iris_label_remember(iris_label_memo *memo, const iris_string *na
 uint32_t iris_label_find(const iris_string *name) {
   iris_label_memo *memo = iris_label_memo_of(name);
   if (memo != NULL && memo->name == name) return memo->label;
-  uint32_t label = iris_label_lookup(name->units, name->length, iris_units_hash(name->units, name->length));
+  const uint16_t *units = iris_string_units(name);
+  uint32_t label = iris_label_lookup(units, name->length, iris_units_hash(units, name->length));
   return iris_label_remember(memo, name, label);
 }
 
 uint32_t iris_label_intern(iris_string *name) {
   iris_label_memo *memo = iris_label_memo_of(name);
   if (memo != NULL && memo->name == name) return memo->label;
-  uint64_t hash = iris_units_hash(name->units, name->length);
-  uint32_t label = iris_label_lookup(name->units, name->length, hash);
+  const uint16_t *units = iris_string_units(name);
+  uint64_t hash = iris_units_hash(units, name->length);
+  uint32_t label = iris_label_lookup(units, name->length, hash);
   if (label != UINT32_MAX) return iris_label_remember(memo, name, label);
   iris_string *kept = name;
   if (memo == NULL) {
     kept = iris_label_string(name->length);
-    memcpy(kept->units, name->units, 2 * name->length);
+    memcpy(kept->units, units, 2 * name->length);
   }
   return iris_label_remember(memo, name, iris_label_add(kept, hash));
 }
@@ -1394,8 +1411,9 @@ void iris_text_push_ascii(iris_text *text, const char *ascii) {
 }
 
 void iris_text_push_string(iris_text *text, const iris_string *string) {
+  const uint16_t *units = iris_string_units(string);
   for (uint64_t index = 0; index < string->length; index++) {
-    iris_text_push_unit(text, string->units[index]);
+    iris_text_push_unit(text, units[index]);
   }
 }
 

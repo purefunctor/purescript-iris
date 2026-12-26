@@ -25,17 +25,18 @@ static int digit_value(uint16_t unit) {
 }
 
 iris_object *Data_Int__fromStringAsImpl(iris_value just, iris_value nothing, int32_t radix, iris_string *string) {
+  const uint16_t *units = iris_string_units(string);
   uint64_t index = 0;
   bool negative = false;
-  if (index < string->length && (string->units[index] == '+' || string->units[index] == '-')) {
-    negative = string->units[index] == '-';
+  if (index < string->length && (units[index] == '+' || units[index] == '-')) {
+    negative = units[index] == '-';
     index++;
   }
   if (index == string->length) return iris_as_object(iris_dup(nothing));
 
   double value = 0;
   for (; index < string->length; index++) {
-    int digit = digit_value(string->units[index]);
+    int digit = digit_value(units[index]);
     if (digit >= radix) return iris_as_object(iris_dup(nothing));
     value = value * radix + digit;
   }
