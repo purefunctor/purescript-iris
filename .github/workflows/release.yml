@@ -10,12 +10,14 @@ jobs:
   nix:
     name: Nix
     uses: ./.github/workflows/nix.yml
+    with:
+      linux-runner: boat-large
     secrets:
       CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   create-release:
     name: Create release
-    runs-on: ubuntu-latest
+    runs-on: boat-large
     permissions:
       contents: write
     steps:
@@ -35,10 +37,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: boat-large
             target: x86_64-unknown-linux-gnu
 
-          - os: ubuntu-latest
+          - os: boat-large
             target: x86_64-unknown-linux-musl
 
           - os: ubuntu-22.04-arm
@@ -59,7 +61,7 @@ jobs:
 
       - name: Install cross-compilation tools
         uses: taiki-e/setup-cross-toolchain-action@v1
-        if: startsWith(matrix.os, 'ubuntu')
+        if: runner.os == 'Linux'
         with:
           target: ${{ matrix.target }}
       
@@ -92,4 +94,5 @@ jobs:
       contents: read
     uses: ./.github/workflows/installers.yml
     with:
+      linux-runner: boat-large
       version: ${{ github.ref_name }}

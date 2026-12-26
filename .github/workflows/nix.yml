@@ -2,6 +2,10 @@ name: Nix Packages
 
 on:
   workflow_call:
+    inputs:
+      linux-runner:
+        type: string
+        default: ubuntu-latest
     secrets:
       CACHIX_AUTH_TOKEN:
         required: true
@@ -17,9 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ${{ inputs.linux-runner }}
             package: purescript-iris
-          - os: ubuntu-latest
+          - os: ${{ inputs.linux-runner }}
             package: purescript-iris-musl
           - os: macos-latest
             package: purescript-iris
