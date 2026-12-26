@@ -5,7 +5,7 @@ Terms
 Box :: forall @a. a -> Main.Box a
 Other :: forall @a. Main.Box a
 test :: forall a. Prim.Partial => Main.Box a -> Prim.Int
-test2 :: forall a. Prim.Partial => (a -> Main.Box a) -> Prim.Int
+test2 :: forall a. Prim.Partial => Main.Box a -> Prim.Int
 
 Types
 Box :: Prim.Type -> Prim.Type

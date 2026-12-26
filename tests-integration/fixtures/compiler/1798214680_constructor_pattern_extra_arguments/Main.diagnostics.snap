@@ -1,37 +1,37 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [CannotUnify] · Main.purs:9:3
+Error! · [IncorrectConstructorArity] · Main.purs:9:3
   •
   │
-  • Could not match 'Z' with '?2 -> ?3'
+  • Constructor 'Z' expects 0 arguments, but was given 1
   │
   │   a (Z x) = x
   │     ╰────
   •
 
-Error! · [CannotUnify] · Main.purs:11:3
+Error! · [IncorrectConstructorArity] · Main.purs:11:3
   •
   │
-  • Could not match 'T' with '?6 -> ?7'
+  • Constructor 'T' expects 1 argument, but was given 2
   │
   │   b (T x y) = x
   │     ╰──────
   •
 
-Error! · [CannotUnify] · Main.purs:13:3
+Error! · [IncorrectConstructorArity] · Main.purs:13:3
   •
   │
-  • Could not match 'F' with '?10 -> ?11'
+  • Constructor 'F' expects 1 argument, but was given 2
   │
   │   c (F x y) = x
   │     ╰──────
   •
 
-Error! · [CannotUnify] · Main.purs:16:3
+Error! · [IncorrectConstructorArity] · Main.purs:16:3
   •
   │
-  • Could not match 'T' with '?12 -> ?13'
+  • Constructor 'T' expects 1 argument, but was given 2
   │
   │   d (T x y) = x
   │     ╰──────

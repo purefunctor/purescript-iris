@@ -5,9 +5,9 @@ Terms
 Z :: Main.Z
 T :: Prim.Int -> Main.T
 F :: (Prim.Int -> Prim.Int) -> Main.F
-a :: ?[invalid function application] -> ?[invalid function application]
-b :: ?[invalid function application] -> Prim.Int
-c :: ?[invalid function application] -> Prim.Int -> Prim.Int
+a :: forall t0. Main.Z -> t0
+b :: Main.T -> Prim.Int
+c :: Main.F -> Prim.Int -> Prim.Int
 d :: Main.T -> Prim.Int
 
 Types

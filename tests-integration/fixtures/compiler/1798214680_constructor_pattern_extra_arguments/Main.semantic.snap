@@ -13,14 +13,14 @@ data F :: Prim.Type
 data F
   | F :: (Prim.Int -> Prim.Int) -> Main.F
 
-a :: ?[invalid function application] -> ?[invalid function application]
-a = \(Z <error>) -> x
+a :: forall t0. Main.Z -> t0
+a = \(Z x) -> x
 
-b :: ?[invalid function application] -> Prim.Int
-b = \(T x <error>) -> x
+b :: Main.T -> Prim.Int
+b = \(T x y) -> x
 
-c :: ?[invalid function application] -> Prim.Int -> Prim.Int
-c = \(F x <error>) -> x
+c :: Main.F -> Prim.Int -> Prim.Int
+c = \(F x y) -> x
 
 d :: Main.T -> Prim.Int
-d = \(T x <error>) -> x
+d = \(T x y) -> x
