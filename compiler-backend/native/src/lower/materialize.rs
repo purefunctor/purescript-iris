@@ -58,6 +58,13 @@ impl<'m> Lowerer<'m> {
 }
 
 impl FunctionLowering<'_, '_> {
+    pub(crate) fn construct(&mut self, tag: u32, fields: &[Value]) -> Variable {
+        let fields = fields.iter().map(|field| self.materialize(field, Type::Uniform));
+        let fields = fields.collect();
+        let construct = InstructionValue::Construct { tag, fields, token: None };
+        self.builder.emit(construct, Type::Heap)
+    }
+
     pub(crate) fn materialize(&mut self, value: &Value, target: Type) -> Variable {
         let variable = match value {
             Value::Dynamic(variable, _) => *variable,
@@ -81,6 +88,12 @@ impl FunctionLowering<'_, '_> {
                 self.builder.emit(InstructionValue::Char(*character), Type::Char)
             }
             Static::Unit => self.builder.emit(InstructionValue::Unit, Type::Uniform),
+            Static::Product { global, fields } => {
+                let GlobalKind::Constructor { tag, .. } = self.lowerer.global(*global).kind else {
+                    unreachable!("invariant violated: a product names a non-constructor");
+                };
+                self.construct(tag, fields)
+            }
             Static::Caf(global) => {
                 let caf = self.lowerer.caf(*global);
                 self.builder.emit(InstructionValue::Caf(caf), Type::Uniform)
