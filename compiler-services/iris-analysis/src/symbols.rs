@@ -3,9 +3,8 @@ use std::sync::Arc;
 use building_types::QueryProxy;
 use files::FileId;
 use indexing::{IndexedTermItemKind, IndexedTypeItemKind};
+use iris_analysis_cache::SymbolsCache;
 use lsp_types::*;
-use radix_trie::Trie;
-use rustc_hash::FxHashMap;
 
 use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, common, nominal, type_search};
@@ -113,59 +112,17 @@ pub fn workspace(
     }
 
     let query = query.to_lowercase();
-
-    if let Some(exact) = cache.queries.get(&query)
-        && exact.revision == cache.revision
-    {
-        tracing::debug!("Found exact match for '{query}'");
-        let flat = exact.files.iter().flat_map(|(_, symbols)| symbols.iter().cloned()).collect();
-        return Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(flat)));
-    }
-
-    let previous = cache.queries.get(&query).or_else(|| cache.queries.get_ancestor_value(&query));
-    let previous = previous.map(Arc::clone);
-    let previous_files: FxHashMap<_, _> = previous
-        .iter()
-        .flat_map(|previous| previous.files.iter().map(|(file_id, symbols)| (*file_id, symbols)))
-        .collect();
-    let is_current = |previous: &QuerySymbols, file_id: FileId| {
-        cache.invalidated.get(&file_id).is_none_or(|&revision| revision <= previous.revision)
+    let build = |file_id| build_symbol_list(context, file_id, &query);
+    let refine = |symbols: &Arc<[SymbolInformation]>| {
+        if symbols.iter().all(|symbol| symbol_matches(symbol, &query)) {
+            Arc::clone(symbols)
+        } else {
+            filter_symbols(symbols, &query).into()
+        }
     };
 
-    let mut files = Vec::new();
-    let mut symbols = Vec::new();
-    for file_id in context.source_files() {
-        let file_symbols: Arc<[SymbolInformation]> = match &previous {
-            Some(previous) if is_current(previous, file_id) => {
-                let Some(file_symbols) = previous_files.get(&file_id) else { continue };
-                if file_symbols.iter().all(|symbol| symbol_matches(symbol, &query)) {
-                    Arc::clone(file_symbols)
-                } else {
-                    filter_symbols(file_symbols, &query).into()
-                }
-            }
-            _ => build_symbol_list(context, file_id, &query)?.into(),
-        };
-        if file_symbols.is_empty() {
-            continue;
-        }
-        symbols.extend(file_symbols.iter().cloned());
-        files.push((file_id, file_symbols));
-    }
-
-    #[cfg(debug_assertions)]
-    {
-        let mut expected = Vec::new();
-        for file_id in context.source_files() {
-            expected.extend(build_symbol_list(context, file_id, &query)?);
-        }
-        assert_eq!(symbols, expected, "invariant violated: stale workspace symbols cache");
-    }
-
-    let revision = cache.revision;
-    let entry = QuerySymbols { revision, files };
-    cache.queries.insert(query, Arc::new(entry));
-
+    let entry = cache.query(|| context.source_files(), &query, build, refine)?;
+    let symbols = entry.iter().cloned().collect();
     Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(symbols)))
 }
 
@@ -253,24 +210,7 @@ fn build_symbol_list(
     Ok(symbols)
 }
 
-#[derive(Default)]
-pub struct WorkspaceSymbolsCache {
-    queries: Trie<String, Arc<QuerySymbols>>,
-    invalidated: FxHashMap<FileId, u64>,
-    revision: u64,
-}
-
-impl WorkspaceSymbolsCache {
-    pub fn invalidate(&mut self, file_id: FileId) {
-        self.revision += 1;
-        self.invalidated.insert(file_id, self.revision);
-    }
-}
-
-struct QuerySymbols {
-    revision: u64,
-    files: Vec<(FileId, Arc<[SymbolInformation]>)>,
-}
+pub type WorkspaceSymbolsCache = SymbolsCache<SymbolInformation, { usize::MAX }>;
 
 fn symbol_information(name: &str, kind: SymbolKind, location: Location) -> SymbolInformation {
     let name = name.to_string();

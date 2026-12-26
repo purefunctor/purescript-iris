@@ -20,81 +20,71 @@ use crate::nominal::NamedItem;
 use crate::position::PositionConverter;
 use crate::{AnalyzerContext, AnalyzerError, common, locate};
 
-#[derive(Default)]
-pub struct ImportersCache {
-    imports: FxHashMap<FileId, Vec<SmolStr>>,
-    importers: FxHashMap<SmolStr, FxHashSet<FileId>>,
+pub type ImportersCache = iris_analysis_cache::ImportersCache<SmolStr>;
+pub type ResolvedImportersCache = iris_analysis_cache::ImportersCache<FileId>;
+
+pub trait Importers {
+    fn update(
+        &mut self,
+        context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    ) -> Result<(), AnalyzerError>;
+
+    fn candidates(
+        &self,
+        engine: &impl crate::AnalyzerQueries,
+        exporter: FileId,
+    ) -> Result<&[FileId], AnalyzerError>;
 }
 
-impl ImportersCache {
-    pub fn invalidate(&mut self, file_id: FileId) {
-        let Some(names) = self.imports.remove(&file_id) else { return };
-        for name in names {
-            if let Some(importers) = self.importers.get_mut(&name) {
-                importers.remove(&file_id);
-                if importers.is_empty() {
-                    self.importers.remove(&name);
-                }
-            }
-        }
-    }
-
-    fn refresh(
+impl Importers for ImportersCache {
+    fn update(
         &mut self,
         context: &AnalyzerContext<impl crate::AnalyzerHost>,
     ) -> Result<(), AnalyzerError> {
-        let mut source_count = 0;
-        for file_id in context.source_files() {
-            source_count += 1;
-            if self.imports.contains_key(&file_id) {
-                continue;
-            }
-            let names = imported_module_names(context, file_id)?;
-            for name in &names {
-                self.importers.entry(SmolStr::clone(name)).or_default().insert(file_id);
-            }
-            self.imports.insert(file_id, names);
-        }
-
-        if self.imports.len() != source_count {
-            let source_files = context.source_files().collect::<FxHashSet<_>>();
-            let removed = self.imports.keys().filter(|file_id| !source_files.contains(file_id));
-            for file_id in removed.copied().collect_vec() {
-                self.invalidate(file_id);
-            }
-        }
-
-        #[cfg(debug_assertions)]
-        {
-            let mut importers = FxHashMap::<SmolStr, FxHashSet<FileId>>::default();
-            for file_id in context.source_files() {
-                for name in imported_module_names(context, file_id)? {
-                    importers.entry(name).or_default().insert(file_id);
-                }
-            }
-            assert_eq!(self.importers, importers, "invariant violated: stale importers cache");
-        }
-
-        Ok(())
+        let imports = |file_id| {
+            let indexed = context.queries().indexed(file_id)?;
+            let names = indexed.imports.values().filter_map(|import| import.name.clone());
+            Ok(names.collect())
+        };
+        self.refresh(|| context.source_files(), imports)
     }
 
-    fn importers(&self, module_name: &str) -> impl Iterator<Item = FileId> + '_ {
-        self.importers.get(module_name).into_iter().flatten().copied()
+    fn candidates(
+        &self,
+        engine: &impl crate::AnalyzerQueries,
+        exporter: FileId,
+    ) -> Result<&[FileId], AnalyzerError> {
+        let indexed = engine.indexed(exporter)?;
+        let Some(name) = &indexed.name else { return Ok(&[]) };
+        Ok(self.importers(name))
     }
 }
 
-fn imported_module_names(
-    context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    file_id: FileId,
-) -> Result<Vec<SmolStr>, AnalyzerError> {
-    let indexed = context.queries().indexed(file_id)?;
-    let names = indexed.imports.values().filter_map(|import| import.name.clone());
-    Ok(names.unique().collect())
+impl Importers for ResolvedImportersCache {
+    fn update(
+        &mut self,
+        context: &AnalyzerContext<impl crate::AnalyzerHost>,
+    ) -> Result<(), AnalyzerError> {
+        let imports = |file_id| {
+            let resolved = context.queries().resolved(file_id)?;
+            let imports = resolved.unqualified.values().chain(resolved.qualified.values());
+            Ok(imports.flatten().map(|import| import.file).collect())
+        };
+        self.refresh(|| context.source_files(), imports)
+    }
+
+    fn candidates(
+        &self,
+        _engine: &impl crate::AnalyzerQueries,
+        exporter: FileId,
+    ) -> Result<&[FileId], AnalyzerError> {
+        Ok(self.importers(&exporter))
+    }
 }
 
 pub(crate) fn visible_files(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    cache: &mut ImportersCache,
+    cache: &mut impl Importers,
     item: NamedItem,
 ) -> Result<Option<FxHashSet<FileId>>, AnalyzerError> {
     let engine = context.queries();
@@ -125,14 +115,13 @@ pub(crate) fn visible_files(
         term_exported || type_exported
     };
 
-    cache.refresh(context)?;
+    cache.update(context)?;
 
     let mut visible = FxHashSet::default();
     visible.insert(source_file);
     let mut exporters = vec![source_file];
     while let Some(exporter) = exporters.pop() {
-        let Some(name) = engine.indexed(exporter)?.name.clone() else { continue };
-        for file_id in cache.importers(&name) {
+        for &file_id in cache.candidates(engine, exporter)? {
             if !visible.insert(file_id) {
                 continue;
             }
@@ -456,7 +445,7 @@ impl ReferenceSyntax for TypeReference {
 
 pub(crate) fn references_file_term(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    cache: &mut ImportersCache,
+    cache: &mut impl Importers,
     current_file: FileId,
     file_id: FileId,
     term_id: TermItemId,
@@ -481,7 +470,7 @@ pub(crate) fn references_file_term(
 
 pub(crate) fn references_file_type(
     context: &AnalyzerContext<impl crate::AnalyzerHost>,
-    cache: &mut ImportersCache,
+    cache: &mut impl Importers,
     current_file: FileId,
     file_id: FileId,
     type_id: TypeItemId,
@@ -593,10 +582,10 @@ fn probe_imports_for(
     module_name: &str,
     module_id: FileId,
 ) -> Result<FxHashSet<(FileId, ImportId)>, AnalyzerError> {
-    cache.refresh(context)?;
+    cache.update(context)?;
     let mut probe = FxHashSet::default();
 
-    for workspace_file_id in cache.importers(module_name) {
+    for &workspace_file_id in cache.importers(module_name) {
         let resolved = context.queries().resolved(workspace_file_id)?;
 
         let unqualified = resolved.unqualified.values().flatten();

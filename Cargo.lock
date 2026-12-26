@@ -1748,6 +1748,7 @@ dependencies = [
  "gen-lsp-types",
  "indexing",
  "insta",
+ "iris-analysis-cache",
  "iris-diagnostics",
  "itertools 0.15.0",
  "javascript",
@@ -1769,6 +1770,15 @@ dependencies = [
  "thiserror",
  "tracing",
  "url",
+]
+
+[[package]]
+name = "iris-analysis-cache"
+version = "0.1.0"
+dependencies = [
+ "files",
+ "radix_trie",
+ "rustc-hash",
 ]
 
 [[package]]
