@@ -1,13 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [UnreportedUnknownType] · Main.purs:6:11
+Error! · [ParseError] · Main.purs:7:1
   •
   │
-  • Unknown type '?[invalid kind]' remained unresolved without a reported error
+  • Expected an expression
   │
-  │   missing = -
-  │             ╰
   │
-  • This is an internal compiler error.
+  │   ╰
   •

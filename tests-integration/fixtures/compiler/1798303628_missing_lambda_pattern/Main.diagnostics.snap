@@ -1,4 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-
+Error! · [ParseError] · Main.purs:5:13
+  •
+  │
+  • Expected a pattern
+  │
+  │   missing = \ -> true
+  │               ╰
+  •

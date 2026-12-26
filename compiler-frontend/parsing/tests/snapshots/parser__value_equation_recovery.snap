@@ -36,6 +36,7 @@ source: compiler-frontend/parsing/tests/parser.rs
             Annotation@50..51
               TEXT@50..51 " "
             EQUAL@51..52 "="
+            ERROR@52..52 ""
         ERROR@52..59
           ERROR@52..52 ""
           Annotation@52..53
@@ -96,6 +97,7 @@ source: compiler-frontend/parsing/tests/parser.rs
                     Annotation@111..112
                       TEXT@111..112 " "
                     EQUAL@112..113 "="
+                    ERROR@113..113 ""
                 ERROR@113..120
                   ERROR@113..113 ""
                   Annotation@113..114
@@ -128,7 +130,23 @@ source: compiler-frontend/parsing/tests/parser.rs
                 line: 4,
                 column: 8,
             },
+            message: "Expected an expression",
+        },
+        ParseError {
+            offset: 53,
+            position: Position {
+                line: 4,
+                column: 8,
+            },
             message: "Unexpected tokens in module statement",
+        },
+        ParseError {
+            offset: 114,
+            position: Position {
+                line: 10,
+                column: 10,
+            },
+            message: "Expected an expression",
         },
         ParseError {
             offset: 114,

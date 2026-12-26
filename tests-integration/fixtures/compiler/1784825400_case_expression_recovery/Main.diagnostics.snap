@@ -1,6 +1,24 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
+Error! · [ParseError] · Main.purs:12:1
+  •
+  │
+  • Expected an expression
+  │
+  │   missingGuardResult value = case value of
+  │   ╰
+  •
+
+Error! · [ParseError] · Main.purs:15:1
+  •
+  │
+  • Expected an expression
+  │
+  │   missingBranchBody value = case value of
+  │   ╰
+  •
+
 Error! · [ParseError] · Main.purs:17:1
   •
   │
@@ -14,6 +32,15 @@ Error! · [ParseError] · Main.purs:17:1
   •
   │
   • Expected '->'
+  │
+  │
+  │   ╰
+  •
+
+Error! · [ParseError] · Main.purs:17:1
+  •
+  │
+  • Expected an expression
   │
   │
   │   ╰

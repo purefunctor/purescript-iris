@@ -1,4 +1,4 @@
 ---
 source: tests-integration/tests/formatting.rs
 ---
-cannot format: 3:9: incomplete syntax in LetBindingPattern
+cannot format: 3:21: Expected an expression

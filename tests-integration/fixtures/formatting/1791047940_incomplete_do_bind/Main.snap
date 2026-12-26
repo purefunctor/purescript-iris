@@ -1,4 +1,4 @@
 ---
 source: tests-integration/tests/formatting.rs
 ---
-cannot format: 4:3: incomplete syntax in DoStatementBind
+cannot format: 5:1: Expected an expression

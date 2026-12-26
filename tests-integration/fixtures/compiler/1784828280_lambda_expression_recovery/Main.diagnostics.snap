@@ -1,11 +1,38 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [ParseError] · Main.purs:3:19
   •
   │
-  • Expression could not be lowered to JavaScript
+  • Expected a pattern
   │
-  │   module Main where
-  │   ╰────────────────
+  │   missingBinder = \ -> true
+  │                     ╰
+  •
+
+Error! · [ParseError] · Main.purs:7:1
+  •
+  │
+  • Expected an expression
+  │
+  │   missingBinderAndBody = \ ->
+  │   ╰
+  •
+
+Error! · [ParseError] · Main.purs:7:26
+  •
+  │
+  • Expected a pattern
+  │
+  │   missingBinderAndBody = \ ->
+  │                            ╰
+  •
+
+Error! · [ParseError] · Main.purs:8:1
+  •
+  │
+  • Expected an expression
+  │
+  │
+  │   ╰
   •

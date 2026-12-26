@@ -1,4 +1,4 @@
 ---
 source: tests-integration/tests/formatting.rs
 ---
-cannot format: 3:5: incomplete syntax in WhereExpression
+cannot format: 3:5: Expected an expression

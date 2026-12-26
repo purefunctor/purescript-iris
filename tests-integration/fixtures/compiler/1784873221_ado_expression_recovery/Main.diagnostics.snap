@@ -28,6 +28,33 @@ Error! · [ParseError] · Main.purs:11:1
   │   ╰
   •
 
+Error! · [ParseError] · Main.purs:13:3
+  •
+  │
+  • Expected an expression
+  │
+  │     in value
+  │     ╰
+  •
+
+Error! · [ParseError] · Main.purs:19:1
+  •
+  │
+  • Expected an expression
+  │
+  │   missingAdoActionBeforeValidAction = ado
+  │   ╰
+  •
+
+Error! · [ParseError] · Main.purs:21:3
+  •
+  │
+  • Expected an expression
+  │
+  │     value <- pure 1
+  │     ╰
+  •
+
 Error! · [EmptyAdoBlock] · Main.purs:9:12
   •
   │

@@ -1,4 +1,4 @@
 ---
 source: tests-integration/tests/formatting.rs
 ---
-cannot format: 3:18: incomplete syntax in ExpressionThen
+cannot format: 3:18: Expected an expression

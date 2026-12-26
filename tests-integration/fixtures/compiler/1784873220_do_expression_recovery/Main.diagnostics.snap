@@ -19,6 +19,33 @@ Error! · [ParseError] · Main.purs:11:1
   │   ╰
   •
 
+Error! · [ParseError] · Main.purs:19:3
+  •
+  │
+  • Expected an expression
+  │
+  │     pure value
+  │     ╰
+  •
+
+Error! · [ParseError] · Main.purs:24:1
+  •
+  │
+  • Expected an expression
+  │
+  │   missingFinalDiscardAction = do
+  │   ╰
+  •
+
+Error! · [ParseError] · Main.purs:26:1
+  •
+  │
+  • Expected an expression
+  │
+  │
+  │   ╰
+  •
+
 Error! · [ParseError] · Main.purs:26:1
   •
   │

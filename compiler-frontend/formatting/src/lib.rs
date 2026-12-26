@@ -271,27 +271,11 @@ fn validate_syntax(root: &SyntaxNode, lexed: &Lexed<'_>) -> Result<(), FormatErr
                 };
                 qualifies_name() || qualifies_block_keyword()
             }
-            Unconditional | LetBindingPattern => has_kind(WhereExpression),
-            PatternGuarded => has_kind(WhereExpression) && has_child(cst::PatternGuard::can_cast),
-            WhereExpression
-            | ExpressionIf
-            | ExpressionThen
-            | ExpressionElse
-            | ExpressionParenthesized
-            | ExpressionNegate
-            | ExpressionApplicationChain
-            | ExpressionTermArgument
-            | ExpressionTick
-            | ExpressionLetIn
-            | ExpressionAdo
-            | RecordUpdateLeaf
-            | DoStatementDiscard
-            | CaseTrunk
-            | PatternGuardExpression => has_child(cst::Expression::can_cast),
-            ExpressionLambda => has_kind(FunctionBinders) && has_child(cst::Expression::can_cast),
-            DoStatementBind | PatternGuardBinder => {
-                has_child(cst::Binder::can_cast) && has_child(cst::Expression::can_cast)
+            PatternGuarded => has_child(cst::PatternGuard::can_cast),
+            ExpressionApplicationChain | ExpressionTermArgument | ExpressionTick | CaseTrunk => {
+                has_child(cst::Expression::can_cast)
             }
+            DoStatementBind | PatternGuardBinder => has_child(cst::Binder::can_cast),
             ExpressionDo => has_kind_containing(DoStatements, cst::DoStatement::can_cast),
             CaseBranches => has_kind(CaseBranch),
             LetBindingStatements => has_child(cst::LetBinding::can_cast),
@@ -304,9 +288,6 @@ fn validate_syntax(root: &SyntaxNode, lexed: &Lexed<'_>) -> Result<(), FormatErr
             BinderTyped => has_child(cst::Binder::can_cast) && has_child(cst::Type::can_cast),
             BinderNamed | BinderParenthesized | CaseBranchBinders => {
                 has_child(cst::Binder::can_cast)
-            }
-            ExpressionTyped => {
-                has_child(cst::Expression::can_cast) && has_child(cst::Type::can_cast)
             }
             TypeArrow | TypeConstrained | TypeKinded => type_count() == 2,
             TypeForall => has_kind(TypeVariableBinding) && has_child(cst::Type::can_cast),
@@ -327,6 +308,7 @@ fn validate_syntax(root: &SyntaxNode, lexed: &Lexed<'_>) -> Result<(), FormatErr
             | ClassSignature
             | ForeignImportDataDeclaration
             | ForeignImportValueDeclaration
+            | ExpressionTyped
             | ExpressionTypeArgument
             | TypeSynonymEquation
             | TypeRowItem

@@ -456,37 +456,12 @@ fn comment_boundaries(
     Ok(())
 }
 
-fn has_missing_expression(root: syntax::SyntaxNode) -> bool {
-    // The corpus includes intentional recovery inputs. Establish their missing
-    // expression from the original CST, independently of the formatter's result.
-    root.preorder().any(|event| {
-        let WalkEvent::Enter(node) = event else { return false };
-        match node.kind() {
-            SyntaxKind::Unconditional | SyntaxKind::LetBindingPattern => {
-                support::child::<cst::WhereExpression>(&node).is_none()
-            }
-            SyntaxKind::ExpressionLambda
-            | SyntaxKind::ExpressionIf
-            | SyntaxKind::ExpressionThen
-            | SyntaxKind::ExpressionElse
-            | SyntaxKind::ExpressionOperatorPair
-            | SyntaxKind::RecordUpdateLeaf
-            | SyntaxKind::WhereExpression => support::child::<cst::Expression>(&node).is_none(),
-            SyntaxKind::RecordField => {
-                node.parent().is_some_and(|parent| parent.kind() == SyntaxKind::ExpressionRecord)
-                    && cst::RecordField::cast(node).unwrap().expression().is_none()
-            }
-            _ => false,
-        }
-    })
-}
-
 fn corpus(path: &Path) -> datatest_stable::Result<()> {
     let source = fs::read_to_string(path)?;
     let lexed = lexing::lex(&source);
     let layout = lexing::layout(&lexed);
     let (parsed, errors) = parsing::parse(&lexed, &layout);
-    if !errors.is_empty() || has_missing_expression(parsed.syntax_node()) {
+    if !errors.is_empty() {
         let config = Config::default();
         assert!(matches!(
             formatting::format_with_config(&source, &config),

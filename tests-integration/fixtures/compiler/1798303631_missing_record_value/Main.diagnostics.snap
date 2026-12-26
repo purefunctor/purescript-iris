@@ -1,11 +1,20 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:4:11
+Error! · [ParseError] · Main.purs:4:16
   •
   │
-  • Expression could not be lowered to JavaScript
+  • Expected an expression
   │
   │   missing = { a: }
-  │             ╰─────
+  │                  ╰
+  •
+
+Error! · [ParseError] · Main.purs:5:16
+  •
+  │
+  • Expected an expression
+  │
+  │   partial = { a: , b: 42 }
+  │                  ╰
   •

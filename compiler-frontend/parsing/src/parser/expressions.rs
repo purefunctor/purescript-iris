@@ -5,7 +5,9 @@ use super::{NodeMarker, Parser, binders, binding, generic, names, types};
 pub fn expression(p: &mut Parser) {
     let mut m = p.start();
 
+    let expression = p.checkpoint();
     expression_1(p);
+    expression.expect(p, "Expected an expression");
     if p.eat(SyntaxKind::DOUBLE_COLON) {
         types::type_(p);
         m.end(p, SyntaxKind::ExpressionTyped);
@@ -105,7 +107,9 @@ fn expression_3(p: &mut Parser) {
     if p.at(SyntaxKind::MINUS) {
         let mut m = p.start();
         p.consume();
+        let operand = p.checkpoint();
         expression_3(p);
+        operand.expect(p, "Expected an expression");
         m.end(p, SyntaxKind::ExpressionNegate);
     } else {
         expression_4(p);
@@ -163,13 +167,17 @@ fn expression_if_then_else(p: &mut Parser) {
     let mut n = p.start();
     expression(p);
     n.end(p, SyntaxKind::ExpressionIf);
-    p.expect(SyntaxKind::THEN);
+    let then = p.expect(SyntaxKind::THEN);
     let mut n = p.start();
-    expression(p);
+    if then || p.at_in(EXPRESSION_START) {
+        expression(p);
+    }
     n.end(p, SyntaxKind::ExpressionThen);
-    p.expect(SyntaxKind::ELSE);
+    let else_ = p.expect(SyntaxKind::ELSE);
     let mut n = p.start();
-    expression(p);
+    if else_ || p.at_in(EXPRESSION_START) {
+        expression(p);
+    }
     n.end(p, SyntaxKind::ExpressionElse);
     m.end(p, SyntaxKind::ExpressionIfThenElse);
 }
@@ -178,8 +186,9 @@ fn expression_let(p: &mut Parser) {
     let mut m = p.start();
     p.consume();
     binding::let_binding_statements(p);
-    p.expect(SyntaxKind::IN);
-    expression(p);
+    if p.expect(SyntaxKind::IN) || p.at_in(EXPRESSION_START) {
+        expression(p);
+    }
     m.end(p, SyntaxKind::ExpressionLetIn);
 }
 
@@ -188,9 +197,12 @@ const LAMBDA_BINDERS_END: TokenSet = TokenSet::new(&[SyntaxKind::RIGHT_ARROW]);
 fn expression_lambda(p: &mut Parser) {
     let mut m = p.start();
     p.consume();
+    let binders = p.checkpoint();
     generic::function_binders(p, LAMBDA_BINDERS_END);
-    p.expect(SyntaxKind::RIGHT_ARROW);
-    expression(p);
+    binders.expect(p, "Expected a pattern");
+    if p.expect(SyntaxKind::RIGHT_ARROW) || p.at_in(EXPRESSION_START) {
+        expression(p);
+    }
     m.end(p, SyntaxKind::ExpressionLambda);
 }
 
@@ -353,8 +365,9 @@ fn expression_ado(p: &mut Parser) {
     let mut m = p.start();
     p.consume();
     do_statements(p);
-    p.expect(SyntaxKind::IN);
-    expression(p);
+    if p.expect(SyntaxKind::IN) || p.at_in(EXPRESSION_START) {
+        expression(p);
+    }
     m.end(p, SyntaxKind::ExpressionAdo);
 }
 

@@ -1,11 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [ParseError] · Main.purs:6:33
   •
   │
-  • Expression could not be lowered to JavaScript
+  • Expected an expression
   │
-  │   module Main where
-  │   ╰────────────────
+  │   missingValue = record { value = }
+  │                                   ╰
+  •
+
+Error! · [ParseError] · Main.purs:8:48
+  •
+  │
+  • Expected an expression
+  │
+  │   nestedMissingValue = record { nested { value = } }
+  │                                                  ╰
+  •
+
+Error! · [ParseError] · Main.purs:10:42
+  •
+  │
+  • Expected an expression
+  │
+  │   validSibling = record { nested { value = }, value = 3 }
+  │                                            ╰
   •

@@ -1,11 +1,29 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [ParseError] · Main.purs:3:23
   •
   │
-  • Expression could not be lowered to JavaScript
+  • Expected an expression
   │
-  │   module Main where
-  │   ╰────────────────
+  │   missingCondition = if then 1 else 2
+  │                         ╰
+  •
+
+Error! · [ParseError] · Main.purs:5:28
+  •
+  │
+  • Expected an expression
+  │
+  │   missingThen = if true then else 2
+  │                              ╰
+  •
+
+Error! · [ParseError] · Main.purs:8:1
+  •
+  │
+  • Expected an expression
+  │
+  │
+  │   ╰
   •

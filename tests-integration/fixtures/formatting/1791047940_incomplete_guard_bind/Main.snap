@@ -1,4 +1,4 @@
 ---
 source: tests-integration/tests/formatting.rs
 ---
-cannot format: 3:7: incomplete syntax in PatternGuardBinder
+cannot format: 3:17: Expected an expression

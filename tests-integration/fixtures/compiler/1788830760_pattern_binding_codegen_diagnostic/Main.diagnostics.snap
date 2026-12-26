@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:4:3
+Error! · [ParseError] · Main.purs:5:3
   •
   │
-  • Pattern binding in 'let' could not be lowered to JavaScript
+  • Expected an expression
   │
-  │     { x } =
-  │     ╰──────
+  │     in 1
+  │     ╰
   •

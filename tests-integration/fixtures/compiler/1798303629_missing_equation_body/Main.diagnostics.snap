@@ -1,11 +1,11 @@
 ---
 source: tests-integration/src/fixtures.rs
 ---
-Error! · [FunctionalCodegen] · Main.purs:1:1
+Error! · [ParseError] · Main.purs:5:1
   •
   │
-  • Expression could not be lowered to JavaScript
+  • Expected an expression
   │
-  │   module Main where
-  │   ╰────────────────
+  │
+  │   ╰
   •
