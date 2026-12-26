@@ -1,0 +1,16 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Pair :: Prim.Type -> Prim.Type -> Prim.Type
+data Pair @a @b
+  | Pair :: a -> b -> Main.Pair a b
+
+interface C :: Prim.Type -> Prim.Constraint
+interface C a where
+  c :: a -> Prim.Int
+
+f :: (Main.C Prim.Int => Main.Pair Prim.Int Prim.Int) -> Prim.Int
+f = \(Pair a _) -> c {error} a
+
+g :: (Main.C Prim.Int => Main.Pair Prim.Int Prim.Int) -> Prim.Int
+g = \(Pair a _) -> c {error} a
