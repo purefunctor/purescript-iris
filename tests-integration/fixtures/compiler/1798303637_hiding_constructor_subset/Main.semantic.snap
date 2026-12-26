@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+x :: ?[missing constructor]
+x = Ctor1
+
+y :: ?[missing constructor resolution]
+y = <error>

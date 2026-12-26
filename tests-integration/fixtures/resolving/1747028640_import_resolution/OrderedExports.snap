@@ -1,0 +1,28 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+module OrderedExports
+
+Unqualified Imports:
+
+Qualified Imports:
+
+Exported Terms:
+  - Second
+  - First
+
+Exported Types:
+  - Pair
+
+Exported Classes:
+
+Local Terms:
+  - Second
+  - First
+
+Local Types:
+  - Pair
+
+Local Classes:
+
+Class Members:
