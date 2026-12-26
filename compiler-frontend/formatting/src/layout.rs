@@ -145,7 +145,8 @@ impl Document {
     }
 
     fn drain_children(&mut self, pending: &mut Vec<Document>) {
-        let Some(node) = Rc::get_mut(&mut self.0) else { return };
+        let Document(inner) = self;
+        let Some(node) = Rc::get_mut(inner) else { return };
         match std::mem::replace(node, Node::Empty) {
             Node::Empty
             | Node::Text(..)
@@ -168,7 +169,12 @@ impl Document {
 }
 
 impl Drop for Document {
+    #[inline]
     fn drop(&mut self) {
+        let Document(node) = self;
+        if Rc::strong_count(node) != 1 || matches!(node.as_ref(), Node::Empty) {
+            return;
+        }
         let mut pending = Vec::new();
         self.drain_children(&mut pending);
         while let Some(mut child) = pending.pop() {
@@ -305,8 +311,8 @@ impl Selection {
 
     fn trial(&self) -> Trial {
         match &self.task {
-            Task::Document(document, _, scope) => {
-                let Node::Select(_, alternatives) = &*document.0 else { unreachable!() };
+            Task::Document(Document(node), _, scope) => {
+                let Node::Select(_, alternatives) = node.as_ref() else { unreachable!() };
                 Trial::new(
                     alternatives[self.index].clone(),
                     scope.clone(),
@@ -335,9 +341,9 @@ impl Selection {
 
     fn finish(&mut self, trial: Trial, fits: bool) -> Option<VecDeque<Decision>> {
         let taken = trial.decisions.taken.unwrap_or_default();
-        let (document, index, nested) = match &self.task {
-            Task::Document(document, _, _) => {
-                let Node::Select(choice, alternatives) = &*document.0 else { unreachable!() };
+        let (node, index, nested) = match &self.task {
+            Task::Document(Document(node), _, _) => {
+                let Node::Select(choice, alternatives) = node.as_ref() else { unreachable!() };
                 if fits && self.best.as_ref().is_none_or(|(_, content, _)| trial.content > *content)
                 {
                     self.best = Some((self.index, trial.content, taken));
@@ -352,17 +358,16 @@ impl Selection {
                     return None;
                 }
                 let (index, _, nested) = self.best.take().unwrap_or((last, 0, Vec::new()));
-                (document, index, nested)
+                (node, index, nested)
             }
-            Task::FillSeparator { fill, index, .. } => (
-                &fill_items(fill)[*index],
-                usize::from(fits),
-                if fits { taken } else { Vec::new() },
-            ),
+            Task::FillSeparator { fill, index, .. } => {
+                let Document(node) = &fill_items(fill)[*index];
+                (node, usize::from(fits), if fits { taken } else { Vec::new() })
+            }
             _ => unreachable!(),
         };
         let mut decisions = VecDeque::from(nested);
-        decisions.push_front(Decision { node: Rc::as_ptr(&document.0), index });
+        decisions.push_front(Decision { node: Rc::as_ptr(node), index });
         Some(decisions)
     }
 }
