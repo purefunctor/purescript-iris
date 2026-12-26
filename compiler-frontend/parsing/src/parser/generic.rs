@@ -1,6 +1,6 @@
 use syntax::{SyntaxKind, TokenSet};
 
-use super::{Parser, binders, binding, expressions, names, types};
+use super::{NodeMarker, Parser, binders, binding, expressions, names, types};
 
 pub(super) fn separator(p: &mut Parser, end: SyntaxKind) {
     if p.at(SyntaxKind::COMMA) && p.at_next(end) {
@@ -119,8 +119,12 @@ pub(super) fn unconditional_or_conditionals(p: &mut Parser, s: SyntaxKind) {
 }
 
 pub(super) fn where_expression(p: &mut Parser) {
-    let mut m = p.start();
+    let m = p.start();
     expressions::expression(p);
+    finish_where(p, m);
+}
+
+pub(super) fn finish_where(p: &mut Parser, mut m: NodeMarker) {
     if p.eat(SyntaxKind::WHERE) {
         binding::let_binding_statements(p);
     }

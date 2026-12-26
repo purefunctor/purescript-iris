@@ -13,6 +13,26 @@ fn nested_expression_prefixes() {
 }
 
 #[test]
+fn nested_expression_operands() {
+    use syntax::SyntaxKind::{ExpressionCaseOf, ExpressionInfixChain, ExpressionOperatorChain};
+
+    let depth = 1024;
+    let open = "{a: [1, (1 + b `f` case a of b -> if ".repeat(depth);
+    let close = " then b else c)]}".repeat(depth);
+    let source = format!("module Deep where\n\nx = {open}a{close}\n");
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert!(errors.is_empty(), "{:?}", errors.first());
+    let root = parsed.syntax_node();
+    assert_eq!(root.text(&source), source);
+    let kinds = [ExpressionOperatorChain, ExpressionInfixChain, ExpressionCaseOf];
+    let nodes =
+        root.preorder_pointers().map(|node| node.kind()).filter(|kind| kinds.contains(kind));
+    assert!(nodes.eq(std::iter::repeat_n(kinds, depth).flatten()));
+}
+
+#[test]
 fn nested_binders() {
     let open = "(Just z@[{a: ".repeat(2048);
     let close = ", y}])".repeat(2048);

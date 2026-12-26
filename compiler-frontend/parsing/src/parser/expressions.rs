@@ -8,347 +8,379 @@ pub fn expression(p: &mut Parser) {
         expression_atom(p, kind);
         return;
     }
-    let typed = p.start();
-    let operators = p.start();
-    let left = p.checkpoint();
-    expression_2(p);
-    finish_operators(p, operators, left);
-    finish_annotation(p, typed);
+    expression_chain(p);
 }
 
-fn finish_annotation(p: &mut Parser, mut m: NodeMarker) {
-    if p.eat(SyntaxKind::DOUBLE_COLON) {
-        types::type_(p);
-        m.end(p, SyntaxKind::ExpressionTyped);
-    } else {
-        m.cancel(p);
+enum Chain {
+    Left(NodeMarker),
+    Right(Checkpoint),
+}
+
+#[inline(always)]
+fn finish_operand(p: &mut Parser, chain: Chain, kind: SyntaxKind, more: bool) {
+    match chain {
+        Chain::Left(mut marker) => {
+            if more {
+                if p.index == marker.token_index {
+                    p.error("Expected an expression");
+                }
+                marker.set_kind(p, kind);
+            } else {
+                marker.cancel(p);
+            }
+        }
+        Chain::Right(operand) => {
+            operand.expect(p, "Expected an expression");
+            p.close(if more { 1 } else { 2 });
+        }
     }
 }
 
-fn finish_operators(p: &mut Parser, mut m: NodeMarker, left_operand: Checkpoint) {
-    if p.at_in(names::OPERATOR) {
-        left_operand.expect(p, "Expected an expression");
-        loop {
-            let mut n = p.start();
-            let mut o = p.start();
-            names::operator(p);
-            o.end(p, SyntaxKind::TermOperator);
-            let right_operand = p.checkpoint();
-            expression_2(p);
-            right_operand.expect(p, "Expected an expression");
-            n.end(p, SyntaxKind::ExpressionOperatorPair);
-            if !p.at_in(names::OPERATOR) {
-                break;
-            }
-        }
-        m.end(p, SyntaxKind::ExpressionOperatorChain);
-    } else {
-        left_operand.cancel();
-        m.cancel(p);
-    }
+enum Infix {
+    Operand(Chain),
+    Tick(Chain),
 }
 
-fn expression_2(p: &mut Parser) {
-    let m = p.start();
-    let left_operand = p.checkpoint();
-    expression_3(p);
-    finish_infix(p, m, left_operand);
+struct Expression {
+    typed: NodeMarker,
+    operators: Chain,
+    infix: Infix,
 }
 
-fn finish_infix(p: &mut Parser, mut m: NodeMarker, left_operand: Checkpoint) {
-    if p.at(SyntaxKind::TICK) {
-        left_operand.expect(p, "Expected an expression");
-        loop {
-            let mut n = p.start();
-            tick_expression(p);
-            let right_operand = p.checkpoint();
-            expression_3(p);
-            right_operand.expect(p, "Expected an expression");
-            n.end(p, SyntaxKind::ExpressionInfixPair);
-            if !p.at(SyntaxKind::TICK) {
-                break;
-            }
-        }
-        m.end(p, SyntaxKind::ExpressionInfixChain);
-    } else {
-        left_operand.cancel();
-        m.cancel(p);
-    }
-}
-
-fn tick_expression(p: &mut Parser) {
-    let mut m = p.start();
-    p.expect(SyntaxKind::TICK);
-    tick_expression_1(p);
-    p.expect(SyntaxKind::TICK);
-    m.end(p, SyntaxKind::ExpressionTick);
-}
-
-fn tick_expression_1(p: &mut Parser) {
-    let mut m = p.start();
-
-    let left_operand = p.checkpoint();
-    expression_3(p);
-    if p.at_in(names::OPERATOR) {
-        left_operand.expect(p, "Expected an expression");
-        loop {
-            let mut n = p.start();
-            let mut o = p.start();
-            names::operator(p);
-            o.end(p, SyntaxKind::TermOperator);
-            let right_operand = p.checkpoint();
-            expression_3(p);
-            right_operand.expect(p, "Expected an expression");
-            n.end(p, SyntaxKind::ExpressionOperatorPair);
-            if !p.at_in(names::OPERATOR) {
-                break;
-            }
-        }
-        m.end(p, SyntaxKind::ExpressionOperatorChain);
-    } else {
-        left_operand.cancel();
-        m.cancel(p);
+fn start_expression(p: &mut Parser) -> Expression {
+    Expression {
+        typed: p.start(),
+        operators: Chain::Left(p.start()),
+        infix: Infix::Operand(Chain::Left(p.start())),
     }
 }
 
 const LAMBDA_BINDERS_END: TokenSet = TokenSet::new(&[SyntaxKind::RIGHT_ARROW]);
 
 enum Prefix {
-    Lambda(NodeMarker),
-    Let(NodeMarker),
-    Else(NodeMarker, NodeMarker),
-    Delimited { update: NodeMarker, access: NodeMarker, atom: NodeMarker, array: bool },
+    Body,
+    Condition,
+    Then,
+    Else,
+    Scrutinee,
+    Branch(NodeMarker),
+    Statement { ado: bool },
+    Update { depth: usize },
+    Delimited { update: NodeMarker, access: NodeMarker, kind: SyntaxKind },
 }
 
 pub(super) struct NestedExpression {
+    expression: Expression,
     application: NodeMarker,
-    argument: Option<NodeMarker>,
+    argument: bool,
     prefix: Prefix,
-    typed: NodeMarker,
-    operators: NodeMarker,
-    left: Checkpoint,
-    infix: NodeMarker,
-    operand: Checkpoint,
     negations: usize,
 }
 
-fn expression_prefix(p: &mut Parser) -> Option<Prefix> {
-    match p.nth(0) {
+#[inline(always)]
+fn expression_prefix(p: &mut Parser, kind: SyntaxKind) -> Option<Prefix> {
+    match kind {
         SyntaxKind::IF => {
-            let marker = p.start();
+            p.open(SyntaxKind::ExpressionIfThenElse);
             p.consume();
-            let mut condition = p.start();
-            expression(p);
-            condition.end(p, SyntaxKind::ExpressionIf);
-            p.expect(SyntaxKind::THEN);
-            let mut consequent = p.start();
-            expression(p);
-            consequent.end(p, SyntaxKind::ExpressionThen);
-            p.expect(SyntaxKind::ELSE);
-            Some(Prefix::Else(marker, p.start()))
+            p.open(SyntaxKind::ExpressionIf);
+            Some(Prefix::Condition)
         }
         SyntaxKind::LET => {
-            let marker = p.start();
+            p.open(SyntaxKind::ExpressionLetIn);
             p.consume();
             binding::let_binding_statements(p);
             p.expect(SyntaxKind::IN);
-            Some(Prefix::Let(marker))
+            Some(Prefix::Body)
         }
         SyntaxKind::BACKSLASH => {
-            let marker = p.start();
+            p.open(SyntaxKind::ExpressionLambda);
             p.consume();
             generic::function_binders(p, LAMBDA_BINDERS_END);
             p.expect(SyntaxKind::RIGHT_ARROW);
-            Some(Prefix::Lambda(marker))
+            Some(Prefix::Body)
         }
-        kind @ (SyntaxKind::LEFT_SQUARE | SyntaxKind::LEFT_PARENTHESIS) => {
+        SyntaxKind::CASE => {
+            p.open(SyntaxKind::ExpressionCaseOf);
+            p.consume();
+            p.open(SyntaxKind::CaseTrunk);
+            case_trunk(p)
+        }
+        SyntaxKind::DO | SyntaxKind::ADO => {
+            let ado = kind == SyntaxKind::ADO;
+            p.open(if ado { SyntaxKind::ExpressionAdo } else { SyntaxKind::ExpressionDo });
+            p.consume();
+            p.open(SyntaxKind::DoStatements);
+            p.expect(SyntaxKind::LAYOUT_START);
+            do_statements(p, ado)
+        }
+        SyntaxKind::LEFT_SQUARE | SyntaxKind::LEFT_PARENTHESIS | SyntaxKind::LEFT_CURLY => {
             let update = p.start();
             let access = p.start();
-            let atom = p.start();
-            let array = kind == SyntaxKind::LEFT_SQUARE;
+            p.open(match kind {
+                SyntaxKind::LEFT_SQUARE => SyntaxKind::ExpressionArray,
+                SyntaxKind::LEFT_CURLY => SyntaxKind::ExpressionRecord,
+                _ => SyntaxKind::ExpressionParenthesized,
+            });
             p.consume();
-            if array && !p.at_in(EXPRESSION_START) {
-                expression_array(p, atom);
+            delimited(p, update, access, kind)
+        }
+        kind if SINGLE_ATOM.contains(kind) => {
+            if matches!(p.nth(1), SyntaxKind::PERIOD | SyntaxKind::LEFT_CURLY) {
+                let update = p.start();
+                let access = p.start();
+                expression_atom(p, kind);
                 finish_access(p, access);
-                finish_update(p, update);
+                finish_update(p, update)
+            } else {
+                expression_atom(p, kind);
                 None
-            } else {
-                Some(Prefix::Delimited { update, access, atom, array })
             }
         }
-        kind => {
-            match kind {
-                SyntaxKind::CASE => expression_case(p),
-                SyntaxKind::DO => expression_do(p),
-                SyntaxKind::ADO => expression_ado(p),
-                kind if EXPRESSION_ATOM_START.contains(kind) => {
-                    if kind == SyntaxKind::LEFT_CURLY
-                        || matches!(p.nth(1), SyntaxKind::PERIOD | SyntaxKind::LEFT_CURLY)
-                    {
-                        let update = p.start();
-                        let access = p.start();
-                        expression_atom(p, kind);
-                        finish_access(p, access);
-                        finish_update(p, update);
-                    } else {
-                        expression_atom(p, kind);
-                    }
-                }
-                _ => (),
-            }
-            None
-        }
+        _ => None,
     }
 }
 
-fn finish_prefix(p: &mut Parser, prefix: Prefix) {
+fn delimited(
+    p: &mut Parser,
+    update: NodeMarker,
+    access: NodeMarker,
+    kind: SyntaxKind,
+) -> Option<Prefix> {
+    let more = match kind {
+        SyntaxKind::LEFT_SQUARE => {
+            generic::next_element(p, EXPRESSION_START, EXPRESSION_ATOM_RECOVERY)
+        }
+        SyntaxKind::LEFT_CURLY => generic::next_field(p, EXPRESSION_ATOM_RECOVERY),
+        _ => true,
+    };
+    if more {
+        return Some(Prefix::Delimited { update, access, kind });
+    }
+    p.close(1);
+    finish_access(p, access);
+    finish_update(p, update)
+}
+
+fn finish_prefix(p: &mut Parser, prefix: Prefix) -> Option<Prefix> {
     match prefix {
-        Prefix::Lambda(mut m) => m.end(p, SyntaxKind::ExpressionLambda),
-        Prefix::Let(mut m) => m.end(p, SyntaxKind::ExpressionLetIn),
-        Prefix::Else(mut m, mut alternative) => {
-            alternative.end(p, SyntaxKind::ExpressionElse);
-            m.end(p, SyntaxKind::ExpressionIfThenElse);
+        Prefix::Body => p.close(1),
+        Prefix::Condition => {
+            p.close(1);
+            p.expect(SyntaxKind::THEN);
+            p.open(SyntaxKind::ExpressionThen);
+            return Some(Prefix::Then);
         }
-        Prefix::Delimited { update, access, mut atom, array } => {
-            if array {
-                array_separator(p);
-                expression_array(p, atom);
-            } else {
-                p.expect(SyntaxKind::RIGHT_PARENTHESIS);
-                atom.end(p, SyntaxKind::ExpressionParenthesized);
-            }
+        Prefix::Then => {
+            p.close(1);
+            p.expect(SyntaxKind::ELSE);
+            p.open(SyntaxKind::ExpressionElse);
+            return Some(Prefix::Else);
+        }
+        Prefix::Else => p.close(2),
+        Prefix::Scrutinee => {
+            generic::separator(p, SyntaxKind::OF);
+            return case_trunk(p);
+        }
+        Prefix::Branch(m) => {
+            generic::finish_where(p, m);
+            p.close(2);
+            finish_statement(p, "Unexpected tokens in case branch");
+            return case_branches(p);
+        }
+        Prefix::Statement { ado } => {
+            p.close(1);
+            finish_statement(p, "Unexpected tokens in do statement");
+            return do_statements(p, ado);
+        }
+        Prefix::Update { depth } => {
+            p.close(1);
+            generic::separator(p, SyntaxKind::RIGHT_CURLY);
+            return record_updates(p, depth);
+        }
+        Prefix::Delimited { update, access, kind } => {
+            match kind {
+                SyntaxKind::LEFT_SQUARE => {
+                    generic::separator(p, SyntaxKind::RIGHT_SQUARE);
+                    return delimited(p, update, access, kind);
+                }
+                SyntaxKind::LEFT_CURLY => {
+                    p.close(1);
+                    generic::separator(p, SyntaxKind::RIGHT_CURLY);
+                    return delimited(p, update, access, kind);
+                }
+                _ => p.expect(SyntaxKind::RIGHT_PARENTHESIS),
+            };
+            p.close(1);
             finish_access(p, access);
-            finish_update(p, update);
+            return finish_update(p, update);
         }
     }
+    None
 }
 
-fn expression_3(p: &mut Parser) {
+fn expression_chain(p: &mut Parser) {
     let start = p.expressions.len();
-    'expression: loop {
+    let mut expression = start_expression(p);
+    'operand: loop {
         let mut negations = 0;
-        while p.at(SyntaxKind::MINUS) {
+        let mut kind = p.nth(0);
+        while kind == SyntaxKind::MINUS {
             p.open(SyntaxKind::ExpressionNegate);
             negations += 1;
             p.consume();
+            kind = p.nth(0);
         }
         let mut application = p.start();
-        let mut argument = None;
+        let mut argument = false;
+        let mut child = expression_prefix(p, kind);
         loop {
-            if let Some(prefix) = expression_prefix(p) {
-                let parent = NestedExpression {
+            while let Some(prefix) = child {
+                let kind = p.nth(0);
+                if SINGLE_ATOM.contains(kind) && !EXPRESSION_CONTINUATION.contains(p.nth(1)) {
+                    expression_atom(p, kind);
+                    child = finish_prefix(p, prefix);
+                    continue;
+                }
+                p.expressions.push(NestedExpression {
+                    expression,
                     application,
                     argument,
                     prefix,
-                    typed: p.start(),
-                    operators: p.start(),
-                    left: p.checkpoint(),
-                    infix: p.start(),
-                    operand: p.checkpoint(),
                     negations,
+                });
+                expression = start_expression(p);
+                continue 'operand;
+            }
+            let mut applied = argument;
+            if argument {
+                p.close(1);
+            }
+            let mut kind = p.nth(0);
+            while kind == SyntaxKind::AT {
+                p.open(SyntaxKind::ExpressionTypeArgument);
+                p.consume();
+                types::type_atom(p);
+                p.close(1);
+                applied = true;
+                kind = p.nth(0);
+            }
+            if ARGUMENT_START.contains(kind) {
+                p.open(SyntaxKind::ExpressionTermArgument);
+                argument = true;
+                child = expression_prefix(p, kind);
+                continue;
+            }
+            if applied {
+                application.end(p, SyntaxKind::ExpressionApplicationChain);
+            } else {
+                application.cancel(p);
+            }
+            p.close(negations);
+            let enclosing = match expression.infix {
+                Infix::Tick(operators) => Some(operators),
+                Infix::Operand(infix) => {
+                    let tick = kind == SyntaxKind::TICK;
+                    finish_operand(p, infix, SyntaxKind::ExpressionInfixChain, tick);
+                    if tick {
+                        p.open(SyntaxKind::ExpressionInfixPair);
+                        p.open(SyntaxKind::ExpressionTick);
+                        p.consume();
+                        expression.infix = Infix::Tick(expression.operators);
+                        expression.operators = Chain::Left(p.start());
+                        continue 'operand;
+                    }
+                    None
+                }
+            };
+            let more = names::OPERATOR.contains(kind);
+            finish_operand(p, expression.operators, SyntaxKind::ExpressionOperatorChain, more);
+            if more {
+                p.open(SyntaxKind::ExpressionOperatorPair);
+                p.open(SyntaxKind::TermOperator);
+                names::operator(p);
+                p.close(1);
+                expression.operators = Chain::Right(p.checkpoint());
+                expression.infix = match enclosing {
+                    Some(operators) => Infix::Tick(operators),
+                    None => Infix::Operand(Chain::Left(p.start())),
                 };
-                p.expressions.push(parent);
-                continue 'expression;
+                continue 'operand;
             }
-            loop {
-                let mut applied = argument.is_some();
-                if let Some(mut marker) = argument {
-                    marker.end(p, SyntaxKind::ExpressionTermArgument);
-                }
-                while p.at(SyntaxKind::AT) {
-                    let mut marker = p.start();
-                    p.consume();
-                    types::type_atom(p);
-                    marker.end(p, SyntaxKind::ExpressionTypeArgument);
-                    applied = true;
-                }
-                if p.at_in(ARGUMENT_START) {
-                    argument = Some(p.start());
-                    break;
-                }
-                if applied {
-                    application.end(p, SyntaxKind::ExpressionApplicationChain);
-                } else {
-                    application.cancel(p);
-                }
-                p.close(negations);
-                if p.expressions.len() == start {
-                    return;
-                }
-                let parent = p.expressions.pop().unwrap();
-                finish_infix(p, parent.infix, parent.operand);
-                finish_operators(p, parent.operators, parent.left);
-                finish_annotation(p, parent.typed);
-                finish_prefix(p, parent.prefix);
-                application = parent.application;
-                argument = parent.argument;
-                negations = parent.negations;
+            if let Some(operators) = enclosing {
+                p.expect(SyntaxKind::TICK);
+                p.close(1);
+                expression.operators = operators;
+                expression.infix = Infix::Operand(Chain::Right(p.checkpoint()));
+                continue 'operand;
             }
+            if kind == SyntaxKind::DOUBLE_COLON {
+                p.consume();
+                types::type_(p);
+                expression.typed.end(p, SyntaxKind::ExpressionTyped);
+            } else {
+                expression.typed.cancel(p);
+            }
+            if p.expressions.len() == start {
+                return;
+            }
+            let parent = p.expressions.pop().unwrap();
+            expression = parent.expression;
+            application = parent.application;
+            argument = parent.argument;
+            negations = parent.negations;
+            child = finish_prefix(p, parent.prefix);
         }
     }
 }
 
-fn expression_case(p: &mut Parser) {
-    let mut m = p.start();
-    p.consume();
-    case_trunk(p);
-    p.expect(SyntaxKind::OF);
-    case_branches(p);
-    m.end(p, SyntaxKind::ExpressionCaseOf);
-}
-
-fn case_trunk(p: &mut Parser) {
-    let mut m = p.start();
+fn case_trunk(p: &mut Parser) -> Option<Prefix> {
     while !p.at(SyntaxKind::OF) && !p.at_eof() {
         if p.at_in(EXPRESSION_START) {
-            expression(p);
-            if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::OF) {
-                p.error_recover("Unexpected trailing comma");
-            } else if !p.at(SyntaxKind::OF) {
-                p.expect(SyntaxKind::COMMA);
-            }
-        } else {
-            if p.at_in(EXPRESSION_ATOM_RECOVERY) {
-                break;
-            }
-            p.error_recover("Unexpected token in 'case' expression");
+            return Some(Prefix::Scrutinee);
         }
+        if p.at_in(EXPRESSION_ATOM_RECOVERY) {
+            break;
+        }
+        p.error_recover("Unexpected token in 'case' expression");
     }
-    m.end(p, SyntaxKind::CaseTrunk);
+    p.close(1);
+    p.expect(SyntaxKind::OF);
+    p.open(SyntaxKind::CaseBranches);
+    p.expect(SyntaxKind::LAYOUT_START);
+    case_branches(p)
 }
 
-fn case_branches(p: &mut Parser) {
-    let mut m = p.start();
-    let recover_until_end = |p: &mut Parser, m: &'static str| {
-        let mut e = None;
-        while !p.at(SyntaxKind::LAYOUT_SEPARATOR) && !p.at(SyntaxKind::LAYOUT_END) && !p.at_eof() {
-            if e.is_none() {
-                e = Some(p.start());
-                p.error(m);
-            }
-            p.consume();
-        }
-        if let Some(mut e) = e {
-            e.end(p, SyntaxKind::ERROR);
-        }
-    };
-    p.expect(SyntaxKind::LAYOUT_START);
+fn case_branches(p: &mut Parser) -> Option<Prefix> {
     while !p.at(SyntaxKind::LAYOUT_END) && !p.at_eof() {
-        case_branch(p);
-        recover_until_end(p, "Unexpected tokens in case branch");
-        if !p.at(SyntaxKind::LAYOUT_END) {
-            p.expect(SyntaxKind::LAYOUT_SEPARATOR);
+        p.open(SyntaxKind::CaseBranch);
+        case_branch_binders(p);
+        if !p.at(SyntaxKind::PIPE) {
+            p.open(SyntaxKind::Unconditional);
+            p.expect(SyntaxKind::RIGHT_ARROW);
+            return Some(Prefix::Branch(p.start()));
         }
+        generic::unconditional_or_conditionals(p, SyntaxKind::RIGHT_ARROW);
+        p.close(1);
+        finish_statement(p, "Unexpected tokens in case branch");
     }
     p.expect(SyntaxKind::LAYOUT_END);
-    m.end(p, SyntaxKind::CaseBranches);
+    p.close(2);
+    None
 }
 
-fn case_branch(p: &mut Parser) {
-    let mut m = p.start();
-    case_branch_binders(p);
-    generic::unconditional_or_conditionals(p, SyntaxKind::RIGHT_ARROW);
-    m.end(p, SyntaxKind::CaseBranch);
+fn finish_statement(p: &mut Parser, message: &'static str) {
+    if !p.at_in(BINDERS_LIST_RECOVERY) && !p.at_eof() {
+        p.open(SyntaxKind::ERROR);
+        p.error(message);
+        while !p.at_in(BINDERS_LIST_RECOVERY) && !p.at_eof() {
+            p.consume();
+        }
+        p.close(1);
+    }
+    if !p.at(SyntaxKind::LAYOUT_END) {
+        p.expect(SyntaxKind::LAYOUT_SEPARATOR);
+    }
 }
 
 const BINDERS_LIST_RECOVERY: TokenSet =
@@ -379,70 +411,42 @@ fn case_branch_binders(p: &mut Parser) {
 const DO_STATEMENT_START: TokenSet =
     TokenSet::new(&[SyntaxKind::LET]).union(EXPRESSION_START).union(binders::BINDER_START);
 
-fn expression_do(p: &mut Parser) {
-    let mut m = p.start();
-    p.consume();
-    do_statements(p);
-    m.end(p, SyntaxKind::ExpressionDo);
-}
-
-fn do_statements(p: &mut Parser) {
-    let mut m = p.start();
-    let recover_until_end = |p: &mut Parser, m: &'static str| {
-        let mut e = None;
-        while !p.at(SyntaxKind::LAYOUT_SEPARATOR) && !p.at(SyntaxKind::LAYOUT_END) && !p.at_eof() {
-            if e.is_none() {
-                e = Some(p.start());
-                p.error(m);
-            }
-            p.consume();
-        }
-        if let Some(mut e) = e {
-            e.end(p, SyntaxKind::ERROR);
-        }
-    };
-    p.expect(SyntaxKind::LAYOUT_START);
+fn do_statements(p: &mut Parser, ado: bool) -> Option<Prefix> {
     while p.at_in(DO_STATEMENT_START) {
-        do_statement(p);
-        recover_until_end(p, "Unexpected tokens in do statement");
-        if !p.at(SyntaxKind::LAYOUT_END) {
-            p.expect(SyntaxKind::LAYOUT_SEPARATOR);
+        let mut m = p.start();
+        if !p.eat(SyntaxKind::LET) {
+            let kind = if p.optional(binders::binder_left_arrow).is_some() {
+                SyntaxKind::DoStatementBind
+            } else {
+                SyntaxKind::DoStatementDiscard
+            };
+            m.set_kind(p, kind);
+            return Some(Prefix::Statement { ado });
         }
+        binding::let_binding_statements(p);
+        m.end(p, SyntaxKind::DoStatementLet);
+        finish_statement(p, "Unexpected tokens in do statement");
     }
     p.expect(SyntaxKind::LAYOUT_END);
-    m.end(p, SyntaxKind::DoStatements);
-}
-
-fn do_statement(p: &mut Parser) {
-    let mut m = p.start();
-    if p.eat(SyntaxKind::LET) {
-        binding::let_binding_statements(p);
-        return m.end(p, SyntaxKind::DoStatementLet);
-    }
-    let kind = if p.optional(binders::binder_left_arrow).is_some() {
-        SyntaxKind::DoStatementBind
+    p.close(1);
+    if ado {
+        p.expect(SyntaxKind::IN);
+        Some(Prefix::Body)
     } else {
-        SyntaxKind::DoStatementDiscard
-    };
-    expression(p);
-    m.end(p, kind);
+        p.close(1);
+        None
+    }
 }
 
-fn expression_ado(p: &mut Parser) {
-    let mut m = p.start();
-    p.consume();
-    do_statements(p);
-    p.expect(SyntaxKind::IN);
-    expression(p);
-    m.end(p, SyntaxKind::ExpressionAdo);
-}
-
-fn finish_update(p: &mut Parser, mut m: NodeMarker) {
+fn finish_update(p: &mut Parser, mut m: NodeMarker) -> Option<Prefix> {
     if is_record_update(p) {
-        record_updates(p);
-        m.end(p, SyntaxKind::ExpressionRecordUpdate);
+        m.set_kind(p, SyntaxKind::ExpressionRecordUpdate);
+        p.open(SyntaxKind::RecordUpdates);
+        p.consume();
+        record_updates(p, 0)
     } else {
         m.cancel(p);
+        None
     }
 }
 
@@ -452,39 +456,38 @@ fn is_record_update(p: &Parser) -> bool {
         && (p.nth_at(2, SyntaxKind::EQUAL) || p.nth_at(2, SyntaxKind::LEFT_CURLY))
 }
 
-fn record_updates(p: &mut Parser) {
-    let mut m = p.start();
-    p.expect(SyntaxKind::LEFT_CURLY);
-    while !p.at(SyntaxKind::RIGHT_CURLY) && !p.at_eof() {
-        if p.at_in(names::RECORD_LABEL) {
-            record_update(p);
-            if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::RIGHT_CURLY) {
-                p.error_recover("Unexpected trailing comma");
-            } else if !p.at(SyntaxKind::RIGHT_CURLY) {
-                p.expect(SyntaxKind::COMMA);
+fn record_updates(p: &mut Parser, mut depth: usize) -> Option<Prefix> {
+    loop {
+        let kind = p.nth(0);
+        if names::RECORD_LABEL.contains(kind) {
+            let mut m = p.start();
+            names::label(p);
+            if p.eat(SyntaxKind::EQUAL) {
+                m.set_kind(p, SyntaxKind::RecordUpdateLeaf);
+                return Some(Prefix::Update { depth });
             }
+            if p.at(SyntaxKind::LEFT_CURLY) {
+                m.set_kind(p, SyntaxKind::RecordUpdateBranch);
+                p.open(SyntaxKind::RecordUpdates);
+                p.consume();
+                depth += 1;
+                continue;
+            }
+            m.cancel(p);
+        } else if matches!(kind, SyntaxKind::RIGHT_CURLY | SyntaxKind::END_OF_FILE)
+            || EXPRESSION_ATOM_RECOVERY.contains(kind)
+        {
+            p.expect(SyntaxKind::RIGHT_CURLY);
+            p.close(2);
+            if depth == 0 {
+                return None;
+            }
+            depth -= 1;
         } else {
-            if p.at_in(EXPRESSION_ATOM_RECOVERY) {
-                break;
-            }
             p.error_recover("Unexpected token in record update");
+            continue;
         }
-    }
-    p.expect(SyntaxKind::RIGHT_CURLY);
-    m.end(p, SyntaxKind::RecordUpdates);
-}
-
-fn record_update(p: &mut Parser) {
-    let mut m = p.start();
-    names::label(p);
-    if p.eat(SyntaxKind::EQUAL) {
-        expression(p);
-        m.end(p, SyntaxKind::RecordUpdateLeaf);
-    } else if p.at(SyntaxKind::LEFT_CURLY) {
-        record_updates(p);
-        m.end(p, SyntaxKind::RecordUpdateBranch);
-    } else {
-        m.cancel(p);
+        generic::separator(p, SyntaxKind::RIGHT_CURLY);
     }
 }
 
@@ -525,40 +528,12 @@ fn expression_atom(p: &mut Parser, kind: SyntaxKind) {
             SyntaxKind::FALSE => SyntaxKind::ExpressionFalse,
             SyntaxKind::INTEGER => SyntaxKind::ExpressionInteger,
             SyntaxKind::NUMBER => SyntaxKind::ExpressionNumber,
-            SyntaxKind::LEFT_CURLY => return expression_record(p),
             _ => unreachable!(),
         };
         p.open(node);
         p.consume();
     }
     p.close(1);
-}
-
-fn array_separator(p: &mut Parser) {
-    if p.at(SyntaxKind::COMMA) && p.at_next(SyntaxKind::RIGHT_SQUARE) {
-        p.error_recover("Unexpected trailing comma");
-    } else if !p.at(SyntaxKind::RIGHT_SQUARE) {
-        p.expect(SyntaxKind::COMMA);
-    }
-}
-
-fn expression_array(p: &mut Parser, mut m: NodeMarker) {
-    while generic::next_element(p, EXPRESSION_START, EXPRESSION_ATOM_RECOVERY) {
-        expression(p);
-        array_separator(p);
-    }
-    m.end(p, SyntaxKind::ExpressionArray);
-}
-
-fn expression_record(p: &mut Parser) {
-    let mut m = p.start();
-    p.consume();
-    while generic::next_field(p, EXPRESSION_ATOM_RECOVERY) {
-        expression(p);
-        p.close(1);
-        generic::separator(p, SyntaxKind::RIGHT_CURLY);
-    }
-    m.end(p, SyntaxKind::ExpressionRecord);
 }
 
 const SINGLE_ATOM: TokenSet = TokenSet::new(&[
