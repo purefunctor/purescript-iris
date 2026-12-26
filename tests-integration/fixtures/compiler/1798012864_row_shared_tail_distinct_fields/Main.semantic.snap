@@ -1,0 +1,27 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+records :: forall r. { a :: Prim.Int | r } -> { b :: Prim.Int | r } -> Prim.Int
+records = \_ -> \_ -> 0
+
+arrays :: forall r. Prim.Array { a :: Prim.Int | r } -> Prim.Array { b :: Prim.Int | r } -> Prim.Int
+arrays = \_ -> \_ -> 0
+
+joined :: forall r s.
+  { a :: Prim.Int, p :: Main.Proxy @(Prim.Row Prim.Type) r | r } ->
+  { b :: Prim.Int, p :: Main.Proxy @(Prim.Row Prim.Type) s | s } ->
+  Prim.Int
+joined = \_ -> \_ -> 0
+
+testRecords :: forall r. { a :: Prim.Int | r } -> Prim.Int
+testRecords = \x -> records x x
+
+testArrays :: forall r. Prim.Array { a :: Prim.Int | r } -> Prim.Int
+testArrays = \x -> arrays x x
+
+testJoined :: forall s. { a :: Prim.Int, p :: Main.Proxy @(Prim.Row Prim.Type) s | s } -> Prim.Int
+testJoined = \x -> joined x x

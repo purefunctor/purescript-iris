@@ -1,0 +1,31 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Proxy :: forall k. k -> Prim.Type
+data Proxy @a
+  | Proxy :: Main.Proxy a
+
+mkA :: forall r.
+  Main.Proxy @(Prim.Row Prim.Type) r -> Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | r )
+mkA = \_ -> Proxy
+
+mkB :: forall r.
+  Main.Proxy @(Prim.Row Prim.Type) r -> Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.Int | r )
+mkB = \_ -> Proxy
+
+choose :: forall x. x -> x -> x
+choose = \x -> \_ -> x
+
+matching :: forall r.
+  Main.Proxy @(Prim.Row Prim.Type) r -> Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | r )
+matching = \p -> choose (mkA p) (mkA p)
+
+independent :: forall t0.
+  Main.Proxy @(Prim.Row Prim.Type) ( b :: Prim.Int | t0 ) ->
+  Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | t0 ) ->
+  Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int, b :: Prim.Int | t0 )
+independent = \p -> \q -> choose (mkA p) (mkB q)
+
+conflicting :: forall r.
+  Main.Proxy @(Prim.Row Prim.Type) r -> Main.Proxy @(Prim.Row Prim.Type) ( a :: Prim.Int | r )
+conflicting = \p -> choose (mkA p) (mkB p)
