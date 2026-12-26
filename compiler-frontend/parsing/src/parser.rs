@@ -463,8 +463,7 @@ fn imports_and_statements(p: &mut Parser) {
 
     let mut statements = p.start();
 
-    while p.at_in(MODULE_STATEMENT_START) {
-        module_statement(p);
+    while module_statement(p) {
         recover_until_end(p, "Unexpected tokens in module statement");
         if !p.at(SyntaxKind::LAYOUT_END) {
             p.expect(SyntaxKind::LAYOUT_SEPARATOR);
@@ -571,48 +570,25 @@ fn import_alias(p: &mut Parser) {
     }
 }
 
-const MODULE_STATEMENT_START: TokenSet = TokenSet::new(&[
-    SyntaxKind::FOREIGN,
-    SyntaxKind::CLASS,
-    SyntaxKind::DATA,
-    SyntaxKind::NEWTYPE,
-    SyntaxKind::TYPE,
-    SyntaxKind::INSTANCE,
-    SyntaxKind::DERIVE,
-    SyntaxKind::INFIX,
-    SyntaxKind::INFIXL,
-    SyntaxKind::INFIXR,
-])
-.union(names::LOWER);
-
-fn module_statement(p: &mut Parser) {
-    if p.at_in(names::LOWER) {
-        value_signature_or_equation(p);
-    } else if p.at(SyntaxKind::DATA) {
-        data_signature_or_equation(p);
-    } else if p.at(SyntaxKind::TYPE) {
-        role_or_synonym_signature_or_equation(p);
-    } else if p.at(SyntaxKind::NEWTYPE) {
-        newtype_signature_or_equation(p);
-    } else if p.at(SyntaxKind::CLASS) {
-        class_signature_or_declaration(p);
-    } else if p.at(SyntaxKind::FOREIGN) {
-        foreign_import(p);
-    } else if p.at(SyntaxKind::INSTANCE) {
-        instance_chain(p);
-    } else if p.at(SyntaxKind::DERIVE) {
-        derive_declaration(p);
-    } else if p.at_in(INFIX_KEYWORD) {
-        infix_declaration(p);
+fn module_statement(p: &mut Parser) -> bool {
+    match p.nth(0) {
+        kind if names::LOWER.contains(kind) => value_signature_or_equation(p),
+        SyntaxKind::DATA => data_signature_or_equation(p),
+        SyntaxKind::TYPE => role_or_synonym_signature_or_equation(p),
+        SyntaxKind::NEWTYPE => newtype_signature_or_equation(p),
+        SyntaxKind::CLASS => class_signature_or_declaration(p),
+        SyntaxKind::FOREIGN => foreign_import(p),
+        SyntaxKind::INSTANCE => instance_chain(p),
+        SyntaxKind::DERIVE => derive_declaration(p),
+        SyntaxKind::INFIX | SyntaxKind::INFIXL | SyntaxKind::INFIXR => infix_declaration(p),
+        _ => return false,
     }
+    true
 }
 
 fn value_signature_or_equation(p: &mut Parser) {
     generic::signature_or_equation(p, SyntaxKind::ValueSignature, SyntaxKind::ValueEquation);
 }
-
-const INFIX_KEYWORD: TokenSet =
-    TokenSet::new(&[SyntaxKind::INFIX, SyntaxKind::INFIXL, SyntaxKind::INFIXR]);
 
 fn infix_declaration(p: &mut Parser) {
     let mut m = p.start();
