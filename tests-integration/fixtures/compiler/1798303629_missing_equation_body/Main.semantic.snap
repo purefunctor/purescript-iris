@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+present :: Prim.Boolean
+present = true
+
+missing :: forall t0. t0
+missing = <error>

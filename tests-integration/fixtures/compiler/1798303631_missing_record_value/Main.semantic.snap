@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+valid :: forall t0. t0 -> { a :: t0, b :: {} }
+valid = \a -> { a, b: { } }
+
+missing :: {}
+missing = <error>
+
+partial :: { b :: Prim.Int }
+partial = <error>

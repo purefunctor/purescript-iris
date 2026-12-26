@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [FunctionalCodegen] · Main.purs:4:11
+  •
+  │
+  • Expression could not be lowered to JavaScript
+  │
+  │   missing = { a: }
+  │             ╰─────
+  •

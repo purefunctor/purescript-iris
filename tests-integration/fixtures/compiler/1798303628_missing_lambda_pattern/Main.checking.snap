@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+constant :: Prim.Boolean
+identity :: forall t0. t0 -> t0
+missing :: Prim.Boolean
+
+Types

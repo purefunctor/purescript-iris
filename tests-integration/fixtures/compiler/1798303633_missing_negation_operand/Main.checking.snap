@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+negative :: Prim.Int
+missing :: ?[missing negated expression]
+
+Types

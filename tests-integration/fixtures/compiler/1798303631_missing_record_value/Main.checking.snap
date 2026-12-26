@@ -1,0 +1,9 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+valid :: forall t0. t0 -> { a :: t0, b :: {} }
+missing :: {}
+partial :: { b :: Prim.Int }
+
+Types

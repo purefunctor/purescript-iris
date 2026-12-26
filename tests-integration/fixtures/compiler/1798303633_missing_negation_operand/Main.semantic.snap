@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+negative :: Prim.Int
+negative = negate {ringInt} 1
+
+missing :: ?[missing negated expression]
+missing = <error>

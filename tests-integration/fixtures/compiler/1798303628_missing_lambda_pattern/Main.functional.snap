@@ -1,0 +1,8 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+@export constant = true
+
+@export identity = \x%0:Uniform -> x%0:Uniform
+
+@export missing = true

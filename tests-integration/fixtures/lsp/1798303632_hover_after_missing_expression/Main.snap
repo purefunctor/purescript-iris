@@ -1,0 +1,15 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Hover at Position { line: 4, character: 6 }
+
+```
+use = answer
+--    $
+```
+
+Range: "answer"
+
+```purescript
+answer :: Int
+```

@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+constant :: Prim.Boolean
+constant = true
+
+identity :: forall t0. t0 -> t0
+identity = \x -> x
+
+missing :: Prim.Boolean
+missing = \<error> -> true
