@@ -1,0 +1,23 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Terms
+Red :: Main.Color
+Green :: Main.Color
+Blue :: Main.Color
+Circle :: Main.Color -> Main.Shape
+Square :: Main.Color -> Main.Shape
+Triangle :: Main.Shape
+Hexagon :: Main.Shape
+Pentagon :: Main.Shape
+repeated :: Main.Shape -> Prim.Int
+afterWildcard :: Main.Shape -> Main.Color -> Prim.Int
+interleaved :: Main.Shape -> Main.Color -> Prim.Int
+
+Types
+Color :: Prim.Type
+Shape :: Prim.Type
+
+Roles
+Color = []
+Shape = []
