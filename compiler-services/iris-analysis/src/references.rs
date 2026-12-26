@@ -108,17 +108,17 @@ pub(crate) fn visible_files(
 
     let indexed = engine.indexed(source_file)?;
     let type_id = type_id.or_else(|| indexed.constructor_type(term_id?));
-    let term = term_id.map(|term_id| Some((indexed.items[term_id].name.clone()?, term_id)));
-    let r#type = type_id.map(|type_id| Some((indexed.items[type_id].name.clone()?, type_id)));
-    if matches!(term, Some(None)) || matches!(r#type, Some(None)) {
+    let term_item = term_id.map(|term_id| Some((indexed.items[term_id].name.clone()?, term_id)));
+    let type_item = type_id.map(|type_id| Some((indexed.items[type_id].name.clone()?, type_id)));
+    if matches!(term_item, Some(None)) || matches!(type_item, Some(None)) {
         return Ok(None);
     }
-    let (term, r#type) = (term.flatten(), r#type.flatten());
+    let (term_item, type_item) = (term_item.flatten(), type_item.flatten());
     let exports_item = |exports: &ResolvedExports| {
-        let term_exported = term.as_ref().is_some_and(|(name, term_id)| {
+        let term_exported = term_item.as_ref().is_some_and(|(name, term_id)| {
             exports.lookup_term(name) == Some((source_file, *term_id))
         });
-        let type_exported = r#type.as_ref().is_some_and(|(name, type_id)| {
+        let type_exported = type_item.as_ref().is_some_and(|(name, type_id)| {
             let item = Some((source_file, *type_id));
             exports.lookup_type(name) == item || exports.lookup_class(name) == item
         });
