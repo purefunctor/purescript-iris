@@ -19,12 +19,13 @@ pub(crate) struct Parser<'t> {
     tokens: &'t [SyntaxKind],
     output: Vec<Event>,
     errors: Vec<ParserError>,
-    fuel: Cell<u16>,
+    fuel: Cell<usize>,
     expressions: SmallVec<[expressions::NestedExpression; 8]>,
     wheres: SmallVec<[binding::Where; 4]>,
 }
 
 const EVENTS_PER_TOKEN: usize = 5;
+const LOOKAHEADS_PER_TOKEN: usize = 64;
 
 struct Snapshot {
     index: usize,
@@ -37,7 +38,7 @@ impl<'t> Parser<'t> {
         let index = 0;
         let output = Vec::with_capacity(tokens.len() * EVENTS_PER_TOKEN);
         let errors = Vec::new();
-        let fuel = Cell::new(u16::MAX);
+        let fuel = Cell::new(tokens.len().saturating_mul(LOOKAHEADS_PER_TOKEN).max(65_535));
         let expressions = SmallVec::new();
         let wheres = SmallVec::new();
         Parser { index, tokens, output, errors, fuel, expressions, wheres }
@@ -62,7 +63,6 @@ impl<'t> Parser<'t> {
     }
 
     fn advance(&mut self, event: Event) {
-        self.fuel.set(u16::MAX);
         self.index += 1;
         self.output.push(event);
     }
@@ -114,6 +114,8 @@ impl<'t> Parser<'t> {
     }
 
     fn rewind(&mut self, snapshot: &Snapshot) {
+        let replay = (self.index - snapshot.index).saturating_mul(LOOKAHEADS_PER_TOKEN);
+        self.fuel.set(self.fuel.get().saturating_add(replay));
         self.index = snapshot.index;
         self.output.truncate(snapshot.output);
         self.errors.truncate(snapshot.errors);

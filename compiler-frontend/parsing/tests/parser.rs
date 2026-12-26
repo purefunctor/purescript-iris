@@ -13,6 +13,17 @@ fn nested_expression_prefixes() {
 }
 
 #[test]
+fn unfinished_nested_arrays() {
+    let depth = 10_000;
+    let source = format!("module Deep where\n\nx = {}1\n", "[".repeat(depth));
+    let lexed = lexing::lex(&source);
+    let tokens = lexing::layout(&lexed);
+    let (parsed, errors) = parsing::parse(&lexed, &tokens);
+    assert_eq!(parsed.syntax_node().text(&source), source);
+    assert_eq!(errors.iter().filter(|e| &*e.message == "Expected ']'").count(), depth);
+}
+
+#[test]
 fn nested_expression_operands() {
     use syntax::SyntaxKind::{ExpressionCaseOf, ExpressionInfixChain, ExpressionOperatorChain};
 
