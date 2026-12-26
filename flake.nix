@@ -15,13 +15,26 @@
   };
 
   outputs =
-    { nixpkgs, rust-overlay, ... }:
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+      ...
+    }:
     let
       lib = nixpkgs.lib;
       systems = import ./nix/systems.nix;
       forEachSystem = function: lib.genAttrs systems (system: function nixpkgs.legacyPackages.${system});
     in
     {
+      lib = forEachSystem (
+        pkgs:
+        import ./nix/native.nix {
+          inherit pkgs;
+          iris = self.packages.${pkgs.stdenv.hostPlatform.system}.purescript-iris;
+        }
+      );
+
       packages = forEachSystem (
         pkgs:
         let
