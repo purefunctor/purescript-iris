@@ -29,11 +29,13 @@ pub struct BuildSessionConfig {
 pub struct InputChange {
     pub source_path: PathBuf,
     pub module_name: Option<String>,
+    pub changed_source: Option<FileId>,
 }
 
 #[derive(Debug, Default, Eq, PartialEq)]
 pub struct InputChanges {
     pub inputs: Vec<InputChange>,
+    pub modules_changed: bool,
     pub warnings: Vec<String>,
 }
 
@@ -132,7 +134,8 @@ impl BuildSession {
             let source_path = PathBuf::clone(path);
             let unit = source_unit(path)?;
             let module_name = initial.compilation.module_name(unit.source())?;
-            Ok::<_, SessionFailure>(InputChange { source_path, module_name })
+            let changed_source = initial.compilation.source_id(unit.source());
+            Ok::<_, SessionFailure>(InputChange { source_path, module_name, changed_source })
         });
         let initial_inputs = initial_inputs.process_results(|inputs| inputs.collect_vec())?;
         let files = Arc::new(source_files(&initial.compilation)?);
@@ -172,8 +175,13 @@ impl BuildSession {
     fn finish_change(&mut self, change: SessionChange) -> Result<InputChanges, SessionFailure> {
         if !change.inputs.is_empty() {
             self.initial_report = None;
+        }
+
+        if change.modules_changed {
             self.files = Arc::new(source_files(&self.compilation)?);
         }
+        debug_assert_eq!(*self.files, source_files(&self.compilation)?);
+
         Ok(change.into_public())
     }
 
@@ -279,18 +287,20 @@ impl BuildSession {
 struct SessionChange {
     lifecycle: LifecycleChange,
     inputs: Vec<InputChange>,
+    modules_changed: bool,
 }
 
 impl SessionChange {
     fn combine(&mut self, other: SessionChange) {
         self.lifecycle.combine(other.lifecycle);
         self.inputs.extend(other.inputs);
+        self.modules_changed |= other.modules_changed;
     }
 
     fn into_public(self) -> InputChanges {
         let warnings = self.lifecycle.warnings().iter().map(|warning| warning.to_string());
         let warnings = warnings.collect_vec();
-        InputChanges { inputs: self.inputs, warnings }
+        InputChanges { inputs: self.inputs, modules_changed: self.modules_changed, warnings }
     }
 }
 
@@ -319,12 +329,31 @@ fn observe_source_unit(
     let current_source = compilation.source_content(unit.source())?;
     let current_foreign =
         ForeignSourceKind::ALL.map(|kind| compilation.foreign_content(unit.foreign_for(kind)));
+
     let mut inputs = Vec::new();
-    if previous_source != current_source || previous_foreign != current_foreign {
-        let module_name = compilation.module_name(unit.source())?.or(previous_name);
-        inputs.push(InputChange { source_path: source_path.to_path_buf(), module_name });
+    let source_changed = previous_source != current_source;
+    let mut modules_changed = false;
+    if source_changed || previous_foreign != current_foreign {
+        let current_name = compilation.module_name(unit.source())?;
+        modules_changed =
+            previous_source.is_some() != current_source.is_some() || previous_name != current_name;
+
+        let changed_source = if source_changed {
+            compilation
+                .source_id(unit.source())
+                .or_else(|| lifecycle.removed_sources().first().map(|removed| removed.file_id))
+        } else {
+            None
+        };
+
+        inputs.push(InputChange {
+            source_path: source_path.to_path_buf(),
+            module_name: current_name.or(previous_name),
+            changed_source,
+        });
     }
-    Ok(SessionChange { lifecycle, inputs })
+
+    Ok(SessionChange { lifecycle, inputs, modules_changed })
 }
 
 fn observe_foreign(
@@ -334,19 +363,27 @@ fn observe_foreign(
     let unit = source_unit(source_path)?;
     let previous_foreign =
         ForeignSourceKind::ALL.map(|kind| compilation.foreign_content(unit.foreign_for(kind)));
+
     let mut lifecycle = LifecycleChange::default();
     for kind in ForeignSourceKind::ALL {
         let foreign = observe_disk(&source_path.with_extension(kind.extension()));
         lifecycle.combine(compilation.observe_foreign(SourceUnitKey::clone(&unit), kind, foreign));
     }
+
     let current_foreign =
         ForeignSourceKind::ALL.map(|kind| compilation.foreign_content(unit.foreign_for(kind)));
+
     let mut inputs = Vec::new();
     if previous_foreign != current_foreign {
         let module_name = compilation.module_name(unit.source())?;
-        inputs.push(InputChange { source_path: source_path.to_path_buf(), module_name });
+        inputs.push(InputChange {
+            source_path: source_path.to_path_buf(),
+            module_name,
+            changed_source: None,
+        });
     }
-    Ok(SessionChange { lifecycle, inputs })
+
+    Ok(SessionChange { lifecycle, inputs, modules_changed: false })
 }
 
 fn source_unit(source_path: &Path) -> Result<SourceUnitKey, SessionFailure> {
