@@ -1,0 +1,26 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+data Z :: Prim.Type
+data Z
+  | Z :: Main.Z
+
+data T :: Prim.Type
+data T
+  | T :: Prim.Int -> Main.T
+
+data F :: Prim.Type
+data F
+  | F :: (Prim.Int -> Prim.Int) -> Main.F
+
+a :: ?[invalid function application] -> ?[invalid function application]
+a = \(Z <error>) -> x
+
+b :: ?[invalid function application] -> Prim.Int
+b = \(T x <error>) -> x
+
+c :: ?[invalid function application] -> Prim.Int -> Prim.Int
+c = \(F x <error>) -> x
+
+d :: Main.T -> Prim.Int
+d = \(T x <error>) -> x

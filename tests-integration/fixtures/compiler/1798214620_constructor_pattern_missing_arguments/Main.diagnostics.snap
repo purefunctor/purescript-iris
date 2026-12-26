@@ -1,0 +1,11 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:16:3
+  •
+  │
+  • Could not match 'Int -> T' with 'T'
+  │
+  │   i (T a) = a
+  │     ╰────
+  •

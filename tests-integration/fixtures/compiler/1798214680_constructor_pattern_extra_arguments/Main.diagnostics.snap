@@ -1,0 +1,38 @@
+---
+source: tests-integration/src/fixtures.rs
+---
+Error! · [CannotUnify] · Main.purs:9:3
+  •
+  │
+  • Could not match 'Z' with '?2 -> ?3'
+  │
+  │   a (Z x) = x
+  │     ╰────
+  •
+
+Error! · [CannotUnify] · Main.purs:11:3
+  •
+  │
+  • Could not match 'T' with '?6 -> ?7'
+  │
+  │   b (T x y) = x
+  │     ╰──────
+  •
+
+Error! · [CannotUnify] · Main.purs:13:3
+  •
+  │
+  • Could not match 'F' with '?10 -> ?11'
+  │
+  │   c (F x y) = x
+  │     ╰──────
+  •
+
+Error! · [CannotUnify] · Main.purs:16:3
+  •
+  │
+  • Could not match 'T' with '?12 -> ?13'
+  │
+  │   d (T x y) = x
+  │     ╰──────
+  •
